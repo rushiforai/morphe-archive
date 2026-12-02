@@ -129,4 +129,6 @@ public final class Hits {
     public static void viewOnlineStatusPrivately() {
         NezumiLog.hit(Patch.VIEW_ONLINE_STATUS_PRIVATELY);
     }
+    public static void muteAllNotifications() { NezumiLog.hit(Patch.MUTE_ALL_NOTIFICATIONS); }
+    public static void hideZaloVideoAds() { NezumiLog.hit(Patch.HIDE_ZALO_VIDEO_ADS); }
 }

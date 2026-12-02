@@ -51,6 +51,46 @@ public final class StoryFontResolver {
     private static final Map<String, byte[]> FONT_BYTES_CACHE = new ConcurrentHashMap<>();
     private static volatile boolean isBackgroundSeedingStarted = false;
 
+    // Bound at patch time by MediaEngineAndAIFixesPatch via returnEarly(String)
+    private static String getBoundRenderTargetEnumMethod() { return "b"; }
+    private static String getBoundFontNameField() { return "a"; }
+    private static String getBoundFontWeightField() { return "b"; }
+    private static String getBoundFontItalicField() { return "c"; }
+
+    private static volatile Class<?> sCachedTargetClass;
+    private static volatile Method sTargetEnumMethod;
+    private static volatile Class<?> sCachedFontDescClass;
+    private static volatile Field sFontNameField;
+    private static volatile Field sFontWeightField;
+    private static volatile Field sFontItalicField;
+
+    private static Method getTargetEnumMethod(Class<?> targetClass) throws NoSuchMethodException {
+        if (sCachedTargetClass == targetClass && sTargetEnumMethod != null) {
+            return sTargetEnumMethod;
+        }
+        Method m = targetClass.getMethod(getBoundRenderTargetEnumMethod());
+        m.setAccessible(true);
+        sTargetEnumMethod = m;
+        sCachedTargetClass = targetClass;
+        return m;
+    }
+
+    private static void ensureFontDescFields(Class<?> descClass) throws NoSuchFieldException {
+        if (sCachedFontDescClass == descClass && sFontNameField != null) {
+            return;
+        }
+        Field fName = descClass.getField(getBoundFontNameField());
+        Field fWeight = descClass.getField(getBoundFontWeightField());
+        Field fItalic = descClass.getField(getBoundFontItalicField());
+        fName.setAccessible(true);
+        fWeight.setAccessible(true);
+        fItalic.setAccessible(true);
+        sFontNameField = fName;
+        sFontWeightField = fWeight;
+        sFontItalicField = fItalic;
+        sCachedFontDescClass = descClass;
+    }
+
     private StoryFontResolver() {}
 
     /**
@@ -132,8 +172,8 @@ public final class StoryFontResolver {
         boolean isThumb = false;
         if (bgqv != null) {
             try {
-                Method bMethod = bgqv.getClass().getMethod("b");
-                Object targetEnum = bMethod.invoke(bgqv);
+                Method targetMethod = getTargetEnumMethod(bgqv.getClass());
+                Object targetEnum = targetMethod.invoke(bgqv);
                 if (targetEnum != null && "THUMB".equals(targetEnum.toString())) {
                     isThumb = true;
                 }
@@ -155,12 +195,10 @@ public final class StoryFontResolver {
             boolean isItalic = false;
 
             if (bgwh != null) {
-                Field aField = bgwh.getClass().getField("a");
-                fontName = (String) aField.get(bgwh);
-                Field bField = bgwh.getClass().getField("b");
-                weight = bField.getInt(bgwh);
-                Field cField = bgwh.getClass().getField("c");
-                isItalic = cField.getBoolean(bgwh);
+                ensureFontDescFields(bgwh.getClass());
+                fontName = (String) sFontNameField.get(bgwh);
+                weight = sFontWeightField.getInt(bgwh);
+                isItalic = sFontItalicField.getBoolean(bgwh);
             }
 
             final String fName = fontName;

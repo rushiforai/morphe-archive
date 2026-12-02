@@ -11,6 +11,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-28.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -78,6 +79,7 @@ import app.morphe.patches.music.utils.extension.Constants.COMPONENTS_PATH
 import app.morphe.patches.music.utils.extension.Constants.EXTENSION_PATH
 import app.morphe.patches.music.utils.extension.Constants.PLAYER_CLASS_DESCRIPTOR
 import app.morphe.patches.music.utils.mainactivity.mainActivityResolvePatch
+import app.morphe.patches.music.utils.mediasession.musicMediaSessionPatch
 import app.morphe.patches.music.utils.patch.PatchList.PLAYER_COMPONENTS
 import app.morphe.patches.music.utils.pendingIntentReceiverFingerprint
 import app.morphe.patches.music.utils.playservice.is_6_27_or_greater
@@ -328,6 +330,7 @@ val playerComponentsPatch = bytecodePatch(
         mainActivityResolvePatch,
         videoTypeHookPatch,
         commentsPanelPatch,
+        musicMediaSessionPatch,
     )
 
     val swipeToDismissMiniPlayer by booleanOption(
@@ -525,7 +528,8 @@ val playerComponentsPatch = bytecodePatch(
 
             mppWatchWhileLayoutMutableMethod.setViewArray()
         } else {
-            // 8.51+ uses renamed watch-while classes and dispatches media key events from the extension.
+            // 8.51+ uses renamed watch-while classes. The buttons skip through the media session of YouTube Music,
+            // which musicMediaSessionPatch hooks, so another app is never skipped.
             ModernMiniPlayerConstructorFingerprint.let {
                 it.method.apply {
                     val findViewByIdIndex = it.instructionMatches[1].index

@@ -36,6 +36,9 @@ public final class FollowDiagnostics {
         // Gated on the debug switch, which keeps its value while paused, so Pause leaves these
         // diagnostics as they were; the export says so.
         app.morphe.extension.shared.diagnostics.HookStatus.runsWhilePaused(HOOK_FAMILY);
+        // What TikTok answered the last follow, like and sign-in step, said plainly in the export
+        // (#579, #455).
+        TikTokAnswers.register();
     }
     private static final int MAX_EVENTS_PER_SESSION = 160;
     private static final long READBACK_WINDOW_MS = 30_000L;
@@ -313,6 +316,7 @@ public final class FollowDiagnostics {
             try {
                 readServerVerdict(response, context);
                 warnAboutRefusedFollowOnce(context);
+                TikTokAnswers.INSTANCE.follow(context, serverOutcome(context), logging);
             } catch (Throwable throwable) {
                 Logger.printDebug(() -> "[Morphe TikTok FollowProbe] verdict read failed: " + throwable);
             }
@@ -350,6 +354,10 @@ public final class FollowDiagnostics {
             logLiveEnterResponse(requestUrl(request), request, response);
             return;
         }
+        if (isSignInStep(fullPath)) {
+            logSignInResponse(fullPath, response);
+            return;
+        }
 
         String readbackPath = followReadbackPath(request);
         if (readbackPath == null || !reserveNetworkEvent()) return;
@@ -379,13 +387,14 @@ public final class FollowDiagnostics {
             if (refused && !"0".equals(type) && namesALikeOnScreen(path)) {
                 warnAboutRefusedLikeOnce(verdict);
             }
+            TikTokAnswers.INSTANCE.like(path, type, verdict, responseCode(response), refused);
             if (!reserveNetworkEvent()) return;
 
             String line = "[Morphe TikTok FollowProbe] like response"
                     + " path=" + path
                     + " type=" + type
-                    + " responseSuccess=" + (response == null ? "n/a" : invokeValue(response, "LIZJ"))
-                    + " responseCode=" + (response == null ? "n/a" : invokeValue(response, "LIZ"))
+                    + " responseSuccess=" + responseSuccess(response)
+                    + " responseCode=" + responseCode(response)
                     + " status_code=" + verdict.statusCode
                     + " status_msg=" + safeShort(verdict.statusMsg)
                     + " riskCheck=" + (suppressed == null ? "none" : safeShort(suppressed))
@@ -393,6 +402,34 @@ public final class FollowDiagnostics {
             Logger.printDebug(() -> line);
         } catch (Throwable throwable) {
             Logger.printDebug(() -> "[Morphe TikTok FollowProbe] like response read failed: " + throwable);
+        }
+    }
+
+    /**
+     * A sign-in step the user took, the same paths that hold a puzzle open: any /passport/ call
+     * but the ones TikTok makes by itself at every start, and a phone number change.
+     */
+    private static boolean isSignInStep(String path) {
+        if (path == null) return false;
+        String value = path.toLowerCase(Locale.ROOT);
+        if (!value.contains("/passport/") && !value.contains("/user/mobile/")) return false;
+        return "sign-in change".equals(CaptchaGate.heldActionFor(path));
+    }
+
+    /**
+     * A sign-in TikTok turns down says why only in its answer: "maximum number of attempts" on a
+     * code is error 7 (#455). The answer is read whether or not logging is on, so the report says
+     * what TikTok answered the last sign-in step. No phone number, email or code is read, and
+     * nothing from an accepted answer is kept.
+     */
+    private static void logSignInResponse(String path, Object response) {
+        try {
+            Object body = response == null ? null : readField(response, "LIZIZ");
+            String line = TikTokAnswers.INSTANCE.signIn(safeShort(path), body, responseCode(response));
+            if (!reserveNetworkEvent()) return;
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] sign-in response " + line);
+        } catch (Throwable throwable) {
+            Logger.printDebug(() -> "[Morphe TikTok FollowProbe] sign-in response read failed: " + throwable);
         }
     }
 
@@ -448,8 +485,8 @@ public final class FollowDiagnostics {
             String suppressed = CaptchaGate.recentlySuppressedCheckId();
             String line = "[Morphe TikTok FollowProbe] live comment response"
                     + " path=" + path
-                    + " responseSuccess=" + (response == null ? "n/a" : invokeValue(response, "LIZJ"))
-                    + " responseCode=" + (response == null ? "n/a" : invokeValue(response, "LIZ"))
+                    + " responseSuccess=" + responseSuccess(response)
+                    + " responseCode=" + responseCode(response)
                     + " status_code=" + verdict.statusCode
                     + " status_msg=" + safeShort(verdict.statusMsg)
                     + " riskCheck=" + (suppressed == null ? "none" : safeShort(suppressed))
@@ -484,8 +521,8 @@ public final class FollowDiagnostics {
             String room = liveRoomId(request, fullPath);
             String suppressed = CaptchaGate.recentlySuppressedCheckId();
             String line = "[Morphe TikTok FollowProbe] live like response"
-                    + " responseSuccess=" + (response == null ? "n/a" : invokeValue(response, "LIZJ"))
-                    + " responseCode=" + (response == null ? "n/a" : invokeValue(response, "LIZ"))
+                    + " responseSuccess=" + responseSuccess(response)
+                    + " responseCode=" + responseCode(response)
                     + " status_code=" + verdict.statusCode
                     + " status_msg=" + safeShort(verdict.statusMsg)
                     + " riskCheck=" + (suppressed == null ? "none" : safeShort(suppressed))
@@ -518,7 +555,7 @@ public final class FollowDiagnostics {
             Object body = response == null ? null : readField(response, "LIZIZ");
             FollowVerdict verdict = FollowVerdict.of(body);
             String line = "[Morphe TikTok FollowProbe] live room enter response"
-                    + " responseCode=" + (response == null ? "n/a" : invokeValue(response, "LIZ"))
+                    + " responseCode=" + responseCode(response)
                     + " status_code=" + verdict.statusCode
                     + " status_msg=" + safeShort(verdict.statusMsg)
                     + " room=" + (room == null ? "not_found" : "noted")
@@ -710,6 +747,8 @@ public final class FollowDiagnostics {
         recentDirectContext = null;
         warnedAboutRefusedFollow.set(false);
         warnedAboutRefusedLike.set(false);
+        TikTokAnswers.INSTANCE.clear();
+        TikTokAnswers.register();
     }
 
     static int eventCountForTests() {
@@ -856,8 +895,8 @@ public final class FollowDiagnostics {
         if (response == null) return;
 
         Object body = readField(response, "LIZIZ");
-        context.responseSuccess = invokeValue(response, "LIZJ");
-        context.responseCode = invokeValue(response, "LIZ");
+        context.responseSuccess = responseSuccess(response);
+        context.responseCode = responseCode(response);
         context.bodyFollowStatus = describeSimpleValue(firstPresentValue(body, "getFollowStatus", "followStatus"));
         context.bodyFollowerStatus = describeSimpleValue(firstPresentValue(body, "getFollowerStatus", "followerStatus"));
         context.bodyIsFollowSuccess = describeSimpleValue(firstPresentValue(body, "isFollowSuccess", "getFollowSuccess", "isFollow_success", "isFollowSuccess"));
@@ -932,14 +971,16 @@ public final class FollowDiagnostics {
         Object body = readField(response, "LIZIZ");
         String userSignals = describeUserSignals(body);
         String match = targetMatch(userSignals, context);
+        String outcome = readbackOutcome(userSignals, context, match);
+        TikTokAnswers.INSTANCE.followChecked(context, outcome);
 
         return "responseClass=" + response.getClass().getName()
-                + " responseSuccess=" + invokeValue(response, "LIZJ")
-                + " responseCode=" + invokeValue(response, "LIZ")
+                + " responseSuccess=" + responseSuccess(response)
+                + " responseCode=" + responseCode(response)
                 + " bodyClass=" + className(body)
                 + " bodyFields=" + describeObjectFields(body)
                 + " targetMatch=" + match
-                + " readbackOutcome=" + readbackOutcome(userSignals, context, match)
+                + " readbackOutcome=" + outcome
                 + " userSignals=" + userSignals;
     }
 
@@ -1275,6 +1316,39 @@ public final class FollowDiagnostics {
             return "true";
         }
         return "false";
+    }
+
+    /**
+     * The HTTP status of a parsed response. Since 47.7.2 the parsed response keeps it only in the
+     * raw response it holds in field LIZ (that one's int field LIZIZ), and its own LIZ and LIZJ
+     * became two-argument factories (48.0.4's X.08Vz), so asking it for LIZ() read "n/a" and
+     * every follow TikTok accepted was logged response_not_success (#579). The parsed response's
+     * own getter is still asked on a build that has one.
+     */
+    static String responseCode(Object response) {
+        if (response == null) return "n/a";
+        Object code = readField(rawResponse(response), "LIZIZ");
+        if (code instanceof Integer) return String.valueOf(code);
+        return invokeValue(response, "LIZ");
+    }
+
+    /**
+     * Whether the parsed response succeeded: the raw response's LIZJ(), which is its status in
+     * 200 to 299, then the parsed response's own LIZJ() on a build that has one, then the
+     * status itself.
+     */
+    static String responseSuccess(Object response) {
+        if (response == null) return "n/a";
+        String success = invokeValue(rawResponse(response), "LIZJ");
+        if ("n/a".equals(success)) success = invokeValue(response, "LIZJ");
+        if (!"n/a".equals(success)) return success;
+        String code = responseCode(response);
+        return code.matches("[0-9]{3}") ? String.valueOf(code.charAt(0) == '2') : "n/a";
+    }
+
+    private static Object rawResponse(Object response) {
+        Object raw = readField(response, "LIZ");
+        return raw == null || isSimpleValue(raw) ? null : raw;
     }
 
     private static String invokeString(Object target, String methodName) {

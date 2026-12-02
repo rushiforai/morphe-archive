@@ -19,15 +19,10 @@ object Constants {
         // Approximate RUTUBE brand violet; adjust to the exact launcher icon background.
         appIconColor = 0x7B2FF7,
         targets = listOf(
-            // A live test (2026-10-08) confirmed the `version = null,
-            // isExperimental = true` wildcard target below does NOT actually
-            // satisfy morphe's compatibility check in practice (every patch was
-            // silently skipped as "incompatible" against this newer build) -
-            // same pinning-gate issue found and fixed for RuStore this session.
-            // Pin the exact newer version explicitly instead, following the
-            // multi-version AppTarget list convention used by
-            // ozon/avito/tbank/wildberries/rustore.
+            // Historical patch targets only. Each feature still needs matching
+            // fingerprints and device verification; future versions are not claimed.
             AppTarget(
+                isExperimental = true,
                 version = "31.17.2-rustore",
             ),
             // The version these patches are developed against. Note RuTube is not on
@@ -36,13 +31,8 @@ object Constants {
             // it off the device:
             //   adb shell pm path ru.rutube.app && adb pull <path>
             AppTarget(
-                version = "31.14.2-rustore",
-            ),
-            // Kept for documentation of intent, though not functionally
-            // effective on its own (see note above) - still harmless to leave.
-            AppTarget(
-                version = null,
                 isExperimental = true,
+                version = "31.14.2-rustore",
             ),
         ),
     )

@@ -435,6 +435,8 @@
     <string name="gboard_patches_clipboard_section_extensions">확장 기능</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">클립보드 카드에 처음 1,000자만 표시</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard는 클립보드 페이지의 각 카드에 전체 텍스트를 넣고 반복 렌더링하기 때문에 세로 스크롤 시 버벅거릴 수 있습니다. 이 스위치를 켜면 렌더링 시 각 클립보드 카드가 처음 1,000자만 유지하도록 하여 스크롤 지연을 방지합니다.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">복사한 링크에서 추적 매개변수 제거</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">utm_*, fbclid, gclid, YouTube/Spotify의 si 같은 추적 전용 매개변수를 클립보드 기록에 저장하기 전에 링크에서 제거합니다. 다른 링크 매개변수는 그대로 유지됩니다.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">민감한 클립보드 내용 표시</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">비밀번호 관리자, 시크릿 브라우징 또는 기타 앱에서 민감한 항목으로 표시한 클립보드 내용을 점 대신 원본 텍스트로 표시합니다. 비밀번호 및 개인 정보가 화면에 노출될 수 있습니다.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">사용: 원본 텍스트</string>

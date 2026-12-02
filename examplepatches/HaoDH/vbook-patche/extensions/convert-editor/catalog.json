@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "checked": "2026-12-02",
+  "note": "Read by the extension at most once a day. Only deepseek-* and gemini-* ids can be remapped; prices are USD per 1M tokens; peak hours are UTC, Mon-Fri.",
+  "models": {
+    "deepseek-flash": "deepseek-flash",
+    "deepseek-v4-pro": "deepseek-v4-pro",
+    "gemini-flash-lite": "gemini-flash-lite-latest",
+    "gemini-flash": "gemini-flash-latest"
+  },
+  "deepseek_prices": {
+    "deepseek-flash": {"hit": 0.006, "miss": 0.3, "output": 1.2},
+    "deepseek-v4-pro": {"hit": 0.044, "miss": 1.32, "output": 3.96}
+  },
+  "deepseek_peak_utc": [[1, 4], [6, 10]]
+}

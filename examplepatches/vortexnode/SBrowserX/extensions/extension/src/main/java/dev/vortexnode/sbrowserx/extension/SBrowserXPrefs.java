@@ -22,6 +22,8 @@ public final class SBrowserXPrefs {
     public static final String KEY_COMPACT_BAR_TRANSPARENCY = "compact_bar_transparency_percent";
     public static final String KEY_COMPACT_AI_BUTTON = "compact_ai_slot_button";
     public static final String KEY_HOME_LONG_PRESS_CLOSE_BG = "home_long_press_close_bg";
+    public static final String KEY_AUTO_HIGH_CONTRAST_DARK = "auto_high_contrast_dark";
+    public static final String KEY_START_PAGE_ADDRESS_BAR_SHORTCUTS = "sp_address_bar_shortcuts";
     public static final String KEY_UNLIMITED_TABS = "unlimited_tabs_enabled";
     public static final String KEY_TEXT_REFLOW_ZOOM = "text_reflow_zoom_enabled";
     public static final String KEY_BACKUP_LOCAL_AUTO = "backup_local_auto";
@@ -54,6 +56,7 @@ public final class SBrowserXPrefs {
     private static final String KEY_SP_TOP_OFFSET = "start_page_top_offset";
     private static final String KEY_SP_WEATHER_COMPACT = "start_page_weather_compact";
     private static final String KEY_SP_WEATHER_STYLE = "start_page_weather_style";
+    private static final String KEY_SP_WEATHER_FORECAST = "start_page_weather_forecast";
     private static final String KEY_SP_GLASS_OPACITY = "start_page_glass_opacity";
     private static final String KEY_SP_HIDE_FABS = "start_page_hide_fabs";
     private static final String KEY_AMOLED_V141_RESET_DONE = "amoled_v141_reset_done";
@@ -102,6 +105,8 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_GOOGLE_TRANSLATE = "feat_google_translate_050";
     public static final String FEATURE_HIDE_ADBLOCKERS = "feat_hide_adblockers_050";
     public static final String FEATURE_FORCE_DARK = "feat_force_dark_080";
+    public static final String FEATURE_ADDR_BAR_SHORTCUTS = "feat_addr_bar_shortcuts_144";
+    public static final String FEATURE_AUTO_HIGH_CONTRAST = "feat_auto_hc_dark_144";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -113,7 +118,9 @@ public final class SBrowserXPrefs {
             FEATURE_EXT_DOWNLOADER,
             FEATURE_AUTO_CLOSE_1DAY,
             FEATURE_GOOGLE_TRANSLATE,
-            FEATURE_HIDE_ADBLOCKERS
+            FEATURE_HIDE_ADBLOCKERS,
+            FEATURE_ADDR_BAR_SHORTCUTS,
+            FEATURE_AUTO_HIGH_CONTRAST
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -124,7 +131,8 @@ public final class SBrowserXPrefs {
             FEATURE_GOOGLE_TRANSLATE,
             FEATURE_EXT_DOWNLOADER,
             FEATURE_AMOLED,
-            FEATURE_BOTTOM_BLUR
+            FEATURE_BOTTOM_BLUR,
+            FEATURE_ADDR_BAR_SHORTCUTS
     };
 
     private static volatile Context sAppContext;
@@ -563,6 +571,18 @@ public final class SBrowserXPrefs {
                 .apply();
     }
 
+    public static String getStartPageWeatherForecast(Context context) {
+        String f = prefs(context).getString(KEY_SP_WEATHER_FORECAST, "both");
+        if ("hourly".equals(f) || "daily".equals(f) || "off".equals(f)) return f;
+        return "both";
+    }
+
+    public static void setStartPageWeatherForecast(Context context, String forecast) {
+        String norm = ("hourly".equals(forecast) || "daily".equals(forecast) || "off".equals(forecast))
+                ? forecast : "both";
+        prefs(context).edit().putString(KEY_SP_WEATHER_FORECAST, norm).apply();
+    }
+
     public static int getStartPageGlassOpacity(Context context) {
         int v = prefs(context).getInt(KEY_SP_GLASS_OPACITY, 54);
         return Math.max(0, Math.min(90, v));
@@ -794,6 +814,26 @@ public final class SBrowserXPrefs {
 
     public static void setHomeLongPressCloseBgEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_HOME_LONG_PRESS_CLOSE_BG, enabled).apply();
+    }
+
+    public static boolean isAutoHighContrastInDarkEnabled(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_AUTO_HIGH_CONTRAST_DARK, false);
+    }
+
+    public static void setAutoHighContrastInDarkEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_AUTO_HIGH_CONTRAST_DARK, enabled).apply();
+        markFeatureViewed(context, FEATURE_AUTO_HIGH_CONTRAST);
+    }
+
+    public static boolean isStartPageAddressBarShortcutsEnabled(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_START_PAGE_ADDRESS_BAR_SHORTCUTS, false);
+    }
+
+    public static void setStartPageAddressBarShortcutsEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_START_PAGE_ADDRESS_BAR_SHORTCUTS, enabled).apply();
+        markFeatureViewed(context, FEATURE_ADDR_BAR_SHORTCUTS);
     }
 
     public static void markAllViewed(Context context) {

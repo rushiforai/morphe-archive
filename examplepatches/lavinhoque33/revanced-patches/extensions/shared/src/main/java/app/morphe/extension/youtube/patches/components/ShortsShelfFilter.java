@@ -7,6 +7,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-28.
  */
 
@@ -28,6 +29,7 @@ import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.utils.ByteTrieSearch;
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.StringTrieSearch;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
@@ -54,7 +56,7 @@ public final class ShortsShelfFilter extends LazyBufferFilter {
     private static final String CONVERSATION_CONTEXT_FEED_IDENTIFIER =
             "horizontalCollectionSwipeProtector=null";
     private static final String SHELF_HEADER_PATH = "shelf_header.";
-    private static final String LOCKUP_TEMPLATE = "lockup.eml";
+    private static final String LOCKUP_TEMPLATE = "lockup.e";
     private static final String ITEM_ROOT_SUFFIX = "|CellType|";
     // Native full-width Shorts cards use the same template as ordinary videos.
     // See MorpheApp/morphe-patches@49b828305ceb for the A/B layout and content type.
@@ -231,14 +233,13 @@ public final class ShortsShelfFilter extends LazyBufferFilter {
             return false;
         }
 
-        final int templateEnd = LOCKUP_TEMPLATE.length();
-        final char separator = path.charAt(templateEnd);
-        if (separator != '|' && separator != '-') {
+        final int hashSeparator = ElementTemplates.endOfName(path, 0, LOCKUP_TEMPLATE);
+        if (hashSeparator < 0) {
             return false;
         }
 
-        final int hashStart = path.indexOf('|', templateEnd) + 1;
-        return hashStart > 0 && hashStart < path.length() - ITEM_ROOT_SUFFIX.length()
+        final int hashStart = hashSeparator + 1;
+        return hashStart < path.length() - ITEM_ROOT_SUFFIX.length()
                 && path.indexOf('|', hashStart) == path.length() - ITEM_ROOT_SUFFIX.length();
     }
 

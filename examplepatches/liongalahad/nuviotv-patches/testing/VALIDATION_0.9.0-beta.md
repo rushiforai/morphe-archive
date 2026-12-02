@@ -42,11 +42,9 @@ Catalogs cover English, Spanish, Italian, German, French, Portuguese, Japanese, 
 - [Local Downloads](patches/local-downloads/VALIDATION_0.9.0-beta.md)
 - [Local Media](patches/local-media/VALIDATION_0.9.0-beta.md)
 - [Allow Importing Subs from Local Storage](patches/local-storage-subtitles/VALIDATION_0.9.0-beta.md)
-- [Random Episode](patches/random-episode/VALIDATION_0.9.0-beta.md)
-- [Remove SDH Annotations](patches/sdh-annotations/VALIDATION_0.9.0-beta.md)
 - [Mark SDH Subtitles](patches/sdh-marking/VALIDATION_0.9.0-beta.md)
 - [Side-by-side installation](patches/side-by-side-installation/VALIDATION_0.9.0-beta.md)
 
 ## Acceptance limits
 
-Functional emulator checks include local playback, download completion and byte-hash equality, preferred subtitle download, duplicate rejection, hide/reopen/cancel and partial cleanup, delete, subtitle import and native sidecar selection, random episode continuation and persisted pool selection. Unit tests cover additional parser, SDH transformation, storage-capacity, overwrite and segmentation cases. Physical USB/FAT32 files over 4 GB, commercial-account streaming, every possible subtitle cue and long-duration playback soak were not tested live. Emulator success does not establish crash-free operation on every physical TV. The user-delivered APK is ready for that acceptance test.
+Functional emulator checks for the maintained patches include local playback, download completion and byte-hash equality, preferred subtitle download, duplicate rejection, hide/reopen/cancel and partial cleanup, delete, subtitle import and native sidecar selection. The full original results are archived at the [v1.0.0-beta.1 tag](https://github.com/liongalahad/liongalahad-nuviotv-morphe-patches/tree/v1.0.0-beta.1/testing). Physical USB/FAT32 files over 4 GB, commercial-account streaming and long-duration playback soak were outside the original emulator run.

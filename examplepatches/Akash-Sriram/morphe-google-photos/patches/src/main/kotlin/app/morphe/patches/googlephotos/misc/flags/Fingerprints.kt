@@ -1,6 +1,7 @@
 package app.morphe.patches.googlephotos.misc.flags
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.literal
 
 object SettingsActivityV2OnCreateFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/apps/photos/settings/SettingsActivityV2;",
@@ -38,27 +39,22 @@ object StringResourceResolverFingerprint : Fingerprint(
     },
 )
 
-object SettingsMenuBuilderClinitFingerprint : Fingerprint(
+internal fun settingsMenuBuilderClinitFingerprint(internalStringResId: Long) = Fingerprint(
     name = "<clinit>",
     strings = listOf("LOAD_ELLMANN_READY_PROGRESS"),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any {
-            it is com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction &&
-            it.reference.toString().contains("->r:L")
-        } == true
-    },
+    filters = listOf(literal(internalStringResId)),
 )
 
-object SettingsMenuBuilderFingerprint : Fingerprint(
-    classFingerprint = SettingsMenuBuilderClinitFingerprint,
+internal fun settingsMenuBuilderFingerprint(clinitFingerprint: Fingerprint) = Fingerprint(
+    classFingerprint = clinitFingerprint,
     returnType = "V",
-    parameters = listOf("L"),
     custom = { method, _ ->
         method.name != "<init>" &&
-        method.implementation?.instructions?.any {
-            it is com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction &&
-            it.reference.toString().contains("-><init>(Ljava/util/List;)V")
-        } == true
+            (method.parameterTypes.isEmpty() || (method.parameterTypes.size == 1 && method.parameterTypes[0].startsWith("L"))) &&
+            method.implementation?.instructions?.any {
+                it is com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction &&
+                    it.reference.toString().contains("-><init>(Ljava/util/List;)V")
+            } == true
     },
 )
 

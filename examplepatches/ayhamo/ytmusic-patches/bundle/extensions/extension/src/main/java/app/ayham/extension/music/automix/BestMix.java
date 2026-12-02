@@ -24,7 +24,7 @@ public final class BestMix {
     /** Rule 2: the songs after the playing one that are sorted. */
     public static final int MAX_SONGS = 50;
     static final double STYLE_CLASH = 0.9;
-    static final double MAX_TEMPO_GAP = 0.08;
+    static final double MAX_TEMPO_GAP = 0.12;   // the planner's beat-match limit (Planner.V2_MAX_STRETCH; 8% until 2026-12-01)
     static final double PLAY_OUT = 20, BEAT_MATCH = 9;
     static final int PLANS_PER_SONG = 3;
     static final int MAX_MOVE = 3;

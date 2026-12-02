@@ -61,7 +61,9 @@ private val keepConnectionManifestPatch = resourcePatch {
  * (app freezer), network threads included. The server then drops the table connection
  * (GameServer over WebSocket); back in the game the reconnection fails and the player is kicked
  * from the table. While the game is in the background (UnityPlayer.onPause to onResume), the
- * extension runs a foreground service for up to 5 minutes, so the process is not frozen.
+ * extension runs a foreground service for up to 5 minutes, so the process is not frozen. It
+ * stops when the game comes back, when the game is closed (UnityPlayer.destroy, swiped away), or
+ * on its own once the game has no task left.
  * Unity's own pause and resume are unchanged: skipping them left the game frozen on return.
  */
 @Suppress("unused")
@@ -92,6 +94,13 @@ val keepConnectionPatch = bytecodePatch(
             0,
             """
                 invoke-static { }, $EXTENSION->onResume()V
+            """,
+        )
+        // UnityPlayerActivity.onDestroy: the game was closed.
+        method("destroy").addInstructions(
+            0,
+            """
+                invoke-static { }, $EXTENSION->onDestroy()V
             """,
         )
     }

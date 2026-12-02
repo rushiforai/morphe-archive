@@ -37,8 +37,6 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.latin_globe_key_ignore_interval";
     public static final String FEATURE_ENGLISH_UPPERCASE_TOGGLE =
             "dev.jason.gboardpatches.feature.english_uppercase_toggle";
-    public static final String FEATURE_ZHUYIN_BOTTOM_ROW_WEIGHT =
-            "dev.jason.gboardpatches.feature.zhuyin_bottom_row_weight";
     public static final String FEATURE_AI_WRITING_TOOLS =
             "dev.jason.gboardpatches.feature.ai_writing_tools";
     public static final String FEATURE_TOP_ROW_SWIPE =
@@ -61,6 +59,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.emoji_size";
     public static final String FEATURE_CUSTOM_EMOJI_FONT =
             "dev.jason.gboardpatches.feature.custom_emoji_font";
+    public static final String FEATURE_EXPRESSIVE_KEYBOARD =
+            "dev.jason.gboardpatches.feature.expressive_keyboard";
     public static final String FEATURE_CURSOR_TRACKPAD =
             "dev.jason.gboardpatches.feature.cursor_trackpad";
     public static final String FEATURE_ACCESS_POINTS_MENU_STYLE =
@@ -89,6 +89,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.frosted_glass";
     public static final String FEATURE_SWIPE_DISMISS =
             "dev.jason.gboardpatches.feature.swipe_dismiss";
+    public static final String FEATURE_SHIFT_FORWARD_DELETE =
+            "dev.jason.gboardpatches.feature.shift_forward_delete";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

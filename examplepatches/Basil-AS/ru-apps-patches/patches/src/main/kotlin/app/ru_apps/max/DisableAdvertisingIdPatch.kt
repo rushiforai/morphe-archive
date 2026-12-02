@@ -19,7 +19,7 @@ import app.shared.removeUsesPermissions
 val disableMaxAdvertisingIdPatch = resourcePatch(
     name = "Disable MAX advertising ID",
     description = "Removes the advertising ID permission so ad and analytics SDKs cannot read the device's real advertising identifier.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAX)
 

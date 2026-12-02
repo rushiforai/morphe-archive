@@ -17,6 +17,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
@@ -88,7 +89,7 @@ private val modernMotionResources = resourcePatch {
 @Suppress("unused")
 val modernUiPatch = bytecodePatch(
     name = "Modern UI",
-    description = "A cleaner layout for Joey, on by default. Choose from 12 new themes and Joey's originals, or make your own in the Theme Manager and share it as a file. Posts show as cards or a compact list, with adjustable post buttons, info line and image style. Also adds icon packs, fonts, editors for the text formatting and subreddit bars, and downloads, full screen media and an album viewer. Joey's own themes are off while it's on, and Classic Joey can be switched back on any time. Settings in Joey Settings - Morphe Settings.",
+    description = "A cleaner layout, on by default. 12 new themes plus Joey's originals, a Theme Manager to make and share your own, card or compact posts, icon packs, fonts, and editors for post buttons, the info line, text formatting and subreddit bars. Joey's own themes are off while it's on, and Classic Joey can be switched back on any time. Settings in Joey Settings - Morphe Settings.",
     default = true,
 ) {
     compatibleWith(JOEY)
@@ -787,6 +788,28 @@ val modernUiPatch = bytecodePatch(
             """,
             ExternalLabel("font_file_skip", fontFile.instructions[0]),
         )
+
+        // Flair (post and comment) is drawn in the post info or comment info font (zd.n.X). In Modern it
+        // follows "Labels and tags" like the other labels. X has .locals 1 and returns from each branch.
+        val flairFace = Fingerprint(
+            definingClass = "Lzd/n;",
+            name = "X",
+            returnType = "Landroid/graphics/Typeface;",
+            parameters = listOf("Lnet/dean/jraw/models/PublicContribution;"),
+        ).method
+        val flairReturns = flairFace.instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_OBJECT }
+            .map { it.index to (it.value as OneRegisterInstruction).registerA }
+        if (flairReturns.isEmpty()) throw PatchException("Joey's flair font is no longer returned where expected")
+        for ((index, reg) in flairReturns.sortedByDescending { it.first }) {
+            flairFace.insertAt(
+                index,
+                """
+                invoke-static {v$reg}, $FONTS->flair(Landroid/graphics/Typeface;)Landroid/graphics/Typeface;
+                move-result-object v$reg
+                """,
+            )
+        }
 
         // After a text view gets its font and size (ConfigTextViewAttr.a, .locals 2, one
         // return-void at the end): keep Joey's line height for the corrected system fonts.

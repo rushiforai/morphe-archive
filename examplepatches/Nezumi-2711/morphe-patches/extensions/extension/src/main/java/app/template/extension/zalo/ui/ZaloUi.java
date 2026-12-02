@@ -36,6 +36,7 @@ import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.template.extension.zalo.appearance.AccentColor;
 import app.template.extension.zalo.appearance.CustomFont;
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -44,9 +45,13 @@ import app.template.extension.zalo.buglog.Patch;
 public final class ZaloUi {
     private ZaloUi() { }
 
-    static final int BLUE = 0xFF0068FF;
+    // Stock blues. Nezumi screens read them through accentColor()/groupColor()/brand(), which move
+    // them onto the Custom accent color exactly like Zalo's overridden color resources.
+    private static final int BLUE = 0xFF0068FF;
 
     private static final int BLUE_DARK = 0xFF3D8BFF;
+
+    private static final int GROUP_BLUE = 0xFF1255B8;
 
     private static final int ROW_TITLE_KEY = 0x7E4E5A01;
 
@@ -252,11 +257,11 @@ public final class ZaloUi {
             Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
             if (bitmap == null) throw new IllegalStateException("Invalid icon image");
             Drawable icon = new BitmapDrawable(context.getResources(), bitmap);
-            icon.setColorFilter(BLUE, PorterDuff.Mode.SRC_IN);
+            icon.setColorFilter(accentColor(false), PorterDuff.Mode.SRC_IN);
             return icon;
         } catch (Exception failure) {
             NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "gear icon unavailable, using line icon", failure);
-            return new LineIcon(BLUE, 0);
+            return new LineIcon(accentColor(false), 0);
         }
     }
 
@@ -266,7 +271,7 @@ public final class ZaloUi {
         list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 8)));
         TextView heading = label(context, title, darkMode);
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        heading.setTextColor(darkMode ? BLUE_DARK : 0xFF1255B8);
+        heading.setTextColor(groupColor(darkMode));
         heading.setPadding(dp(context, 16), 0, 0, 0);
         heading.setBackgroundColor(surfaceColor(context, darkMode));
         list.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 48)));
@@ -324,7 +329,7 @@ public final class ZaloUi {
      * the left edge and the dividers between the linked rows are hidden (see {@link #trimGroupDividers}).
      */
     public static LinearLayout linkedRows(LinearLayout list, Context context, boolean darkMode) {
-        LinkedRows group = new LinkedRows(context, darkMode ? BLUE_DARK : BLUE);
+        LinkedRows group = new LinkedRows(context, accentColor(darkMode));
         list.addView(group, new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return group;
@@ -493,7 +498,7 @@ public final class ZaloUi {
             Drawable icon = context.getDrawable(id);
             if (icon == null) return null;
             icon = icon.mutate();
-            icon.setTint(darkMode ? BLUE_DARK : BLUE);
+            icon.setTint(accentColor(darkMode));
             return icon;
         } catch (RuntimeException failure) {
             NezumiLog.swallowedOnce(Patch.CORE, "ZaloUi", "icon " + name + " unavailable", failure);
@@ -558,32 +563,40 @@ public final class ZaloUi {
     public static Dialog page(Context context, String title, boolean darkMode) {
         Dialog page = new Dialog(context);
         page.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        // Light mode with a Custom accent color: Zalo's header gradient and its on-header content color.
+        int[] accentHeader = darkMode ? null : accentHeader();
+        int onHeader = accentHeader == null ? 0xFFFFFFFF : accentHeader[2];
         LinearLayout screen = new LinearLayout(context);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundColor(headerColor(context, darkMode));
+        if (accentHeader != null) {
+            screen.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] { accentHeader[0], accentHeader[1] }));
+        } else {
+            screen.setBackgroundColor(headerColor(context, darkMode));
+        }
         screen.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(0, insets.getSystemWindowInsetTop(), 0, 0);
             return insets;
         });
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(headerColor(context, darkMode));
+        if (accentHeader == null) bar.setBackgroundColor(headerColor(context, darkMode));
         ImageView back = new ImageView(context);
         int backId = context.getResources().getIdentifier(
             "zds_ic_arrow_left_line_24", "drawable", context.getPackageName());
         if (backId != 0) back.setImageResource(backId);
         else {
-            back.setImageDrawable(new LineIcon(0xFFFFFFFF, 1));
+            back.setImageDrawable(new LineIcon(onHeader, 1));
             back.setRotation(180f);
         }
-        back.setImageTintList(ColorStateList.valueOf(0xFFFFFFFF));
+        back.setImageTintList(ColorStateList.valueOf(onHeader));
         back.setScaleType(ImageView.ScaleType.CENTER);
         back.setPadding(dp(context, 16), 0, dp(context, 16), 0);
         back.setContentDescription("Back");
         back.setOnClickListener(view -> page.dismiss());
         bar.addView(back, new LinearLayout.LayoutParams(dp(context, 56), ViewGroup.LayoutParams.MATCH_PARENT));
         TextView pageTitle = label(context, title, darkMode);
-        pageTitle.setTextColor(0xFFFFFFFF);
+        pageTitle.setTextColor(onHeader);
         pageTitle.setSingleLine(true);
         pageTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         pageTitle.setTag(PAGE_TITLE_TAG);
@@ -605,9 +618,11 @@ public final class ZaloUi {
         window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.setStatusBarContrastEnforced(false);
         window.setStatusBarColor(0x00000000);
-        window.getDecorView().setSystemUiVisibility(
-            (window.getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        int systemUi = (window.getDecorView().getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        // Dark status bar icons over a light accent header.
+        if (onHeader != 0xFFFFFFFF) systemUi |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        window.getDecorView().setSystemUiVisibility(systemUi);
         return page;
     }
 
@@ -643,7 +658,7 @@ public final class ZaloUi {
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         TextView later = pill(context, negative, darkMode ? 0xFF34363A : 0xFFEAEDF0, textColor(context, darkMode), darkMode);
-        TextView now = pill(context, positive, darkMode ? BLUE_DARK : BLUE, 0xFFFFFFFF, darkMode);
+        TextView now = pill(context, positive, accentColor(darkMode), onAccentColor(darkMode), darkMode);
         actions.addView(later);
         LinearLayout.LayoutParams nowParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -676,7 +691,7 @@ public final class ZaloUi {
         LinearLayout strip = new LinearLayout(context);
         strip.setGravity(Gravity.CENTER_VERTICAL);
         strip.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
-        strip.setBackgroundColor(darkMode ? 0xFF12253F : 0xFFE8F1FF);
+        strip.setBackgroundColor(brand(darkMode ? 0xFF12253F : 0xFFE8F1FF));
         Drawable icon = zdsIcon(context, "info_circle", darkMode);
         if (icon != null) {
             View leading = new View(context);
@@ -687,9 +702,9 @@ public final class ZaloUi {
         }
         TextView text = label(context, message, darkMode);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        text.setTextColor(darkMode ? 0xFFBCD6FF : 0xFF0B3D91);
+        text.setTextColor(brand(darkMode ? 0xFFBCD6FF : 0xFF0B3D91));
         strip.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView button = pill(context, action, darkMode ? BLUE_DARK : BLUE, 0xFFFFFFFF, darkMode);
+        TextView button = pill(context, action, accentColor(darkMode), onAccentColor(darkMode), darkMode);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -728,7 +743,7 @@ public final class ZaloUi {
 
     /** The rounded buttons of {@link #confirm}: blue filled when {@code primary}, else grey. */
     public static TextView button(Context context, String value, boolean primary, boolean darkMode) {
-        return primary ? pill(context, value, accentColor(darkMode), 0xFFFFFFFF, darkMode)
+        return primary ? pill(context, value, accentColor(darkMode), onAccentColor(darkMode), darkMode)
             : pill(context, value, darkMode ? 0xFF34363A : 0xFFEAEDF0, textColor(context, darkMode), darkMode);
     }
 
@@ -758,20 +773,43 @@ public final class ZaloUi {
         return darkMode ? 0xFFA3A9B1 : 0xFF6B7280;
     }
 
-    /** Zalo blue: icons, selection, the switch-on colour. */
+    /** Zalo blue, or the Custom accent color when one is in effect: icons, selection, the switch-on colour. */
     public static int accentColor(boolean darkMode) {
-        return darkMode ? BLUE_DARK : BLUE;
+        return brand(darkMode ? BLUE_DARK : BLUE);
+    }
+
+    /** Text and icons on an {@link #accentColor} fill: white, or black on a light accent. */
+    public static int onAccentColor(boolean darkMode) {
+        return AccentColor.uiOnColor(accentColor(darkMode), 0xFFFFFFFF);
     }
 
     /** Group heading colour of {@link #addGroup}. */
     public static int groupColor(boolean darkMode) {
-        return darkMode ? BLUE_DARK : 0xFF1255B8;
+        return brand(darkMode ? BLUE_DARK : GROUP_BLUE);
+    }
+
+    /** Any stock blue of Nezumi's screens, moved onto the Custom accent color when one is in effect. */
+    public static int brand(int stock) {
+        try {
+            return AccentColor.uiColor(stock);
+        } catch (LinkageError failure) {
+            return stock;
+        }
     }
 
     /** {@code value} dp in pixels, rounded. */
     public static int px(Context context, float value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 context.getResources().getDisplayMetrics()));
+    }
+
+    /** {start, end, on-header} of the accented light header, or null for the stock blue header. */
+    private static int[] accentHeader() {
+        try {
+            return AccentColor.uiHeader();
+        } catch (LinkageError failure) {
+            return null;
+        }
     }
 
     static int attrColor(Context context, String name, int fallback) {

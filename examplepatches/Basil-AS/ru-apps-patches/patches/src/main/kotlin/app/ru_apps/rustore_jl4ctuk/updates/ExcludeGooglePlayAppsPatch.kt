@@ -18,7 +18,7 @@ val excludeGooglePlayAppsPatch = bytecodePatch(
     description =
         "Excludes Google Play installs from RuStore update checks while keeping " +
             "RuStore and sideloaded apps.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
 

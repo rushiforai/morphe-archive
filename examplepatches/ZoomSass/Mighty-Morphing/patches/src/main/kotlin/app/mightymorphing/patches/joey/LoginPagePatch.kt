@@ -13,7 +13,7 @@ private const val EXTENSION = "Lapp/mightymorphing/extension/joey/LoginWebView;"
 @Suppress("unused")
 val loginPagePatch = bytecodePatch(
     name = "Fix login page",
-    description = "Makes Reddit's login page load and work properly inside Joey, and clears the cookie banner out of the way.",
+    description = "Makes Reddit's login page load and work properly inside Joey.",
 ) {
     compatibleWith(JOEY)
 

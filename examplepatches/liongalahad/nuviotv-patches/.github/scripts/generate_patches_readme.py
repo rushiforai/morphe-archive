@@ -79,18 +79,10 @@ def anchor(name):
 
 
 APP_PATCH_ORDER = {
-    "Random Episode": 100,
     "Local Media": 200,
     "Local Downloads": 210,
-    "Rating Visibility": 300,
-    "Remove SDH Annotations": 400,
     "Mark SDH Subtitles": 410,
     "Allow Importing Subs from Local Storage": 420,
-    "Library Mode Focus Fix": 900,
-}
-
-PATCH_CREDITS = {
-    "Random Episode": "Original idea and code by [**DeclanSC**](https://github.com/DeclanSC).",
 }
 
 PATCH_DOCS = {}
@@ -123,9 +115,6 @@ def patches_table(patches):
         else:
             opts_cell = ""
         desc = (p.get("description") or "").replace("\n", "<br>")
-        credit = PATCH_CREDITS.get(p["name"])
-        if credit:
-            desc = f"{desc}<br>{credit}"
         docs = PATCH_DOCS.get(p["name"], f"#{a}")
         rows.append(f"| [{p['name']}]({docs}) | {desc} | {opts_cell} |")
     return "\n".join(rows)
@@ -182,8 +171,8 @@ def spoiler(label, count, targets, tbl, expanded=False):
 def build_content(expanded=False):
     """Build the full generated patches section."""
     lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
-        f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;"
+        (f"> **v{ver}**" if branch == "dev" else f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**")
+        + f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;"
         f"{total} patches total"
     ]
 

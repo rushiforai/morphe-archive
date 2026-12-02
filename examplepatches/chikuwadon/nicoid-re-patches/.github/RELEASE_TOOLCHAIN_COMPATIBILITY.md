@@ -18,6 +18,12 @@ The stable npm distribution now has `semantic-release@26.0.1` (requires Node >=2
 
 **Do not** suppress npm peer checks with `--force`, `--legacy-peer-deps`, or a global npm configuration. Retain **semantic-release@25.0.9** until upstream publishes a compatible stable Gradle plugin or a separately verified, minimally scoped replacement is ready. A dry-run import is not equivalent to testing the full publishing process.
 
+## Follow-up — 2026-12-02 (Dependabot #190)
+
+The proposed 26.0.1 lockfile still retains the 13.1.5 root stub but also resolves a nested `@semantic-release/npm@14.0.0-beta.2`, `npm@12.2.3`, and bundled `minimatch@10.2.5` (GHSA-g3hv-75wg-m249). The proposed lockfile also includes prerelease commit analyzer and release-note generator packages. The Gradle plugin peer dependency remains limited to major versions 24 and 25.
+
+Keep the verified 25.0.9 lockfile; decline this particular incompatible version update rather than disable peer checks, override incompatible upstream APIs, or reintroduce npm publishing dependencies. Reevaluate newer compatible stable releases individually. The npm guard now also checks nested package paths and the local stub's resolved path/version, preventing a nested plugin from bypassing the root stub check. No Android payload or release asset changes.
+
 ## Safety
 
 - No automatic release, tag, Issue updates, branch history rewrite or published Release changes.

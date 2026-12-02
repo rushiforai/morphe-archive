@@ -25,8 +25,8 @@ object Constants {
         // live-decompiled and re-anchored both fingerprints in this package
         // against (static.rustore.ru/release/RuStore.apk, 2026-10-08).
         targets = listOf(
-            AppTarget(version = "1.111.0.3", versionCode = 1111003),
-            AppTarget(version = AUDITED_VERSION),
+            AppTarget(isExperimental = true, version = "1.111.0.3", versionCode = 1111003),
+            AppTarget(isExperimental = true, version = AUDITED_VERSION),
         )
     )
 }

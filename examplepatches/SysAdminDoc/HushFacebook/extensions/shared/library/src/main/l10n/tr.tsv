@@ -1999,6 +1999,8 @@ Hide from the Menu	Menüden gizle
 Help and support: %s	Yardım ve destek: %s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	Ayarlar ve gizlilik: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	Abonelikler: %s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	Reels
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2112,7 +2114,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	Akıştaki Reels sırasını sırayla oynat
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	Akışındaki bir Reels sırasından açtığın bir reel bittiğinde veya yukarı kaydırdığında, önerilen bir reel yerine o sıradaki bir sonrakine geçer. Bir öncekine dönmek için aşağı kaydır.
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	Akışındaki bir Reels sırasından açtığın bir reel, yukarı kaydırdığında önerilen bir reel yerine o sıradaki bir sonrakine geçer. Bir öncekine dönmek için aşağı kaydır.
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	"Hâlâ izliyor musun?" sorusunu atla
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3159,6 +3161,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	Marketplace fotoğraflarını uzun basarak kaydet
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	Her fotoğrafı kaydet açıkken, bir Marketplace ilanından açtığın fotoğrafa uzun basmak onu kaydeder.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	Fotoğrafı kopyala
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	Akıştaki fotoğrafları uzun basarak kopyala
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Her fotoğrafı kaydet açıkken, Akış'taki bir fotoğrafa uzun basmak Fotoğrafı kopyala seçeneğini sunar. Fotoğraf, bir sohbete veya başka bir uygulamaya yapıştırmak için panoya alınır.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	Ana Sayfa'da sözcükleriniz
 Your words on the Reels tab	Reels sekmesinde sözcükleriniz
@@ -3213,6 +3221,8 @@ Bold post times	Gönderi saatini kalın yap
 The time or date under the poster's name is bold, like the name.	Gönderi sahibinin adının altındaki saat ya da tarih, ad gibi kalın görünür.
 Show full names	Adları tam göster
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Bir gönderinin üstündeki uzun ad, "..." ile bitmek yerine sonraki satıra geçer. Sığan bir ad yine tek satırda kalır.
+Show full reel names	Reels'te adları tam göster
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Bir reel'in altındaki uzun ad, "..." ile bitmek yerine sonraki satıra geçer. Değişiklik bir sonraki reel'den itibaren geçerli olur.
 Dark box behind feed video names	Akıştaki video adlarının arkasında koyu kutu
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Akışındaki bir video, gönderi sahibinin adını videonun üstünde gösterdiğinde bu ad ve altındaki tarih de aynı koyu kutunun üstünde durur. Değişiklik, sonrasında yüklenen gönderilerde görünür.
 Quality settings	Kalite ayarları
@@ -3343,3 +3353,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Yorumlarda fotoğraf boyutu
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Yorumların yanındaki profil fotoğrafı, dp cinsinden, %1$s ile %2$s arası. Facebook onu kendi boyutlarından biriyle çizer, bu yüzden aradaki bir boyut en yakınına gider ve yanıtlardaki fotoğraflar da aynı oranda değişir. %3$s için boş bırak.
 Pictures beside comments show at %1$s dp.	Yorumların yanındaki fotoğraflar %1$s dp boyutunda görünür.
+Picture size on reels	Reels'te fotoğraf boyutu
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Bir reel'in sahibinin yanındaki profil fotoğrafı, dp cinsinden, %1$s ile %2$s arası. Facebook onu reel'in oynatıldığı yere göre %3$s ile %4$s arasında çizer. Facebook'un boyutu için boş bırakın.
+Pictures on reels show at Facebook's size.	Reels'teki fotoğraflar Facebook'un boyutunda görünür.
+Pictures on reels show at %1$s dp.	Reels'teki fotoğraflar %1$s dp boyutunda görünür.
+Hide profile pictures on reels	Reels'teki profil resimlerini gizle
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Reels'in altındaki profil resmini kaldırır, böylece sahibinin adı resmin olduğu yerden başlar. Değişiklik bir sonraki reel'den itibaren görünür.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	Gönderilerde Çevirisini gör'ü gizle
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Başka dildeki gönderilerin altındaki Facebook'un Çevirisini gör bağlantısını kaldırır, böylece yanlışlıkla dokunmazsın. Otomatik çeviriyi kapat da açıksa her gönderi yazıldığı gibi, bağlantısız görünür.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Forum uygulaması teklifini atla
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Bir gruba girdiğinde Facebook'un Forum uygulamasını yükleme teklifini, kendi kapat düğmesinin yapacağı gibi kapatır. Gruplar eskisi gibi çalışır.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	Sade gönderi metni
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Gönderiler metinlerini normal yazı tipi ve boyutta gösterir, bazı gönderilerin kullandığı kalın yazı, büyük başlıklar ve kod yazı tipi olmadan. İtalik kalır.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Sarma çubuğunun üzerinden kaydır
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Bir akış videosunun sarma çubuğunda başlayan yukarı ya da aşağı kaydırma akışı kaydırır, çubuk ise yalnızca yana sürüklediğinizde yükselir ve videoyu sarar. Çubuğa dokunmak yine o noktaya atlar. Akış videolarında sarma çubuğu açık olmalıdır.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Basılı tutulan yorumda Paylaş'ı gizle
+Hide View edit history on a held comment	Basılı tutulan yorumda Düzenleme geçmişini gör'ü gizle
+Holding a comment no longer offers Share comment, or sharing it to a group.	Bir yorumu basılı tuttuğunda artık Yorumu paylaş veya bir grupta paylaşma sunulmaz.
+Holding a comment that was edited no longer offers View edit history.	Düzenlenmiş bir yorumu basılı tuttuğunda artık Düzenleme geçmişini gör sunulmaz.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Marketplace akışını gizle
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace, senin için seçtiği ilan akışı olmadan açılır, böylece doğrudan aramaya geçersin. Arama sonuçları görünmeye devam eder.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	Kısa mesaj (SMS)
+More (Android share menu)	Daha fazla (Android paylaşım menüsü)

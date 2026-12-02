@@ -29,6 +29,7 @@ object BulkDeleteDrawer {
 
     @JvmStatic
     fun gutterWidthPx(view: View, dimenId: Int, mult: Int): Int {
+        if (mult <= 0) return 0
         val density = view.resources.displayMetrics.density
         var base = cachedGutterPx
         if (base <= 0 || cachedDensity != density) {

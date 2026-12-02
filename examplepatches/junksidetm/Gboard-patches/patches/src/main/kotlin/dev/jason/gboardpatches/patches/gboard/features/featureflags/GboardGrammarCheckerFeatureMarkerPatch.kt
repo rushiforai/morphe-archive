@@ -4,7 +4,7 @@ import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardGrammarCheckerFeatureMarkerPatch = resourcePatch(
-    description = "標記 grammar checker rollout flag patch 已打入 target APK"
+    description = "Mark the grammar checker rollout flag patch as applied to the target APK."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

@@ -53,6 +53,16 @@ public final class RamblerSwiftKeyStripRecaseTest {
         int counter;
     }
 
+    static final class NoListHelper {
+        String name = "helper";
+    }
+
+    static final class NoListController {
+        String label = "x";
+        int count = 1;
+        final NoListHelper helper = new NoListHelper();
+    }
+
     private static Field textField;
     private static Field payloadField;
 
@@ -112,7 +122,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         FakeCandidate hello = new FakeCandidate("hello", null);
         FakeCandidate help = new FakeCandidate("help", null);
         FakeCandidate bangla = new FakeCandidate("বাংলা", null);
-        FakeCandidate mention = new FakeCandidate("@grok", null);
+        FakeCandidate mention = new FakeCandidate("@username", null);
         List<Object> candidates = new ArrayList<Object>(
                 Arrays.asList(hello, help, bangla, mention));
 
@@ -126,7 +136,7 @@ public final class RamblerSwiftKeyStripRecaseTest {
         // Non-casable suggestions (Bangla script, @mentions) stay exactly as Gboard produced them.
         assertEquals("বাংলা", bangla.text.toString());
         assertNull(bangla.payload);
-        assertEquals("@grok", mention.text.toString());
+        assertEquals("@username", mention.text.toString());
         assertNull(mention.payload);
 
         RamblerAtMentionStripRuntime.NativeMentionTag tag =
@@ -198,5 +208,17 @@ public final class RamblerSwiftKeyStripRecaseTest {
                         FakeCandidate.class, probe, "different"));
         assertNull(RamblerSwiftKeyStripRecase.findTextField(
                 FakeHelper.class, new FakeHelper(), sentinel));
+    }
+
+    @Test
+    public void controllersWithNoListFieldsShortCircuitAfterFirstInspection() {
+        NoListController noList = new NoListController();
+        assertNull(RamblerSwiftKeyStripRecase.findCandidateList(noList, FakeCandidate.class));
+        assertTrue(RamblerSwiftKeyStripRecase.isKnownNoListControllerForTesting(NoListController.class));
+        assertNull(RamblerSwiftKeyStripRecase.findCandidateList(noList, FakeCandidate.class));
+
+        NestedController nested = new NestedController();
+        assertNull(RamblerSwiftKeyStripRecase.findCandidateList(nested, FakeCandidate.class));
+        assertFalse(RamblerSwiftKeyStripRecase.isKnownNoListControllerForTesting(NestedController.class));
     }
 }

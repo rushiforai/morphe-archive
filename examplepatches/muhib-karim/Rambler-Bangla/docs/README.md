@@ -1,59 +1,27 @@
 # Documentation
 
-Index of the documentation in this folder. Start with the user guide if you want
-to apply the patch, or the architecture overview if you want to understand or
-change it. The project overview is in the [repository README](../README.md).
+Index of documentation for **Rambler Bangla (`v33.0.0`, 60-patch Morphe 2.1 suite for Gboard 18.5.4)**. For quick installation and feature highlights, start with the [repository README](../README.md).
 
 ## Guides
 
 | Document | What it covers |
 | --- | --- |
-| [USER_GUIDE.md](USER_GUIDE.md) | Prerequisites, the verify, patch and verify flow, signing and installing on your own device, layouts and settings, exit codes and troubleshooting |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Patcher pipeline (fingerprints, anchors, dataflow, smali patch, verify), the Java policy runtime, `extension-src`, and the CI suite with its synthetic APK |
-| [RELEASING.md](RELEASING.md) | Versioning, changelog, release notes, tags, the GitHub Release, fingerprint updates and signing policy |
-| [SIDE-BY-SIDE.md](SIDE-BY-SIDE.md) | The package rename that lets a build install next to the stock keyboard, and its verification results |
-| [PROJECT_BRAIN.md](PROJECT_BRAIN.md) | Working memory for coding agents (see `AGENTS.md`): current status, next step and a session log |
+| [USER_GUIDE.md](USER_GUIDE.md) | Daily user setup, 3-keyboard Bangla dictation, SwiftKey Mode, Auto-Learn, backup/restore, troubleshooting, and legacy 18.3.1 CLI reference |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Morphe 2.1 patch & extension architecture (`patches/`, `extensions/`), Bengali orthography pipeline, fail-closed verification, and legacy 18.3.1 standalone design |
+| [SIDE-BY-SIDE.md](SIDE-BY-SIDE.md) | Side-by-side package identity (`com.aidev2024.ramblerbangla`) via Morphe `Package Rename` and legacy `rename/` tooling |
+| [RELEASING.md](RELEASING.md) | Versioning, CI gates, `.mpp` bundle generation, persistent signing, `SHA256SUMS.txt`, and post-release manifest sync |
+| [LICENSING-AUDIT.md](LICENSING-AUDIT.md) | Open-source license compliance table (GPL-3.0, Morphe §7c, MIT, MPL-2.0, CC-BY-4.0, BSD) and repository boundary rules |
 
-## Evidence and validation
-
-| Document | What it covers |
-| --- | --- |
-| [EVIDENCE.md](EVIDENCE.md) | Static evidence behind each anchor and fingerprint, and status detail |
-| [VALIDATION.md](VALIDATION.md) | Dated validation record: what passed without a device and what needs one |
-| [LICENSING-AUDIT.md](LICENSING-AUDIT.md) | Licensing audit of the repository and of the private test builds |
-| [BETA-PERSONALIZATION-ANALYSIS.md](BETA-PERSONALIZATION-ANALYSIS.md) | Analysis only: where the Gboard 18.6.3 beta personalization settings live, found with `scripts/find_personalization_flags.py`. Not enabled or tested |
-
-## Design records
-
-| Document | What it covers |
-| --- | --- |
-| [V28-SEGMENT-LOCK.md](V28-SEGMENT-LOCK.md) | V28 segment-locked multilingual voice: the defect and the fix |
-| [V29-DESIGN.md](V29-DESIGN.md) | V29 design: multilingual dictation and Bangla spelling normalization |
-| [V29-FIXTURES.md](V29-FIXTURES.md) | V29 named fixtures: intended output changes against v28d |
-| [V29-GBOARD-PARITY.md](V29-GBOARD-PARITY.md) | V29 Gboard parity study for multilingual dictation |
-
-## Release notes
-
-| Document | What it covers |
-| --- | --- |
-| [V29.4-RELEASE-NOTES.md](V29.4-RELEASE-NOTES.md) | V29.4 release notes (tag `v29.4`): source release and new maintainer signing key |
-| [V29.3-RELEASE-NOTES.md](V29.3-RELEASE-NOTES.md) | V29.3 release notes (tag `v29.3`) |
-| [releases/v29.3-notes-revised-DRAFT.md](releases/v29.3-notes-revised-DRAFT.md) | Draft revised wording for the V29.3 notes |
-
-## Data and site assets
+## Project Site & Visuals
 
 | File | What it is |
 | --- | --- |
-| [spelling-corpus-v1.tsv](spelling-corpus-v1.tsv) | V29 spelling corpus: romanized input, v28d converter output and canonical spelling (52 entries) |
-| [index.html](index.html) | GitHub Pages landing page, served at <https://muhib-karim.github.io/Rambler-Bangla/> |
-| [banner.svg](banner.svg), [assets/](assets/) | Banner, icon, brand sheet, icon showcase, favicon and the test-run render |
+| [index.html](index.html) | GitHub Pages site (<https://muhib-karim.github.io/Rambler-Bangla/>) — zero scripts, zero trackers, WCAG AA contrast |
+| [banner.svg](banner.svg), [feature-showcase.svg](feature-showcase.svg), [assets/](assets/) | Hero banner, feature poster, launcher icon, and visual showcase assets |
 
 ## Elsewhere in the repository
 
-- [CHANGELOG.md](../CHANGELOG.md), [CONTRIBUTING.md](../CONTRIBUTING.md),
-  [SECURITY.md](../SECURITY.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md),
-  [ATTRIBUTION.md](../ATTRIBUTION.md)
-- [ledger/](../ledger/): per-version build provenance records
-- [verification/](../verification/): dated verification records
-- [tests/v29.3/README.md](../tests/v29.3/README.md): V29.3 golden corpus and scorer
-- [data/loanspell/README.md](../data/loanspell/README.md): loanword spelling data
+- [patches-bundle.json](../patches-bundle.json) and [patches-list.json](../patches-list.json): Morphe Manager source manifest and 60-patch inventory
+- [CHANGELOG.md](../CHANGELOG.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), [ATTRIBUTION.md](../ATTRIBUTION.md), [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md), [NOTICE](../NOTICE)
+- [data/loanspell/README.md](../data/loanspell/README.md): CMUdict-derived loanword table and generator
+- [tests/v29.3/README.md](../tests/v29.3/README.md): golden corpus and scorer

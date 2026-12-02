@@ -136,7 +136,7 @@ val ramblerAtMentionSuggestionsPatch = bytecodePatch(
     description = "Native Gboard suggestion-strip personalized @handle and email domain suggestions: " +
         "renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches " +
         "AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated " +
-        "@mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native " +
+        "@mentions (e.g. @username, @team) without fixed standalone defaults, supports native " +
         "drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito " +
         "fields for Gboard 18.5.4.",
     default = true,

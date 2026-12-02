@@ -2,7 +2,9 @@ package app.morphe.extension.shared.patches.toolkit;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FilterOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -151,5 +153,127 @@ public final class DedupBreaker {
     public static boolean tag(File file, String token) throws IOException {
         Container container = Container.detect(file);
         return container != null && container.tag(file, token);
+    }
+
+    /**
+     * Zero-copy streaming wrapper for ISO-BMFF media (MP4/MOV/M4V/3GP/HEIC).
+     * Validates top-level box framing on the fly as bytes stream directly to MediaStore,
+     * then appends a trailing 'free' box on {@link #appendTagIfValid(String)} without
+     * needing a multi-GB temp file or second disk copy.
+     */
+    public static final class IsoBmffTaggingStream extends FilterOutputStream {
+        private long pos = 0L;
+        private long nextBoxStart = 0L;
+        private final byte[] headerBuf = new byte[16];
+        private int headerFilled = 0;
+        private boolean waitingForLargeSize = false;
+        private boolean isIsoBmff = false;
+        private boolean validBoxes = true;
+
+        public IsoBmffTaggingStream(OutputStream out) {
+            super(out);
+        }
+
+        @Override
+        public void write(int b) throws IOException {
+            byte[] one = new byte[]{(byte) b};
+            write(one, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) throws IOException {
+            if (len <= 0) return;
+            out.write(b, off, len);
+            if (validBoxes) {
+                inspectRange(b, off, len);
+            }
+            pos += len;
+        }
+
+        private void inspectRange(byte[] b, int off, int len) {
+            long chunkStart = pos;
+            long chunkEnd = pos + len;
+            while (validBoxes && nextBoxStart < chunkEnd) {
+                int needed = waitingForLargeSize ? 16 : 8;
+                long captureStart = nextBoxStart + headerFilled;
+                if (captureStart >= chunkEnd) {
+                    break;
+                }
+                int srcOff = off + (int) (captureStart - chunkStart);
+                int avail = (int) Math.min(needed - headerFilled, chunkEnd - captureStart);
+                System.arraycopy(b, srcOff, headerBuf, headerFilled, avail);
+                headerFilled += avail;
+
+                if (headerFilled < needed) {
+                    break;
+                }
+
+                if (nextBoxStart == 0L && !waitingForLargeSize) {
+                    isIsoBmff = headerBuf[4] == 'f' && headerBuf[5] == 't'
+                            && headerBuf[6] == 'y' && headerBuf[7] == 'p';
+                    if (!isIsoBmff) {
+                        validBoxes = false;
+                        break;
+                    }
+                }
+
+                if (!waitingForLargeSize) {
+                    long size32 = ((headerBuf[0] & 0xFFL) << 24)
+                            | ((headerBuf[1] & 0xFFL) << 16)
+                            | ((headerBuf[2] & 0xFFL) << 8)
+                            | (headerBuf[3] & 0xFFL);
+                    if (size32 == 0L) {
+                        // Box extends to EOF; cannot safely append a trailing box.
+                        validBoxes = false;
+                        break;
+                    } else if (size32 == 1L) {
+                        waitingForLargeSize = true;
+                        continue;
+                    } else if (size32 < 8L) {
+                        validBoxes = false;
+                        break;
+                    } else {
+                        nextBoxStart += size32;
+                        headerFilled = 0;
+                    }
+                } else {
+                    long size64 = ((headerBuf[8] & 0xFFL) << 56)
+                            | ((headerBuf[9] & 0xFFL) << 48)
+                            | ((headerBuf[10] & 0xFFL) << 40)
+                            | ((headerBuf[11] & 0xFFL) << 32)
+                            | ((headerBuf[12] & 0xFFL) << 24)
+                            | ((headerBuf[13] & 0xFFL) << 16)
+                            | ((headerBuf[14] & 0xFFL) << 8)
+                            | (headerBuf[15] & 0xFFL);
+                    if (size64 < 16L || size64 > Long.MAX_VALUE - nextBoxStart) {
+                        validBoxes = false;
+                        break;
+                    }
+                    nextBoxStart += size64;
+                    headerFilled = 0;
+                    waitingForLargeSize = false;
+                }
+            }
+        }
+
+        /**
+         * Appends the trailing 'free' box if the streamed data formed a valid ISO-BMFF container.
+         * @return true if the tag was appended, false if the stream was not a valid ISO-BMFF container.
+         */
+        public boolean appendTagIfValid(String token) throws IOException {
+            if (!isIsoBmff || !validBoxes || waitingForLargeSize || headerFilled != 0 || nextBoxStart != pos || pos <= 0L) {
+                return false;
+            }
+            byte[] payload = token.getBytes(StandardCharsets.UTF_8);
+            long size = 8L + payload.length;
+            out.write(new byte[]{
+                    (byte) (size >>> 24), (byte) (size >>> 16),
+                    (byte) (size >>> 8), (byte) size,
+                    'f', 'r', 'e', 'e'
+            });
+            out.write(payload);
+            pos += size;
+            return true;
+        }
     }
 }

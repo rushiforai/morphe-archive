@@ -14,6 +14,8 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.loadsConstStringContaining
 import app.morphe.patches.instagram.misc.extension.loadsString
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /**
  * The method that sets Instagram's next heartbeat alarm. The heartbeat is Instagram's note to itself
@@ -84,6 +86,78 @@ internal object AccountFeaturesFingerprint : Fingerprint(
 /** The prefetch job's onStartJob, the framework's own, so its name and shape are kept. */
 internal object BgFetchJobStartFingerprint : Fingerprint(
     definingClass = BG_FETCH_SERVICE,
+    name = "onStartJob",
+    returnType = "Z",
+    parameters = listOf("Landroid/app/job/JobParameters;"),
+)
+
+/** Instagram's photo scan job, which keeps its framework name since Android starts it by that name. */
+internal const val GALLERY_SCAN_SERVICE = "Lcom/instagram/gallery/scanner/MediaScannerJobService;"
+
+/** What Instagram logs as it queues a photo scan, and when it has queued as many as a session allows. */
+internal const val GALLERY_SCAN_QUEUED = "Start scheduling media scan"
+internal const val GALLERY_SCAN_CAPPED = "max scans per session reached: "
+
+/**
+ * The method Instagram runs each time you leave it, which queues a scan of the phone's photos ten minutes on
+ * for its camera roll suggestions (#341), unless it isn't allowed to see them or a session's scans are used
+ * up. An instance method with no inputs that logs both messages and names the scan job's class. Found
+ * through the Redex string pool, since builds pool strings differently.
+ */
+internal fun BytecodePatchContext.findGalleryScanScheduler(): MutableMethod {
+    val found = classesLoadingString(GALLERY_SCAN_QUEUED).flatMap { owner ->
+        owner.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.isEmpty() &&
+                loadsString(method, GALLERY_SCAN_QUEUED) && loadsString(method, GALLERY_SCAN_CAPPED) &&
+                method.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type == GALLERY_SCAN_SERVICE
+                } == true
+        }
+    }
+    val scheduler = found.singleOrNull()
+        ?: throw PatchException("Stop background wake-ups: expected one photo scan scheduler, found ${found.size}")
+    return mutable(scheduler)
+}
+
+/** The photo scan job's onStartJob, the framework's own, so its name and shape are kept. */
+internal object GalleryScanJobStartFingerprint : Fingerprint(
+    definingClass = GALLERY_SCAN_SERVICE,
+    name = "onStartJob",
+    returnType = "Z",
+    parameters = listOf("Landroid/app/job/JobParameters;"),
+)
+
+/** Instagram's feed download job, which keeps its framework name since Android starts it by that name. */
+internal const val LEAVE_PREFETCH_SERVICE = "Lcom/instagram/util/offline/BackgroundPrefetchJobService;"
+
+/** The name the feed download scheduler gives its app-left observer, and two of the fields it logs as it queues. */
+internal const val LEAVE_PREFETCH_OBSERVER = "BackgroundPrefetchSchedulerOnAppBackgrounded"
+internal const val LEAVE_PREFETCH_LATENCY = "scheduled_latency_ms"
+internal const val LEAVE_PREFETCH_JOB_CLASS = "job_class"
+
+/**
+ * The method Instagram runs each time you leave it, which queues a download of your feed before you come back
+ * (#341), a delay that's a server value, a guess from how long you usually stay away, or ten minutes. A static
+ * method on the scheduler class that names its app-left observer, taking that class and the delay, and logging
+ * the delay and the job class as it queues. Found through the Redex string pool, since builds pool strings
+ * differently.
+ */
+internal fun BytecodePatchContext.findLeavePrefetchScheduler(): MutableMethod {
+    val found = classesLoadingString(LEAVE_PREFETCH_OBSERVER).flatMap { owner ->
+        owner.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+                method.parameterTypes.map(Any::toString) == listOf(owner.type, "J") &&
+                loadsString(method, LEAVE_PREFETCH_LATENCY) && loadsString(method, LEAVE_PREFETCH_JOB_CLASS)
+        }
+    }
+    val scheduler = found.singleOrNull()
+        ?: throw PatchException("Stop background wake-ups: expected one feed download scheduler, found ${found.size}")
+    return mutable(scheduler)
+}
+
+/** The feed download job's onStartJob, the framework's own, so its name and shape are kept. */
+internal object LeavePrefetchJobStartFingerprint : Fingerprint(
+    definingClass = LEAVE_PREFETCH_SERVICE,
     name = "onStartJob",
     returnType = "Z",
     parameters = listOf("Landroid/app/job/JobParameters;"),

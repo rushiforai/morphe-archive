@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.ensureManifestUsesPermissio
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardCustomThemeManifestPatch = resourcePatch(
-    description = "為 Custom Theme 按需下載加入網路權限。"
+    description = "Add network permissions for on-demand Custom Theme downloads."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     finalize { ensureCustomThemeNetworkPermission() }

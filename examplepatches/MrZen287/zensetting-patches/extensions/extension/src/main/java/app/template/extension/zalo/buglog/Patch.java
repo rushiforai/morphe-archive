@@ -16,6 +16,8 @@ import java.util.Map;
  */
 public enum Patch {
     /** Shared code: settings page, UI helpers, Zalo environment lookups, the bug log itself. */
+    MUTE_ALL_NOTIFICATIONS("mute-all-notifications", "chat.MuteMentionAll"),
+    HIDE_ZALO_VIDEO_ADS("hide-zalo-video-ads", "video.VideoAds"),
     CORE("core", "settings.", "ui.", "shared."),
     AMOLED_DARK_THEME("amoled-dark-theme", "appearance.AmoledTheme"),
     BUG_LOG("bug-log", "buglog."),

@@ -40,16 +40,32 @@ public final class GboardSwiftKeyTypingStats {
         }
     }
 
+    private static final long FLUSH_INTERVAL_MS = 5_000L;
+    private static final Object LOCK = new Object();
+    private static SharedPreferences pendingPrefs;
+    private static int pendingKeystrokes;
+    private static int pendingWords;
+    private static int pendingAutocorrects;
+    private static int pendingSuggestions;
+    private static long lastFlushAtMs;
+
     private GboardSwiftKeyTypingStats() {}
 
-    public static void onKeystroke(Context c) { increment(c, KEY_KEYSTROKES); }
-    public static void onWordTyped(Context c) { increment(c, KEY_WORDS); }
-    public static void onAutocorrection(Context c) { increment(c, KEY_AUTOCORRECTS); }
-    public static void onSuggestionAccepted(Context c) { increment(c, KEY_SUGGESTIONS); }
+    public static void onKeystroke(Context c) { record(c, 1, 0, 0, 0, false); }
+    public static void onWordTyped(Context c) { record(c, 0, 1, 0, 0, false); }
+    public static void onAutocorrection(Context c) { record(c, 0, 0, 1, 0, false); }
+    public static void onSuggestionAccepted(Context c) { record(c, 0, 0, 0, 1, true); }
 
     public static Snapshot read(Context c) {
         SharedPreferences p = GboardRamblerKeyboardPrefs.preferencesOrNull(c);
         if (p == null) return new Snapshot(0, 0, 0, 0);
+        synchronized (LOCK) {
+            if (p == pendingPrefs) {
+                flushLocked(p, System.currentTimeMillis());
+            } else if (pendingPrefs != null) {
+                flushLocked(pendingPrefs, System.currentTimeMillis());
+            }
+        }
         try {
             return new Snapshot(p.getInt(KEY_WORDS, 0), p.getInt(KEY_KEYSTROKES, 0),
                     p.getInt(KEY_AUTOCORRECTS, 0), p.getInt(KEY_SUGGESTIONS, 0));
@@ -59,6 +75,9 @@ public final class GboardSwiftKeyTypingStats {
     }
 
     public static void reset(Context c) {
+        synchronized (LOCK) {
+            clearPendingLocked();
+        }
         SharedPreferences p = GboardRamblerKeyboardPrefs.preferencesOrNull(c);
         if (p == null) return;
         try {
@@ -67,13 +86,74 @@ public final class GboardSwiftKeyTypingStats {
         } catch (Throwable ignored) {}
     }
 
-    private static void increment(Context c, String key) {
+    private static void record(
+            Context c, int dKeys, int dWords, int dAutocorrects, int dSuggestions, boolean flushNow) {
         SharedPreferences p = GboardRamblerKeyboardPrefs.preferencesOrNull(c);
         if (p == null) return;
+        long now = System.currentTimeMillis();
+        synchronized (LOCK) {
+            if (pendingPrefs != null && pendingPrefs != p) {
+                flushLocked(pendingPrefs, now);
+            }
+            if (pendingPrefs == null) {
+                pendingPrefs = p;
+                lastFlushAtMs = now;
+            }
+            pendingKeystrokes += dKeys;
+            pendingWords += dWords;
+            pendingAutocorrects += dAutocorrects;
+            pendingSuggestions += dSuggestions;
+            if (flushNow || (now - lastFlushAtMs) >= FLUSH_INTERVAL_MS) {
+                flushLocked(p, now);
+            }
+        }
+    }
+
+    private static void flushLocked(SharedPreferences p, long nowMs) {
+        if (p == null || (pendingKeystrokes == 0 && pendingWords == 0
+                && pendingAutocorrects == 0 && pendingSuggestions == 0)) {
+            lastFlushAtMs = nowMs;
+            return;
+        }
         try {
-            int current = p.getInt(key, 0);
-            if (current >= Integer.MAX_VALUE - 1) current = 0;
-            p.edit().putInt(key, current + 1).apply();
-        } catch (Throwable ignored) {}
+            SharedPreferences.Editor ed = p.edit();
+            boolean changed = false;
+            if (pendingWords > 0) {
+                ed.putInt(KEY_WORDS, addSat(p.getInt(KEY_WORDS, 0), pendingWords));
+                changed = true;
+            }
+            if (pendingKeystrokes > 0) {
+                ed.putInt(KEY_KEYSTROKES, addSat(p.getInt(KEY_KEYSTROKES, 0), pendingKeystrokes));
+                changed = true;
+            }
+            if (pendingAutocorrects > 0) {
+                ed.putInt(KEY_AUTOCORRECTS, addSat(p.getInt(KEY_AUTOCORRECTS, 0), pendingAutocorrects));
+                changed = true;
+            }
+            if (pendingSuggestions > 0) {
+                ed.putInt(KEY_SUGGESTIONS, addSat(p.getInt(KEY_SUGGESTIONS, 0), pendingSuggestions));
+                changed = true;
+            }
+            if (changed) {
+                ed.apply();
+            }
+        } catch (Throwable ignored) {
+        }
+        clearPendingLocked();
+        lastFlushAtMs = nowMs;
+    }
+
+    private static void clearPendingLocked() {
+        pendingKeystrokes = 0;
+        pendingWords = 0;
+        pendingAutocorrects = 0;
+        pendingSuggestions = 0;
+        pendingPrefs = null;
+    }
+
+    private static int addSat(int current, int delta) {
+        long sum = (long) current + (long) delta;
+        if (sum >= Integer.MAX_VALUE - 1) return 0;
+        return (int) Math.max(0L, sum);
     }
 }

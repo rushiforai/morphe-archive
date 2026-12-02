@@ -9,14 +9,16 @@ object Constants {
         name = "NYT Games",
         packageName = "com.nytimes.crossword",
 
-        // The tested artifact is the 6.50.0 APKM (base.apk + arm64-v8a + language/dpi splits).
+        // The tested artifact is the 6.51.0 APKM (base.apk + arm64-v8a + language/dpi splits).
         // The patch only touches code, which lives in the base APK.
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x3C9C3C,
 
         targets = listOf(
-            // Version the fingerprint below was verified against.
-            AppTarget(version = "6.50.0", versionCode = 6428354),
+            // Version the fingerprint below was verified against. The APK declares
+            // minSdkVersion 29, and Morphe 2.5.0 rejects a target whose minSdk is below the
+            // APK's (a missing one is treated as below).
+            AppTarget(version = "6.51.0", versionCode = 6428514, minSdk = 29),
         ),
     )
 }

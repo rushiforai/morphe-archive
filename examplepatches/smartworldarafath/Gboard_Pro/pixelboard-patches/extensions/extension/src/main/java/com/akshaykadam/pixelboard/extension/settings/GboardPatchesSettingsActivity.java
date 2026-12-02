@@ -566,10 +566,6 @@ public final class GboardPatchesSettingsActivity extends Activity
     @Override
     @SuppressLint("GestureBackNavigation")
     public void onBackPressed() {
-        if (standaloneFeatureMode) {
-            finish();
-            return;
-        }
         if (!navigateBack()) {
             return;
         }
@@ -2513,7 +2509,7 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private void goBackOrFinish() {
-        if (standaloneFeatureMode || navigateBack()) {
+        if (navigateBack()) {
             finish();
         }
     }
@@ -2764,12 +2760,12 @@ public final class GboardPatchesSettingsActivity extends Activity
     }
 
     private boolean navigateBack() {
-        if (standaloneFeatureMode) {
+        GboardPatchesSettingsOrchestrator.State<GboardPatchesSettingsContract.Feature> state =
+                settingsOrchestrator.snapshot();
+        if (standaloneFeatureMode && state.getBackStack().isEmpty()) {
             finish();
             return false;
         }
-        GboardPatchesSettingsOrchestrator.State<GboardPatchesSettingsContract.Feature> state =
-                settingsOrchestrator.snapshot();
         if (state.getCurrent() != null) {
             boolean returningToRoot = state.getBackStack().isEmpty();
             requestScrollPositionOnNextScreenApply(
@@ -5189,16 +5185,10 @@ public final class GboardPatchesSettingsActivity extends Activity
     private void applySwitchTint(Switch switchView) {
         switchView.setThumbTintList(null);
         switchView.setTrackTintList(null);
-        if (GboardM3Helper.isLiquidGlassUiEnabled(this)) {
-            GboardM3Helper.Palette m3Pal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
-            switchView.setTrackDrawable(GboardM3Helper.createLiquidGlassSwitchTrackDrawable(this, m3Pal));
-            switchView.setThumbDrawable(GboardM3Helper.createLiquidGlassSwitchThumbDrawable(this, m3Pal, true));
-            switchView.setSwitchMinWidth(dp(54));
-        } else {
-            switchView.setTrackDrawable(new Material3SwitchTrackDrawable());
-            switchView.setThumbDrawable(new Material3SwitchThumbDrawable());
-            switchView.setSwitchMinWidth(dp(52));
-        }
+        GboardM3Helper.Palette m3Pal = m3Palette != null ? m3Palette : GboardM3Helper.Palette.forContext(this);
+        switchView.setTrackDrawable(GboardM3Helper.createLiquidGlassSwitchTrackDrawable(this, m3Pal));
+        switchView.setThumbDrawable(GboardM3Helper.createLiquidGlassSwitchThumbDrawable(this, m3Pal, false));
+        switchView.setSwitchMinWidth(dp(54));
         switchView.setThumbTextPadding(0);
         switchView.setShowText(false);
     }

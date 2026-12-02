@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-25
@@ -228,6 +229,32 @@ public class MusicLightThemeElementsTest {
     }
 
     @Test
+    public void coverHeaderIsRecognizedByEveryTemplateNameAndOnlyByItsOwnComponent() {
+        for (String name : new String[] {"music_page_header.eml-js-fe|62e1e0b1106bdf99", "music_page_header.eml|62e1",
+                "music_page_header.e-js-fe|62e1e0b1106bdf99", "music_page_header.e|62e1",
+                "music_page_header.e-w|62e1"}) {
+            assertTrue(name, isCover(name + "|ContainerType|TextType|"));
+            assertTrue(name, isCover("music_browse.e|1|CellType|" + name + "|ContainerType|TextType|"));
+            assertFalse(name, isCover(name + "|ContainerType|play_button.e|1|TextType|"));
+        }
+        for (String name : new String[] {"music_page_header.element|62e1", "music_page_header.eml_x|62e1",
+                "music_page_header_slim.e|62e1", "x_music_page_header.e|62e1"}) {
+            assertFalse(name, isCover(name + "|ContainerType|TextType|"));
+        }
+        assertFalse(isCover("music_page_header.e"));
+        assertFalse(MusicLightDetailHeader.isCoverHeader(null));
+
+        SpannableString byline = new SpannableString("Author · 1M views");
+        byline.setSpan(new ForegroundColorSpan(MusicLightTheme.FOREGROUND), 0, 6, Spanned.SPAN_EXCLUSIVE_INCLUSIVE);
+        Spanned result = (Spanned) style("music_page_header.e-js-fe|62e1e0b1106bdf99|ContainerType|TextType|", byline);
+        assertEquals(0xFFF1F1F1, result.getSpans(0, 6, ForegroundColorSpan.class)[0].getForegroundColor());
+    }
+
+    private static boolean isCover(String path) {
+        return MusicLightDetailHeader.isCoverHeader(new StringBuilder(path));
+    }
+
+    @Test
     public void coverGlyphPaletteExcludesArtworkAndPlay() {
         PaintedGlyph shuffle = new PaintedGlyph();
         MusicLightDetailHeader.styleGlyph("yt_outline_experimental_shuffle_vd_theme_24", shuffle);
@@ -321,6 +348,25 @@ public class MusicLightThemeElementsTest {
         assertEquals(0xFF000000, MusicLightTheme.lithoFillColor(fillOf(chip), 0xFF000000));
         assertEquals(0xFF000000, MusicLightTheme.lithoFillColor(fillOf(header), 0xFF000000));
         assertEquals(0xFF030303, MusicLightTheme.lithoFillColor(new ColorDrawable(), 0xFF030303));
+    }
+
+    @Test
+    public void activityRowFillsTurnSurfaceByPathAndOnlyForTheStockBlacks() {
+        String cell = "activity_feed_item.eml-fe|754ecac971c0631d|CellType|";
+        String container = cell + "activity_feed_item_internal.eml-fe|8617aa363663e0d4|ContainerType|";
+
+        assertEquals(MusicLightTheme.SURFACE, MusicLightTheme.styleElementsFill(new StringBuilder(cell), 0xFF000000));
+        assertEquals(MusicLightTheme.SURFACE,
+                MusicLightTheme.styleElementsFill(new StringBuilder(container), 0xFF000000));
+        assertEquals(MusicLightTheme.SURFACE,
+                MusicLightTheme.styleElementsFill(new StringBuilder(container), 0xFF030303));
+        assertEquals(0xFF212121, MusicLightTheme.styleElementsFill(new StringBuilder(container), 0xFF212121));
+        assertEquals(0x80000000, MusicLightTheme.styleElementsFill(new StringBuilder(container), 0x80000000));
+
+        // Other pages keep their black: the dark Home cards expect it under their pale text.
+        assertEquals(0xFF000000, MusicLightTheme.styleElementsFill(new StringBuilder(SHELF + TILE), 0xFF000000));
+        assertEquals(0xFF000000, MusicLightTheme.styleElementsFill(new StringBuilder("x" + cell), 0xFF000000));
+        assertEquals(0xFF000000, MusicLightTheme.styleElementsFill(null, 0xFF000000));
     }
 
     @Test

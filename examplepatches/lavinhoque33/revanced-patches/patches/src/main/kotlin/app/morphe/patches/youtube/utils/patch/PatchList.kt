@@ -190,7 +190,7 @@ internal enum class PatchList(
     ),
     HIDE_SHORTS_DIMMING(
         "Hide Shorts dimming",
-        "Adds settings to hide the stock Shorts dimming, adjust the overlay opacity, and hide the status bar in Shorts."
+        "Adds settings to hide the stock Shorts dimming, adjust the overlay opacity, hide the status bar in Shorts, and fill the empty areas around wide Shorts with an ambient glow."
     ),
     HIDE_ACTION_BUTTONS(
         "Hide action buttons",

@@ -6,11 +6,13 @@ package app.hushgram.extension.instagram.stories;
 
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
@@ -115,6 +117,13 @@ public final class StorySeekBar {
      * dp, which still holds every shape's handle. With less room it stays above the box.
      */
     static final int BELOW_MIN_DP = 16;
+
+    /**
+     * How thick the bar's line counts as when Move story controls off the story spaces everything a
+     * gap apart (#957), in dp: the gaps above and below the bar are measured from a line this thick in
+     * the middle of the bar's box.
+     */
+    static final int LINE_DP = 4;
 
     static final String HOOK = "story seek bar";
     static final String COUNT_SEEKS = "story seeks";
@@ -522,6 +531,7 @@ public final class StorySeekBar {
             ArrayList<View> boxed = new ArrayList<>();
             int lift = 0;
             int highest = 0;
+            int drawnHighest = 0;
             int under = -1;
             boolean underRows = false;
             if (parent.getHeight() > 0) {
@@ -538,7 +548,9 @@ public final class StorySeekBar {
                     if (above <= 0 || above >= parent.getHeight()) continue;
                     if (ANCHORS[i].equals(COMMENT_LINE)) {
                         if (above * 2 > parent.getHeight()) continue;
+                        drawnHighest = Math.max(drawnHighest, above);
                     } else {
+                        drawnHighest = Math.max(drawnHighest, above - emptyAbove(box));
                         int free = Math.max(box.getPaddingBottom(), emptyBelow(box));
                         int below = Math.max(0, above - box.getHeight() + free);
                         under = under < 0 ? below : Math.min(under, below);
@@ -568,11 +580,19 @@ public final class StorySeekBar {
                     }
                 }
             }
+            // With Move story controls off the story spacing everything a gap apart (#957), the line goes a
+            // gap over what the highest row draws and the time a gap over the line.
+            int even = underRows || drawnHighest <= 0 ? 0 : StoryButtonsRoom.evenGap(seek);
+            int[] evenly = even > 0 ? evenly(drawnHighest, even, dp(seek, LINE_DP), dp(seek, BELOW_MIN_DP)) : null;
+            if (evenly != null) {
+                bottom = evenly[0];
+                height = evenly[1];
+            }
             lift(outermost(rows), lift);
             // The time sits right over the bar. Under the rows it needs room between the bar and the rows'
             // bottom, where they'll be after the lift; with too little it goes over the rows instead (#784).
             int gap = dp(seek, TIME_GAP_DP);
-            timeBottom = bottom + height + gap;
+            timeBottom = evenly != null ? evenly[2] : bottom + height + gap;
             timeOverRows = underRows ? highest + lift + gap : -1;
             roomOverBar = underRows ? under + lift - (bottom + height) : Integer.MAX_VALUE;
             timeRows.clear();
@@ -675,7 +695,8 @@ public final class StorySeekBar {
 
         /**
          * Puts the time at the start of [seek] (#784), {@link #timeBottom} up, the text's start where the
-         * bar's line starts, or takes it away with its switch off.
+         * bar's line starts, or a gap past the small views in the story's bottom start corner at the
+         * time's height (#891, {@link #cornerEnd}), or takes it away with its switch off.
          */
         private void showTime(SeekBar seek) {
             if (!timeWanted()) {
@@ -698,6 +719,18 @@ public final class StorySeekBar {
             }
             int start = Math.max(dp(seek, TIME_START_DP), seek.getPaddingStart() - shown.getPaddingStart());
             int over = timeBottomFor(shown, start);
+            List<View> skip = new ArrayList<>();
+            skip.add(seek);
+            skip.add(shown);
+            for (WeakReference<View> held : timeRows) {
+                View row = held.get();
+                if (row != null) skip.add(row);
+            }
+            int past = cornerEnd(parent, shown, over, skip);
+            if (past >= 0 && past + dp(seek, TIME_START_DP) > start) {
+                start = past + dp(seek, TIME_START_DP);
+                over = timeBottomFor(shown, start);
+            }
             FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) shown.getLayoutParams();
             if (params.bottomMargin != over || params.getMarginStart() != start) {
                 params.bottomMargin = over;
@@ -872,6 +905,72 @@ public final class StorySeekBar {
     }
 
     /**
+     * Where the bar goes when everything is spaced [gap] pixels apart (#957), in pixels up from the
+     * bottom of the bar's frame: the highest row draws from [drawn] up, the line, [line] pixels thick,
+     * goes a gap over it in the middle of a touch area at least [least] tall, which ends at the row
+     * when the gaps leave room for that, and the time ends a gap over the line. Answers the bar's
+     * bottom margin, its height and the time's bottom margin.
+     */
+    static int[] evenly(int drawn, int gap, int line, int least) {
+        int height = Math.max(least, 2 * gap + line);
+        int middle = drawn + gap + line / 2;
+        return new int[] {middle - height / 2, height, drawn + gap + line + gap};
+    }
+
+    /**
+     * How much room the bar and its time take over the Send message box when everything is spaced
+     * [gap] pixels apart (#957), from what the box draws up to the time's top, or 0 while the bar is
+     * off or sits under the box. Taken whether or not this story shows the bar, so a story card sits
+     * in the same place on a photo as on a video.
+     */
+    static int reserved(View view, int gap) {
+        if (!wanted() || Settings.STORY_SEEK_BAR_POSITION.get() != StorySeekBarPosition.ABOVE) return 0;
+        int room = gap + dp(view, LINE_DP);
+        if (timeWanted()) room += gap + timeHeight(view);
+        return room;
+    }
+
+    private static int timeHeight = -1;
+    private static float timeHeightScale;
+
+    /** How tall the time over the bar is on [view]'s screen, in pixels. Kept until the font scale changes. */
+    static int timeHeight(View view) {
+        android.util.DisplayMetrics metrics = view.getResources().getDisplayMetrics();
+        @SuppressWarnings("deprecation") float scale = metrics.scaledDensity;
+        if (timeHeight < 0 || scale != timeHeightScale) {
+            TextView label = FeedSeekBar.timeLabel(view.getContext(), TIME_SP);
+            label.setText(FeedSeekBar.timeText(0, 0, Settings.STORY_SEEK_TIME_LEFT.get()));
+            label.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            timeHeight = label.getMeasuredHeight();
+            timeHeightScale = scale;
+        }
+        return timeHeight;
+    }
+
+    /**
+     * How much of [row]'s top has nothing drawn in it, in pixels (#957): the strip over the Send
+     * message box inside its row. Anything with a background counts as drawn whole.
+     */
+    static int emptyAbove(View row) {
+        int highest = drawnTop(row, 0, 0);
+        return highest < 0 ? 0 : Math.max(0, Math.min(row.getHeight(), highest));
+    }
+
+    /** The highest edge of what [view] draws, [top] pixels down from the row's top, or -1 for nothing. */
+    private static int drawnTop(View view, int top, int depth) {
+        if (view.getVisibility() != View.VISIBLE || view.getWidth() <= 0 || view.getHeight() <= 0) return -1;
+        if (!(view instanceof ViewGroup) || view.getBackground() != null || depth >= 16) return top;
+        ViewGroup group = (ViewGroup) view;
+        int highest = -1;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            int at = drawnTop(child, top + child.getTop() + Math.round(child.getTranslationY()), depth + 1);
+            if (at >= 0 && (highest < 0 || at < highest)) highest = at;
+        }
+        return highest;
+    }
+
+    /**
      * How much of [row]'s bottom has nothing drawn in it, in pixels (#636): Instagram's Send message
      * row keeps a strip under its box and buttons, which is room for the bar. Anything with a
      * background counts as drawn whole, so a row with its own background, or with nothing drawn in
@@ -916,6 +1015,95 @@ public final class StorySeekBar {
             lowest = Math.max(lowest, drawnBottomAcross(child, at, into, wide, depth + 1));
         }
         return lowest;
+    }
+
+    /**
+     * How far in from the start edge of [frame] the small views Instagram draws in the story's bottom
+     * start corner end where the time [shown] sits [over] pixels up from the frame's bottom (#891): the
+     * picture of someone who reposted it, an emoji bubble beside it and the like. -1 when none reaches
+     * the time's height. Each counts as a view that draws something, less than half the frame's width
+     * and a third of its height, starting in its first quarter; a small group with a background counts
+     * whole. The views in [skip] and everything under them don't count.
+     */
+    static int cornerEnd(ViewGroup frame, TextView shown, int over, List<View> skip) {
+        int width = frame.getWidth();
+        int height = frame.getHeight();
+        int tall = shown.getHeight();
+        if (tall <= 0) {
+            // The time just added isn't laid out yet, on the story's first frame.
+            if (shown.getMeasuredHeight() <= 0) shown.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            tall = shown.getMeasuredHeight();
+        }
+        if (width <= 0 || height <= 0 || tall <= 0) return -1;
+        int[] origin = new int[2];
+        frame.getLocationInWindow(origin);
+        Corner corner = new Corner(frame, origin, height - over - tall, height - over, skip);
+        return corner.endUnder(frame, 0, -1);
+    }
+
+    /** How deep under the time's frame {@link #cornerEnd} looks. */
+    static final int CORNER_LEVELS = 16;
+
+    /** One look for {@link #cornerEnd}: the frame, where it is, and the time's band in it. */
+    private static final class Corner {
+        private final int width;
+        private final int height;
+        private final int left;
+        private final int top;
+        private final int bandTop;
+        private final int bandBottom;
+        private final boolean rtl;
+        private final List<View> skip;
+        private final int[] at = new int[2];
+
+        Corner(ViewGroup frame, int[] origin, int bandTop, int bandBottom, List<View> skip) {
+            this.width = frame.getWidth();
+            this.height = frame.getHeight();
+            this.left = origin[0];
+            this.top = origin[1];
+            this.bandTop = bandTop;
+            this.bandBottom = bandBottom;
+            this.rtl = frame.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            this.skip = skip;
+        }
+
+        /** The furthest end under [group], at least [end]. */
+        int endUnder(ViewGroup group, int depth, int end) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getVisibility() != View.VISIBLE || child.getAlpha() == 0f || skip.contains(child)) continue;
+                if (child instanceof ViewGroup && (child.getBackground() == null || !small(child))) {
+                    if (depth < CORNER_LEVELS) end = endUnder((ViewGroup) child, depth + 1, end);
+                    continue;
+                }
+                end = Math.max(end, endOf(child));
+            }
+            return end;
+        }
+
+        private boolean small(View view) {
+            int w = view.getWidth();
+            int h = view.getHeight();
+            return w > 0 && h > 0 && w * 2 <= width && h * 3 <= height;
+        }
+
+        /** Where [view] ends past the frame's start edge, when it's in the corner at the time's height; -1 if not. */
+        private int endOf(View view) {
+            if (!small(view)) return -1;
+            if (view.getBackground() == null) {
+                // A plain view with no background, an image with nothing in it or a text with no words draws nothing.
+                if (view.getClass() == View.class) return -1;
+                if (view instanceof ImageView && ((ImageView) view).getDrawable() == null) return -1;
+                if (view instanceof TextView && TextUtils.isEmpty(((TextView) view).getText())) return -1;
+            }
+            view.getLocationInWindow(at);
+            int x = at[0] - left;
+            int y = at[1] - top;
+            int w = view.getWidth();
+            if (y >= bandBottom || y + view.getHeight() <= bandTop) return -1;
+            if (rtl) return x + w <= width + 1 && (width - x - w) * 4 <= width ? width - x : -1;
+            return x >= -1 && x * 4 <= width ? x + w : -1;
+        }
     }
 
     /**

@@ -26,8 +26,8 @@ import java.lang.reflect.Method;
  * Shown once on first launch after updating SBrowserX.
  */
 public final class SBrowserXChangelogDialog {
-    public static final String CURRENT_VERSION = "1.4.3";
-    private static final String ACK_KEY_VERSION = "1.4.3-release";
+    public static final String CURRENT_VERSION = "1.4.5";
+    private static final String ACK_KEY_VERSION = "1.4.5-release";
     private static volatile boolean sShowing = false;
 
     private SBrowserXChangelogDialog() {}
@@ -46,10 +46,26 @@ public final class SBrowserXChangelogDialog {
             final int backdropTint = night ? 0x8C0D0F14 : 0x7AEEF0F5;
             final int sheetBg = night ? 0xE2171A23 : 0xEEFFFFFF;
             final int sheetBorder = night ? 0x26FFFFFF : 0x18000000;
-            final int cardBg = night ? 0x5C262B38 : 0xCCF2F4F8;
-            final int cardBorder = night ? 0x1AFFFFFF : 0x14000000;
-            final int promoBg = night ? 0x3A2563EB : 0x180381FE;
-            final int promoBorder = night ? 0x8C3E82F7 : 0x660381FE;
+            final int promoBg = night ? 0x36EF4444 : 0x16DC2626;
+            final int promoBorder = night ? 0x80F87171 : 0x55DC2626;
+            final int promoHeader = night ? 0xFFF87171 : 0xFFDC2626;
+
+            final int addedBg = night ? 0x3010B981 : 0x16059669;
+            final int addedBorder = night ? 0x7A34D399 : 0x55059669;
+            final int addedHeader = night ? 0xFF34D399 : 0xFF059669;
+
+            final int improvedBg = night ? 0x382563EB : 0x180381FE;
+            final int improvedBorder = night ? 0x853E82F7 : 0x600381FE;
+            final int improvedHeader = night ? 0xFF60A5FA : 0xFF0381FE;
+
+            final int removedBg = night ? 0x309333EA : 0x167C3AED;
+            final int removedBorder = night ? 0x7AC084FC : 0x557C3AED;
+            final int removedHeader = night ? 0xFFC084FC : 0xFF7C3AED;
+
+            // Card 5 (History accordion): Soft warm amber/gold (distinct from red/green/blue/purple)
+            final int historyBg = night ? 0x2AEAB308 : 0x14D97706;
+            final int historyBorder = night ? 0x70FBBF24 : 0x50D97706;
+            final int historyHeader = night ? 0xFFFBBF24 : 0xFFD97706;
             final int textPrimary = night ? 0xFFF8FAFC : 0xFF111827;
             final int textSecondary = night ? 0xFFD8DEE9 : 0xFF374151;
 
@@ -118,50 +134,30 @@ public final class SBrowserXChangelogDialog {
             final LinearLayout cards = new LinearLayout(act);
             cards.setOrientation(LinearLayout.VERTICAL);
 
+            int cardStroke = Math.max(2, dp(d, 1));
             if (hPromo != null && !hPromo.isEmpty() && promoBody != null && !promoBody.isEmpty()) {
-                LinearLayout promoCard = buildSectionCard(act, d, promoBg, promoBorder,
-                        night ? 0xFF60A5FA : 0xFF0381FE, textPrimary, hPromo, promoBody, Math.max(2, dp(d, 1)));
-                if (!freshInstall) {
-                    try {
-                        Bitmap previewBmp = SBrowserXChangelogPreview.decodeCustomTabsPreview();
-                        if (previewBmp != null && !previewBmp.isRecycled()) {
-                            FrameLayout imgWrap = new FrameLayout(act);
-                            GradientDrawable wrapBg = new GradientDrawable();
-                            wrapBg.setCornerRadius(dp(d, 14));
-                            wrapBg.setColor(night ? 0xFF0F1117 : 0xFFE5E7EB);
-                            wrapBg.setStroke(Math.max(1, dp(d, 1)), night ? 0x2EFFFFFF : 0x22000000);
-                            imgWrap.setBackground(wrapBg);
-                            imgWrap.setClipToOutline(true);
-                            LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-                            wrapLp.topMargin = dp(d, 12);
-                            imgWrap.setLayoutParams(wrapLp);
-
-                            ImageView iv = new ImageView(act);
-                            iv.setImageBitmap(previewBmp);
-                            iv.setAdjustViewBounds(true);
-                            iv.setMaxHeight(dp(d, 300));
-                            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                            iv.setLayoutParams(new FrameLayout.LayoutParams(
-                                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
-                            imgWrap.addView(iv);
-                            promoCard.addView(imgWrap);
-                        }
-                    } catch (Throwable ignored) {}
-                }
-                cards.addView(promoCard);
+                cards.addView(buildSectionCard(act, d, promoBg, promoBorder,
+                        promoHeader, textPrimary, hPromo, promoBody, cardStroke));
             }
             if (hAdded != null && !hAdded.isEmpty() && addedBody != null && !addedBody.isEmpty()) {
-                cards.addView(buildSectionCard(act, d, cardBg, cardBorder,
-                        night ? 0xFF34D399 : 0xFF059669, textSecondary, hAdded, addedBody, 1));
+                cards.addView(buildSectionCard(act, d, addedBg, addedBorder,
+                        addedHeader, textPrimary, hAdded, addedBody, cardStroke));
             }
             if (hImproved != null && !hImproved.isEmpty() && improvedBody != null && !improvedBody.isEmpty()) {
-                cards.addView(buildSectionCard(act, d, cardBg, cardBorder,
-                        oneUiBlue, textSecondary, hImproved, improvedBody, 1));
+                cards.addView(buildSectionCard(act, d, improvedBg, improvedBorder,
+                        improvedHeader, textPrimary, hImproved, improvedBody, cardStroke));
+            }
+            if (!freshInstall) {
+                String[][] historyEntries = SBrowserXChangelogLocales.getHistory(lang);
+                String historyTitle = SBrowserXChangelogLocales.getHistoryTitle(lang);
+                if (historyEntries != null && historyEntries.length > 0) {
+                    cards.addView(buildHistoryAccordionCard(act, d, historyBg, historyBorder,
+                            historyHeader, textPrimary, textSecondary, night, historyTitle, historyEntries, cardStroke));
+                }
             }
             if (hRemoved != null && !hRemoved.isEmpty() && removedBody != null && !removedBody.isEmpty()) {
-                cards.addView(buildSectionCard(act, d, cardBg, cardBorder,
-                        night ? 0xFFC084FC : 0xFF7C3AED, textSecondary, hRemoved, removedBody, 1));
+                cards.addView(buildSectionCard(act, d, removedBg, removedBorder,
+                        removedHeader, textPrimary, hRemoved, removedBody, cardStroke));
             }
 
             sv.addView(cards);
@@ -331,6 +327,94 @@ public final class SBrowserXChangelogDialog {
         tvB.setLineSpacing(dp(d, 3), 1.04f);
         tvB.setTextColor(bodyColor);
         card.addView(tvB);
+        return card;
+    }
+
+    private static LinearLayout buildHistoryAccordionCard(
+            Activity act, float d, int bgColor, int strokeColor, int headerColor,
+            int textPrimary, int textSecondary, boolean night, String sectionTitle,
+            String[][] entries, int strokePx
+    ) {
+        LinearLayout card = new LinearLayout(act);
+        card.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setColor(bgColor);
+        gd.setCornerRadius(dp(d, 20));
+        gd.setStroke(strokePx, strokeColor);
+        card.setBackground(gd);
+        card.setPadding(dp(d, 16), dp(d, 14), dp(d, 16), dp(d, 10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(d, 10);
+        card.setLayoutParams(lp);
+
+        TextView tvH = new TextView(act);
+        tvH.setText(sectionTitle);
+        tvH.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.2f);
+        tvH.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvH.setTextColor(headerColor);
+        tvH.setPadding(0, 0, 0, dp(d, 8));
+        card.addView(tvH);
+
+        int divCol = night ? 0x22FFFFFF : 0x18000000;
+        for (int i = 0; i < entries.length; i++) {
+            String ver = entries[i][0];
+            String shortTitle = entries[i][1];
+            String details = entries[i][2];
+
+            if (i > 0) {
+                View div = new View(act);
+                div.setBackgroundColor(divCol);
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1)));
+                dlp.topMargin = dp(d, 4);
+                dlp.bottomMargin = dp(d, 4);
+                card.addView(div, dlp);
+            }
+
+            LinearLayout rowHdr = new LinearLayout(act);
+            rowHdr.setOrientation(LinearLayout.HORIZONTAL);
+            rowHdr.setGravity(Gravity.CENTER_VERTICAL);
+            rowHdr.setPadding(0, dp(d, 6), 0, dp(d, 6));
+
+            TextView tvVer = new TextView(act);
+            tvVer.setText(ver);
+            tvVer.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            tvVer.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            tvVer.setTextColor(headerColor);
+            tvVer.setPadding(0, 0, dp(d, 8), 0);
+            rowHdr.addView(tvVer);
+
+            TextView tvShort = new TextView(act);
+            tvShort.setText(shortTitle);
+            tvShort.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.8f);
+            tvShort.setTextColor(textPrimary);
+            rowHdr.addView(tvShort, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            final TextView tvArrow = new TextView(act);
+            tvArrow.setText("▸");
+            tvArrow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            tvArrow.setTextColor(headerColor);
+            tvArrow.setPadding(dp(d, 8), 0, 0, 0);
+            rowHdr.addView(tvArrow);
+
+            final TextView tvBody = new TextView(act);
+            tvBody.setText(details);
+            tvBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            tvBody.setLineSpacing(dp(d, 2), 1.04f);
+            tvBody.setTextColor(textSecondary);
+            tvBody.setPadding(0, dp(d, 2), 0, dp(d, 8));
+            tvBody.setVisibility(View.GONE);
+
+            rowHdr.setOnClickListener(v -> {
+                boolean opening = tvBody.getVisibility() != View.VISIBLE;
+                tvBody.setVisibility(opening ? View.VISIBLE : View.GONE);
+                tvArrow.setText(opening ? "▾" : "▸");
+            });
+
+            card.addView(rowHdr);
+            card.addView(tvBody);
+        }
         return card;
     }
 

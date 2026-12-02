@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import io.github.liongalahad.nuviotv.extension.settings.MorpheSettingsRuntime
 import io.github.liongalahad.nuviotv.extension.settings.MorpheStorageConsumers
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -60,8 +61,8 @@ class LocalDownloadsRuntimeTest {
     }
 
     @Test
-    fun `episode badge is pinned to exact 0_9_0 native metrics owner`() {
-        assertEquals("ra.v0", getStaticField("EPISODE_CARD_METRICS_CLASS"))
+    fun `episode badge uses the 1_1_1 native metrics owner`() {
+        assertEquals("xa.q0", getStaticField("EPISODE_CARD_METRICS_CLASS"))
 
         val reader = LocalDownloadsRuntime::class.java.getDeclaredMethod(
             "requiredFloatField",
@@ -98,11 +99,10 @@ class LocalDownloadsRuntimeTest {
     }
 
     @Test
-    fun `storage slider bridge accepts the 0_8_7 native shape`() {
+    fun `storage slider bridge accepts the 1_1_1 native shape`() {
         assertTrue(
-            LocalDownloadsSettingsContent.matchesNativeSliderParametersForTesting(
+            LocalDownloadsSettingsContent.matchesNativeSliderParameters(
                 arrayOf(
-                    Any::class.java,
                     String::class.java,
                     Int::class.javaPrimitiveType!!,
                     String::class.java,
@@ -208,6 +208,7 @@ class LocalDownloadsRuntimeTest {
         assertNotNull(request)
         assertEquals("https://example.test/episode.mkv", request.url)
         assertEquals("episode.mkv", request.filename)
+        assertEquals("video-hash", request.videoHash)
         assertTrue(request.declaredSize!! in 279_864_934L..279_864_936L)
         assertEquals("https://example.test/", request.headers["Referer"])
     }
@@ -216,7 +217,8 @@ class LocalDownloadsRuntimeTest {
     fun `downloaded entry player route preserves catalogue identity`() {
         val identity = LocalDownloadsRuntime.RouteIdentity.fromRoute(
             "stream/tt1%3A1%3A1/series/Episode?contentId=tt1&contentName=Show" +
-                "&season=1&episode=1&episodeName=Pilot&contentLanguage=en"
+                "&season=1&episode=1&episodeName=Pilot&contentLanguage=en&profileId=7" +
+                "&returnToDetailOnBack=false&returnToHomeOnBack=true&startFromBeginning=true"
         )
         val entry = LocalDownloadsRuntime.DownloadedEntry(
             identity!!,
@@ -226,12 +228,17 @@ class LocalDownloadsRuntimeTest {
             listOf("file:///storage/emulated/0/Movies/Nuvio/Show/Pilot.en.srt")
         )
 
-        val route = entry.playerRoute()
+        val route = entry.playerRoute(identity)
 
         assertTrue(route.startsWith("player/file%3A%2F%2F%2F"))
         assertTrue(route.contains("&contentId=tt1&contentType=series&contentName=Show"))
         assertTrue(route.contains("&videoId=tt1%3A1%3A1&season=1&episode=1"))
         assertTrue(route.contains("&filename=Pilot.mp4&videoHash=&videoSize=1024"))
+        assertTrue(route.contains("&profileId=7"))
+        assertTrue(route.contains("&returnToDetailOnBack=false&returnToHomeOnBack=true"))
+        assertTrue(route.contains("&startFromBeginning=true"))
+        assertTrue(route.contains("&audioDelayMs=&audioDelayLanguage="))
+        assertTrue(entry.playerRoute().contains("&profileId=&audioDelayMs="))
     }
 
     @Test
@@ -414,7 +421,7 @@ class LocalDownloadsRuntimeTest {
     }
 
     @Test
-    fun `subtitle worker arguments support split and universal APK signatures`() {
+    fun `subtitle worker arguments follow the 1_1_1 repository position`() {
         val identity = LocalDownloadsRuntime.RouteIdentity.fromRoute(
             "stream/tt1%3A1%3A2/series/Episode?contentId=tt1&contentName=Show" +
                 "&season=1&episode=2"
@@ -425,25 +432,20 @@ class LocalDownloadsRuntimeTest {
         )
         val repository = FakeSubtitleRepository()
 
-        val split = LocalDownloadsRuntime.subtitleWorkerArguments(
-            FakeSplitSubtitleWorker::class.java.declaredConstructors.single(),
-            repository, request, 999L
-        )
-        val universal = LocalDownloadsRuntime.subtitleWorkerArguments(
-            FakeUniversalSubtitleWorker::class.java.declaredConstructors.single(),
+        val arguments = LocalDownloadsRuntime.subtitleWorkerArguments(
+            FakeSubtitleWorker::class.java.declaredConstructors.single(),
             repository, request, 999L
         )
 
-        assertNotNull(split)
-        assertEquals(10, split!!.size)
-        assertEquals("abc123", split[6])
-        assertEquals(4321L, split[7])
-        assertEquals("episode.mp4", split[8])
-        assertNotNull(universal)
-        assertEquals(9, universal!!.size)
-        assertEquals("abc123", universal[5])
-        assertEquals(4321L, universal[6])
-        assertEquals("episode.mp4", universal[7])
+        assertNotNull(arguments)
+        assertEquals(10, arguments!!.size)
+        assertEquals("tt1", arguments[0])
+        assertEquals("tt1:1:2", arguments[1])
+        assertSame(repository, arguments[2])
+        assertEquals("series", arguments[3])
+        assertEquals("abc123", arguments[6])
+        assertEquals(4321L, arguments[7])
+        assertEquals("episode.mp4", arguments[8])
     }
 
     @Test
@@ -453,7 +455,7 @@ class LocalDownloadsRuntimeTest {
 
         assertTrue(
             repository === LocalDownloadsRuntime.findSubtitleRepository(
-                viewModel, FakeSplitSubtitleWorker::class.java
+                viewModel, FakeSubtitleWorker::class.java
             )
         )
     }
@@ -878,6 +880,31 @@ class LocalDownloadsRuntimeTest {
             listOf("Play", "Start from beginning", "Download to storage"),
             extended.map { (it as FakeEpisodeAction).label }
         )
+    }
+
+    @Test
+    fun `downloaded episode actions are independent of native source-selection mode`() {
+        LocalDownloadsSettings.setEnabled(true)
+        val downloaded = episodeRoute(1)
+        indexEntry(downloaded, FakeSource("Fixture", "https://example.test/episode.mp4", "1080p"))
+        val play = FakeEpisodeAction("Play", true, {})
+
+        LocalDownloadsRuntime.prepareOptions(
+            FakeEpisodeTarget(downloaded.videoId, downloaded.contentId, 1, 1, "Episode 1"),
+            null,
+            false
+        )
+        val actions = LocalDownloadsRuntime.extendEpisodeOptions(listOf<Any>(play))
+        assertEquals(listOf("Play", "Play local file", "Delete local file"),
+            actions.map { (it as FakeEpisodeAction).label })
+
+        val adjacent = episodeRoute(2)
+        LocalDownloadsRuntime.prepareOptions(
+            FakeEpisodeTarget(adjacent.videoId, adjacent.contentId, 1, 2, "Episode 2"),
+            null,
+            false
+        )
+        assertEquals(listOf(play), LocalDownloadsRuntime.extendEpisodeOptions(listOf<Any>(play)))
     }
 
     @Test
@@ -1406,26 +1433,13 @@ class LocalDownloadsRuntimeTest {
     }
 
     @Suppress("UNUSED_PARAMETER")
-    private class FakeSplitSubtitleWorker(
-        repository: FakeSubtitleRepository,
-        type: String,
+    private class FakeSubtitleWorker(
         id: String,
         videoId: String?,
+        repository: FakeSubtitleRepository,
+        type: String,
         onProgress: Function3<Any?, Any?, Any?, Any?>?,
         onAddon: Function1<Any?, Any?>?,
-        hash: String?,
-        size: Long?,
-        filename: String,
-        continuation: Continuation<Any?>?
-    )
-
-    @Suppress("UNUSED_PARAMETER")
-    private class FakeUniversalSubtitleWorker(
-        repository: FakeSubtitleRepository,
-        type: String,
-        id: String,
-        videoId: String?,
-        onProgress: Function3<Any?, Any?, Any?, Any?>?,
         hash: String?,
         size: Long?,
         filename: String,
@@ -1454,6 +1468,7 @@ class LocalDownloadsRuntimeTest {
         val episode: Int? = 1,
         val episodeTitle: String? = "Pilot",
         val bingeGroup: String? = null,
+        val profileId: Int = 1,
         val filename: String? = null,
         val videoHash: String? = null,
         val videoSize: Long? = 1024,
@@ -1499,8 +1514,10 @@ class LocalDownloadsRuntimeTest {
         @JvmField val f = false
         @JvmField val h: String? = null
         @JvmField val i = mapOf("Referer" to "https://example.test/")
-        @JvmField val u = "episode.mkv"
-        @JvmField val w: Long? = null
-        @JvmField val z = "Episode source — 📦 266.9 MB"
+        @JvmField val u = 1
+        @JvmField val v = "episode.mkv"
+        @JvmField val w = "video-hash"
+        @JvmField val x: Long? = null
+        @JvmField val A = "Episode source — 📦 266.9 MB"
     }
 }

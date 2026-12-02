@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * SwiftKey-style re-casing of Gboard's <em>own</em> suggestion-strip candidates.
@@ -35,6 +36,12 @@ final class RamblerSwiftKeyStripRecase {
             Collections.synchronizedMap(new WeakHashMap<Object, String>());
     private static final Map<Object, Object> originalPayloads =
             Collections.synchronizedMap(new WeakHashMap<Object, Object>());
+    private static final ConcurrentHashMap<Class<?>, Field[]> LIST_FIELDS_CACHE =
+            new ConcurrentHashMap<Class<?>, Field[]>();
+    private static final ConcurrentHashMap<Class<?>, Field[]> HELPER_FIELDS_CACHE =
+            new ConcurrentHashMap<Class<?>, Field[]>();
+    private static final ConcurrentHashMap<Class<?>, Boolean> NO_LIST_CONTROLLERS =
+            new ConcurrentHashMap<Class<?>, Boolean>();
 
     private RamblerSwiftKeyStripRecase() {
     }
@@ -44,9 +51,16 @@ final class RamblerSwiftKeyStripRecase {
         return !originalTexts.isEmpty() || !originalPayloads.isEmpty();
     }
 
+    static boolean isKnownNoListControllerForTesting(Class<?> cls) {
+        return cls != null && Boolean.TRUE.equals(NO_LIST_CONTROLLERS.get(cls));
+    }
+
     static void resetForTesting() {
         originalTexts.clear();
         originalPayloads.clear();
+        LIST_FIELDS_CACHE.clear();
+        HELPER_FIELDS_CACHE.clear();
+        NO_LIST_CONTROLLERS.clear();
     }
 
     /**
@@ -61,44 +75,42 @@ final class RamblerSwiftKeyStripRecase {
         if (controller == null || candidateClass == null) {
             return null;
         }
-        List<Object> direct = bestCandidateList(controller, candidateClass);
+        Class<?> controllerClass = controller.getClass();
+        if (Boolean.TRUE.equals(NO_LIST_CONTROLLERS.get(controllerClass))) {
+            return null;
+        }
+        Field[] controllerLists = listFieldsOf(controllerClass);
+        List<Object> direct = bestCandidateList(controller, controllerLists, candidateClass);
         if (direct != null) {
             return direct;
         }
+        boolean sawAnyListField = controllerLists.length > 0;
+        boolean sawUnresolvedHelper = false;
         List<Object> nested = null;
-        int inspected = 0;
-        for (Class<?> type = controller.getClass();
-                type != null && type != Object.class;
-                type = type.getSuperclass()) {
-            Field[] fields;
+        for (Field field : helperFieldsOf(controllerClass)) {
+            Object value;
             try {
-                fields = type.getDeclaredFields();
+                value = field.get(controller);
             } catch (Throwable ignored) {
+                sawUnresolvedHelper = true;
                 continue;
             }
-            for (Field field : fields) {
-                if (inspected++ >= MAX_CONTROLLER_FIELDS) {
-                    return nested;
-                }
-                if (field.getType().isPrimitive()
-                        || List.class.isAssignableFrom(field.getType())) {
-                    continue; // Primitives hold nothing; List fields are covered above.
-                }
-                Object value;
-                try {
-                    field.setAccessible(true);
-                    value = field.get(controller);
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                if (value == null) {
-                    continue;
-                }
-                List<Object> found = bestCandidateList(value, candidateClass);
-                if (found != null && (nested == null || found.size() > nested.size())) {
-                    nested = found;
-                }
+            if (value == null) {
+                sawUnresolvedHelper = true;
+                continue;
             }
+            Field[] helperLists = listFieldsOf(value.getClass());
+            if (helperLists.length == 0) {
+                continue;
+            }
+            sawAnyListField = true;
+            List<Object> found = bestCandidateList(value, helperLists, candidateClass);
+            if (found != null && (nested == null || found.size() > nested.size())) {
+                nested = found;
+            }
+        }
+        if (nested == null && !sawAnyListField && !sawUnresolvedHelper) {
+            NO_LIST_CONTROLLERS.putIfAbsent(controllerClass, Boolean.TRUE);
         }
         return nested;
     }
@@ -231,14 +243,13 @@ final class RamblerSwiftKeyStripRecase {
         return restored;
     }
 
-    /**
-     * Candidate list on {@code holder} with the most {@code candidateClass} elements, or null.
-     * Only {@code List}-typed fields are considered, and a list without a single candidate is
-     * rejected.
-     */
-    private static List<Object> bestCandidateList(Object holder, Class<?> candidateClass) {
-        List<Object> best = null;
-        for (Class<?> type = holder.getClass();
+    private static Field[] listFieldsOf(Class<?> holderClass) {
+        Field[] cached = LIST_FIELDS_CACHE.get(holderClass);
+        if (cached != null) {
+            return cached;
+        }
+        List<Field> found = new ArrayList<Field>();
+        for (Class<?> type = holderClass;
                 type != null && type != Object.class;
                 type = type.getSuperclass()) {
             Field[] fields;
@@ -251,33 +262,100 @@ final class RamblerSwiftKeyStripRecase {
                 if (!List.class.isAssignableFrom(field.getType())) {
                     continue;
                 }
-                Object value;
                 try {
                     field.setAccessible(true);
-                    value = field.get(holder);
+                    found.add(field);
                 } catch (Throwable ignored) {
+                    // Ignore inaccessible List fields.
+                }
+            }
+        }
+        Field[] result = found.toArray(new Field[0]);
+        LIST_FIELDS_CACHE.putIfAbsent(holderClass, result);
+        return result;
+    }
+
+    private static Field[] helperFieldsOf(Class<?> controllerClass) {
+        Field[] cached = HELPER_FIELDS_CACHE.get(controllerClass);
+        if (cached != null) {
+            return cached;
+        }
+        List<Field> found = new ArrayList<Field>();
+        int inspected = 0;
+        for (Class<?> type = controllerClass;
+                type != null && type != Object.class && inspected < MAX_CONTROLLER_FIELDS;
+                type = type.getSuperclass()) {
+            Field[] fields;
+            try {
+                fields = type.getDeclaredFields();
+            } catch (Throwable ignored) {
+                continue;
+            }
+            for (Field field : fields) {
+                if (inspected++ >= MAX_CONTROLLER_FIELDS) {
+                    break;
+                }
+                if (isSkippedHelperType(field.getType())) {
                     continue;
                 }
-                if (!(value instanceof List<?> list)) {
-                    continue;
-                }
-                List<Object> matches;
                 try {
-                    matches = new ArrayList<Object>(list.size());
-                    for (Object element : list) {
-                        if (candidateClass.isInstance(element)) {
-                            matches.add(element);
-                        }
-                    }
+                    field.setAccessible(true);
+                    found.add(field);
                 } catch (Throwable ignored) {
-                    continue; // List changed while iterating: not safe to write into.
+                    // Ignore inaccessible helper fields.
                 }
-                if (matches.isEmpty()) {
-                    continue;
+            }
+        }
+        Field[] result = found.toArray(new Field[0]);
+        HELPER_FIELDS_CACHE.putIfAbsent(controllerClass, result);
+        return result;
+    }
+
+    private static boolean isSkippedHelperType(Class<?> fieldType) {
+        return fieldType.isPrimitive()
+                || List.class.isAssignableFrom(fieldType)
+                || fieldType.isArray()
+                || fieldType.isEnum()
+                || fieldType == String.class
+                || Number.class.isAssignableFrom(fieldType)
+                || fieldType == Boolean.class
+                || fieldType == Character.class;
+    }
+
+    /**
+     * Candidate list on {@code holder} with the most {@code candidateClass} elements, or null.
+     * Only {@code List}-typed fields are considered, and a list without a single candidate is
+     * rejected.
+     */
+    private static List<Object> bestCandidateList(
+            Object holder, Field[] listFields, Class<?> candidateClass) {
+        List<Object> best = null;
+        for (Field field : listFields) {
+            Object value;
+            try {
+                value = field.get(holder);
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (!(value instanceof List<?> list)) {
+                continue;
+            }
+            List<Object> matches;
+            try {
+                matches = new ArrayList<Object>(list.size());
+                for (Object element : list) {
+                    if (candidateClass.isInstance(element)) {
+                        matches.add(element);
+                    }
                 }
-                if (best == null || matches.size() > best.size()) {
-                    best = matches;
-                }
+            } catch (Throwable ignored) {
+                continue; // List changed while iterating: not safe to write into.
+            }
+            if (matches.isEmpty()) {
+                continue;
+            }
+            if (best == null || matches.size() > best.size()) {
+                best = matches;
             }
         }
         return best;

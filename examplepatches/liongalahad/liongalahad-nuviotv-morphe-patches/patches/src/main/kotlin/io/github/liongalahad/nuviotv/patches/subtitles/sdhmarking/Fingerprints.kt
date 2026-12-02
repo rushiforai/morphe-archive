@@ -21,7 +21,7 @@ internal object TrackInfoConstructorFingerprint : Fingerprint(
     strings = listOf("name")
 )
 
-/** Builds one addon option, shared by fetched and stream-provided subtitles in 0.9.0. */
+/** Builds one subtitle option, shared by fetched and stream-provided subtitles. */
 internal object SubtitleOptionBuilderFingerprint : Fingerprint(
     parameters = listOf(
         "Ljava/lang/String;", "Ljava/lang/String;", SUBTITLE
@@ -40,13 +40,14 @@ internal object SubtitleOptionBuilderFingerprint : Fingerprint(
     custom = { method, _ -> method.returnType.startsWith("L") && method.returnType != "Ljava/lang/String;" }
 )
 
-/** 0.8.4 Compose content lambda that reads one remembered subtitle option's visible title. */
+/** Compose row renderer reads the option's selection, source, subtitle model, title, and metadata. */
 internal object SubtitleOptionContentFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     filters = listOf(
         fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
         fieldAccess(type = "Ljava/lang/String;", opcode = Opcode.IGET_OBJECT),
+        fieldAccess(type = SUBTITLE, opcode = Opcode.IGET_OBJECT),
         fieldAccess(type = "Ljava/lang/String;", opcode = Opcode.IGET_OBJECT),
         fieldAccess(type = "Ljava/lang/String;", opcode = Opcode.IGET_OBJECT)
     ),
@@ -59,7 +60,7 @@ internal object SubtitleOptionContentFingerprint : Fingerprint(
 
         optionFields.values.any { fields ->
             fields.map(FieldReference::getType) == listOf(
-                "Z", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"
+                "Z", "Ljava/lang/String;", SUBTITLE, "Ljava/lang/String;", "Ljava/lang/String;"
             )
         }
     }

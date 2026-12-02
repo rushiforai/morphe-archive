@@ -230,6 +230,7 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
         player.addListener(this);
         player.start();
         app.morphe.extension.sabp.read.SkipPause.setForeground(this, true);
+        app.morphe.extension.sabp.read.Narration.get(this).start();
         refreshAll(true);
         handler.removeCallbacks(ticker);
         handler.post(ticker);
@@ -1352,6 +1353,14 @@ public class EppyActivity extends Activity implements Host, EppyPlayer.Listener 
     /** Playback ran into a skipped passage: the Read tab or full screen offers a pause; elsewhere a short notice. */
     private void onSkipCrossed(int[] sk) {
         int n = sk[1] - sk[0] + 1;
+        // Narrate skipped passages: normally the cut-out already started it; this catches playback that began past it.
+        app.morphe.extension.sabp.read.Narration nar = app.morphe.extension.sabp.read.Narration.get(this);
+        app.morphe.extension.sabp.read.Narration.Clip clip = nar.clipFor(player.book(), sk);
+        if (nar.active()) return;
+        if (clip != null && clip.fill.confirmed && nar.on()) {
+            nar.play(clip, 0);
+            return;
+        }
         boolean pause = app.morphe.extension.sabp.read.SkipPause.shouldPause(app.morphe.extension.sabp.read.SkipPause.minWords(this), n);
         if (pause && player.isPlaying()) player.playPause();
         if (fsTab != null) {

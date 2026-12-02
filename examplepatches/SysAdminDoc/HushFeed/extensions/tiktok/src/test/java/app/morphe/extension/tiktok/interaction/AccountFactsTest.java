@@ -26,6 +26,7 @@ import android.widget.TextView;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.profile.model.User;
+import com.ss.android.ugc.aweme.profile.model.HonorStruct;
 import com.ss.android.ugc.aweme.profile.model.UserHonor;
 
 import org.junit.After;
@@ -126,6 +127,7 @@ public class AccountFactsTest {
         user.avatarMedium = new Address("https://example.com/720.jpeg");
         user.avatarLarger = new Address("https://example.com/1080.jpeg");
         user.coverUrls = List.of(new Address("https://example.com/cover.jpeg"));
+        user.profileBackgroundImageUrlList = List.of("https://example.com/banner.jpeg");
         return user;
     }
 
@@ -158,7 +160,7 @@ public class AccountFactsTest {
     }
 
     @Test public void aFullProfileGetsEveryFactInThePhonesWords() {
-        User user = new User();
+        User user = account("6784563164518679557");
         user._createTime = 1_615_819_200L;
         user.registerTime = 1_500_000_000L;
         user.region = "de";
@@ -182,6 +184,8 @@ public class AccountFactsTest {
         user.avatarMedium = new Address("https://example.com/720.jpeg");
         user.avatarLarger = new Address("https://example.com/1080.jpeg", "https://example.com/1080.webp");
         user.coverUrls = List.of(new Address(), new Address("https://example.com/cover.jpeg"));
+        // The banner the account set, apart from the cover; an address that isn't the web's is passed over (#549).
+        user.profileBackgroundImageUrlList = List.of("file:///data/kept_cover.jpg", "https://example.com/banner.jpeg");
 
         assertEquals(List.of(
                 "Joined=" + when(1_615_819_200L),
@@ -198,11 +202,13 @@ public class AccountFactsTest {
                 "Username last changed=" + when(1_700_000_000L),
                 "Display name last changed=" + when(1_690_000_000L),
                 "Private account=Yes",
+                "User ID=6784563164518679557",
                 "SecUID=" + SEC_UID,
                 "Profile picture (small)=https://example.com/100.jpeg",
                 "Profile picture (medium)=https://example.com/720.jpeg",
                 "Profile picture (large)=https://example.com/1080.jpeg",
-                "Profile cover=https://example.com/cover.jpeg"
+                "Profile cover=https://example.com/cover.jpeg",
+                "Profile banner=https://example.com/banner.jpeg"
         ), lines(user));
     }
 
@@ -227,11 +233,13 @@ public class AccountFactsTest {
         user.avatarThumb = new Address("http://example.com/100.jpeg");
         user.avatarMedium = new Address();
         user.coverUrls = List.of(new Address("http://example.com/cover.jpeg"));
+        user.profileBackgroundImageUrlList = List.of("http://example.com/banner.jpeg");
         List<String> lines = lines(user);
         assertTrue(lines.toString(), lines.contains("Profile picture (small)=" + UNKNOWN));
         assertTrue(lines.toString(), lines.contains("Profile picture (medium)=" + UNKNOWN));
         assertTrue(lines.toString(), lines.contains("Profile picture (large)=" + UNKNOWN));
         assertFalse(lines.toString(), lines.stream().anyMatch(line -> line.startsWith("Profile cover=")));
+        assertFalse(lines.toString(), lines.stream().anyMatch(line -> line.startsWith("Profile banner=")));
     }
 
     @Test public void tappingAValueOnTheSheetCopiesJustThatValue() {
@@ -300,7 +308,7 @@ public class AccountFactsTest {
             reached.add(hide);
         }
         List<BooleanSetting> switches = hideSwitches();
-        assertEquals(15, switches.size());
+        assertEquals(16, switches.size());
         assertEquals("a switch that hides no line", new java.util.HashSet<>(switches), reached);
     }
 
@@ -313,7 +321,11 @@ public class AccountFactsTest {
         Settings.ACCOUNT_FACTS_HIDE_PICTURES.save(true);
         assertEquals(List.of("Joined", "Language", "Gifter level", "Posts", "Liked videos", "Favorites",
                 "Reposts", "Username last changed", "Display name last changed", "Private account",
-                "SecUID", "Profile cover"), labels(AccountFacts.shown(facts)));
+                "User ID", "SecUID", "Profile cover", "Profile banner"), labels(AccountFacts.shown(facts)));
+
+        Settings.ACCOUNT_FACTS_HIDE_USER_ID.save(true);
+        assertFalse(labels(AccountFacts.shown(facts)).contains("User ID"));
+        assertTrue(labels(AccountFacts.shown(facts)).contains("SecUID"));
     }
 
     @Test public void withEveryLineHiddenTheSheetSaysWhereToBringThemBack() {
@@ -431,11 +443,50 @@ public class AccountFactsTest {
                 "Gifter level=" + UNKNOWN,
                 "Username last changed=" + UNKNOWN,
                 "Display name last changed=" + UNKNOWN,
+                "User ID=" + UNKNOWN,
                 "SecUID=" + UNKNOWN,
                 "Profile picture (small)=" + UNKNOWN,
                 "Profile picture (medium)=" + UNKNOWN,
                 "Profile picture (large)=" + UNKNOWN
         ), lines(new User()));
+    }
+
+    @Test public void theUserIdHasALineOfItsOwnBesideTheSecUid() {
+        // #581: the account's numeric ID was only on the Copy user ID button, never on the sheet.
+        User user = account("6784563164518679557");
+        user.secUid = SEC_UID;
+        List<String> lines = lines(user);
+        int id = lines.indexOf("User ID=6784563164518679557");
+        assertTrue(lines.toString(), id >= 0);
+        assertEquals("SecUID=" + SEC_UID, lines.get(id + 1));
+        assertEquals(Settings.ACCOUNT_FACTS_HIDE_USER_ID, AccountFacts.hiddenBy("User ID"));
+    }
+
+    @Test public void withNoPayGradeTheLiveHonorLevelStandsInAlone() {
+        // #581: 48.0.4's profile model comes without pay_grade, so the level read Unknown for
+        // every account, while a feed video's author model still carries honor_info's level.
+        User profile = account("7");
+        User author = account("7");
+        author.honorStruct = new HonorStruct();
+        author.honorStruct.level = 14;
+        author.honorStruct.score = 52_000;
+        List<String> lines = new ArrayList<>();
+        for (AccountFacts.Fact fact : AccountFacts.of(profile, List.of(author), LOCALE, UTC)) {
+            lines.add(fact.label + "=" + fact.value);
+        }
+        assertTrue(lines.toString(), lines.contains("Gifter level=14"));
+        assertFalse("honor_info has no points to show",
+                lines.stream().anyMatch(line -> line.startsWith("Gifter points")));
+
+        // pay_grade, with its points, still wins wherever it came from.
+        author.userHonor = honor(9);
+        author.userHonor.currentDiamond = 700;
+        lines.clear();
+        for (AccountFacts.Fact fact : AccountFacts.of(profile, List.of(author), LOCALE, UTC)) {
+            lines.add(fact.label + "=" + fact.value);
+        }
+        assertTrue(lines.toString(), lines.contains("Gifter level=9"));
+        assertTrue(lines.toString(), lines.contains("Gifter points=700"));
     }
 
     @Test public void aGifterLevelOfZeroIsWhatTheServerSent() {
@@ -577,6 +628,7 @@ public class AccountFactsTest {
                 "Username last changed=" + UNKNOWN,
                 "Display name last changed=" + UNKNOWN,
                 "Private account=Yes",
+                "User ID=107955",
                 "SecUID=" + SEC_UID,
                 "Profile picture (small)=" + UNKNOWN,
                 "Profile picture (medium)=" + UNKNOWN,
@@ -613,5 +665,22 @@ public class AccountFactsTest {
         assertEquals("ZZ", AccountFacts.country("zz", LOCALE));
         assertEquals(UNKNOWN, AccountFacts.country(null, LOCALE));
         assertEquals(UNKNOWN, AccountFacts.language(null, LOCALE));
+    }
+
+    /** #592: the code after the country's name has the letters Country code letters picked. */
+    @Test public void theRegionCanShowItsThreeLetterCode() {
+        Settings.REGION_CODE_LETTERS.save("three");
+        try {
+            assertEquals("Germany (DEU)", AccountFacts.country("de", LOCALE));
+            assertEquals("Papua New Guinea (PNG)", AccountFacts.country("PG", LOCALE));
+            assertEquals("ZZ", AccountFacts.country("zz", LOCALE));
+
+            Settings.REGION_CODE_KEEP_TWO.save("DE");
+            assertEquals("Germany (DE)", AccountFacts.country("de", LOCALE));
+        } finally {
+            Settings.REGION_CODE_KEEP_TWO.resetToDefault();
+            Settings.REGION_CODE_LETTERS.resetToDefault();
+        }
+        assertEquals("Germany (DE)", AccountFacts.country("de", LOCALE));
     }
 }

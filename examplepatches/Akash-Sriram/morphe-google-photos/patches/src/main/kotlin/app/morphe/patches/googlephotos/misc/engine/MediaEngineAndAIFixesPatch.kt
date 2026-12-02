@@ -14,6 +14,7 @@ import app.morphe.patches.googlephotos.misc.models.ModelDownloadManagerClinitFin
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -21,14 +22,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import java.util.logging.Logger
 
-@Suppress("unused")
-val mediaEngineAndAIFixesPatch = bytecodePatch(
-    name = "Media engine & AI fixes",
-    description = "Bypasses the 0MB Mobile Data Download check for AI models and fixes font loading across Stories and UI to prevent blank text and fallback fonts.",
-    default = true,
-) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
+internal val mediaEngineAndAIFixesPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
     execute {
@@ -116,17 +113,60 @@ val mediaEngineAndAIFixesPatch = bytecodePatch(
                         "${ref.definingClass}->${ref.name}(${ref.parameterTypes.joinToString("")})${ref.returnType}"
                     } else null
                 } else null
-            }?.firstOrNull() ?: "Lccet;->l(Ljava/lang/Object;)Lccej;"
+            }?.firstOrNull()
 
-            mutableMethodQ.addInstructions(0, """
-                invoke-static { p0, p4, p6 }, Lapp/morphe/extension/shared/patches/StoryFontResolver;->resolveFontBytesForTarget(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;)[B
-                move-result-object v0
-                if-eqz v0, :cond_skip_custom_font
-                invoke-static { v0 }, $immediateFutureCall
-                move-result-object v0
-                return-object v0
-                :cond_skip_custom_font
-            """.trimIndent())
+            if (immediateFutureCall != null) {
+                // Dynamically bind StoryFontResolver target enum method (p6) and font descriptor fields (p4)
+                val fontDescType = methodLoaderQ.parameterTypes[4].toString()
+                val renderTargetType = methodLoaderQ.parameterTypes[6].toString()
+
+                val targetEnumMethod = classDefByOrNull(renderTargetType)?.methods?.firstOrNull { m ->
+                    if (m.parameterTypes.isNotEmpty() || !m.returnType.startsWith("L")) return@firstOrNull false
+                    val retClass = classDefByOrNull(m.returnType) ?: return@firstOrNull false
+                    retClass.superclass == "Ljava/lang/Enum;" &&
+                        retClass.methods.any { rm ->
+                            rm.name == "<clinit>" && rm.implementation?.instructions?.any { ins ->
+                                ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == "THUMB"
+                            } == true
+                        }
+                }?.name
+
+                val fontDescClass = classDefByOrNull(fontDescType)
+                val fontNameField = fontDescClass?.fields?.firstOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Ljava/lang/String;"
+                }?.name
+                val fontWeightField = fontDescClass?.fields?.firstOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "I"
+                }?.name
+                val fontItalicField = fontDescClass?.fields?.firstOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "Z"
+                }?.name
+
+                val resolverClass = mutableClassDefBy("Lapp/morphe/extension/shared/patches/StoryFontResolver;")
+                fun bindFont(getter: String, value: String?) {
+                    if (!value.isNullOrEmpty()) {
+                        resolverClass.methods.firstOrNull { it.name == getter }?.returnEarly(value)
+                    }
+                }
+                bindFont("getBoundRenderTargetEnumMethod", targetEnumMethod)
+                bindFont("getBoundFontNameField", fontNameField)
+                bindFont("getBoundFontWeightField", fontWeightField)
+                bindFont("getBoundFontItalicField", fontItalicField)
+
+                Logger.getLogger("MediaEngineAndAIFixes").info(
+                    "Bound StoryFontResolver (target=$renderTargetType->$targetEnumMethod, desc=$fontDescType#$fontNameField,$fontWeightField,$fontItalicField)",
+                )
+
+                mutableMethodQ.addInstructions(0, """
+                    invoke-static { p0, p4, p6 }, Lapp/morphe/extension/shared/patches/StoryFontResolver;->resolveFontBytesForTarget(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;)[B
+                    move-result-object v0
+                    if-eqz v0, :cond_skip_custom_font
+                    invoke-static { v0 }, $immediateFutureCall
+                    move-result-object v0
+                    return-object v0
+                    :cond_skip_custom_font
+                """.trimIndent())
+            }
         }
 
         // =========================================================================
@@ -154,33 +194,33 @@ val mediaEngineAndAIFixesPatch = bytecodePatch(
             val mutableMethod = classDef.findMutableMethodOf(mddCallbackMethod)
             val instructions = mddCallbackMethod.implementation?.instructions?.toList()
 
-            // Discover the obfuscated empty/null future static field (e.g. Lcgdk;->a:Lcgdo;)
-            val cgdkFieldRef = instructions?.mapNotNull { inst ->
+            // Discover the obfuscated empty/null future static field structurally (without hardcoded field name or fallback)
+            val emptyFutureFieldRef = instructions?.mapNotNull { inst ->
                 if (inst is Instruction21c && inst.opcode == Opcode.SGET_OBJECT) {
                     val ref = inst.reference as? FieldReference
-                    if (ref != null && ref.type == mddCallbackMethod.returnType && ref.name == "a") {
+                    if (ref != null && ref.type == mddCallbackMethod.returnType) {
                         "${ref.definingClass}->${ref.name}:${ref.type}"
                     } else null
                 } else null
-            }?.firstOrNull() ?: "Lcgdk;->a:Lcgdo;"
+            }?.firstOrNull()
 
-            instructions?.forEachIndexed { index, instruction ->
-                if (instruction is Instruction35c && instruction.opcode == Opcode.INVOKE_STATIC) {
-                    val ref = instruction.reference as? MethodReference
-                    if (ref != null && ref.returnType == mddCallbackMethod.returnType &&
-                        ref.parameterTypes.size == 1 && ref.parameterTypes[0] == "Ljava/lang/Throwable;"
-                    ) {
-                        // Check if immediately preceded by new-instance / invoke-direct of bvrh
-                        val isBvrhCatch = (1..3).any { offset ->
-                            val prev = instructions.getOrNull(index - offset)
-                            prev is ReferenceInstruction && prev.reference.toString().contains("bvrh")
-                        }
-                        if (isBvrhCatch) {
-                            val next = instructions.getOrNull(index + 1)
-                            if (next is OneRegisterInstruction && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
-                                val reg = next.registerA
-                                mutableMethod.replaceInstruction(index, "nop")
-                                mutableMethod.replaceInstruction(index + 1, "sget-object v$reg, $cgdkFieldRef")
+            if (emptyFutureFieldRef != null) {
+                instructions.forEachIndexed { index, instruction ->
+                    if (instruction is Instruction35c && instruction.opcode == Opcode.INVOKE_STATIC) {
+                        val ref = instruction.reference as? MethodReference
+                        if (ref != null && ref.returnType == mddCallbackMethod.returnType &&
+                            ref.parameterTypes.size == 1 && ref.parameterTypes[0] == "Ljava/lang/Throwable;"
+                        ) {
+                            val isNewExceptionCatch = (1..3).any { offset ->
+                                instructions.getOrNull(index - offset)?.opcode == Opcode.NEW_INSTANCE
+                            }
+                            if (isNewExceptionCatch) {
+                                val next = instructions.getOrNull(index + 1)
+                                if (next is OneRegisterInstruction && next.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                                    val reg = next.registerA
+                                    mutableMethod.replaceInstruction(index, "nop")
+                                    mutableMethod.replaceInstruction(index + 1, "sget-object v$reg, $emptyFutureFieldRef")
+                                }
                             }
                         }
                     }
@@ -203,22 +243,18 @@ val mediaEngineAndAIFixesPatch = bytecodePatch(
                 val mutableBind = classDef.findMutableMethodOf(bindMethod)
                 val instructions = bindMethod.implementation?.instructions?.toList()
 
-                // Dynamically resolve helper classes
-                var laqdzClass: String? = null
-                var lapbhClass: String? = null
-
                 instructions?.forEachIndexed { index, instruction ->
                     if (instruction is Instruction35c && instruction.opcode == Opcode.INVOKE_STATIC) {
                         val ref = instruction.reference as? MethodReference
                         if (ref != null && ref.returnType == "Z" && ref.parameterTypes.size == 2 &&
-                            ref.parameterTypes[0].endsWith("cmpi;") && ref.parameterTypes[1].endsWith("apct;")
+                            !ref.parameterTypes[0].startsWith("Ljava/") && !ref.parameterTypes[1].startsWith("Ljava/") &&
+                            (ref.name == "d" || ref.name == "k")
                         ) {
-                            laqdzClass = ref.definingClass
                             val next = instructions.getOrNull(index + 1)
                             if (next is OneRegisterInstruction && next.opcode == Opcode.MOVE_RESULT) {
                                 val reg = next.registerA
                                 if (ref.name == "d") {
-                                    // Laqdz.d is the flat fallback gatekeeper: if true, it jumps to Laova.p (flat squircle).
+                                    // Laqdz.d is the flat fallback gatekeeper: if true, it jumps to flat squircle.
                                     // We must force false (0x0) so it always bypasses the flat fallback!
                                     mutableBind.replaceInstruction(index, "nop")
                                     mutableBind.replaceInstruction(index + 1, "const/4 v$reg, 0x0")
@@ -231,60 +267,30 @@ val mediaEngineAndAIFixesPatch = bytecodePatch(
                             }
                         }
                     }
-
-                    if (instruction is Instruction35c && instruction.opcode == Opcode.INVOKE_VIRTUAL) {
-                        val ref = instruction.reference as? MethodReference
-                        if (ref != null && ref.name == "a" && ref.parameterTypes.size == 8 &&
-                            ref.parameterTypes[0].endsWith("cmpi;") && ref.parameterTypes[1].endsWith("apct;")
-                        ) {
-                            lapbhClass = ref.definingClass
-                        }
-                    }
                 }
 
-                // Patch gatekeeper methods on Laqdz directly
-                if (laqdzClass != null) {
-                    try {
-                        val gatekeeperClass = mutableClassDefBy(laqdzClass)
-                        for (m in gatekeeperClass.methods) {
-                            if (m.returnType == "Z") {
-                                if (m.name == "d") {
-                                    gatekeeperClass.findMutableMethodOf(m).returnEarly(false)
-                                } else if (m.name == "k") {
-                                    gatekeeperClass.findMutableMethodOf(m).returnEarly(true)
+                // Force enable Gerwig and memory shape flags on the Memories Features class
+                // Resolve structurally by finding the 0-arg getter whose return class declares
+                // "debug.photos.enable_new_shape_templates_in_fmc" (no hardcoded "t" getter name).
+                val memoriesFeaturesType = classDef.methods.firstNotNullOfOrNull { m ->
+                    if (m.parameterTypes.isEmpty() && m.returnType.startsWith("L") && !m.returnType.startsWith("Landroid/")) {
+                        val retCd = classDefByOrNull(m.returnType)
+                        val isMemFeatures = retCd?.methods?.any { cm ->
+                            cm.name == "<clinit>" && cm.implementation?.instructions?.any { ins ->
+                                (ins as? ReferenceInstruction)?.reference.let {
+                                    it is StringReference && it.string == "debug.photos.enable_new_shape_templates_in_fmc"
                                 }
-                            }
-                        }
-                    } catch (_: Throwable) {}
+                            } == true
+                        } == true
+                        if (isMemFeatures) m.returnType else null
+                    } else null
                 }
-
-                // Force enable Gerwig and memory shape flags on Lapou
-                val lapouType = classDef.methods.firstOrNull { it.name == "t" && it.parameterTypes.isEmpty() }?.returnType
-                if (lapouType != null) {
+                if (memoriesFeaturesType != null) {
                     try {
-                        val lapouClassDef = mutableClassDefBy(lapouType)
+                        val lapouClassDef = mutableClassDefBy(memoriesFeaturesType)
                         for (m in lapouClassDef.methods) {
                             if (m.returnType == "Z" && m.parameterTypes.isEmpty() && m.name in listOf("n", "m", "A", "G", "v")) {
                                 lapouClassDef.findMutableMethodOf(m).returnEarly(true)
-                            }
-                        }
-                    } catch (_: Throwable) {}
-                }
-
-                // Patch Lapbh.a to never bail out with null on missing dimensions or disabled features
-                if (lapbhClass != null) {
-                    try {
-                        val lapbhClassDef = mutableClassDefBy(lapbhClass)
-                        val aMethod = lapbhClassDef.methods.firstOrNull { it.name == "a" && it.parameterTypes.size == 8 }
-                        if (aMethod != null) {
-                            val mutableAMethod = lapbhClassDef.findMutableMethodOf(aMethod)
-                            val aInstructions = aMethod.implementation?.instructions?.toList()
-                            if (aInstructions != null) {
-                                listOf(5, 6, 11).forEach { idx ->
-                                    if (idx < aInstructions.size && aInstructions[idx].opcode.name.startsWith("if-")) {
-                                        mutableAMethod.replaceInstruction(idx, "nop")
-                                    }
-                                }
                             }
                         }
                     } catch (_: Throwable) {}

@@ -21,7 +21,7 @@ private const val VIDEO_ADS_COMPANION = "Lcom/vk/libvideo/api/di/VideoAdvertisem
 val disableInAppUpdatePatch = bytecodePatch(
     name = "Disable in-app update",
     description = "Disables the VK Video in-app update check and update prompt.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -36,7 +36,7 @@ val disableInAppUpdatePatch = bytecodePatch(
 val removeVideoAdsPatch = bytecodePatch(
     name = "Remove video ads",
     description = "Disables player ad feature gates and strips server-provided instream/mobile/sport/banner ad payloads.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -132,7 +132,7 @@ val removeVideoAdsPatch = bytecodePatch(
 val removeClipAdsPatch = bytecodePatch(
     name = "Remove clip ads",
     description = "Disables VK Clips ad feature gates, ad configs, and SDK ad feature parameters.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -269,7 +269,7 @@ val removeClipAdsPatch = bytecodePatch(
 val filterClipServerFeedAdsPatch = bytecodePatch(
     name = "Filter clip feed ads",
     description = "Removes server-provided StaticAd, MarketAd, FloatingAd, and MyTarget ad items before the VK Clips feed mapper can render them.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -387,7 +387,7 @@ val filterClipServerFeedAdsPatch = bytecodePatch(
 val blockMidrollRuntimeAdsPatch = bytecodePatch(
     name = "Block midroll ads",
     description = "Stops the runtime MIDROLL branch before VideoAutoPlay pauses or switches the main video player to the instream ad engine.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -413,7 +413,7 @@ val blockMidrollRuntimeAdsPatch = bytecodePatch(
 val filterClipSdkAdsPatch = bytecodePatch(
     name = "Filter Clips SDK ads",
     description = "Drops client-side Clips SDK ad videos plus StaticAds/MarketAds before they enter the rendered feed.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -490,7 +490,7 @@ val filterClipSdkAdsPatch = bytecodePatch(
 val blockDeepMidrollAdsPatch = bytecodePatch(
     name = "Block deep midroll ads",
     description = "Disables the dedicated request_midroll runnable, midpoint configuration, and direct named midroll starts.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -521,7 +521,7 @@ val blockDeepMidrollAdsPatch = bytecodePatch(
 val hideHomeShowcaseAdsPatch = bytecodePatch(
     name = "Hide home showcase ads",
     description = "Replaces the native MyTarget showcase ad card on the home catalog with VK's EmptyVh.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -556,7 +556,7 @@ val hideHomeShowcaseAdsPatch = bytecodePatch(
 val disableVideoAdRepositoryPatch = bytecodePatch(
     name = "Disable video ad repository",
     description = "Replaces the real video advertising repository with VK's built-in no-op STUB.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -585,7 +585,7 @@ val disableVideoAdRepositoryPatch = bytecodePatch(
 val disableAdFreeSubscriptionPromoPatch = bytecodePatch(
     name = "Disable ad-free subscription promo",
     description = "Disables VK's VIDEO_AD_FREE_SUBSCRIPTION feature gate so profile promo items are never created.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -614,7 +614,7 @@ val disableAdFreeSubscriptionPromoPatch = bytecodePatch(
 val hidePromotedBannerPatch = bytecodePatch(
     name = "Hide promoted banner content",
     description = "Forces VideoDiscoverAdsDto.canShowAdBanner to false.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -633,7 +633,7 @@ val hidePromotedBannerPatch = bytecodePatch(
 val disableOpenTelemetryPatch = bytecodePatch(
     name = "Disable OpenTelemetry APM",
     description = "Disables the ru.ok.tracer/OpenTelemetry pipeline (OkHttp request interception, CPU/network tech-stats, span/metric/log upload) by forcing its tracing-enabled gate off.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -652,7 +652,7 @@ val disableOpenTelemetryPatch = bytecodePatch(
 val disableAdPixelTrackingPatch = bytecodePatch(
     name = "Disable ad pixel tracking",
     description = "Stops PixelStatsTrackerImpl from sending individual and batch ad pixels.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 

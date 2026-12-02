@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -62,6 +63,7 @@ import app.morphe.extension.shared.patches.components.Filter;
 import app.morphe.extension.shared.patches.components.FilterGroup.FilterGroupResult;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 
 @SuppressWarnings("unused")
@@ -93,6 +95,10 @@ public final class ActionButtonsFilter extends Filter {
     }
 
     private static final String VIDEO_ACTION_BAR_PATH_PREFIX = "video_action_bar.";
+    /**
+     * Button nested in the action bar, such as "|button.eml-fe|hash|" or "|button.e|hash|".
+     */
+    private static final String BUTTON_TEMPLATE = "button.e";
     private static final String LAZILY_CONVERTED_ELEMENT = "LazilyConvertedElement";
     private static final String VIDEO_ACTION_BUTTON_WRAPPER_PREFIX = "video_action_button_with_vm_input.e";
     private static final String LIKE_BUTTON_MARKER = "like_button";
@@ -727,7 +733,7 @@ public final class ActionButtonsFilter extends Filter {
             return false;
         }
         if (matchedGroup == genericActionButtonRule) {
-            if (!(path.contains("|button.eml-fe|") || path.contains("|button.eml|")) || path.contains("button_inner")) {
+            if (ElementTemplates.indexOfTemplate(path, BUTTON_TEMPLATE) <= 0 || path.contains("button_inner")) {
                 return false;
             }
             String contents = new String(buffer, StandardCharsets.ISO_8859_1);

@@ -94,9 +94,10 @@ public class MorpheSettingsCardView extends LinearLayout {
         boolean showPriceHistory = AlzaPriceChartInjector.isPriceHistoryPatchEnabled();
         boolean showBenefitPrices = AlzaPriceChartInjector.isBenefitPricesPatchEnabled();
         boolean showFxAlza = AlzaPriceChartInjector.isFxAlzaPatchEnabled();
+        boolean showHideAlzee = AlzaPriceChartInjector.isHideAlzeePatchEnabled();
 
         // Fallback: If no patch was explicitly activated yet via Application.onCreate, show all available by default
-        if (!showPriceHistory && !showBenefitPrices && !showFxAlza) {
+        if (!showPriceHistory && !showBenefitPrices && !showFxAlza && !showHideAlzee) {
             showPriceHistory = true;
             showBenefitPrices = true;
             showFxAlza = true;
@@ -394,6 +395,60 @@ public class MorpheSettingsCardView extends LinearLayout {
             });
             cleanSwitchRow.addView(cleanSwitch);
             cardContainer.addView(cleanSwitchRow);
+        }
+
+        // 5. Hide Alzee chatbot bubble (only if Hide Alzee patch is enabled)
+        if (showHideAlzee) {
+            addDivider(cardContainer, context, borderColor, 12f);
+
+            LinearLayout alzeeRow = new LinearLayout(context);
+            alzeeRow.setOrientation(LinearLayout.HORIZONTAL);
+            alzeeRow.setGravity(Gravity.CENTER_VERTICAL);
+            alzeeRow.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            ));
+
+            LinearLayout alzeeTextCol = new LinearLayout(context);
+            alzeeTextCol.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams alzeeTextColLp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f
+            );
+            alzeeTextColLp.rightMargin = (int) dpToPx(context, 12f);
+            alzeeTextCol.setLayoutParams(alzeeTextColLp);
+
+            TextView alzeeTitle = new TextView(context);
+            alzeeTitle.setText(sk ? "Skryť asistenta Alzee" : "Skrýt asistenta Alzee");
+            alzeeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            alzeeTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            alzeeTitle.setTextColor(textNormalColor);
+            alzeeTextCol.addView(alzeeTitle);
+
+            TextView alzeeDesc = new TextView(context);
+            alzeeDesc.setText(sk
+                    ? "Skryje plávajúcu bublinu AI asistenta v katalógu a objednávkach."
+                    : "Skryje plovoucí bublinu AI asistenta v katalogu a objednávkách.");
+            alzeeDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            alzeeDesc.setTextColor(textMutedColor);
+            alzeeDesc.setPadding(0, (int) dpToPx(context, 2f), 0, 0);
+            alzeeTextCol.addView(alzeeDesc);
+
+            alzeeRow.addView(alzeeTextCol);
+
+            final Switch alzeeSwitch = new Switch(context);
+            alzeeSwitch.setChecked(AlzaPriceChartInjector.isAlzeeHidden());
+            alzeeSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    AlzaPriceChartInjector.setAlzeeHidden(isChecked);
+                    String msg = isChecked
+                            ? (sk ? "Asistent Alzee skrytý" : "Asistent Alzee skryt")
+                            : (sk ? "Asistent Alzee zobrazený" : "Asistent Alzee zobrazen");
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show();
+                }
+            });
+            alzeeRow.addView(alzeeSwitch);
+            cardContainer.addView(alzeeRow);
         }
 
         addView(cardContainer);

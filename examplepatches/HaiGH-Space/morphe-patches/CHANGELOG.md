@@ -1,3 +1,46 @@
+## [1.2.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+### ✨ New Features
+
+* add comprehensive WPS Office premium and ad-free unlock options ([ee77d36](https://github.com/HaiGH-Space/morphe-patches/commit/ee77d361d418ec3cd5f12ba1966b068c14a3f510))
+* **Duolingo:** Add Super / Max premium unlock patch and fingerprints ([3e5e6b0](https://github.com/HaiGH-Space/morphe-patches/commit/3e5e6b0fd5fa60a65ac86bcbe0dfc5793ee81e3a))
+* **WPS:** Remove promotion and update popup ([59953fb](https://github.com/HaiGH-Space/morphe-patches/commit/59953fb65b29d20ea2f7c7592fbf29793bd33b3a))
+
+### 🐛 Bug Fixes
+
+* **WPS:** add privilege check fingerprints and implement method replacements for WPS Office ([5bdc7c3](https://github.com/HaiGH-Space/morphe-patches/commit/5bdc7c33b9ea8d37174bddb95027f009e6b8f3ae))
+* **WPS:** fix fingerprints for suppressing ads and promotional banners ([9e60dc0](https://github.com/HaiGH-Space/morphe-patches/commit/9e60dc0af28f170c90f6db4ffeac2894f959ad1e))
+* **WPS:** Fix WPS Office premium fingerprints and patch implementation ([9a255ed](https://github.com/HaiGH-Space/morphe-patches/commit/9a255ed6e69ec0a8473a944a9ebd8594bd878f8c))
+
+## [1.2.0-dev.4](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.0-dev.3...v1.2.0-dev.4) (2026-12-02)
+
+### ✨ New Features
+
+* **Duolingo:** Add Super / Max premium unlock patch and fingerprints ([3e5e6b0](https://github.com/HaiGH-Space/morphe-patches/commit/3e5e6b0fd5fa60a65ac86bcbe0dfc5793ee81e3a))
+
+## [1.2.0-dev.3](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-01)
+
+### ✨ New Features
+
+* **WPS:** Remove promotion and update popup ([59953fb](https://github.com/HaiGH-Space/morphe-patches/commit/59953fb65b29d20ea2f7c7592fbf29793bd33b3a))
+
+### 🐛 Bug Fixes
+
+* **WPS:** Fix WPS Office premium fingerprints and patch implementation ([9a255ed](https://github.com/HaiGH-Space/morphe-patches/commit/9a255ed6e69ec0a8473a944a9ebd8594bd878f8c))
+
+## [1.2.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* **WPS:** add privilege check fingerprints and implement method replacements for WPS Office ([5bdc7c3](https://github.com/HaiGH-Space/morphe-patches/commit/5bdc7c33b9ea8d37174bddb95027f009e6b8f3ae))
+* **WPS:** fix fingerprints for suppressing ads and promotional banners ([9e60dc0](https://github.com/HaiGH-Space/morphe-patches/commit/9e60dc0af28f170c90f6db4ffeac2894f959ad1e))
+
+## [1.2.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-11-29)
+
+### ✨ New Features
+
+* add comprehensive WPS Office premium and ad-free unlock options ([ee77d36](https://github.com/HaiGH-Space/morphe-patches/commit/ee77d361d418ec3cd5f12ba1966b068c14a3f510))
+
 ## [1.1.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.0.1...v1.1.0) (2026-11-29)
 
 ### ✨ New Features

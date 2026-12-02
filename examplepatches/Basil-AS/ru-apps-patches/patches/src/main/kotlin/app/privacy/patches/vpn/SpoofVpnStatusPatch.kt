@@ -1,338 +1,119 @@
-// Ported from xob0t/morphe-patches (GPLv3), app/privacy/patches/vpn/SpoofVpnStatusPatch.kt.
-// Universal, app-agnostic: no compatibleWith() restriction. Scans every class for
-// VPN-detection call sites via Android's public Connectivity API and spoofs them to
-// report "no VPN" / "not a VPN network", regardless of app package or obfuscation.
+// Informed by Basil-AS/AppPrism's argument-aware evidence methodology.
 package app.privacy.patches.vpn
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.shared.*
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
-private const val TRANSPORT_VPN = 4
-private const val NET_CAPABILITY_NOT_VPN = 15
+internal const val VPN_RUNTIME = "Lapp/privacy/morphe/VpnMask;"
 
-private const val NETWORK_CAPABILITIES = "Landroid/net/NetworkCapabilities;"
-private const val NETWORK_REQUEST_BUILDER = "Landroid/net/NetworkRequest\$Builder;"
-private const val CONNECTIVITY_MANAGER = "Landroid/net/ConnectivityManager;"
-private const val NETWORK_REQUEST = "Landroid/net/NetworkRequest;"
-private const val NETWORK_CALLBACK = "Landroid/net/ConnectivityManager\$NetworkCallback;"
-private const val LINK_PROPERTIES = "Landroid/net/LinkProperties;"
-private const val NETWORK_INTERFACE = "Ljava/net/NetworkInterface;"
-
-private fun MethodReference.isNetworkCapabilitiesHasTransport() = definingClass == NETWORK_CAPABILITIES &&
-    name == "hasTransport" &&
-    parameterTypes.singleOrNull()?.toString() == "I" &&
-    returnType == "Z"
-
-private fun MethodReference.isNetworkCapabilitiesHasCapability() = definingClass == NETWORK_CAPABILITIES &&
-    name == "hasCapability" &&
-    parameterTypes.singleOrNull()?.toString() == "I" &&
-    returnType == "Z"
-
-private fun MethodReference.isNetworkCapabilitiesToString() = definingClass == NETWORK_CAPABILITIES &&
-    name == "toString" &&
-    parameterTypes.isEmpty() &&
-    returnType == "Ljava/lang/String;"
-
-private fun MethodReference.isNetworkRequestBuilderAddTransportType() = definingClass == NETWORK_REQUEST_BUILDER &&
-    name == "addTransportType" &&
-    parameterTypes.singleOrNull()?.toString() == "I" &&
-    returnType == NETWORK_REQUEST_BUILDER
-
-private fun MethodReference.isConnectivityManagerRegisterNetworkCallback() = definingClass == CONNECTIVITY_MANAGER &&
-    name == "registerNetworkCallback" &&
-    parameterTypes.size >= 2 &&
-    parameterTypes[0].toString() == NETWORK_REQUEST &&
-    parameterTypes[1].toString() == NETWORK_CALLBACK &&
-    returnType == "V"
-
-private fun MethodReference.isLinkPropertiesGetInterfaceName() = definingClass == LINK_PROPERTIES &&
-    name == "getInterfaceName" &&
-    parameterTypes.isEmpty() &&
-    returnType == "Ljava/lang/String;"
-
-private fun MethodReference.isLinkPropertiesGetHttpProxy() = definingClass == LINK_PROPERTIES &&
-    name == "getHttpProxy" &&
-    parameterTypes.isEmpty() &&
-    returnType == "Landroid/net/ProxyInfo;"
-
-private fun MethodReference.isLinkPropertiesGetRoutes() = definingClass == LINK_PROPERTIES &&
-    name == "getRoutes" &&
-    parameterTypes.isEmpty() &&
-    returnType == "Ljava/util/List;"
-
-private fun MethodReference.isNetworkInterfaceGetNetworkInterfaces() = definingClass == NETWORK_INTERFACE &&
-    name == "getNetworkInterfaces" &&
-    parameterTypes.isEmpty() &&
-    returnType == "Ljava/util/Enumeration;"
-
-private fun Instruction.registers(): List<Int> = when (this) {
-    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG)
-        .take(registerCount)
-
-    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
-
-    else -> emptyList()
+internal val vpnRuntimePatch = bytecodePatch {
+    extendWith("extensions/privacy.mpe")
 }
 
-private fun Instruction.isConstLiteral(register: Int, literal: Int): Boolean = this is OneRegisterInstruction &&
-    this is NarrowLiteralInstruction &&
-    registerA == register &&
-    narrowLiteral == literal
+internal enum class VpnEditKind { TRANSPORT, CAPABILITY, INTERFACE_COMPARISON, LEGACY_COMPARISON, LEGACY_CONNECTED }
+internal data class VpnEdit(val index: Int, val kind: VpnEditKind, val replacement: String? = null, val takeBranch: Boolean = false)
 
-private fun Instruction.writesRegister(register: Int): Boolean {
-    if (this !is OneRegisterInstruction || registerA != register) return false
-
-    return when (opcode) {
-        Opcode.CONST_4,
-        Opcode.CONST_16,
-        Opcode.CONST,
-        Opcode.CONST_HIGH16,
-        Opcode.CONST_STRING,
-        Opcode.CONST_STRING_JUMBO,
-        Opcode.CONST_CLASS,
-        Opcode.MOVE,
-        Opcode.MOVE_FROM16,
-        Opcode.MOVE_16,
-        Opcode.MOVE_OBJECT,
-        Opcode.MOVE_OBJECT_FROM16,
-        Opcode.MOVE_OBJECT_16,
-        Opcode.MOVE_RESULT,
-        Opcode.MOVE_RESULT_OBJECT,
-        Opcode.MOVE_EXCEPTION,
-        Opcode.NEW_INSTANCE,
-        Opcode.SGET,
-        Opcode.SGET_BOOLEAN,
-        Opcode.SGET_BYTE,
-        Opcode.SGET_CHAR,
-        Opcode.SGET_OBJECT,
-        Opcode.SGET_SHORT,
-        -> true
-
-        else -> false
+/** Planning never mutates source instructions, so all evidence uses the original method. */
+internal fun Method.vpnStatusEdits(): List<VpnEdit> {
+    if (definingClass.startsWith("Lapp/privacy/morphe/")) return emptyList()
+    val instructions = instructionsOrNull?.toList() ?: return emptyList()
+    val hasLegacyType = instructions.any {
+        it.methodReferenceOrNull()?.let { ref ->
+            ref.definingClass == "Landroid/net/NetworkInfo;" && ref.name == "getType"
+        } == true
+    } && !definingClass.startsWith("Lorg/webrtc/") && !definingClass.startsWith("Lorg/chromium/")
+    val flow by lazy { VpnInstructionFlow(this, instructions) }
+    val edits = mutableListOf<VpnEdit>()
+    instructions.forEachIndexed { index, instruction ->
+        val reference = instruction.methodReferenceOrNull()
+        if (reference != null) {
+            if (reference.definingClass == "Landroid/net/NetworkCapabilities;" &&
+                reference.parameterTypes.map { it.toString() } == listOf("I") && reference.returnType == "Z" &&
+                reference.name in setOf("hasTransport", "hasCapability") &&
+                instruction.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+            ) {
+                // Same registers and invoke width. The wrapper checks the actual argument,
+                // including dynamic values, and delegates every non-VPN value to Android.
+                val target = "$VPN_RUNTIME->${reference.name}(Landroid/net/NetworkCapabilities;I)Z"
+                edits += VpnEdit(index, if (reference.name == "hasTransport") VpnEditKind.TRANSPORT else VpnEditKind.CAPABILITY,
+                    instruction.staticInvoke(target))
+                return@forEachIndexed
+            }
+            val result = instructions.getOrNull(index + 1) as? OneRegisterInstruction
+            if (result?.opcode != Opcode.MOVE_RESULT) return@forEachIndexed
+            if (reference.definingClass !in setOf("Ljava/lang/String;", "Lkotlin/jvm/internal/Intrinsics;", "Landroid/net/NetworkInfo;")) return@forEachIndexed
+            val args = instruction.invokeRegisters()
+            if (isVpnNameComparison(reference, args.map { flow.valueBefore(index, it) })) {
+                edits += VpnEdit(index + 1, VpnEditKind.INTERFACE_COMPARISON, intConstant(result.registerA))
+            } else if (reference.definingClass == "Landroid/net/NetworkInfo;" &&
+                reference.name in setOf("isConnected", "isConnectedOrConnecting", "isAvailable") &&
+                reference.parameterTypes.isEmpty() && reference.returnType == "Z" &&
+                args.size == 1 && flow.valueBefore(index, args.single()) == VpnValue.VpnNetworkInfo
+            ) {
+                edits += VpnEdit(index + 1, VpnEditKind.LEGACY_CONNECTED, intConstant(result.registerA))
+            }
+        } else if (hasLegacyType && instruction.opcode in setOf(Opcode.IF_EQ, Opcode.IF_NE) && instruction is TwoRegisterInstruction) {
+            val left = flow.valueBefore(index, instruction.registerA)
+            val right = flow.valueBefore(index, instruction.registerB)
+            if ((left == VpnValue.NetworkType && right == VpnValue.Integer(17)) ||
+                (right == VpnValue.NetworkType && left == VpnValue.Integer(17))
+            ) {
+                // Only the explicit TYPE_VPN test, not the object's type or its type switch.
+                edits += VpnEdit(index, VpnEditKind.LEGACY_COMPARISON, takeBranch = instruction.opcode == Opcode.IF_NE)
+            }
+        }
     }
+    return edits
 }
 
-private fun List<Instruction>.hasLiteralBefore(index: Int, register: Int, literal: Int): Boolean {
-    for (candidateIndex in index - 1 downTo maxOf(0, index - 8)) {
-        val candidate = this[candidateIndex]
-        if (candidate.isConstLiteral(register, literal)) return true
-        if (candidate.writesRegister(register)) return false
+internal fun MutableMethod.applyVpnStatusEdits(edits: List<VpnEdit>) {
+    // Every edit replaces one instruction; no new registers or shifted indices.
+    edits.forEach { edit ->
+        when {
+            edit.replacement != null -> replaceInstruction(edit.index, edit.replacement)
+            edit.takeBranch -> {
+                val branch = implementation!!.instructions.elementAt(edit.index) as BuilderOffsetInstruction
+                replaceInstruction(edit.index, BuilderInstruction30t(Opcode.GOTO_32, branch.target))
+            }
+            else -> replaceInstruction(edit.index, "nop")
+        }
     }
-
-    return false
-}
-
-private fun List<Instruction>.hasVpnTransportLiteralBefore(index: Int, register: Int) = hasLiteralBefore(index, register, TRANSPORT_VPN)
-
-private fun List<Instruction>.hasNotVpnCapabilityLiteralBefore(index: Int, register: Int) = hasLiteralBefore(index, register, NET_CAPABILITY_NOT_VPN)
-
-private fun List<Instruction>.hasVpnDetectionString(): Boolean = any { instruction ->
-    val string = instruction.stringReferenceOrNull()?.lowercase() ?: return@any false
-    listOf("vpn", "tun", "wg", "ppp", "ipsec", "utun").any { marker -> marker in string }
-}
-
-private fun List<Instruction>.hasVpnOsStatePatchTarget(): Boolean = withIndex().any { (index, instruction) ->
-    val reference = instruction.methodReferenceOrNull() ?: return@any false
-    val transportRegister = instruction.registers().lastOrNull() ?: return@any false
-
-    (
-        reference.isNetworkCapabilitiesHasTransport() ||
-            reference.isNetworkRequestBuilderAddTransportType()
-        ) &&
-        hasVpnTransportLiteralBefore(index, transportRegister)
-} ||
-    withIndex().any { (index, instruction) ->
-        val reference = instruction.methodReferenceOrNull() ?: return@any false
-        val capabilityRegister = instruction.registers().lastOrNull() ?: return@any false
-
-        reference.isNetworkCapabilitiesHasCapability() &&
-            hasNotVpnCapabilityLiteralBefore(index, capabilityRegister)
-    }
-
-private fun List<Instruction>.hasVpnSignalContext(definingClass: String): Boolean {
-    if (hasVpnOsStatePatchTarget()) return true
-    if (hasVpnDetectionString()) return true
-
-    val className = definingClass.lowercase()
-    return "vpn" in className || "tun" in className
-}
-
-private fun List<Instruction>.hasVpnNetworkStateCollectionTarget(definingClass: String): Boolean {
-    if (!hasVpnSignalContext(definingClass)) return false
-
-    return any { instruction ->
-        val reference = instruction.methodReferenceOrNull() ?: return@any false
-        reference.isNetworkCapabilitiesToString() ||
-            reference.isLinkPropertiesGetInterfaceName() ||
-            reference.isLinkPropertiesGetHttpProxy() ||
-            reference.isLinkPropertiesGetRoutes() ||
-            reference.isNetworkInterfaceGetNetworkInterfaces()
-    }
-}
-
-private fun List<Instruction>.hasVpnNetworkRequestBuilder(): Boolean = withIndex().any { (index, instruction) ->
-    val reference = instruction.methodReferenceOrNull() ?: return@any false
-    val transportRegister = instruction.registers().lastOrNull() ?: return@any false
-
-    reference.isNetworkRequestBuilderAddTransportType() &&
-        hasVpnTransportLiteralBefore(index, transportRegister)
-}
-
-private fun Method.hasVpnPatchTarget(): Boolean {
-    val instructions = instructionsOrNull?.toList() ?: return false
-    return instructions.hasVpnOsStatePatchTarget() ||
-        instructions.hasVpnNetworkRequestBuilder() ||
-        instructions.hasVpnNetworkStateCollectionTarget(definingClass)
 }
 
 @Suppress("unused")
 val spoofVpnStatusPatch = bytecodePatch(
     name = "Spoof VPN status",
-    description = "Spoofs VPN state through common Android network APIs.",
+    description = "Masks TRANSPORT_VPN and NOT_VPN through typed runtime guards, plus proven " +
+        "legacy/type and tunnel-name comparisons. Preserves other transports, DNS, routes, " +
+        "interface enumeration and callbacks. Native, reflective and server-side detection is not covered.",
     default = false,
 ) {
+    dependsOn(vpnRuntimePatch)
     execute {
-        var patchedHasTransportCalls = 0
-        var patchedHasNotVpnCapabilityCalls = 0
-        var patchedVpnNetworkCallbacks = 0
-        var patchedCapabilityStrings = 0
-        var patchedInterfaceNames = 0
-        var patchedHttpProxies = 0
-        var patchedRoutes = 0
-        var patchedNetworkInterfaceEnumerations = 0
-
+        val counts = VpnEditKind.entries.associateWith { 0 }.toMutableMap()
         classDefForEach { classDef ->
-            if (classDef.methods.none { it.hasVpnPatchTarget() }) return@classDefForEach
-
-            mutableClassDefBy(classDef).methods.forEach { method ->
-                val instructions = method.instructionsOrNull?.toList() ?: return@forEach
-                val hasVpnNetworkRequestBuilder = instructions.hasVpnNetworkRequestBuilder()
-                val hasVpnSignalContext = instructions.hasVpnSignalContext(method.definingClass)
-                if (
-                    !instructions.hasVpnOsStatePatchTarget() &&
-                    !hasVpnNetworkRequestBuilder &&
-                    !instructions.hasVpnNetworkStateCollectionTarget(method.definingClass)
-                ) {
-                    return@forEach
+            val planned = classDef.methods.mapNotNull { method ->
+                method.vpnStatusEdits().takeIf { it.isNotEmpty() }?.let { method to it }
+            }
+            if (planned.isEmpty()) return@classDefForEach
+            val mutable = mutableClassDefBy(classDef)
+            planned.forEach { (original, edits) ->
+                val method = mutable.methods.single {
+                    it.name == original.name && it.parameterTypes == original.parameterTypes && it.returnType == original.returnType
                 }
-
-                instructions.forEachIndexed { index, instruction ->
-                    val reference = instruction.methodReferenceOrNull() ?: return@forEachIndexed
-
-                    when {
-                        reference.isNetworkCapabilitiesHasTransport() -> {
-                            val transportRegister = instruction.registers().lastOrNull() ?: return@forEachIndexed
-                            if (!instructions.hasVpnTransportLiteralBefore(index, transportRegister)) {
-                                return@forEachIndexed
-                            }
-
-                            val moveResult = instructions.getOrNull(index + 1) as? OneRegisterInstruction
-                                ?: return@forEachIndexed
-                            if (moveResult.opcode != Opcode.MOVE_RESULT) return@forEachIndexed
-
-                            method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
-                            patchedHasTransportCalls++
-                        }
-
-                        reference.isNetworkCapabilitiesHasCapability() -> {
-                            val capabilityRegister = instruction.registers().lastOrNull() ?: return@forEachIndexed
-                            if (!instructions.hasNotVpnCapabilityLiteralBefore(index, capabilityRegister)) {
-                                return@forEachIndexed
-                            }
-
-                            val moveResult = instructions.getOrNull(index + 1) as? OneRegisterInstruction
-                                ?: return@forEachIndexed
-                            if (moveResult.opcode != Opcode.MOVE_RESULT) return@forEachIndexed
-
-                            method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x1")
-                            patchedHasNotVpnCapabilityCalls++
-                        }
-
-                        hasVpnNetworkRequestBuilder && reference.isConnectivityManagerRegisterNetworkCallback() -> {
-                            method.replaceInstruction(index, "nop")
-                            patchedVpnNetworkCallbacks++
-                        }
-
-                        hasVpnSignalContext && reference.isNetworkCapabilitiesToString() -> {
-                            val moveResult = instructions.getOrNull(index + 1) as? OneRegisterInstruction
-                                ?: return@forEachIndexed
-                            if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
-
-                            method.replaceInstruction(index + 1, "const-string v${moveResult.registerA}, \"\"")
-                            patchedCapabilityStrings++
-                        }
-
-                        hasVpnSignalContext && reference.isLinkPropertiesGetInterfaceName() -> {
-                            val moveResult = instructions.getOrNull(index + 1) as? OneRegisterInstruction
-                                ?: return@forEachIndexed
-                            if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
-
-                            method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
-                            patchedInterfaceNames++
-                        }
-
-                        hasVpnSignalContext && reference.isLinkPropertiesGetHttpProxy() -> {
-                            val moveResult = instructions.getOrNull(index + 1) as? OneRegisterInstruction
-                                ?: return@forEachIndexed
-                            if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
-
-                            method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
-                            patchedHttpProxies++
-                        }
-
-                        hasVpnSignalContext && reference.isLinkPropertiesGetRoutes() -> {
-                            method.replaceInstruction(
-                                index,
-                                "invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;",
-                            )
-                            patchedRoutes++
-                        }
-
-                        hasVpnSignalContext && reference.isNetworkInterfaceGetNetworkInterfaces() -> {
-                            method.replaceInstruction(
-                                index,
-                                "invoke-static {}, Ljava/util/Collections;->emptyEnumeration()Ljava/util/Enumeration;",
-                            )
-                            patchedNetworkInterfaceEnumerations++
-                        }
-                    }
-                }
+                method.applyVpnStatusEdits(edits)
+                edits.forEach { counts[it.kind] = counts.getValue(it.kind) + 1 }
             }
         }
-
-        if (
-            patchedHasTransportCalls == 0 &&
-            patchedHasNotVpnCapabilityCalls == 0 &&
-            patchedVpnNetworkCallbacks == 0 &&
-            patchedCapabilityStrings == 0 &&
-            patchedInterfaceNames == 0 &&
-            patchedHttpProxies == 0 &&
-            patchedRoutes == 0 &&
-            patchedNetworkInterfaceEnumerations == 0
-        ) {
-            println("Spoof VPN status: no local VPN status call sites were found.")
-            return@execute
-        }
-
-        println(
-            "Spoof VPN status: patched $patchedHasTransportCalls hasTransport(TRANSPORT_VPN) calls, " +
-                "$patchedHasNotVpnCapabilityCalls hasCapability(NOT_VPN) calls, " +
-                "$patchedVpnNetworkCallbacks VPN network callback registrations, " +
-                "$patchedCapabilityStrings capability strings, " +
-                "$patchedInterfaceNames interface names, " +
-                "$patchedHttpProxies HTTP proxies, " +
-                "$patchedRoutes route lists, and " +
-                "$patchedNetworkInterfaceEnumerations network interface enumerations.",
-        )
+        println("Spoof VPN status: " + counts.entries.joinToString { "${it.key.name.lowercase()}=${it.value}" })
     }
 }

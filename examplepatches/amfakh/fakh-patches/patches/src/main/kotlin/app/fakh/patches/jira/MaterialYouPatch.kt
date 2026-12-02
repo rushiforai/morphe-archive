@@ -35,8 +35,8 @@ private const val EXTENSION = "Lapp/fakh/extension/jira/MaterialYou;"
 /** The class of the floating Rovo button, found by its name since R8 keeps it. */
 private val rovoFabFingerprint = Fingerprint(
     returnType = "V",
-    custom = { method, classDef ->
-        classDef.type.endsWith("/rovochat/RovoChatFloatingActionButtonKt;") && method.parameterTypes.size == 7
+    custom = { _, classDef ->
+        classDef.type.endsWith("/rovochat/RovoChatFloatingActionButtonKt;")
     },
 )
 
@@ -226,14 +226,16 @@ val materialYouPatch = patch(
 
         // The floating Rovo button: its container and icon take accent tones. Both are arguments (the 4th and 5th) of the
         // button's Material component, which the button's composable calls once per code path.
-        val rovoButton = mutableClassDefBy(rovoFabFingerprint.classDef.type).methods.first {
-            it.returnType == "V" && it.parameterTypes.size == 9
-        }
-        val elevation = ((rovoButton.implementation!!.instructions.first {
+        val isMaterialButtonCall = { it: com.android.tools.smali.dexlib2.iface.instruction.Instruction ->
             it.opcode == Opcode.INVOKE_STATIC_RANGE &&
                 ((it as ReferenceInstruction).reference as MethodReference).parameterTypes.size == 10 &&
-                it.reference.let { r -> (r as MethodReference).parameterTypes[3].toString() == "J" }
-        } as ReferenceInstruction).reference as MethodReference).parameterTypes[5].toString()
+                (it.reference as MethodReference).parameterTypes[3].toString() == "J"
+        }
+        val rovoButton = mutableClassDefBy(rovoFabFingerprint.classDef.type).methods.first {
+            it.returnType == "V" && it.implementation?.instructions?.any(isMaterialButtonCall) == true
+        }
+        val elevation = ((rovoButton.implementation!!.instructions.first(isMaterialButtonCall) as ReferenceInstruction)
+            .reference as MethodReference).parameterTypes[5].toString()
         // The button's own shadow stays behind a see-through container as a ring, so its elevation is zero there.
         mutableClassDefBy(rovoFabFingerprint.classDef.type).methods.add(
             ImmutableMethod(

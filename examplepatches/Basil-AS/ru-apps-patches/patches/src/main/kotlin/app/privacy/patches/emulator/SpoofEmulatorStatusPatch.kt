@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -86,18 +87,6 @@ private val SYSTEM_PROPERTY_SPOOFS = mapOf(
     "ro.product.name" to "oriole",
 )
 
-private val EMULATOR_PACKAGE_NAMES = setOf(
-    "com.bluestacks",
-    "com.bluestacks.appmart",
-    "com.bluestacks.BstCommandProcessor",
-    "com.genymotion.superuser",
-    "com.google.android.launcher.layouts.genymotion",
-    "com.microvirt.launcher",
-    "com.microvirt.market",
-    "com.nox.mopen.app",
-    "com.vphone.launcher",
-)
-
 private fun Instruction.registers(): List<Int> = when (this) {
     is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG)
         .take(registerCount)
@@ -105,56 +94,6 @@ private fun Instruction.registers(): List<Int> = when (this) {
     is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
 
     else -> emptyList()
-}
-
-private fun Instruction.writesRegister(register: Int): Boolean {
-    if (this !is OneRegisterInstruction || registerA != register) return false
-
-    return when (opcode) {
-        Opcode.CONST,
-        Opcode.CONST_4,
-        Opcode.CONST_16,
-        Opcode.CONST_CLASS,
-        Opcode.CONST_HIGH16,
-        Opcode.CONST_STRING,
-        Opcode.CONST_STRING_JUMBO,
-        Opcode.MOVE,
-        Opcode.MOVE_16,
-        Opcode.MOVE_EXCEPTION,
-        Opcode.MOVE_FROM16,
-        Opcode.MOVE_OBJECT,
-        Opcode.MOVE_OBJECT_16,
-        Opcode.MOVE_OBJECT_FROM16,
-        Opcode.MOVE_RESULT,
-        Opcode.MOVE_RESULT_OBJECT,
-        Opcode.NEW_INSTANCE,
-        Opcode.SGET,
-        Opcode.SGET_BOOLEAN,
-        Opcode.SGET_BYTE,
-        Opcode.SGET_CHAR,
-        Opcode.SGET_OBJECT,
-        Opcode.SGET_SHORT,
-        -> true
-
-        else -> false
-    }
-}
-
-private fun List<Instruction>.constantStringForRegisterBefore(index: Int, register: Int): String? {
-    for (candidateIndex in index - 1 downTo maxOf(0, index - 16)) {
-        val candidate = this[candidateIndex]
-        if (
-            candidate is OneRegisterInstruction &&
-            candidate.registerA == register &&
-            candidate.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
-        ) {
-            return candidate.stringReferenceOrNull()
-        }
-
-        if (candidate.writesRegister(register)) return null
-    }
-
-    return null
 }
 
 private fun String.hasEmulatorMarker(): Boolean = this in EMULATOR_INDICATOR_STRINGS ||
@@ -212,18 +151,41 @@ private fun MethodReference.isPackageManagerGetApplicationInfo() = definingClass
     name == "getApplicationInfo" &&
     returnType == "Landroid/content/pm/ApplicationInfo;"
 
+private val EMULATOR_ONLY_FILES = setOf(
+    "/dev/qemu_pipe", "/dev/qemu_trace", "/sys/qemu_trace", "/system/bin/qemu-props",
+    "/system/lib/libc_malloc_debug_qemu.so", "/system/lib64/libc_malloc_debug_qemu.so",
+)
+
+internal fun List<Instruction>.isProvenEmulatorFileProbe(index: Int): Boolean {
+    // This small recognizer deliberately declines control-flow joins. Merely
+    // seeing "emulator" somewhere in a method is not proof about a File object.
+    if (any { it is OffsetInstruction || it.opcode == Opcode.MOVE_EXCEPTION }) return false
+    val receiver = this[index].registers().firstOrNull() ?: return false
+    for (at in index - 1 downTo maxOf(0, index - 12)) {
+        val instruction = this[at]
+        val method = instruction.methodReferenceOrNull()
+        val args = instruction.registers()
+        if (method?.definingClass == "Ljava/io/File;" && method.name == "<init>" &&
+            method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;") &&
+            args.size == 2 && args[0] == receiver
+        ) return constantStringBefore(at, args[1]) in EMULATOR_ONLY_FILES
+        if (instruction.writesToRegister(receiver)) return false
+    }
+    return false
+}
+
 @Suppress("unused")
 val spoofEmulatorStatusPatch = bytecodePatch(
     name = "Spoof emulator status",
-    description = "Spoofs emulator state through common Build, QEMU file, command, and system property checks.",
+    description = "Spoofs Build and system-property emulator signals and proven QEMU file probes. Leaves process and package-query contracts intact.",
     default = false,
 ) {
     execute {
         var patchedBuildFieldReads = 0
         var patchedFileChecks = 0
-        var patchedCommandExecutions = 0
+        var preservedCommandExecutions = 0
         var patchedSystemProperties = 0
-        var patchedPackageQueries = 0
+        var preservedPackageQueries = 0
 
         classDefForEach { classDef ->
             if (classDef.methods.none { it.hasEmulatorDetectionContext() }) return@classDefForEach
@@ -255,45 +217,31 @@ val spoofEmulatorStatusPatch = bytecodePatch(
 
                             when {
                                 reference.isFileExists() || reference.isFileCanRead() -> {
+                                    if (!instructionList.isProvenEmulatorFileProbe(index)) return@forEachIndexed
                                     val moveResult = instructionList.getOrNull(index + 1) as? OneRegisterInstruction
                                         ?: return@forEachIndexed
                                     if (moveResult.opcode != Opcode.MOVE_RESULT) return@forEachIndexed
 
-                                    method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
+                                    method.replaceInstruction(index + 1, intConstant(moveResult.registerA))
                                     patchedFileChecks++
                                 }
 
+                                // Returning null after a real process launch (or a successful
+                                // package lookup) violates those APIs and crashes callers.
                                 reference.isRuntimeExec() || reference.isProcessBuilderStart() -> {
-                                    val moveResult = instructionList.getOrNull(index + 1) as? OneRegisterInstruction
-                                        ?: return@forEachIndexed
-                                    if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
-
-                                    method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
-                                    patchedCommandExecutions++
+                                    preservedCommandExecutions++
                                 }
 
                                 reference.isPackageManagerGetPackageInfo() ||
                                     reference.isPackageManagerGetApplicationInfo() -> {
-                                    val packageRegister = instruction.registers().getOrNull(1)
-                                        ?: return@forEachIndexed
-                                    val packageName =
-                                        instructionList.constantStringForRegisterBefore(index, packageRegister)
-                                            ?: return@forEachIndexed
-                                    if (packageName !in EMULATOR_PACKAGE_NAMES) return@forEachIndexed
-
-                                    val moveResult = instructionList.getOrNull(index + 1) as? OneRegisterInstruction
-                                        ?: return@forEachIndexed
-                                    if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
-
-                                    method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
-                                    patchedPackageQueries++
+                                    preservedPackageQueries++
                                 }
 
                                 reference.isSystemGetProperty() -> {
                                     val propertyRegister = instruction.registers().firstOrNull()
                                         ?: return@forEachIndexed
                                     val propertyName =
-                                        instructionList.constantStringForRegisterBefore(index, propertyRegister)
+                                        instructionList.constantStringBefore(index, propertyRegister)
                                             ?: return@forEachIndexed
                                     val safeValue = SYSTEM_PROPERTY_SPOOFS[propertyName] ?: return@forEachIndexed
 
@@ -317,20 +265,18 @@ val spoofEmulatorStatusPatch = bytecodePatch(
         if (
             patchedBuildFieldReads == 0 &&
             patchedFileChecks == 0 &&
-            patchedCommandExecutions == 0 &&
-            patchedSystemProperties == 0 &&
-            patchedPackageQueries == 0
+            patchedSystemProperties == 0
         ) {
-            println("Spoof emulator status: no emulator status call sites were found.")
+            println("Spoof emulator status: no proven safe targets; left $preservedCommandExecutions process calls and $preservedPackageQueries package queries unchanged.")
             return@execute
         }
 
         println(
             "Spoof emulator status: patched $patchedBuildFieldReads Build field reads, " +
                 "$patchedFileChecks file checks, " +
-                "$patchedCommandExecutions command executions, " +
+                "$preservedCommandExecutions process calls left unchanged, " +
                 "$patchedSystemProperties system property reads, and " +
-                "$patchedPackageQueries package queries.",
+                "$preservedPackageQueries package queries left unchanged.",
         )
     }
 }

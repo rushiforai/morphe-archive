@@ -1,14 +1,11 @@
-# Manual: sign a private maintainer test build with the maintainer key and put
-# it on a DRAFT GitHub Release. Draft releases are visible only to people with
-# write access to this repository, so the APK is never public. The workflow
-# refuses to run against a published (non-draft) release.
+# Manual release signing workflow: strips any old signature, aligns, and signs an
+# unsigned APK attached to a DRAFT GitHub Release with the persistent maintainer
+# certificate (`EXPECTED_CERT_SHA256`), then generates `SHA256SUMS.txt` alongside
+# any `.mpp` asset on that draft before publishing.
 #
-# Input: the maintainer uploads the unsigned or old-key build to the draft
-# release as an asset (default name: input.apk). The workflow strips any old
-# signature, aligns and signs it with the maintainer key, checks the signer
-# against EXPECTED_CERT_SHA256 with apksigner, uploads the signed APK to the
-# same draft and deletes the input asset. Only digests go to the job summary.
-name: Private test build (draft only)
+# Refuses to run against a published (non-draft) release. Only digests go to the
+# job summary.
+name: Sign release build (draft only)
 
 on:
   workflow_dispatch:

@@ -146,7 +146,7 @@ val customAppIconPatch = patch(
     name = "Custom app icon",
     description = "Adds launcher icon presets (Original, Nature, Glitch, Pixel, and an optional Custom icon from your " +
         "own images) that can be switched in Nezumi's Settings. The splash screen and Zalo notifications follow the " +
-        "selected icon.",
+        "selected icon. When a Custom icon is supplied, App info shows it regardless of the selected preset.",
     default = false,
 ) {
     compatibleWith(appIconCompatibility)
@@ -333,8 +333,24 @@ private fun addIconResources(custom: CustomImages?) {
         }
         adaptive.resolve("$base.xml").also(::requireNew).writeText(adaptiveIcon(
             background, "@mipmap/${base}_foreground", "@mipmap/${base}_monochrome"))
+        // Non-adaptive variant next to the bundled presets' legacy PNGs (anydpi-v26 still wins on API 26+).
+        layers.resolve("$base.xml").also(::requireNew).writeText(legacyIcon(background, "@mipmap/${base}_foreground"))
     }
 }
+
+/**
+ * Background and foreground stacked, expanded by 25% on each side so the visible square is the
+ * centre 72dp of the 108dp layers, as an adaptive icon would show it.
+ */
+private fun legacyIcon(background: String, foreground: String) = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="-25%">
+        <layer-list>
+            <item android:drawable="$background" />
+            <item android:drawable="$foreground" />
+        </layer-list>
+    </inset>
+""".trimIndent() + "\n"
 
 private fun argb(color: Int) = "#%08x".format(color)
 
@@ -364,6 +380,13 @@ private fun Element.childElements(tag: String): List<Element> {
 private fun rewriteManifest(hasCustom: Boolean) {
     document("AndroidManifest.xml").use { document ->
         val application = document.getElementsByTagName("application").item(0) as Element
+        if (hasCustom) {
+            // App info, package installers and file managers read the application icon, not the alias icon.
+            for (attribute in listOf("android:icon", "android:roundIcon")) {
+                check(application.hasAttribute(attribute)) { "Custom app icon: <application> has no $attribute" }
+                application.setAttribute(attribute, "@mipmap/nezumi_icon_custom")
+            }
+        }
         val aliases = application.childElements("activity-alias")
         val stock = aliases.singleOrNull {
             it.getAttribute("android:name") == STOCK_LAUNCHER_ALIAS || it.getAttribute("android:name") == ".ui.SplashActivity"

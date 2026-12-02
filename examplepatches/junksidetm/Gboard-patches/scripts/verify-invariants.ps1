@@ -41,7 +41,7 @@ $runtimeAbiPath = Join-Path $root "patches/src/main/kotlin/dev/jason/gboardpatch
 $runtimeAbiContent = Get-Content -Raw $runtimeAbiPath
 Assert-Condition ($runtimeAbiContent -match "EMOJI_FONT_RUNTIME_AFTER_SOFT_KEY_BOUND") "RuntimeAbi contains EMOJI_FONT_RUNTIME_AFTER_SOFT_KEY_BOUND"
 
-$settingsXmlPath = Join-Path $root "extensions/extension/src/main/settings-text/gboard_settings_text.xml"
+$settingsXmlPath = Join-Path $root "extensions/extension/src/main/settings-text/values/gboard_settings_strings.xml"
 $settingsXmlContent = Get-Content -Raw $settingsXmlPath
 Assert-Condition ($settingsXmlContent -match "gboard_patches_emoji_font_title") "Settings XML contains emoji font entry"
 

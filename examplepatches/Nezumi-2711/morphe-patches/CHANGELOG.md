@@ -1,3 +1,15 @@
+## [1.10.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/compare/v1.10.0-dev.2...v1.10.0-dev.3) (2026-12-02)
+
+### ✨ New Features
+
+* **zalo:** add Custom accent color patch ([f23c786](https://github.com/Nezumi-2711/morphe-patches/commit/f23c786b27dfccc2c928f8f02aaccd95e1c90c5c)), closes [#67](https://github.com/Nezumi-2711/morphe-patches/issues/67)
+* **zalo:** auto-record by call type, auto-send and delete call recordings ([8915df5](https://github.com/Nezumi-2711/morphe-patches/commit/8915df511f1ad9fa3d60961d6b869fdde796d17b))
+* **zalo:** record 1-1 video calls as mp4 ([edd399a](https://github.com/Nezumi-2711/morphe-patches/commit/edd399a258130824ce7790f89c65cea6b6bef8a3)), closes [#63](https://github.com/Nezumi-2711/morphe-patches/issues/63)
+
+### 🐛 Bug Fixes
+
+* **zalo:** show the custom app icon in app info and non-adaptive icon slots ([5572832](https://github.com/Nezumi-2711/morphe-patches/commit/55728326e5328fde7b71f7a0900d63db719a7b6d)), closes [#67](https://github.com/Nezumi-2711/morphe-patches/issues/67)
+
 ## [1.10.0-dev.2](https://github.com/Nezumi-2711/morphe-patches/compare/v1.10.0-dev.1...v1.10.0-dev.2) (2026-12-01)
 
 ### ✨ New Features

@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmis
 
 internal object Constants {
     const val GBOARD_PACKAGE_NAME = "com.google.android.inputmethod.latin"
-    const val GBOARD_PATCHED_PACKAGE_NAME = "dev.jason.com.google.android.inputmethod.latin"
+    const val GBOARD_DEFAULT_PATCHED_PACKAGE_NAME = "dev.jason.com.google.android.inputmethod.latin"
     const val GBOARD_PATCH_AUTHOR = "junksidetm"
     const val GBOARD_PATCH_AUTHOR_URL = "https://github.com/junksidetm"
     const val GBOARD_PATCH_REPOSITORY_URL = "https://github.com/junksidetm/Gboard-patches"

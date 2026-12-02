@@ -299,16 +299,26 @@ public final class EditorUpload {
     }
 
     static String get(String token, String url, int timeout) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-        conn.setConnectTimeout(timeout);
-        conn.setReadTimeout(timeout);
-        conn.setRequestProperty("Authorization", "Bearer " + token);
-        conn.setRequestProperty("User-Agent", "Joey:o.o.joey:2.1.6.5");
-        String text = readResponse(conn);
-        int code = conn.getResponseCode();
-        conn.disconnect();
-        if (code / 100 != 2) throw new IllegalStateException("Reddit listing HTTP " + code);
-        return text;
+        long started = android.os.SystemClock.elapsedRealtime();
+        int code = -1;
+        String problem = "";
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setConnectTimeout(timeout);
+            conn.setReadTimeout(timeout);
+            conn.setRequestProperty("Authorization", "Bearer " + token);
+            conn.setRequestProperty("User-Agent", "Joey:o.o.joey:2.1.6.5");
+            String text = readResponse(conn);
+            code = conn.getResponseCode();
+            conn.disconnect();
+            if (code / 100 != 2) throw new IllegalStateException("Reddit listing HTTP " + code);
+            return text;
+        } catch (Throwable t) {
+            problem = t.getClass().getSimpleName();
+            throw t;
+        } finally {
+            ApiTrace.external("editor", url, code, android.os.SystemClock.elapsedRealtime() - started, problem);
+        }
     }
 
     private static String document(String body) throws Exception {

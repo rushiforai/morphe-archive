@@ -24,6 +24,8 @@ public enum Patch {
     CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES("chat-heads-instead-of-android-bubbles", "chat.ChatHeadAction"),
     CHAT_REACTION_PICKER("chat-reaction-picker", "chat.ChatOptions#isReactionEnabled"),
     CLONE_PACKAGE("clone-package"),
+    CUSTOM_ACCENT_COLOR("custom-accent-color", "appearance.AccentColor", "appearance.AccentPalette",
+        "appearance.AccentArsc", "appearance.AccentColorPage"),
     CUSTOM_APP_ICON("custom-app-icon", "appearance.CustomIcon", "appearance.AppIconPage"),
     CUSTOM_FONT("custom-font", "appearance.CustomFont", "appearance.NativeFontObserver"),
     CUSTOM_SOUNDS("custom-sounds", "sound."),

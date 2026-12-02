@@ -23,22 +23,22 @@ The visual list is changed provisionally. On confirmation, the module:
 - preserves hidden addons, descriptor order slots, and every unknown JSON field; and
 - submits the complete collection before asking Stremio Core to pull the account state again.
 
-Any authentication, network, response-shape, duplicate-URL, or collection-mismatch failure exits reorder mode and restores the exact pre-edit rows. The authentication key is never logged.
+Authentication, network, response-shape, duplicate-URL, and collection-mismatch failures cancel the preview. In 1.13.1, rollback restores the pre-edit rows if the preview still owns the list. This preserves any newer update from Stremio Core. The auth key stays tied to the account that opened reorder mode and is never logged.
 
-Reordering is deliberately limited to lists where every visible descriptor is installed. Catalogue and discovery result lists are rejected with an instruction to open **My Addons**/**Installed**.
+The patch requires sign-in and a list of installed descriptors. In 1.13.1, it also verifies the selected **Installed** catalogue. List and grid layouts share a provisional order. D-pad **Up** and **Down** move through the order one position at a time in either layout.
 
 ## Owned files
 
-- `patch.patch` adds selection, click-suppression, and Back-cancellation hooks to the addon fragment.
-- `morphe/` expresses the same three hooks as exact Morphe bytecode fingerprints for Manager builds.
-- `src/com/stremio/morphe/AddonReorderBridge.java` owns the interaction state, outline drawable, account-safe merge, API request, rollback, and Core refresh.
+- `patch.patch` hooks the 1.10.4 Leanback screen. `patch-1.13.1.patch` hooks the Compose screen, addon-card modifier and view-model cleanup.
+- `morphe/` installs the corresponding bytecode hooks for each version in Manager builds.
+- `src/com/stremio/morphe/AddonReorderBridge.java` owns the Leanback interaction and shares the outline and account persistence code with `AddonComposeReorder.java`. The Compose bridge previews changes through the native list model and uses `AddonComposeRefresh.java` to pull the updated collection after saving.
 - `apply.ps1` compatibility-checks and applies the compact smali diff.
-- `augment.ps1` builds the module as `classes11.dex`; `classes10.dex` remains owned by the multi-account module.
+- `augment.ps1` builds and injects the module into the dex slot assigned by the APK build.
 - `patch.json` registers this module at order 150.
 
 ## Compatibility
 
-The patch is checksum-gated by the root build for Stremio Android TV 1.10.4. It has been composed and signed for x86_64 and arm64-v8a. The x86_64 build was installed and exercised on an API 36 Android TV emulator.
+The root build checksum gates the official Stremio Android TV APKs. See [TEST_RESULTS.md](./TEST_RESULTS.md) for version-specific build and device evidence.
 
 ## Rebuild
 

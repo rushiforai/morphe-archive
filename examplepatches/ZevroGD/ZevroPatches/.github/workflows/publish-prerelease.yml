@@ -1,0 +1,251 @@
+name: Publish Morphe dev pre-release
+
+on:
+  push:
+    branches: [dev]
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: zevro-patches-dev-prerelease
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Build, test, and publish dev pre-release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout dev
+        uses: actions/checkout@v7
+        with:
+          ref: dev
+          fetch-depth: 0
+
+      - name: Check unreleased changelog
+        id: changelog
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+
+          path = pathlib.Path("CHANGELOG.md")
+          if not path.exists():
+              raise SystemExit("CHANGELOG.md is missing")
+
+          text = path.read_text(encoding="utf-8")
+          match = re.search(r"(?m)^## Unreleased\s*\n(.*?)(?=^##? \[|\Z)", text, re.S)
+          if not match:
+              raise SystemExit("CHANGELOG.md must contain an ## Unreleased section")
+
+          body = match.group(1)
+          entries = [
+              line for line in body.splitlines()
+              if line.strip().startswith("- ")
+          ]
+          if not entries:
+              print("No unreleased changes. Skipping publication.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("has_changes=false\n")
+              raise SystemExit(0)
+
+          notes = body.strip()
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write("has_changes=true\n")
+              out.write("notes<<CHANGELOG_EOF\n")
+              out.write(notes + "\n")
+              out.write("CHANGELOG_EOF\n")
+          PY
+
+      - name: Stop when there are no changes
+        if: steps.changelog.outputs.has_changes != 'true'
+        run: |
+          echo "No changelog entries to publish."
+          exit 0
+
+      - name: Set up Java
+        if: steps.changelog.outputs.has_changes == 'true'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Configure Gradle credentials
+        if: steps.changelog.outputs.has_changes == 'true'
+        env:
+          GPR_USER: ${{ github.actor }}
+          GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/.gradle"
+          printf 'gpr.user=%s\ngpr.key=%s\n' "$GPR_USER" "$GPR_KEY" >> "$HOME/.gradle/gradle.properties"
+
+      - name: Generate Morphe dev version
+        if: steps.changelog.outputs.has_changes == 'true'
+        id: version
+        shell: bash
+        run: |
+          git fetch --tags origin
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          tags = subprocess.check_output(
+              ["git", "tag", "--list", "v[0-9]*"], text=True
+          ).splitlines()
+          stable = []
+          dev_releases = []
+          for tag in tags:
+              match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", tag)
+              if match:
+                  stable.append(tuple(map(int, match.groups())))
+              dev = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)-dev\.(\d+)", tag)
+              if dev:
+                  dev_releases.append((tuple(map(int, dev.groups()[:3])), int(dev.group(4))))
+
+          latest = max(stable) if stable else (0, 0, 0)
+          base = (latest[0], latest[1], latest[2] + 1)
+          existing = [number for version, number in dev_releases if version == base]
+          next_number = max(existing, default=0) + 1
+          version = ".".join(map(str, base)) + f"-dev.{next_number}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"version={version}\n")
+          print(f"Publishing v{version}")
+          PY
+          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Set catalog version
+        if: steps.changelog.outputs.has_changes == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          path = "patches-list.json"
+          with open(path, encoding="utf-8") as f:
+              catalog = json.load(f)
+          catalog["version"] = os.environ["VERSION"]
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(catalog, f, indent=2)
+              f.write("\n")
+          PY
+
+      - name: Build patch bundle
+        if: steps.changelog.outputs.has_changes == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./gradlew -Pversion="$VERSION" :patches:buildAndroid --no-daemon --no-configuration-cache
+
+      - name: Verify bundle
+        if: steps.changelog.outputs.has_changes == 'true'
+        id: bundle
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          shopt -s nullglob
+          files=(patches/build/libs/*.mpp)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one .mpp file, found ${#files[@]}"
+            exit 1
+          fi
+          python3 - "${files[0]}" "$VERSION" <<'PY'
+          import sys, zipfile
+          bundle, version = sys.argv[1:]
+          with zipfile.ZipFile(bundle) as archive:
+              names = set(archive.namelist())
+              required = {"classes.dex", "META-INF/MANIFEST.MF"}
+              if not required.issubset(names):
+                  raise SystemExit(f"Bundle missing entries: {sorted(required - names)}")
+              manifest = archive.read("META-INF/MANIFEST.MF").decode("utf-8", "replace")
+              if f"Version: {version}" not in manifest:
+                  raise SystemExit("Bundle manifest version does not match release version")
+              if "Patcher-Version:" not in manifest:
+                  raise SystemExit("Bundle manifest is missing Patcher-Version")
+          print(f"Bundle structure OK: {bundle}")
+          PY
+          echo "file=${files[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Test bundle with Morphe JVM patch loader
+        if: steps.changelog.outputs.has_changes == 'true'
+        run: ./gradlew :patches:test --no-daemon --no-configuration-cache --stacktrace
+
+      - name: Publish GitHub pre-release
+        if: steps.changelog.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ steps.changelog.outputs.notes }}
+          BUNDLE: ${{ steps.bundle.outputs.file }}
+          SOURCE_SHA: ${{ steps.version.outputs.source_sha }}
+        run: |
+          gh release create "v$VERSION" "$BUNDLE#patches-$VERSION.mpp" \
+            --target "$SOURCE_SHA" \
+            --title "Zevro Patches v$VERSION" \
+            --notes "$NOTES" \
+            --prerelease
+
+      - name: Archive changelog and update source metadata
+        if: steps.changelog.outputs.has_changes == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          NOTES: ${{ steps.changelog.outputs.notes }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+          import re
+
+          version = os.environ["VERSION"]
+          notes = os.environ["NOTES"].strip()
+          date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+          repo = os.environ["REPOSITORY"]
+
+          changelog = pathlib.Path("CHANGELOG.md")
+          text = changelog.read_text(encoding="utf-8")
+          match = re.search(r"(?m)^## Unreleased\s*\n(.*?)(?=^##? \[|\Z)", text, re.S)
+          if not match:
+              raise SystemExit("Could not locate Unreleased section after publishing")
+
+          heading = f"## [{version}](https://github.com/{repo}/releases/tag/v{version}) ({date})"
+          archived = heading + "\n\n" + notes + "\n"
+          replacement = "## Unreleased\n\n<!-- Add new user-visible changes here. The release workflow archives this section. -->\n"
+          text = text[:match.start()] + replacement + "\n" + archived + "\n" + text[match.end():].lstrip("\n")
+          changelog.write_text(text, encoding="utf-8")
+
+          bundle_data = {
+              "created_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": " ".join(notes.split()),
+              "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
+              "signature_download_url": "",
+              "version": version,
+          }
+          with open("patches-bundle.json", "w", encoding="utf-8") as f:
+              json.dump(bundle_data, f, indent=2)
+              f.write("\n")
+
+          catalog_path = pathlib.Path("patches-list.json")
+          catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+          catalog["version"] = version
+          catalog_path.write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+          PY
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md patches-bundle.json patches-list.json
+          git commit -m "chore: archive changelog for v$VERSION"
+          git push origin HEAD:dev

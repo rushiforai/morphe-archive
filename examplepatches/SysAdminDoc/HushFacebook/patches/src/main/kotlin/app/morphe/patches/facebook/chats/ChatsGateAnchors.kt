@@ -12,7 +12,13 @@ import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
@@ -119,6 +125,41 @@ internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
     return MessengerLaunchers(link, other)
 }
 
+/**
+ * The kept name of a method in the class that answers whether this account's chats live in
+ * Facebook (`01u9` on 588), which is how that class is told apart (#614).
+ */
+internal const val LOW_END_DEVICE = "isLowEndDevice\$fbandroid_java_com_facebook_messaginginblue_common_util_messenger_messenger"
+
+/**
+ * Facebook's own question of whether this account's chats live in Facebook (#614): an instance
+ * method answering a boolean over the user session, in the class declaring [LOW_END_DEVICE]. It
+ * answers true when MobileConfig says so, or when Facebook doesn't count Messenger as installed.
+ * Facebook counts it only when it's signed with Facebook's own key (`isSameSignature`, through
+ * `PackageManager.checkSignatures`), so next to a re-signed Facebook, Meta's Messenger, a Messenger
+ * patched with another key and a copy under another package name all leave this true. The chats
+ * gate asks it, but so do the profile Message button and other routes directly, which kept those
+ * chats in Facebook with the gate's hook in place. Found through the gate, which calls it.
+ */
+internal fun BytecodePatchContext.chatsInFacebookQuestion(gate: Method): Method {
+    val calls = (gate.implementation?.instructions?.toList() ?: emptyList())
+        .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
+        .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.returnType == "Z" && it.parameters() == listOf(GATE_SESSION) }
+        .distinctBy { it.key() }
+    val asked = calls.mapNotNull { call ->
+        classDefByOrNull(call.definingClass)?.takeIf { owner -> owner.methods.any { it.name == LOW_END_DEVICE } }?.let { it to call }
+    }
+    val (owner, call) = asked.singleOrNull() ?: throw PatchException(
+        "$ICON_PATCH: expected the chats gate to ask one (FbUserSession)Z question of the class declaring " +
+            "$LOW_END_DEVICE, found ${asked.size}",
+    )
+    return owner.methods.singleOrNull {
+        !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.name == call.name &&
+            it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == listOf(GATE_SESSION)
+    } ?: throw PatchException("$ICON_PATCH: ${call.key()} has no body in this build")
+}
+
 /** Facebook's chats gate, found through the router, or a PatchException naming what this build lacks. */
 internal fun BytecodePatchContext.chatsGate(): Method {
     val router = classDefByOrNull(INBOX_ROUTER) ?: throw PatchException("$ICON_PATCH: $INBOX_ROUTER isn't in this build")
@@ -135,4 +176,88 @@ internal fun BytecodePatchContext.chatsGate(): Method {
         AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.name == call.name &&
             it.returnType == "Z" && it.parameterTypes.map(CharSequence::toString) == call.parameters()
     } ?: throw PatchException("$ICON_PATCH: ${call.key()} has no static body in this build")
+}
+
+/** Facebook's Get Messenger screen, by its kept manifest name (#614). */
+internal const val DIODE_SCREEN = "Lcom/facebook/katana/orca/diode/DiodeMessengerActivity;"
+
+internal const val LEAVE_DIODE = "$HANDOFF->leaveDiode(Landroid/app/Activity;)Z"
+
+private fun Instruction.diodeCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+/**
+ * Where Facebook's Get Messenger screen lays itself out (#614): [layout] is the index of the first
+ * `setContentView(I)V` in its onActivityCreate, called on [screen], right after the `const` of the
+ * layout's resource id. [started] holds whether Facebook's own start of Messenger just before went
+ * through: that start answers a boolean over (Context, Intent), and an `if-eqz` on its answer jumps
+ * to the resource id, as every route that starts nothing does. Those routes still hold the 0
+ * Facebook put in [started] before its first branch (588: v4, from `const/4 v4 0x0`).
+ */
+internal class DiodeLayout(val method: Method, val layout: Int, val screen: Int, val started: Int)
+
+/** [method]'s [DiodeLayout], or null when it doesn't lay out the way that describes. */
+internal fun diodeLayout(method: Method): DiodeLayout? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val address = IntArray(code.size + 1)
+    for (at in code.indices) address[at + 1] = address[at] + code[at].codeUnits
+    fun lands(at: Int): Int? = (code[at] as? OffsetInstruction)?.let { address[at] + it.codeOffset }
+    // A switch's cases land relative to the switch, through the payload it names.
+    val switchAt = code.indices.filter { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
+        .associate { lands(it) to address[it] }
+    val cases = code.indices.flatMap { at ->
+        val payload = code[at] as? SwitchPayload ?: return@flatMap emptyList()
+        val from = switchAt[address[at]] ?: return@flatMap emptyList()
+        payload.switchElements.map { from + it.offset }
+    }
+    val layout = code.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.INVOKE_VIRTUAL && instruction.diodeCall()?.let { call ->
+            call.name == "setContentView" && call.returnType == "V" && call.parameterTypes.map(CharSequence::toString) == listOf("I")
+        } == true
+    }
+    if (layout < 1) return null
+    val view = code[layout] as FiveRegisterInstruction
+    val id = code[layout - 1]
+    if (id.opcode != Opcode.CONST && id.opcode != Opcode.CONST_HIGH16) return null
+    if ((id as OneRegisterInstruction).registerA != view.registerD) return null
+    // Code put in just before the call runs on every route to the layout: nothing jumps to the call itself.
+    if (code.indices.any { lands(it) == address[layout] } || address[layout] in cases) return null
+    val starts = code.indices.filter { at ->
+        at >= 2 && code[at].opcode == Opcode.IF_EQZ && lands(at) == address[layout - 1] &&
+            code[at - 1].opcode == Opcode.MOVE_RESULT &&
+            (code[at - 1] as OneRegisterInstruction).registerA == (code[at] as OneRegisterInstruction).registerA &&
+            code[at - 2].diodeCall()?.let { call ->
+                call.returnType == "Z" && call.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, INTENT)
+            } == true
+    }
+    val start = starts.singleOrNull() ?: return null
+    val started = (code[start] as OneRegisterInstruction).registerA
+    // Facebook zeroes [started] where no earlier branch can pass it by, and only the start's answer
+    // writes it again before the layout, so every route there holds a boolean the hook can read.
+    val zero = code.indices.firstOrNull { at ->
+        code[at].opcode == Opcode.CONST_4 && (code[at] as OneRegisterInstruction).registerA == started &&
+            (code[at] as NarrowLiteralInstruction).narrowLiteral == 0
+    } ?: return null
+    if (zero > start - 2 || (0 until zero).any { at -> (lands(at) ?: 0) > address[zero] }) return null
+    fun writes(at: Int): Boolean {
+        val instruction = code[at]
+        if (!instruction.opcode.setsRegister() || instruction !is OneRegisterInstruction) return false
+        return instruction.registerA == started || (instruction.opcode.setsWideRegister() && instruction.registerA + 1 == started)
+    }
+    if ((zero + 1 until layout).any { it != start - 1 && writes(it) }) return null
+    return DiodeLayout(method, layout, view.registerC, started)
+}
+
+/** The Get Messenger screen's [DiodeLayout], or a PatchException naming what this build lacks. */
+internal fun BytecodePatchContext.diodeScreen(): DiodeLayout {
+    val screen = classDefByOrNull(DIODE_SCREEN) ?: throw PatchException("$ICON_PATCH: $DIODE_SCREEN isn't in this build")
+    val create = screen.methods.singleOrNull {
+        it.name == "onActivityCreate" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")
+    } ?: throw PatchException("$ICON_PATCH: $DIODE_SCREEN has no onActivityCreate(Bundle)")
+    val layout = diodeLayout(create) ?: throw PatchException(
+        "$ICON_PATCH: $DIODE_SCREEN doesn't lay itself out after one (Context, Intent)Z start of Messenger",
+    )
+    if (layout.screen > 15 || layout.started > 15) {
+        throw PatchException("$ICON_PATCH: $DIODE_SCREEN keeps itself or its start's answer past v15")
+    }
+    return layout
 }

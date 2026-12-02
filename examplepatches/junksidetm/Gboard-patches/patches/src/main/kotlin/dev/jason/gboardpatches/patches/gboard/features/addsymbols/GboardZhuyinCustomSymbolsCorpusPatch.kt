@@ -19,7 +19,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 private const val EXPRESSION_CORPUS_MANAGER_CLASS = "Lgyo;"
 
 internal val gboardZhuyinCustomSymbolsCorpusPatch = bytecodePatch(
-    description = "在 expression corpus list 追加自訂 symbol tab。"
+    description = "Append the custom symbols tab to the expression corpus list."
 ) {
     dependsOn(gboardZhuyinCustomSymbolsExtensionPatch)
 

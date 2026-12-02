@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Written by lavinhoque33, 2026-11-20
  */
 
@@ -53,6 +54,21 @@ public class FeedSubtitleTest {
             assertEquals("Channel 24 · 4.7M views", hide(path, text, false, true).toString());
             assertEquals("Channel 24", hide(path, text, true, true).toString());
             assertEquals(FULL, text.toString());
+        }
+    }
+
+    @Test
+    public void cardsWithTheNewerTemplateNamesAreRecognizedAndNamesThatOnlyStartWithThemAreNot() {
+        SpannableString text = new SpannableString(FULL);
+        for (String path : new String[]{CLASSIC, MODERN}) {
+            for (String name : new String[]{".e|", ".e-fe|", ".e-w|", ".e-js-fe|", ".eml|", ".eml-js|"}) {
+                String renamed = path.replace(".eml-fe|", name);
+                assertEquals(name, "Channel 24 · 2 days ago", hide(renamed, text, true, false).toString());
+                assertEquals(name, "Channel 24", hide(renamed, text, true, true).toString());
+            }
+            for (String name : new String[]{".element|", ".eml_x|", ".e_x|", ".emlx|"}) {
+                assertSame(name, text, hide(path.replace(".eml-fe|", name), text, true, true));
+            }
         }
     }
 

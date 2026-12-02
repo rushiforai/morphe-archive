@@ -17,7 +17,7 @@ object Constants {
         signatures = setOf("df08c9f2d809189d9d506497c15745a7395a41536efb433e3aee1aedbe11b261"),
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1B1F23,
-        targets = listOf(AppTarget(version = "1.285.0", versionCode = 956)),
+        targets = listOf(AppTarget(version = "1.286.0", versionCode = 957)),
     )
 
     // The rows of the Fakh Patches pages, a page per section and a header per group, in this order. A row is a switch,

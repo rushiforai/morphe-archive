@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches;
@@ -102,6 +103,17 @@ public class ForceOriginalAudioPatch {
      * Injection point.
      */
     public static boolean ignoreDefaultAudioStream(boolean original) {
+        if (FORCE_ORIGINAL_AUDIO) {
+            return false;
+        }
+        return original;
+    }
+
+    /**
+     * Injection point.
+     * Overrides the flag that limits video formats to a max frame rate and sets the decoder operating rate.
+     */
+    public static boolean disableVideoFormatsMaxFrameRate(boolean original) {
         if (FORCE_ORIGINAL_AUDIO) {
             return false;
         }

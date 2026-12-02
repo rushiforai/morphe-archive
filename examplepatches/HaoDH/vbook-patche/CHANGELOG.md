@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/HaoDH/vbook-patche/compare/v1.7.0...v1.8.0) (2026-12-02)
+
+### ✨ New Features
+
+* **convert-editor:** listening mode, plain output, chapter context and cheaper prompts (1.10.0) ([4c8f7d5](https://github.com/HaoDH/vbook-patche/commit/4c8f7d59f8b378c04325cb0549e46e88beb36df9))
+
 ## [1.7.0](https://github.com/HaoDH/vbook-patche/compare/v1.6.0...v1.7.0) (2026-11-30)
 
 ### ✨ New Features

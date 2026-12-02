@@ -8,7 +8,7 @@ import android.view.Gravity;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
+import android.widget.CompoundButton;
 import android.widget.TextView;
 
 import dev.vortexnode.sbrowserx.extension.SBrowserXHooks;
@@ -107,8 +107,7 @@ public final class SBrowserXTransparencyDialogActivity extends Activity {
         tvVal.setPadding(dp(8), 0, dp(10), 0);
         header.addView(tvVal);
 
-        Switch sw = new Switch(this);
-        SBrowserXSettingsActivity.styleOneUiBlueSwitch(sw, night);
+        CompoundButton sw = SBrowserXSettingsActivity.createOneUiSwitch(this, night);
         sw.setChecked(initialOn);
         sw.setEnabled(layoutApplicable);
         header.addView(sw);
@@ -129,7 +128,7 @@ public final class SBrowserXTransparencyDialogActivity extends Activity {
         sb.setProgress(Math.max(0, Math.min(70, initialPct - 15)));
         sb.setEnabled(layoutApplicable && initialOn);
         sb.setAlpha((layoutApplicable && initialOn) ? 1.0f : 0.45f);
-        sb.setPadding(0, dp(4), 0, dp(10));
+        sb.setPadding(dp(10), dp(4), dp(10), dp(10));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser && layoutApplicable) {

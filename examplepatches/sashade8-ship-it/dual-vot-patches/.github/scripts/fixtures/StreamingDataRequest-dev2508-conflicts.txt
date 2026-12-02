@@ -1,0 +1,39 @@
+|<<<<<<< HEAD
+        ClientType[] clients = clientOrder;
+|=======
+        // First client whose signed out request was asked to sign in, or null if there is none.
+        ClientType signedOutLoginRequiredClient = null;
+        // Visitor id of the request of that client.
+        String signedOutLoginRequiredVisitorId = null;
+|>>>>>>> refs/tags/v2.5.0-dev.8
+
+|<<<<<<< HEAD
+        if (directStreamsOnly) {
+            Logger.printInfo(() -> "No direct stream client succeeded");
+            return null;
+        }
+|=======
+        // Every client failed, and the server asked a signed out request to sign in.
+        // If it asked the visitor id of the client to confirm it is not a bot, the client plays the video
+        // with a new visitor id. A video that needs a sign in, such as an age restricted video, still fails.
+        if (signedOutLoginRequiredClient != null
+                && VisitorIdRequester.discardBotCheckedVisitorId(signedOutLoginRequiredClient,
+                signedOutLoginRequiredVisitorId)) {
+            final ClientType clientType = signedOutLoginRequiredClient;
+            Logger.printDebug(() -> "Fetching again with a new visitor id: " + clientType + ", videoId: " + videoId);
+            fallbackWithTVDashOnThread.set(false);
+            newVisitorIdOnThread.set(false);
+            StreamData streamingData = buildPlayerResponseBuffer(clientType,
+                    send(clientType, videoId, authorization, debugEnabled && !isDownload, includeVideoDetails),
+                    videoId);
+            fallbackWithTVDashOnThread.set(false);
+            newVisitorIdOnThread.set(false);
+            if (streamingData != null) {
+                if (!isDownload) {
+                    PreferredClientCheck.onStreamsFetched(videoId, false, clientType);
+                }
+                return streamingData;
+            }
+        }
+
+|>>>>>>> refs/tags/v2.5.0-dev.8

@@ -1,12 +1,13 @@
 # NYT Games
 
-Package `com.nytimes.crossword`, supported target `6.50.0` (versionCode `6428354`, APKM).
+Package `com.nytimes.crossword`, supported target `6.51.0` (versionCode `6428514`, APKM).
 Source: [`patches/src/main/kotlin/dev/hyzor/patches/nytgames/`](../../patches/src/main/kotlin/dev/hyzor/patches/nytgames/).
 
 | Patch | Default | What it does |
 |---|---|---|
 | Unlock Subscription | on | Reports the account as an active Games subscriber (client-side only). |
 | AMOLED Black | on | Native UI only: paints the app's own dark theme pure black (`#000000`). The games are WebViews and stay dark grey. |
+| Disable tracking | on | Stops AppsFlyer attribution, Datadog, Firebase Analytics/Crashlytics/Performance/Sessions and the Google Mobile Ads SDK; removes the advertising-ID and install-referrer permissions. |
 
 This is a port of [rushiranpise/morphe-patches](https://github.com/rushiranpise/morphe-patches)'
 6.33.0 patch. The newer build flattened the delegate chain that patch's fingerprint was
@@ -15,25 +16,37 @@ method was identified.
 
 ## Port notes
 
-6.50.0 keeps the hook: `SubauthEntitlementClientImpl.P()` still returns `NYTUserState.f`
-with the same single `iget-boolean`, and the class kept its name because it is the app's own
-subauth bridge (`com.nytimes.games.integrations.subauth.library`), not obfuscated code. What
-moved are the neighbouring one-letter getters:
+### 6.50.0 → 6.51.0
 
-| Role | 6.48.0 | 6.50.0 |
-|---|---|---|
-| `isSubscribedForGames` | `P()` | `P()` |
-| `isSubscribedAndLinked` | `E()` | `D()` |
-| `isSubscribedViaGooglePlay` | `K()` | `J()` |
-| `hasUnlinkedSubscription` | `R()` | `R()` |
+Nothing moved. `SubauthEntitlementClientImpl` kept its name and every one-letter getter:
 
-The class also has a `k()` helper that unions the raw entitlement values into a non-empty
-check; nothing in the patch uses it.
+| Role | 6.48.0 | 6.50.0 | 6.51.0 |
+|---|---|---|---|
+| `isSubscribedForGames` | `P()` | `P()` | `P()` |
+| `isSubscribedAndLinked` | `E()` | `D()` | `D()` |
+| `isSubscribedViaGooglePlay` | `K()` | `J()` | `J()` |
+| `hasUnlinkedSubscription` | `R()` | `R()` | `R()` |
 
-The `AMOLED Black` hook is unchanged too: `ExtendedColorsKt.<clinit>` still builds the same
-palettes from `const-wide` literals, and the two dark greys (`#121212`, `#2A2A2A`) are the
-only values in `ExtendedColorsKt` that the patch rewrites. The `res/values-night/colors.xml`
-names and their values are identical in 6.50.0.
+`P()` is still exactly one `iget-boolean` of `NYTUserState.f` followed by `return` (15 code
+units), and it is still the only `iget-boolean` in the class — the `IGET_BOOLEAN` fingerprint
+filter does not drift onto the other getters. The `k()` any-entitlement helper is still
+there; nothing uses it.
+
+`ExtendedColorsKt.<clinit>` still builds both palettes from `const-wide` literals, and
+`0xFF2A2A2A` and `0xFF121212` each occur exactly once, so the patch rewrites two constants.
+`res/values-night/colors.xml` keeps the same names and values, and `res/values-night/styles.xml`
+still has the `AppTheme` block the patch appends its `windowBackground`/`navigationBarColor`
+items to. The `#424242` and `#363636` palette entries are still left grey on purpose.
+
+One compatibility change: the target now declares `minSdk = 29`. Morphe Desktop 2.5.0 rejects
+a target whose `minSdk` is below the APK's (a missing one is treated as below), and 6.51.0
+declares `minSdkVersion 29`. Without it the apply still completes, but prints an `ERROR` line
+about the target and every device below Android 10 is offered a build it cannot install.
+
+### Earlier ports
+
+6.50.0 kept the `P()` hook but renamed the neighbouring getters `E()`/`K()` → `D()`/`J()`.
+6.48.0 was the first port in this tree; its `E()`/`K()` letters are in the table above.
 
 ## How the app decides you are a subscriber
 
@@ -58,49 +71,159 @@ entitlement — and `SubauthEntitlementClientImpl` exposes them:
 - ads, analytics and reporting targeting (`AppTargetingImpl`, `EventTrackerUserGeneratorImpl`,
   the Statsig Duolingo-acquisition flag, `BugReportingRepositoryImpl`).
 
-That chain is unchanged in 6.50.0: `AppEntitlementsImpl.e()` still has 29 call sites, and the
-subauth interface's `P()` is called from 12 places.
-
 The patch forces only `P()` to `true`. The signed-in and linked bits are left alone on
 purpose: forcing them changes `NYTUserImpl.d()` to *registered + subscribed + linked*, and
 the app then tries to load a profile for a session that does not exist — that is the
 "Oops, something went wrong" Me-page bug noted in the reference patch.
 
+## What the patch changes
+
+| Patch | Hook | Effect |
+|---|---|---|
+| Unlock Subscription | `SubauthEntitlementClientImpl.P()Z` | Body is prefixed with `const/4 v0, 1` + `return v0`; the original `iget-boolean` remains unreachable. |
+| AMOLED Black | `ExtendedColorsKt.<clinit>` | Each `const-wide` holding `0xFF2A2A2A` or `0xFF121212` becomes `0xFF000000`. |
+| AMOLED Black (resources) | `res/values-night/colors.xml`, `res/values/colors.xml` | Page/sheet/toolbar/`wordlePrimary` and the `*AlwaysDark` colours become `#ff000000`. |
+| AMOLED Black (theme) | `res/values-night/styles.xml` | `AppTheme` gets `android:windowBackground` and `android:navigationBarColor` = `#ff000000`. |
+| Disable tracking | `Datadog.b(Application, Configuration)V` | `Datadog.initialize` returns before the SDK core exists; RUM, logs and the OkHttp tracing interceptor resolve to the SDK's no-op core. |
+| Disable tracking | `DataCollectionArbiter.isAutomaticDataCollectionEnabled()Z` | Crashlytics' upload gate is forced to `false`. |
+| Disable tracking | `AFb1tSDK.init(...)`, `start(Context)`, `getAppsFlyerUID(Context)` | AppsFlyer is never initialised, no session is sent, and the ID the app stores in ET2 is empty. |
+| Disable tracking (manifest) | `AndroidManifest.xml` | Firebase flags pinned off; AD_ID/`ACCESS_ADSERVICES_*`/install-referrer permissions removed; GMA and Datadog auto-init providers, the analytics services/receiver and the install-referrer receiver disabled. |
+
+The resource half is a non-listed helper patch (`name = null`) that `amoledBlackPatch`
+depends on, so it never appears in the patch list.
+
+## Third-party tracking
+
+6.51.0 ships six third-party SDKs. `Disable tracking` removes the collection from five of
+them and leaves the ones the app needs to function:
+
+| SDK | Role in this app | Patch treatment |
+|---|---|---|
+| AppsFlyer | Install/session attribution. `CrosswordApplication.onCreate` inlines `subscribeForDeepLink` → `init` → `getAppsFlyerUID` → `start`, then sends the AppsFlyer ID to ET2 as `appsflyer-id`. | `init` returns null, `start(Context)` is a no-op, `getAppsFlyerUID` returns null. |
+| Datadog | RUM, logs and an OkHttp tracing interceptor (`DatadogModule`, `DatadogGamesWebViewTracker`). | `Datadog.initialize` returns early; the SDK's own no-op core is all the app ever sees. |
+| Google Analytics for Firebase | Automatic `first_open`/`session_start`/screen events. `FirebaseAnalytics.logEvent` has no call site in the app. | Manifest flags (`firebase_analytics_collection_deactivated`, `google_analytics_adid/ssaid_collection_enabled`) plus the measurement service/receiver disabled. |
+| Firebase Crashlytics | Crash reports. `onCreate` forces `setCrashlyticsCollectionEnabled(true)` on every start. | `DataCollectionArbiter.isAutomaticDataCollectionEnabled()` returns `false`, so reports and IDs are never collected or uploaded. |
+| Firebase Performance / Sessions | Trace and session collection. | `firebase_performance_collection_*` and `firebase_sessions_enabled` pinned off. |
+| Google Mobile Ads | Ad SDK; the games code makes no `MobileAds.initialize()` call (the subscription patch hides the ad surfaces). | `MobileAdsInitProvider` disabled, `AdService` disabled, and the AD_ID / `ACCESS_ADSERVICES_*` permissions removed. |
+
+Also removed or disabled: the `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`
+permission, `com.nytimes.games.core.util.InstallReferrerReceiver` (it forwards the Play
+referrer to ET2), and the Google Analytics `AppMeasurementReceiver`.
+
+### What is deliberately left alone
+
+- **Statsig** — its remote config is the app's feature-flag source (for example the Duolingo
+  acquisition, Crossword family-week and Abra flags), so switching the SDK off is a functional
+  change. The gateway is `https://www.nytimes.com/statsig`, i.e. the app's own host, and the
+  user object carries the Android ID as a custom `agent_id` plus timezone and device type.
+  This is the one remaining third-party collector; the patch does not touch it.
+- **DataDome** — the subauth network stack routes every request through its bot-detection
+  interceptor, and a challenge would break sign-in. It is a security control, not telemetry.
+- **Iterate surveys** — loads only when the app decides to show a survey; a feature, not
+  background collection.
+- **Firebase Installations / Remote Config / Messaging** — push notifications and Remote
+  Config depend on them, so `FirebaseInitProvider` stays enabled and the installation ID still
+  exists. With Analytics/Crashlytics/Performance/Sessions off it is not used for measurement.
+- **Amazon Ads** — the APS/DTB activities are declared but the games code has no initialisation
+  or ad-request call site; the library is inert. Removing it would be a repackaging change,
+  not a patch.
+
+The Fides consent blocker (`tcf_blocker_*` strings, `TCFViewModel`) is **not** patched. It
+still appears on first launch and records the user's choice, but the SDKs above stay silent
+whichever choice is made.
+
 ## On-device verification
 
-6.50.0 was verified on an Android 16 (API 36) x86_64 emulator, running the arm64-v8a APKM
-through the NDK ARM translation, with a signed-in **free** NYT account. The bundle was applied
-to the stock APKM with Morphe CLI `--validate` (2 of 40,980 classes changed, both fingerprints
-matched exactly once) and installed as a single re-signed APK; the stock screens were captured
-first with the same account.
+### 6.51.0
 
-| Surface | Stock 6.50.0 | Patched 6.50.0 |
+Verified on a physical **Pixel 9, Android 17 (API 37), arm64-v8a, 1080x2424**, on
+2026-12-01, first with an **anonymous** install and later the same day signed in to a **free**
+NYT account.
+
+Build and apply:
+
+- bundle `patches-1.13.0.mpp` built from this branch, applied with **Morphe Desktop v2.5.0**
+  (patcher 2.6.0);
+- `--validate`, `--exclusive` for the three patches; all seven fingerprints matched exactly
+  once and `5 of 41,075 classes` were made mutable, plus `3` decoded resource files;
+- output signed with the project key
+  (`07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a`).
+
+The same APKM was installed as stock first (`adb install-multiple` of `base.apk` + the
+arm64/xxhdpi/xxxhdpi/language splits) and its screens were captured before uninstalling it.
+The two builds were exercised on the same device, the same day, with the same anonymous
+state.
+
+| Surface | Stock 6.51.0 | Patched 6.51.0 |
 |---|---|---|
-| Me → Settings | `NOT SUBSCRIBED`, **Subscribe** row | `NYT GAMES SUBSCRIBER`, no Subscribe row |
-| Play home | “Limited Time Offer / Subscribe now” banner, lock badge on the Wordle tile | no banner, no lock badge |
-| Wordle archive | “Unlock the archive to play over 1,000 puzzles” + Subscribe | calendar for November 2026 opens |
-| Bonus puzzles | (not captured on stock) | `November Week 2` opens; *Wordle in 1* shows its **Play** button |
-| Me page (signed in) | stats and badges | same stats, no “Oops, something went wrong” |
+| Me → Settings header | `NOT SUBSCRIBED`, **Subscribe** row | `NYT GAMES SUBSCRIBER`, no Subscribe row |
+| Play home | “Sale: Limited Time Offer” green banner, “Subscribe to Games”, locked tiles | no sale banner, no Subscribe card, no lock badges |
+| Bonus puzzles card | “Starter set / Try these puzzles for free” | “November Week 4”, **NEW PUZZLES AVAILABLE** |
+| Bonus sheet | Starter set + November Week 4 | November Week 4 with its puzzles; *Wordle in 1* opens a detail page with a **Play** button |
+| Wordle archive | “Access all past Wordle puzzles.” + Subscribe | December 2026 calendar opens; no paywall |
+| Me page (anonymous) | “Ready to unveil your stats and badges?” | same (the patch does not sign in) |
 
-The same subscription surfaces flip with no account signed in: a fresh anonymous install
-already reports `NYT GAMES SUBSCRIBER` in Settings and opens the archive calendar.
+The same build was then signed in to the free account (`jesper.hansson.f@gmail.com`):
 
-The Spelling Bee `Geniuses` stat keeps its lock badge on both builds. It is not one of the
-`P()`-driven surfaces, and the 6.48.0 port behaved the same way.
+- Me → Settings reads `NYT GAMES SUBSCRIBER` above the account email, with no Subscribe row;
+- the Me page renders the stats and badges (“Hi, puzzle pro.”, Spelling Bee counts) and does
+  **not** show the “Oops, something went wrong” profile error that forcing the signed-in and
+  linked bits causes — `P()` is the only bit the patch changes;
+- the Wordle archive still opens the December 2026 calendar, and the bonus *Wordle in 1* page
+  still shows its **Play** button;
+- the home shows the signed-in cards (“Unfinished puzzle? Catch up in the Strands archive”,
+  `0/4 PLAYED`) with no sale banner, and the AMOLED surfaces stay `#000000`.
 
-AMOLED Black, dark theme (`Settings → Dark Mode → Dark`), sampled from screenshots:
+AMOLED Black, dark theme (`Settings → Dark Mode → Dark`), sampled from the screenshots:
 
 | Screen | Stock | Patched |
 |---|---|---|
-| Settings, Me, Play home, bonus-puzzle sheet page background | `#2A2A2A` | `#000000` |
-| Wordle in the WebView | the web app's own theme | unchanged (light here) |
+| Settings, Dark Mode screen | `#2A2A2A` (`srgba(42,42,42,1)`) | `#000000` (`srgba(0,0,0,1)`) |
+| Play home page background | `#2A2A2A` | `#000000` |
+| Bottom tab bar | black already | black |
 
-Not exercised: the Google Play purchase/restore flow (the emulator image has no Play Store),
-one-time Game Packs and pushes. The WebView games' own dark theme was not reached either —
-the web app loaded in its light theme and this patch cannot reach it.
+Tracking (`Disable tracking` applied, same install updated over the previous patched build):
 
-The 6.48.0 port had been verified end-to-end on a Pixel 9 (Android 17); the hook and the
-resource edits are unchanged, and this build reproduces those results.
+- `adb shell dumpsys package com.nytimes.crossword` lists none of `AD_ID`,
+  `ACCESS_ADSERVICES_*` or `BIND_GET_INSTALL_REFERRER_SERVICE`.
+- `logcat` shows `FA: App measurement deactivated via the manifest` and
+  `FA: Event not sent since app measurement is disabled`; there are **zero** `AppsFlyer` or
+  `Datadog` lines, matching the disabled `init`/`start` and the no-op Datadog core.
+- Crashlytics still initialises locally (its registrar is part of `FirebaseInitProvider`), but
+  its upload gate returns `false`; no crash report or ID collection is attempted. Firebase
+  Installations still contacts Google for Remote Config/Messaging and **fails with a 403** on
+  this re-signed build, so it is not a working reporting channel here either.
+- The A/B screens above were captured before the tracking patch was added. After updating in
+  place, Me → Settings still reports `NYT GAMES SUBSCRIBER`, the home still has no sale banner,
+  and a Sudoku game (the hybrid WebView host) loads and starts a `0:09` timer without a crash.
+- The signed-in session above was established after the tracking patch was installed; the
+  `FA: Event not sent since app measurement is disabled` lines keep appearing as activities
+  resume, and no `AppsFlyer`/`Datadog` lines appear. Sign-in, stats and the archive/bonus
+  surfaces work with the tracking patch on.
+
+Screenshots: `screenshots/6.51.0__stock_*.png`, `screenshots/6.51.0__patched_*.png` and
+`screenshots/6.51.0__signedin_*.png` (onboarding/consent, home light and dark, Me, Settings,
+archive, bonus, dark-mode screen, and the signed-in Me/Settings/archive/bonus captures).
+
+The patched build cold-starts with no `FATAL EXCEPTION` and the `crash` logcat buffer stays
+empty.
+
+**Install history:** the previous 6.48.0 install was signed with `CN=NYT Games Test`, not the
+project key, and that keystore is not available on this machine, so installing the patched
+build meant uninstalling 6.48.0 and losing its session (user-approved); the account was signed
+in again on 6.51.0 afterwards.
+
+**What was not exercised:** the Play purchase/restore flow, one-time Game Packs, pushes, the
+Fides consent blocker from a cleared data directory (the install kept the stored choice), and
+the WebView games' own dark theme (the web app loaded light and this patch cannot reach it).
+
+### 6.50.0 (previous target)
+
+Verified on an Android 16 (API 36) x86_64 emulator through the NDK ARM translation with a
+signed-in free account. Me → Settings reported `NYT GAMES SUBSCRIBER` with no Subscribe row,
+the archive calendar opened, the bonus *Wordle in 1* showed **Play**, and the stock build
+showed `NOT SUBSCRIBED` / the paywall on the same account. AMOLED surfaces measured
+`#2A2A2A` → `#000000`. The 6.48.0 port had been verified end-to-end on this Pixel 9.
 
 ## Limitations
 
@@ -109,6 +232,11 @@ Only the client-side decision is changed. Anything the NYT backend decides for i
 state, and an anonymous user stays anonymous — the patch reports *subscribed*, not
 *signed in*. Game **Packs** are one-time purchases rather than a subscription and are not
 covered by this patch.
+
+`Disable tracking` does not cover everything in the APK: Statsig (feature flags), DataDome
+(bot protection) and Firebase Installations/Remote Config/Messaging (push and flags) remain,
+and the Fides consent blocker still runs. See [Third-party tracking](#third-party-tracking)
+for why each is left.
 
 ## AMOLED Black (native UI only)
 

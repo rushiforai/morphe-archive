@@ -1,0 +1,94 @@
+name: Build patches bundle
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patches
+        env:
+          GPR_USER: ${{ github.actor }}
+          GPR_KEY: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid :patches:generatePatchesList -Pgpr.user="$GPR_USER" -Pgpr.key="$GPR_KEY" --no-daemon
+
+      - name: Locate bundle
+        id: bundle
+        run: |
+          MPP=$(find patches/build/libs -name '*.mpp' ! -name '*-sources.mpp' ! -name '*-javadoc.mpp' | head -n1)
+          test -n "$MPP"
+          echo "path=$MPP" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$MPP")" >> "$GITHUB_OUTPUT"
+
+      # Generate patches-list.json: the Gradle task already ran above and writes
+      # the canonical file. Only fall back to the helper if it is missing.
+      - name: Verify patches-list.json
+        run: |
+          if [ -f patches-list.json ]; then
+            python3 -c "import json;d=json.load(open('patches-list.json'));print('patches-list.json v%s, %d patches' % (d['version'], len(d['patches'])))"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            python3 tools/generate_patches_list.py "${{ steps.bundle.outputs.path }}" patches-list.json "$VERSION"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: patches-bundle
+          path: |
+            ${{ steps.bundle.outputs.path }}
+            patches-list.json
+
+      # Keeps a hand-written release body if one already exists.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.bundle.outputs.path }}
+          generate_release_notes: true
+          overwrite_files: true
+
+      - name: Update bundle metadata
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG: ${{ github.ref_name }}
+          ASSET: ${{ steps.bundle.outputs.name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          python3 - "$VER" "$ASSET" "$REPO" <<'PY'
+          import json, sys, datetime
+          ver, asset, repo = sys.argv[1:4]
+          data = {
+              "created_at": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"AniNet Morphe patches {ver}",
+              "download_url": f"https://github.com/{repo}/releases/download/v{ver}/{asset}",
+              "signature_download_url": "",
+              "version": ver,
+          }
+          json.dump(data, open("patches-bundle.json", "w"), indent=2)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add patches-bundle.json patches-list.json
+          git commit -m "chore: update metadata for $TAG" || { echo "nothing to commit"; exit 0; }
+          # The tag and main branch runs can race for the same push; rebase and retry once.
+          git pull --rebase --autostash origin main
+          git push || { git pull --rebase --autostash origin main && git push; }

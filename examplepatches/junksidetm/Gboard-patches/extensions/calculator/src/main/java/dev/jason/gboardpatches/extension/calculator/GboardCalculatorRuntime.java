@@ -204,7 +204,7 @@ public final class GboardCalculatorRuntime {
             clipboard.setPrimaryClip(ClipData.newPlainText(
                     "Calculator result", candidate.getResult()));
             Toast.makeText(context, GboardCalculatorText.localized(
-                    "已複製計算結果", "Calculator result copied"),
+                    "Calculator result copied"),
                     Toast.LENGTH_SHORT).show();
         } catch (Throwable ignored) {
             // Clipboard access must never escape into Gboard.

@@ -16,155 +16,190 @@ import java.util.logging.Logger
 
 private val logger = Logger.getLogger("DisableAnalytics")
 
-/**
- * Every app in this bundle that this dependency has been wired into via `dependsOn`.
- *
- * `dependsOn` only orders execution between patches that are independently enabled -
- * confirmed by direct testing (2026-10-09): a `dependsOn`-only wiring on a `default =
- * false`, non-package-gated patch like this one is silently skipped in a real default
- * build ("Skipping disabled: Disable analytics libraries (default)"), even though every
- * one of its dependents is itself `default = true`. Without its own real package gate
- * this patch can never be `default = true` either - morphe-patcher's framework forces
- * any `default = true` patch with no (or no package-scoped) `Compatibility` back to
- * `false` (see BypassRootBeerPatch.kt for the same constraint and the same fix: real,
- * version-unrestricted `Compatibility` entries). Declaring the gate here, rather than
- * leaving this "shared, invisible" and relying on being `dependsOn`-ed, is what actually
- * makes it run in the apps that need it instead of silently never executing.
- */
-internal val DISABLE_ANALYTICS_COMPATIBILITY = arrayOf(
-    Compatibility(packageName = "ru.ozon.fintech.finance", name = "Ozon Bank"),
-    Compatibility(packageName = "com.vk.vkvideo", name = "VK Video"),
-    Compatibility(packageName = "ru.rutube.app", name = "RuTube"),
-    Compatibility(packageName = "ru.vk.store", name = "RuStore"),
+/** Exact app targets for the shared privacy patches; SDK contracts are also checked at patch time. */
+internal val LEGACY_ANALYTICS_MANIFEST_COMPATIBILITY = arrayOf(
+    Compatibility(
+        packageName = "ru.ozon.fintech.finance", name = "Ozon Bank",
+        targets = listOf(
+            AppTarget(isExperimental = true, version = "19.37.0", versionCode = 16030352),
+            AppTarget(isExperimental = true, version = "19.31.0", versionCode = 16030335),
+        ),
+    ),
+    Compatibility(
+        packageName = "com.vk.vkvideo", name = "VK Video",
+        targets = listOf(
+            AppTarget(isExperimental = true, version = "1.165"),
+            AppTarget(isExperimental = true, version = "1.163"),
+        ),
+    ),
+    Compatibility(
+        packageName = "ru.rutube.app", name = "RuTube",
+        targets = listOf(
+            AppTarget(isExperimental = true, version = "31.17.2-rustore"),
+            AppTarget(isExperimental = true, version = "31.14.2-rustore"),
+        ),
+    ),
+    Compatibility(
+        packageName = "ru.vk.store", name = "RuStore",
+        targets = listOf(
+            AppTarget(isExperimental = true, version = "1.111.0.3", versionCode = 1111003),
+            AppTarget(isExperimental = true, version = "1.108.0.2", versionCode = 1108002),
+        ),
+    ),
     Compatibility(
         packageName = "ru.yandex.music",
         name = "Yandex Music",
-        targets = listOf(AppTarget(version = "2026.09.5 #167.1rur", versionCode = 24026502)),
+        targets = listOf(AppTarget(isExperimental = true, version = "2026.09.5 #167.1rur", versionCode = 24026502)),
     ),
     Compatibility(
         packageName = "ru.yandex.yandexmaps",
         name = "Yandex Maps",
-        targets = listOf(AppTarget(version = "31.1.3", versionCode = 739706910)),
+        targets = listOf(AppTarget(isExperimental = true, version = "31.1.3", versionCode = 739706910)),
     ),
     Compatibility(
         packageName = "ru.yandex.taxi",
         name = "Yandex Go",
-        targets = listOf(AppTarget(version = "5.98.0", versionCode = 30128554)),
+        targets = listOf(AppTarget(isExperimental = true, version = "5.98.0", versionCode = 30128554)),
     ),
     Compatibility(
         packageName = "ru.yandex.rasp",
         name = "Yandex Rasp",
-        targets = listOf(AppTarget(version = "3.73.0", versionCode = 35000063)),
+        targets = listOf(AppTarget(isExperimental = true, version = "3.73.0", versionCode = 35000063)),
     ),
     Compatibility(
         packageName = "ru.yandex.weatherplugin",
         name = "Yandex Weather",
-        targets = listOf(AppTarget(version = "26.10.10", versionCode = 260100010)),
+        targets = listOf(AppTarget(isExperimental = true, version = "26.10.10", versionCode = 260100010)),
     ),
     Compatibility(
         packageName = "com.yandex.bank",
         name = "Yandex Pay",
-        targets = listOf(AppTarget(version = "0.243.0", versionCode = 11920)),
+        targets = listOf(AppTarget(isExperimental = true, version = "0.243.0", versionCode = 11920)),
     ),
     Compatibility(
         packageName = "ru.sberbankmobile",
         name = "Sberbank",
-        targets = listOf(AppTarget(version = "17.13.0", versionCode = 2026062316)),
+        targets = listOf(AppTarget(isExperimental = true, version = "17.13.0", versionCode = 2026062316)),
     ),
     Compatibility(
         packageName = "ru.alfabank.mobile.android",
         name = "Alfa-Bank",
-        targets = listOf(AppTarget(version = "12.60.07", versionCode = 2042600700)),
+        targets = listOf(AppTarget(isExperimental = true, version = "12.60.07", versionCode = 2042600700)),
     ),
     Compatibility(
         packageName = "ru.vtb24.mobilebanking.android",
         name = "VTB Online",
-        targets = listOf(AppTarget(version = "20.18.1.3", versionCode = 2090141585)),
+        targets = listOf(AppTarget(isExperimental = true, version = "20.18.1.3", versionCode = 2090141585)),
     ),
     Compatibility(
         packageName = "ru.nspk.mirpay",
         name = "Mir Pay",
-        targets = listOf(AppTarget(version = "1.64.5.350", versionCode = 405)),
+        targets = listOf(AppTarget(isExperimental = true, version = "1.64.5.350", versionCode = 405)),
     ),
     Compatibility(
         packageName = "ru.dublgis.dgismobile",
         name = "2GIS",
-        targets = listOf(AppTarget(version = "7.29.1.632.4", versionCode = 282010632)),
+        targets = listOf(AppTarget(isExperimental = true, version = "7.29.1.632.4", versionCode = 282010632)),
     ),
     Compatibility(
         packageName = "com.zvooq.openplay",
         name = "Zvuk",
-        targets = listOf(AppTarget(version = "4.117.0rs", versionCode = 511700129)),
+        targets = listOf(AppTarget(isExperimental = true, version = "4.117.0rs", versionCode = 511700129)),
     ),
     Compatibility(
         packageName = "ru.oneme.app",
         name = "MAX",
-        targets = listOf(AppTarget(version = "26.35.0", versionCode = 6861)),
+        targets = listOf(AppTarget(isExperimental = true, version = "26.35.0", versionCode = 6861)),
     ),
     Compatibility(
         packageName = "ru.rostel",
         name = "Gosuslugi",
-        targets = listOf(AppTarget(version = "27.1.0.9876-rustore", versionCode = 9876)),
+        targets = listOf(AppTarget(isExperimental = true, version = "27.1.0.9876-rustore", versionCode = 9876)),
     ),
     Compatibility(
         packageName = "ru.ozon.app.android",
         name = "Ozon",
-        targets = listOf(AppTarget(version = "19.38.0", versionCode = 2721)),
+        targets = listOf(AppTarget(isExperimental = true, version = "19.38.0", versionCode = 2721)),
     ),
     Compatibility(
         packageName = "com.wildberries.ru",
         name = "Wildberries",
-        targets = listOf(AppTarget(version = "7.8.3002-rustore", versionCode = 61085)),
+        targets = listOf(AppTarget(isExperimental = true, version = "7.8.3002-rustore", versionCode = 61085)),
     ),
     Compatibility(
         packageName = "com.avito.android",
         name = "Avito",
-        targets = listOf(AppTarget(version = "234.5", versionCode = 3561)),
+        targets = listOf(AppTarget(isExperimental = true, version = "234.5", versionCode = 3561)),
     ),
     Compatibility(
         packageName = "ru.aliexpress.buyer",
         name = "AliExpress",
-        targets = listOf(AppTarget(version = "8.89.1.3597464", versionCode = 844)),
+        targets = listOf(AppTarget(isExperimental = true, version = "8.89.1.3597464", versionCode = 844)),
     ),
     Compatibility(
         packageName = "ru.perekrestok.app",
         name = "Perekrestok",
-        targets = listOf(AppTarget(version = "3.99.0", versionCode = 4128)),
+        targets = listOf(AppTarget(isExperimental = true, version = "3.99.0", versionCode = 4128)),
     ),
     Compatibility(
         packageName = "com.punicapp.whoosh",
         name = "Whoosh",
-        targets = listOf(AppTarget(version = "4.0.0", versionCode = 418060)),
+        targets = listOf(AppTarget(isExperimental = true, version = "4.0.0", versionCode = 418060)),
     ),
     Compatibility(
         packageName = "com.idamob.tinkoff.android",
         name = "T-Bank",
-        targets = listOf(AppTarget(version = "8.4.2", versionCode = 13282)),
+        targets = listOf(AppTarget(isExperimental = true, version = "8.4.2", versionCode = 13282)),
     ),
     Compatibility(
         packageName = "ru.yandex.mail",
         name = "Yandex Mail",
-        targets = listOf(AppTarget(version = "9.30.1", versionCode = 125935)),
+        targets = listOf(AppTarget(isExperimental = true, version = "9.30.1", versionCode = 125935)),
     ),
     Compatibility(
         packageName = "ru.beeline.services",
         name = "Beeline",
-        targets = listOf(AppTarget(version = "5.48.5", versionCode = 4391)),
+        targets = listOf(AppTarget(isExperimental = true, version = "5.48.5", versionCode = 4391)),
     ),
     Compatibility(
         packageName = "ru.mts.mymts",
         name = "MTS",
-        targets = listOf(AppTarget(version = "6.77", versionCode = 150770030)),
+        targets = listOf(AppTarget(isExperimental = true, version = "6.77", versionCode = 150770030)),
     ),
     Compatibility(
         packageName = "ru.megafon.mlk",
         name = "MegaFon",
-        targets = listOf(AppTarget(version = "4.69.0", versionCode = 42400548)),
+        targets = listOf(AppTarget(isExperimental = true, version = "4.69.0", versionCode = 42400548)),
     ),
 )
 
+// New targets belong here only after both bytecode privacy patches have been
+// applied to those exact APK versions. This does not claim installation/runtime
+// success, and does not expand the optional manifest-components patch.
+private val BETA_PRIVACY_TARGETS = mapOf(
+    "com.avito.android" to AppTarget(isExperimental = true, version = "238.5", versionCode = 3653, minSdk = 28),
+    "com.idamob.tinkoff.android" to AppTarget(isExperimental = true, version = "8.7.1", versionCode = 13463, minSdk = 29),
+    "com.punicapp.whoosh" to AppTarget(isExperimental = true, version = "4.3.0", versionCode = 428360, minSdk = 26),
+    "com.vk.vkvideo" to AppTarget(isExperimental = true, version = "2.0", versionCode = 57450, minSdk = 28),
+    "com.yandex.bank" to AppTarget(isExperimental = true, version = "0.248.2", versionCode = 12255, minSdk = 26),
+    "com.zvooq.openplay" to AppTarget(isExperimental = true, version = "4.121.0rs", versionCode = 512100181, minSdk = 28),
+    "ru.alfabank.mobile.android" to AppTarget(isExperimental = true, version = "12.63.37", versionCode = 2042633700, minSdk = 28),
+    "ru.aliexpress.buyer" to AppTarget(isExperimental = true, version = "8.93.5.3726643", versionCode = 855, minSdk = 26),
+    "ru.beeline.services" to AppTarget(isExperimental = true, version = "5.52.5", versionCode = 4419, minSdk = 26),
+    "com.wildberries.ru" to AppTarget(isExperimental = true, version = "7.9.1000-rustore", versionCode = 61101, minSdk = 26),
+)
+
+internal val DISABLE_ANALYTICS_COMPATIBILITY = LEGACY_ANALYTICS_MANIFEST_COMPATIBILITY.map { legacy ->
+    Compatibility(
+        packageName = requireNotNull(legacy.packageName),
+        name = requireNotNull(legacy.name),
+        targets = legacy.targets + listOfNotNull(BETA_PRIVACY_TARGETS[legacy.packageName]),
+    )
+}.toTypedArray()
+
 private const val APP_METRICA_API_CLASS = "Lio/appmetrica/analytics/AppMetrica;"
 private const val APP_METRICA_CONFIG_CLASS = "Lio/appmetrica/analytics/AppMetricaConfig;"
+private const val APP_METRICA_REPORTER_CONFIG_CLASS = "Lio/appmetrica/analytics/ReporterConfig;"
 private const val APP_METRICA_LIBRARY_ADAPTER_CLASS =
     "Lio/appmetrica/analytics/AppMetricaLibraryAdapter;"
 private const val APP_METRICA_MODULES_FACADE_CLASS =
@@ -207,46 +242,10 @@ private fun MutableMethod.disable() {
     addInstructions(0, "return-void")
 }
 
-private fun MutableMethod.injectBeforeFinalReturnVoid(instructions: String) {
-    val methodInstructions = implementation?.instructions
-        ?: throw PatchException("${name} has no implementation")
-    if (methodInstructions.lastOrNull()?.opcode?.name?.startsWith("return-") != true) {
-        throw PatchException(
-            "${name} ends with ${methodInstructions.lastOrNull()?.opcode?.name ?: "no instruction"}; " +
-                "refusing unsafe instrumentation",
-        )
-    }
-    addInstructions(methodInstructions.size - 1, instructions)
-}
-
-private fun MutableMethod.forceAppMetricaActivationDataSendingOff() {
-    if (signature().parameters != listOf("Landroid/content/Context;", APP_METRICA_CONFIG_CLASS)) {
-        return
-    }
-    addInstructions(
-        0,
-        """
-            sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-            iput-object v0, p1, $APP_METRICA_CONFIG_CLASS->dataSendingEnabled:Ljava/lang/Boolean;
-        """,
-    )
-}
-
-private fun MutableMethod.disableAppMetricaDataSending() {
-    if (signature() != MethodSignature("setDataSendingEnabled", listOf("Z"))) {
-        throw PatchException("Unexpected AppMetrica data-sending setter signature")
-    }
-    addInstructions(0, "const/4 p0, 0x0")
-}
-
-private fun MutableMethod.disableAppMetricaDataSendingAfterActivation() {
-    injectBeforeFinalReturnVoid(
-        """
-            const/4 p0, 0x0
-            invoke-static {p0}, $APP_METRICA_API_CLASS->setDataSendingEnabled(Z)V
-        """,
-    )
-}
+// Keep initialization, callbacks and configuration APIs working. A void return
+// type alone does not make an SDK method safe to discard.
+internal fun Method.isTelemetryProducer() =
+    name.startsWith("report") || name == "sendEventsBuffer"
 
 private val appMetricaFacadeRequirements = mapOf(
     APP_METRICA_API_CLASS to setOf(
@@ -264,6 +263,7 @@ private val appMetricaFacadeRequirements = mapOf(
             listOf("Ljava/lang/String;", "Ljava/lang/Throwable;"),
         ),
         MethodSignature("sendEventsBuffer", emptyList()),
+        MethodSignature("setDataSendingEnabled", listOf("Z")),
     ),
     APP_METRICA_LIBRARY_ADAPTER_CLASS to setOf(
         MethodSignature("activate", listOf("Landroid/content/Context;")),
@@ -304,9 +304,8 @@ private val appMetricaReporterRequirements = setOf(
 // (confirmed present e.g. in VK's bundled build) and are absent from the more common minimal build
 // (confirmed via live decompile of MAX 26.35.0 and Sberbank 17.13.0, both missing exactly these 2
 // methods) — requiring them here caused a false-negative PatchException on those apps even though
-// the class and its core API matched. Any public void method actually present (including these two,
-// when they exist) is still disabled below; this set only gates "is this really the MyTracker API
-// class" validation, not what gets disabled.
+// the class and its core API matched. Only activation and event/flush methods are disabled below;
+// callbacks and unrelated public void methods retain their contracts.
 private val myTrackerRequirements = setOf(
     MethodSignature(
         "initTracker",
@@ -316,43 +315,13 @@ private val myTrackerRequirements = setOf(
     MethodSignature("trackEvent", listOf("Ljava/lang/String;")),
 )
 
-@Suppress("unused")
-val disableAnalyticsManifestPatch = resourcePatch(
-    name = "Disable analytics manifest components",
-    description = "Disables analytics and tracking components and metadata in AndroidManifest.xml.",
-    default = true,
-) {
-    compatibleWith(*DISABLE_ANALYTICS_COMPATIBILITY)
-
+private val disableAnalyticsCollectionFlagsPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->
-            val manifest = document.documentElement
-            val application = manifest.childrenNamed("application").single() as Element
-
-            val appMetrica: (String) -> Boolean = {
-                it.startsWith("io.appmetrica.analytics.") ||
-                    it.startsWith("com.yandex.metrica.") ||
-                    it.startsWith("com.yandex.preinstallsatellite.appmetrica.")
-            }
-            val appMetricaFound = application
-                .childrenNamed("activity", "provider", "service", "receiver")
-                .any { appMetrica(it.getAttribute("android:name")) }
-            application.removeChildren(
-                application.childrenNamed("activity", "provider", "service", "receiver")
-                    .filter { appMetrica(it.getAttribute("android:name")) },
-            )
-            application.setApplicationMetaData("io.appmetrica.analytics.auto_tracking_enabled", "false")
-            application.setApplicationMetaData("io.appmetrica.analytics.location_tracking_enabled", "false")
-            logger.info("AppMetrica: ${if (appMetricaFound) "patched" else "not found"}")
-
-            val myTrackerFound = application.disableComponentsWhere {
-                it.startsWith("com.my.tracker.") ||
-                    it.startsWith("ru.mail.mytracker.") ||
-                    it.contains(".mytracker.", ignoreCase = true)
-            } > 0
-            logger.info("MyTracker: ${if (myTrackerFound) "patched" else "not found"}")
-
+            val application = document.documentElement.childrenNamed("application").single()
             mapOf(
+                "io.appmetrica.analytics.auto_tracking_enabled" to "false",
+                "io.appmetrica.analytics.location_tracking_enabled" to "false",
                 "firebase_analytics_collection_enabled" to "false",
                 "firebase_crashlytics_collection_enabled" to "false",
                 "firebase_performance_collection_enabled" to "false",
@@ -361,6 +330,35 @@ val disableAnalyticsManifestPatch = resourcePatch(
                 "google_analytics_adid_collection_enabled" to "false",
                 "google_analytics_deferred_deep_link_enabled" to "false",
             ).forEach { (name, value) -> application.setApplicationMetaData(name, value) }
+        }
+    }
+}
+
+@Suppress("unused")
+val disableAnalyticsManifestPatch = resourcePatch(
+    name = "Disable analytics manifest components",
+    description = "Optional removal of tracking entry points. Preserves AppMetrica lifecycle components needed by SDK initialization.",
+    default = false,
+) {
+    compatibleWith(*LEGACY_ANALYTICS_MANIFEST_COMPATIBILITY)
+    dependsOn(disableAnalyticsCollectionFlagsPatch)
+
+    execute {
+        document("AndroidManifest.xml").use { document ->
+            val manifest = document.documentElement
+            val application = manifest.childrenNamed("application").single() as Element
+
+            // AppMetrica activation binds to its services/providers. Sending is
+            // disabled in config constructors; removing those components breaks
+            // the initialization contract even when no event should be sent.
+
+            val myTrackerFound = application.disableComponentsWhere {
+                it.startsWith("com.my.tracker.") ||
+                    it.startsWith("ru.mail.mytracker.") ||
+                    it.contains(".mytracker.", ignoreCase = true)
+            } > 0
+            logger.info("MyTracker: ${if (myTrackerFound) "patched" else "not found"}")
+
             application.disableComponentsByName(
                 "com.google.firebase.sessions.SessionLifecycleService",
             )
@@ -442,18 +440,37 @@ val disableAnalyticsManifestPatch = resourcePatch(
 @Suppress("unused")
 val disableAnalyticsDependency = bytecodePatch(
     name = "Disable analytics libraries",
-    description = "Disables runtime analytics tracking calls and initializers (AppMetrica, MyTracker, Firebase).",
-    default = true,
+    description = "Disables analytics event submission while preserving AppMetrica initialization and callback APIs. Experimental; app behaviour requires device verification.",
+    default = false,
 ) {
     compatibleWith(*DISABLE_ANALYTICS_COMPATIBILITY)
 
-    dependsOn(disableAnalyticsManifestPatch)
+    dependsOn(disableAnalyticsCollectionFlagsPatch)
 
     execute {
         val classHierarchy = mutableMapOf<String, String?>()
         val reporterCandidates = mutableMapOf<String, Boolean>()
         val patchedFacadeCounts = mutableMapOf<String, Int>()
         var patchedMyTrackerMethods = 0
+
+        if (mutableClassDefByOrNull(APP_METRICA_API_CLASS) != null) {
+            val config = mutableClassDefByOrNull(APP_METRICA_CONFIG_CLASS)
+                ?: throw PatchException("AppMetrica is present but its configuration class is missing")
+            val configurations = listOfNotNull(
+                config,
+                mutableClassDefByOrNull(APP_METRICA_REPORTER_CONFIG_CLASS),
+            )
+            configurations.forEach { configClass ->
+                val field = configClass.fields.singleOrNull {
+                    it.name == "dataSendingEnabled" && it.type == "Ljava/lang/Boolean;" &&
+                        !AccessFlags.STATIC.isSet(it.accessFlags)
+                } ?: throw PatchException("${configClass.type} has no supported data-sending field")
+                val constructors = configClass.methods.filter { it.name == "<init>" }
+                if (constructors.isEmpty()) throw PatchException("${configClass.type} has no constructors")
+                val exits = constructors.sumOf { it.disableSendingBeforeConstructorReturns() }
+                logger.info("${field.definingClass}: forced sending off at $exits constructor exits")
+            }
+        }
 
         classDefForEach { classDef ->
             classHierarchy[classDef.type] = classDef.superclass
@@ -476,22 +493,26 @@ val disableAnalyticsDependency = bytecodePatch(
                         "AppMetrica facade ${classDef.type} has no public void methods",
                     )
                 }
+                var patchedMethods = 0
                 methods.forEach { method ->
                     when {
                         classDef.type == APP_METRICA_API_CLASS && method.name == "activate" -> {
-                            method.forceAppMetricaActivationDataSendingOff()
-                            method.disableAppMetricaDataSendingAfterActivation()
+                            // Config constructors already force sending off. Keep activation intact.
                         }
 
                         classDef.type == APP_METRICA_API_CLASS &&
                             method.signature() == MethodSignature("setDataSendingEnabled", listOf("Z")) -> {
-                            method.disableAppMetricaDataSending()
+                            method.forceBooleanArgumentFalse()
+                            patchedMethods++
                         }
 
-                        else -> method.disable()
+                        method.isTelemetryProducer() -> {
+                            method.disable()
+                            patchedMethods++
+                        }
                     }
                 }
-                patchedFacadeCounts[classDef.type] = methods.size
+                patchedFacadeCounts[classDef.type] = patchedMethods
             }
 
             if (classDef.type == MY_TRACKER_API_CLASS) {
@@ -508,8 +529,11 @@ val disableAnalyticsDependency = bytecodePatch(
                 if (methods.isEmpty()) {
                     throw PatchException("MyTracker has no public void methods")
                 }
-                methods.forEach(MutableMethod::disable)
-                patchedMyTrackerMethods = methods.size
+                val telemetryMethods = methods.filter {
+                    it.name.startsWith("track") || it.name in setOf("initTracker", "flush")
+                }
+                telemetryMethods.forEach(MutableMethod::disable)
+                patchedMyTrackerMethods = telemetryMethods.size
             }
 
             if (
@@ -572,10 +596,19 @@ val disableAnalyticsDependency = bytecodePatch(
             )
 
             reporterTypes.forEach { reporterType ->
-                val methods = mutableClassDefBy(reporterType).methods
-                    .filter(Method::isPublicVoidImplementation)
-                methods.forEach(MutableMethod::disable)
-                patchedReporterMethods += methods.size
+                val methods = mutableClassDefBy(reporterType).methods.filter(Method::isPublicVoidImplementation)
+                methods.forEach { method ->
+                    when {
+                        method.signature() == MethodSignature("setDataSendingEnabled", listOf("Z")) -> {
+                            method.forceBooleanArgumentFalse()
+                            patchedReporterMethods++
+                        }
+                        method.isTelemetryProducer() -> {
+                            method.disable()
+                            patchedReporterMethods++
+                        }
+                    }
+                }
             }
             if (patchedReporterMethods == 0) {
                 throw PatchException("AppMetrica reporter methods were not found")
@@ -584,10 +617,8 @@ val disableAnalyticsDependency = bytecodePatch(
         }
 
         if (!appMetricaFacadesFound && patchedMyTrackerMethods == 0 && reporterCandidates.isEmpty()) {
-            // Contradicts the no-op design above: an app with neither tracker still has Firebase
-            // collection controls to disable below, and this patch is opt-in by default anyway —
-            // hard-failing here only hurt a user who explicitly enabled it on a tracker-free app
-            // (confirmed live on Sberbank/T-Bank/Ozon/Wildberries, 2026-10-08 deep-verify pass).
+            // Absence of both SDKs is valid; Firebase collection controls may still apply.
+            // Present but unsupported SDK shapes fail the explicit checks above.
             logger.info("Neither AppMetrica nor MyTracker was found in this app — nothing to disable there")
         }
 
@@ -621,9 +652,10 @@ val disableAnalyticsDependency = bytecodePatch(
         legacyYandexMetricaFacadeClasses.forEach { classType ->
             mutableClassDefByOrNull(classType)?.methods
                 ?.filter { method ->
-                    method.name != "<init>" &&
+                    !method.name.startsWith("<") &&
                         method.returnType == "V" &&
-                        method.implementation != null
+                        method.implementation != null &&
+                        method.isTelemetryProducer()
                 }
                 ?.forEach { method ->
                     method.disable()
@@ -643,13 +675,14 @@ val disableAnalyticsDependency = bytecodePatch(
                 method.name in setOf("queuePauseUserSession", "queueReport", "queueResumeUserSession") &&
                     method.returnType == "Ljava/util/concurrent/Future;" &&
                     method.implementation != null -> {
+                    method.requireRegister(0)
                     method.addInstructions(
                         0,
                         """
-                            const/4 p0, 0x0
-                            invoke-static {p0}, Ljava/util/concurrent/CompletableFuture;->completedFuture(Ljava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
-                            move-result-object p0
-                            return-object p0
+                            const/4 v0, 0x0
+                            invoke-static {v0}, Ljava/util/concurrent/CompletableFuture;->completedFuture(Ljava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+                            move-result-object v0
+                            return-object v0
                         """,
                     )
                     patchedLegacyMetricaMethods++
@@ -664,11 +697,12 @@ val disableAnalyticsDependency = bytecodePatch(
                     method.implementation != null
             }
             ?.forEach { method ->
+                method.requireRegister(0)
                 method.addInstructions(
                     0,
                     """
-                        const/4 p0, 0x0
-                        return-object p0
+                        const/4 v0, 0x0
+                        return-object v0
                     """,
                 )
                 patchedLegacyMetricaMethods++
@@ -684,7 +718,7 @@ val disableAnalyticsDependency = bytecodePatch(
         logger.info("Legacy Yandex Metrica (pre-rename namespace): patched $patchedLegacyMetricaMethods SDK entry point methods")
         logger.info(
             "Firebase collection controls: patched " +
-                "${crashlyticsMethods.size + performanceMethods.size} methods",
+                "${crashlyticsMethods.size + crashlyticsBoxedMethods.size + crashlyticsSendUnsentReportsMethods.size + performanceMethods.size} methods",
         )
     }
 }

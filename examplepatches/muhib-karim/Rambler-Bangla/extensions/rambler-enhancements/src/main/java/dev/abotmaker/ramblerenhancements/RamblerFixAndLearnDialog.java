@@ -35,7 +35,7 @@ import java.util.Locale;
  * and/or save a deterministic Find &amp; Replace rule right on the spot.</p>
  */
 final class RamblerFixAndLearnDialog {
-    private static final String TRIM_PUNCT = ".,!?;:\"'`()[]{}<>«»“”‘’—–…•·";
+    private static final String TRIM_PUNCT = ".,!?;:\"'`()[]{}<>«»“”‘’—–…•·\u0964\u0965";
 
     private RamblerFixAndLearnDialog() {
     }

@@ -435,6 +435,8 @@
     <string name="gboard_patches_clipboard_section_extensions">拡張機能</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">クリップボードカードに先頭 1,000 文字のみ表示</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard はクリップボード画面の各カードにテキスト全文を保持して繰り返し描画するため、縦スクロールがカクつくことがあります。このスイッチを有効にすると、描画時に各カードが先頭 1,000 文字のみを保持するようになり、スクロールの遅延を防ぎます。</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">コピーしたリンクからトラッキング パラメータを削除</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">utm_*、fbclid、gclid、YouTube/Spotify の si など追跡専用のパラメータを、クリップボード履歴に保存する前にリンクから取り除きます。その他のパラメータはそのまま残ります。</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">機密クリップボード内容を表示</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">パスワードマネージャー、シークレットブラウジング、その他のアプリによって機密としてマークされたクリップボード項目について、伏せ字の代わりに元のテキストを表示します。パスワードや個人情報が画面上に露出する可能性があります。</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">オン：元のテキスト</string>

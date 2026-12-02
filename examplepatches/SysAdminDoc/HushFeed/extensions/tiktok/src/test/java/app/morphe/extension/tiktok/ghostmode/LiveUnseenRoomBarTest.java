@@ -272,6 +272,8 @@ public class LiveUnseenRoomBarTest {
         final Room room = new Room();
         /** The dialog TikTok's LIVE window shows the room in on its phone layout, while it's up. */
         PipVideoViewContainDialog window;
+        /** Whether the pager let the page go, which then has no activity. */
+        boolean gone;
         private final Activity activity;
         private final View view;
 
@@ -284,7 +286,7 @@ public class LiveUnseenRoomBarTest {
         }
 
         public Activity getActivity() {
-            return activity;
+            return gone ? null : activity;
         }
 
         public boolean isResumed() {
@@ -444,6 +446,57 @@ public class LiveUnseenRoomBarTest {
     }
 
     /**
+     * #554: the small window's arrows move the room pager while the room's activity is paused, so
+     * a room they move to is made there and never resumes. The line knew only rooms that had
+     * resumed at full size: two rooms on it showed the room before, and three on it left the
+     * window. The pager says which room it moved onto, and the line follows that room.
+     */
+    @Test public void theSmallWindowsArrowsTakeTheLineToARoomThatNeverResumed() throws Exception {
+        on();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout pager = new FrameLayout(activity);
+        FrameLayout[] views = new FrameLayout[3];
+        for (int i = 0; i < views.length; i++) {
+            views[i] = new FrameLayout(activity);
+            views[i].setTranslationY(i * 2_000);
+            pager.addView(views[i], new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        activity.setContentView(pager);
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        layOut(activity);
+        PausedPage first = new PausedPage(activity, ROOM, views[0]);
+        PausedPage second = new PausedPage(activity, "7571234567890123457", views[1]);
+        PausedPage third = new PausedPage(activity, "7571234567890123458", views[2]);
+        third.room.userCount = 5_678;
+        try {
+            assertThrows(IOException.class, () -> LiveUnseen.holdEnter(new LiveUnseenTest.Interceptor(ENTER), "chain"));
+            // Full size, TikTok resumes the room in front and the one after it.
+            LiveUnseenButton.noteRoomFragment(first);
+            LiveUnseenButton.noteRoomFragment(second);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            activity.enterPictureInPictureMode(new PictureInPictureParams.Builder().build());
+            LiveUnseenRoomBar.paused(activity);
+
+            // Two rooms on: the pager lets the first go and shows the third, made in the window.
+            for (int i = 0; i < views.length; i++) views[i].setTranslationY((i - 2) * 2_000);
+            first.gone = true;
+            LiveUnseenButton.notePageShown(second, 0);
+            LiveUnseenButton.notePageShown(third, 1);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+            assertSame(third, LiveUnseenButton.pageInFront(activity));
+            LinearLayout bar = bar(content);
+            assertNotNull("the line stays in the small window", bar);
+            String text = ((TextView) bar.getChildAt(1)).getText().toString();
+            assertTrue(text, text.endsWith("\n5.6K watching"));
+        } finally {
+            PictureInPicture.unfitLiveVideos();
+            activity.finish();
+        }
+    }
+
+    /**
      * #554: on its phone layout TikTok moves a LIVE in its small window into a dialog of its own,
      * over the room's window. The line stayed in the room, under the dialog, and the window showed
      * only the video (48.0.2 on the S22). It goes in the dialog while that's up, and back in the
@@ -547,6 +600,49 @@ public class LiveUnseenRoomBarTest {
             LiveUnseenRoomBar.refresh(activity, null);
             assertEquals(before, content.getChildCount());
         } finally {
+            activity.finish();
+        }
+    }
+
+    /**
+     * #554: the small window keeps only a LIVE's video, so with Ghost mode off the room TikTok
+     * entered lost its own time and count there. With the switch on the line stands in for them
+     * in the window, and full size leaves the room to TikTok's own bar.
+     */
+    @Test public void theSmallWindowKeepsTheLineWithGhostModeOffWhenAsked() {
+        boolean pipInstalled = SettingsStatus.pictureInPictureEnabled;
+        SettingsStatus.pictureInPictureEnabled = true;
+        Settings.PICTURE_IN_PICTURE.save(true);
+        RoomActivity activity = Robolectric.buildActivity(RoomActivity.class).setup().get();
+        FrameLayout pager = new FrameLayout(activity);
+        TextureView video = new TextureView(activity);
+        pager.addView(video, new FrameLayout.LayoutParams(960, 940));
+        activity.setContentView(pager);
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        layOut(activity);
+        PausedPage page = new PausedPage(activity, ROOM, pager);
+        try {
+            activity.pictureInPicture = true;
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertNull("switched off, the window stays as TikTok left it", bar(content));
+
+            Settings.LIVE_WINDOW_LINE.save(true);
+            LiveUnseenRoomBar.refresh(activity, page);
+            LinearLayout bar = bar(content);
+            assertNotNull("the line stays in the small window", bar);
+            String text = ((TextView) bar.getChildAt(1)).getText().toString();
+            assertTrue(text, text.startsWith("LIVE for 2:0") && text.endsWith("\n1.2K watching"));
+            assertEquals("no host in the window", View.GONE, bar.getChildAt(0).getVisibility());
+            assertEquals("TikTok fits an entered room's video itself", 1f, video.getScaleX(), 0f);
+
+            activity.pictureInPicture = false;
+            LiveUnseenRoomBar.refresh(activity, page);
+            assertNull("full size, TikTok's own bar shows", bar(content));
+        } finally {
+            SettingsStatus.pictureInPictureEnabled = pipInstalled;
+            Settings.PICTURE_IN_PICTURE.resetToDefault();
+            Settings.LIVE_WINDOW_LINE.resetToDefault();
+            PictureInPicture.unfitLiveVideos();
             activity.finish();
         }
     }

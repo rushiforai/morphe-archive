@@ -151,7 +151,10 @@ private fun BytecodePatchContext.installPresentation() {
         ShortsWatchPlayerFingerprint.matchOrNull()
     } else null
     if (watchPlayer == null || !hasResourceId(ResourceType.ID, "reel_watch_fragment_root")) {
-        printWarn("Shorts presentation settings are unavailable: cannot find the native Shorts watch view.")
+        printWarn(
+            "Shorts presentation settings and Shorts ambient mode are unavailable: " +
+                    "cannot find the native Shorts watch view."
+        )
         return
     }
 
@@ -165,6 +168,7 @@ private fun BytecodePatchContext.installPresentation() {
         arrayOf("PREFERENCE_SCREEN: SHORTS", "SETTINGS: SHORTS_IMMERSIVE_STATUS_BAR"),
         HIDE_SHORTS_DIMMING,
     )
+    addPreference(arrayOf("PREFERENCE_SCREEN: SHORTS", "SETTINGS: SHORTS_AMBIENT_MODE"))
 
     if (hasResourceId(ResourceType.ID, "reel_player_delegated_overlay") &&
         hasResourceId(ResourceType.ID, "reel_player_footer_container")

@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
@@ -333,6 +334,7 @@ val customBrandingPatch = resourcePatch(
             key = "morphe_custom_branding_splash_icon",
             dependencyKey = "",
             setSummary = false,
+            tag = "app.morphe.extension.shared.settings.preference.SplashIconListPreference",
         )
         addCustomPreference(
             category = CategoryType.GENERAL.value,

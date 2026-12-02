@@ -214,20 +214,31 @@ public final class RamblerLearnedFixes {
         for (int i = 0; i < len; i++) {
             char c = text.charAt(i);
             boolean join = (c == '\'' || c == '\u2019');
+            boolean zwJoiner = (c == '\u200c' || c == '\u200d')
+                    && wordStart >= 0
+                    && i + 1 < len
+                    && (Character.isLetterOrDigit(text.charAt(i + 1)) || isCombiningMark(text.charAt(i + 1)));
             boolean isWordChar = Character.isLetterOrDigit(c)
                     || (join && wordStart >= 0 && i + 1 < len && Character.isLetter(text.charAt(i + 1)))
+                    || zwJoiner
                     || (isCombiningMark(c) && wordStart >= 0);
             if (isWordChar) {
                 if (wordStart < 0) {
                     wordStart = i;
                 }
             } else if (wordStart >= 0) {
-                words.add(new Word(text.substring(wordStart, i), wordStart, i));
+                words.add(new Word(
+                        java.text.Normalizer.normalize(text.substring(wordStart, i), java.text.Normalizer.Form.NFC),
+                        wordStart,
+                        i));
                 wordStart = -1;
             }
         }
         if (wordStart >= 0) {
-            words.add(new Word(text.substring(wordStart), wordStart, len));
+            words.add(new Word(
+                    java.text.Normalizer.normalize(text.substring(wordStart), java.text.Normalizer.Form.NFC),
+                    wordStart,
+                    len));
         }
         return words;
     }
@@ -236,7 +247,8 @@ public final class RamblerLearnedFixes {
         if (word == null) {
             return "";
         }
-        return word.toLowerCase(Locale.ROOT).replace('\u2019', '\'');
+        String nfc = java.text.Normalizer.normalize(word, java.text.Normalizer.Form.NFC);
+        return nfc.toLowerCase(Locale.ROOT).replace('\u2019', '\'');
     }
 
     public static String phraseKey(String phrase) {
@@ -258,7 +270,8 @@ public final class RamblerLearnedFixes {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        String lower = text.toLowerCase(Locale.ROOT);
+        String lower = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC)
+                .toLowerCase(Locale.ROOT);
         StringBuilder sb = new StringBuilder(lower.length());
         for (int i = 0; i < lower.length(); i++) {
             char c = lower.charAt(i);

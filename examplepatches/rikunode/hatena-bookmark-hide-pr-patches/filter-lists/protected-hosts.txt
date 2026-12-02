@@ -33,3 +33,7 @@ mastercard.com
 hatena.ne.jp
 hatenablog.com
 b.hatena.ne.jp
+# Page loaders required for normal article rendering (TBS NEWS DIG and fallbacks).
+html-load.com
+css-load.com
+content-loader.com

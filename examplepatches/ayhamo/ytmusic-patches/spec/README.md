@@ -26,6 +26,7 @@ spec/
     apple-analysis.md      Apple Music's own analysis in place of the models: finding the song, the offset check, the mapping
     apple-cases.json       made-up songs → the offset check's answer and the mapped fields
     best-mix.md            Best Mix: the upcoming songs reordered for the best transitions (predicted costs, the search, the planner's check)
+    analyse-queue.md       Analyse the queue: every song in the queue and its playlist analysed and saved, one at a time
     best-mix-cases.json    made-up summaries → costs, harmony, orders
     plan-progress-row.md   the plan for the overview's progress row (a draft; editor.md §11 holds the rules)
   canvas/

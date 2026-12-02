@@ -37,13 +37,13 @@ private val setCrashlyticsCollectionEnabledFingerprint = Fingerprint(
 )
 
 /**
- * `com.appgeneration.mytuner.dataprovider.api.a.r()`: uploads the listening statistics (plays, songs, app usage,
+ * `com.appgeneration.mytuner.dataprovider.api.r.p()`: uploads the listening statistics (plays, songs, app usage,
  * volume changes) with the device and user tokens to stats.mytuner-radio.net. The only `void` method that builds the
  * upload's body from the local database.
  */
 private val statisticsSyncFingerprint = Fingerprint(
     returnType = "V",
-    parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    parameters = listOf("L", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
     filters = listOf(
         methodCall(definingClass = "Lcom/appgeneration/mytuner/dataprovider/api/APIBody\$SyncStatsBody;", name = "<init>"),
     ),

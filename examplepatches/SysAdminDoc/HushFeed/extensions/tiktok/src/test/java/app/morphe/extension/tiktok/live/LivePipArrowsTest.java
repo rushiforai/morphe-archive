@@ -17,6 +17,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.view.TextureView;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import app.morphe.extension.shared.Utils;
@@ -98,6 +99,19 @@ public class LivePipArrowsTest {
         }
 
         @Override public int getMaxNumPictureInPictureActions() { return 3; }
+
+        boolean inWindow;
+
+        @Override public boolean isInPictureInPictureMode() { return inWindow; }
+
+        /** Lays the activity out at {@code width} by {@code height} px, as Android does as the window opens or is resized. */
+        void sized(int width, int height) {
+            android.view.View decor = getWindow().getDecorView();
+            decor.measure(android.view.View.MeasureSpec.makeMeasureSpec(width, android.view.View.MeasureSpec.EXACTLY),
+                    android.view.View.MeasureSpec.makeMeasureSpec(height, android.view.View.MeasureSpec.EXACTLY));
+            decor.layout(0, 0, width, height);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+        }
     }
 
     private Room room;
@@ -181,6 +195,126 @@ public class LivePipArrowsTest {
         assertEquals(List.of(2), room.pager.asked);
         LivePipRecord.onMove(-1);
         assertEquals(List.of(2, 1), room.pager.asked);
+    }
+
+    /**
+     * #413: a portrait LIVE's window opens 108dp wide, and three buttons at 48dp each don't fit
+     * it. A tap then had Android grow the window to fit them, sideways (394x222 on the emulator),
+     * until the room was turned upright again. As the window takes its size it gets two, Record
+     * and Next, and three come back once it's wide enough for them.
+     */
+    @Test public void aLiveWindowTooNarrowForThreeButtonsGetsTwoUntilItsWideEnough() {
+        try {
+            RemoteAction theirs = LivePipRecord.button(room, LivePipRecord.STOP);
+            List<Object> actions = new ArrayList<>(Collections.singletonList(theirs));
+            LivePipRecord.addTo(actions);
+            assertEquals(List.of("Previous LIVE", "Record", "Next LIVE"), titles(actions));
+
+            room.inWindow = true;
+            room.sized(108, 216);
+            assertEquals(List.of("Record", "Next LIVE"), sentTitles());
+
+            room.sized(300, 600);
+            assertEquals(List.of("Previous LIVE", "Record", "Next LIVE"), sentTitles());
+        } finally {
+            LivePipRecord.forget(room);
+        }
+    }
+
+    /**
+     * #413: in that narrow window Hushfeed's menu sits beside Next in the middle's place, and
+     * Previous LIVE moves into the menu, which goes up a room the way the arrow does.
+     */
+    @Test public void inANarrowWindowTheMenuCarriesPreviousLive() {
+        Settings.LIVE_WINDOW_SHARE.save(true);
+        try {
+            LivePipRecord.addTo(new ArrayList<>(Collections.singletonList(LivePipRecord.button(room, LivePipRecord.STOP))));
+            room.inWindow = true;
+            room.sized(108, 216);
+            assertEquals(List.of("Hushfeed menu", "Next LIVE"), sentTitles());
+            List<LiveWindowMenu.Row> rows = LiveWindowMenu.rows(new Object(), LivePipRecord.HIDDEN, false, null);
+            assertEquals(1, rows.size());
+            assertEquals("Previous LIVE", rows.get(0).label);
+            assertTrue("there's a room above this one", rows.get(0).enabled);
+            LiveWindowMenu.act(room, null, rows.get(0));
+            assertEquals("the menu's Previous goes up a room", List.of(0), room.pager.asked);
+
+            room.sized(300, 600);
+            assertEquals(List.of("Previous LIVE", "Hushfeed menu", "Next LIVE"), sentTitles());
+            assertTrue("Previous has its own button again",
+                    LiveWindowMenu.rows(new Object(), LivePipRecord.HIDDEN, false, null).isEmpty());
+        } finally {
+            LivePipRecord.forget(room);
+            Settings.LIVE_WINDOW_SHARE.save(Settings.LIVE_WINDOW_SHARE.defaultValue);
+        }
+    }
+
+    /**
+     * #413: a tap on the narrow window grew it sideways until it was turned upright again, and its
+     * buttons were laid out again for that passing width: three in a window with room for two, so
+     * it showed Previous LIVE dimmed and the menu, and Next was gone. Around a portrait LIVE the
+     * window counts at the width it has upright, so its buttons stay as they were.
+     */
+    @Test public void aNarrowWindowPassingThroughSidewaysKeepsItsButtons() {
+        Settings.LIVE_WINDOW_SHARE.save(true);
+        try {
+            ((FrameLayout) room.pager.getParent()).addView(new TextureView(room), new FrameLayout.LayoutParams(108, 216));
+            // The layout pass the new view asked for, so it can't put the window back later.
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
+            LivePipRecord.addTo(new ArrayList<>(Collections.singletonList(LivePipRecord.button(room, LivePipRecord.STOP))));
+            room.inWindow = true;
+            room.sized(108, 216);
+            assertEquals(List.of("Hushfeed menu", "Next LIVE"), sentTitles());
+            int sent = room.sent;
+
+            room.sized(216, 108);
+            assertEquals(List.of("Hushfeed menu", "Next LIVE"), sentTitles());
+            assertEquals("nothing new to send", sent, room.sent);
+            room.sized(108, 216);
+            assertEquals(sent, room.sent);
+        } finally {
+            LivePipRecord.forget(room);
+            Settings.LIVE_WINDOW_SHARE.save(Settings.LIVE_WINDOW_SHARE.defaultValue);
+        }
+    }
+
+    /**
+     * #413: with Keep watching in a small window off, Home leaves a LIVE with no window, so the
+     * LIVE window's Share row and the choice under it wait for that switch in the settings screen,
+     * as its other rows do. A build without the small window patch leaves the window to TikTok.
+     */
+    @Test public void theLiveWindowsShareRowsWaitForKeepWatching() {
+        try {
+            Settings.LIVE_WINDOW_SHARE.save(true);
+            assertTrue(Settings.LIVE_WINDOW_SHARE.isAvailable());
+            assertTrue(Settings.LIVE_WINDOW_SHARE_OPENS.isAvailable());
+
+            Settings.PICTURE_IN_PICTURE.save(false);
+            assertFalse(Settings.LIVE_WINDOW_SHARE.isAvailable());
+            assertEquals(List.of(Settings.PICTURE_IN_PICTURE), Settings.LIVE_WINDOW_SHARE.getParentSettings());
+            assertFalse("its choice waits for both", Settings.LIVE_WINDOW_SHARE_OPENS.isAvailable());
+            assertEquals(List.of(Settings.PICTURE_IN_PICTURE, Settings.LIVE_WINDOW_SHARE),
+                    Settings.LIVE_WINDOW_SHARE_OPENS.getParentSettings());
+
+            Settings.PICTURE_IN_PICTURE.save(true);
+            Settings.LIVE_WINDOW_SHARE.save(false);
+            assertFalse(Settings.LIVE_WINDOW_SHARE_OPENS.isAvailable());
+
+            SettingsStatus.pictureInPictureEnabled = false;
+            Settings.PICTURE_IN_PICTURE.save(false);
+            Settings.LIVE_WINDOW_SHARE.save(true);
+            assertTrue(Settings.LIVE_WINDOW_SHARE.isAvailable());
+            assertTrue(Settings.LIVE_WINDOW_SHARE.getParentSettings().isEmpty());
+            assertTrue(Settings.LIVE_WINDOW_SHARE_OPENS.isAvailable());
+        } finally {
+            Settings.LIVE_WINDOW_SHARE.save(Settings.LIVE_WINDOW_SHARE.defaultValue);
+        }
+    }
+
+    private List<String> sentTitles() {
+        assertTrue("the window's buttons were set", room.last != null);
+        List<RemoteAction> sent = ReflectionHelpers.callInstanceMethod(room.last, "getActions");
+        return titlesOf(sent);
     }
 
     @Test public void onlyTheArrowsThemselvesCanChangeTheRoom() {

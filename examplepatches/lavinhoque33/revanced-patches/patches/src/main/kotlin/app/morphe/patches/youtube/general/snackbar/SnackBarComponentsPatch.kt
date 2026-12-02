@@ -20,6 +20,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-20.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -104,7 +105,7 @@ private fun Document.useUniformSnackBarCorners() {
     corners.setAttribute("android:radius", "@dimen/snackbar_corner_radius")
 }
 
-private val snackBarComponentsBytecodePatch = bytecodePatch(
+internal val snackBarComponentsBytecodePatch = bytecodePatch(
     description = "snackBarComponentsBytecodePatch"
 ) {
     dependsOn(

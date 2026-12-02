@@ -1,3 +1,77 @@
+## [0.9.5](https://github.com/stivencop-lab/PatchLab/compare/v0.9.4...v0.9.5) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** remove experimental flag from all targets ([#15](https://github.com/stivencop-lab/PatchLab/issues/15)) ([15a177e](https://github.com/stivencop-lab/PatchLab/commit/15a177eb472987e40b4c9ffc32d859db8c89a2e7))
+
+## [0.9.4](https://github.com/stivencop-lab/PatchLab/compare/v0.9.3...v0.9.4) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** fix blank screen from nav bar divider, startup splash, and ContentProvider nulls ([#14](https://github.com/stivencop-lab/PatchLab/issues/14)) ([c89c5b9](https://github.com/stivencop-lab/PatchLab/commit/c89c5b92c23f5cb615dd9121ab07bbf9883c1693))
+
+## [0.9.3](https://github.com/stivencop-lab/PatchLab/compare/v0.9.2...v0.9.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** require merged APK, fix searchable authority, add GNP fixes, and drop obfuscated pins ([#13](https://github.com/stivencop-lab/PatchLab/issues/13)) ([1c39ab0](https://github.com/stivencop-lab/PatchLab/commit/1c39ab08552ecfbf57a56b6e257070ed3c250457))
+
+## [0.9.2](https://github.com/stivencop-lab/PatchLab/compare/v0.9.1...v0.9.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** mark the YouTube targets as experimental ([49be42f](https://github.com/stivencop-lab/PatchLab/commit/49be42f6cc724021bcc850b0003809ef604f9618))
+
+## [0.9.1](https://github.com/stivencop-lab/PatchLab/compare/v0.9.0...v0.9.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** let "Change package name" be turned off on its own ([6cff7fd](https://github.com/stivencop-lab/PatchLab/commit/6cff7fd71f3ed6c50546f59fa6c56ae89a21b787))
+
+## [0.9.0](https://github.com/stivencop-lab/PatchLab/compare/v0.8.0...v0.9.0) (2026-12-02)
+
+### ✨ New Features
+
+* **youtube:** add temporary diagnostic logging ([68a7f63](https://github.com/stivencop-lab/PatchLab/commit/68a7f637c78ca70b94365996a71112ba578131b9))
+* **youtube:** warn on launch when MicroG-RE cannot be reached ([b7e8d97](https://github.com/stivencop-lab/PatchLab/commit/b7e8d974d1f4410eaae1d0cdf99600f4c8c61f06))
+
+## [0.8.0](https://github.com/stivencop-lab/PatchLab/compare/v0.7.2...v0.8.0) (2026-12-02)
+
+### ✨ New Features
+
+* **youtube:** add GmsCore support for the renamed app ([0679f3c](https://github.com/stivencop-lab/PatchLab/commit/0679f3cf38c8c55a0deb6314389c5b50b5fa3a3c))
+* **youtube:** make GmsCore support required for non-root installs ([0b3f448](https://github.com/stivencop-lab/PatchLab/commit/0b3f4489b8d04932893270cda4b2a2286b44e12d))
+
+## [0.7.2](https://github.com/stivencop-lab/PatchLab/compare/v0.7.1...v0.7.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** stop the renamed app from crashing in Primes ([4313b2a](https://github.com/stivencop-lab/PatchLab/commit/4313b2ab23056619748eb3d8fcedd3a7c0a063b1))
+
+## [0.7.1](https://github.com/stivencop-lab/PatchLab/compare/v0.7.0...v0.7.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **youtube:** fix crashing and ineffective YouTube patches ([1a54b98](https://github.com/stivencop-lab/PatchLab/commit/1a54b98f0a9561e32607ad04e899cb1ef5b70233)), closes [#5](https://github.com/stivencop-lab/PatchLab/issues/5)
+
+## [0.7.0](https://github.com/stivencop-lab/PatchLab/compare/v0.6.0...v0.7.0) (2026-12-02)
+
+### ✨ New Features
+
+* **youtube:** add Change package name patch ([3876acd](https://github.com/stivencop-lab/PatchLab/commit/3876acdabc3f7b96455a16a869a2eef8df7e64eb))
+
+## [0.6.0](https://github.com/stivencop-lab/PatchLab/compare/v0.5.0...v0.6.0) (2026-12-01)
+
+### ✨ New Features
+
+* **youtube:** add YouTube 21.46.523/21.46.524 patches ([09ab940](https://github.com/stivencop-lab/PatchLab/commit/09ab940bb2e2a639b931bccb14c584b8d3f04973))
+
+## [0.5.0](https://github.com/stivencop-lab/PatchLab/compare/v0.4.2...v0.5.0) (2026-12-01)
+
+### ✨ New Features
+
+* **tvcolombia:** support TV Colombia Play v1016 (versionCode 21)\n\n- Update AppTarget: 1015 (versionCode 20) \u2192 1016 (versionCode 21)\n- All 3 patch fingerprints verified 100% compatible with 1016\n- Certificate unchanged: 58469bf5383c2348f5082835eef797d179d9f065cb8e64c409e0e7382967dce2\n- Bundle version: 0.4.2 \u2192 0.5.0 ([afdb01d](https://github.com/stivencop-lab/PatchLab/commit/afdb01d28132167332306a02c0038b3deb7fc0ad))
+
 ## [0.4.2](https://github.com/stivencop414-bot/PatchLab/compare/v0.4.1...v0.4.2) (2026-11-24)
 
 ### 🐛 Bug Fixes

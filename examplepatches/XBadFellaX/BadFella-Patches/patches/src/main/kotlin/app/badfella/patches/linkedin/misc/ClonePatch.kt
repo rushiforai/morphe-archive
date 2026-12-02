@@ -407,8 +407,7 @@ private val TAKEN = listOf(
 @Suppress("unused")
 val installNextToLinkedInPatch = bytecodePatch(
     name = PATCH_NAME,
-    description = "Installs this build as a second LinkedIn beside your normal one, with its own data and sign-in. " +
-        "Pick its package name and app name in the patch's options. Works as soon as you patch it in.",
+    description = "Installs a second LinkedIn alongside the original with separate data and sign-in. Pick its package and app name in options.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LINKEDIN)

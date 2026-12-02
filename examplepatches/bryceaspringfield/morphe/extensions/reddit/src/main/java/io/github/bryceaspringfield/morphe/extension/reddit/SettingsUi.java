@@ -287,6 +287,13 @@ final class SettingsUi {
                     .setSummary(t("Keeps Reddit's network stack off QUIC (HTTP/3), so its requests go over TCP."));
         }
 
+        if (Features.hidePremiumPromos()) {
+            PreferenceCategory promotions = newCategory(context, screen, "Promotions");
+            toggle(context, promotions, "Hide Premium and ad promotions", () -> getBoolean(HIDE_PREMIUM_PROMOS),
+                    on -> putBoolean(HIDE_PREMIUM_PROMOS, on))
+                    .setSummary(t("Hides Reddit Premium upsells and the Advertise on Reddit rows in the settings screen, the navigation drawer, and the profile and business promo banners."));
+        }
+
         // Morphe's own search switches (the Ask button, the Trending shelves) move into a Search screen of their own.
         if (Branding.available()) {
             PreferenceCategory branding = morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout");
@@ -308,6 +315,12 @@ final class SettingsUi {
                 "Disable rolling number animation", () -> getBoolean(NO_ROLLING_NUMBERS),
                 on -> putBoolean(NO_ROLLING_NUMBERS, on))
                 .setSummary(t("Shows a new vote or comment count at once, without the animation that rolls the digits."));
+        if (Features.goldEffects()) {
+            toggle(context, morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout"),
+                    "No Gold effects", () -> getBoolean(NO_GOLD_EFFECTS),
+                    on -> putBoolean(NO_GOLD_EFFECTS, on))
+                    .setSummary(t("Hides the gold animation, glow, and shimmer on posts and comments given Gold."));
+        }
         if (Subreddits.available()) {
             PreferenceCategory wording = newCategory(context, screen, "Wording");
             toggle(context, wording, "Say subreddits", () -> getBoolean(SAY_SUBREDDITS), on -> {
@@ -321,6 +334,12 @@ final class SettingsUi {
             putBoolean(AMOLED, on);
             restartNeeded();
         }).setSummary(t("Shows a pure black background instead of Reddit's dark gray while a dark theme is on."));
+
+        if (Features.gold()) {
+            PreferenceCategory gold = morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout");
+            toggle(context, gold, "Hide Reddit Gold", () -> getBoolean(HIDE_GOLD), on -> putBoolean(HIDE_GOLD, on))
+                    .setSummary(t("Hides the Gold (award) button and the award counts on posts and comments."));
+        }
 
         if (Features.refreshRate()) {
             PreferenceCategory refreshRate = morpheCategory(context, screen, "-", "morphe_screen_layout_title", "Layout");

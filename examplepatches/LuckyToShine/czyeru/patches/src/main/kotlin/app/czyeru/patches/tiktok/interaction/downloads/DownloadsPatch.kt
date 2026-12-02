@@ -17,6 +17,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.czyeru.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.czyeru.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.czyeru.patches.tiktok.shared.requireLocals
+import app.czyeru.util.addInstructionsAtControlFlowLabel
 import app.czyeru.util.findInstructionIndicesReversedOrThrow
 import app.czyeru.util.getFreeRegisterProvider
 import app.czyeru.util.getReference
@@ -117,13 +118,15 @@ val downloadsPatch = bytecodePatch(
 
         // Add local gallery saving to the comment sticker/image preview sheet.
         StickerPreviewBinderFingerprint.method.apply {
-            val returnIndex = findInstructionIndicesReversedOrThrow { opcode == Opcode.RETURN_VOID }.first()
-            addInstructions(
-                returnIndex,
-                """
-                    invoke-static/range {p0 .. p1}, $STICKER_EXTENSION_CLASS_DESCRIPTOR->attachSaveImageButton(Landroid/view/View;Ljava/lang/Object;)V
-                """,
-            )
+            // Every way out of the bind: an early return would show a sheet with no Save button.
+            findInstructionIndicesReversedOrThrow { opcode == Opcode.RETURN_VOID }.forEach { returnIndex ->
+                addInstructionsAtControlFlowLabel(
+                    returnIndex,
+                    """
+                        invoke-static/range {p0 .. p1}, $STICKER_EXTENSION_CLASS_DESCRIPTOR->attachSaveImageButton(Landroid/view/View;Ljava/lang/Object;)V
+                    """,
+                )
+            }
         }
 
         // Preserve the full StickerItem behind TikTok's reduced preview model for media detection.

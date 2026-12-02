@@ -1,6 +1,5 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
-/* loaded from: /content/v295-classes.dex */
 final class GboardRamblerTier1 {
     private static java.util.HashMap<java.lang.String, java.lang.String> MAP;
 

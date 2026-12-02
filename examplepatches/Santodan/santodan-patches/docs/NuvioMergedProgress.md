@@ -3,6 +3,33 @@
 Current target: **NuvioTV 1.1.1 (1081)**. See [the current port](Nuvio111.md).
 The beta sections below retain their original investigation context.
 
+## Completion on another device supersedes local partial progress (1.1.1, 2026-11-29)
+
+Reported on a Mi Box with MDBList: an episode started on the Mi Box and finished
+on another device was marked watched, but the Mi Box kept showing its old partial
+progress card. Two gaps allowed this:
+
+- Merge retention compared paused progress only with the show's newest next-up
+  seed time. `NuvioMergeWork.retainPlayback` now also takes the episode's own
+  watched time and drops paused progress at or before it. A rewatch started after
+  the completion is retained.
+- Startup reconciliation read no watched items, so the local playback journal could
+  not see the completion time, and an unchanged startup snapshot returned before
+  reconciliation. Startup now reads the provider's watched list (`d()`) and keeps
+  only episodes that have provider playback or a pending local PLAY entry
+  (`NuvioMergeWork.watchedFor`). The full watched-model list is still neither
+  published nor saved at startup. Reconciliation also runs for unchanged
+  snapshots. `NuvioLocalOverlay.acknowledged` retires a local partial PLAY when the
+  same episode's watched time is newer than the partial record.
+
+Native MDBList refresh is already incremental and persisted (`u9.j6` state,
+`/sync/last_activities`, then `/sync/journal?since=` or playback/dropped only when
+their activity stamps changed), so no separate Continue-Watching-only refresh was
+added. Checks: `verifyNuvioProviderRefreshRuntime` (retention with episode watched
+times, filtering) and `verifyNuvioPlaybackOverlayRuntime` (`completedOnAnotherDevice`:
+startup retirement, rewatch and other-episode retention). Not yet reproduced on the
+device.
+
 ## Live local Home updates during playback (1.1.1, 2026-11-21)
 
 Successful native playback writes now drive a separate, conflated local Home

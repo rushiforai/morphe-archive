@@ -80,6 +80,7 @@ public class BurnInGuardTest {
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
         BurnInGuard.resetForTests();
         FullScreenBars.idForTests(FullScreenBars.VIEWER, VIEWER);
@@ -128,11 +129,13 @@ public class BurnInGuardTest {
 
     @After public void close() {
         BurnInGuard.resetForTests();
+        ReelButtonRow.resetForTests();
         controller.close();
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -747,6 +750,66 @@ public class BurnInGuardTest {
         assertDimmed("dim again once the new wait ran out");
     }
 
+    /**
+     * Reel buttons in a row (#954, #955) hides the button column and draws stand-ins that take their
+     * fade from it. The column it hid still dims: on the first reel, again after a touch, and after a
+     * pause and play. Passed over as a view that doesn't show, it left the row bright while the rest dimmed.
+     */
+    @Test public void aColumnTheButtonRowHidDimsLikeOneThatShows() {
+        layOutTheReelsButtons();
+        View column = (View) like.getParent();
+        ReelButtonRow.hideForTests(column);
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+        assertEquals("the first reel's hidden column", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tapOn(caption);
+        assertEquals("a touch brings it back", 1f, column.getAlpha(), 0f);
+        after(IDLE + 100);
+        assertEquals("and the wait dims it again", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tap();
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("lit while paused", 1f, column.getAlpha(), 0f);
+        tap();
+        after(IDLE + 100);
+        assertEquals("dim again once it plays", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+    }
+
+    /**
+     * A finger on one of Reel buttons in a row's stand-ins counts as one on its button (#955): Like is
+     * a touch and brings the controls back, Save leaves them dimmed as it does in the column. Read as
+     * the reel itself, every button in the row left them dimmed.
+     */
+    @Test public void aTapOnARowStandInCountsAsOneOnItsButton() {
+        layOutTheReelsButtons();
+        ReelButtonRow.hideForTests((View) like.getParent());
+        ReelButtonRow.Button likeInTheRow = new ReelButtonRow.Button(activity, like);
+        ReelButtonRow.Button saveInTheRow = new ReelButtonRow.Button(activity, save);
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(40, 40);
+        first.leftMargin = W / 2 - 50;
+        first.topMargin = H - 120;
+        viewer.addView(likeInTheRow, first);
+        FrameLayout.LayoutParams second = new FrameLayout.LayoutParams(40, 40);
+        second.leftMargin = W / 2 + 10;
+        second.topMargin = H - 120;
+        viewer.addView(saveInTheRow, second);
+        layout();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+
+        tapOn(saveInTheRow);
+        assertDimmed("Save in the row");
+        tapOn(likeInTheRow);
+        assertUp("Like in the row");
+    }
+
     @Test public void lightWhenPausedOffLeavesThePausedReelDimmed() {
         layOutTheReelsButtons();
         Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
@@ -931,6 +994,30 @@ public class BurnInGuardTest {
         assertHeartDone("after the heart");
         after(BurnInGuard.KEEP_MS + 10);
         assertHeartDone("the looks after it");
+    }
+
+    /**
+     * #937 follow-up: with Dim the like animation too on, the heart plays as dim as the controls. Its view
+     * stays dimmed, nothing beside it dims in its place, and the controls are still dimmed after it.
+     */
+    @Test public void dimTheLikeAnimationTooKeepsTheHeartDimmed() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_DIM_HEART.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartDone("the heart playing stays dimmed");
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartDone("a frame while it plays");
+        after(BurnInGuard.HEART_MS + 100);
+        assertHeartDone("after the heart");
+
+        Settings.BURN_IN_DIM_HEART.save(false);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("turned off, the next heart plays bright again");
     }
 
     /** #937: a touch while the heart plays brings everything back, and nothing dims when the heart is done. */

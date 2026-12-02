@@ -37,6 +37,7 @@ public final class CallRecordingUi {
             Activity activity = minimize == null ? null : ZaloEnv.activityOf(minimize.getContext());
             if (activity == null || minimize == null || !(minimize.getParent() instanceof FrameLayout)) return;
             FrameLayout root = (FrameLayout) minimize.getParent();
+            CallScreen.onAttach(activity);
             purge(activity, root);
             View existingCluster = cluster(activity, root);
             if (existingCluster instanceof ViewGroup) purge(activity, (ViewGroup) existingCluster);
@@ -84,7 +85,8 @@ public final class CallRecordingUi {
             tick[0] = () -> {
                 try {
                     boolean recording = CallRecorder.isRecording();
-                    icon.setActive(recording);
+                    boolean paused = recording && CallRecorder.isPaused();
+                    icon.setState(recording, paused);
                     int visibility = minimize.getVisibility() == View.VISIBLE ? View.VISIBLE : View.INVISIBLE;
                     button.setVisibility(visibility);
                     button.setEnabled(visibility == View.VISIBLE);
@@ -92,7 +94,9 @@ public final class CallRecordingUi {
                     placeLabel(activity, label);
                     if (recording) {
                         long seconds = CallRecorder.elapsedMs() / 1000;
-                        label.setText(String.format(Locale.US, "● REC %02d:%02d", seconds / 60, seconds % 60));
+                        label.setTextColor(paused ? RecordIconDrawable.PAUSED_COLOR : 0xFFFF3B30);
+                        label.setText(String.format(Locale.US, paused ? "❚❚ TẠM DỪNG %02d:%02d" : "● REC %02d:%02d",
+                            seconds / 60, seconds % 60));
                     }
                 } catch (RuntimeException failure) {
                     NezumiLog.w(Patch.CALL_RECORDING, "CallRecordingUi", "ui tick failed", failure);

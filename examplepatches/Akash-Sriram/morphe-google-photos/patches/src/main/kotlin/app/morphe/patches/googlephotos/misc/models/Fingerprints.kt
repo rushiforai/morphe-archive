@@ -8,7 +8,6 @@ internal object ModelDownloadManagerClinitFingerprint : Fingerprint(
 )
 
 internal object MddSharedFileManagerCallbackFingerprint : Fingerprint(
-    name = "a",
     strings = listOf("%s: getOnDeviceUris called on file that doesn't exist. Key = %s!"),
 )
 

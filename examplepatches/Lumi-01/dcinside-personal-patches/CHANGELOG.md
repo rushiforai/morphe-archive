@@ -1,3 +1,9 @@
+## [1.2.14](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.13...v1.2.14) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* avoid duplicate author identity labels ([1ab8959](https://github.com/Lumi-01/dcinside-personal-patches/commit/1ab89591ac2562d3a2a39b899d4ed9d572e5e66d))
+
 ## [1.2.13](https://github.com/Lumi-01/dcinside-personal-patches/compare/v1.2.12...v1.2.13) (2026-11-30)
 
 ### 🐛 Bug Fixes

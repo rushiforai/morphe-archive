@@ -32,6 +32,8 @@ jobs:
         with:
           path: work/tools
           key: bettercord-tools-hbc98-v1-${{ hashFiles('scripts/build.py') }}
+          restore-keys: |
+            bettercord-tools-hbc98-v1-
 
       - name: Download pinned hermesc (HBC98 / 250829098.0.19)
         run: |

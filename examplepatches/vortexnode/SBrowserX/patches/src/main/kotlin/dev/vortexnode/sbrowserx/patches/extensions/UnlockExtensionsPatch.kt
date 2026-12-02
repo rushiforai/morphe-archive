@@ -24,6 +24,8 @@ val unlockExtensionsPatch = bytecodePatch(
     description = "Enables extension support, unlocks the Chrome Web Store, and allows installing and keeping third-party extensions.",
     default = true,
 ) {
+    dependsOn(fixExtensionDeltaUpdateCrashPatch)
+
     compatibleWith(COMPATIBILITY_SBROWSER)
 
     execute {

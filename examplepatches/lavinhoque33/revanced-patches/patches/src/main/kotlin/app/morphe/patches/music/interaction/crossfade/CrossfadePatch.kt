@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.patches.music.interaction.crossfade
@@ -22,6 +23,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
+import app.morphe.patches.music.utils.mediasession.musicMediaSessionPatch
 import app.morphe.patches.music.utils.playservice.versionCheckPatch
 import app.morphe.patches.music.utils.playservice.is_9_00_or_greater
 import app.morphe.patches.music.utils.settings.settingsPatch
@@ -234,6 +236,7 @@ val crossfadePatch = bytecodePatch(
         settingsPatch,
         versionCheckPatch,
         crossfadeBannerResourcePatch,
+        musicMediaSessionPatch,
     )
 
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)

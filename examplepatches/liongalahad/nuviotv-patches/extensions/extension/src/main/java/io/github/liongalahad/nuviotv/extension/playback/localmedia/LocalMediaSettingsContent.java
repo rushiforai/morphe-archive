@@ -20,7 +20,7 @@ public final class LocalMediaSettingsContent implements Function3<Object, Object
         if (!MorpheSettingsUi.beginComposition(composer, flags)) return Unit.INSTANCE;
         LocalMediaRuntime.migrateLegacyStoragePath();
         MorpheSettingsUi.nestedSection(
-                composer,
+                modifier, composer,
                 "Local Media",
                 "Browse and play video files stored on this device",
                 true,

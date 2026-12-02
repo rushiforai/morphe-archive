@@ -9,7 +9,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Element
 
 internal val gboardAdvancedVoiceFeatureMarkerPatch = resourcePatch(
-    description = "標記 Advanced Voice Typing feature 已被打入 target APK",
+    description = "Mark the Advanced Voice Typing feature as applied to the target APK.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

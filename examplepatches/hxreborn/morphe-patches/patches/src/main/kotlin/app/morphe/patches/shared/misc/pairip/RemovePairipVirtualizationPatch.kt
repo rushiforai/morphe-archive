@@ -52,7 +52,7 @@ import java.security.MessageDigest
 import java.util.function.Supplier
 
 private const val PAIRIP_APPLICATION_CLASS = "Lcom/pairip/application/Application;"
-private const val EXTENSION_CLASS = "Lapp/hxreborn/extension/shared/PairipMethods;"
+private const val EXTENSION_CLASS = "Lapp/hxreborn/extension/shared/pairip/PairipMethods;"
 private const val STRING_TYPE = "Ljava/lang/String;"
 private const val METHOD_TYPE = "Ljava/lang/reflect/Method;"
 private const val HASHED_ENCODING = "hash"
@@ -296,6 +296,7 @@ val removePairipVirtualizationPatch = patch {
         AppCompatibilities.HINDU_CALENDAR,
         AppCompatibilities.INFINITE_PAINTER,
         AppCompatibilities.INTERNET_SPEED_METER_LITE,
+        AppCompatibilities.KWGT,
         AppCompatibilities.LINGODEER,
         AppCompatibilities.LUMO,
         AppCompatibilities.MUSICOLET,

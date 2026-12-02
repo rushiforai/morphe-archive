@@ -3743,3 +3743,19 @@ Adds Save sound next to Download when you share a video, so you can save just it
 This video has no sound to save	У видео нет звука для сохранения
 Best quality for Offline videos	Лучшее качество для офлайн-видео
 Saves offline videos in the sharpest quality TikTok has instead of the lighter one it usually picks. Each video takes more storage. Videos you already saved stay as they are.	Сохраняет офлайн-видео в самом чётком качестве, которое есть в TikTok, а не в более лёгком, которое он обычно выбирает. Каждое видео занимает больше места. Уже сохранённые видео остаются как есть.
+# context: Inbox row title: hides the Contacts row (with a Find button) that asks you to find your phone contacts on TikTok
+Hide Find your contacts	Скрыть «Найти контакты»
+# context: Summary of the row above; Contacts and Find are TikTok's labels on that Inbox row
+The Contacts row with its Find button leaves the Inbox. Your phone's contacts permission isn't changed.	Строка «Контакты» с кнопкой «Найти» исчезает из Входящих. Разрешение на доступ к контактам телефона не меняется.
+# context: Inbox row title: lets you close the alert banners that slide in over TikTok (like new messages) by swiping left or right
+Swipe alerts away sideways	Смахивать уведомления в сторону
+# context: Summary of the row above
+Swipe the alerts that slide in over TikTok, like someone sending you new messages, left or right to close them. Swiping up and tapping work as before.	Смахивайте влево или вправо уведомления, которые выезжают поверх TikTok, например о новых сообщениях, чтобы закрыть их. Свайп вверх и нажатие работают как раньше.
+# context: Feed row title: hides the Comment... bar with one-tap emoji TikTok shows under some videos, such as friends' posts
+Hide the quick comment bar	Скрыть панель быстрого комментария
+# context: Summary of the row above; Comment is the placeholder text TikTok shows in that bar
+Takes out the Comment bar with one-tap emoji that TikTok puts under some videos, like your friends' posts. The comment button on the right still opens comments.	Убирает панель «Комментарий» с эмодзи в одно касание, которую TikTok ставит под некоторыми видео, например под публикациями друзей. Кнопка комментариев справа по-прежнему открывает комментарии.
+# context: Share sheet settings row; hides TikTok's Not interested button from the share sheet's actions row (#580). Not interested is TikTok's label on that button
+Hide Not interested	Скрывать «Не интересно»
+# context: Summary of Hide Not interested; For You is TikTok's main feed tab
+Removes Not interested from the share sheet, so a stray press can't change your For You feed.	Убирает «Не интересно» из меню «Поделиться», чтобы случайное нажатие не меняло ваши Рекомендации.

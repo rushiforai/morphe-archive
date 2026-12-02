@@ -39,6 +39,7 @@ public final class CustomFont extends Fragment {
     private Runnable onChanged;
 
     public static Typeface getTypeface(Context context, int fontStyle) {
+        if (app.template.extension.zalo.settings.NezumiPrefs.stockAppearance(context)) return null;
         if (context == null) return null;
         String path = NezumiPrefs.of(context).getString(FONT, null);
         if (path == null) return null;

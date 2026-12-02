@@ -12,12 +12,12 @@ class GboardSoftKeyFamilySelectionStoreTest {
 
         store.add(context, GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE)
         store.add(context, GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE)
-        store.add(context, GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE)
+        store.add(context, GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS)
 
         assertEquals(
             setOf(
                 GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE,
-                GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
+                GboardSoftKeyFamilyFeature.LONG_PRESS_QUICK_ACTIONS,
             ),
             store.take(context).toSet(),
         )

@@ -27,9 +27,7 @@ private object CustomizeHomeNavTabsFingerprint : Fingerprint(
 @Suppress("unused")
 val customizeNavigationBarPatch = bytecodePatch(
     name = "Customize navigation bar",
-    description = "Takes the bottom navigation buttons you pick off the bar, such as My Network, Post, " +
-        "Notifications, Jobs, Video or News. Each page still opens from the Menu and from links. " +
-        "Restart LinkedIn after changing the selection.",
+    description = "Hides selected bottom navigation tabs (My Network, Post, Notifications, Jobs, Video, News). Restart LinkedIn after changing.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_LINKEDIN)

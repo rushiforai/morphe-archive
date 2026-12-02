@@ -8,7 +8,7 @@
 
 ## <img src=".github/assets/apps/com.cloudflare.onedotonedotonedotone.png" alt="" height="24"> 1.1.1.1 (com.cloudflare.onedotonedotonedotone)
 
-**Supported versions:** `6.38.11`
+**Supported versions:** `6.38.12`
 
 | Patch | Details |
 |---|---|
@@ -22,7 +22,7 @@
 
 ## <img src=".github/assets/apps/com.ezviz.png" alt="" height="24"> EZVIZ (com.ezviz)
 
-**Supported versions:** `7.6.1.0824`
+**Supported versions:** `7.6.11.1125`
 
 | Patch | Details |
 |---|---|
@@ -64,11 +64,11 @@
 
 ## <img src=".github/assets/apps/cz.mroczis.netmonster.png" alt="" height="24"> NetMonster (cz.mroczis.netmonster)
 
-**Supported versions:** `4.0.5`
+**Supported versions:** `5.4.0`
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks all premium features. |
+| **Unlock Premium** | Unlocks all premium features.<br><sub>Options: Google Maps API key</sub> |
 
 ---
 
@@ -88,7 +88,7 @@
 
 ## <img src=".github/assets/apps/com.dubox.drive.png" alt="" height="24"> TeraBox (com.dubox.drive)
 
-**Supported versions:** `4.29.0`
+**Supported versions:** `4.30.0`
 
 | Patch | Details |
 |---|---|
@@ -100,7 +100,7 @@
 
 ## <img src=".github/assets/apps/com.camel.corp.universalcopy.png" alt="" height="24"> Universal Copy (com.camel.corp.universalcopy)
 
-**Supported versions:** `7.2.0`
+**Supported versions:** `7.2.3`
 
 | Patch | Details |
 |---|---|
@@ -122,7 +122,7 @@
 | **Remove calendar permissions** | Removes calendar read/write permissions. Programme reminders will no longer work. |
 | **Remove video ads** | Removes VTVGo pre-roll, mid-roll, welcome TVC and other VAST/IMA ads by rejecting ad requests before playback starts. |
 | **Trust user certificates** | Adds user-installed CA certificates to the network security config so native traffic can be inspected with a debugging proxy. Flutter's Dart HTTP stack keeps its own trust store. |
-| **Video quality control** | Adds an on-screen settings menu for the player's video quality. Auto follows the app's own selection; the other presets override the player's quality caps. |
+| **Unlock 1080p quality** | Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. VTV live channels use the paid master playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. Picking FullHD pins playback to the 1080p rendition. The button and menu stay Flutter-rendered; only the quality and premium sheet are handled natively. |
 
 ---
 

@@ -10,6 +10,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
 
 
 ANDROID_VERSION_BY_SDK = {
@@ -174,6 +175,30 @@ def build_content(owner, repo, branch, ver, by_pkg, universal, expanded=False):
     return "\n".join(lines).rstrip()
 
 
+def shields_escape(value):
+    """Escape dashes/underscores/spaces for a Shields.io static badge path segment."""
+    escaped = value.replace("-", "--").replace("_", "__")
+    return quote(escaped, safe=".")
+
+
+def update_target_badge(readme, by_pkg):
+    """Keep the app target version Shields.io badge in sync with patches-list.json."""
+    if len(by_pkg) != 1:
+        return readme
+    entry = next(iter(by_pkg.values()))
+    valid_targets = [t for t in entry.get("targets") or [] if t.get("version")]
+    if not valid_targets:
+        return readme
+    short_version = re.sub(r"-release$", "", valid_targets[0]["version"])
+    badge_version = shields_escape(short_version)
+    app_label = re.escape(shields_escape(entry["name"]))
+    return re.sub(
+        rf"(https://img\.shields\.io/badge/{app_label}-)[^\"&?]+(-[0-9A-Fa-f]{{3,8}})",
+        lambda m: f"{m.group(1)}{badge_version}{m.group(2)}",
+        readme,
+    )
+
+
 def main():
     if len(sys.argv) < 3:
         print("Usage: generate_patches_readme.py <owner/repo> <branch> [json] [readme]")
@@ -244,6 +269,7 @@ def main():
         readme,
         flags=re.DOTALL,
     )
+    new_readme = update_target_badge(new_readme, by_pkg)
     readme_path.write_text(new_readme, encoding="utf-8", newline="\n")
     print(f"Injected patches section into {readme_path} (v{ver}, branch={branch}, {total} patches, expanded={expanded})")
 

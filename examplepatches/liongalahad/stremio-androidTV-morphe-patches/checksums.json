@@ -1,26 +1,53 @@
 {
   "application": "Stremio Android TV",
-  "version": "1.10.4",
   "assets": {
     "E18A5405BB53E12A903FF477457318B8F8D3C8E1995E0A4C3FF5D8893D1CCF0B": {
       "abi": "armeabi-v7a",
       "versionCode": 31048580,
-      "file": "com.stremio.one-1.10.4-31048580-armeabi-v7a.apk"
+      "file": "com.stremio.one-1.10.4-31048580-armeabi-v7a.apk",
+      "version": "1.10.4"
     },
     "E4ED5D855CEB1C4B8874E0CAB84537A9D1CC8BD588E37FADFD4CD9F537D59F15": {
       "abi": "x86",
       "versionCode": 32097156,
-      "file": "com.stremio.one-1.10.4-32097156-x86.apk"
+      "file": "com.stremio.one-1.10.4-32097156-x86.apk",
+      "version": "1.10.4"
     },
     "CAAF4FABA423A47C3174EDA08B94057956CE32AF616C6377B3485F4F5DEC993C": {
       "abi": "arm64-v8a",
       "versionCode": 33145732,
-      "file": "com.stremio.one-1.10.4-33145732-arm64-v8a.apk"
+      "file": "com.stremio.one-1.10.4-33145732-arm64-v8a.apk",
+      "version": "1.10.4"
     },
     "3A9F86646BA18F4F11073DFBB01E10B1D4019E78D89BA58EC3DE79F36F6CFC8C": {
       "abi": "x86_64",
       "versionCode": 34194308,
-      "file": "com.stremio.one-1.10.4-34194308-x86_64.apk"
+      "file": "com.stremio.one-1.10.4-34194308-x86_64.apk",
+      "version": "1.10.4"
+    },
+    "FC4472F8E95AA8407A90570DE14614B8B83B9BD7725EB0A3972D78CA977C00A0": {
+      "abi": "armeabi-v7a",
+      "versionCode": 102348577,
+      "file": "com.stremio.one-1.13.1-102348577-armeabi-v7a.apk",
+      "version": "1.13.1"
+    },
+    "8E2B0C0F9DE4EFBD5DEFF347384B453DF67EC35CE59E32B5EFDFFC8784C45BC2": {
+      "abi": "x86",
+      "versionCode": 103397153,
+      "file": "com.stremio.one-1.13.1-103397153-x86.apk",
+      "version": "1.13.1"
+    },
+    "B7D0CACB05AA98993FD1A89C94859CB0D43D5EAC11A25F5D654D9BD9735D2D8A": {
+      "abi": "arm64-v8a",
+      "versionCode": 104445729,
+      "file": "com.stremio.one-1.13.1-104445729-arm64-v8a.apk",
+      "version": "1.13.1"
+    },
+    "C0842E6388A178F3720F8213F94AB10330CD045D103043481CD71838DB89F37F": {
+      "abi": "x86_64",
+      "versionCode": 105494305,
+      "file": "com.stremio.one-1.13.1-105494305-x86_64.apk",
+      "version": "1.13.1"
     }
   }
 }

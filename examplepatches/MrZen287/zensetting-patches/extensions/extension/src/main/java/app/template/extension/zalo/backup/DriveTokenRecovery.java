@@ -6,8 +6,10 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
@@ -17,6 +19,7 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.os.Looper;
 
 import java.lang.reflect.Constructor;
@@ -24,6 +27,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -37,7 +42,9 @@ import app.template.extension.zalo.shared.ZaloEnv;
  * then needs the user to sign in to the Drive account again. This class:
  * <ul>
  *   <li>retries states 1, 3 and 4 with a forced refresh (token cleared and fetched again), off the main thread;</li>
- *   <li>for state 2, posts a notification that opens microG's consent screen directly.</li>
+ *   <li>for state 2, posts a notification that opens microG's consent screen directly;</li>
+ *   <li>wakes microG before each getToken when it is in the stopped state (see {@link #wakeMicroGIfStopped});</li>
+ *   <li>when microG stays stopped and the refresh keeps failing, posts a notification that opens microG.</li>
  * </ul>
  *
  * <p>Zalo's request/result classes are obfuscated, so they are read by field type: the request holds
@@ -53,6 +60,14 @@ public final class DriveTokenRecovery {
     private static final int NOTIFICATION_ID = 0x4e5a_4401;
     private static final String PREFS = "nezumi_drive_auth";
     private static final String KEY_LAST_NOTIFIED = "last_notified";
+    private static final String KEY_LAST_STOPPED_NOTIFIED = "last_stopped_notified";
+    private static final int STOPPED_NOTIFICATION_ID = NOTIFICATION_ID + 1;
+    /**
+     * Service GoogleAuthUtil's legacy token path binds; the patch points its ComponentName at microG. Joined at
+     * runtime: a string literal would make the patch's GoogleAuthTokenService fingerprint match this class too.
+     */
+    private static final String GET_TOKEN_SERVICE = String.join(".", "com.google.android.gms.auth", "GetToken");
+    private static final long WAKE_TIMEOUT_MS = 5_000L;
     private static final long NOTIFY_INTERVAL_MS = 6 * 60 * 60 * 1000L;
 
     private static final String MICROG_PACKAGE = "app.revanced.android.gms";
@@ -117,12 +132,78 @@ public final class DriveTokenRecovery {
             }
             getTokenMethod = method;
         }
+        wakeMicroGIfStopped(context);
         try {
             return (String) method.invoke(null, args);
         } catch (InvocationTargetException e) {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             logTokenFailure(context, account, cause);
             throw cause;
+        }
+    }
+
+    /**
+     * GoogleAuthUtil's ConnectionTracker returns false without calling bindService when the target package has
+     * {@link ApplicationInfo#FLAG_STOPPED} (it assumes Play services is never stopped), which surfaces as
+     * "Could not bind to service." and Zalo state 4. microG is stopped whenever the system or a battery cleaner
+     * force-stops it, so a background refresh fails until the user opens microG (e.g. by signing in again).
+     * An explicit bindService from this app clears the stopped state, after which GoogleAuthUtil binds normally.
+     * Never throws.
+     */
+    private static void wakeMicroGIfStopped(Context context) {
+        try {
+            if (context == null || isMainThread() || !isStopped(context, MICROG_PACKAGE)) return;
+            Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            CountDownLatch connected = new CountDownLatch(1);
+            ServiceConnection connection = new ServiceConnection() {
+                @Override public void onServiceConnected(ComponentName name, IBinder service) { connected.countDown(); }
+                @Override public void onServiceDisconnected(ComponentName name) { }
+                @Override public void onBindingDied(ComponentName name) { connected.countDown(); }
+                @Override public void onNullBinding(ComponentName name) { connected.countDown(); }
+            };
+            Intent intent = new Intent().setComponent(new ComponentName(MICROG_PACKAGE, GET_TOKEN_SERVICE));
+            boolean bound = false;
+            boolean connectedInTime = false;
+            try {
+                bound = app.bindService(intent, connection, Context.BIND_AUTO_CREATE);
+                if (bound) connectedInTime = connected.await(WAKE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (SecurityException e) {
+                NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG wake bind refused", e);
+            } finally {
+                try {
+                    app.unbindService(connection);
+                } catch (IllegalArgumentException notBound) {
+                    // bindService failed, nothing to unbind.
+                }
+            }
+            boolean stillStopped = isStopped(context, MICROG_PACKAGE);
+            String message = "microG was stopped before Drive getToken; wake bind=" + bound
+                + ", connected=" + connectedInTime + ", stopped now=" + stillStopped;
+            if (stillStopped) NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message);
+            else NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, message);
+        } catch (Throwable failure) {
+            // Waking microG is best effort; getToken still runs and reports its own failure.
+            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG wake failed", failure);
+        }
+    }
+
+    private static boolean isStopped(Context context, String packageName) {
+        try {
+            ApplicationInfo info = context.getPackageManager().getApplicationInfo(packageName, 0);
+            return (info.flags & ApplicationInfo.FLAG_STOPPED) != 0;
+        } catch (PackageManager.NameNotFoundException missing) {
+            return false;
+        }
+    }
+
+    private static String stoppedState(Context context) {
+        try {
+            return context == null ? "unknown" : String.valueOf(isStopped(context, MICROG_PACKAGE));
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG stopped state unavailable", failure);
+            return "unknown";
         }
     }
 
@@ -133,6 +214,7 @@ public final class DriveTokenRecovery {
             Throwable cause = failure.getCause();
             if (cause != null && cause != failure) message.append(" (cause ").append(describe(cause)).append(')');
             message.append("; path=").append(tokenPath(context));
+            message.append("; microGStopped=").append(stoppedState(context));
             if (account == null) {
                 message.append("; account=null");
             } else {
@@ -211,6 +293,8 @@ public final class DriveTokenRecovery {
                 cancelConsentNotification();
             } else if (state == STATE_NEEDS_USER) {
                 notifyConsentNeeded(intentField(result));
+            } else if (failed) {
+                notifyMicroGStoppedIfNeeded();
             }
         } catch (InterruptedException e) {
             NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Drive token retry interrupted");
@@ -270,6 +354,7 @@ public final class DriveTokenRecovery {
             out.append("unknown");
         }
         out.append("; microG=").append(packageState(context, MICROG_PACKAGE, false));
+        out.append("; microGStopped=").append(stoppedState(context));
         out.append("; gms=").append(packageState(context, GMS_PACKAGE, true));
         return out.toString();
     }
@@ -401,18 +486,55 @@ public final class DriveTokenRecovery {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (manager == null) return;
         boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);
+        String title = vietnamese ? "Cần xác nhận lại Google Drive" : "Confirm Google Drive access";
+        String text = vietnamese
+            ? "microG cần bạn cho phép lại để Zalo tiếp tục sao lưu. Chạm để xác nhận."
+            : "microG needs your permission again so Zalo can keep backing up. Tap to confirm.";
+        if (postNotification(context, manager, NOTIFICATION_ID, consent, title, text)) {
+            prefs.edit().putLong(KEY_LAST_NOTIFIED, now).apply();
+        }
+    }
+
+    /**
+     * The refresh still failed and microG is stopped (the wake bind did not help, e.g. the ROM blocked it):
+     * posts a notification that opens microG, which clears the stopped state, so the next backup can run
+     * without signing in again. Never throws.
+     */
+    private static void notifyMicroGStoppedIfNeeded() {
+        try {
+            Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
+            if (context == null || !isStopped(context, MICROG_PACKAGE)) return;
+            SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            long now = System.currentTimeMillis();
+            if (now - prefs.getLong(KEY_LAST_STOPPED_NOTIFIED, 0L) < NOTIFY_INTERVAL_MS) return;
+            Intent open = context.getPackageManager().getLaunchIntentForPackage(MICROG_PACKAGE);
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (open == null || manager == null) return;
+            boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);
+            String title = vietnamese ? "Sao lưu Google Drive bị gián đoạn" : "Google Drive backup paused";
+            String text = vietnamese
+                ? "microG đã bị hệ thống dừng nên Zalo không lấy được quyền Drive. Chạm để mở microG, sau đó sao lưu sẽ tự chạy lại."
+                : "The system stopped microG, so Zalo cannot get Drive access. Tap to open microG and backups will resume.";
+            if (postNotification(context, manager, STOPPED_NOTIFICATION_ID, open, title, text)) {
+                prefs.edit().putLong(KEY_LAST_STOPPED_NOTIFIED, now).apply();
+                NezumiLog.i(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Posted microG stopped notification");
+            }
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "microG stopped notification failed", failure);
+        }
+    }
+
+    private static boolean postNotification(Context context, NotificationManager manager, int id, Intent target,
+                                            String title, String text) {
+        boolean vietnamese = ZaloEnv.isVietnamese(Patch.DRIVE_BACKUP_VIA_MICROG, context);
         if (manager.getNotificationChannel(CHANNEL_ID) == null) {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
                 vietnamese ? "Sao lưu Google Drive" : "Google Drive backup",
                 NotificationManager.IMPORTANCE_DEFAULT));
         }
-        Intent launch = new Intent(consent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        PendingIntent pending = PendingIntent.getActivity(context, NOTIFICATION_ID, launch,
+        Intent launch = new Intent(target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pending = PendingIntent.getActivity(context, id, launch,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String title = vietnamese ? "Cần xác nhận lại Google Drive" : "Confirm Google Drive access";
-        String text = vietnamese
-            ? "microG cần bạn cho phép lại để Zalo tiếp tục sao lưu. Chạm để xác nhận."
-            : "microG needs your permission again so Zalo can keep backing up. Tap to confirm.";
         Notification notification = new Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(context.getApplicationInfo().icon)
             .setContentTitle(title)
@@ -422,10 +544,11 @@ public final class DriveTokenRecovery {
             .setAutoCancel(true)
             .build();
         try {
-            manager.notify(NOTIFICATION_ID, notification);
-            prefs.edit().putLong(KEY_LAST_NOTIFIED, now).apply();
+            manager.notify(id, notification);
+            return true;
         } catch (SecurityException e) {
-            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Cannot post Drive consent notification", e);
+            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, TAG, "Cannot post Drive notification", e);
+            return false;
         }
     }
 
@@ -433,7 +556,11 @@ public final class DriveTokenRecovery {
         Context context = ZaloEnv.appContext(Patch.DRIVE_BACKUP_VIA_MICROG);
         if (context == null) return;
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager != null) manager.cancel(NOTIFICATION_ID);
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_LAST_NOTIFIED).apply();
+        if (manager != null) {
+            manager.cancel(NOTIFICATION_ID);
+            manager.cancel(STOPPED_NOTIFICATION_ID);
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(KEY_LAST_NOTIFIED).remove(KEY_LAST_STOPPED_NOTIFIED).apply();
     }
 }

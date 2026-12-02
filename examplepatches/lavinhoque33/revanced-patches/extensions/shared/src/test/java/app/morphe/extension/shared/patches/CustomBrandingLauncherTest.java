@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-29.
  * Written by lavinhoque33, 2026-11-20.
  */
@@ -12,6 +13,8 @@ import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
 import static android.content.pm.PackageManager.DONT_KILL_APP;
 import static android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.ComponentName;
@@ -24,6 +27,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 
 import org.junit.Before;
@@ -64,6 +68,8 @@ public class CustomBrandingLauncherTest {
     private CountingPackageManager resolver;
     private boolean customAssets;
     private boolean splashlessLauncher;
+    private boolean previewFrame;
+    private final List<Integer> loadedDrawables = new ArrayList<>();
 
     @Before
     public void setUp() {
@@ -82,6 +88,9 @@ public class CustomBrandingLauncherTest {
                     case "morphe_custom_branding_uses_splashless_launcher" ->
                             splashlessLauncher ? SPLASHLESS_ID : super.getIdentifier(name, type, packageName);
                     case "morphe_custom_branding_splash_preset" -> android.R.drawable.ic_media_play;
+                    case "morphe_custom_branding_splash_preview_preset" -> previewFrame
+                            ? android.R.drawable.ic_media_pause
+                            : super.getIdentifier(name, type, packageName);
                     case "morphe_custom_branding_system_splash_preset" -> android.R.style.Theme_Material;
                     default -> super.getIdentifier(name, type, packageName);
                 };
@@ -97,6 +106,12 @@ public class CustomBrandingLauncherTest {
                     case SPLASH_VALUES_ID -> new String[]{"same", "original", "preset"};
                     default -> super.getStringArray(id);
                 };
+            }
+
+            @Override
+            public Drawable getDrawable(int id, Theme theme) throws NotFoundException {
+                loadedDrawables.add(id);
+                return super.getDrawable(id, theme);
             }
 
             @Override
@@ -259,6 +274,43 @@ public class CustomBrandingLauncherTest {
         startBranding();
         assertSwitch(PRESET_ALIAS, STOCK_ALIAS);
         assertEquals("preset", CustomBrandingPatch.getSplashIconKey(context));
+    }
+
+    @Test
+    public void everyPickerChoiceResolvesToTheArtworkTheSplashShows() {
+        SharedYouTubeSettings.CUSTOM_BRANDING_ICON.save("preset");
+
+        assertEquals("preset", CustomBrandingPatch.resolveSplashKey(context, "same"));
+        assertEquals("preset", CustomBrandingPatch.resolveSplashKey(context, "preset"));
+        assertNotNull(CustomBrandingPatch.getSplashArtwork(context, "preset"));
+
+        assertEquals("original", CustomBrandingPatch.resolveSplashKey(context, "original"));
+        assertNull(CustomBrandingPatch.getSplashArtwork(context, "original"));
+    }
+
+    @Test
+    public void sameAsAppIconHasNoArtworkForTheStockLauncherOrAPackWithoutSplashArtwork() {
+        String stockKey = CustomBrandingPatch.resolveSplashKey(context, "same");
+        assertEquals("original", stockKey);
+        assertNull(CustomBrandingPatch.getSplashArtwork(context, stockKey));
+
+        SharedYouTubeSettings.CUSTOM_BRANDING_ICON.save("custom");
+        String packKey = CustomBrandingPatch.resolveSplashKey(context, "same");
+        assertEquals("custom", packKey);
+        assertNull(CustomBrandingPatch.getSplashArtwork(context, packKey));
+    }
+
+    @Test
+    public void aPackPreviewFrameReplacesTheSplashDrawableInThePicker() {
+        SharedYouTubeSettings.CUSTOM_BRANDING_ICON.save("preset");
+
+        CustomBrandingPatch.getSplashArtwork(context, "preset");
+        assertEquals(List.of(android.R.drawable.ic_media_play), loadedDrawables);
+
+        loadedDrawables.clear();
+        previewFrame = true;
+        assertNotNull(CustomBrandingPatch.getSplashArtwork(context, "preset"));
+        assertEquals(List.of(android.R.drawable.ic_media_pause), loadedDrawables);
     }
 
     @Test

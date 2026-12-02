@@ -14,7 +14,7 @@ import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
+import android.widget.CompoundButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -609,8 +609,7 @@ public final class SBrowserXBackupActivity extends Activity {
         tvSum.setPadding(0, dp(3), 0, 0);
         textCol.addView(tvSum);
 
-        Switch sw = new Switch(this);
-        SBrowserXSettingsActivity.styleOneUiBlueSwitch(sw, night);
+        CompoundButton sw = SBrowserXSettingsActivity.createOneUiSwitch(this, night);
         sw.setChecked(checked);
         sw.setOnCheckedChangeListener(listener);
 

@@ -13,10 +13,17 @@ private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val FUNCTION2 = "Lkotlin/jvm/functions/Function2;"
 private const val FUNCTION3 = "Lkotlin/jvm/functions/Function3;"
 private const val FUNCTION4 = "Lkotlin/jvm/functions/Function4;"
+private const val COMPOSER = "Lg1/n;"
+private const val STORAGE_MODIFIER = "Lw1/q;"
+private const val VECTOR_ICON = "Lj2/e;"
+internal const val CLOUD_SEARCH_LABEL_RESOURCE = 0x7f11024fL
+private const val SERVERS_LABEL_RESOURCE = 0x7f11073dL
+private const val LIBRARY_EMPTY_LOCAL_TITLE_RESOURCE = 0x7f110700L
 private const val PLAYER_LISTENER = "Landroidx/media3/common/Player\$Listener;"
 
 internal var libraryModeEnumType: String? = null
-internal var libraryModeLabelOwner: String? = null
+internal var nativeStorageCardReference: MethodReference? = null
+internal var nativeCloudItemType: String? = null
 
 private fun Method.parameterNames() = parameterTypes.map(CharSequence::toString)
 
@@ -27,26 +34,39 @@ private fun Method.calls(predicate: (MethodReference) -> Boolean): Boolean =
         predicate(reference)
     } == true
 
-/** Native TV Button shape used by Storage, independent of its R8 owner and method name. */
-internal fun MethodReference.isNativeStorageTvButtonReference(): Boolean {
+internal fun MethodReference.isNativeStorageTvCardReference(): Boolean {
     val p = parameterTypes.map(CharSequence::toString)
-    return returnType == "V" && p.size == 11 &&
-        p[0] == FUNCTION0 && p[1].startsWith("L") &&
-        p.slice(2..6).all { it.startsWith("L") } &&
-        p[7] == FUNCTION3 && p[8].startsWith("L") &&
-        p[9] == "I" && p[10] == "I"
+    return returnType == "V" && p.size == 13 &&
+        p[0] == FUNCTION0 && p[1] == STORAGE_MODIFIER && p[2] == FUNCTION0 &&
+        p.slice(3..8).all { it.startsWith("L") } && p[9] == FUNCTION3 &&
+        p[10] == COMPOSER && p.takeLast(2) == listOf("I", "I")
 }
 
-/** Existing Saved/Cloud row, identified by enum-entry iteration and the TV Button call. */
+internal fun MethodReference.isLibraryGridItemReference(): Boolean {
+    val p = parameterTypes.map(CharSequence::toString)
+    return returnType == "V" && p.size == 5 && p[0] == definingClass &&
+        p[1] == "Ljava/lang/String;" && p[2] == FUNCTION1 &&
+        p[3].startsWith("L") && p[4] == "I"
+}
+
+/** The Library reads the native enum, filters Servers, and validates the saved mode. */
+internal object LibraryScreenStorageModesFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("onNavigateToDetail"),
+    custom = { method, _ ->
+        method.calls { it.parameterTypes.isEmpty() && it.returnType == "Lkotlin/enums/EnumEntries;" } &&
+            method.calls { it.definingClass == "Ljava/util/ArrayList;" && it.name == "contains" }
+    }
+)
+
+/** The row renders the already-filtered Library mode list. */
 internal object LibraryViewModeRowFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ ->
         val p = method.parameterNames()
-        p.size == 6 && p[2] == FUNCTION1 && p[3] == FUNCTION2 && p[5] == "I" &&
-            method.implementation?.instructions?.any { instruction ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                field?.type == "Lkotlin/enums/EnumEntries;"
-            } == true &&
+        p.size == 7 && p[0] == "Ljava/util/ArrayList;" &&
+            p[1] == libraryModeEnumType && p[3] == FUNCTION1 && p[4] == FUNCTION2 &&
+            p[5] == COMPOSER && p[6] == "I" &&
             method.calls { reference ->
                 val parameters = reference.parameterTypes.map(CharSequence::toString)
                 reference.returnType == "V" && parameters.size == 13 &&
@@ -56,26 +76,18 @@ internal object LibraryViewModeRowFingerprint : Fingerprint(
     }
 )
 
-/** Generated Button-content lambda that maps the two native view modes to labels. */
+/** Button-content lambda that maps Saved, Cloud, and Servers to native labels. */
 internal object LibraryViewModeLabelFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     custom = { method, classDef ->
         method.name == "invoke" && FUNCTION3 in classDef.interfaces &&
-            classDef.type == libraryModeLabelOwner &&
+            method.hasLiteral(SERVERS_LABEL_RESOURCE) &&
             libraryModeEnumType?.let { expectedType ->
                 method.implementation?.instructions?.any { instruction ->
                     ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type == expectedType
                 } == true
-            } == true &&
-            method.calls { it.name == "ordinal" && it.returnType == "I" } &&
-            method.calls { reference ->
-                reference.returnType == "V" &&
-                    reference.parameterTypes.map(CharSequence::toString).let { parameters ->
-                        parameters.size == 19 && parameters.firstOrNull() == "Ljava/lang/String;" &&
-                            parameters.takeLast(3) == listOf("I", "I", "I")
-                    }
-            }
+            } == true && method.calls { it.name == "ordinal" && it.returnType == "I" }
     }
 )
 
@@ -83,19 +95,17 @@ internal object LibraryViewModeLabelFingerprint : Fingerprint(
 internal object LibraryGridContentFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Ljava/lang/Object;"),
+    strings = listOf("\$this\$LazyVerticalGrid"),
     custom = { method, classDef ->
         method.name == "invoke" && FUNCTION1 in classDef.interfaces &&
-            libraryModeEnumType?.let { expectedType ->
-                method.implementation?.instructions?.any { instruction ->
-                    ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type == expectedType
-                } == true
-            } == true
-            && method.calls { reference ->
-                reference.definingClass == "Lg0/h;" && reference.name == "p" &&
-                    reference.parameterTypes.size == 5
-            }
+            classDef.fields.any { it.type == libraryModeEnumType } &&
+            method.calls(MethodReference::isLibraryGridItemReference)
     }
 )
+
+private fun Method.hasLiteral(value: Long) = implementation?.instructions?.any {
+    (it as? WideLiteralInstruction)?.wideLiteral == value
+} == true
 
 /** Native Library source badge, which normally renders TRAKT, SIMKL, or NUVIO. */
 internal object LibrarySourceLabelFingerprint : Fingerprint(
@@ -103,7 +113,12 @@ internal object LibrarySourceLabelFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     strings = listOf("TRAKT", "SIMKL", "NUVIO"),
     custom = { method, classDef ->
-        method.name == "invoke" && FUNCTION3 in classDef.interfaces
+        FUNCTION3 in classDef.interfaces && method.hasLiteral(SERVERS_LABEL_RESOURCE) &&
+            libraryModeEnumType?.let { expectedType ->
+                method.implementation?.instructions?.any { instruction ->
+                    ((instruction as? ReferenceInstruction)?.reference as? TypeReference)?.type == expectedType
+                } == true
+            } == true
     }
 )
 
@@ -113,9 +128,7 @@ internal object CloudSearchLabelFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     custom = { method, classDef ->
         method.name == "invoke" && FUNCTION3 in classDef.interfaces &&
-            method.implementation?.instructions?.any { instruction ->
-                (instruction as? WideLiteralInstruction)?.wideLiteral == 0x7f110217L
-            } == true
+            method.hasLiteral(CLOUD_SEARCH_LABEL_RESOURCE)
     }
 )
 
@@ -125,7 +138,7 @@ internal object NativeLibraryEmptyStateFingerprint : Fingerprint(
     custom = { method, _ ->
         method.parameterNames().let { p ->
             p.size == 8 && p[0] == "Ljava/lang/String;" &&
-                p[1] == "Ljava/lang/String;" && p[2] == "Li2/f;" &&
+                p[1] == "Ljava/lang/String;" && p[2] == VECTOR_ICON &&
                 p[3].startsWith("L") && p[4] == "F" &&
                 p[5].startsWith("L") && p[6] == "I" && p[7] == "I"
         }
@@ -138,6 +151,7 @@ internal object NativeLibraryEmptyContentFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
     custom = { method, classDef ->
         method.name == "invoke" && FUNCTION3 in classDef.interfaces &&
+            method.hasLiteral(LIBRARY_EMPTY_LOCAL_TITLE_RESOURCE) &&
             method.implementation?.instructions?.any { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference
                 val librarySourceMode = "Lcom/nuvio/tv/domain/model/LibrarySourceMode;"
@@ -155,11 +169,11 @@ internal object NativeLibraryEmptyContentFingerprint : Fingerprint(
                 reference.returnType == "V" &&
                     reference.parameterTypes.map(CharSequence::toString).let { p ->
                         p.size == 8 && p[0] == "Ljava/lang/String;" &&
-                            p[1] == "Ljava/lang/String;" && p[2] == "Li2/f;" &&
+                            p[1] == "Ljava/lang/String;" && p[2] == VECTOR_ICON &&
                             p[4] == "F" && p[6] == "I" && p[7] == "I"
                     }
             } &&
-            method.calls { it.returnType == "Li2/f;" && it.parameterTypes.isEmpty() }
+            method.calls { it.returnType == VECTOR_ICON && it.parameterTypes.isEmpty() }
     }
 )
 
@@ -170,12 +184,11 @@ internal object NuvioNavHostFingerprint : Fingerprint(
     custom = { method, _ ->
         val p = method.parameterNames()
         p.size == 5 && p[1] == "Ljava/lang/String;" && p[2] == "Z" && p[4] == "I" &&
-            method.calls { reference ->
+            p[3] == COMPOSER && method.calls { reference ->
                 reference.returnType == "V" &&
                     reference.parameterTypes.map(CharSequence::toString).let { parameters ->
-                        parameters.size == 11 && parameters[4] == FUNCTION1 &&
-                            parameters[5] == FUNCTION1 && parameters[6] == FUNCTION1 &&
-                            parameters[7] == FUNCTION1 && parameters[8] == FUNCTION1
+                        parameters.size == 3 && parameters[0].startsWith("L") &&
+                            parameters[1] == COMPOSER && parameters[2] == "I"
                     }
             }
     }
@@ -194,11 +207,13 @@ internal object PlayerMediaSourceFactoryFingerprint : Fingerprint(
             "Ljava/lang/String;",
             "Ljava/util/Map;",
             "Ljava/util/List;",
+            "Ljava/util/Map;",
             "Ljava/lang/String;",
             "Ljava/util/Map;",
             "Ljava/lang/String;",
             FUNCTION0,
-            "Landroidx/media3/common/MediaMetadata;"
+            "Landroidx/media3/common/MediaMetadata;",
+            "Ljava/lang/String;"
         )
     }
 )
@@ -245,8 +260,9 @@ internal object CloudStorageCardFingerprint : Fingerprint(
     custom = { method, _ ->
         val p = method.parameterNames()
         p.size == 5 && p[0].startsWith("L") && p[1] == "Z" &&
-            p[2] == FUNCTION0 && p[3].startsWith("L") && p[4] == "I" &&
-            method.calls(MethodReference::isNativeStorageTvButtonReference)
+            p[2] == FUNCTION0 && p[3] == COMPOSER && p[4] == "I" &&
+            method.calls(MethodReference::isNativeStorageTvCardReference) &&
+            method.calls { it.definingClass == p[0] && it.returnType == "Ljava/util/ArrayList;" }
     }
 )
 
@@ -258,25 +274,20 @@ internal object CloudStorageFileRowsFingerprint : Fingerprint(
     ),
     custom = { method, classDef ->
         method.name == "invoke" && FUNCTION4 in classDef.interfaces &&
-            classDef.fields.count { it.type == "I" } == 1 &&
-            classDef.fields.count { it.type == "Ljava/util/List;" } == 1 &&
             method.calls { reference ->
                 reference.definingClass == "Ljava/util/ArrayList;" &&
                     reference.name == "get" && reference.returnType == "Ljava/lang/Object;"
             } &&
-            method.calls(MethodReference::isNativeStorageTvButtonReference)
+            method.calls { reference ->
+                reference.definingClass == nativeCloudItemType &&
+                    reference.parameterTypes.isEmpty() && reference.returnType == "Ljava/lang/String;"
+            } &&
+            method.calls { it == nativeStorageCardReference }
     }
 )
 
-/** TV Button implementation receiving the modifier prepared by the two Storage row hooks. */
-internal object NativeStorageTvButtonFingerprint : Fingerprint(
+/** Native Card implementation reached by the identified Library card and file rows. */
+internal object NativeStorageTvCardFingerprint : Fingerprint(
     returnType = "V",
-    custom = { method, _ ->
-        method.parameterNames().let { p ->
-            p.size == 11 && p[0] == FUNCTION0 && p[1].startsWith("L") &&
-                p.slice(2..6).all { it.startsWith("L") } &&
-                p[7] == FUNCTION3 && p[8].startsWith("L") &&
-                p[9] == "I" && p[10] == "I"
-        }
-    }
+    custom = { method, _ -> method == nativeStorageCardReference }
 )

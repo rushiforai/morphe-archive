@@ -60,6 +60,13 @@ import app.czyeru.extension.shared.settings.BaseSettings;
 import app.czyeru.extension.shared.settings.BooleanSetting;
 import app.czyeru.extension.shared.settings.preference.MorpheAboutPreference;
 import app.czyeru.extension.shared.ui.Dim;
+import android.os.PersistableBundle;
+import android.os.Process;
+import java.io.FileInputStream;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.RejectedExecutionException;
+import app.czyeru.extension.shared.settings.Setting;
 
 @SuppressWarnings("NewApi")
 public class Utils {
@@ -1227,5 +1234,116 @@ public class Utils {
     @ChecksSdkIntAtLeast(parameter = 0)
     public static boolean isSDKAbove(int sdk) {
         return Build.VERSION.SDK_INT >= sdk;
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** Persistent preference writes are owned by the package's main process. */
+    public static boolean isMainProcess() {
+        Context appContext = context;
+        if (appContext == null) return true;
+        String packageName = appContext.getPackageName();
+        String declared = appContext.getApplicationInfo().processName;
+        if (declared != null && declared.startsWith(packageName + ":")) return false;
+        String actual = currentProcessName();
+        if (actual == null || actual.isEmpty() || packageName.equals(actual)) return true;
+        return !actual.startsWith(packageName + ":");
+    }
+
+    /** One observer at a time, which replaces the last; null stops it. */
+    public static void setToastObserver(ToastObserver observer) {
+        toastObserver = observer;
+    }
+
+    /**
+     * Takes this app's toasts off the screen, the one up and any queued behind it, for something
+     * about to say the next thing in the same spot. Harmless for those already gone. Main thread
+     * only.
+     */
+    public static void cancelToasts() {
+        while (!shownToasts.isEmpty()) shownToasts.removeFirst().cancel();
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    private static String currentProcessName() {
+        String cached = processName;
+        if (cached != null) return cached;
+        StringBuilder name = new StringBuilder();
+        try (FileInputStream input = new FileInputStream("/proc/" + Process.myPid() + "/cmdline")) {
+            int value;
+            while ((value = input.read()) > 0) name.append((char) value);
+        } catch (Exception ignored) {
+            return null;
+        }
+        cached = name.toString();
+        if (!cached.isEmpty()) processName = cached;
+        return cached;
+    }
+
+    /** Hears each toast as it's asked for, on the thread that asks, before it shows. */
+    public interface ToastObserver {
+        void toasted(String message);
+    }
+
+    private static volatile ToastObserver toastObserver;
+
+    /**
+     * The toasts that may still be up or waiting their turn, oldest first, for
+     * {@link #cancelToasts()}. Android shows an app's toasts one after another, so keeping only
+     * the newest missed the one on screen: a toast queued behind "Saving" was the one cancelled,
+     * and "Saving" stayed on top of the banner that replaced it. Main thread only.
+     */
+    private static final java.util.ArrayDeque<Toast> shownToasts = new java.util.ArrayDeque<>();
+
+    // Merged from Hushfeed at b05529fe9.
+    private static volatile String processName;
+
+    // Merged from Hushfeed at b05529fe9.
+    /**
+     * Runs work that can block inside another app's code for as long as that app likes, such as
+     * a file app opening a document, on a thread of its own so it never holds one of the shared
+     * pool's few threads. It counts as background work, so a test waiting for that waits for
+     * this too. False when no thread could be started.
+     */
+    public static boolean runOnOwnThread(String name, Runnable task) {
+        backgroundTasksInFlight.incrementAndGet();
+        try {
+            // Made inside the try too: with the heap full, the Thread object itself can fail.
+            Thread thread = new Thread(() -> {
+                try {
+                    runAndLogFailure(task);
+                } finally {
+                    backgroundTasksInFlight.decrementAndGet();
+                }
+            }, name);
+            thread.setDaemon(true);
+            thread.start();
+            return true;
+        } catch (OutOfMemoryError noThread) {
+            // Android reports a thread it couldn't create as an OutOfMemoryError.
+            backgroundTasksInFlight.decrementAndGet();
+            try {
+                Logger.printException(() -> "Could not start " + name, noThread);
+            } catch (OutOfMemoryError noLog) {
+                // The log line allocates too. The caller still has to hear false and let go of
+                // its turn, so a heap with no room for it loses the line, not the answer.
+            }
+            return false;
+        }
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    private static final java.util.concurrent.atomic.AtomicInteger backgroundTasksInFlight =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** Keeps a fire-and-forget callback from escaping into TikTok's process. */
+    private static void runAndLogFailure(Runnable runnable) {
+        try {
+            runnable.run();
+        } catch (Throwable failure) {
+            Logger.printException(
+                    () -> runnable.getClass().getSimpleName() + ": " + failure.getMessage(),
+                    failure
+            );
+        }
     }
 }

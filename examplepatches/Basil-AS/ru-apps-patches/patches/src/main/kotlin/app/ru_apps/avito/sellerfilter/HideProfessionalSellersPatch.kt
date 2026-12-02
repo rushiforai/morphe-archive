@@ -25,7 +25,7 @@ val hideProfessionalSellersPatch = bytecodePatch(
     name = "Hide professional sellers",
     description = "Adds a maximum seller review count to Avito search filters and hides or " +
         "dims offers from sellers above that limit.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_AVITO)
     dependsOn(morpheSettingsPatch)

@@ -23,8 +23,6 @@ final class GboardTopRowSwipeStrings {
     final String sectionJavaScriptGuide;
     final String enabledTitle;
     final String enabledSummary;
-    final String zhuyinLayoutTitle;
-    final String zhuyinLayoutSummary;
     final String englishQwertyLayoutTitle;
     final String englishQwertyLayoutSummary;
     final String globalJavaScriptTitle;
@@ -152,10 +150,6 @@ final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_enabled_title);
         enabledSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_enabled_summary);
-        zhuyinLayoutTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_top_row_layout_zhuyin_title);
-        zhuyinLayoutSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_top_row_layout_zhuyin_summary);
         englishQwertyLayoutTitle = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_layout_english_qwerty_title);
         englishQwertyLayoutSummary = GboardSettingsText.get(context,

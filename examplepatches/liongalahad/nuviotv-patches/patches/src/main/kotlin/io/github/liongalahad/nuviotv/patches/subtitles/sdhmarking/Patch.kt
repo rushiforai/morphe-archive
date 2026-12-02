@@ -3,9 +3,9 @@ package io.github.liongalahad.nuviotv.patches.subtitles.sdhmarking
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -60,7 +60,7 @@ val sdhmarkingPatch = bytecodePatch(
         ).forEach {
             it.matchAll(1..1)
         }
-        val subtitleOptionContentMatches = SubtitleOptionContentFingerprint.matchAll(2..2)
+        SubtitleOptionContentFingerprint.matchAll(1..1)
 
         // Display-only name transformation for embedded Media3 and MPV track models.
         TrackInfoConstructorFingerprint.method.addInstructions(
@@ -73,31 +73,21 @@ val sdhmarkingPatch = bytecodePatch(
 
         SubtitleOptionBuilderFingerprint.method.apply {
             val instructions = implementation!!.instructions
-            val languageNameCall = instructions.withIndex().single { (_, instruction) ->
+            val optionConstructor = instructions.withIndex().single { (_, instruction) ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                     ?: return@single false
-                reference.definingClass == SUBTITLE_COMPANION &&
-                    reference.name == "languageCodeToName" &&
-                    reference.returnType == "Ljava/lang/String;"
+                reference.definingClass == returnType && reference.name == "<init>" &&
+                    reference.parameterTypes.size == 9 && reference.parameterTypes[7].toString() == SUBTITLE
             }
-            val titleRegister = (instructions[languageNameCall.index + 1] as? OneRegisterInstruction)?.registerA
-                ?: error("Addon language title call no longer has an object result")
-            val subtitleRegister = instructions
-                .take(languageNameCall.index)
-                .asReversed()
-                .firstNotNullOfOrNull { instruction ->
-                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                        ?: return@firstNotNullOfOrNull null
-                    if (reference.definingClass != SUBTITLE || reference.name != "getLang") {
-                        return@firstNotNullOfOrNull null
-                    }
-                    (instruction as? FiveRegisterInstruction)?.registerC
-                } ?: error("Addon language title call no longer exposes its Subtitle receiver")
+            val registers = optionConstructor.value as? RegisterRangeInstruction
+                ?: error("Expected a ranged subtitle option initializer")
+            val titleRegister = registers.startRegister + 3
+            val subtitleRegister = registers.startRegister + 8
             check(titleRegister <= 15 && subtitleRegister <= 15) {
                 "Addon title registers cannot be encoded safely: title=v$titleRegister subtitle=v$subtitleRegister"
             }
             addInstructions(
-                languageNameCall.index + 2,
+                optionConstructor.index,
                 """
                     invoke-static { v$titleRegister, v$subtitleRegister }, $MARKER->markAddonTitle(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
                     move-result-object v$titleRegister
@@ -105,44 +95,43 @@ val sdhmarkingPatch = bytecodePatch(
             )
         }
 
-        // Each visible option content scope observes the refresh epoch. Its remembered
-        // model and ID stay untouched, so focus and scroll position do not move.
-        subtitleOptionContentMatches.forEach { match ->
-            match.method.apply {
-                val instructions = implementation!!.instructions
-                val optionFieldGroups = instructions.withIndex().mapNotNull { (index, instruction) ->
-                    val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                        ?: return@mapNotNull null
-                    if (instruction.opcode != Opcode.IGET_OBJECT && instruction.opcode != Opcode.IGET_BOOLEAN) {
-                        return@mapNotNull null
-                    }
-                    Triple(index, instruction, reference)
-                }.distinctBy { "${it.third.definingClass}->${it.third.name}:${it.third.type}" }
-                    .groupBy { it.third.definingClass }
-                val optionFields = optionFieldGroups.values.single { fields ->
-                    fields.map { it.third.type } == listOf(
-                        "Z", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"
-                    )
+        // Keep focus and scroll state stable. Only the text drawn by this row is refreshed.
+        SubtitleOptionContentFingerprint.method.apply {
+            val instructions = implementation!!.instructions
+            val optionFieldGroups = instructions.withIndex().mapNotNull { (index, instruction) ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                    ?: return@mapNotNull null
+                if (instruction.opcode != Opcode.IGET_OBJECT && instruction.opcode != Opcode.IGET_BOOLEAN) {
+                    return@mapNotNull null
                 }
-                val titleAccess = optionFields[2]
-                val titleRegister = (titleAccess.second as? TwoRegisterInstruction)?.registerA
-                    ?: error("Subtitle option title field no longer has an object destination")
-                check(titleRegister <= 15) {
-                    "Subtitle option title register cannot be encoded safely: v$titleRegister"
-                }
-
-                addInstructions(
-                    titleAccess.first + 1,
-                    """
-                        invoke-static { v$titleRegister }, $MARKER->markCurrentOptionTitle(Ljava/lang/String;)Ljava/lang/String;
-                        move-result-object v$titleRegister
-                    """
-                )
-                addInstructions(
-                    0,
-                    "invoke-static/range { p0 .. p0 }, $MARKER->beginOptionRendering(Ljava/lang/Object;)V"
-                )
+                Triple(index, instruction, reference)
+            }.distinctBy { "${it.third.definingClass}->${it.third.name}:${it.third.type}" }
+                .groupBy { it.third.definingClass }
+            val optionFields = optionFieldGroups.getValue(SubtitleOptionBuilderFingerprint.method.returnType)
+            check(optionFields.map { it.third.type } == listOf(
+                "Z", "Ljava/lang/String;", SUBTITLE, "Ljava/lang/String;", "Ljava/lang/String;"
+            )) { "Unexpected fields in subtitle row" }
+            val subtitleField = optionFields[2].third
+            val titleAccess = optionFields[3]
+            val titleInstruction = titleAccess.second as TwoRegisterInstruction
+            val titleRegister = titleInstruction.registerA
+            val optionRegister = titleInstruction.registerB
+            val nextInstruction = instructions[titleAccess.first + 1]
+            check(nextInstruction.opcode == Opcode.SGET_OBJECT) { "Subtitle row has no scratch register after title read" }
+            val subtitleRegister = (nextInstruction as OneRegisterInstruction).registerA
+            check(listOf(titleRegister, optionRegister, subtitleRegister).distinct().size == 3 &&
+                listOf(titleRegister, optionRegister, subtitleRegister).all { it <= 15 }) {
+                "Subtitle row registers cannot be encoded safely"
             }
+
+            addInstructions(
+                titleAccess.first + 1,
+                """
+                    iget-object v$subtitleRegister, v$optionRegister, ${subtitleField.definingClass}->${subtitleField.name}:${subtitleField.type}
+                    invoke-static { v$titleRegister, v$subtitleRegister }, $MARKER->renderAddonTitle(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
+                    move-result-object v$titleRegister
+                """
+            )
         }
     }
 }

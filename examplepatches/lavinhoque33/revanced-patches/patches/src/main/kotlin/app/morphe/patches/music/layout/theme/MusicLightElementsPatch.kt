@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-25
  */
@@ -75,6 +76,9 @@ private fun BytecodePatchContext.installLightElementsText() {
         it.type == PATH_BUILDER && AccessFlags.PUBLIC.isSet(it.accessFlags)
     }
     check(context.type == contextType || context.superclass == contextType)
+    runCatching { installLightElementsFill(contextType, pathField) }.onFailure {
+        printWarn("Music light theme: scoped Elements fill coloring is unavailable (${it.message}).")
+    }
     val commentPresenter = if (is_9_39_or_greater) {
         installLightCommentComposer(contextType)
     } else {

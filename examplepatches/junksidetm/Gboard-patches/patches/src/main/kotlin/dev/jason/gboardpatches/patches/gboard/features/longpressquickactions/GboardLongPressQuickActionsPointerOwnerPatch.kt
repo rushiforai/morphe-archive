@@ -70,7 +70,7 @@ private val gboardLongPressQuickActionsPointerOwnerSpec = GboardPointerOwnerFeat
 )
 
 internal val gboardLongPressQuickActionsPointerOwnerPatch = gboardPointerOwnerFeaturePatch(
-    description = "在 18.0.3 pointer owner 完成後補用 Gboard stock long-press scheduler。",
+    description = "Schedule stock Gboard long-press behavior after pointer owner handling completes.",
     spec = gboardLongPressQuickActionsPointerOwnerSpec,
 )
 

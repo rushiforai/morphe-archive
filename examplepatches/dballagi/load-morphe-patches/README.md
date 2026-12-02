@@ -1,4 +1,4 @@
-# Load Patches
+# Load patches
 
 A focused collection of [Morphe](https://morphe.software/) patches for the BBC
 News Android app and Evie Launcher. Apply individual fixes to original app
@@ -38,9 +38,13 @@ Patches are grouped by app and purpose, matching their categories in Morphe.
 
 | Purpose | Patch | What it does |
 | --- | --- | --- |
-| Content | **Remove ads** | Removes native display ads and their layout containers, disables client-side video/audio ad tags, and collapses web-ad slots in live-reporting pages. |
-| Content | **Hide subscription prompts** | Stops the blocking Piano subscription templates from appearing, without changing subscription status or account checks. |
-| Appearance | **Dark live reporting** | Makes embedded live-reporting pages follow BBC's light/dark setting, including post panels, share controls, placeholders, and pagination. |
+| Content | **Remove ads** | Removes native display ads and their layout containers, disables client-side video/audio ad tags without blocking video readiness, and collapses web-ad slots in live-reporting pages. |
+| Content | **Hide subscription prompts** | Hides native Piano subscription prompts and purchase overlays on live-reporting webpages, without changing subscription status or account checks. |
+| Playback | **Disable video autoplay** | Requires tapping Play for article videos and prevents automatic next-video playback. Optional and independent of ad removal; audio playback is unchanged. |
+| Appearance | **Dark live reporting** | Makes BBC News and Sport live webpages follow BBC's light/dark setting from page load onward, including panels, navigation, share controls, placeholders, and pagination. |
+| Privacy | **Disable usage analytics** | Disables BBC Echo/ATI, native Comscore and Chartbeat, Firebase Analytics/Crashlytics, Airship analytics, Permutive audience profiling and app-runtime Optimizely event reporting. Retains playback objects, push and feature configuration. |
+| Privacy | **Disable advertising SDK initialization** | Skips Prebid/Google Mobile Ads startup and removes Google's ad initialization provider. Use with Remove ads to prevent ad components from making requests or initializing SDKs later. |
+| Privacy | **Block WebView tracking** | Blocks known analytics endpoints in BBC News/Sport webpages before subresource requests are sent, including ATI, Chartbeat, Comscore, Google Analytics, Permutive, selected ad-measurement/cookie-sync endpoints and Optimizely's event endpoint. Leaves navigation, account, media and configuration hosts alone. |
 
 ### Evie Launcher
 
@@ -68,6 +72,14 @@ Requires Windows, JDK 21+, and an Android SDK.
 - Find the bundle at `build\libs\patches-*.mpp`.
 - Import the `.mpp` into Morphe Manager or
   [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop).
+
+## Branding
+
+The bundle uses **Load patches** as its display name. Its grayscale icon is
+[patches-bundle.png](patches-bundle.png), with an editable vector source in
+[patches-bundle.svg](patches-bundle.svg). The community website's indexed display
+name is separate and also needs updating; local branding changes alone do not
+rename the live listing.
 
 ## License
 

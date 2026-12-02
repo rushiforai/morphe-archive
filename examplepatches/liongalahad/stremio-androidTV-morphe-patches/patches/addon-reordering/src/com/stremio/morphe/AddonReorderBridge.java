@@ -1,7 +1,9 @@
 package com.stremio.morphe;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -46,8 +48,8 @@ public final class AddonReorderBridge {
     private static final String COLLECTION_SET = "https://api.strem.io/api/addonCollectionSet";
     private static final int MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
     private static final Object LOCK = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
+    static final Handler MAIN = new Handler(Looper.getMainLooper());
+    static final ExecutorService NETWORK = Executors.newSingleThreadExecutor();
 
     private static Session active;
 
@@ -121,12 +123,13 @@ public final class AddonReorderBridge {
                     return true;
                 }
                 Context context = pressed.getContext().getApplicationContext();
-                if (authKey(context) == null) {
+                String auth = authKey(context);
+                if (auth == null) {
                     toast(context, "Sign in to reorder addons.");
                     return true;
                 }
 
-                Session session = new Session(fragment, controller, context, rows, movingUrl, index);
+                Session session = new Session(fragment, controller, context, rows, movingUrl, index, auth);
                 active = session;
                 session.active = true;
                 session.swallowCenterRelease = true;
@@ -219,7 +222,7 @@ public final class AddonReorderBridge {
             @Override
             public void run() {
                 try {
-                    persistOrder(session.context, desiredUrls);
+                    persistOrder(session.context, session.auth, desiredUrls);
                     MAIN.post(new Runnable() {
                         @Override
                         public void run() {
@@ -227,7 +230,9 @@ public final class AddonReorderBridge {
                                 if (active != session || !session.active) return;
                                 finishLocked(session, false);
                                 toast(session.context, "Addon order saved.");
-                                refreshFromAccount(session.fragment.get());
+                                if (session.auth.equals(authKey(session.context))) {
+                                    refreshFromAccount(session.fragment.get());
+                                }
                             }
                         }
                     });
@@ -336,9 +341,8 @@ public final class AddonReorderBridge {
         }
     }
 
-    private static void persistOrder(Context context, List<String> desiredUrls) throws Exception {
-        String key = authKey(context);
-        if (key == null) throw new IllegalStateException("No active auth key");
+    static void persistOrder(Context context, String key, List<String> desiredUrls) throws Exception {
+        verifyAccount(context, key);
 
         JSONObject getRequest = new JSONObject();
         getRequest.put("type", "AddonCollectionGet");
@@ -352,8 +356,13 @@ public final class AddonReorderBridge {
         setRequest.put("type", "AddonCollectionSet");
         setRequest.put("authKey", key);
         setRequest.put("addons", reordered);
+        verifyAccount(context, key);
         JSONObject setResponse = post(COLLECTION_SET, setRequest);
         throwIfApiError(setResponse);
+    }
+
+    private static void verifyAccount(Context context, String key) {
+        if (!key.equals(authKey(context))) throw new IllegalStateException("Active account changed");
     }
 
     static JSONArray reorderArray(JSONArray serverAddons, List<String> desiredUrls) throws Exception {
@@ -474,32 +483,37 @@ public final class AddonReorderBridge {
         }
     }
 
-    private static String authKey(Context context) {
+    static String authKey(Context context) {
         try {
             SharedPreferences preferences = activeCorePreferences(context);
             String profile = preferences.getString("profile", null);
             if (profile == null || profile.trim().isEmpty()) return null;
             JSONObject root = new JSONObject(profile);
             JSONObject auth = root.optJSONObject("auth");
-            String key = auth == null ? null : nonEmpty(auth.optString("key", null));
-            if (key == null && auth != null) key = nonEmpty(auth.optString("authKey", null));
-            if (key == null) key = nonEmpty(root.optString("authKey", null));
+            String key = jsonString(auth, "key");
+            if (key == null) key = jsonString(auth, "authKey");
+            if (key == null) key = jsonString(root, "authKey");
             return key;
         } catch (Exception ignored) {
             return null;
         }
     }
 
-    private static SharedPreferences activeCorePreferences(Context context) {
+    private static String jsonString(JSONObject object, String name) {
+        Object value = object == null ? null : object.opt(name);
+        return value instanceof String ? nonEmpty((String) value) : null;
+    }
+
+    private static SharedPreferences activeCorePreferences(Context context) throws ReflectiveOperationException {
+        // The shared extension contains the isolation class even in addon-only builds.
+        ComponentName chooser = new ComponentName(context.getPackageName(), "com.stremio.morphe.ProfileChooserActivity");
         try {
-            Class<?> isolation = Class.forName("com.stremio.morphe.MorpheIsolation");
-            Method method = isolation.getMethod("corePreferences", Context.class);
-            Object value = method.invoke(null, context);
-            if (value instanceof SharedPreferences) return (SharedPreferences) value;
-        } catch (Exception ignored) {
-            // Multi-account is optional.
+            context.getPackageManager().getActivityInfo(chooser, PackageManager.MATCH_DISABLED_COMPONENTS);
+        } catch (PackageManager.NameNotFoundException absent) {
+            return context.getSharedPreferences("core", Context.MODE_PRIVATE);
         }
-        return context.getSharedPreferences("core", Context.MODE_PRIVATE);
+        Class<?> isolation = Class.forName("com.stremio.morphe.MorpheIsolation");
+        return (SharedPreferences) isolation.getMethod("corePreferences", Context.class).invoke(null, context);
     }
 
     private static String jsonTransportUrl(JSONObject addon) {
@@ -509,7 +523,7 @@ public final class AddonReorderBridge {
         return value;
     }
 
-    private static boolean allInstalled(List<?> rows) {
+    static boolean allInstalled(List<?> rows) {
         for (Object row : rows) {
             Object value = callQuietly(row, "getInstalled");
             if (!(value instanceof Boolean) || !((Boolean) value).booleanValue()) return false;
@@ -517,7 +531,7 @@ public final class AddonReorderBridge {
         return true;
     }
 
-    private static List<String> urls(List<?> rows) {
+    static List<String> urls(List<?> rows) {
         List<String> result = new ArrayList<String>(rows.size());
         Set<String> unique = new HashSet<String>();
         for (Object row : rows) {
@@ -529,19 +543,19 @@ public final class AddonReorderBridge {
         return result;
     }
 
-    private static int indexOfUrl(List<?> rows, String url) {
+    static int indexOfUrl(List<?> rows, String url) {
         for (int i = 0; i < rows.size(); i++) {
             if (sameUrl(transportUrl(rows.get(i)), url)) return i;
         }
         return -1;
     }
 
-    private static String transportUrl(Object descriptor) {
+    static String transportUrl(Object descriptor) {
         Object value = callQuietly(descriptor, "getTransportUrl");
         return value instanceof String ? (String) value : null;
     }
 
-    private static boolean sameUrl(String left, String right) {
+    static boolean sameUrl(String left, String right) {
         String a = normalizeUrl(left);
         String b = normalizeUrl(right);
         return a != null && a.equals(b);
@@ -583,7 +597,7 @@ public final class AddonReorderBridge {
         return value instanceof List ? (List<?>) value : null;
     }
 
-    private static Object fieldValue(Object target, String name) {
+    static Object fieldValue(Object target, String name) {
         if (target == null) return null;
         try {
             Field field = findField(target.getClass(), name);
@@ -620,7 +634,7 @@ public final class AddonReorderBridge {
         throw new NoSuchMethodException(name);
     }
 
-    private static Object call(Object target, String name, Object... arguments) throws Exception {
+    static Object call(Object target, String name, Object... arguments) throws Exception {
         if (target == null) throw new NullPointerException(name);
         Method method = findMethod(target.getClass(), name, arguments.length);
         method.setAccessible(true);
@@ -635,7 +649,7 @@ public final class AddonReorderBridge {
         }
     }
 
-    private static void toast(final Context context, final String message) {
+    static void toast(final Context context, final String message) {
         if (context == null) return;
         if (Looper.myLooper() == Looper.getMainLooper()) {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
@@ -656,6 +670,7 @@ public final class AddonReorderBridge {
         final ArrayList<Object> originalRows;
         final ArrayList<Object> workingRows;
         final String movingUrl;
+        final String auth;
         final int originalIndex;
         int index;
         boolean active;
@@ -667,13 +682,14 @@ public final class AddonReorderBridge {
         ReorderOutline outline;
 
         Session(Object fragment, Object controller, Context context, List<?> rows,
-                String movingUrl, int index) {
+                String movingUrl, int index, String auth) {
             this.fragment = new WeakReference<Object>(fragment);
             this.controller = controller;
             this.context = context;
             this.originalRows = new ArrayList<Object>(rows);
             this.workingRows = new ArrayList<Object>(rows);
             this.movingUrl = movingUrl;
+            this.auth = auth;
             this.originalIndex = index;
             this.index = index;
         }
@@ -683,7 +699,7 @@ public final class AddonReorderBridge {
         }
     }
 
-    private static final class ReorderOutline extends Drawable {
+    static final class ReorderOutline extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
         private final float stroke;

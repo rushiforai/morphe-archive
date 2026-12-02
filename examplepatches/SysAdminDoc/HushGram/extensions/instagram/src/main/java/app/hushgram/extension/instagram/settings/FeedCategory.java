@@ -100,9 +100,12 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.START_ON_FOLLOWING, L10n.t("Start Home on Following"),
                     L10n.t("Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to "
                             + "switch. Restart Instagram to see the change.")));
+            feed.addPreference(toggle(context, Settings.START_ON_FAVORITES, L10n.t("Start Home on Favorites"),
+                    L10n.t("Opens Home on your Favorites, with your stories row still at the top. It wins over Start "
+                            + "Home on Following. Restart Instagram to see the change.")));
             feed.addPreference(toggle(context, Settings.ONLY_FOLLOWING, L10n.t("Only accounts you follow"),
-                    L10n.t("Removes For you from the choices at the top of Home, so it stays on Following or "
-                            + "Favorites. Needs Start Home on Following. Restart Instagram to see the change.")));
+                    L10n.t("Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a "
+                            + "post from an account you don't follow is left out. Restart Instagram to see the change.")));
             feed.addPreference(toggle(context, Settings.LOGO_ON_FOLLOWING, L10n.t("Instagram logo on Home"),
                     L10n.t("Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch "
                             + "feeds. Restart Instagram to see the change.")));
@@ -278,6 +281,10 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.FEED_TAP_MIDDLE_ONLY, L10n.t("Only the middle pauses it"),
                     L10n.t("Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays "
                             + "it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.")));
+            feed.addPreference(toggle(context, Settings.FEED_TAP_BUTTON_FIRST, L10n.t("Show the pause button first"),
+                    L10n.t("A tap on the playing video shows a pause button and the video keeps playing. Tap the button "
+                            + "to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on "
+                            + "feed videos stay in the feed is on.")));
         }
         if (watchAgain) {
             feed.addPreference(toggle(context, Settings.WATCH_AGAIN_IN_FEED, L10n.t("Watch again in the feed"),
@@ -334,6 +341,9 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.FEED_SEEK_TIME_UNDER_TAGS, L10n.t("Time under the tags button"),
                     L10n.t("Puts the time in the corner under the tags button instead of the middle of the bar.")));
             feed.addPreference(toggle(context, Settings.FEED_SEEK_TIME_TOP, L10n.t("Time in the top corner"), timeTopSummary()));
+            feed.addPreference(toggle(context, Settings.FEED_HIDE_COUNTDOWN, L10n.t("Hide Instagram's countdown"),
+                    L10n.t("Hides the time left Instagram counts down in the top corner of feed videos, so a video "
+                            + "with the time on its seek bar doesn't show it twice.")));
             feed.addPreference(toggle(context, Settings.FEED_DOUBLE_TAP_SKIP, L10n.t("Double tap to skip on feed videos"),
                     L10n.t("Double tap the left side of the video playing in a feed to go back, or the right side to go "
                             + "ahead, as far as Skip length says. A double tap in the middle works as before.")));
@@ -375,6 +385,9 @@ final class FeedCategory {
             feed.addPreference(onFlip(toggle(context, Settings.CAROUSEL_ARROWS, L10n.t("Carousel arrows"),
                     L10n.t("Puts a back and a next arrow on a carousel post's photos and videos. Tap one to move a "
                             + "page without swiping.")), CarouselArrows::switchChanged));
+            feed.addPreference(onFlip(toggle(context, Settings.CAROUSEL_ARROWS_SWAPPED, L10n.t("Next arrow on the left"),
+                    L10n.t("Swaps the two arrows, so next sits on a carousel's left edge and back on its right. "
+                            + "Handy when your left thumb does the tapping.")), CarouselArrows::switchChanged));
             feed.addPreference(onFlip(toggle(context, Settings.CAROUSEL_DOTS_PILL, L10n.t("Page dots on a pill"),
                     L10n.t("Moves a carousel post's page dots onto a round pill at the bottom of its photo or video, "
                             + "with the page you're on in blue, or your accent color when Accent color is on. Hold the pill "
@@ -469,8 +482,6 @@ final class FeedCategory {
             feed.addPreference(toggle(context, Settings.KEEP_HOME_TOP_BAR, L10n.t("Keep Home's top bar"),
                     L10n.t("Keeps the Instagram logo and the buttons beside it at the top of Home while you scroll, "
                             + "instead of sliding them away.")));
-            feed.addPreference(toggle(context, Settings.SEE_THROUGH_HOME_TOP_BAR, L10n.t("See-through top bar"),
-                    L10n.t("Shows your feed blurred under Home's top bar, like frosted glass.")));
         }
         if (feedAudioIcon) {
             feed.addPreference(toggle(context, Settings.HIDE_FEED_AUDIO_ICON, L10n.t("Hide the audio icon on posts"),

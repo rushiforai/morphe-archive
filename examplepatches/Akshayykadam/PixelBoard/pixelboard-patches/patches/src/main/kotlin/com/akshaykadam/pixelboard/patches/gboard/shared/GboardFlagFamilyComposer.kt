@@ -18,6 +18,7 @@ import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeAbiCat
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallEmitter
 import com.akshaykadam.pixelboard.patches.gboard.shared.runtimeabi.RuntimeCallId
 import com.akshaykadam.pixelboard.patches.shared.Constants.COMPATIBILITY_GBOARD
+import com.akshaykadam.pixelboard.patches.shared.Constants.GBOARD_18610_RELEASE
 import java.util.WeakHashMap
 
 internal enum class GboardFlagFamilyArgumentShape {
@@ -30,6 +31,11 @@ internal enum class GboardFlagFamilyFeature(
     val runtimeCall: RuntimeCallId,
     val argumentShape: GboardFlagFamilyArgumentShape,
 ) {
+    PHENOTYPE_BASELINE(
+        100,
+        RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.RECEIVER_AND_RESULT,
+    ),
     ADVANCED_VOICE_TYPING(
         200,
         RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
@@ -155,8 +161,22 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
             name = "a",
             type = "Ljava/lang/String;",
         )
+        val targetMethod18610Release = GboardMethodTarget(
+            classType = "Lrqn;",
+            name = "g",
+            parameterTypes = emptyList(),
+            returnType = "Ljava/lang/Object;",
+        )
+        val targetField18610Release = GboardFieldTarget(
+            classType = "Lrqn;",
+            name = "a",
+            type = "Ljava/lang/String;",
+        )
 
         val (targetMethod, targetField) = when {
+            packageMetadata.versionName == GBOARD_18610_RELEASE -> {
+                targetMethod18610Release to targetField18610Release
+            }
             findMutableMethodOrNull(targetMethod1863Release) != null && mutableFieldOrNull(targetField1863Release) != null -> {
                 targetMethod1863Release to targetField1863Release
             }
@@ -185,13 +205,13 @@ private val gboardFlagFamilyComposerPatch = bytecodePatch(
             targetField,
         )
 
-        val targetFallbackMethod1863Release = GboardMethodTarget(
-            classType = "Lodf;",
+        val targetFallbackMethod = GboardMethodTarget(
+            classType = if (targetMethod == targetMethod18610Release) "Lrqd;" else "Lodf;",
             name = "g",
             parameterTypes = emptyList(),
             returnType = "Ljava/lang/Object;",
         )
-        val fallbackMethod = findMutableMethodOrNull(targetFallbackMethod1863Release)
+        val fallbackMethod = findMutableMethodOrNull(targetFallbackMethod)
         if (fallbackMethod != null) {
             applyFallbackFlagGetterPatch(fallbackMethod, selected)
         }
@@ -535,7 +555,8 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction
             field.definingClass == "Locf;" && field.name == "a" ||
             field.definingClass == "Loeg;" && field.name == "a" ||
             field.definingClass == "Lokr;" && field.name == "a" ||
-            field.definingClass == "Lody;" && field.name == "a") &&
+            field.definingClass == "Lody;" && field.name == "a" ||
+            field.definingClass == "Lrqx;" && field.name == "a") &&
         field.type == "Ljava/lang/Object;"
 }
 
@@ -591,6 +612,11 @@ private fun MethodReference.matches(abi: RuntimeAbi): Boolean =
 private fun String.normalized(): String = uppercase().replace('-', '_').replace('/', '_')
 
 private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): String = when (call) {
+    RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE ->
+        RuntimeCallEmitter.invoke(
+            RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE,
+            registers,
+        )
     RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
         registers,
@@ -615,6 +641,7 @@ private const val FORMAL_18_0_3_REGISTER_COUNT = 3
 private const val MAX_MOVE_RESULT_OBJECT_REGISTER = 255
 
 private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
+    RuntimeCallId.PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE,
     RuntimeCallId.ADVANCED_VOICE_RUNTIME_AFTER_FLAG_VALUE,
     RuntimeCallId.AI_WRITING_TOOLS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
 )

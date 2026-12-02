@@ -24,10 +24,6 @@ import app.template.extension.zalo.ui.ZaloUi;
 public final class AppIconPage {
     private AppIconPage() { }
 
-    private static final int BLUE = 0xFF0068FF;
-
-    private static final int BLUE_DARK = 0xFF3D8BFF;
-
     private static int dp(Context context, int value) {
         return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
             context.getResources().getDisplayMetrics());
@@ -133,7 +129,7 @@ public final class AppIconPage {
         ImageView check = new ImageView(context);
         int checkId = context.getResources().getIdentifier("zds_ic_check_line_24", "drawable", context.getPackageName());
         if (checkId != 0) check.setImageResource(checkId);
-        check.setImageTintList(ColorStateList.valueOf(darkMode ? BLUE_DARK : BLUE));
+        check.setImageTintList(ColorStateList.valueOf(ZaloUi.accentColor(darkMode)));
         check.setVisibility(View.INVISIBLE);
         if (!(row instanceof ViewGroup) || ((ViewGroup) row).getChildCount() == 0
                 || !(((ViewGroup) row).getChildAt(0) instanceof LinearLayout)) {

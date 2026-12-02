@@ -20,6 +20,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-30
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
@@ -119,7 +120,13 @@ private enum class IconResource(private val role: String) {
     NOTIFICATION("notification_icon"),
     RVX_SETTINGS("rvx_settings_icon"),
     HEADER("custom_branding_header"),
-    SPLASH("custom_branding_splash");
+    SPLASH("custom_branding_splash"),
+
+    /**
+     * Still frame the splash settings preview shows instead of the last frame of an animation that ends
+     * without a visible logo. A pack provides it as `splash/drawable/avd_preview.xml`.
+     */
+    SPLASH_PREVIEW("custom_branding_splash_preview");
 
     fun named(iconKey: String) = "$GENERATED_RESOURCE_PREFIX${role}_$iconKey"
 }
@@ -1251,6 +1258,10 @@ private fun ResourcePatchContext.copyAnimatedVectorSplash(
         sourceDirectory,
         "drawable/avd_anim.xml",
     ).use { it.reader().readText() }
+    val previewFrame = inputStreamFromBundledResource(
+        sourceDirectory,
+        "drawable/avd_preview.xml",
+    )?.use { it.reader().readText() }
     val drawableReference = Regex("""@drawable/([A-Za-z0-9_$]+)""")
     val companionSources = linkedMapOf<String, String>()
     val visitedResources = mutableSetOf<String>()
@@ -1307,6 +1318,11 @@ private fun ResourcePatchContext.copyAnimatedVectorSplash(
                 .writeText(
                     rewriteDrawableReferences(companionSource, variantResourceNames, textColor),
                 )
+        }
+
+        previewFrame?.let { frame ->
+            get("res/drawable/${IconResource.SPLASH_PREVIEW.named("$iconKey$suffix")}.xml")
+                .writeText(rewriteDrawableReferences(frame, emptyMap(), textColor))
         }
     }
 

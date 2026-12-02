@@ -16,21 +16,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 
-/** The screen's launcher alias ships disabled (opened by shortcut); Gboard needs it on. */
-private val launcherEntry = resourcePatch {
-    dependsOn(menuPatch)
-    execute {
-        document("AndroidManifest.xml").use { document ->
-            val aliases = document.getElementsByTagName("activity-alias")
-            for (index in 0 until aliases.length) {
-                val alias = aliases.item(index) as org.w3c.dom.Element
-                if (!alias.getAttribute("android:name").endsWith(".MenuLauncher")) continue
-                alias.setAttribute("android:enabled", "true")
-            }
-        }
-    }
-}
-
 /**
  * Google turns some features on per phone model on its side, and Gboard sends the model with those requests. This
  * makes Gboard's own process report a Pixel 9 Pro; the rest of the phone keeps its real model. Part of Pixel
@@ -125,7 +110,7 @@ private const val HEADER = "com.google.android.libraries.inputmethod.settings.wi
  */
 internal val gboardMenuEntryPatch = bytecodePatch {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
-    dependsOn(gboardFlagHook, menuPatch, launcherEntry, settingsRow)
+    dependsOn(gboardFlagHook, menuPatch, settingsRow)
     execute { }
 }
 

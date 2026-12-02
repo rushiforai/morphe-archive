@@ -22,7 +22,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 public final class GboardTopRowSwipeSettingsFeatureTest {
     @Test
-    public void screenUsesStableTraditionalChineseMorpheCopy() {
+    public void screenUsesEnglishCopyAcrossDeviceLocales() {
         Locale originalLocale = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("zh-Hant-TW"));
         try {
@@ -33,9 +33,9 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
             GboardTopRowSwipeSettingsFeature feature =
                     new GboardTopRowSwipeSettingsFeature(null);
 
-            Assert.assertEquals("自訂第一排按鍵", feature.getEntryTitle());
+            Assert.assertEquals("Custom Top Row", feature.getEntryTitle());
             Assert.assertEquals(
-                    "左右滑動第一排，打開可自訂文字與 JavaScript slot 的列。",
+                    "Swipe the top row horizontally to open custom text and JavaScript slots.",
                     feature.getEntrySummary());
 
             GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
@@ -43,24 +43,24 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
             GboardPatchesSettingsContract.ToggleRow enabledRow =
                     (GboardPatchesSettingsContract.ToggleRow)
                             screen.getSections().get(0).getItems().get(0);
-            GboardPatchesSettingsContract.ToggleRow zhuyinRow =
+            GboardPatchesSettingsContract.ToggleRow englishRow =
                     (GboardPatchesSettingsContract.ToggleRow)
                             screen.getSections().get(1).getItems().get(0);
             Assert.assertFalse(enabledRow.isChecked());
-            Assert.assertFalse(zhuyinRow.isEnabled());
-            Assert.assertTrue(zhuyinRow.isChecked());
+            Assert.assertFalse(englishRow.isEnabled());
+            Assert.assertTrue(englishRow.isChecked());
             Assert.assertEquals(
-                    Arrays.asList("行為", "支援的版面", "JavaScript", "Slot", "匯入匯出", "進階",
-                            "JavaScript 說明"),
+                    Arrays.asList("Behavior", "Supported layouts", "JavaScript", "Slots",
+                            "Transfer", "Advanced", "JavaScript Guide"),
                     sectionTitles(screen.getSections()));
             Assert.assertEquals(
-                    "啟用",
+                    "Enabled",
                     screen.getSections().get(0).getItems().get(0).getTitle().toString());
             Assert.assertEquals(
-                    "注音",
+                    "English QWERTY",
                     screen.getSections().get(1).getItems().get(0).getTitle().toString());
             Assert.assertEquals(
-                    "全域 JavaScript",
+                    "Global JavaScript",
                     screen.getSections().get(2).getItems().get(0).getTitle().toString());
         } finally {
             Locale.setDefault(originalLocale);
@@ -68,17 +68,17 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
     }
 
     @Test
-    public void dialogStringsUseStableTraditionalChineseCopy() {
+    public void dialogStringsUseEnglishCopy() {
         Locale originalLocale = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("zh-Hant-TW"));
         try {
             GboardTopRowSwipeStrings strings = GboardTopRowSwipeStrings.from(null);
 
-            Assert.assertEquals("行為", strings.sectionBehavior);
-            Assert.assertEquals("使用 JavaScript", strings.editorUseJavaScriptLabel);
-            Assert.assertEquals("Timeout（ms）", strings.editorTimeoutLabel);
-            Assert.assertEquals("已解鎖", strings.editorUnlockedState);
-            Assert.assertEquals("重設", strings.resetButton);
+            Assert.assertEquals("Behavior", strings.sectionBehavior);
+            Assert.assertEquals("Use JavaScript", strings.editorUseJavaScriptLabel);
+            Assert.assertEquals("Timeout (ms)", strings.editorTimeoutLabel);
+            Assert.assertEquals("Unlocked", strings.editorUnlockedState);
+            Assert.assertEquals("Reset", strings.resetButton);
         } finally {
             Locale.setDefault(originalLocale);
         }

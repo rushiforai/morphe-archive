@@ -42,3 +42,6 @@ internal const val EXTENSION_DESCRIPTOR_PREFIX = "$EXTENSION/"
 
 /** Class name (not descriptor) used where Android needs a component name, e.g. the manifest. */
 internal const val SOUND_PROVIDER_CLASS = "app.template.extension.zalo.sound.SoundProvider"
+
+internal const val MUTE_MENTION_ALL = "$EXTENSION/chat/MuteMentionAll;"
+internal const val VIDEO_ADS = "$EXTENSION/video/VideoAds;"

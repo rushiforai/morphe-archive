@@ -1,5 +1,50 @@
 # Changelog
 
+## v1.5.2
+
+### Patches for Mini Militia (`com.appsomniacs.da2`, v5.6.0 APKS)
+
+- Fixed `INSTALL_FAILED_INVALID_APK: Failed to extract native libraries, res=-2` when installing patched `.apks` by setting `android:extractNativeLibs="true"` in `AndroidManifest.xml` for native-modifying patches.
+
+## v1.5.1
+
+### Patches for Mini Militia (`com.appsomniacs.da2`, v5.6.0 APKS)
+
+- Marked **Mini Militia | Overlay Mod Menu (Experimental)** and **Mini Militia | Fix Facebook Login & MicroG Support (Experimental)** as experimental and disabled by default (`default = false`).
+
+## v1.5.0
+
+### Patches for Mini Militia (`com.appsomniacs.da2`, v5.6.0 APKS)
+
+- **Mini Militia | Level 1 Unlocks** *(New)*
+  - Unlocks Avatar, Armory, Store, Custom Games, Rewards, and Friends at level 1.
+- **Mini Militia | Overlay Mod Menu** *(New)*
+  - Injects the interactive Mini Militia overlay mod menu (combat, movement, speed presets, and drone zoom).
+- **Mini Militia | Remove Ads** *(New)*
+  - Blocks forced interstitial ads while keeping rewarded video callbacks safe.
+- **Mini Militia | Fix Facebook Login & MicroG Support** *(New)*
+  - Forces CustomTab/WebView OAuth for Facebook login and bypasses Google Play Services signature checks for MicroG/GmsCore.
+
+## v1.4.1
+
+### Patches for They Are Coming (`dev.onhit.theyarecoming`, v1.30.1 APKS)
+
+- **They Are Coming | No Ads & Instant Rewards** *(New)*
+  - Enables `PlayerModel.adFree`, disables AdMob/Unity interstitial ads (`AdMob.CanShowInterstitialAd` / `ShowInterstitialAd`), and auto-grants rewarded ad bonuses (`AdMob.ShowRewardedAd` / `AdHandler.Show`) without watching ads.
+
+## v1.4.0
+
+### Patches for They Are Coming (`dev.onhit.theyarecoming`, v1.30.1 APKS)
+
+- **They Are Coming | Free Campaign Shop** *(New)*
+  - Bypasses `CampaignModel.balance` checks and skips subtracting balance when buying non-gold items in `CampaignShop.Choose`.
+- **They Are Coming | Free Gold Shop (Experimental)** *(New)*
+  - Bypasses `PlayerModel.gold` checks and skips subtracting gold when buying gold items in `CampaignShop.Choose`.
+- **They Are Coming | Force Unlock Campaign Shop (Experimental)** *(New)*
+  - Unlocks day-locked (`buyableAfterDay` / `unbuyableAfterDay`), prerequisite-locked (`requireItem`), and gold-locked items in `CampaignShop.Start`.
+- **They Are Coming | Day Adder (Experimental)** *(New)*
+  - Adds a configurable number of days (`1–9999`, `Days to Add` option) when finishing the shop in `CampaignShop.Finish` (updates leaderboard; experimental/bannable).
+
 ## v1.3.3
 
 ### Patches for Undead Slayer (`com.nhncorp.skundeadgr`, v2.0.0 ARM64 port)

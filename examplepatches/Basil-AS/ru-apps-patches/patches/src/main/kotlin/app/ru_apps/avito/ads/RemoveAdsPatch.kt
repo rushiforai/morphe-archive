@@ -4,6 +4,7 @@ package app.ru_apps.avito.ads
 import app.ru_apps.avito.blacklist.BeduinLazyAdapterSubmitListFingerprint
 import app.ru_apps.avito.blacklist.SerpElementsConverterFingerprint
 import app.ru_apps.avito.Constants.COMPATIBILITY_AVITO
+import app.ru_apps.avito.requireLocalRegisters
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.PatchException
@@ -106,7 +107,11 @@ private fun Method.galleryTeaserParameterIndexes(): List<Int> {
         .drop(3)
         .map { it.index }
 
-    return listOf(galleryTeaserIndex) + extraTeaserListIndexes
+    // Smali parameter registers are words, not parameter indices: long/double
+    // consume two words. This converter is static, so there is no p0 receiver.
+    return (listOf(galleryTeaserIndex) + extraTeaserListIndexes).map { index ->
+        parameters.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }
+    }
 }
 
 private fun nullParametersInstructions(parameterIndexes: List<Int>) = buildString {
@@ -167,11 +172,9 @@ private val removeAdResourcesPatch = resourcePatch {
             }
         }
 
-        // Every ad/banner surface is mandatory: if an expected layout (or the ad
-        // element inside it) is gone, the app changed and the patch is stale, so we
-        // fail loudly instead of silently shipping ads. Missing surfaces are collected
-        // and reported together. (Older builds that lack some surfaces are out of
-        // scope — we only patch current releases.)
+        // Every ad/banner surface is mandatory for this implementation. The
+        // experimental version list is not evidence that all layouts still match;
+        // report absent surfaces together and abort the build.
         val missing = mutableListOf<String>()
         var hiddenLayouts = 0
 
@@ -243,17 +246,15 @@ private val removeAdResourcesPatch = resourcePatch {
 val removeAdsPatch = bytecodePatch(
     name = "Remove ads",
     description = "Disables Avito ads by removing ad SDK entry points and short-circuiting commercial banner loading.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_AVITO)
     dependsOn(removeAdResourcesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
-        // Every ad surface is mandatory: ad entry points are core to the app, so a
-        // fingerprint that no longer resolves means the app changed and the patch is
-        // stale — fail loudly instead of silently shipping ads. (Older builds missing
-        // a surface are out of scope; we only patch current releases.)
+        // Each required fingerprint must resolve even for an experimental listed
+        // version. Missing hooks abort patching instead of producing a partial build.
 
         // Home hero banner widget: null the converter so the widget never builds.
         HeroBannerWidgetConverterFingerprint.method.addInstructions(
@@ -267,7 +268,9 @@ val removeAdsPatch = bytecodePatch(
         // Promotional item carousels render a banner background behind a header
         // and a horizontal listing feed. Suppress only carousels carrying that
         // background, leaving ordinary item carousels intact.
-        ItemsCarouselWidgetConverterFingerprint.method.addInstructions(
+        val itemsCarouselConverter = ItemsCarouselWidgetConverterFingerprint.method
+        itemsCarouselConverter.requireLocalRegisters(1, "Avito ads carousel gate")
+        itemsCarouselConverter.addInstructions(
             0,
             """
                 invoke-virtual/range {p1 .. p1}, Lcom/avito/android/remote/model/inset/ItemsCarouselWidget;->getBackgroundImage()Lcom/avito/android/remote/model/inset/ItemsCarouselWidget${'$'}BackgroundImage;
@@ -284,8 +287,8 @@ val removeAdsPatch = bytecodePatch(
         HeroBannerToolbarConfigFingerprint.method.addInstructions(
             0,
             """
-                const/4 p0, 0x0
-                return-object p0
+                const/4 v0, 0x0
+                return-object v0
             """,
         )
 
@@ -297,12 +300,13 @@ val removeAdsPatch = bytecodePatch(
             val teaserParameterIndexes = converterMethod.galleryTeaserParameterIndexes()
             if (teaserParameterIndexes.isEmpty()) return@classDefForEach
 
-            mutableClassDefBy(classDef).methods
+            val mutableConverter = mutableClassDefBy(classDef).methods
                 .single { method -> method.name == converterMethod.name && method.parameterTypes == converterMethod.parameterTypes }
-                .addInstructions(
-                    0,
-                    nullParametersInstructions(teaserParameterIndexes),
-                )
+            mutableConverter.requireLocalRegisters(1, "Avito ads gallery parameters")
+            mutableConverter.addInstructions(
+                0,
+                nullParametersInstructions(teaserParameterIndexes),
+            )
             galleryTeaserConvertersPatched++
         }
         if (galleryTeaserConvertersPatched == 0) {

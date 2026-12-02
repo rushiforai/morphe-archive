@@ -48,7 +48,7 @@ private val hideReviewFeed =
 val hideAccountPromotionsPatch = bytecodePatch(
     name = "Hide account lottery and review feed",
     description = "Removes the lottery entry banner and review feed shortcut from the account screen.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

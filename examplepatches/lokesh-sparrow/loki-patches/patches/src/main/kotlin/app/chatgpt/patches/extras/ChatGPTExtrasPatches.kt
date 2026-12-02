@@ -19,11 +19,15 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
@@ -54,8 +58,156 @@ private fun BytecodePatchContext.classDefByStrings(vararg strings: String): Muta
     }
 }
 
-private fun BytecodePatchContext.requireClasses(vararg types: String) = types.forEach {
-    try { mutableClassDefBy(it) } catch (e: Exception) { throw PatchException("ChatGPT: class $it missing") }
+
+
+private fun ClassDef.ctorParams(): List<List<String>> =
+    methods.filter { it.name == "<init>" }.map { m -> m.parameterTypes.map { it.toString() } }
+
+private fun Method.params() = parameterTypes.map { it.toString() }
+
+private fun Method.strings(): Set<String> = implementation?.instructions?.mapNotNull {
+    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+}?.toSet().orEmpty()
+
+private fun obfuscated(type: String) = type.startsWith("L") && !type.contains('/')
+
+private fun isStatic(flags: Int) = flags and AccessFlags.STATIC.value != 0
+
+private fun javaName(type: String) = type.removePrefix("L").removeSuffix(";").replace('/', '.')
+
+/** ChatGPT's renamed classes, found by shape; one lookup per patching run. */
+private var namesCache: Map<String, String>? = null
+
+/**
+ * ChatGPT renames its classes in every build (two builds of 1.2026.328 differ completely), so every piece Loki uses is
+ * found by its shape, never by name. Fails the patch, not the phone, if a piece is missing or not unique.
+ */
+internal fun BytecodePatchContext.chatGPTNames(): Map<String, String> {
+    namesCache?.let { return it }
+    val sections = mutableSetOf<String>(); var listType: String? = null
+    val rows = mutableSetOf<Triple<String, String, String>>()
+    val resources = mutableSetOf<String>()
+    val sized = mutableSetOf<Pair<String, String>>()
+    val composables = mutableSetOf<String>()
+    val units = mutableSetOf<Pair<String, String>>()
+    val menuItems = mutableSetOf<Pair<String, String>>()
+    classDefForEach { def ->
+        if (def.type.startsWith("Lapp/")) return@classDefForEach
+        val own = obfuscated(def.type)
+        val ctors = def.ctorParams()
+        if (own) {
+            ctors.forEach { p ->
+                if (p.size == 4 && p[0] == "Ljava/lang/String;" && p[1] == "Ljava/lang/Integer;" &&
+                    p[2] == "Ljava/lang/Integer;" && obfuscated(p[3]) && def.fields.count() == 4
+                ) { sections += def.type; listType = p[3] }
+                if (p.size == 8 && p[0] == "Ljava/lang/String;" && obfuscated(p[1]) && p[2] == "I" && obfuscated(p[3]) &&
+                    p[4] == "I" && p[5] == "Ljava/lang/Integer;" && p[6] == "Ljava/lang/Integer;" && p[7] == "I"
+                ) rows += Triple(def.type, p[1], p[3])
+                if (p == listOf("Ljava/util/Set;", "Ljava/lang/String;", "J", "J") &&
+                    def.methods.any { "ResourceItem(qualifiers=" in it.strings() }
+                ) resources += def.type
+                if (p.size == 4 && obfuscated(p[0]) && p[1] == "F" && p[2] == p[0] && p[3] == "I") sized += def.type to p[0]
+                if (p == listOf("I", "Ljava/lang/Object;", "Z") && "Lkotlin/jvm/functions/Function2;" in def.interfaces) composables += def.type
+            }
+            def.fields.firstOrNull { isStatic(it.accessFlags) && it.type == def.type }?.let { f ->
+                // kotlin.Unit: just its INSTANCE and a toString that says so.
+                if (def.fields.count() == 1 && def.interfaces.isEmpty() && def.methods.count() == 2 &&
+                    def.methods.any { m -> m.name == "toString" && "kotlin.Unit" in m.strings() }
+                ) units += def.type to f.name
+            }
+        }
+        def.methods.forEach { m ->
+            val p = m.params()
+            if (isStatic(m.accessFlags) && m.returnType == "V" && p.size == 12 && p[1] == "I" &&
+                p[2] == "Lkotlin/jvm/functions/Function0;" && p.subList(3, 8).all { it == "Z" } &&
+                p[8] == "Lkotlin/jvm/functions/Function3;" && p[9] == "I" && p[11] == "I"
+            ) menuItems += def.type to m.name
+        }
+    }
+    fun <T> one(what: String, found: Collection<T>): T =
+        found.singleOrNull() ?: throw PatchException("ChatGPT: $what not found by shape (${found.size})")
+    val section = one("Settings section", sections)
+    val (row, icon, action) = one("Settings row", rows)
+    val resource = one("icon resource", resources)
+    val (size, drawable) = one("icon size", sized)
+    val composable = one("composable holder", composables)
+    val (unit, unitField) = one("Unit", units)
+    val (menuItem, menuItemMethod) = one("menu item builder", menuItems)
+
+    val emptyLists = mutableSetOf<Pair<String, String>>()
+    val urlActions = sortedSetOf<String>()
+    val holders = sortedSetOf<String>()
+    val draws = mutableSetOf<Triple<String, String, String>>()
+    classDefForEach { def ->
+        if (!obfuscated(def.type)) return@classDefForEach
+        def.methods.forEach { m ->
+            val p = m.params()
+            if (isStatic(m.accessFlags) && p.isEmpty() && m.returnType == listType) emptyLists += def.type to m.name
+            if (isStatic(m.accessFlags) && m.returnType == "V" && p.size == 7 && p[1] == icon && p[3] == "J" &&
+                p[5] == "I" && p[6] == "I" && obfuscated(p[2])
+            ) draws += Triple(def.type, m.name, p[2])
+        }
+        if (action in def.interfaces && def.ctorParams().any { it == listOf("Ljava/lang/String;") }) urlActions += def.type
+        if (def.superclass == icon && def.fields.any { isStatic(it.accessFlags) && it.type == def.type }) holders += def.type
+    }
+    val (emptyList, emptyListMethod) = one("empty list", emptyLists)
+    val (iconDraw, iconDrawMethod, modifierType) = one("icon painter", draws)
+    // Several actions take a String. The link action is the one whose branch in the Settings click handler (the
+    // method taking just an action) is the plain "open this URL": instance-of, read the string, hand it on, return.
+    // Other String actions sit behind conditions (subscriptions, account ids) and are much longer branches, and a
+    // row carrying one of those never reaches the handler. Measured as instructions from the instance-of to the
+    // branch's return; the shortest wins.
+    val actionType = action
+    val branch = mutableMapOf<String, Int>()
+    classDefForEach { def ->
+        if (!obfuscated(def.type)) return@classDefForEach
+        def.methods.forEach { m ->
+            if (isStatic(m.accessFlags) || m.returnType != "V" || m.params() != listOf(actionType)) return@forEach
+            val code = m.implementation?.instructions?.toList() ?: return@forEach
+            code.forEachIndexed { i, ins ->
+                if (ins.opcode != Opcode.INSTANCE_OF) return@forEachIndexed
+                val t = ((ins as? ReferenceInstruction)?.reference as? TypeReference)?.type ?: return@forEachIndexed
+                if (t !in urlActions) return@forEachIndexed
+                val end = (i + 1 until code.size).firstOrNull { code[it].opcode == Opcode.RETURN_VOID } ?: return@forEachIndexed
+                branch[t] = minOf(branch[t] ?: Int.MAX_VALUE, end - i)
+            }
+        }
+    }
+    val urlAction = branch.entries.sortedBy { it.value }.let { sorted ->
+        if (sorted.isEmpty() || (sorted.size > 1 && sorted[0].value == sorted[1].value)) null else sorted[0].key
+    } ?: throw PatchException("ChatGPT: link action not found by shape (candidates=${urlActions.size}, branches=$branch)")
+    // Every one of ChatGPT's icons is such a holder; Loki only borrows the class shape (and one as a fallback icon).
+    val holder = holders.firstOrNull() ?: throw PatchException("ChatGPT: icon holder not found by shape")
+
+    val modifiers = mutableSetOf<Pair<String, String>>()
+    classDefForEach { def ->
+        if (!obfuscated(def.type) || modifierType !in def.interfaces) return@classDefForEach
+        val f = def.fields.singleOrNull() ?: return@classDefForEach
+        if (isStatic(f.accessFlags) && f.type == def.type) modifiers += def.type to f.name
+    }
+    val (modifier, modifierField) = one("empty modifier", modifiers)
+
+    return mapOf(
+        "section" to section, "list" to listType!!, "emptyList" to emptyList, "emptyListMethod" to emptyListMethod,
+        "row" to row, "icon" to icon, "action" to action, "urlAction" to urlAction,
+        "iconHolder" to holder,
+        "sized" to size, "drawable" to drawable, "resource" to resource, "menuItem" to menuItem,
+        "menuItemMethod" to menuItemMethod, "iconDraw" to iconDraw, "iconDrawMethod" to iconDrawMethod,
+        "modifier" to modifier, "modifierField" to modifierField, "composable" to composable, "unit" to unit,
+        "unitField" to unitField,
+    ).mapValues { (key, value) -> if (key.endsWith("Method") || key.endsWith("Field")) value else javaName(value) }
+        .also { namesCache = it }
+}
+
+/** Writes the names into the extension (ChatGPTNames.table()). */
+private fun BytecodePatchContext.writeNames(names: Map<String, String>) {
+    val table = mutableClassDefBy("Lapp/loki/extension/ChatGPTNames;").methods.first { it.name == "table" }
+    val index = table.implementation!!.instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "LOKI_CHATGPT_NAMES"
+    }
+    val register = (table.getInstruction(index) as OneRegisterInstruction).registerA
+    val value = names.entries.joinToString(";") { "${it.key}=${it.value}" }
+    table.replaceInstruction(index, "const-string v$register, \"$value\"")
 }
 
 private val settingsRowLabel = resourcePatch {
@@ -92,7 +244,7 @@ private val settingsRowLabel = resourcePatch {
 }
 
 /**
- * The Loki Patches card in ChatGPT's Settings, above Log out. Part of the Loki Patches screen itself, like the
+ * The Loki Patches card in ChatGPT's Settings, right below Account. Part of the Loki Patches screen itself, like the
  * entry in every other app: not listed as a patch of its own, it comes with any ChatGPT patch.
  */
 internal val settingsRowPatch = bytecodePatch {
@@ -101,11 +253,12 @@ internal val settingsRowPatch = bytecodePatch {
     dependsOn(settingsRowLabel)
 
     execute {
-        requireClasses("Llr51;", "Lk7e0;", "Lzq51;", "Loke0;", "Lj7e0;", "Lx760;", "Lsd21;", "Lyb70;", "Lvq51;", "Lzw51;", "La741;", "Lh0l0;")
+        val names = chatGPTNames()
+        writeNames(names)
 
         // The Settings list is built in one lambda (pxn0.invoke): one section after another, the always-present
-        // "misc_section" (General ... Ads controls), then "logout_section" only on some setups. Our own card is
-        // added right after misc_section is added, so it sits just below that card and above Log out.
+        // "misc_section" (General ... Ads controls), then "logout_section" only on some setups. The hook runs once the
+        // list holds misc_section, and settingsSection puts our own card right below the Account card.
         val build = classDefByStrings("misc_section", "data_controls")
         val code = build.implementation!!.instructions.toList()
         val misc = code.indexOfFirst {
@@ -119,9 +272,34 @@ internal val settingsRowPatch = bytecodePatch {
         val after = if (code.getOrNull(add + 1)?.opcode == Opcode.MOVE_RESULT) add + 2 else add + 1
         build.addInstruction(after, "invoke-static/range {v$sections .. v$sections}, $EXTRAS->settingsSection(Ljava/util/List;)V")
 
-        // Settings click handler: wx51.?(zq51) -> void.
-        val click = method("Lwx51;", "settings click handler") {
-            it.returnType == "V" && it.parameterTypes.map(Any::toString) == listOf("Lzq51;")
+        // Settings click handler: the one method taking just a Settings action and returning nothing.
+        val action = "L" + names.getValue("action").replace('.', '/') + ";"
+        val clicks = mutableListOf<Pair<String, com.android.tools.smali.dexlib2.iface.Method>>()
+        classDefForEach { def ->
+            if (!obfuscated(def.type)) return@classDefForEach
+            def.methods.forEach { m ->
+                if (!isStatic(m.accessFlags) && m.returnType == "V" && m.params() == listOf(action)) clicks += def.type to m
+            }
+        }
+        // A method taking the action type is not enough: the real dispatcher branches on the URL action with
+        // instance-of. Requiring that here turns a renamed/reshuffled build into a patch failure instead of a
+        // Settings row that renders and does nothing.
+        val urlActionType = "L" + names.getValue("urlAction").replace('.', '/') + ";"
+        val dispatchers = clicks.filter { (type, m) ->
+            val body = classDefBy(type).methods
+                .first { it.name == m.name && it.parameterTypes == m.parameterTypes }
+                .implementation?.instructions ?: return@filter false
+            body.any { ins ->
+                ins.opcode == Opcode.INSTANCE_OF &&
+                    ((ins as? ReferenceInstruction)?.reference as? TypeReference)?.type == urlActionType
+            }
+        }
+        if (dispatchers.size != 1) {
+            throw PatchException("ChatGPT: settings dispatcher not found (${dispatchers.size} of ${clicks.size})")
+        }
+        val (clickType, clickMethod) = dispatchers.single()
+        val click = mutableClassDefBy(clickType).methods.first {
+            it.name == clickMethod.name && it.parameterTypes == clickMethod.parameterTypes
         }
         click.addInstructionsWithLabels(
             0,
@@ -151,8 +329,18 @@ val temporaryByDefaultPatch = bytecodePatch(
     execute {
         // jc00.g(...) is the new-conversation builder (106 callers). Param 10 (p9) is isTemporaryChat,
         // the second-to-last int (p38) is the defaults mask whose bit 1024 means "not temporary".
-        val build = method("Ljc00;", "new chat builder") {
-            it.returnType == "Lpc00;" && it.parameterTypes.size == 40 && it.parameterTypes[9].toString() == "Z"
+        val builders = mutableListOf<Pair<String, com.android.tools.smali.dexlib2.iface.Method>>()
+        classDefForEach { def ->
+            if (!obfuscated(def.type)) return@classDefForEach
+            def.methods.forEach { m ->
+                if (m.parameterTypes.size == 40 && m.parameterTypes[9].toString() == "Z" && obfuscated(m.returnType)
+                ) builders += def.type to m
+            }
+        }
+        val (builderType, builderMethod) = builders.singleOrNull()
+            ?: throw PatchException("ChatGPT: new chat builder not found (${builders.size})")
+        val build = mutableClassDefBy(builderType).methods.first {
+            it.name == builderMethod.name && it.parameterTypes == builderMethod.parameterTypes
         }
         build.addInstructions(
             0,
@@ -224,10 +412,19 @@ val ownBrowserPatch = bytecodePatch(
 
     execute {
         // Custom-tab builder h1y.a(): fills the VIEW intent with tab extras and returns the launcher.
-        val build = method("Lh1y;", "browser tab builder") { m ->
-            m.parameterTypes.isEmpty() && m.returnType.startsWith("L") && m.implementation?.instructions?.any {
-                (it as? ReferenceInstruction)?.reference?.toString() == "androidx.browser.customtabs.extra.SHARE_STATE"
-            } == true
+        val tabs = mutableListOf<Pair<String, com.android.tools.smali.dexlib2.iface.Method>>()
+        classDefForEach { def ->
+            if (!obfuscated(def.type)) return@classDefForEach
+            def.methods.forEach { m ->
+                if (m.parameterTypes.isEmpty() && m.returnType.startsWith("L") &&
+                    "androidx.browser.customtabs.extra.SHARE_STATE" in m.strings()
+                ) tabs += def.type to m
+            }
+        }
+        val (tabType, tabMethod) = tabs.singleOrNull()
+            ?: throw PatchException("ChatGPT: browser tab builder not found (${tabs.size})")
+        val build = mutableClassDefBy(tabType).methods.first {
+            it.name == tabMethod.name && it.parameterTypes == tabMethod.parameterTypes
         }
         val returns = build.implementation!!.instructions.withIndex()
             .filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }.reversed()

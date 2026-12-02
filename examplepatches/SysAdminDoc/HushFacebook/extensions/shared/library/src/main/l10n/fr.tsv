@@ -1999,6 +1999,8 @@ Hide from the Menu	Masquer du Menu
 Help and support: %s	Aide et assistance : %s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	Paramètres et confidentialité : %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	Abonnements : %s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	Reels
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2112,7 +2114,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	Lire dans l'ordre la rangée de reels du fil
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	Un reel ouvert depuis une rangée de reels de votre fil passe au suivant de cette rangée quand il se termine ou quand vous balayez vers le haut, au lieu d'un reel suggéré. Balayez vers le bas pour revenir au précédent.
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	Un reel ouvert depuis une rangée de reels de votre fil passe au suivant de cette rangée quand vous balayez vers le haut, au lieu d'un reel suggéré. Balayez vers le bas pour revenir au précédent.
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	Passer « Vous regardez toujours ? »
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3159,6 +3161,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	Appui long pour enregistrer les photos Marketplace
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	Avec Enregistrer n'importe quelle photo activé, un appui long sur une photo ouverte depuis une annonce Marketplace l'enregistre.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	Copier la photo
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	Appui long pour copier les photos du fil d'actualité
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Avec Enregistrer n'importe quelle photo activé, un appui long sur une photo du fil d'actualité propose Copier la photo, qui met la photo dans le presse-papiers pour la coller dans une discussion ou une autre appli.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	Vos mots sur l'Accueil
 Your words on the Reels tab	Vos mots sur l'onglet Reels
@@ -3213,6 +3221,8 @@ Bold post times	Heures de publication en gras
 The time or date under the poster's name is bold, like the name.	L'heure ou la date sous le nom de l'auteur est en gras, comme le nom.
 Show full names	Afficher les noms complets
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Un nom long en haut d'une publication passe à la ligne au lieu de finir par « ... ». Un nom qui tient reste sur une seule ligne.
+Show full reel names	Afficher les noms complets des reels
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Un nom long en bas d'un reel passe à la ligne au lieu de finir par « ... ». Le changement s'applique à partir du reel suivant.
 Dark box behind feed video names	Fond sombre derrière les noms des vidéos du fil
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Quand une vidéo de votre fil affiche le nom de l'auteur par-dessus la vidéo, ce nom et la date en dessous partagent le même fond sombre. Un changement s'applique aux publications affichées ensuite.
 Quality settings	Paramètres de qualité
@@ -3343,3 +3353,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Taille de la photo sur les commentaires
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	La photo de profil à côté des commentaires, en dp, de %1$s à %2$s. Facebook l'affiche à l'une de ses propres tailles, donc une taille entre deux passe à la plus proche, et les photos des réponses suivent en proportion. Laisse vide pour %3$s.
 Pictures beside comments show at %1$s dp.	Les photos à côté des commentaires s'affichent à %1$s dp.
+Picture size on reels	Taille de la photo sur les reels
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	La photo de profil à côté de l'auteur d'un reel, en dp, de %1$s à %2$s. Facebook l'affiche entre %3$s et %4$s selon l'endroit où le reel est lu. Laissez vide pour la taille de Facebook.
+Pictures on reels show at Facebook's size.	Les photos sur les reels s'affichent à la taille de Facebook.
+Pictures on reels show at %1$s dp.	Les photos sur les reels s'affichent à %1$s dp.
+Hide profile pictures on reels	Masquer les photos de profil sur les reels
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Retire la photo de profil du bas des reels, pour que le nom de l'auteur commence là où était la photo. Un changement s'applique à partir du reel suivant.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	Masquer Voir la traduction sur les publications
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Retire le lien Voir la traduction de Facebook sous les publications dans une autre langue, pour ne pas appuyer dessus par erreur. Avec Désactiver la traduction automatique activé aussi, chaque publication s'affiche telle qu'elle a été écrite, sans lien.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Passer l'offre de l'appli Forum
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Ferme l'offre de Facebook d'installer l'appli Forum quand vous entrez dans un groupe, comme le ferait son bouton de fermeture. Les groupes fonctionnent comme avant.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	Texte des publications sans mise en forme
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Les publications affichent leur texte dans la police et la taille normales, sans le gras, les titres plus grands ni la police de code que certaines publications utilisent. L'italique reste.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Défiler par-dessus la barre de lecture
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Un balayage vers le haut ou le bas qui commence sur la barre de lecture d'une vidéo du fil fait défiler le fil, et la barre ne monte et ne déplace la vidéo que lorsque vous faites glisser sur le côté. Un appui sur la barre y saute toujours. Nécessite Barre de lecture sur les vidéos du fil.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Masquer Partager lors d'un appui long sur un commentaire
+Hide View edit history on a held comment	Masquer Voir l'historique des modifications lors d'un appui long sur un commentaire
+Holding a comment no longer offers Share comment, or sharing it to a group.	Un appui long sur un commentaire ne propose plus Partager le commentaire ni le partage dans un groupe.
+Holding a comment that was edited no longer offers View edit history.	Un appui long sur un commentaire modifié ne propose plus Voir l'historique des modifications.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Masquer le fil de Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace s'ouvre sans le fil d'annonces qu'il choisit pour vous, vous passez donc directement à la recherche. Les résultats de recherche restent.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	Texto (SMS)
+More (Android share menu)	Plus (menu de partage d'Android)

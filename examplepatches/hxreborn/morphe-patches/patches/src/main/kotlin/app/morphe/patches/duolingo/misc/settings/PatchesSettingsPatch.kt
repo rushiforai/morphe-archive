@@ -39,8 +39,8 @@ internal const val DUOLINGO_EXTENSION_PACKAGE = "Lapp/hxreborn/extension/duoling
 internal const val PATCH_SETTINGS_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}PatchSettings;"
 private const val APPLIED_PATCHES_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}AppliedPatches;"
 private const val PATCH_CONTEXT_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}PatchContext;"
-private const val PATCHES_MENU_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}PatchesMenu;"
-private const val SETTINGS_STYLE_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}SettingsStyle;"
+private const val PATCHES_MENU_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}settings/PatchesMenu;"
+private const val SETTINGS_STYLE_CLASS = "${DUOLINGO_EXTENSION_PACKAGE}settings/SettingsStyle;"
 private const val APPLICATION_CLASS = "Lcom/duolingo/core/DuoApp;"
 private const val PATCHES_ROW_TAG = "hxrebornPatchesRowItem"
 private const val PATCHES_SECTION_METHOD = "hxrebornPatchesSection"
@@ -52,7 +52,7 @@ private const val ROW_TITLE_SLOT = 0
 private const val ROW_POSITION_SLOT = 1
 private const val FUNCTION_TYPE = "Lkotlin/jvm/functions/Function0;"
 
-internal val ICON_RESOURCES = listOf("patches", "premium", "dynamic_icon", "debug", "rampup", "reset", "info")
+internal val ICON_RESOURCES = listOf("patches", "premium", "subscription", "dynamic_icon", "debug", "rampup", "theme", "reset", "info")
     .map { "hx_duolingo_ic_$it" }
 
 private val logger = Logger.getLogger("app.morphe.patches.duolingo.misc.settings")

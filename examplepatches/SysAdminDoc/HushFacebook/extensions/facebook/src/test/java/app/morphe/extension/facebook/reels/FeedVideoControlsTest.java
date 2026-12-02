@@ -24,6 +24,7 @@ import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
@@ -168,6 +169,7 @@ public class FeedVideoControlsTest {
         Settings.FEED_VIDEO_SEEK_BAR_EDGE.resetToDefault();
         Settings.FEED_VIDEO_SEEK_BAR_THIN.resetToDefault();
         Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG.resetToDefault();
+        Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS.resetToDefault();
         Settings.STORY_SEEK_BAR.resetToDefault();
         Settings.STORY_SEEK_BAR_FADE.resetToDefault();
         Settings.STORY_SEEK_BAR_TIMES.resetToDefault();
@@ -548,6 +550,110 @@ public class FeedVideoControlsTest {
         touch(bar(), MotionEvent.ACTION_DOWN, 540);
         touch(bar(), MotionEvent.ACTION_UP, 540);
         assertEquals(java.util.Arrays.asList(30000), seeks);
+    }
+
+    /** One event of a touch on [view] that started at [downTime], at ([x], [y]) in the view. */
+    private static void stroke(View view, long downTime, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    /** The feed's list takes every touch that reaches it, as a scrolling list does, and notes where each one landed. */
+    private List<String> listTouches() {
+        List<String> got = new ArrayList<>();
+        list.setOnTouchListener((view, event) -> {
+            got.add(event.getActionMasked() + "@" + Math.round(event.getX()) + "," + Math.round(event.getY()));
+            return true;
+        });
+        return got;
+    }
+
+    @Test public void scrollPastTheSeekBarHandsASwipeUpOrDownToTheFeedFromItsFirstTouch() {
+        barOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS, true);
+        List<String> got = listTouches();
+        SeekBar bar = bar();
+        int height = bar.getHeight();
+        float y = height / 2f;
+        // Where the bar's middle sits in the list, which is where the feed should feel the finger.
+        int listY = Math.round(on(bar)[1] + y - on(list)[1]);
+        int listX = on(bar)[0] + 270 - on(list)[0];
+        long down = SystemClock.uptimeMillis();
+        stroke(bar, down, MotionEvent.ACTION_DOWN, 270, y);
+        assertTrue("the feed got the touch before it went anywhere", got.isEmpty());
+        stroke(bar, down, MotionEvent.ACTION_MOVE, 272, y - 200);
+        stroke(bar, down, MotionEvent.ACTION_MOVE, 275, y - 400);
+        stroke(bar, down, MotionEvent.ACTION_UP, 275, y - 400);
+        assertEquals("the swipe goes to the feed, from where it landed",
+                java.util.Arrays.asList(MotionEvent.ACTION_DOWN + "@" + listX + "," + listY,
+                        MotionEvent.ACTION_MOVE + "@" + (listX + 2) + "," + (listY - 200),
+                        MotionEvent.ACTION_MOVE + "@" + (listX + 5) + "," + (listY - 400),
+                        MotionEvent.ACTION_UP + "@" + (listX + 5) + "," + (listY - 400)),
+                got);
+        assertTrue("the video didn't move", seeks.isEmpty());
+        refreshAfterLayout();
+        layout();
+        assertEquals("the bar didn't rise", height, bar.getHeight());
+        assertEquals(15000, bar.getProgress());
+    }
+
+    @Test public void scrollPastTheSeekBarStillDragsSidewaysAndTaps() {
+        barOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS, true);
+        List<String> got = listTouches();
+        SeekBar bar = bar();
+        int height = bar.getHeight();
+        float y = height / 2f;
+        long down = SystemClock.uptimeMillis();
+        stroke(bar, down, MotionEvent.ACTION_DOWN, 270, y);
+        stroke(bar, down, MotionEvent.ACTION_MOVE, 540, y + 3);
+        refreshAfterLayout();
+        layout();
+        assertEquals("a sideways drag rises", FeedVideoControls.BAR_DP + FeedVideoControls.TIME_DP, bar.getHeight());
+        assertEquals(30000, bar.getProgress());
+        stroke(bar, down, MotionEvent.ACTION_UP, 810, y + 3);
+        assertEquals("and seeks once, where it's let go", java.util.Arrays.asList(45000), seeks);
+
+        down = SystemClock.uptimeMillis();
+        stroke(bar(), down, MotionEvent.ACTION_DOWN, 540, y);
+        stroke(bar(), down, MotionEvent.ACTION_UP, 540, y);
+        assertEquals("a tap jumps there", java.util.Arrays.asList(45000, 30000), seeks);
+        assertTrue("the feed felt none of it", got.isEmpty());
+    }
+
+    @Test public void offTheSeekBarTakesASwipeUpOrDownThatStartsOnIt() {
+        barOn();
+        List<String> got = listTouches();
+        SeekBar bar = bar();
+        float y = bar.getHeight() / 2f;
+        long down = SystemClock.uptimeMillis();
+        stroke(bar, down, MotionEvent.ACTION_DOWN, 270, y);
+        stroke(bar, down, MotionEvent.ACTION_MOVE, 270, y - 200);
+        stroke(bar, down, MotionEvent.ACTION_UP, 270, y - 400);
+        assertTrue("Facebook's feed got a touch the bar took", got.isEmpty());
+        assertEquals("the bar seeks where the finger was let go", java.util.Arrays.asList(15000), seeks);
+    }
+
+    @Test public void scrollPastTheSeekBarKeepsTheSwipeGoingWhenTheBarIsTakenOff() {
+        barOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS, true);
+        List<String> got = listTouches();
+        SeekBar bar = bar();
+        float y = bar.getHeight() / 2f;
+        long down = SystemClock.uptimeMillis();
+        stroke(bar, down, MotionEvent.ACTION_DOWN, 270, y);
+        stroke(bar, down, MotionEvent.ACTION_MOVE, 270, y - 200);
+        ViewParent parent = bar.getParent();
+        save(Settings.FEED_VIDEO_SEEK_BAR, false);
+        assertNull("the seek bar is off", bar());
+        assertEquals("but the one under the finger waits out of sight", parent, bar.getParent());
+        assertEquals(View.GONE, bar.getVisibility());
+        stroke(bar, down, MotionEvent.ACTION_MOVE, 270, y - 400);
+        stroke(bar, down, MotionEvent.ACTION_UP, 270, y - 400);
+        assertEquals("the feed got the whole swipe", 4, got.size());
+        drain();
+        assertNull("and the bar goes once it ends", bar.getParent());
     }
 
     @Test public void theBarWaitsForASeekToLandInsteadOfSpringingBack() {
@@ -2155,6 +2261,55 @@ public class FeedVideoControlsTest {
         player.position = 9000;
         tick();
         assertEquals(9000, bar.getProgress());
+    }
+
+    @Test public void aFullReelOpenedFromAStoryGetsNoStoryBar() {
+        storyShows();
+        // A Page's story that shares a reel, tapped through to the full reel. The reel viewer plays it
+        // under the story viewer's origin and draws its own bar, so a story bar there made two (#563).
+        player.origin = "fb_stories_video_view::fb_shorts_viewer";
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        storyBarOn();
+        save(Settings.FEED_VIDEO_SEEK_BAR, true);
+        for (int pass = 0; pass < 3; pass++) {
+            FeedVideoControls.changed(player);
+            drain();
+        }
+        assertNull("the reel viewer's own bar is the only one", bar());
+        assertFalse(FeedVideoControls.storyBarShowing());
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log,
+                "Story seek bar: none, player origin fb_stories_video_view::fb_shorts_viewer isn't a story's"));
+    }
+
+    @Test public void debugLoggingNamesAStorysPlayerOriginWhenItsBarShowsOrMisses() {
+        storyShows();
+        player.origin = "fb_stories_video_view::fb_stories_viewer";
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        storyBarOn();
+        for (int pass = 0; pass < 3; pass++) {
+            FeedVideoControls.changed(player);
+            drain();
+        }
+        assertNotNull("a story keeps its bar", bar());
+        assertEquals("Story position", bar().getContentDescription());
+        String shown = "Story seek bar: shown, player origin fb_stories_video_view::fb_stories_viewer";
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, shown));
+        player.params.ordinary = false;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNull(bar());
+        player.params.ordinary = true;
+        FeedVideoControls.changed(player);
+        drain();
+        assertNotNull(bar());
+        log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Story seek bar: none, no video id, or an ad, audio or GIF,"
+                + " player origin fb_stories_video_view::fb_stories_viewer"));
+        assertEquals("and the bar coming back says so again", 2, occurrences(log, shown));
     }
 
     @Test public void theStorySwitchLeavesFeedVideosAlone() {

@@ -71,7 +71,7 @@ fun main(args: Array<String>) {
     }
     val dex = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault())
     val instances = dex.dexEntryNames.flatMap { name ->
-        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lum/l;" }
+        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lkp/l;" }
     }
     check(instances.size == 1) { "Expected one loader task definition, got ${instances.size}" }
     val owner = instances.single()
@@ -142,10 +142,10 @@ fun main(args: Array<String>) {
     check(abiErrors.isEmpty()) { abiErrors.joinToString("\n") }
     // Quest Completer: Discord's User-Agent interceptor lets a Windows desktop agent through, and only that.
     val interceptors = dex.dexEntryNames.flatMap { name ->
-        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Loa/b;" }
+        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Ldd/b;" }
     }
     check(interceptors.size == 1) { "Expected one User-Agent interceptor" }
-    val intercept = interceptors.single().methods.single { it.name == "a" && it.returnType == "Lm50/i0;" }.implementation!!
+    val intercept = interceptors.single().methods.single { it.name == "a" && it.returnType == "Lb80/n0;" }.implementation!!
     val interceptCode = intercept.instructions.toList()
     val agentStrings = interceptCode.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
     check("User-Agent" in agentStrings &&
@@ -153,7 +153,7 @@ fun main(args: Array<String>) {
     check(interceptCode[18].opcode == Opcode.RETURN_OBJECT && interceptCode[19].opcode == Opcode.NOP)
     // Discord's own code after the guard still forces Discord-Android on every other request.
     check(interceptCode.drop(20).any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-        ref.definingClass == "Lhj/b;" && ref.name == "d" } == true })
+        ref.definingClass == "Lim/c;" && (ref.name == "q" || ref.name == "l") } == true })
     val fileModules = dex.dexEntryNames.flatMap { name ->
         dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcom/discord/file_manager/FileModule;" }
     }
@@ -317,8 +317,8 @@ fun checkManifest(apk: File) {
             if (event == AndroidBinXmlParser.EVENT_START_ELEMENT) when (parser.name) {
                 "manifest" -> {
                     pkg = attr("package")
-                    check(attr("versionCode") == "352017" && attr("versionName") == "352.17 - Stable") {
-                        "Manifest is ${attr("versionName")} (${attr("versionCode")}), not Discord 352.17 - Stable"
+                    check(attr("versionCode") == "355010" && attr("versionName") == "355.10 - Stable") {
+                        "Manifest is ${attr("versionName")} (${attr("versionCode")}), not Discord 355.10 - Stable"
                     }
                 }
                 "provider" -> attr("authorities")?.split(";")?.filter { !it.startsWith("$pkg.") }?.let { stray += it }
@@ -328,6 +328,6 @@ fun checkManifest(apk: File) {
         }
         check(pkg != null && Regex("^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$").matches(pkg)) { "Bad package name $pkg" }
         check(stray.isEmpty()) { "Not renamed to $pkg: $stray" }
-        println("Manifest: $pkg, Discord 352.17 - Stable, providers and permissions under $pkg")
+        println("Manifest: $pkg, Discord 355.10 - Stable, providers and permissions under $pkg")
     }
 }

@@ -46,7 +46,7 @@ private const val STOCK_RECEIVER_REGISTER = 5
 private val TARGET_ACCESS_FLAGS = AccessFlags.PROTECTED.value or AccessFlags.FINAL.value
 
 internal val gboardSettingsHomepageBytecodePatch = bytecodePatch(
-    description = "允許覆蓋 Gboard 設定頁新舊版樣式選擇"
+    description = "Allow overriding the new or legacy Gboard settings homepage layout."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

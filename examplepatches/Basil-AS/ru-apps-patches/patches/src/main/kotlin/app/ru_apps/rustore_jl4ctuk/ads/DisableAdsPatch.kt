@@ -50,7 +50,7 @@ val disableAdsPatch = bytecodePatch(
         "Removes advertisements and search recommendations, clears advertising " +
             "identifiers, keeps advertising consent disabled, and removes the " +
             "unsolicited VK ID prompt, with options for additional interface cleanup.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
     dependsOn(disableRuStoreAdvertisingManifestPatch)

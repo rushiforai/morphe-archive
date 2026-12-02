@@ -7,6 +7,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.settings.preference;
@@ -16,6 +17,7 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.preference.SwitchPreference;
@@ -44,7 +46,14 @@ public class PoTokenProviderPreference extends SwitchPreference {
         public void onActivityPaused(@NonNull Activity a) {}
         public void onActivityStopped(@NonNull Activity a) {}
         public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) {}
-        public void onActivityDestroyed(@NonNull Activity a) {}
+        public void onActivityDestroyed(@NonNull Activity activity) {
+            // onPrepareForRemoval() is not called when the settings Activity is destroyed, and the
+            // Application keeps this callback, and with it the preference and the Activity.
+            if (activity == getOwnerActivity()) {
+                Logger.printDebug(() -> "Settings activity destroyed, unregistering callback");
+                unregisterApplicationOnResumeCallback();
+            }
+        }
     };
 
     private void registerApplicationOnResumeCallback() {
@@ -57,6 +66,16 @@ public class PoTokenProviderPreference extends SwitchPreference {
         ((Application) getContext().getApplicationContext()).unregisterActivityLifecycleCallbacks(
                 ACTIVITY_LIFECYCLE_CALLBACKS
         );
+    }
+
+    /** The Activity this preference was inflated in, or null if its Context does not wrap one. */
+    @Nullable
+    private Activity getOwnerActivity() {
+        Context context = getContext();
+        while (!(context instanceof Activity) && context instanceof ContextWrapper wrapper) {
+            context = wrapper.getBaseContext();
+        }
+        return context instanceof Activity activity ? activity : null;
     }
 
     @Override

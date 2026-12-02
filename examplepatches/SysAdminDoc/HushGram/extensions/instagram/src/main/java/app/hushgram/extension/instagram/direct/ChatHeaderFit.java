@@ -4,7 +4,7 @@
  */
 package app.hushgram.extension.instagram.direct;
 
-import android.content.res.ColorStateList;
+import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -33,6 +33,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.download.FeedDownloadButton;
+import app.hushgram.extension.instagram.misc.GlassMenu;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
@@ -61,6 +62,10 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * Folded into More it said nothing, so the button looked gone (#924). While it's wanted it stays on the
  * bar beside More whenever the two leave the name {@link #CHECK_NAME_ROOM_DP}, and only the others fold.
  * Where even that doesn't fit, More wears a dot while Mark as read is in it.
+ *
+ * <p>Buttons picked for the chat menu ({@link HeaderMenu}, #966) live under More whatever the room: Instagram's
+ * call and Blend buttons, the chat history button and the eye. More's menu lists them first, in the order picked,
+ * then whatever folded for room. It opens as glass while Glass in chats or Glass menus is on ({@link GlassMenu}).
  */
 final class ChatHeaderFit {
     static final String MORE_TAG = "hushgram_chat_more";
@@ -84,6 +89,7 @@ final class ChatHeaderFit {
     private static final int GROUP_ACTIONS = 0;
     private static final int GROUP_SEEN = 1;
     private static final int GROUP_PAGER = 2;
+    private static final int GROUP_THEIRS = 3;
 
     /** Whether each of our buttons is wanted, apart from the row being folded. */
     private static final Map<View, Boolean> WANTED = new WeakHashMap<>();
@@ -93,6 +99,8 @@ final class ChatHeaderFit {
     private static final Map<View, Boolean> PENDING = new WeakHashMap<>();
     /** Fits in a row that changed something in a row, for {@link #MOST_CHANGES}. */
     private static final Map<View, Integer> CHANGES = new WeakHashMap<>();
+    /** The rows whose own buttons are folded into More for room, apart from what the chat menu holds. */
+    private static final Map<View, Boolean> FOLDED = new WeakHashMap<>();
     private static volatile WeakReference<PopupMenu> shown = new WeakReference<>(null);
 
     private static final View.OnLayoutChangeListener LAID_OUT = new View.OnLayoutChangeListener() {
@@ -139,15 +147,45 @@ final class ChatHeaderFit {
         LinearLayout row = parent instanceof LinearLayout ? (LinearLayout) parent : null;
         boolean folded = row != null && folded(row);
         boolean besideMore = folded && wanted && isCheck(button) && button.getVisibility() == View.VISIBLE;
-        int visibility = wanted && (!folded || besideMore) ? View.VISIBLE : View.GONE;
+        boolean inMenu = HeaderMenu.place(HeaderMenu.picked(), actionOf(button)) >= 0;
+        int visibility = wanted && !inMenu && (!folded || besideMore) ? View.VISIBLE : View.GONE;
         if (button.getVisibility() != visibility) button.setVisibility(visibility);
         if (row != null) dirty(row);
     }
 
-    /** Whether [row] shows More in place of our buttons. */
+    /** Whether [row]'s own buttons are folded into More to give the name room. */
     static boolean folded(LinearLayout row) {
-        View more = child(row, MORE_TAG);
-        return more != null && more.getVisibility() == View.VISIBLE;
+        return Boolean.TRUE.equals(FOLDED.get(row));
+    }
+
+    /**
+     * What [button] of ours does in the chat menu's list (#966), or null for the check mark, which says something by
+     * showing up and stays on the bar (#924).
+     */
+    @Nullable
+    static String actionOf(View button) {
+        Object tag = button.getTag();
+        if (SeenChoiceButton.TAG.equals(tag)) return HeaderMenu.SEEN;
+        if (ChatPager.BUTTON_TAG.equals(tag)) return HeaderMenu.HISTORY;
+        return null;
+    }
+
+    /** Whether one of Instagram's buttons in [row] went into the chat menu. */
+    private static boolean theirsInMenu(LinearLayout row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            if (HeaderMenu.inMenu(row.getChildAt(i)) != null) return true;
+        }
+        return false;
+    }
+
+    /** Puts Instagram's buttons in [row] that went into the menu back on the bar, for a row More can't be made in. */
+    private static void theirsBack(LinearLayout row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (HeaderMenu.inMenu(child) == null) continue;
+            HeaderMenu.takeOut(child);
+            child.setVisibility(View.VISIBLE);
+        }
     }
 
     /** Fits [row] before its next frame, once however many times it's asked. */
@@ -188,52 +226,87 @@ final class ChatHeaderFit {
      * when there's room. Takes More out once none of ours is left. True when it changed something.
      */
     static boolean fit(LinearLayout row) {
+        List<String> picked = HeaderMenu.picked();
         List<View> ours = new ArrayList<>();
+        // Ours that are wanted and not picked for the chat menu: the ones that fold only for room.
         List<View> wanted = new ArrayList<>();
+        List<View> inMenu = new ArrayList<>();
         for (int i = 0; i < row.getChildCount(); i++) {
             View child = row.getChildAt(i);
             if (!isOurs(child)) continue;
             ours.add(child);
-            if (wanted(child)) wanted.add(child);
+            if (!wanted(child)) continue;
+            if (HeaderMenu.place(picked, actionOf(child)) >= 0) inMenu.add(child);
+            else wanted.add(child);
         }
+        boolean theirs = theirsInMenu(row);
         View more = child(row, MORE_TAG);
-        if (ours.isEmpty()) {
+        if (ours.isEmpty() && !theirs) {
             if (more == null) return false;
             row.removeView(more);
+            FOLDED.remove(row);
             dismiss();
             return true;
         }
         if (row.getWidth() <= 0) return false;
-        boolean fold = wanted.size() >= 2 && crowded(row, wanted, more, NAME_ROOM_DP);
-        View kept = fold ? checkBesideMore(row, wanted, more) : null;
-        // The check mark and one other button take the same room as the check mark and More.
-        if (kept != null && wanted.size() == 2) {
-            fold = false;
-            kept = null;
-        }
         boolean changed = false;
-        if (fold && more == null) {
+        // Buttons picked for the chat menu put More on the bar whatever the room (#966).
+        boolean menu = theirs || !inMenu.isEmpty();
+        if (menu && more == null) {
             more = makeMore(row);
             if (more == null) {
-                fold = false;
-                kept = null;
+                // Nowhere to reach them from, so they stay on the bar.
+                theirsBack(row);
+                wanted.addAll(inMenu);
+                inMenu.clear();
+                menu = false;
             } else {
                 changed = true;
             }
         }
+        boolean fold;
+        View kept;
+        if (menu) {
+            // More is there anyway, so ours fold as soon as they and More crowd the name.
+            List<View> withMore = new ArrayList<>(wanted);
+            withMore.add(more);
+            fold = !wanted.isEmpty() && crowded(row, withMore, more, NAME_ROOM_DP);
+            kept = fold ? checkBesideMore(row, wanted, more) : null;
+        } else {
+            fold = wanted.size() >= 2 && crowded(row, wanted, more, NAME_ROOM_DP);
+            kept = fold ? checkBesideMore(row, wanted, more) : null;
+            // The check mark and one other button take the same room as the check mark and More.
+            if (kept != null && wanted.size() == 2) {
+                fold = false;
+                kept = null;
+            }
+            if (fold && more == null) {
+                more = makeMore(row);
+                if (more == null) {
+                    fold = false;
+                    kept = null;
+                } else {
+                    changed = true;
+                }
+            }
+        }
+        boolean shows = menu || fold;
         boolean was = more != null && more.getVisibility() == View.VISIBLE;
+        boolean foldedBefore = folded(row);
         View check = child(row, MarkReadButton.TAG);
-        boolean keptBefore = was && check != null && check.getVisibility() == View.VISIBLE;
-        for (View button : ours) changed |= setShown(button, button == kept || (!fold && wanted(button)));
+        boolean keptBefore = foldedBefore && check != null && check.getVisibility() == View.VISIBLE;
+        FOLDED.put(row, fold);
+        for (View button : ours) changed |= setShown(button, button == kept || (!fold && wanted.contains(button)));
         if (more != null) {
-            changed |= setShown(more, fold);
+            changed |= setShown(more, shows);
             // A dot only draws over More, so it needs no new layout.
             markHeld(more, fold && kept == null && heldInside(row));
             // The name's room can move after the first fold (the picture laid out late), taking the check mark in or out.
-            if (was != fold || (fold && keptBefore != (kept != null))) {
-                if (!fold) dismiss();
+            if (was != shows || foldedBefore != fold || (fold && keptBefore != (kept != null))) {
+                if (!shows) dismiss();
                 final String how = fold ? "folded " + (kept == null ? wanted.size() : wanted.size() - 1) + " buttons into More"
-                        + (kept == null ? "" : ", the check mark stays beside it") : "unfolded, the bar has room";
+                        + (kept == null ? "" : ", the check mark stays beside it")
+                        : menu ? "More holds the chat menu's buttons, the rest stay on the bar" : "unfolded, the bar has room";
                 log(how);
             }
         }
@@ -356,31 +429,44 @@ final class ChatHeaderFit {
     }
 
     /**
-     * Opens what the folded buttons do under More: Mark as read while the chat's receipt is held and the
-     * check mark isn't beside More, the chat's three Seen choices with its own checked, and the chat menu's
-     * lines.
+     * Opens what the folded buttons do under More: Mark as read first while the chat's receipt is held,
+     * the check mark beside More or not, the chat's three Seen choices with its own checked, and the chat
+     * menu's lines. Mark as read lets the held Seen go once; the choices are what the chat does from
+     * then on, so the one is never taken for the other (#924).
      */
     static void openMore(View anchor) {
         ViewParent parent = anchor.getParent();
         if (!(parent instanceof LinearLayout)) return;
         LinearLayout row = (LinearLayout) parent;
-        PopupMenu popup = new PopupMenu(anchor.getContext(), anchor, Gravity.END);
+        Context context = anchor.getContext();
+        PopupMenu popup = new PopupMenu(context, anchor, Gravity.END);
         Menu menu = popup.getMenu();
         final List<Runnable> actions = new ArrayList<>();
-        final View check = child(row, MarkReadButton.TAG);
-        if (check != null && wanted(check) && check.getVisibility() != View.VISIBLE) {
-            MenuItem item = menu.add(GROUP_ACTIONS, actions.size(), actions.size(), L10n.t("Mark as read"));
-            actions.add(check::callOnClick);
-            Drawable glyph = ChatPager.icon(anchor.getContext(), MarkReadButton.ICONS);
-            if (glyph != null) {
-                glyph.setTintList(ColorStateList.valueOf(FeedDownloadButton.iconColor(anchor.getContext())));
-                item.setIcon(glyph);
+        View check = child(row, MarkReadButton.TAG);
+        View eye = child(row, SeenChoiceButton.TAG);
+        View clock = child(row, ChatPager.BUTTON_TAG);
+        List<String> picked = HeaderMenu.picked();
+        boolean markRead = false;
+        // What the chat menu holds comes first, in its order (#966).
+        for (int place = 0; place < picked.size(); place++) {
+            String action = picked.get(place);
+            if (HeaderMenu.SEEN.equals(action)) {
+                if (!inMore(eye)) continue;
+                markRead |= MarkReadButton.addMarkRead(context, menu, GROUP_ACTIONS, actions);
+                SeenChoiceButton.addChoices(context, menu, GROUP_SEEN, actions);
+            } else if (HeaderMenu.HISTORY.equals(action)) {
+                if (inMore(clock)) ChatPager.addLines(anchor, menu, GROUP_PAGER, actions);
+            } else {
+                addTheirs(row, picked, place, menu, actions);
             }
         }
-        View eye = child(row, SeenChoiceButton.TAG);
-        if (eye != null && wanted(eye)) SeenChoiceButton.addChoices(anchor.getContext(), menu, GROUP_SEEN, actions);
-        View clock = child(row, ChatPager.BUTTON_TAG);
-        if (clock != null && wanted(clock)) ChatPager.addLines(anchor, menu, GROUP_PAGER, actions);
+        // Then what folded for room.
+        boolean seenPicked = picked.contains(HeaderMenu.SEEN);
+        if (!markRead && (inMore(check) || (!seenPicked && inMore(eye)) || (folded(row) && check != null && wanted(check)))) {
+            MarkReadButton.addMarkRead(context, menu, GROUP_ACTIONS, actions);
+        }
+        if (!seenPicked && inMore(eye)) SeenChoiceButton.addChoices(context, menu, GROUP_SEEN, actions);
+        if (!picked.contains(HeaderMenu.HISTORY) && inMore(clock)) ChatPager.addLines(anchor, menu, GROUP_PAGER, actions);
         if (menu.size() == 0) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) popup.setForceShowIcon(true);
         popup.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -394,19 +480,42 @@ final class ChatHeaderFit {
                 return true;
             }
         });
-        popup.setOnDismissListener(new PopupMenu.OnDismissListener() {
-            @Override public void onDismiss(PopupMenu closed) {
-                if (shown.get() == closed) shown = new WeakReference<>(null);
-            }
+        GlassMenu.onClose(popup, closed -> {
+            if (shown.get() == closed) shown = new WeakReference<>(null);
         });
         shown = new WeakReference<>(popup);
-        popup.show();
+        GlassMenu.show(popup, anchor, GlassChat.on() || GlassMenu.wanted(), FamilyNames.THREAD_SEEN);
+    }
+
+    /** Whether [button] of ours is wanted and out of sight, so More holds what it does. */
+    private static boolean inMore(@Nullable View button) {
+        return button != null && wanted(button) && button.getVisibility() != View.VISIBLE;
+    }
+
+    /**
+     * Adds Instagram's buttons in [row] that went into the chat menu at [place] of [picked]: each by its own name and
+     * glyph, and a tap on the line taps the button, which stays in the bar out of sight.
+     */
+    private static void addTheirs(LinearLayout row, List<String> picked, int place, Menu menu, List<Runnable> actions) {
+        int color = FeedDownloadButton.iconColor(row.getContext());
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View button = row.getChildAt(i);
+            String action = HeaderMenu.inMenu(button);
+            if (action == null || HeaderMenu.place(picked, action) != place) continue;
+            final View target = HeaderMenu.clickTarget(button);
+            if (target == null) continue;
+            int id = actions.size();
+            MenuItem item = menu.add(GROUP_THEIRS, id, id, HeaderMenu.title(button, target, action));
+            Drawable glyph = HeaderMenu.glyph(button, color);
+            if (glyph != null) item.setIcon(glyph);
+            actions.add(target::performClick);
+        }
     }
 
     private static void dismiss() {
         PopupMenu open = shown.get();
         shown = new WeakReference<>(null);
-        if (open != null) open.dismiss();
+        GlassMenu.dismiss(open);
     }
 
     private static boolean isOurs(View child) {
@@ -491,6 +600,7 @@ final class ChatHeaderFit {
         WATCHED.clear();
         PENDING.clear();
         CHANGES.clear();
+        FOLDED.clear();
         shown = new WeakReference<>(null);
     }
 }

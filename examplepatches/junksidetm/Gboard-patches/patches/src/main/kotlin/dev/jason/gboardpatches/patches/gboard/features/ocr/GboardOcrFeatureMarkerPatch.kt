@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeature
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardOcrFeatureMarkerPatch = resourcePatch(
-    description = "標記 OCR / Scan Text feature 已被打入 target APK。",
+    description = "Mark the OCR / Scan Text feature as applied to the target APK.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

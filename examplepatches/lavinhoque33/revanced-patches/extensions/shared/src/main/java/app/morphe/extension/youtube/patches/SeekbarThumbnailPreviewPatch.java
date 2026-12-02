@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2182
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-17 and 2026-11-20.
+ * Modified by lavinhoque33, 2026-11-17, 2026-11-20 and 2026-12-01.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -17,6 +17,7 @@ import android.graphics.Outline;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -126,6 +127,8 @@ public class SeekbarThumbnailPreviewPatch {
     private static View seekbarOwner;
     private static int previewWidthPx = -1;
     private static int previewHeightPx = -1;
+    // Id of the thumbnail container of the scrub preview of the app, resolved at the first use.
+    private static int shortsPreviewContainerId;
     private static Bitmap lastAppliedBitmap;
     private static int lastX = -1;
     // Cache the weak identity across taps; only an active preview owns attached views.
@@ -752,6 +755,45 @@ public class SeekbarThumbnailPreviewPatch {
             return false;
         }
         return original;
+    }
+
+    /**
+     * Injection point.
+     * The Shorts scrub preview is the preview of the app, not the popup of this patch. The app draws its white
+     * border as the background of the thumbnail container, so hide that background the same way the popup does.
+     * Called at every move of the seekbar, so the setting also applies to a preview that is already inflated.
+     */
+    public static void updateShortsPreviewBorder(View shortsPreview) {
+        try {
+            if (shortsPreviewContainerId == 0) {
+                shortsPreviewContainerId = ResourceUtils.getIdIdentifier("thumbnail_container");
+            }
+
+            final View container = shortsPreview.findViewById(shortsPreviewContainerId);
+            if (container != null) {
+                setPreviewBorderHidden(container.getBackground(), isPreviewBorderHidden());
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "updateShortsPreviewBorder failure", ex);
+        }
+    }
+
+    /**
+     * The option sits below the thumbnail preview option and is unavailable while that one is off.
+     */
+    private static boolean isPreviewBorderHidden() {
+        return Settings.HIDE_THUMBNAIL_PREVIEW_BORDER.isAvailable()
+                && Settings.HIDE_THUMBNAIL_PREVIEW_BORDER.get();
+    }
+
+    /**
+     * Keep the padding and the outline of the container, so the thumbnail keeps its size and rounded corners.
+     */
+    private static void setPreviewBorderHidden(@Nullable Drawable border, boolean hidden) {
+        final int alpha = hidden ? 0 : 255;
+        if (border != null && border.getAlpha() != alpha) {
+            border.mutate().setAlpha(alpha);
+        }
     }
 
 }

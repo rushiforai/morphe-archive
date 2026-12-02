@@ -46,20 +46,19 @@ public class GboardLanguageModelSettingsFeatureTest {
         assertFalse(GboardLanguageModelSettings.read(preferences).enabled);
     }
 
-    @Test public void traditionalChineseUsesRequestedModelTitlesAndGenericDescriptions() {
+    @Test public void nonEnglishLocaleResolvesEnglishModelTitlesAndGenericDescriptions() {
         Context app = RuntimeEnvironment.getApplication();
         var config = new android.content.res.Configuration(app.getResources().getConfiguration());
         config.setLocale(Locale.forLanguageTag("zh-Hant-TW"));
         Context context = app.createConfigurationContext(config);
         var feature = new GboardLanguageModelSettingsFeature(context);
-        assertEquals("字典與預測", feature.getEntryTitle());
+        assertEquals("Dictionaries & Predictions", feature.getEntryTitle());
         var screen = feature.buildScreen(null);
         var hmm = screen.getSections().get(2).getItems().get(0);
         assertEquals("HMM", hmm.getTitle());
-        assertTrue(hmm.getSummary().startsWith("繁體中文、其他中韓語言"));
+        assertTrue(hmm.getSummary().startsWith("Traditional Chinese"));
         String explanation = screen.getSections().get(5).getItems().stream()
                 .map(r -> r.getSummary()).reduce("", (a, b) -> a + b);
-        assertFalse(explanation.contains("最新 Pixel"));
-        assertFalse(explanation.contains("本次 Pixel"));
+        assertFalse(explanation.contains("Pixel"));
     }
 }

@@ -34,61 +34,73 @@ object Constants {
         appIconColor = 0xA73AFD,
         targets = listOf(
             AppTarget(
+                isExperimental = true,
                 version = "7.8.3002-rustore",
                 versionCode = 61085,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.8.2002-rustore",
                 versionCode = 61082,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.8.1002-rustore",
                 versionCode = 61079,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.8.0002-rustore",
                 versionCode = 61076,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.9003-rustore",
                 versionCode = 61073,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.8001-rustore",
                 versionCode = 61069,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.7001-rustore",
                 versionCode = 61066,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.6003-rustore",
                 versionCode = 61064,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.5003-rustore",
                 versionCode = 61060,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.4003-rustore",
                 versionCode = 61056,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.3001-rustore",
                 versionCode = 61052,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.7.2001-rustore",
                 versionCode = 61050,
                 minSdk = 26,

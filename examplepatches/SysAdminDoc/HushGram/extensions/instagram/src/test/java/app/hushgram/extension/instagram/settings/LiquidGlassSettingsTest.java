@@ -1,0 +1,239 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.settings;
+
+import static app.hushgram.extension.instagram.settings.StoryTimeSettingsTest.sectionOf;
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.preference.Preference;
+import android.preference.PreferenceGroup;
+import android.preference.SwitchPreference;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+
+import app.hushgram.extension.instagram.reels.HomeButtonsSide;
+import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.BooleanSetting;
+import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.Setting;
+
+/**
+ * Liquid glass (#912): the glass tab bar's look, the screens' glass, the see-through top bars, chats' glass and the
+ * reel bars' blur in one section, with the slide, sounds, haptics and hiding left under Tab bar. The new rows of
+ * #875 and #912 start off or where the bar has always been, and a search for a row's old section still finds it.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33)
+@SuppressWarnings("deprecation")
+public class LiquidGlassSettingsTest {
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+    private ActivityController<Activity> controller;
+    private HushgramPreferenceFragment page;
+
+    /** Built per call: a static field of Settings would poison the sandbox if Settings failed to load. */
+    private static List<BooleanSetting> newSwitches() {
+        return Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE,
+                Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES,
+                Settings.GLASS_REEL_EDGES, Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_SOFT_FADE,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS);
+    }
+
+    @Before public void prepare() {
+        reset();
+        BaseSettings.SAFE_MODE.save(false);
+        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+    }
+
+    @After public void close() throws Exception {
+        if (controller != null) controller.close();
+        Utils.awaitBackgroundTasksForTests();
+        PatchFamily.inBuildForTests = null;
+        reset();
+        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+    }
+
+    private static void reset() {
+        for (BooleanSetting setting : newSwitches()) setting.resetToDefault();
+        Settings.GLASS_TAB_BAR.resetToDefault();
+        Settings.GLASS_TAB_BAR_BLUR.resetToDefault();
+        Settings.GLASS_TAB_BAR_LIQUID.resetToDefault();
+        Settings.GLASS_TAB_BAR_SATURATION.resetToDefault();
+        Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
+        Settings.CENTER_HOME_LOGO.resetToDefault();
+        Settings.HOME_HEADER_BUTTONS_SIDE.resetToDefault();
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+    }
+
+    private void open(PatchFamily... families) throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.copyOf(Arrays.asList(families));
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        page = new HushgramPreferenceFragment();
+        controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
+        Utils.awaitBackgroundTasksForTests();
+    }
+
+    private Preference row(String key) {
+        return page.getPreferenceScreen().findPreference(key);
+    }
+
+    private static List<String> keys(PreferenceGroup section) {
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < section.getPreferenceCount(); i++) keys.add(section.getPreference(i).getKey());
+        return keys;
+    }
+
+    /** Each new row sits beside the rows it goes with, and the rows that work on any bar stay under Tab bar. */
+    @Test public void theGlassRowsSitUnderLiquidGlassAndTheBarsOwnStayUnderTabBar() throws Exception {
+        open(PatchFamily.GLASS_TAB_BAR);
+        PreferenceGroup glass = sectionOf(page.getPreferenceScreen(), row(Settings.GLASS_TAB_BAR.key));
+        assertEquals("Liquid glass", String.valueOf(glass.getTitle()));
+        List<String> keys = keys(glass);
+        assertEquals("first in the section", Settings.GLASS_TAB_BAR.key, keys.get(0));
+        int strength = keys.indexOf(Settings.GLASS_TAB_BAR_BLUR_RADIUS.key);
+        assertEquals("Color saturation right after Blur strength", Settings.GLASS_TAB_BAR_SATURATION.key, keys.get(strength + 1));
+        int custom = keys.indexOf(Settings.GLASS_TAB_BAR_TINT_CUSTOM.key);
+        assertEquals("the outline right after the tint", Settings.GLASS_TAB_BAR_HIDE_OUTLINE.key, keys.get(custom + 1));
+        int liquid = keys.indexOf(Settings.GLASS_TAB_BAR_LIQUID.key);
+        assertEquals("Stretch between tabs right after the liquid look", Settings.GLASS_TAB_BAR_STRETCH.key, keys.get(liquid + 1));
+        int height = keys.indexOf(Settings.GLASS_TAB_BAR_HEIGHT.key);
+        assertEquals("Side margin right before Tab bar height", Settings.GLASS_TAB_BAR_SIDE_MARGIN.key, keys.get(height - 1));
+        int reels = keys.indexOf(Settings.GLASS_TAB_BAR_REELS_BEHIND.key);
+        assertEquals(Arrays.asList(Settings.GLASS_HOME_BUTTONS.key, Settings.GLASS_SCREEN_EDGES.key, Settings.GLASS_REEL_EDGES.key,
+                Settings.GLASS_STORY_EDGES.key, Settings.GLASS_SHEETS.key, Settings.GLASS_ACTIVITY_EDGES.key,
+                Settings.GLASS_MENUS.key), keys.subList(reels + 1, reels + 8));
+
+        for (BooleanSetting setting : Arrays.asList(Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH,
+                Settings.GLASS_HOME_BUTTONS, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_REEL_EDGES,
+                Settings.GLASS_STORY_EDGES, Settings.GLASS_SHEETS, Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
+            SwitchPreference toggle = (SwitchPreference) row(setting.key);
+            assertNotNull(setting.key, toggle);
+            assertFalse(setting.key, toggle.isChecked());
+            assertEquals(setting.key, Boolean.FALSE, setting.defaultValue);
+            assertFalse(setting.key + " shows without a restart", setting.rebootApp);
+            assertTrue(setting.key, ConfigurationBackup.eligible().containsKey(setting.key));
+        }
+        HushgramPreferenceFragment.SliderRow saturation = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_SATURATION.key);
+        HushgramPreferenceFragment.SliderRow margin = (HushgramPreferenceFragment.SliderRow) row(Settings.GLASS_TAB_BAR_SIDE_MARGIN.key);
+        assertEquals("Color saturation", String.valueOf(saturation.getTitle()));
+        assertEquals("Side margin", String.valueOf(margin.getTitle()));
+        assertEquals("the look the blur has always had", 150, (int) Settings.GLASS_TAB_BAR_SATURATION.defaultValue);
+        assertEquals("the room the pill has always had", 100, (int) Settings.GLASS_TAB_BAR_SIDE_MARGIN.defaultValue);
+        for (Setting<?> slider : Arrays.<Setting<?>>asList(Settings.GLASS_TAB_BAR_SATURATION, Settings.GLASS_TAB_BAR_SIDE_MARGIN)) {
+            assertFalse(slider.key, slider.rebootApp);
+            assertTrue(slider.key, ConfigurationBackup.eligible().containsKey(slider.key));
+        }
+
+        for (BooleanSetting stays : Arrays.asList(Settings.GLASS_TAB_BAR_SLIDE, Settings.GLASS_TAB_BAR_HAPTICS,
+                Settings.GLASS_TAB_BAR_TAP_SOUND, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL)) {
+            assertEquals(stays.key, "Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row(stays.key)).getTitle()));
+        }
+        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), row(Settings.GLASS_TAB_BAR_REELS_HIDE.key)).getTitle()));
+    }
+
+    /**
+     * The new rows wait on the switch they follow: saturation on the blur, the margin and the outline on the glass,
+     * Stretch on the liquid look.
+     */
+    @Test public void theNewRowsWaitOnTheirSwitches() {
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_BLUR.save(false);
+        assertTrue(Settings.GLASS_TAB_BAR_SIDE_MARGIN.isAvailable());
+        assertFalse(Settings.GLASS_TAB_BAR_SATURATION.isAvailable());
+        Settings.GLASS_TAB_BAR_BLUR.save(true);
+        assertTrue(Settings.GLASS_TAB_BAR_SATURATION.isAvailable());
+        assertFalse("Stretch needs the liquid look", Settings.GLASS_TAB_BAR_STRETCH.isAvailable());
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        assertTrue(Settings.GLASS_TAB_BAR_STRETCH.isAvailable());
+        Settings.GLASS_TAB_BAR.save(false);
+        assertFalse(Settings.GLASS_TAB_BAR_SIDE_MARGIN.isAvailable());
+        assertFalse(Settings.GLASS_TAB_BAR_HIDE_OUTLINE.isAvailable());
+    }
+
+    /** Every glass row from every patch lands in the one section, the top bars' soft fade right after See-through. */
+    @Test public void everyGlassPatchAddsItsRowsToTheOneSection() throws Exception {
+        open(PatchFamily.GLASS_TAB_BAR, PatchFamily.GLASS_CHAT, PatchFamily.HOME_TOP_BAR, PatchFamily.REEL_BLUR_BARS);
+        PreferenceGroup glass = sectionOf(page.getPreferenceScreen(), row(Settings.GLASS_TAB_BAR.key));
+        for (Setting<?> setting : Arrays.<Setting<?>>asList(Settings.SEE_THROUGH_HOME_TOP_BAR, Settings.GLASS_SOFT_FADE,
+                Settings.GLASS_CHAT, Settings.GLASS_CHAT_TOP_BAR_OPACITY, Settings.HELD_MESSAGE_BLUR,
+                Settings.GLASS_STORY_REPLY_BOX, Settings.BLUR_REEL_BARS, Settings.GLASS_SHEETS)) {
+            assertSame(setting.key, glass, sectionOf(page.getPreferenceScreen(), row(setting.key)));
+        }
+        List<String> keys = keys(glass);
+        assertEquals(Settings.GLASS_SOFT_FADE.key, keys.get(keys.indexOf(Settings.SEE_THROUGH_HOME_TOP_BAR.key) + 1));
+        assertEquals("the reel bars' blur comes last", Settings.BLUR_REEL_BARS.key, keys.get(keys.size() - 1));
+    }
+
+    /** A search for the section a row sat in before still finds it; rows that stayed or are new get no old name. */
+    @Test public void aSearchForTheOldSectionStillFindsTheMovedRows() throws Exception {
+        assertEquals("Tab bar", LiquidGlassCategory.movedFrom(Settings.GLASS_TAB_BAR_OPACITY.key));
+        assertEquals("Tab bar", LiquidGlassCategory.movedFrom(Settings.GLASS_TAB_BAR.key));
+        assertEquals("Feed", LiquidGlassCategory.movedFrom(Settings.SEE_THROUGH_HOME_TOP_BAR.key));
+        assertEquals("Messages", LiquidGlassCategory.movedFrom(Settings.GLASS_CHAT_TOP_BAR.key));
+        assertEquals("Messages", LiquidGlassCategory.movedFrom(Settings.HELD_MESSAGE_BLUR.key));
+        assertEquals("Stories", LiquidGlassCategory.movedFrom(Settings.GLASS_STORY_REPLY_BOX.key));
+        assertEquals("Reels", LiquidGlassCategory.movedFrom(Settings.BLUR_REEL_BARS.key));
+        for (Setting<?> stayed : Arrays.<Setting<?>>asList(Settings.GLASS_TAB_BAR_SLIDE, Settings.GLASS_TAB_BAR_HAPTICS,
+                Settings.GLASS_TAB_BAR_HAPTIC_STYLE, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH, Settings.GLASS_TAB_BAR_TAP_SOUND,
+                Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL,
+                Settings.GLASS_TAB_BAR_REELS_HIDE, Settings.GLASS_SHEETS, Settings.CENTER_HOME_LOGO,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS)) {
+            assertNull(stayed.key, LiquidGlassCategory.movedFrom(stayed.key));
+        }
+        assertNull(LiquidGlassCategory.movedFrom(null));
+
+        open(PatchFamily.GLASS_TAB_BAR, PatchFamily.GLASS_CHAT, PatchFamily.HOME_TOP_BAR, PatchFamily.REEL_BLUR_BARS);
+        page.searchSettings("Messages");
+        assertNotNull(row(Settings.GLASS_CHAT_TOP_BAR.key));
+        assertNotNull(row(Settings.HELD_MESSAGE_BLUR.key));
+        page.searchSettings("Stories");
+        assertNotNull(row(Settings.GLASS_STORY_REPLY_BOX.key));
+        page.searchSettings("Feed");
+        assertNotNull(row(Settings.SEE_THROUGH_HOME_TOP_BAR.key));
+        page.searchSettings("Reels");
+        assertNotNull(row(Settings.BLUR_REEL_BARS.key));
+        page.searchSettings("Tab bar");
+        assertNotNull(row(Settings.GLASS_TAB_BAR_CORNERS.key));
+    }
+
+    /**
+     * Where Home's header buttons sit beside the centered logo (#912) is a choice right after Center the logo on
+     * Home's header, both sides to start, backed up, waiting on the logo switch and asking for a restart.
+     */
+    @Test public void theHeaderButtonsSideFollowsTheCenteredLogo() throws Exception {
+        open(PatchFamily.REELS_TAB);
+        Preference found = row(Settings.HOME_HEADER_BUTTONS_SIDE.key);
+        assertTrue(found instanceof HushgramPreferenceFragment.ChoiceRow);
+        PreferenceGroup section = sectionOf(page.getPreferenceScreen(), found);
+        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        List<String> keys = keys(section);
+        assertEquals("right after Center the logo on Home's header", keys.indexOf(Settings.CENTER_HOME_LOGO.key) + 1,
+                keys.indexOf(Settings.HOME_HEADER_BUTTONS_SIDE.key));
+        assertEquals("Home header buttons", String.valueOf(found.getTitle()));
+        assertEquals("Turn on Center the logo on Home's header to use this choice.", String.valueOf(found.getSummary()));
+        assertEquals(HomeButtonsSide.BOTH_SIDES, Settings.HOME_HEADER_BUTTONS_SIDE.defaultValue);
+        assertTrue(Settings.HOME_HEADER_BUTTONS_SIDE.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HOME_HEADER_BUTTONS_SIDE.key));
+        assertFalse(Settings.HOME_HEADER_BUTTONS_SIDE.isAvailable());
+        Settings.CENTER_HOME_LOGO.save(true);
+        assertTrue(Settings.HOME_HEADER_BUTTONS_SIDE.isAvailable());
+    }
+}

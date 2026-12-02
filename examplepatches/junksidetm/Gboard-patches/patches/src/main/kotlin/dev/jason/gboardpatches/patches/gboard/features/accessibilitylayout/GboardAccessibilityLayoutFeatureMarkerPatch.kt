@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeature
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardAccessibilityLayoutFeatureMarkerPatch = resourcePatch(
-    description = "標記 Show accessibility layout feature 已被打入 target APK",
+    description = "Mark the Show accessibility layout feature as applied to the target APK.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

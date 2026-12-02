@@ -24,7 +24,7 @@ final class ExploreCategory {
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.EXPLORE_GRID) || build.contains(PatchFamily.RECENT_SEARCHES)
                 || build.contains(PatchFamily.ALL_RECENT_SEARCHES) || build.contains(PatchFamily.EXPLORE_MENU)
-                || build.contains(PatchFamily.FULL_SCREEN_BARS)) {
+                || build.contains(PatchFamily.FULL_SCREEN_BARS) || build.contains(PatchFamily.SEARCH_MAP)) {
             PreferenceCategory explore = category(screen, L10n.t("Explore"), SettingsIcons.EXPLORE,
                     L10n.t("Search, suggestions and the Explore grid."));
             if (build.contains(PatchFamily.EXPLORE_GRID)) {
@@ -43,6 +43,10 @@ final class ExploreCategory {
                         L10n.t("Hide tall reels in Explore"),
                         L10n.t("Leaves the reels that take up two rows out of the Explore grid, with the few posts "
                                 + "beside each one. Pull down on Explore to refresh it.")));
+                explore.addPreference(toggle(context, Settings.HIDE_EXPLORE_WIDE_VIDEOS,
+                        L10n.t("Hide wide videos in Explore"),
+                        L10n.t("Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid "
+                                + "closes up. Pull down on Explore to refresh it.")));
                 explore.addPreference(toggle(context, Settings.FILTER_SEARCH_BY_DATE,
                         L10n.t("Filter search results by date"),
                         L10n.t("Keeps only the search results posted from the From day through the To day, both "
@@ -72,6 +76,11 @@ final class ExploreCategory {
                         L10n.t("Hide Explore's personalized menu"),
                         L10n.t("Hides the top bar button that switches Explore's personalization, where Instagram "
                                 + "shows it (in the EU).")));
+            }
+            if (build.contains(PatchFamily.SEARCH_MAP)) {
+                explore.addPreference(toggle(context, Settings.SEARCH_MAP_BUTTON, L10n.t("Map button on Search"),
+                        L10n.t("Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you "
+                                + "can search for a place and see posts from around it.")));
             }
             if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
                 explore.addPreference(toggle(context, Settings.FULL_SCREEN_EXPLORE, L10n.t("Full screen Explore"),

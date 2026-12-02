@@ -36,7 +36,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsProvider;
-import dev.jason.gboardpatches.extension.zhuyinslide.GboardZhuyinSlideRuntime;
 
 @SuppressWarnings("unused")
 public final class GboardTopRowSwipeRuntime {
@@ -101,7 +100,6 @@ public final class GboardTopRowSwipeRuntime {
 
     enum TopRowLayoutKind {
         NONE,
-        ZHUYIN,
         ENGLISH_QWERTY
     }
 
@@ -224,20 +222,18 @@ public final class GboardTopRowSwipeRuntime {
         final long loadedAtElapsedMs;
         final boolean available;
         final boolean enabled;
-        final boolean zhuyinEnabled;
         final boolean englishQwertyEnabled;
         final String globalJavaScript;
         final GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits;
         final TopRowItem[] items;
 
         SettingsSnapshot(long loadedAtElapsedMs, boolean available, boolean enabled,
-                boolean zhuyinEnabled, boolean englishQwertyEnabled, String globalJavaScript,
+                boolean englishQwertyEnabled, String globalJavaScript,
                 GboardTopRowSwipeSettings.JavaScriptRuntimeLimits javaScriptRuntimeLimits,
                 TopRowItem[] items) {
             this.loadedAtElapsedMs = loadedAtElapsedMs;
             this.available = available;
             this.enabled = enabled;
-            this.zhuyinEnabled = zhuyinEnabled;
             this.englishQwertyEnabled = englishQwertyEnabled;
             this.globalJavaScript = globalJavaScript != null ? globalJavaScript : "";
             this.javaScriptRuntimeLimits = javaScriptRuntimeLimits != null
@@ -293,7 +289,6 @@ public final class GboardTopRowSwipeRuntime {
                     pressAction);
             Object patched = handles.buildKeyMetadataMethod.invoke(builder);
             if (patched != null) {
-                GboardZhuyinSlideRuntime.inheritPatchedMetadata(originalMetadata, patched);
                 ORIGINAL_KEY_METADATA_BY_PATCHED.put(patched, originalMetadata);
                 TOP_ROW_CUSTOM_PATCHED_METADATA_MARKERS.put(
                         patched,
@@ -414,7 +409,6 @@ public final class GboardTopRowSwipeRuntime {
                     return incomingSoftKeyView;
                 }
                 int hydratedRowIndex = switch (slot.layoutKind) {
-                    case ZHUYIN -> hydrateConfirmedZhuyinRow(handles, candidateView);
                     case ENGLISH_QWERTY ->
                             hydrateConfirmedEnglishQwertyRow(handles, candidateView);
                     case NONE -> -1;
@@ -582,14 +576,12 @@ public final class GboardTopRowSwipeRuntime {
     }
 
     static SettingsSnapshot settingsSnapshotFromProviderValues(Boolean enabled,
-            Boolean zhuyinEnabled,
             Boolean englishQwertyEnabled,
             List<String> displays,
             List<String> commits,
             long loadedAtElapsedMs) {
         return settingsSnapshotFromProviderValues(
                 enabled,
-                zhuyinEnabled,
                 englishQwertyEnabled,
                 displays,
                 commits,
@@ -605,7 +597,6 @@ public final class GboardTopRowSwipeRuntime {
     }
 
     static SettingsSnapshot settingsSnapshotFromProviderValues(Boolean enabled,
-            Boolean zhuyinEnabled,
             Boolean englishQwertyEnabled,
             List<String> displays,
             List<String> commits,
@@ -619,7 +610,6 @@ public final class GboardTopRowSwipeRuntime {
             int maxStackBytes,
             long loadedAtElapsedMs) {
         if (enabled == null
-                || zhuyinEnabled == null
                 || englishQwertyEnabled == null
                 || !hasExactlySlotCount(displays)
                 || !hasExactlySlotCount(commits)
@@ -642,7 +632,6 @@ public final class GboardTopRowSwipeRuntime {
                 loadedAtElapsedMs,
                 true,
                 enabled.booleanValue(),
-                zhuyinEnabled.booleanValue(),
                 englishQwertyEnabled.booleanValue(),
                 globalJavaScript != null ? globalJavaScript : "",
                 javaScriptRuntimeLimits,
@@ -682,11 +671,6 @@ public final class GboardTopRowSwipeRuntime {
         if (rowIndex < 0 || rowIndex >= GboardTopRowSwipeRuntimeSupport.TOP_ROW_SLOT_VIEW_NAMES.length) {
             return TopRowLayoutKind.NONE;
         }
-        if (legacyKeyboardKind == GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN) {
-            return GboardTopRowSwipeRuntimeSupport.matchesZhuyinTopRowLabel(
-                    rowIndex, primaryLabel)
-                    ? TopRowLayoutKind.ZHUYIN : TopRowLayoutKind.NONE;
-        }
         String normalizedLabel =
                 GboardTopRowSwipeRuntimeSupport.asciiLowercase(primaryLabel);
         if (GboardTopRowSwipeRuntimeSupport.ENGLISH_QWERTY_TOP_ROW_LABELS[rowIndex]
@@ -700,14 +684,6 @@ public final class GboardTopRowSwipeRuntime {
             GboardTopRowSwipeRuntimeSupport.KeyBehavior behavior) {
         if (view == null || behavior == null || isDisallowedTopRowSurface(view)) {
             return null;
-        }
-        if (behavior.legacyKeyboardKind
-                == GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN) {
-            int rowIndex = GboardTopRowSwipeRuntimeSupport.topRowSlotIndexForView(view);
-            return topRowLayoutKindForSlot(
-                    rowIndex, behavior.legacyKeyboardKind,
-                    englishQwertyDetectionLabel(behavior)) == TopRowLayoutKind.ZHUYIN
-                    ? new TopRowSlot(rowIndex, TopRowLayoutKind.ZHUYIN) : null;
         }
         if (behavior.legacyKeyboardKind
                 != GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ENGLISH_QWERTY) {
@@ -738,9 +714,7 @@ public final class GboardTopRowSwipeRuntime {
     static TopRowSlot topRowSlotForEnglishQwertyLabelFallback(
             boolean visualFirstRowConfirmed,
             GboardTopRowSwipeRuntimeSupport.KeyBehavior behavior) {
-        if (behavior == null
-                || behavior.legacyKeyboardKind
-                        == GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN) {
+        if (behavior == null) {
             return null;
         }
         int englishRowIndex =
@@ -803,26 +777,20 @@ public final class GboardTopRowSwipeRuntime {
                 || viewSlotIndex >= GboardTopRowSwipeRuntimeSupport.TOP_ROW_SLOT_VIEW_NAMES.length) {
             return null;
         }
-        boolean zhuyinCustomPage = snapshot.zhuyinEnabled
-                && currentPage(TopRowLayoutKind.ZHUYIN) == TopRowPage.CUSTOM;
         boolean englishCustomPage = snapshot.englishQwertyEnabled
                 && currentPage(TopRowLayoutKind.ENGLISH_QWERTY) == TopRowPage.CUSTOM;
         if (inferredLayoutKind != null && inferredLayoutKind != TopRowLayoutKind.NONE) {
             boolean inferredLayoutActive = switch (inferredLayoutKind) {
-                case ZHUYIN -> zhuyinCustomPage;
                 case ENGLISH_QWERTY -> englishCustomPage;
                 case NONE -> false;
             };
             return inferredLayoutActive
                     ? new TopRowSlot(viewSlotIndex, inferredLayoutKind) : null;
         }
-        if (zhuyinCustomPage == englishCustomPage) {
+        if (!englishCustomPage) {
             return null;
         }
-        return new TopRowSlot(
-                viewSlotIndex,
-                zhuyinCustomPage
-                        ? TopRowLayoutKind.ZHUYIN : TopRowLayoutKind.ENGLISH_QWERTY);
+        return new TopRowSlot(viewSlotIndex, TopRowLayoutKind.ENGLISH_QWERTY);
     }
 
     private static int viewSlotIndex(View view) {
@@ -849,7 +817,6 @@ public final class GboardTopRowSwipeRuntime {
                 GboardTopRowSwipeRuntimeSupport.KeyBehavior behavior =
                         GboardTopRowSwipeRuntimeSupport.inspectKeyBehavior(handles, original);
                 TopRowLayoutKind detected = switch (behavior.legacyKeyboardKind) {
-                    case ZHUYIN -> TopRowLayoutKind.ZHUYIN;
                     case ENGLISH_QWERTY -> TopRowLayoutKind.ENGLISH_QWERTY;
                     case NONE -> TopRowLayoutKind.NONE;
                 };
@@ -884,45 +851,6 @@ public final class GboardTopRowSwipeRuntime {
             }
             hydrated.put(rowView, new VisibleTopRowKey(
                     original, rowIndex, TopRowLayoutKind.ENGLISH_QWERTY));
-        }
-        VISIBLE_TOP_ROW_KEYS.putAll(hydrated);
-        return candidateIndex;
-    }
-
-    private static int hydrateConfirmedZhuyinRow(
-            GboardTopRowSwipeRuntimeSupport.ReflectionHandles handles,
-            View candidateView) throws Throwable {
-        if (handles == null || !isTopRowCacheEligibleView(candidateView, null)
-                || !(candidateView.getRootView() instanceof ViewGroup rootGroup)) {
-            return -1;
-        }
-        List<View> rowViews = new ArrayList<View>();
-        collectSameClassVisualRow(rootGroup, candidateView, candidateView.getClass(), rowViews);
-        sortViewsLeftToRight(rowViews);
-        if (rowViews.size() != GboardTopRowSwipeRuntimeSupport.TOP_ROW_SLOT_VIEW_NAMES.length) {
-            return -1;
-        }
-        int candidateIndex = confirmedRowIndex(rowViews, candidateView);
-        if (candidateIndex < 0) {
-            return -1;
-        }
-        Map<View, VisibleTopRowKey> hydrated = new HashMap<View, VisibleTopRowKey>();
-        for (int rowIndex = 0; rowIndex < rowViews.size(); rowIndex++) {
-            View rowView = rowViews.get(rowIndex);
-            Object original = rowGuardOriginalMetadata(handles, rowView);
-            if (original == null) {
-                return -1;
-            }
-            GboardTopRowSwipeRuntimeSupport.KeyBehavior behavior =
-                    GboardTopRowSwipeRuntimeSupport.inspectKeyBehavior(handles, original);
-            if (topRowLayoutKindForSlot(
-                    rowIndex,
-                    behavior.legacyKeyboardKind,
-                    englishQwertyDetectionLabel(behavior)) != TopRowLayoutKind.ZHUYIN) {
-                return -1;
-            }
-            hydrated.put(rowView, new VisibleTopRowKey(
-                    original, rowIndex, TopRowLayoutKind.ZHUYIN));
         }
         VISIBLE_TOP_ROW_KEYS.putAll(hydrated);
         return candidateIndex;
@@ -1422,7 +1350,6 @@ public final class GboardTopRowSwipeRuntime {
             return false;
         }
         return switch (layoutKind) {
-            case ZHUYIN -> snapshot.zhuyinEnabled;
             case ENGLISH_QWERTY -> snapshot.englishQwertyEnabled;
             case NONE -> false;
         };
@@ -1470,13 +1397,6 @@ public final class GboardTopRowSwipeRuntime {
                                     GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_ENABLED,
                                     false))
                             : null;
-            Boolean zhuyinEnabled = result.containsKey(
-                    GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED)
-                            ? Boolean.valueOf(result.getBoolean(
-                                    GboardTopRowSwipeSettings
-                                            .BUNDLE_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                                    false))
-                            : null;
             Boolean englishQwertyEnabled = result.containsKey(
                     GboardTopRowSwipeSettings
                             .BUNDLE_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED)
@@ -1509,7 +1429,7 @@ public final class GboardTopRowSwipeRuntime {
             int maxStackBytes = result.getInt(
                     GboardTopRowSwipeSettings.BUNDLE_KEY_TOP_ROW_SWIPE_JS_MAX_STACK_BYTES,
                     GboardTopRowSwipeSettings.DEFAULT_MAX_STACK_BYTES);
-            return settingsSnapshotFromProviderValues(enabled, zhuyinEnabled,
+            return settingsSnapshotFromProviderValues(enabled,
                     englishQwertyEnabled, displays, commits, isJavaScripts, scripts, timeouts,
                     globalJavaScript, responseBodyLimitBytes, timeoutMaxMs, memoryLimitBytes,
                     maxStackBytes, now);
@@ -1519,7 +1439,7 @@ public final class GboardTopRowSwipeRuntime {
     }
 
     private static SettingsSnapshot unavailableSettingsSnapshot(long loadedAtElapsedMs) {
-        return new SettingsSnapshot(loadedAtElapsedMs, false, false, false, false, "",
+        return new SettingsSnapshot(loadedAtElapsedMs, false, false, false, "",
                 GboardTopRowSwipeSettings.defaultJavaScriptRuntimeLimits(),
                 defaultTopRowItems());
     }
@@ -1656,9 +1576,6 @@ public final class GboardTopRowSwipeRuntime {
         if (snapshot == null) {
             resetRuntimeStateForUnavailable();
             return;
-        }
-        if (!snapshot.zhuyinEnabled) {
-            resetRuntimeStateForLayout(TopRowLayoutKind.ZHUYIN);
         }
         if (!snapshot.englishQwertyEnabled) {
             resetRuntimeStateForLayout(TopRowLayoutKind.ENGLISH_QWERTY);

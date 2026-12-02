@@ -4,7 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3451
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-30
+ * Modified by lavinhoque33, 2026-12-02
  */
 
 package app.morphe.extension.youtube.patches.shortsicons;
@@ -29,6 +29,7 @@ import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
+import app.morphe.extension.shared.utils.Utils;
 
 /**
  * Replaces an icon of the app's Shorts action buttons with the selected icon style.
@@ -289,10 +290,17 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
         }
     }
 
-    private final String drawableName;
-    // The vector style icons have no shadow, unlike the app's originals and the bitmap styles, so one is drawn.
-    private final boolean styled;
+    private final String styleBaseName;
+    private final String bitmapBaseName;
+    private final String originalName;
     private final int size;
+    private final boolean topBar;
+
+    // The style is a setting, which cannot be read before the app has set the context, so the icon is
+    // resolved when it is inflated.
+    private String drawableName;
+    // The vector style icons have no shadow, unlike the app's originals and the bitmap styles, so one is drawn.
+    private boolean styled;
     @Nullable
     private Bitmap shadow;
 
@@ -303,10 +311,11 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
      */
     private ShortsIconDrawable(int size, String styleBaseName, String bitmapBaseName, String originalName) {
         super(null);
-        ShortsIcons.Style style = ShortsIcons.effectiveStyle(!isCurrentPlayerIcon(originalName));
-        drawableName = ShortsIcons.resolve(style, styleBaseName, bitmapBaseName, originalName);
-        styled = !style.bitmap && !drawableName.equals(originalName);
         this.size = size;
+        this.styleBaseName = styleBaseName;
+        this.bitmapBaseName = bitmapBaseName;
+        this.originalName = originalName;
+        topBar = false;
     }
 
     private ShortsIconDrawable(int size, String styleBaseName, String originalName) {
@@ -315,14 +324,28 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
 
     private ShortsIconDrawable(String topBarName, String originalName) {
         super(null);
-        drawableName = ShortsIcons.resolveTopBar(topBarName, originalName);
-        styled = false;
         size = 0;
+        styleBaseName = topBarName;
+        bitmapBaseName = topBarName;
+        this.originalName = originalName;
+        topBar = true;
     }
 
     // The Shorts player shows the yt_delhi icons since 21.21, which the default style leaves as they are.
     private static boolean isCurrentPlayerIcon(String originalName) {
         return originalName.startsWith("morphe_yt_delhi_");
+    }
+
+    private void resolveIcon() {
+        if (topBar) {
+            drawableName = ShortsIcons.resolveTopBar(styleBaseName, originalName);
+            styled = false;
+            return;
+        }
+
+        ShortsIcons.Style style = ShortsIcons.effectiveStyle(!isCurrentPlayerIcon(originalName));
+        drawableName = ShortsIcons.resolve(style, styleBaseName, bitmapBaseName, originalName);
+        styled = !style.bitmap && !drawableName.equals(originalName);
     }
 
     // The original icon is tinted with a theme attribute, so it is loaded with the theme of the caller.
@@ -331,6 +354,13 @@ public abstract class ShortsIconDrawable extends DrawableWrapper {
                         @NonNull AttributeSet attrs, @Nullable Resources.Theme theme)
             throws XmlPullParserException, IOException {
         super.inflate(r, parser, attrs, theme);
+
+        // Some devices inflate icons from a thread of their own while the app starts, before it has set the
+        // context. Reading the style that early breaks the settings classes for the rest of the process, and
+        // this wrapper has no constant state, so nothing keeps the empty copy: the next load resolves the icon.
+        if (!Utils.isContextSet()) return;
+
+        resolveIcon();
 
         try {
             setDrawable(r.getDrawable(

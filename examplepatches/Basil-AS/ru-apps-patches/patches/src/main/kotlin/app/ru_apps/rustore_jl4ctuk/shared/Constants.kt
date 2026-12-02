@@ -24,8 +24,8 @@ object Constants {
         // drifted fingerprint in this package against
         // (static.rustore.ru/release/RuStore.apk, 2026-10-08).
         targets = listOf(
-            AppTarget(version = "1.111.0.3", versionCode = 1111003),
-            AppTarget(version = "1.108.0.2", versionCode = 1108002),
+            AppTarget(isExperimental = true, version = "1.111.0.3", versionCode = 1111003),
+            AppTarget(isExperimental = true, version = "1.108.0.2", versionCode = 1108002),
         ),
     )
 }

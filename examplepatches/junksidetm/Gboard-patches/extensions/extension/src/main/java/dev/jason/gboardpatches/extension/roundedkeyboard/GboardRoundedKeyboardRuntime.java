@@ -2,6 +2,7 @@ package dev.jason.gboardpatches.extension.roundedkeyboard;
 
 import android.content.SharedPreferences;
 
+import dev.jason.gboardpatches.extension.expressive.ExpressiveKeyboardRuntime;
 import dev.jason.gboardpatches.extension.flagsettings.GboardFlagRuntimeContext;
 
 public final class GboardRoundedKeyboardRuntime {
@@ -14,6 +15,9 @@ public final class GboardRoundedKeyboardRuntime {
     }
 
     public static boolean applyThemeAdmission(boolean stockResult) {
+        if (ExpressiveKeyboardRuntime.isEnabled()) {
+            return stockResult;
+        }
         if (stockResult) {
             return true;
         }
@@ -26,6 +30,9 @@ public final class GboardRoundedKeyboardRuntime {
     }
 
     public static float[] resolveEffectiveRadiiDp(String selector) {
+        if (ExpressiveKeyboardRuntime.isEnabled()) {
+            return null;
+        }
         try {
             if (!MAIN_PANEL_SELECTOR.equals(selector)
                     && !BOTTOM_OUTLINE_SELECTOR.equals(selector)) {

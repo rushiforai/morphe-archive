@@ -25,16 +25,19 @@ internal object Constants {
             // fingerprint here still resolves against 19.38.0 bytecode
             // (no drift, unlike the RuStore/RuTube case) before adding it.
             AppTarget(
+                isExperimental = true,
                 version = "19.38.0",
                 versionCode = 2721,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "19.37.0",
                 versionCode = 2720,
                 minSdk = 26,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "19.31.0",
                 versionCode = 2706,
                 minSdk = 26,

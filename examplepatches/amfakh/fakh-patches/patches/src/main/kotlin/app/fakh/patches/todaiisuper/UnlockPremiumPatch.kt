@@ -15,7 +15,10 @@ private object PremiumForLanguageFingerprint : Fingerprint(
     definingClass = "Lmobi/eup/data/local/ConfigPreferences;",
     name = "isPremiumForLanguage",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/String;", "Lol0;"),
+    custom = { method, _ ->
+        // The trailing Continuation type is renamed by R8 every release.
+        method.parameterTypes.size == 2 && method.parameterTypes[0] == "Ljava/lang/String;"
+    },
 )
 
 /** ConfigPreferences.isPremiumFlow combines the user and the learning language through this lambda. */

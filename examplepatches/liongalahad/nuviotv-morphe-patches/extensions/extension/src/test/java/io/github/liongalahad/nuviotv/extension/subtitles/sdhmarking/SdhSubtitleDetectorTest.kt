@@ -1,7 +1,6 @@
 package io.github.liongalahad.nuviotv.extension.subtitles.sdhmarking
 
 import androidx.test.core.app.ApplicationProvider
-import io.github.liongalahad.nuviotv.extension.settings.MorpheSettingsRuntime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,16 +16,15 @@ import java.io.File
 @Config(sdk = [35])
 class SdhSubtitleDetectorTest {
     data class FakeSubtitle(val id: String, val url: String, val lang: String)
-    data class FakeOption(val title: String, val addonSubtitle: FakeSubtitle?)
-    data class FakeRenderer(val option: FakeOption)
     @Before fun setUp() {
-        MorpheSettingsRuntime.setSdhMarkingEnabled(ApplicationProvider.getApplicationContext(), true)
+        SdhMarkingSettings.setSdhMarkingEnabled(ApplicationProvider.getApplicationContext(), true)
+        assertTrue(SdhMarkingSettings.isSdhMarkingEnabled())
         SdhSubtitleMarker.clearForTests()
         SdhMarkingRefreshState.resetForTests()
     }
 
     @After fun tearDown() {
-        MorpheSettingsRuntime.setSdhMarkingEnabled(ApplicationProvider.getApplicationContext(), false)
+        SdhMarkingSettings.setSdhMarkingEnabled(ApplicationProvider.getApplicationContext(), false)
         SdhSubtitleMarker.clearForTests()
     }
 
@@ -163,13 +161,11 @@ class SdhSubtitleDetectorTest {
 
     @Test fun `an already built option title uses the latest detection`() {
         val subtitle = FakeSubtitle("sub-1", "https://example.test/one.srt", "eng")
-        val option = FakeOption("English", subtitle)
-        SdhSubtitleMarker.beginOptionRendering(FakeRenderer(option))
-        assertEquals("English", SdhSubtitleMarker.markCurrentOptionTitle(option.title))
+        assertEquals("English", SdhSubtitleMarker.renderAddonTitle("English", subtitle))
 
         SdhSubtitleMarker.recordDetectionForTests(subtitle.id, subtitle.url, true)
 
-        assertEquals("English SDH", SdhSubtitleMarker.markCurrentOptionTitle(option.title))
+        assertEquals("English SDH", SdhSubtitleMarker.renderAddonTitle("English", subtitle))
     }
 
     @Test fun `English language code works when the displayed language name is localized`() {
@@ -183,7 +179,7 @@ class SdhSubtitleDetectorTest {
     }
 
     @Test fun `off preserves titles`() {
-        MorpheSettingsRuntime.setSdhMarkingEnabled(ApplicationProvider.getApplicationContext(), false)
+        SdhMarkingSettings.setSdhMarkingEnabled(ApplicationProvider.getApplicationContext(), false)
         assertEquals("English", SdhSubtitleMarker.markTitle("English", "SDH", "eng", "2"))
     }
 }

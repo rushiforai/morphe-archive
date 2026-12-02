@@ -31,6 +31,7 @@ import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboard
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardItemBindPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLoaderPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardPrunePatch
+import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardUrlCleanerPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFeatureMarkerPatch
@@ -694,7 +695,7 @@ val gboardSymbolsFooterOrderPatch = gboardPublicResourcePatch(
 val gboardClipboardEnhancementsPatch = gboardPublicResourcePatch(
     featureId = "clipboard_enhancements",
     name = "Clipboard Enhancements",
-    description = "增強剪貼簿的保留時間、數量上限、預覽行數、倒數/建立時間、順序編號與欄數\nEnhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
+    description = "增強剪貼簿的保留時間、數量上限、預覽行數、倒數/建立時間、順序編號與欄數，並移除連結中的追蹤參數\nEnhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count, and remove tracking parameters from copied links.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -708,7 +709,8 @@ val gboardClipboardEnhancementsPatch = gboardPublicResourcePatch(
         gboardClipboardColumnCountPatch,
         gboardClipboardAdapterTrimPatch,
         gboardClipboardItemBindPatch,
-        gboardClipboardSelectAllPatch
+        gboardClipboardSelectAllPatch,
+        gboardClipboardUrlCleanerPatch,
     )
 }
 

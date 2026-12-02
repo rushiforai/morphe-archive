@@ -57,6 +57,8 @@ import java.nio.charset.StandardCharsets;
  */
 public class YandexVotProtobuf {
 
+    static final int STATUS_MISSING = -1;
+
     // Wire types
     private static final int WIRETYPE_VARINT = 0;
     private static final int WIRETYPE_64BIT = 1;
@@ -173,7 +175,7 @@ public class YandexVotProtobuf {
     public static class TranslationResponse {
         public String url;
         public double duration;
-        public int status;
+        public int status = STATUS_MISSING;
         public int remainingTime = -1;
         public String translationId;
         public String language;

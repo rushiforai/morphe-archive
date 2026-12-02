@@ -16,7 +16,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardAiWritingTools1853PreferenceObserverPatch = bytecodePatch(
-    description = "觀察1853官方校對與合作模式偏好，保留原值與stockbackend。",
+    description = "Observe official proofreading and compose mode preferences while preserving stock values and backend.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

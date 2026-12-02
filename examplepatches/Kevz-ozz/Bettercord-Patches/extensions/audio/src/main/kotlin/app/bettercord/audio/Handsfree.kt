@@ -54,6 +54,7 @@ object Handsfree {
 
     /** AudioManager.startBluetoothSco (Android 12 and older): the hands-free link is never opened while it applies. */
     @JvmStatic
+    @Suppress("DEPRECATION")
     fun startBluetoothSco(manager: AudioManager) {
         enabled = readSetting()
         if (keepA2dp(manager)) { leaveCallMode(manager); return }

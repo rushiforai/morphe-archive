@@ -139,6 +139,25 @@ private fun persistenceAndManualActions() {
     println("PASS: incremental persistence/restart, profile isolation, manual watched/unwatched, native next-up anchor and no detail-to-resume leakage")
 }
 
+private fun completedOnAnotherDevice() {
+    val overlay = engine()
+    val journal = NuvioPlaybackJournal(overlay, LocalDisk())
+    val partial = Playback("show", 8, 1_000, 40)
+    val key = overlay.model.key(partial)
+    val history = mapOf("show" to setOf(1 to 8))
+    // Startup (non-authoritative): the provider no longer lists the playback and its seed is older.
+    fun startup(watchedAt: Map<NuvioLocalOverlay.Key, Long>) = journal.reconcile("p1", "TRAKT", emptyList(),
+        listOf(partial.copy(ep = 7, at = 500, position = 100)), history, emptyMap(), false, 5_000, watchedAt)
+    journal.apply("p1", listOf(row(overlay, partial)))
+    check(overlay.progress(emptyList(), journal.entries("p1"), emptyMap()).single() === partial)
+    check(!startup(emptyMap())) { "Partial play retired without evidence" }
+    check(!startup(mapOf(key to 900L))) { "Rewatch begun after an older completion was retired" }
+    check(!startup(mapOf(overlay.model.key(partial.copy(ep = 9)) to 2_000L))) { "Another episode's completion retired this one" }
+    check(startup(mapOf(key to 2_000L))) { "Completion on another device kept this device's partial progress" }
+    check(journal.entries("p1").isEmpty() && overlay.progress(emptyList(), journal.entries("p1"), emptyMap()).isEmpty())
+    println("PASS: a completion elsewhere supersedes an older local partial play at startup; rewatches and other episodes retained")
+}
+
 private fun staleSnapshotsAndExpiry() {
     val overlay = engine()
     val disk = LocalDisk()
@@ -315,6 +334,7 @@ fun main() = runBlocking {
     withTimeout(5000) { immediateViews() }
     persistenceAndManualActions()
     staleSnapshotsAndExpiry()
+    completedOnAnotherDevice()
     continuationsAndTriggers()
     nativeContextAfterPersistence()
 }

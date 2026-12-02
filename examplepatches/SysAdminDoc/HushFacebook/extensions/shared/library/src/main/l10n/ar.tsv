@@ -98,6 +98,8 @@ A listing's page says how long ago it was listed and the date, under its price a
 A live video that has ended gets Playback speed in its gear menu, like other videos. Videos that are still live, and ads, keep Facebook's menu.	فيديو مباشر انتهى يحصل على سرعة التشغيل في قائمة الترس الخاصة به، كغيره من الفيديوهات. الفيديوهات التي ما زالت مباشرة، والإعلانات، تُبقي قائمة فيسبوك.
 A long comment shows %1$s before See more.	التعليق الطويل يعرض %1$s قبل عرض المزيد.
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	اسم طويل في أعلى منشور يلتف إلى السطر التالي بدلًا من أن ينتهي بـ "...". الاسم الذي يتّسع يبقى في سطر واحد.
+Show full reel names	إظهار أسماء الريل كاملة
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	اسم طويل في أسفل الريل يلتف إلى السطر التالي بدلًا من أن ينتهي بـ "...". يظهر التغيير من الريل التالي.
 A long post shows %1$s before See more.	المنشور الطويل يعرض %1$s قبل عرض المزيد.
 A long press on Like doesn't open the reactions. A tap still likes.	الضغط المطوّل على الإعجاب لا يفتح التفاعلات. النقر ما زال يُعجب.
 A long press on the Facebook logo at the top of the home feed, or on the title at the top of another tab, opens these settings. Off, the long press goes back to Facebook.	الضغط المطوّل على شعار فيسبوك في أعلى خلاصة الرئيسية، أو على العنوان في أعلى تبويب آخر، يفتح هذه الإعدادات. عند الإيقاف، يعود الضغط المطوّل إلى فيسبوك.
@@ -135,7 +137,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	تشغيل صف الريلز في الموجز بالترتيب
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	ريل تفتحه من صف ريلز في موجزك يستمر إلى التالي في ذلك الصف عندما ينتهي أو عندما تسحب لأعلى، بدلًا من ريل مقترح. اسحب لأسفل للعودة واحدًا.
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	ريل تفتحه من صف ريلز في موجزك يستمر إلى التالي في ذلك الصف عندما تسحب لأعلى، بدلًا من ريل مقترح. اسحب لأسفل للعودة واحدًا.
 A small label at the top of Reels shows the minutes you've watched. Time on other tabs doesn't count, and 15 minutes away starts it over.	ملصق صغير في أعلى ريلز يعرض الدقائق التي شاهدتها. الوقت في التبويبات الأخرى لا يُحسب، و15 دقيقة بعيدًا تبدأ العدّ من جديد.
 A song you add to a photo for your Story plays for up to 30 seconds instead of 15. Applies to the next song you pick.	أغنية تضيفها إلى صورة لقصتك تُعرض حتى 30 ثانية بدلًا من 15. تُطبَّق على الأغنية التالية التي تختارها.
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	قصة تجاوزتها في درج القصص تتركه في المرة التالية التي تفتح فيها فيسبوك، حتى لو لم تشاهدها. قصة جديدة تُعيد ذلك الشخص.
@@ -1599,6 +1601,8 @@ Settings an update adds will get a dot until you leave their page.	الإعدا�
 Settings an update adds won't get a dot.	الإعدادات التي يضيفها تحديث لن تحصل على نقطة.
 Settings and privacy in Facebook's Menu stays open, so its rows show without a tap.	الإعدادات والخصوصية في قائمة فيسبوك تبقى مفتوحة، لذلك تظهر صفوفها دون نقرة.
 Settings and privacy: %s	الإعدادات والخصوصية: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	الاشتراكات: %s
 Settings couldn't open	تعذّر فتح الإعدادات
 Settings couldn't refresh completely. Reopen settings and try again.	تعذّر تحديث الإعدادات بالكامل. أعد فتح الإعدادات وحاول مرة أخرى.
 Settings exported.	تم تصدير الإعدادات.
@@ -2105,6 +2109,12 @@ With Pinch to zoom on, double tap a photo on a profile to zoom in where you tapp
 With Pinch to zoom on, the photo or story stays zoomed when you let go, and a story stays paused. Drag with one finger or pinch again. Tap or press Back when you're done.	مع تشغيل التكبير بالقرص، الصورة أو القصة تبقى متكبرة عندما تتركها، والقصة تبقى متوقفة مؤقتًا. اسحب بإصبع واحد أو قرّب مرة أخرى. اضغط أو اضغط على الرجوع عند الانتهاء.
 With Pinch to zoom on, the screen around a photo or story darkens as you zoom in. Turn it off to keep the rest of the screen as it is.	مع تشغيل التكبير بالقرص، الشاشة حول صورة أو قصة تُعتّم أثناء التكبير. أوقفه لإبقاء بقية الشاشة كما هي.
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	مع تشغيل حفظ أي صورة، الضغط المطوّل على صورة تفتحها من إعلان Marketplace يحفظها.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	نسخ الصورة
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	الضغط المطوّل لنسخ صور خلاصة الأخبار
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	مع تشغيل حفظ أي صورة، الضغط المطوّل على صورة في خلاصة الأخبار يعرض نسخ الصورة، الذي يضع الصورة في الحافظة للصقها في دردشة أو تطبيق آخر.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	مع تشغيل حفظ أي صورة، منشور بصورة واحدة يحصل على بحث عن صورة في قائمة النقاط الثلاث. يسلّم الصورة للتطبيق الذي تختاره، مثل Google Lens، للبحث عما فيها أو نسخ نصها.
 With Save any photo on, a post with photos gets Save photo in its three-dot menu too. A post with several saves each one, one after another.	مع تشغيل حفظ أي صورة، منشور بصور يحصل على حفظ صورة في قائمة النقاط الثلاث أيضًا. منشور بعدة صور يحفظ كل واحدة، واحدة تلو الأخرى.
 With Save videos other apps can open on, a full size video Facebook only has as VP9 or AV1 is converted to H.264 on your phone instead of saved smaller. Slower, and videos over 10 minutes stay smaller.	مع تشغيل حفظ فيديوهات يمكن للتطبيقات الأخرى فتحها، فيديو بالحجم الكامل يمتلكه فيسبوك فقط كـ VP9 أو AV1 يُحوّل إلى H.264 على هاتفك بدلاً من حفظه بحجم أصغر. أبطأ، والفيديوهات الأطول من 10 دقائق تبقى بحجم أصغر.
@@ -2418,3 +2428,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	حجم الصورة في التعليقات
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	صورة الملف الشخصي بجانب التعليقات، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بأحد أحجامه الخاصة، لذا يُقرَّب أي حجم بينها إلى الأقرب، وتتغير صور الردود بالنسبة نفسها. اتركه فارغًا لاستخدام %3$s.
 Pictures beside comments show at %1$s dp.	تظهر الصور بجانب التعليقات بحجم %1$s dp.
+Picture size on reels	حجم الصورة في الريلز
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	صورة الملف الشخصي بجانب صاحب الريل، بوحدة dp، من %1$s إلى %2$s. يرسمها فيسبوك بحجم من %3$s إلى %4$s حسب مكان تشغيل الريل. اتركه فارغًا لحجم فيسبوك.
+Pictures on reels show at Facebook's size.	تظهر الصور في الريلز بحجم فيسبوك.
+Pictures on reels show at %1$s dp.	تظهر الصور في الريلز بحجم %1$s dp.
+Hide profile pictures on reels	إخفاء الصور الرمزية في الريلز
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	يزيل صورة الملف الشخصي من أسفل الريلز، بحيث يبدأ اسم صاحب الريل من حيث كانت الصورة. يظهر التغيير من الريل التالي.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	إخفاء عرض الترجمة في المنشورات
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	يزيل رابط عرض الترجمة من فيسبوك عن المنشورات المكتوبة بلغة أخرى، حتى لا تضغط عليه بالخطأ. ومع تشغيل إيقاف الترجمة التلقائية أيضًا، يظهر كل منشور كما كُتب بلا رابط.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	تخطي عرض تطبيق Forum
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	يغلق عرض فيسبوك لتثبيت تطبيق Forum عند دخولك إلى مجموعة، كما يفعل زر الإغلاق فيه. تعمل المجموعات كما كانت.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	نص المنشورات العادي
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	تعرض المنشورات نصها بالخط والحجم العاديين، بدون الخط العريض والعناوين الأكبر وخط الكود الذي تستخدمه بعض المنشورات. يبقى الخط المائل.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	التمرير فوق شريط التقدم
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	التمرير لأعلى أو لأسفل الذي يبدأ على شريط التقدم لفيديو في الخلاصة يمرّر الخلاصة، ولا يرتفع الشريط ولا يحرّك الفيديو إلا عند السحب جانبياً. النقر على الشريط ما زال ينتقل إلى ذلك الموضع. يتطلب تشغيل شريط التقدم على فيديوهات الخلاصة.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	إخفاء المشاركة عند الضغط مطولا على تعليق
+Hide View edit history on a held comment	إخفاء عرض سجل التعديل عند الضغط مطولا على تعليق
+Holding a comment no longer offers Share comment, or sharing it to a group.	الضغط مطولا على تعليق لم يعد يعرض مشاركة التعليق أو مشاركته في مجموعة.
+Holding a comment that was edited no longer offers View edit history.	الضغط مطولا على تعليق تم تعديله لم يعد يعرض خيار عرض سجل التعديل.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	إخفاء موجز Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	يفتح Marketplace بدون موجز الإعلانات الذي يختاره لك، فتنتقل مباشرة إلى البحث. نتائج البحث تبقى ظاهرة.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	رسالة نصية (SMS)
+More (Android share menu)	المزيد (قائمة المشاركة في Android)

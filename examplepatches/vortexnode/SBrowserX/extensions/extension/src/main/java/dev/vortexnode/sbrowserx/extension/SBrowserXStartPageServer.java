@@ -52,6 +52,7 @@ public final class SBrowserXStartPageServer {
     public static final String WALLPAPER_AMOLED = "amoled";
     public static final String WALLPAPER_LOCAL = "local";
     public static final String WALLPAPER_ONLINE = "online";
+    public static final String WALLPAPER_SAMSUNG = "samsung";
 
     private static volatile boolean sStarted = false;
     private static volatile boolean sExplicitlyStopped = false;
@@ -135,6 +136,28 @@ public final class SBrowserXStartPageServer {
 
     public static File getOnlineWallpaperFile(Context ctx) {
         return new File(ctx.getApplicationContext().getFilesDir(), "sbrowserx_wallpaper_online.jpg");
+    }
+
+    public static File getSamsungWallpaperFile(Context ctx) {
+        if (ctx == null) return null;
+        try {
+            File qaDir = ctx.getApplicationContext().getDir("qa_images", Context.MODE_PRIVATE);
+            String fileName = "qa_wallpaper";
+            try {
+                Class<?> wuCls = Class.forName("com.sec.android.app.sbrowser.wallpaper.utils.WallpaperUtils");
+                Object inst = wuCls.getField("INSTANCE").get(null);
+                Object res = wuCls.getMethod("getFileName", Context.class).invoke(inst, ctx);
+                if (res instanceof String && !((String) res).isEmpty()) {
+                    fileName = (String) res;
+                }
+            } catch (Throwable ignored) {}
+            File primary = new File(qaDir, fileName + ".jpg");
+            if (primary.exists() && primary.length() > 0L) return primary;
+            File fallback = new File(qaDir, "qa_wallpaper.jpg");
+            if (fallback.exists() && fallback.length() > 0L) return fallback;
+            return primary;
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     private static File getFaviconCacheDir(Context ctx) {
@@ -644,6 +667,9 @@ public final class SBrowserXStartPageServer {
         if (WALLPAPER_LOCAL.equals(mode)) {
             return readFileBytesCached(ctx, getLocalWallpaperFile(ctx));
         }
+        if (WALLPAPER_SAMSUNG.equals(mode)) {
+            return readFileBytesCached(ctx, getSamsungWallpaperFile(ctx));
+        }
         if (WALLPAPER_ONLINE.equals(mode)) {
             File f = getOnlineWallpaperFile(ctx);
             String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
@@ -775,11 +801,13 @@ public final class SBrowserXStartPageServer {
             String wxUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + lat
                     + "&longitude=" + lon
                     + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
-                    + "&daily=temperature_2m_max,temperature_2m_min"
-                    + "&timezone=auto&forecast_days=1" + tempUnitParam;
+                    + "&hourly=temperature_2m,weather_code,is_day"
+                    + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+                    + "&timezone=auto&forecast_days=5&forecast_hours=18" + tempUnitParam;
             JSONObject wx = new JSONObject(httpGetString(wxUrl, 6000));
             JSONObject cur = wx.getJSONObject("current");
             JSONObject daily = wx.optJSONObject("daily");
+            JSONObject hourly = wx.optJSONObject("hourly");
 
             JSONObject out = new JSONObject();
             out.put("enabled", true);
@@ -789,11 +817,48 @@ public final class SBrowserXStartPageServer {
             out.put("code", cur.optInt("weather_code", 0));
             out.put("isDay", cur.optInt("is_day", 1) == 1);
             out.put("unit", "F".equalsIgnoreCase(unit) ? "°F" : "°C");
+            if (hourly != null) {
+                JSONArray hTime = hourly.optJSONArray("time");
+                JSONArray hTemp = hourly.optJSONArray("temperature_2m");
+                JSONArray hCode = hourly.optJSONArray("weather_code");
+                JSONArray hDay = hourly.optJSONArray("is_day");
+                if (hTime != null && hTemp != null && hCode != null) {
+                    JSONArray hOut = new JSONArray();
+                    int hLen = Math.min(hTime.length(), Math.min(hTemp.length(), hCode.length()));
+                    for (int i = 2; i < hLen && hOut.length() < 5; i += 2) {
+                        String ts = hTime.optString(i, "");
+                        int tIdx = ts.indexOf('T');
+                        String hhmm = (tIdx >= 0 && tIdx + 6 <= ts.length()) ? ts.substring(tIdx + 1, tIdx + 6) : ts;
+                        JSONObject item = new JSONObject();
+                        item.put("t", hhmm);
+                        item.put("temp", Math.round(hTemp.optDouble(i, 0)));
+                        item.put("code", hCode.optInt(i, 0));
+                        item.put("isDay", hDay == null || hDay.optInt(i, 1) == 1);
+                        hOut.put(item);
+                    }
+                    out.put("hourly", hOut);
+                }
+            }
             if (daily != null) {
+                JSONArray dTime = daily.optJSONArray("time");
+                JSONArray dCode = daily.optJSONArray("weather_code");
                 JSONArray maxArr = daily.optJSONArray("temperature_2m_max");
                 JSONArray minArr = daily.optJSONArray("temperature_2m_min");
                 if (maxArr != null && maxArr.length() > 0) out.put("hi", Math.round(maxArr.getDouble(0)));
                 if (minArr != null && minArr.length() > 0) out.put("lo", Math.round(minArr.getDouble(0)));
+                if (dTime != null && maxArr != null && minArr != null) {
+                    JSONArray dOut = new JSONArray();
+                    int dLen = Math.min(dTime.length(), Math.min(maxArr.length(), minArr.length()));
+                    for (int i = 0; i < dLen && dOut.length() < 5; i++) {
+                        JSONObject item = new JSONObject();
+                        item.put("d", dTime.optString(i, ""));
+                        item.put("code", dCode != null ? dCode.optInt(i, 0) : 0);
+                        item.put("hi", Math.round(maxArr.optDouble(i, 0)));
+                        item.put("lo", Math.round(minArr.optDouble(i, 0)));
+                        dOut.put(item);
+                    }
+                    out.put("daily", dOut);
+                }
             }
 
             String resStr = out.toString();

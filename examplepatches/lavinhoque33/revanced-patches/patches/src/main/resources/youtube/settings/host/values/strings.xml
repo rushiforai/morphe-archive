@@ -6,6 +6,8 @@
     <string name="morphe_glass_menus_opacity_title">Glass opacity</string>
     <string name="morphe_glass_menus_blur_title">Background blur</string>
     <string name="morphe_glass_menus_dim_title">Dim behind the menu</string>
+    <string name="morphe_glass_snackbars_title">Glass snack bars</string>
+    <string name="morphe_glass_snackbars_summary">Show snack bars, such as Saved to Watch later, as frosted glass in the colors of the app theme.</string>
     <string name="morphe_glass_menus_video_tint_title">Video color tint</string>
     <string name="morphe_glass_menus_video_tint_summary">Tint menus over a video, such as Shorts, with the colors of the video, and keep their text readable on bright scenes.</string>
     <string name="morphe_glass_menus_video_rate_title">Video glass update rate</string>
@@ -2126,6 +2128,8 @@ Info:
     <string name="revanced_shorts_overlay_opacity_summary">Adjust the opacity of Shorts controls, including the toolbar and progress bar. 100% uses the original opacity. Does not change video brightness.</string>
     <string name="revanced_shorts_immersive_status_bar_title">Immersive status bar</string>
     <string name="revanced_shorts_immersive_status_bar_summary">Hide the system status bar only while the Shorts player is open. Swipe down from the top to temporarily show it.</string>
+    <string name="revanced_shorts_ambient_mode_title">Shorts ambient mode</string>
+    <string name="revanced_shorts_ambient_mode_summary">Fill the empty areas around a Short that does not fill the screen, such as a wide video, with a soft glow in the colors of the video. Uses more battery while a Short plays. Applies to Shorts opened after you change it.</string>
     <string name="revanced_hide_shorts_floating_button_summary_off">Floating buttons in Shorts pages are shown</string>
     <string name="revanced_hide_shorts_floating_button_summary_on">Floating buttons in Shorts pages are hidden</string>
     <string name="revanced_hide_shorts_floating_button_title">Hide floating buttons</string>
@@ -3186,6 +3190,10 @@ Click to see how to issue an API key"</string>
     <string name="revanced_sb_guidelines_preference_sum">Guidelines contain rules and tips for creating new segments</string>
     <string name="revanced_sb_guidelines_preference_title">View guidelines</string>
     <string name="revanced_sb_new_segment_adjust">Adjust: Mark Start and End Time for segment</string>
+    <string name="revanced_sb_new_segment_alignment">New segment alignment</string>
+    <string name="revanced_sb_new_segment_alignment_left">Left</string>
+    <string name="revanced_sb_new_segment_alignment_right">Right</string>
+    <string name="revanced_sb_new_segment_alignment_sum">Side of the player where the new segment controls are shown</string>
     <string name="revanced_sb_new_segment_choose_category">Choose the segment category</string>
     <string name="revanced_sb_new_segment_compare">Verify the Segment</string>
     <string name="revanced_sb_new_segment_confirm_content">The segment lasts from %1$02d:%2$02d to %3$02d:%4$02d (%5$d minutes %6$02d seconds)\nIs it ready to submit?</string>

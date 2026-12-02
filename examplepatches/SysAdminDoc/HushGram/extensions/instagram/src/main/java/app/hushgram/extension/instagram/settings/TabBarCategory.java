@@ -7,22 +7,16 @@
 package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassBlurRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassCornersRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassHeightRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassLiftRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassOpacityRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassReelsHideRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassTintCustomRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassTintRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassRefractRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.hapticStrengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.hapticStyleRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeButtonsSideRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.info;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.startTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabBarLayoutRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tapSoundVolumeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabIconSizeRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 
 import android.content.Context;
@@ -31,13 +25,27 @@ import android.preference.PreferenceScreen;
 
 import java.util.Set;
 
-import app.hushgram.extension.instagram.misc.GlassPreview;
-import app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.SliderRow;
 import app.hushgram.extension.shared.L10n;
 
 /** Builds the Tab bar category of HushGram settings. */
 final class TabBarCategory {
+    /** The key of the row saying Tab order and the tab switches come with Hide the Reels tab (#971). */
+    static final String TABS_HINT_ROW = "hushgram_tabs_hint_row";
+
     private TabBarCategory() { }
+
+    /**
+     * Tab bar shows for Glass tab bar or Tab bar layout alone, while picking tabs, their order, Activity on the
+     * bar and Home's header buttons come only with Hide the Reels tab, which a reader skipped for its name (#971).
+     */
+    private static android.preference.Preference tabsHint(Context context) {
+        android.preference.Preference hint = info(context, L10n.t("Tab order isn't in this build"),
+                L10n.t("Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come "
+                        + "with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. "
+                        + "Its switches all start off, so Reels stays where it is."));
+        hint.setKey(TABS_HINT_ROW);
+        return mark(hint, SettingsIcons.TAB_BAR);
+    }
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.GLASS_TAB_BAR) || build.contains(PatchFamily.REELS_TAB)
@@ -46,6 +54,10 @@ final class TabBarCategory {
                     L10n.t("Pick your tabs, their order and how the bar looks."));
             // First, since it picks which bar the rows below work on (#356).
             if (build.contains(PatchFamily.TAB_BAR_LAYOUT)) glass.addPreference(tabBarLayoutRow(context));
+            // Next, where picking tabs (Activity too) and their order is seen, not under thirty switches (#971).
+            if (build.contains(PatchFamily.REELS_TAB)) glass.addPreference(page.tabOrderRow(context));
+            // Those and the switches below come with Hide the Reels tab, so a build without it says where to get them (#971).
+            else glass.addPreference(tabsHint(context));
             if (build.contains(PatchFamily.REELS_TAB)) {
                 glass.addPreference(toggle(context, Settings.HIDE_HOME_TAB, L10n.t("Hide the Home tab"),
                         L10n.t("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home "
@@ -119,6 +131,7 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.CENTER_HOME_LOGO, L10n.t("Center the logo on Home's header"),
                         L10n.t("Puts Instagram's logo in the middle of the top of Home, even with header buttons hidden "
                                 + "or added. A feed's name shown there is centered too. Restart Instagram to see the change.")));
+                glass.addPreference(homeButtonsSideRow(context));
                 glass.addPreference(toggle(context, Settings.CENTER_PROFILE_NAME, L10n.t("Center the name on profiles"),
                         L10n.t("Puts the username in the middle of the bar at the top of a profile, yours and other "
                                 + "people's. The buttons stay where they are.")));
@@ -129,7 +142,6 @@ final class TabBarCategory {
                         L10n.t("Puts Instagram's logo and every bar's title at the start of the bar, where Instagram used "
                                 + "to show them. Turn it on if Instagram centers them for you. It wins over the centering "
                                 + "switches above. Restart Instagram to see the change on Home.")));
-                glass.addPreference(page.tabOrderRow(context));
                 glass.addPreference(startTabRow(context));
                 glass.addPreference(tabIconSizeRow(context));
                 glass.addPreference(toggle(context, Settings.FULL_SIZE_REELS_ICON, L10n.t("Full-size Reels icon"),
@@ -137,61 +149,11 @@ final class TabBarCategory {
                                 + "Tab icon size still sizes every icon on top of that.")));
             }
             if (build.contains(PatchFamily.GLASS_TAB_BAR)) {
-                // Before Glass tab bar, since it works on Instagram's own bar too (#201).
+                // The glass pill and how it looks are under Liquid glass (#912); what works on any bar stays here.
                 glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SLIDE, L10n.t("Slide across the tabs"),
                         L10n.t("Put a finger on the tab bar and slide it sideways. A highlight follows your finger, and "
                                 + "letting go opens the tab under it. Taps and long presses on a tab work as before. "
                                 + "It works with or without Glass tab bar. Restart Instagram after changing it.")));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR, L10n.t("Glass tab bar"),
-                        L10n.t("Draws Instagram's tab bar as a floating, rounded glass pill with a highlight on the tab "
-                                + "you're on. Restart Instagram after changing it.")));
-                GlassPreviewRow preview = new GlassPreviewRow(context);
-                glass.addPreference(preview);
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_BLUR, L10n.t("Blur behind the tab bar"),
-                        slowsOlderPhones(L10n.t("Blurs what's behind the pill on Android 12 and newer. Off, the pill is a frosted tint."))));
-                SliderRow blurRow = glassBlurRow(context);
-                preview.follow(blurRow, GlassPreview.BLUR);
-                glass.addPreference(blurRow);
-                SliderRow tintRow = glassOpacityRow(context);
-                preview.follow(tintRow, GlassPreview.TINT);
-                glass.addPreference(tintRow);
-                // Next to Tint intensity and under the preview, which shows each pick at once (#875).
-                HushgramPreferenceFragment.GlassTintRow tintColorRow = glassTintRow(context);
-                preview.redrawOn(tintColorRow);
-                glass.addPreference(tintColorRow);
-                HushgramPreferenceFragment.GlassTintCustomRow tintCustomRow = glassTintCustomRow(context);
-                preview.redrawOn(tintCustomRow);
-                glass.addPreference(tintCustomRow);
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_LIQUID, L10n.t("Liquid glass look"),
-                        slowsOlderPhones(L10n.t("Rounds the pill and its highlight and puts Search in a glass circle of its own. Scrolling "
-                                + "a list down shrinks the bar to the tab you're on and Search, unless Hide the tab bar as "
-                                + "you scroll is on. Restart Instagram after changing it."))));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REFRACT, L10n.t("Bend light at the edges"),
-                        slowsOlderPhones(L10n.t("The pill's rim bends what's behind it like real glass, so what passes under the "
-                                + "edge shows upside down. Android 13 and newer. Restart Instagram after changing it."))));
-                SliderRow refractRow = glassRefractRow(context);
-                preview.follow(refractRow, GlassPreview.BEND);
-                glass.addPreference(refractRow);
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_KEEP_SIZE, L10n.t("Keep the pill full size"),
-                        L10n.t("Scrolling a list down leaves the liquid pill as it is, every tab in place. Restart "
-                                + "Instagram after changing it.")));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_HOLD_LENS, L10n.t("Glass lens under your finger"),
-                        slowsOlderPhones(L10n.t("Hold a finger on the liquid pill's bubble, or slide it across the tabs, and "
-                                + "the bubble swells and bends what's behind it harder, like glass under a fingertip. It "
-                                + "eases back when you let go. Tapping another tab swells it on the way there too. The "
-                                + "bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after "
-                                + "changing it."))));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL, L10n.t("Keep Search in the pill"),
-                        L10n.t("With Liquid glass look on, Search stays in the pill with the other tabs instead of a "
-                                + "glass circle of its own. Restart Instagram after changing it.")));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL, L10n.t("Shrink the pill as you scroll"),
-                        L10n.t("With Liquid glass look off, scrolling a list down makes the pill smaller, and scrolling up "
-                                + "or changing tab brings it back to full size. Hide the tab bar as you scroll takes over "
-                                + "when it's on. Restart Instagram after changing it.")));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_MATERIAL, L10n.t("Material look"),
-                        L10n.t("With Liquid glass look off, the pill looks like Android's own Material 3 bars. It's solid, "
-                                + "with no blur, in your phone's colors on Android 12 and newer, and a round marker sits on "
-                                + "the tab you're on. Restart Instagram after changing it.")));
                 glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_HAPTICS, L10n.t("Haptics on the tab bar"),
                         L10n.t("A light tick each time the highlight slides past a tab, so it follows the bar as you tap "
                                 + "or swipe between screens.")));
@@ -201,19 +163,11 @@ final class TabBarCategory {
                         L10n.t("A click each time the highlight moves to another tab, even with the phone's touch sounds "
                                 + "off. Silent and vibrate mode keep it quiet.")));
                 glass.addPreference(tapSoundVolumeRow(context));
-                glass.addPreference(glassHeightRow(context));
-                glass.addPreference(glassCornersRow(context));
                 glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL, L10n.t("Hide the tab bar as you scroll"),
                         L10n.t("Scrolling a list down slides the tab bar out of the way. Scrolling up, reaching the top, "
                                 + "or changing tab brings it back. It works with or without Glass tab bar. Restart "
                                 + "Instagram after changing it.")));
                 glass.addPreference(glassReelsHideRow(context));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_FLOAT, L10n.t("Show content behind the tab bar"),
-                        L10n.t("Home, Reels and the other tabs run down behind the pill, so the glass has real content "
-                                + "to blur.")));
-                glass.addPreference(glassLiftRow(context));
-                glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
-                        L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.")));
             }
         }
     }

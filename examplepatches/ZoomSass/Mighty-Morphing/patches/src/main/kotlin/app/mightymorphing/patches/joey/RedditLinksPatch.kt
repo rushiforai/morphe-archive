@@ -81,7 +81,7 @@ private val redditLinksManifestPatch = resourcePatch {
 @Suppress("unused")
 val redditLinksPatch = bytecodePatch(
     name = "Open Reddit share links",
-    description = "Opens modern Reddit share links directly to the right post or comment in Joey instead of loading the web page. To open Reddit links from other apps, make sure all links are ticked in Android Settings -> Apps -> Joey -> Open by default.",
+    description = "Opens Reddit share links straight to the right post or comment in Joey. For links from other apps, tick all links in Android Settings - Apps - Joey - Open by default.",
 ) {
     compatibleWith(JOEY)
     dependsOn(redditLinksManifestPatch)

@@ -40,7 +40,7 @@ jobs:
       - name: Test extensions
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :extensions:meesho:testDebugUnitTest --no-daemon
+        run: ./gradlew :extensions:meesho:testDebugUnitTest :extensions:amazon:testDebugUnitTest --no-daemon
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc

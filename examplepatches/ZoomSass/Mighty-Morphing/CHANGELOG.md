@@ -1,3 +1,20 @@
+## [1.7.0](https://github.com/ZoomSass/Mighty-Morphing/compare/v1.6.1...v1.7.0) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* Modern UI keeps Joey's bottom toolbar when it's turned on. ([d4d5a4e](https://github.com/ZoomSass/Mighty-Morphing/commit/d4d5a4e643197b180f392840ed7d349000ef194e))
+* The seasonal banner now switches on the day the season starts, even if Joey was left open overnight. ([b983a21](https://github.com/ZoomSass/Mighty-Morphing/commit/b983a21b6572780205545abd66dd41aed6d49a73))
+* Video and GIF pages have a Back button. ([78b2ced](https://github.com/ZoomSass/Mighty-Morphing/commit/78b2ced36eaf3362ee98a5f8cc70bdda7a5f88e3))
+
+### ✨ New Features
+
+* Fonts: new Fonts window with a live preview, one font for all text in a single tap, imported .ttf and .otf fonts. Finer testing likely needed here so report any issues. ([b982d4e](https://github.com/ZoomSass/Mighty-Morphing/commit/b982d4e1d68a6e1a620a65b0651e9360ad156f2e))
+* Patches are tidier: 21 become 16. Comment loading fixes replaces Fix collapsed replies and Reddit rate limit, and Media and tweaks replaces Media enhancements, Dismiss without tearing, Disable tooltips, Search auto open keyboard and Subreddit filter options. ([d1fa2eb](https://github.com/ZoomSass/Mighty-Morphing/commit/d1fa2eb6bcc4227d8a380c567cd68780a7ab5424))
+* Post titles now use the font you pick, and tags and flair have a tickbox to use the phone's font. ([c908c26](https://github.com/ZoomSass/Mighty-Morphing/commit/c908c26266b4840e45a1b0c26a9c4036dd0b2032))
+* Rate limits (off by default, in Morphe Settings; not needed with your own client ID): when Reddit says to wait, Joey shows how long and stops retrying until then. Comments for neighbouring posts load only when you swipe to them, so one post costs one request. ([7dfda16](https://github.com/ZoomSass/Mighty-Morphing/commit/7dfda163a5e90894089d6ba87738e3ec79df3d1e))
+* Report a problem is now for users: pick what's wrong, review the report, and choose Copy, Share or Upload. It leaves out names, post IDs and links. ([44766c3](https://github.com/ZoomSass/Mighty-Morphing/commit/44766c3f258ef857ae8c06ac8df7fff4e8a2aca3))
+* Thumbnail can sit on the left in the Thumbnail post style. ([e2e650d](https://github.com/ZoomSass/Mighty-Morphing/commit/e2e650d5336517bbda30c0035c0fc5809f6f8f34))
+
 ## [1.6.1](https://github.com/ZoomSass/Mighty-Morphing/compare/v1.6.0...v1.6.1) (2026-11-23)
 
 ### 🐛 Bug Fixes

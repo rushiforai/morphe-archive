@@ -4,7 +4,10 @@ param(
     [string]$ArtifactPath,
 
     [Parameter(Mandatory = $true)]
-    [string]$BuildDirectory
+    [string]$BuildDirectory,
+
+    [ValidatePattern('^classes(?:[2-9]|[1-9][0-9]+)\.dex$')]
+    [string]$DexFileName = 'classes10.dex'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,11 +59,20 @@ if ($LASTEXITCODE -ne 0) {
     throw 'D8 failed to build the multi-account module dex.'
 }
 
-Move-Item -LiteralPath (Join-Path $dex 'classes.dex') -Destination (Join-Path $dex 'classes10.dex')
+$archive = [IO.Compression.ZipFile]::OpenRead($artifact)
+try {
+    if ($null -ne $archive.GetEntry($DexFileName)) {
+        throw "The APK already contains $DexFileName."
+    }
+} finally {
+    $archive.Dispose()
+}
+
+Move-Item -LiteralPath (Join-Path $dex 'classes.dex') -Destination (Join-Path $dex $DexFileName)
 
 Push-Location $dex
 try {
-    & $jar uf $artifact 'classes10.dex'
+    & $jar uf $artifact $DexFileName
     if ($LASTEXITCODE -ne 0) {
         throw 'Failed to inject the multi-account module dex into the APK.'
     }

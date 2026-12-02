@@ -1,3 +1,11 @@
+## [1.2.0](https://github.com/liongalahad/morphe-patches/releases/tag/v1.2.0) (2026-12-02)
+
+- The combined beta adds Stremio Android TV 1.13.1 and retains Stremio 1.10.4 and NuvioTV 1.1.1. [Add the combined regular source](https://morphe.software/add-source?github=liongalahad/morphe-patches).
+
+## [1.1.0-beta.1](https://github.com/liongalahad/morphe-patches/releases/tag/v1.1.0-beta.1) (2026-12-02)
+
+- This source now downloads the [combined Morphe bundle](https://github.com/liongalahad/morphe-patches/releases/tag/v1.1.0-beta.1) for NuvioTV and Stremio. New installs can [add the combined source directly](https://morphe.software/add-source?github=liongalahad/morphe-patches). Enable **Pre-release patches** for this bundle. If you added both original links, keep one source enabled to avoid duplicate patch choices.
+
 ## [1.0.0-dev.2](https://github.com/liongalahad/stremio-androidTV-morphe-patches/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-08-24)
 
 ### 🐛 Bug Fixes

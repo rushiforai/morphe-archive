@@ -6,8 +6,9 @@
 - CI must pass before merge.
 - The manually dispatched release workflow can create development prereleases from `dev`; pushes do not publish releases.
 - Reviewed beta and stable source reaches protected `main` through a non-squash merge of `dev`. For this solo-maintainer repository, pull requests remain required but approving-review count is zero and last-push approval is disabled. CI must pass before merge; conversation resolution, administrator enforcement and restrictions on force pushes/deletion remain enabled.
-- For a beta, set the intended prerelease version (the first is `1.0.0-beta.1`), build and verify the Android bundle, and publish a GitHub prerelease explicitly from the merged main commit using the `liongalahad` account. Never invoke the stable semantic-release path for this beta.
-- Validate the local bundle in Android Manager before publishing. Immediately download the exact public release asset and repeat Manager validation, confirming seven patches and patch application before declaring the release ready.
+- For a beta, set the intended prerelease version, build and verify the Android bundle, and publish a GitHub prerelease explicitly from the merged main commit using the `liongalahad` account.
+- Write `created_at` in `patches-bundle.json` as `yyyy-MM-ddTHH:mm:ss`. Morphe Manager 1.27.0 parses this field as a local date and time.
+- Validate the local bundle in Android Manager before publishing. Immediately download the exact public release asset and repeat Manager validation, confirming the expected public patch count and patch application before declaring the release ready.
 - The beta may carry explicitly documented outstanding physical-TV acceptance. This exception does not waive the stable gate below.
 
 ## Stable gate

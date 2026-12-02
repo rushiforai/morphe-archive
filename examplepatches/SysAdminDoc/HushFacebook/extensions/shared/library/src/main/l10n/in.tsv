@@ -1999,6 +1999,8 @@ Hide from the Menu	Sembunyikan dari Menu
 Help and support: %s	Bantuan dan dukungan: %s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	Pengaturan dan privasi: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	Langganan: %s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	Reels
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2112,7 +2114,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	Putar baris Reels di feed berurutan
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	Reel yang kamu buka dari baris Reels di feed kamu lanjut ke reel berikutnya di baris itu saat selesai atau saat kamu menggeser ke atas, bukan ke reel saran. Geser ke bawah untuk kembali ke reel sebelumnya.
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	Reel yang kamu buka dari baris Reels di feed kamu lanjut ke reel berikutnya di baris itu saat kamu menggeser ke atas, bukan ke reel saran. Geser ke bawah untuk kembali ke reel sebelumnya.
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	Lewati "Masih menonton?"
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3159,6 +3161,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	Tekan lama untuk menyimpan foto Marketplace
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	Dengan Simpan foto apa pun aktif, menekan lama foto yang kamu buka dari tawaran Marketplace akan menyimpannya.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	Salin foto
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	Tekan lama untuk menyalin foto Kabar Beranda
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Dengan Simpan foto apa pun aktif, menekan lama foto di Kabar Beranda menampilkan Salin foto, yang menaruh foto di papan klip untuk ditempel ke chat atau aplikasi lain.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	Kata-katamu di Beranda
 Your words on the Reels tab	Kata-katamu di tab Reels
@@ -3213,6 +3221,8 @@ Bold post times	Waktu postingan tebal
 The time or date under the poster's name is bold, like the name.	Waktu atau tanggal di bawah nama pemosting ditampilkan tebal, seperti namanya.
 Show full names	Tampilkan nama lengkap
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Nama panjang di bagian atas postingan berlanjut ke baris berikutnya, bukan terpotong dengan "...". Nama yang muat tetap satu baris.
+Show full reel names	Tampilkan nama lengkap di reel
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Nama panjang di bagian bawah reel berlanjut ke baris berikutnya, bukan terpotong dengan "...". Perubahan berlaku mulai reel berikutnya.
 Dark box behind feed video names	Kotak gelap di belakang nama pada video Kabar Beranda
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Saat video di Kabar Beranda menampilkan nama pemosting di atas video, nama itu dan tanggal di bawahnya tampil di atas kotak gelap yang sama. Perubahan terlihat pada postingan yang dimuat setelahnya.
 Quality settings	Pengaturan kualitas
@@ -3343,3 +3353,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Ukuran foto di komentar
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Foto profil di samping komentar, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan salah satu ukurannya sendiri, jadi ukuran di antaranya dibulatkan ke yang terdekat, dan foto di balasan ikut menyesuaikan. Kosongkan untuk %3$s.
 Pictures beside comments show at %1$s dp.	Foto di samping komentar tampil dengan ukuran %1$s dp.
+Picture size on reels	Ukuran foto di reel
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Foto profil di samping pembuat reel, dalam dp, dari %1$s sampai %2$s. Facebook menggambarnya dengan ukuran %3$s sampai %4$s tergantung tempat reel diputar. Biarkan kosong untuk ukuran Facebook.
+Pictures on reels show at Facebook's size.	Foto di reel tampil dengan ukuran Facebook.
+Pictures on reels show at %1$s dp.	Foto di reel tampil dengan ukuran %1$s dp.
+Hide profile pictures on reels	Sembunyikan foto profil di reel
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Menghapus foto profil dari bagian bawah reel, sehingga nama pembuatnya dimulai di tempat foto tadi. Perubahan terlihat mulai reel berikutnya.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	Sembunyikan Lihat Terjemahan di postingan
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Menghapus tautan Lihat Terjemahan dari Facebook di postingan berbahasa lain, supaya tidak tersentuh tanpa sengaja. Jika Matikan terjemahan otomatis juga aktif, setiap postingan tampil sesuai aslinya tanpa tautan.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Lewati tawaran aplikasi Forum
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Menutup tawaran Facebook untuk memasang aplikasi Forum saat kamu masuk ke grup, seperti yang dilakukan tombol tutupnya. Grup tetap berfungsi seperti biasa.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	Teks postingan biasa
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Postingan menampilkan teksnya dengan font dan ukuran biasa, tanpa huruf tebal, judul yang lebih besar, dan font kode yang dipakai beberapa postingan. Huruf miring tetap ada.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Gulir melewati bilah geser
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Usapan ke atas atau bawah yang dimulai di bilah geser video feed akan menggulir feed, dan bilah hanya naik dan menggeser video saat Anda menyeret ke samping. Ketuk bilah tetap melompat ke titik itu. Perlu Bilah geser di video feed aktif.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Sembunyikan Bagikan saat menahan komentar
+Hide View edit history on a held comment	Sembunyikan Lihat riwayat edit saat menahan komentar
+Holding a comment no longer offers Share comment, or sharing it to a group.	Menahan komentar tidak lagi menawarkan Bagikan komentar atau membagikannya ke grup.
+Holding a comment that was edited no longer offers View edit history.	Menahan komentar yang sudah diedit tidak lagi menawarkan Lihat riwayat edit.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Sembunyikan feed Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace terbuka tanpa feed tawaran yang dipilihnya untukmu, jadi kamu langsung ke pencarian. Hasil pencarian tetap muncul.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	Pesan teks (SMS)
+More (Android share menu)	Lainnya (menu berbagi Android)

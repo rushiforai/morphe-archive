@@ -566,28 +566,6 @@ val quickAccessPatch = bytecodePatch(
             PixelCameraPatchUtils.replaceMethodBody(clazz, "n", "V", smaliN)
         }
 
-        // ── 7. Hook rdo.b(rdg) → Intercept quick access preferences via TomteInitHelper ──
-        mutableClassDefByOrNull("Lrdo;")?.let { clazz ->
-            val smaliB = """
-                invoke-static {p0, p1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->interceptPref(Lrdo;Lrdg;)Ljava/lang/Object;
-                move-result-object v0
-                if-eqz v0, :cond_0
-                return-object v0
-                :cond_0
-                invoke-virtual {p0, p1}, Lrdo;->c(Lrdg;)Ljava/lang/Object;
-                move-result-object v0
-                if-eqz v0, :cond_1
-                return-object v0
-                :cond_1
-                iget-object p1, p1, Lrdg;->b:Lrdf;
-                iget-object p0, p0, Lrdo;->f:Lksf;
-                invoke-interface {p1, p0}, Lrdf;->a(Lksf;)Ljava/lang/Object;
-                move-result-object p0
-                return-object p0
-            """.trimIndent()
-            PixelCameraPatchUtils.replaceMethodBody(clazz, "b", "Ljava/lang/Object;", smaliB)
-        }
-
         // ── 8. Hook ltg.i(lsx) → Attach and configure sliders based on mode (dual or single) ──
         mutableClassDefByOrNull("Lltg;")?.let { clazz ->
             val smaliI = """
@@ -767,9 +745,28 @@ val quickAccessPatch = bytecodePatch(
             }
         }
 
-        // ── 10. Hook qrg.i()Z → Always return false (viewfinder controls persist) ────
+        // The patched controller still follows the saved Quick access switch.
         mutableClassDefByOrNull("Lqrg;")?.let { clazz ->
-            PixelCameraPatchUtils.forceReturnFalse(clazz, "i")
+            PixelCameraPatchUtils.replaceMethodBody(clazz, "i", "Z", """
+                xor-int/lit8 p0, p3, 0x1
+                return p0
+            """.trimIndent())
+        }
+
+        // Forward focus events to the controller so its master switch owns visibility.
+        mutableClassDefByOrNull("Lscy;")?.let { clazz ->
+            val method = clazz.methods.firstOrNull { it.name == "b" && it.parameterTypes.isEmpty() }
+            val impl = method?.implementation ?: return@let
+            val instructions = impl.instructions
+            val guard = (2 until instructions.lastIndex).firstOrNull { i ->
+                val booleanValue = (instructions[i - 2] as? ReferenceInstruction)?.reference
+                val controller = (instructions[i + 1] as? ReferenceInstruction)?.reference
+                booleanValue?.toString() == "Ljava/lang/Boolean;->booleanValue()Z" &&
+                    instructions[i - 1].opcode == Opcode.MOVE_RESULT &&
+                    instructions[i].opcode == Opcode.IF_EQZ &&
+                    controller?.toString() == "Lsda;->h:Lryx;"
+            }
+            if (guard != null) impl.replaceInstruction(guard, BuilderInstruction10x(Opcode.NOP))
         }
 
         // ── 11. Hook FocusIndicatorView.s(Z)V → Synchronize AF lock state with AE lock in Video mode ──

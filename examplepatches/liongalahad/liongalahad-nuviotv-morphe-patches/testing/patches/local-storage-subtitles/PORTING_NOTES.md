@@ -1,5 +1,10 @@
 # Porting notes
 
+## 1.1.1 stable
+
+The stable player suppresses the subtitle control when a file has no native tracks. Expose it when local imports are enabled on Media3, and preserve explicit None across player recreation. Skip the Android TV Documents stub, try a compatible document provider, and offer readable Downloads folders when the TV has no usable provider.
+
+
 ## 0.9.0-beta port
 
 The overlay now has 19 parameters; subtitle callbacks occupy p12 through p15. Language-option construction moved to an extracted eight-parameter helper, and the addon option helper has three parameters. The native Subtitle constructor now includes isStreamProvided and headers; imported files use false and an empty map. The native subtitle downloader adds a headers Map and takes its URL at p1. Source URI observation supplies a patch-private identity for local files without populating Nuvio’s catalogue ID. Source creation can precede the first controller event, so that event must preserve the latest observed URI. All dependent fingerprints remain exact and fail closed. This compartment owns its settings translations.

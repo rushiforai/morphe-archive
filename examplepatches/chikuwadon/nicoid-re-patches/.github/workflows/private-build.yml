@@ -115,7 +115,7 @@ jobs:
           java -cp /tmp/nicoid-post122 e.e.a.PostingPolicy122Test
       - name: Use the official Gradle distribution CDN for CI
         run: |
-          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.2-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.2-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.3-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip#' gradle/wrapper/gradle-wrapper.properties
           grep -q 'downloads.gradle.org/distributions' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^networkTimeout=.*/networkTimeout=180000/' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^retries=.*/retries=2/' gradle/wrapper/gradle-wrapper.properties
@@ -454,7 +454,9 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: |
+            21
+            25
           check-latest: true
       - name: Verify patched Java 25 runtime
         run: python3 .github/scripts/verify-java25-cspu.py
@@ -776,7 +778,26 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid --no-daemon
+        run: |
+          set -euo pipefail
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.3.0-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+            test -n "$sdk"
+            android="$sdk/platforms/android-37.2/android.jar"
+            if [[ ! -f "$android" ]]; then
+              sdkmanager --install 'platforms;android-37.2'
+            fi
+            test -f "$android"
+            test -x "${JAVA_HOME_21_X64:?Java 21 required}/bin/java"
+            python3 porting/revisions/v2.2.0-recovery/prepare-ci-inputs.py "$RUNNER_TEMP/v220-inputs" --android-jar "$android"
+            bash .github/scripts/prepare-v2.2.0-mpp.sh "$RUNNER_TEMP/v220-inputs" "$JAVA_HOME_21_X64"
+            python3 .github/scripts/verify-release-mpp.py record 2.2.0
+            python3 .github/scripts/verify-v2.2.0-prepared-release.py 2.2.0
+          else
+            ./gradlew :patches:buildAndroid --no-daemon
+          fi
       - name: Build guarded v2 candidate MPP from stable release and validated sources
         id: candidate
         if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions' || github.ref == 'refs/heads/v2.0.0-dev'
@@ -806,7 +827,17 @@ jobs:
             fi
           fi
           output="/tmp/nicoid-re-$version.mpp"
-          if [[ "$GITHUB_REF" == "refs/heads/dev" && "$version" == "2.1.9" ]]; then
+          if [[ "$version" == "2.3.0" ]]; then
+            compiled="patches/build/libs/patches-$version.mpp"
+            python3 .github/scripts/verify-release-mpp.py check 2.3.0 "$compiled"
+            cp "$compiled" "$output"
+          elif [[ "$version" == "2.2.0" ]]; then
+            compiled="patches/build/libs/patches-$version.mpp"
+            test -s "$compiled"
+            python3 .github/scripts/verify-release-mpp.py check 2.2.0 "$compiled"
+            echo "caa29ae2e567f9799b597b0eb144245421ebca374cb951ff1567ac06726a20f9  $compiled" | sha256sum -c -
+            cp "$compiled" "$output"
+          elif [[ "$GITHUB_REF" == "refs/heads/dev" && "$version" == "2.1.9" ]]; then
             compiled="patches/build/libs/patches-$version.mpp"
             test -s "$compiled"
             python3 porting/revisions/v2.1.9-release/stage_candidate.py --compiled "$compiled" --output "$output"
@@ -1238,3 +1269,79 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
+  v231-hotfix:
+    name: Build v2.3.1 hotfix candidate (no publication)
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check hotfix version
+        id: version
+        shell: bash
+        run: |
+          version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' gradle.properties)
+          if [[ "$version" =~ ^2\.3\.1-dev\.[0-9]+$ ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.version.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Rebuild development MPP from pinned inputs
+        if: steps.version.outputs.build == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          r="$GITHUB_WORKSPACE/porting/revisions/v2.3.0-release"
+          w="$RUNNER_TEMP/v231"
+          mkdir -p "$w"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          android="$sdk/platforms/android-37.2/android.jar"
+          if [[ ! -f "$android" ]]; then sdkmanager --install 'platforms;android-37.2'; fi
+          python3 "$r/tools/check_sources.py"
+          python3 "$r/tools/prepare_ci.py" "$w" --android-jar "$android"
+          cd "$w"
+          python3 "$r/tools/fetch_kotlin.py" tools/kotlin
+          bash "$r/tools/compile.sh" "$r/patch-implementation" compiled
+          python3 "$r/tools/stage.py" "$w/smali" "$w/resources" "${{ steps.version.outputs.version }}"
+          mkdir -p delivery
+          python3 "$r/pack.py" "$w/resources" "$w/compiled" "delivery/nicoid-re-v${{ steps.version.outputs.version }}.mpp" "${{ steps.version.outputs.version }}"
+          python3 "$GITHUB_WORKSPACE/.github/scripts/verify_android_mpp.py" "delivery/nicoid-re-v${{ steps.version.outputs.version }}.mpp" "${{ steps.version.outputs.version }}"
+          (cd delivery && sha256sum *.mpp > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.build == 'true'
+        with:
+          name: nicoid-re-v${{ steps.version.outputs.version }}-hotfix-mpp
+          path: ${{ runner.temp }}/v231/delivery/*
+          if-no-files-found: error
+          retention-days: 3
+      - name: Verify stable candidate against the recorded dev.2 MPP
+        if: steps.version.outputs.version == '2.3.1-dev.2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          r="$GITHUB_WORKSPACE/porting/revisions/v2.3.0-release"
+          w="$RUNNER_TEMP/v231"
+          cd "$w"
+          mkdir -p stable-delivery
+          python3 "$r/tools/stage.py" "$w/smali" "$w/stable-resources" 2.3.1
+          python3 "$r/pack.py" "$w/stable-resources" "$w/compiled" stable-delivery/patches-2.3.1.mpp 2.3.1
+          python3 "$GITHUB_WORKSPACE/.github/scripts/verify_android_mpp.py" stable-delivery/patches-2.3.1.mpp 2.3.1
+          python3 "$GITHUB_WORKSPACE/porting/revisions/v2.3.1-release/compare_candidate.py" delivery/nicoid-re-v2.3.1-dev.2.mpp stable-delivery/patches-2.3.1.mpp "$w/smali" stable-delivery/verification.json
+          (cd stable-delivery && sha256sum *.mpp > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.version == '2.3.1-dev.2'
+        with:
+          name: nicoid-re-v2.3.1-stable-candidate-NOT-PUBLISHED
+          path: ${{ runner.temp }}/v231/stable-delivery/*
+          if-no-files-found: error
+          retention-days: 3

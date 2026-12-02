@@ -23,7 +23,7 @@ private val conflictingVkPermissions = setOf(
 val fixVkInstallConflictPatch = resourcePatch(
     name = "Fix install conflict with stock VK",
     description = "Allows the re-signed VK Video build to coexist with the official VK app.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(VK_VIDEO)
 

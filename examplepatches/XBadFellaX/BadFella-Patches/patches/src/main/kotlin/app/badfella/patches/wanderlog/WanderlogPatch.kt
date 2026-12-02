@@ -11,7 +11,7 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val wanderlogProPatch = resourcePatch(
     name = "Wanderlog Pro features",
-    description = "Enables local Pro feature checks, removes subscription prompts and auto-opening paywalls, hides the home Pro star, labels the profile button Pro Activated and brands the billing screen. Makes the app theme follow the device dark-mode setting, because the app's own dark mode entry is Pro-only and the preference is set by Wanderlog's servers on subscription. Keeps the patched bundle in place by disabling Expo OTA updates. Does not grant server-run AI, downloads, flight tracking, Google Maps export or a subscription.",
+    description = "Enables local Pro checks, removes paywalls, follows device dark mode, and disables Expo OTA updates. Server AI, downloads, and flight tracking remain unavailable.",
 ) {
     compatibleWith(Compatibility(
         name = "Wanderlog", packageName = "com.wanderlog.android", apkFileType = ApkFileType.APKM,
@@ -33,6 +33,11 @@ val wanderlogProPatch = resourcePatch(
                 version = "2.229",
                 versionCode = 2026111701,
                 description = "Version 2.229, build 2026111701 (universal).",
+            ),
+            AppTarget(
+                version = "2.230",
+                versionCode = 2026112404,
+                description = "Version 2.230, build 2026112404 (universal).",
             ),
         ),
     ))

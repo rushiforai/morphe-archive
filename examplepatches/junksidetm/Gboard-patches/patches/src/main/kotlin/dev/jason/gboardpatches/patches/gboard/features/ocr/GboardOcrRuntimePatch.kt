@@ -18,7 +18,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 
 internal val gboardOcrRuntimePatch = bytecodePatch(
-    description = "覆寫 OCR backend、optional module request 與 non-Latin thin recognizer init。",
+    description = "Override the OCR backend, optional module request, and non-Latin thin recognizer initialization.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

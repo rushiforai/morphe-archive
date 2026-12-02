@@ -21,6 +21,7 @@ public final class AuthorInfo {
     private static String postId = "S", commentId = "h0", headerId = "W1";
     private static String headerIp = "b";
     private static String commentIp = "";
+    private static String commentName = "getName";
     private static final WeakHashMap<TextView, WeakReference<TextView>> BUTTONS = new WeakHashMap<>();
     private AuthorInfo() { }
     public static void configure(String post, String comment, String header, String ip, String replyIp) {
@@ -53,16 +54,27 @@ public final class AuthorInfo {
         }
     }
 
+    private static boolean isPartialIp(String value) {
+        if (value == null) return false;
+        String candidate = value.trim();
+        if (!candidate.matches("[0-9]{1,3}(\\.[0-9]{1,3}){1,3}")) return false;
+        String[] parts = candidate.split("\\.");
+        for (String part : parts) if (Integer.parseInt(part) > 255) return false;
+        return true;
+    }
+
     private static String withId(String name, String id) {
         if (name == null) name = "";
         if (id == null) return name;
         String visibleId = id.trim();
-        if (visibleId.isEmpty() || visibleId.equals(name)) return name;
+        if (visibleId.isEmpty() || visibleId.equals(name) || name.contains("(" + visibleId + ")")) return name;
         return name + " (" + visibleId + ")";
     }
 
     public static String listName(Object post, String name) {
-        return withId(name, SettingsState.get("show_author_id") ? value(post, postId) : null);
+        String id = value(post, postId);
+        if (SettingsState.get("show_author_id")) return withId(name, id);
+        return SettingsState.get("show_ip_info") && isPartialIp(id) ? withId(name, id) : (name == null ? "" : name);
     }
 
     public static String commentName(Object comment, String name) {
@@ -72,12 +84,13 @@ public final class AuthorInfo {
     public static SpannableStringBuilder decorateCommentName(Object comment, SpannableStringBuilder rendered) {
         if (comment == null || rendered == null) return rendered;
         String userId = SettingsState.get("show_author_id") ? value(comment, commentId) : null;
+        String nickname = value(comment, commentName);
         String ip = SettingsState.get("show_ip_info") ? value(comment, commentIp) : null;
         String original = rendered.toString();
         SpannableStringBuilder updated = new SpannableStringBuilder(rendered);
         if (userId != null) {
             String id = userId.trim();
-            if (!id.isEmpty() && !original.contains("(" + id + ")")) {
+            if (!id.isEmpty() && (nickname == null || !id.equals(nickname.trim())) && !original.contains("(" + id + ")")) {
                 String ipText = ip == null ? "" : ip.trim();
                 int ipStart = ipText.isEmpty() ? -1 : original.indexOf("(" + ipText + ")");
                 if (ipStart >= 0) updated.insert(ipStart, "(" + id + ") ");

@@ -213,7 +213,7 @@ private val disableOzonAdvertisingIdPatch = resourcePatch {
 val removeOzonAdsPatch = bytecodePatch(
     name = "Remove Ozon ads",
     description = "Removes Ozon ad widgets, checkout promotions, floating promotions, banner carousels, and PDP promo blocks.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
     dependsOn(disableOzonAdvertisingIdPatch)

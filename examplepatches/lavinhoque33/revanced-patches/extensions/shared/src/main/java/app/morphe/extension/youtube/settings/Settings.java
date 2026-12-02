@@ -106,6 +106,7 @@ import app.morphe.extension.youtube.patches.video.CustomPlaybackSpeedPatch.Playb
 import app.morphe.extension.youtube.shared.PlaylistIdPrefix;
 import app.morphe.extension.youtube.sponsorblock.SegmentPlaybackController.SponsorBlockDuration;
 import app.morphe.extension.youtube.sponsorblock.SponsorBlockSettings;
+import app.morphe.extension.youtube.sponsorblock.ui.NewSegmentAlignment;
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.AnySwipeZoneAvailability;
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.HorizontalSwipeZonesAvailability;
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.SideSwipeZonesAvailability;
@@ -1146,6 +1147,8 @@ public class Settings extends SharedYouTubeSettings {
             new IntegerSetting("revanced_shorts_overlay_opacity", 100, true, new SliderConfig(0, 100, 1, "%"));
     public static final BooleanSetting SHORTS_IMMERSIVE_STATUS_BAR =
             new BooleanSetting("revanced_shorts_immersive_status_bar", FALSE, true);
+    public static final BooleanSetting SHORTS_AMBIENT_MODE =
+            new BooleanSetting("revanced_shorts_ambient_mode", FALSE);
     public static final EnumSetting<ShortsIcons.Style> SHORTS_ICON_STYLE = new EnumSetting<>("morphe_shorts_icon_style", ShortsIcons.Style.AUTO, true);
 
     // PreferenceScreen: Shorts - Shorts player components
@@ -1478,6 +1481,7 @@ public class Settings extends SharedYouTubeSettings {
      */
     public static final StringSetting SB_PRIVATE_USER_ID = new StringSetting("sb_private_user_id_Do_Not_Share", "", parentsAny(SB_ENABLED, DEARROW_VOTE_BUTTON));
     public static final IntegerSetting SB_CREATE_NEW_SEGMENT_STEP = new IntegerSetting("sb_create_new_segment_step", 150, parent(SB_ENABLED));
+    public static final EnumSetting<NewSegmentAlignment> SB_NEW_SEGMENT_ALIGNMENT = new EnumSetting<>("sb_new_segment_alignment", NewSegmentAlignment.RIGHT, parent(SB_ENABLED));
     public static final LongSetting SB_NEW_SEGMENT_PANEL_POSITION = new LongSetting("sb_new_segment_panel_position", 0L);
     public static final BooleanSetting SB_VOTING_BUTTON = new BooleanSetting("sb_voting_button", FALSE, parent(SB_ENABLED));
     public static final BooleanSetting SB_CREATE_NEW_SEGMENT = new BooleanSetting("sb_create_new_segment", FALSE, parent(SB_ENABLED));

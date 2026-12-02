@@ -9,24 +9,20 @@
 #include <link.h>
 #include <dlfcn.h>
 #include <errno.h>
+#include <pthread.h>
+#include <time.h>
 #include <android/log.h>
 #include <android/hardware_buffer.h>
 #include <android/hardware_buffer_jni.h>
 #include <arm_neon.h>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <GLES2/gl2.h>
+#include <GLES2/gl2ext.h>
 
 #define LOG_TAG "ProPatcher"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
-
-static volatile int s_grain_enabled = 0;
-
-JNIEXPORT void JNICALL
-Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeSetGrainEnabled(
-    JNIEnv *env, jclass clazz, jboolean enabled) {
-    (void)env; (void)clazz;
-    s_grain_enabled = (enabled == JNI_TRUE) ? 1 : 0;
-    LOGI("ProPatcher: Film Grain state set to %s", s_grain_enabled ? "ENABLED" : "DISABLED");
-}
 
 JNIEXPORT jboolean JNICALL
 Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeIsProPatcherLoaded(JNIEnv *env, jclass clazz) {
@@ -65,34 +61,22 @@ typedef struct {
     int is_monochrome;   // 1 for Black Tie (zero chroma)
 } LookProfile;
 
-// Calibrated 1:1 profiles corresponding to Google Camera's 13 Look classes:
-// 0: Original (Default) -> passthrough
-// 1: Natural (Class qvb) -> natural colors & relaxed details
-// 2: Minimal (Class qva) -> organic muted desaturation, lifted shadows
-// 3: Shadows (Class qvf) -> deep dramatic shadows, cool shadow tone (toned down from 1.35x to 1.18x)
-// 4: Vanilla (Class qvc) -> "orange", warm creamy highlights, golden glow
-// 5: Digi (Class quy)    -> "digicam", vivid retro-digital punch (toned down from 1.25x to 1.14x)
-// 6: Black Tie (Class quw)-> pure fine-art monochrome (toned down from 1.45x to 1.26x for Leica-style roll-off)
-// 7: Dijon (Class qvi)   -> "yellow_green_faded", vintage 70s mustard fade
-// 8: Buffalo (Class qvg) -> "unflat", rugged bronze textural contrast (toned down from 1.26x to 1.15x)
-// 9: Flat (Class qvd)    -> "pesto", cinematic log, lifted blacks, muted (refined log curve)
-// 10: Classic (Class qve)-> "portra", Kodak Portra 400 golden film tones
-// 11: Editorial (Class quz)-> "kodachrome", refined magazine contrast (toned down from 1.30x/1.20x to 1.16x/1.10x)
-// 12: Velvet (Class qvh) -> "velvia", Fuji Velvia rich filmic pop (toned down from 1.25x/1.40x to 1.12x/1.18x)
+// Base grades for the 13 Look IDs. Keep Natural gentle and give the stylized
+// presets distinct combinations of shadow depth, saturation and tint.
 static const LookProfile s_look_profiles[13] = {
     { 1.00f, 0.0f, 1.0f, 1.00f, 0.0f, 0.0f, 0 },                              // 0: Original
-    { 1.02f, 0.0f, 1.0f, 1.02f, 0.0f, 0.0f, 0 },                              // 1: Natural (qvb)
-    { 0.92f, 12.0f/255.0f, 248.0f/255.0f, 0.72f, 0.0f, 0.0f, 0 },             // 2: Minimal (qva)
-    { 1.18f, 5.0f/255.0f, 252.0f/255.0f, 1.04f, +2.5f, -1.5f, 0 },            // 3: Shadows (qvf)
-    { 0.98f, 4.0f/255.0f, 252.0f/255.0f, 1.05f, -4.0f, +3.0f, 0 },            // 4: Vanilla (qvc)
-    { 1.14f, 2.0f/255.0f, 253.0f/255.0f, 1.14f, +3.0f, -1.5f, 0 },            // 5: Digi (quy)
-    { 1.26f, 0.0f, 1.0f, 0.00f, 0.0f, 0.0f, 1 },                              // 6: Black Tie (quw)
-    { 0.95f, 12.0f/255.0f, 245.0f/255.0f, 1.03f, -4.5f, -2.0f, 0 },           // 7: Dijon (qvi)
-    { 1.15f, 2.0f/255.0f, 252.0f/255.0f, 1.08f, -3.0f, +3.5f, 0 },            // 8: Buffalo (qvg)
-    { 0.86f, 18.0f/255.0f, 238.0f/255.0f, 0.70f, 0.0f, 0.0f, 0 },             // 9: Flat (qvd)
-    { 1.06f, 6.0f/255.0f, 250.0f/255.0f, 1.02f, -2.5f, +2.5f, 0 },            // 10: Classic (qve)
-    { 1.16f, 0.0f, 1.0f, 1.10f, +1.5f, +2.5f, 0 },                            // 11: Editorial (quz)
-    { 1.12f, 2.0f/255.0f, 252.0f/255.0f, 1.18f, 0.0f, +2.0f, 0 }              // 12: Velvet (qvh)
+    { 0.96f, 3.0f/255.0f, 253.0f/255.0f, 0.94f, 0.0f, 0.0f, 0 },              // 1: Natural
+    { 0.91f, 12.0f/255.0f, 249.0f/255.0f, 0.56f, +2.0f, -1.0f, 0 },           // 2: Minimal
+    { 1.38f, 0.0f, 253.0f/255.0f, 0.96f, +6.0f, -3.5f, 0 },                   // 3: Shadows
+    { 0.91f, 8.0f/255.0f, 251.0f/255.0f, 1.06f, -9.0f, +5.0f, 0 },            // 4: Vanilla
+    { 1.27f, 0.0f, 254.0f/255.0f, 1.31f, +7.0f, -4.0f, 0 },                   // 5: Digi
+    { 1.38f, 0.0f, 1.0f, 0.00f, 0.0f, 0.0f, 1 },                              // 6: Black Tie
+    { 0.90f, 18.0f/255.0f, 241.0f/255.0f, 0.91f, -10.0f, -6.0f, 0 },          // 7: Dijon
+    { 1.31f, 3.0f/255.0f, 250.0f/255.0f, 1.13f, -7.0f, +7.0f, 0 },            // 8: Buffalo
+    { 0.81f, 25.0f/255.0f, 232.0f/255.0f, 0.65f, 0.0f, 0.0f, 0 },             // 9: Flat
+    { 1.08f, 10.0f/255.0f, 247.0f/255.0f, 0.96f, -5.0f, +5.0f, 0 },           // 10: Classic
+    { 1.23f, 0.0f, 254.0f/255.0f, 1.11f, +3.0f, +6.0f, 0 },                   // 11: Editorial
+    { 1.20f, 1.0f/255.0f, 252.0f/255.0f, 1.39f, -2.0f, +5.0f, 0 }             // 12: Velvet
 };
 
 static uint8_t s_lut_y[13][256];
@@ -100,17 +84,8 @@ static uint8_t s_lut_u[13][256];
 static uint8_t s_lut_v[13][256];
 static int s_luts_initialized = 0;
 
-static int8_t s_noise_table[512];
-
 static void init_look_luts(void) {
     if (s_luts_initialized) return;
-
-    // Initialize 512-byte cyclic Gaussian/film noise pattern
-    uint32_t s = 0x19385721;
-    for (int i = 0; i < 512; i++) {
-        s ^= s << 13; s ^= s >> 17; s ^= s << 5;
-        s_noise_table[i] = (int8_t)((s & 0x1F) - 16); // [-16, 15]
-    }
 
     for (int id = 0; id < 13; id++) {
         const LookProfile* p = &s_look_profiles[id];
@@ -173,6 +148,7 @@ static float s_ft_vibrance = 0.0f;
 static float s_ft_tint = 0.0f;
 static float s_ft_warmth = 0.0f;
 static float s_ft_sharpness = 1.0f;
+static pthread_mutex_t s_grade_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static uint8_t s_active_lut_y[256];
 static uint8_t s_active_lut_u[256];
@@ -181,6 +157,14 @@ static uint8_t s_tint_weight[256];
 static uint8_t s_sat_weight[256];
 static uint8_t s_luma_roll_off[256];
 static int s_roll_off_active = 0;
+
+static inline int is_native_bypassed_look(int lookId) {
+    // Looks 2, 5..12 bypass libgcastartup.so's broken Pixel-10 TomteGlobalTonemap
+    // LUTs/CLUTs (TomteMetadata.type = 0), so propatcher applies their calibrated
+    // base tone curve cleanly in a single pass. Default Looks {0, 1, 3, 4} keep
+    // their native Gcam HDR+ path + highlight roll-off unchanged.
+    return (lookId == 2 || (lookId >= 5 && lookId <= 12));
+}
 static float s_active_saturation = 1.0f;
 static float s_active_shift_u = 0.0f;
 static float s_active_shift_v = 0.0f;
@@ -230,7 +214,7 @@ static void update_active_luts(int lookId) {
         if (x < 0.60f) {
             float ts = x / 0.60f;
             float ws = 4.0f * ts * (1.0f - ts); // Parabolic bell [0 at x=0, 1.0 at x=0.30, 0 at x=0.60]
-            delta_s = s_ft_shadows * 0.28f * ws;
+            delta_s = s_ft_shadows * 0.20f * ws * fminf(y_base / 0.25f, 1.0f);
         }
 
         // 3. Highlights photographic bell curve:
@@ -239,13 +223,14 @@ static void update_active_luts(int lookId) {
         if (x > 0.40f) {
             float th = (x - 0.40f) / 0.60f;
             float wh = 4.0f * th * (1.0f - th); // Parabolic bell [0 at x=0.40, 1.0 at x=0.70, 0 at x=1.0]
-            delta_h = -s_ft_highlights * 0.28f * wh;
+            delta_h = s_ft_highlights * 0.20f * wh * fminf((1.0f - y_base) / 0.25f, 1.0f);
         }
 
         float y_out = y_base + delta_s + delta_h;
         if (y_out < 0.0f) y_out = 0.0f;
         if (y_out > 1.0f) y_out = 1.0f;
-        s_active_lut_y[i] = clamp_u8((int)roundf(y_out * 255.0f));
+        uint8_t mapped = clamp_u8((int)roundf(y_out * 255.0f));
+        s_active_lut_y[i] = i > 0 && mapped < s_active_lut_y[i - 1] ? s_active_lut_y[i - 1] : mapped;
     }
 
     // Build Luminance-Weighted Split-Toning weights:
@@ -265,11 +250,19 @@ static void update_active_luts(int lookId) {
     }
 
     // Filmic Highlight Desaturation Roll-off weights:
-    // Shadows & midtones (0..215): 255 (full rich saturation boost)
-    // Highlights (> 215): smoothly tapers down to 0 at peak white (specular highlights desaturate cleanly toward neutral white)
+    // For native-bypassed Looks (2, 5..12): taper chroma boost smoothly from Y > 175
+    // down to 0 at 255 so saturated sky/skin highlights never single-channel clip.
+    // For Default Looks (0, 1, 3, 4): preserve existing Y > 215 roll-off threshold.
+    const int bypassed = is_native_bypassed_look(lookId);
     for (int i = 0; i < 256; i++) {
         int sw = 255;
-        if (i > 215) {
+        if (bypassed) {
+            if (i > 175) {
+                float hw = (float)(255 - i) / 80.0f;
+                if (hw < 0.0f) hw = 0.0f;
+                sw = (int)roundf(255.0f * hw * hw);
+            }
+        } else if (i > 215) {
             sw = ((255 - i) * 255) / 40;
         }
         if (sw < 0) sw = 0;
@@ -315,12 +308,14 @@ static void update_active_luts(int lookId) {
         }
     }
 
-    // 6. Filmic Highlight Roll-off Shoulder for Non-Default Looks
-    // Counteracts Google native TomteGlobalTonemap overexposure lift in libgcastartup.so.
-    // Preserves 100% of shadows and midtones (i <= 120).
-    // Gently compresses upper midtones & highlights (i in [121..254]) toward natural baseline.
-    // Specular whites (i == 255) remain pure clean white.
-    if (lookId > 0) {
+    // 6. Still-Capture Luma Curve Mapping
+    // The software Looks and Original use the same editable tone curve as preview.
+    // - For Default non-zero Looks (1, 3, 4): preserve calibrated highlight roll-off.
+    if (bypassed || lookId == 0) {
+        const int has_tone_adjustment = s_ft_contrast != 0.0f || s_ft_shadows != 0.0f || s_ft_highlights != 0.0f;
+        s_roll_off_active = bypassed || has_tone_adjustment;
+        memcpy(s_luma_roll_off, has_tone_adjustment ? s_active_lut_y : s_lut_y[lookId], sizeof(s_luma_roll_off));
+    } else if (lookId > 0) {
         s_roll_off_active = 1;
         float peak_pull = 18.0f - (s_ft_highlights * 10.0f);
         if (peak_pull < 4.0f) peak_pull = 4.0f;
@@ -339,11 +334,6 @@ static void update_active_luts(int lookId) {
                 s_luma_roll_off[i] = clamp_u8(val);
             }
         }
-    } else {
-        s_roll_off_active = 0;
-        for (int i = 0; i < 256; i++) {
-            s_luma_roll_off[i] = (uint8_t)i;
-        }
     }
 
     s_active_look_id = lookId;
@@ -361,6 +351,7 @@ JNIEXPORT void JNICALL
 Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeSetFineTuning(
     JNIEnv *env, jclass clazz, jfloat contrast, jfloat shadows, jfloat highlights, jfloat vibrance, jfloat tint, jfloat warmth, jfloat sharpness) {
     (void)env; (void)clazz;
+    pthread_mutex_lock(&s_grade_lock);
     if (s_ft_contrast != contrast || s_ft_shadows != shadows || s_ft_highlights != highlights ||
         s_ft_vibrance != vibrance || s_ft_tint != tint || s_ft_warmth != warmth || s_ft_sharpness != sharpness) {
         s_ft_contrast = contrast;
@@ -374,6 +365,258 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeSetFineTuning(
         LOGI("ProPatcher: nativeSetFineTuning: C=%.2f, S=%.2f, H=%.2f, V=%.2f, T=%.2f, W=%.2f, Sh=%.2f",
              contrast, shadows, highlights, vibrance, tint, warmth, sharpness);
     }
+    pthread_mutex_unlock(&s_grade_lock);
+}
+
+typedef struct {
+    EGLDisplay display;
+    EGLContext context;
+    EGLSurface surface;
+    GLuint program;
+    jlong output_layer;
+    int64_t retry_started_ms;
+    PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC native_buffer;
+    PFNGLEGLIMAGETARGETTEXTURE2DOESPROC image_target;
+} PreviewRenderer;
+
+static pthread_key_t s_preview_key;
+static pthread_once_t s_preview_key_once = PTHREAD_ONCE_INIT;
+static int s_preview_key_error;
+
+static void destroy_preview_renderer(void* data) {
+    PreviewRenderer* renderer = data;
+    if (eglGetCurrentContext() == renderer->context) {
+        eglMakeCurrent(renderer->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    }
+    if (renderer->context != EGL_NO_CONTEXT) eglDestroyContext(renderer->display, renderer->context);
+    if (renderer->surface != EGL_NO_SURFACE) eglDestroySurface(renderer->display, renderer->surface);
+    free(renderer);
+}
+
+static void create_preview_key(void) {
+    s_preview_key_error = pthread_key_create(&s_preview_key, destroy_preview_renderer);
+}
+
+static GLuint compile_preview_shader(GLenum type, const char* source) {
+    GLuint shader = glCreateShader(type);
+    glShaderSource(shader, 1, &source, NULL);
+    glCompileShader(shader);
+    GLint compiled;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &compiled);
+    if (compiled) return shader;
+    glDeleteShader(shader);
+    return 0;
+}
+
+static GLuint create_preview_program(void) {
+    static const char vertex_source[] =
+        "attribute vec2 position; varying vec2 uv;"
+        "void main() { uv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }";
+    static const char fragment_source[] =
+        "#extension GL_OES_EGL_image_external : require\n"
+        "precision mediump float; varying vec2 uv;"
+        "uniform samplerExternalOES frame; uniform sampler2D curve;"
+        "uniform float saturation; uniform vec3 tint;"
+        "void main() {"
+        "  vec3 rgb = texture2D(frame, uv).rgb;"
+        "  float luma = dot(rgb, vec3(0.30078125, 0.5859375, 0.11328125));"
+        "  vec3 weights = texture2D(curve, vec2((luma * 255.0 + 0.5) / 256.0, 0.5)).rgb;"
+        "  float sat = mix(saturation, 1.0, (1.0 - weights.b) * step(1.0, saturation));"
+        "  gl_FragColor = vec4(clamp(vec3(weights.r) + (rgb - luma) * sat + tint * weights.g, 0.0, 1.0), 1.0);"
+        "}";
+    GLuint vertex = compile_preview_shader(GL_VERTEX_SHADER, vertex_source);
+    GLuint fragment = compile_preview_shader(GL_FRAGMENT_SHADER, fragment_source);
+    GLuint program = 0;
+    if (vertex && fragment) {
+        program = glCreateProgram();
+        glAttachShader(program, vertex);
+        glAttachShader(program, fragment);
+        glBindAttribLocation(program, 0, "position");
+        glLinkProgram(program);
+        GLint linked;
+        glGetProgramiv(program, GL_LINK_STATUS, &linked);
+        if (!linked) {
+            glDeleteProgram(program);
+            program = 0;
+        }
+    }
+    if (vertex) glDeleteShader(vertex);
+    if (fragment) glDeleteShader(fragment);
+    return program;
+}
+
+static PreviewRenderer* get_preview_renderer(void) {
+    pthread_once(&s_preview_key_once, create_preview_key);
+    if (s_preview_key_error) return NULL;
+    PreviewRenderer* renderer = pthread_getspecific(s_preview_key);
+    if (renderer) return renderer;
+
+    renderer = calloc(1, sizeof(*renderer));
+    if (!renderer) return NULL;
+    renderer->display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    renderer->context = EGL_NO_CONTEXT;
+    renderer->surface = EGL_NO_SURFACE;
+    renderer->native_buffer = (PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC)eglGetProcAddress("eglGetNativeClientBufferANDROID");
+    renderer->image_target = (PFNGLEGLIMAGETARGETTEXTURE2DOESPROC)eglGetProcAddress("glEGLImageTargetTexture2DOES");
+    const EGLint config_attrs[] = {
+        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_NONE
+    };
+    const EGLint surface_attrs[] = {EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE};
+    const EGLint context_attrs[] = {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE};
+    EGLConfig config;
+    EGLint count;
+    if (renderer->native_buffer && renderer->image_target &&
+        eglInitialize(renderer->display, NULL, NULL) &&
+        eglChooseConfig(renderer->display, config_attrs, &config, 1, &count) && count > 0) {
+        renderer->surface = eglCreatePbufferSurface(renderer->display, config, surface_attrs);
+        renderer->context = eglCreateContext(renderer->display, config, EGL_NO_CONTEXT, context_attrs);
+    }
+    if (pthread_setspecific(s_preview_key, renderer) != 0) {
+        destroy_preview_renderer(renderer);
+        return NULL;
+    }
+    return renderer;
+}
+
+static EGLImage import_preview_buffer(const PreviewRenderer* renderer, AHardwareBuffer* buffer) {
+    const EGLAttrib attrs[] = {EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE};
+    EGLClientBuffer client = renderer->native_buffer(buffer);
+    if (!client) return EGL_NO_IMAGE;
+    return eglCreateImage(renderer->display, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_ANDROID, client, attrs);
+}
+
+// NULL means the compositor should keep its current frame. A renderer that
+// cannot recover promptly may show the camera buffer to keep the preview live.
+static jobject retry_preview(PreviewRenderer* renderer, jobject source) {
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) return source;
+    const int64_t now_ms = now.tv_sec * INT64_C(1000) + now.tv_nsec / 1000000;
+    if (!renderer->retry_started_ms) renderer->retry_started_ms = now_ms;
+    return now_ms - renderer->retry_started_ms < 250 ? NULL : source;
+}
+
+JNIEXPORT jobject JNICALL
+Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeGradePreview(
+    JNIEnv* env, jclass clazz, jobject source, jint look_id, jint dataspace, jlong output_layer) {
+    (void)clazz;
+    if (!source || look_id < 0 || look_id > 12) return source;
+    const int transfer = (dataspace >> 22) & 31;
+    if (transfer == 6 || transfer == 7) return source;  // PQ and HLG are outside the SDR grade.
+    AHardwareBuffer* input = AHardwareBuffer_fromHardwareBuffer(env, source);
+    if (!input) return source;
+    AHardwareBuffer_Desc desc;
+    AHardwareBuffer_describe(input, &desc);
+    // Ignore the zoom minimap and buffers that cannot be sampled by the GPU.
+    if (desc.width < 640 || desc.height < 480 || desc.layers != 1 ||
+        !(desc.usage & AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE) ||
+        (desc.usage & AHARDWAREBUFFER_USAGE_PROTECTED_CONTENT)) return source;
+
+    PreviewRenderer* renderer = get_preview_renderer();
+    if (!renderer || renderer->context == EGL_NO_CONTEXT || renderer->surface == EGL_NO_SURFACE) return source;
+    if (renderer->output_layer != output_layer) {
+        renderer->output_layer = output_layer;
+        renderer->retry_started_ms = 0;
+    }
+    if (pthread_mutex_trylock(&s_grade_lock) != 0) return retry_preview(renderer, source);
+    init_look_luts();
+    update_active_luts(look_id);
+    uint8_t curve[256][3];
+    for (int i = 0; i < 256; i++) {
+        curve[i][0] = s_active_lut_y[i];
+        curve[i][1] = s_tint_weight[i];
+        curve[i][2] = s_sat_weight[i];
+    }
+    const float saturation = s_active_saturation;
+    const int monochrome = s_look_profiles[look_id].is_monochrome;
+    const float u = monochrome ? 0.0f : s_active_shift_u / 255.0f;
+    const float v = monochrome ? 0.0f : s_active_shift_v / 255.0f;
+    pthread_mutex_unlock(&s_grade_lock);
+
+    EGLDisplay previous_display = eglGetCurrentDisplay();
+    EGLContext previous_context = eglGetCurrentContext();
+    EGLSurface previous_draw = eglGetCurrentSurface(EGL_DRAW);
+    EGLSurface previous_read = eglGetCurrentSurface(EGL_READ);
+    EGLDisplay display = renderer->display;
+    if (!eglMakeCurrent(display, renderer->surface, renderer->surface, renderer->context)) return retry_preview(renderer, source);
+
+    jobject graded = NULL;
+    AHardwareBuffer* output = NULL;
+    GLuint textures[3] = {0};
+    GLuint framebuffer = 0;
+    EGLImage input_image = EGL_NO_IMAGE, output_image = EGL_NO_IMAGE;
+    if (!renderer->program) renderer->program = create_preview_program();
+    if (!renderer->program) goto cleanup;
+
+    const AHardwareBuffer_Desc output_desc = {
+        .width = desc.width, .height = desc.height, .layers = 1,
+        .format = AHARDWAREBUFFER_FORMAT_R8G8B8A8_UNORM,
+        .usage = AHARDWAREBUFFER_USAGE_GPU_COLOR_OUTPUT | AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE |
+                 AHARDWAREBUFFER_USAGE_COMPOSER_OVERLAY
+    };
+    if (AHardwareBuffer_allocate(&output_desc, &output) != 0) goto cleanup;
+    input_image = import_preview_buffer(renderer, input);
+    output_image = import_preview_buffer(renderer, output);
+    if (input_image == EGL_NO_IMAGE || output_image == EGL_NO_IMAGE) goto cleanup;
+
+    glGenTextures(3, textures);
+    glBindTexture(GL_TEXTURE_2D, textures[0]);
+    renderer->image_target(GL_TEXTURE_2D, output_image);
+    glGenFramebuffers(1, &framebuffer);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textures[0], 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) goto cleanup;
+
+    glUseProgram(renderer->program);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_EXTERNAL_OES, textures[1]);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_EXTERNAL_OES, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    renderer->image_target(GL_TEXTURE_EXTERNAL_OES, input_image);
+    glUniform1i(glGetUniformLocation(renderer->program, "frame"), 0);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, textures[2]);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 256, 1, 0, GL_RGB, GL_UNSIGNED_BYTE, curve);
+    glUniform1i(glGetUniformLocation(renderer->program, "curve"), 1);
+    glUniform1f(glGetUniformLocation(renderer->program, "saturation"), saturation);
+    glUniform3f(glGetUniformLocation(renderer->program, "tint"),
+                1.402f * v, -0.344136f * u - 0.714136f * v, 1.772f * u);
+    if (glGetError() != GL_NO_ERROR) goto cleanup;
+
+    static const GLfloat quad[] = {-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f};
+    glViewport(0, 0, desc.width, desc.height);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, quad);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    if (glGetError() != GL_NO_ERROR) goto cleanup;
+
+    // The display hook can only submit a completed image. Leave the previous
+    // frame on screen if the GPU copy misses this frame's deadline.
+    EGLSync fence = eglCreateSync(display, EGL_SYNC_FENCE, NULL);
+    if (fence != EGL_NO_SYNC) {
+        EGLint ready = eglClientWaitSync(display, fence, EGL_SYNC_FLUSH_COMMANDS_BIT, 8000000);
+        eglDestroySync(display, fence);
+        if (ready == EGL_CONDITION_SATISFIED) graded = AHardwareBuffer_toHardwareBuffer(env, output);
+    }
+
+cleanup:
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glDeleteFramebuffers(1, &framebuffer);
+    glActiveTexture(GL_TEXTURE0);
+    glDeleteTextures(3, textures);
+    if (input_image != EGL_NO_IMAGE) eglDestroyImage(display, input_image);
+    if (output_image != EGL_NO_IMAGE) eglDestroyImage(display, output_image);
+    if (output) AHardwareBuffer_release(output);
+    eglMakeCurrent(previous_context == EGL_NO_CONTEXT ? display : previous_display,
+                   previous_draw, previous_read, previous_context);
+    if (!graded) return retry_preview(renderer, source);
+    renderer->retry_started_ms = 0;
+    return graded;
 }
 
 // 128-bit dual-burst NEON SIMD vector grading for Y plane (Luma) - Bit-exact 256-entry Photographic LUT
@@ -521,39 +764,40 @@ static inline void neon_grade_uv_nv12(uint8_t* uv_data, uint32_t width, uint32_t
     }
 }
 
-// Photographic color grading for RGB (3 channels) or RGBA (4 channels) frames with:
-// 1. Uniform Saturation Scaling (prevents high-frequency thresholding noise/grain)
-// 2. Luminance-Weighted Split-Toning (deep blacks & clean specular whites)
-// 3. Optional Film Grain Synthesis
-// Note: Base Look tone curves and fine-tuning (Contrast, Shadows, Highlights, Sharpness)
-// are applied natively in 16-bit linear RAW space by Gcam's neural HDR+ ISP via TomteMetadata.
-// Here we apply fine-tuning chroma shifts (Vibrance, Warmth, Tint) without double-grading tone curves.
+// Apply the capture tone curve, saturation, and luminance-weighted color
+// shifts to the RGB or RGBA raster. JPEG finishing handles edges and grain.
+typedef struct {
+    uint8_t luma[256];
+    uint8_t tint_weight[256];
+    uint8_t saturation_weight[256];
+    int roll_off_active;
+} CaptureGrade;
+
 static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t height, uint32_t channels, uint32_t stride,
-                                    float sat, float shift_u, float shift_v, int is_monochrome) {
+                                    float sat, float shift_u, float shift_v, int is_monochrome,
+                                    const CaptureGrade* grade) {
     int s_q8 = (int)roundf(sat * 256.0f);
     int s_r = (int)roundf(shift_v * 1.402f);
     int s_g = (int)roundf(-0.344136f * shift_u - 0.714136f * shift_v);
     int s_b = (int)roundf(shift_u * 1.772f);
-    int grain_on = s_grain_enabled;
 
-    // Fast neutral bypass: if not monochrome, no grain, chroma is neutral, and no roll-off active
-    if (!is_monochrome && !grain_on && s_q8 == 256 && shift_u == 0.0f && shift_v == 0.0f && !s_roll_off_active) {
+    if (!is_monochrome && s_q8 == 256 && shift_u == 0.0f && shift_v == 0.0f && !grade->roll_off_active) {
         return;
     }
 
-    uint8x16x4_t ro0 = vld1q_u8_x4(s_luma_roll_off + 0);
-    uint8x16x4_t ro1 = vld1q_u8_x4(s_luma_roll_off + 64);
-    uint8x16x4_t ro2 = vld1q_u8_x4(s_luma_roll_off + 128);
-    uint8x16x4_t ro3 = vld1q_u8_x4(s_luma_roll_off + 192);
+    uint8x16x4_t ro0 = vld1q_u8_x4(grade->luma + 0);
+    uint8x16x4_t ro1 = vld1q_u8_x4(grade->luma + 64);
+    uint8x16x4_t ro2 = vld1q_u8_x4(grade->luma + 128);
+    uint8x16x4_t ro3 = vld1q_u8_x4(grade->luma + 192);
 
-    uint8x16x4_t tw0 = vld1q_u8_x4(s_tint_weight + 0);
-    uint8x16x4_t tw1 = vld1q_u8_x4(s_tint_weight + 64);
-    uint8x16x4_t tw2 = vld1q_u8_x4(s_tint_weight + 128);
-    uint8x16x4_t tw3 = vld1q_u8_x4(s_tint_weight + 192);
-    uint8x16x4_t sw0 = vld1q_u8_x4(s_sat_weight + 0);
-    uint8x16x4_t sw1 = vld1q_u8_x4(s_sat_weight + 64);
-    uint8x16x4_t sw2 = vld1q_u8_x4(s_sat_weight + 128);
-    uint8x16x4_t sw3 = vld1q_u8_x4(s_sat_weight + 192);
+    uint8x16x4_t tw0 = vld1q_u8_x4(grade->tint_weight + 0);
+    uint8x16x4_t tw1 = vld1q_u8_x4(grade->tint_weight + 64);
+    uint8x16x4_t tw2 = vld1q_u8_x4(grade->tint_weight + 128);
+    uint8x16x4_t tw3 = vld1q_u8_x4(grade->tint_weight + 192);
+    uint8x16x4_t sw0 = vld1q_u8_x4(grade->saturation_weight + 0);
+    uint8x16x4_t sw1 = vld1q_u8_x4(grade->saturation_weight + 64);
+    uint8x16x4_t sw2 = vld1q_u8_x4(grade->saturation_weight + 128);
+    uint8x16x4_t sw3 = vld1q_u8_x4(grade->saturation_weight + 192);
     uint8x16_t v64 = vdupq_n_u8(64);
     uint8x16_t v128 = vdupq_n_u8(128);
     uint8x16_t v192 = vdupq_n_u8(192);
@@ -562,48 +806,8 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
 
     for (uint32_t y = 0; y < height; y++) {
         uint8_t* row = data + y * stride;
-        uint32_t y_offset = (y * 79) & 0xFF;
         uint32_t x = 0;
 
-        if (grain_on) {
-            // Scalar fallback with film grain if explicitly enabled
-            if (is_monochrome) {
-                for (; x < width; x++) {
-                    uint8_t* pix = row + x * channels;
-                    uint8_t gray = (uint8_t)((pix[0]*77 + pix[1]*150 + pix[2]*29) >> 8);
-                    if (s_roll_off_active) gray = s_luma_roll_off[gray];
-                    int n = s_noise_table[(y_offset + x) & 0xFF];
-                    int mw = 255 - abs((int)gray * 2 - 255);
-                    uint8_t out = clamp_u8((int)gray + ((n * mw) >> 10));
-                    pix[0] = out; pix[1] = out; pix[2] = out;
-                }
-            } else {
-                for (; x < width; x++) {
-                    uint8_t* pix = row + x * channels;
-                    int r = pix[0], g = pix[1], b = pix[2];
-                    int luma = (r * 77 + g * 150 + b * 29) >> 8;
-                    int luma_target = s_roll_off_active ? s_luma_roll_off[luma] : luma;
-                    int eff_sq8 = s_q8;
-                    if (luma > 215 && eff_sq8 > 256) {
-                        int hw = 255 - luma; // 40..0
-                        eff_sq8 = 256 + (((s_q8 - 256) * hw * 6) >> 8);
-                    }
-                    int r_sat = luma_target + (((r - luma) * eff_sq8) >> 8);
-                    int g_sat = luma_target + (((g - luma) * eff_sq8) >> 8);
-                    int b_sat = luma_target + (((b - luma) * eff_sq8) >> 8);
-                    int tw = s_tint_weight[luma];
-                    int n = s_noise_table[(y_offset + x) & 0xFF];
-                    int mw = 255 - abs(luma * 2 - 255);
-                    int gr = (n * mw) >> 10;
-                    pix[0] = clamp_u8(r_sat + ((s_r * tw) >> 8) + gr);
-                    pix[1] = clamp_u8(g_sat + ((s_g * tw) >> 8) + gr);
-                    pix[2] = clamp_u8(b_sat + ((s_b * tw) >> 8) + gr);
-                }
-            }
-            continue;
-        }
-
-        // High-Speed 128-bit NEON Vector Pipeline (Zero Film Grain - Default 99.9% Captures)
         if (is_monochrome) {
             if (channels == 3) {
                 for (; x + 16 <= width; x += 16) {
@@ -619,7 +823,7 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
                     uint8x8_t y_hi = vshrn_n_u16(luma_hi16, 8);
                     uint8x16_t y16 = vcombine_u8(y_lo, y_hi);
 
-                    if (s_roll_off_active) {
+                    if (grade->roll_off_active) {
                         uint8x16_t ro_r0 = vqtbl4q_u8(ro0, y16);
                         uint8x16_t ro_r1 = vqtbl4q_u8(ro1, vsubq_u8(y16, v64));
                         uint8x16_t ro_r2 = vqtbl4q_u8(ro2, vsubq_u8(y16, v128));
@@ -646,7 +850,7 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
                     uint8x8_t y_hi = vshrn_n_u16(luma_hi16, 8);
                     uint8x16_t y16 = vcombine_u8(y_lo, y_hi);
 
-                    if (s_roll_off_active) {
+                    if (grade->roll_off_active) {
                         uint8x16_t ro_r0 = vqtbl4q_u8(ro0, y16);
                         uint8x16_t ro_r1 = vqtbl4q_u8(ro1, vsubq_u8(y16, v64));
                         uint8x16_t ro_r2 = vqtbl4q_u8(ro2, vsubq_u8(y16, v128));
@@ -663,7 +867,7 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
             for (; x < width; x++) {
                 uint8_t* pix = row + x * channels;
                 uint8_t gray = (uint8_t)((pix[0]*77 + pix[1]*150 + pix[2]*29) >> 8);
-                if (s_roll_off_active) gray = s_luma_roll_off[gray];
+                if (grade->roll_off_active) gray = grade->luma[gray];
                 pix[0] = gray; pix[1] = gray; pix[2] = gray;
             }
         } else {
@@ -755,7 +959,7 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
                 int16x8_t y_hi_16 = vreinterpretq_s16_u16(vmovl_u8(y_hi));
 
                 uint8x16_t y_target16 = y16;
-                if (s_roll_off_active) {
+                if (grade->roll_off_active) {
                     uint8x16_t ro_r0 = vqtbl4q_u8(ro0, y16);
                     uint8x16_t ro_r1 = vqtbl4q_u8(ro1, vsubq_u8(y16, v64));
                     uint8x16_t ro_r2 = vqtbl4q_u8(ro2, vsubq_u8(y16, v128));
@@ -829,7 +1033,7 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
                 uint8_t* pix = row + x * channels;
                 int r = pix[0], g = pix[1], b = pix[2];
                 int luma = (r * 77 + g * 150 + b * 29) >> 8;
-                int luma_target = s_roll_off_active ? s_luma_roll_off[luma] : luma;
+                int luma_target = grade->roll_off_active ? grade->luma[luma] : luma;
                 int eff_sq8 = s_q8;
                 if (luma > 215 && eff_sq8 > 256) {
                     int hw = 255 - luma; // 40..0
@@ -838,7 +1042,7 @@ static inline void lut_grade_raster(uint8_t* data, uint32_t width, uint32_t heig
                 int r_sat = luma_target + (((r - luma) * eff_sq8) >> 8);
                 int g_sat = luma_target + (((g - luma) * eff_sq8) >> 8);
                 int b_sat = luma_target + (((b - luma) * eff_sq8) >> 8);
-                int tw = s_tint_weight[luma];
+                int tw = grade->tint_weight[luma];
                 pix[0] = clamp_u8(r_sat + ((s_r * tw) >> 8));
                 pix[1] = clamp_u8(g_sat + ((s_g * tw) >> 8));
                 pix[2] = clamp_u8(b_sat + ((s_b * tw) >> 8));
@@ -1037,6 +1241,7 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
     (void)clazz;
     if (!hwBuffer || lookId < 0 || lookId > 12) return;
 
+    pthread_mutex_lock(&s_grade_lock);
     int has_fine_tuning = (fabsf(s_ft_contrast) > 0.01f ||
                            fabsf(s_ft_shadows) > 0.01f ||
                            fabsf(s_ft_highlights) > 0.01f ||
@@ -1046,6 +1251,7 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
                            fabsf(s_ft_sharpness - 1.0f) > 0.02f);
 
     if (lookId == 0 && !has_fine_tuning) {
+        pthread_mutex_unlock(&s_grade_lock);
         return;
     }
 
@@ -1056,22 +1262,13 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessHardwareB
     update_active_luts(lookId);
 
     const LookProfile* prof = (lookId >= 0 && lookId < 13) ? &s_look_profiles[lookId] : &s_look_profiles[0];
-    const uint8_t* lut_y = s_active_lut_y;
-
-    float eff_saturation = prof->saturation;
-    if (!prof->is_monochrome) {
-        eff_saturation *= (1.0f + 0.70f * s_ft_vibrance);
-        if (eff_saturation < 0.0f) eff_saturation = 0.0f;
-        if (eff_saturation > 2.50f) eff_saturation = 2.50f;
-    }
-    int16_t scale_uv = prof->is_monochrome ? 0 : (int16_t)roundf(eff_saturation * 256.0f);
-    if (scale_uv < 0) scale_uv = 0;
-
-    float eff_shift_u = prof->shift_u - (s_ft_warmth * 24.0f) - (s_ft_tint * 15.0f);
-    float eff_shift_v = prof->shift_v + (s_ft_warmth * 12.0f) + (s_ft_tint * 20.0f);
-    int16_t shift_u = (int16_t)roundf(eff_shift_u);
-    int16_t shift_v = (int16_t)roundf(eff_shift_v);
+    uint8_t lut_y[256];
+    memcpy(lut_y, s_active_lut_y, sizeof(lut_y));
+    int16_t scale_uv = (int16_t)roundf(s_active_saturation * 256.0f);
+    int16_t shift_u = (int16_t)roundf(s_active_shift_u);
+    int16_t shift_v = (int16_t)roundf(s_active_shift_v);
     int is_monochrome = prof->is_monochrome;
+    pthread_mutex_unlock(&s_grade_lock);
 
     AHardwareBuffer* buffer = AHardwareBuffer_fromHardwareBuffer(env, hwBuffer);
     if (!buffer) return;
@@ -1191,6 +1388,7 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessRasterIma
 
     if (lookId < 0 || lookId > 12) lookId = 0;
 
+    pthread_mutex_lock(&s_grade_lock);
     int has_fine_tuning = (fabsf(s_ft_contrast) > 0.01f ||
                            fabsf(s_ft_shadows) > 0.01f ||
                            fabsf(s_ft_highlights) > 0.01f ||
@@ -1199,7 +1397,8 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessRasterIma
                            fabsf(s_ft_warmth) > 0.01f ||
                            fabsf(s_ft_sharpness - 1.0f) > 0.02f);
 
-    if (lookId == 0 && !has_fine_tuning && !s_grain_enabled) {
+    if (lookId == 0 && !has_fine_tuning) {
+        pthread_mutex_unlock(&s_grade_lock);
         return;
     }
 
@@ -1215,12 +1414,217 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeProcessRasterIma
     float sat = s_active_saturation;
     float shift_u = s_active_shift_u;
     float shift_v = s_active_shift_v;
+    CaptureGrade grade;
+    memcpy(grade.luma, s_luma_roll_off, sizeof(grade.luma));
+    memcpy(grade.tint_weight, s_tint_weight, sizeof(grade.tint_weight));
+    memcpy(grade.saturation_weight, s_sat_weight, sizeof(grade.saturation_weight));
+    grade.roll_off_active = s_roll_off_active;
+    pthread_mutex_unlock(&s_grade_lock);
 
     LOGI("ProPatcher: Grading Captured Photo: %dx%d (%d channels, stride=%d), Look=%d, Mono=%d, Sat=%.2f, U_shift=%.1f, V_shift=%.1f",
          width, height, channels, stride, lookId, is_monochrome, sat, shift_u, shift_v);
 
     lut_grade_raster((uint8_t*)dataPtr, (uint32_t)width, (uint32_t)height, (uint32_t)channels, (uint32_t)stride,
-                     sat, shift_u, shift_v, is_monochrome);
+                     sat, shift_u, shift_v, is_monochrome, &grade);
+}
+
+static inline uint8x8_t rgb_luma8(uint8x8_t r, uint8x8_t g, uint8x8_t b) {
+    uint16x8_t sum = vmull_u8(r, vdup_n_u8(77));
+    sum = vmlal_u8(sum, g, vdup_n_u8(150));
+    return vshrn_n_u16(vmlal_u8(sum, b, vdup_n_u8(29)), 8);
+}
+
+static void read_edge_luma(uint8_t* luma, const uint8_t* row, int width, int channels) {
+    if (channels == 1) {
+        memcpy(luma, row, (size_t)width);
+        return;
+    }
+    int x = 0;
+    for (; x <= width - 8; x += 8) {
+        uint8x8x3_t rgb;
+        if (channels == 3) {
+            rgb = vld3_u8(row + 3 * x);
+        } else {
+            uint8x8x4_t rgba = vld4_u8(row + 4 * x);
+            rgb = (uint8x8x3_t){{rgba.val[0], rgba.val[1], rgba.val[2]}};
+        }
+        vst1_u8(luma + x, rgb_luma8(rgb.val[0], rgb.val[1], rgb.val[2]));
+    }
+    for (; x < width; x++) {
+        const uint8_t* rgb = row + (size_t)x * channels;
+        luma[x] = (uint8_t)((77 * rgb[0] + 150 * rgb[1] + 29 * rgb[2]) >> 8);
+    }
+}
+
+// Move luma toward the local blur for softer edges, or away from it for sharper
+// edges. Bound the correction and only process regions with a visible edge.
+// All three RGB channels receive the same delta, with shared clipping limits.
+static void adjust_jpeg_edges(uint8_t* data, int width, int height, int channels, int stride, int strength) {
+    uint8_t* rows = malloc((size_t)width * 3);
+    if (!rows) return;
+    const uint8x8_t scale = vdup_n_u8((uint8_t)abs(strength));
+    const uint8x8_t sharpen = vdup_n_u8(strength < 0 ? 255 : 0);
+    uint8_t* above = rows;
+    uint8_t* center = above + width;
+    uint8_t* below = center + width;
+    read_edge_luma(above, data, width, channels);
+    read_edge_luma(center, data + stride, width, channels);
+    for (int y = 1; y < height - 1; y++) {
+        uint8_t* row = data + (size_t)y * stride;
+        read_edge_luma(below, row + stride, width, channels);
+        int x = 1;
+        for (; x <= width - 9; x += 8) {
+            uint8x8_t left = vld1_u8(center + x - 1);
+            uint8x8_t right = vld1_u8(center + x + 1);
+            uint8x8_t top = vld1_u8(above + x);
+            uint8x8_t bottom = vld1_u8(below + x);
+            uint8x8_t mid = vld1_u8(center + x);
+            uint16x8_t sum = vaddq_u16(vaddl_u8(left, right), vaddl_u8(top, bottom));
+            uint8x8_t blur = vrshrn_n_u16(sum, 2);
+            uint8x8_t edge = vmax_u8(vabd_u8(left, right), vabd_u8(top, bottom));
+            uint8x8_t active = vcge_u8(edge, vdup_n_u8(14));
+            uint8x8_t amount = vmin_u8(vabd_u8(blur, mid), vdup_n_u8(16));
+            amount = vshrn_n_u16(vmull_u8(amount, scale), 7);
+            amount = vand_u8(amount, active);
+            uint8x8_t brighten = veor_u8(vcgt_u8(blur, mid), sharpen);
+            uint8_t* pixels = row + (size_t)x * channels;
+            if (channels == 1) {
+                vst1_u8(pixels, vbsl_u8(brighten, vqadd_u8(mid, amount), vqsub_u8(mid, amount)));
+            } else {
+                uint8x8x4_t rgb;
+                if (channels == 3) {
+                    uint8x8x3_t packed = vld3_u8(pixels);
+                    rgb = (uint8x8x4_t){{packed.val[0], packed.val[1], packed.val[2], vdup_n_u8(0)}};
+                } else {
+                    rgb = vld4_u8(pixels);
+                }
+                uint8x8_t low = vmin_u8(rgb.val[0], vmin_u8(rgb.val[1], rgb.val[2]));
+                uint8x8_t high = vmax_u8(rgb.val[0], vmax_u8(rgb.val[1], rgb.val[2]));
+                amount = vmin_u8(amount, vbsl_u8(brighten, vmvn_u8(high), low));
+                for (int c = 0; c < 3; c++) {
+                    rgb.val[c] = vbsl_u8(brighten, vadd_u8(rgb.val[c], amount), vsub_u8(rgb.val[c], amount));
+                }
+                if (channels == 3) {
+                    uint8x8x3_t packed = {{rgb.val[0], rgb.val[1], rgb.val[2]}};
+                    vst3_u8(pixels, packed);
+                } else {
+                    vst4_u8(pixels, rgb);
+                }
+            }
+        }
+        for (; x < width - 1; x++) {
+            if (abs(center[x - 1] - center[x + 1]) < 14 && abs(above[x] - below[x]) < 14) continue;
+            int delta = ((center[x - 1] + center[x + 1] + above[x] + below[x] + 2) >> 2) - center[x];
+            int amount = abs(delta);
+            if (amount > 16) amount = 16;
+            amount = amount * abs(strength) / 128;
+            if (strength < 0) delta = -delta;
+            uint8_t* p = row + (size_t)x * channels;
+            const int color_channels = channels == 1 ? 1 : 3;
+            for (int c = 0; c < color_channels; c++) {
+                int headroom = delta > 0 ? 255 - p[c] : p[c];
+                if (amount > headroom) amount = headroom;
+            }
+            for (int c = 0; c < color_channels; c++) p[c] += delta > 0 ? amount : -amount;
+        }
+        uint8_t* recycled = above;
+        above = center;
+        center = below;
+        below = recycled;
+    }
+    free(rows);
+}
+
+static inline int16x8_t jpeg_grain_delta(uint32x4_t* state, uint8x8_t luma, int channels, int strength) {
+    uint32x4_t random = *state;
+    random = veorq_u32(random, vshlq_n_u32(random, 13));
+    random = veorq_u32(random, vshrq_n_u32(random, 17));
+    *state = veorq_u32(random, vshlq_n_u32(random, 5));
+
+    // The difference of two uniform samples gives symmetric, triangular noise.
+    uint8x16_t bytes = vreinterpretq_u8_u32(*state);
+    int16x8_t noise = vreinterpretq_s16_u16(vsubl_u8(vget_low_u8(bytes), vget_high_u8(bytes)));
+    uint8x8_t distance = channels == 1
+        ? vmin_u8(vqsub_u8(luma, vdup_n_u8(16)), vqsub_u8(vdup_n_u8(235), luma))
+        : vmin_u8(luma, vmvn_u8(luma));
+    // Taper the amount to zero near black and white.
+    uint16x8_t tone_strength = vrshrq_n_u16(vmull_u8(distance, vdup_n_u8((uint8_t)(strength * 2))), 8);
+    uint16x8_t magnitude = vreinterpretq_u16_s16(vabsq_s16(noise));
+    int16x8_t amount = vreinterpretq_s16_u16(vrshrq_n_u16(vmulq_u16(magnitude, tone_strength), 8));
+    return vbslq_s16(vcltq_s16(noise, vdupq_n_s16(0)), vnegq_s16(amount), amount);
+}
+
+static inline void grain_jpeg_pixels(uint8_t* pixels, int channels, int strength, uint32x4_t* state) {
+    if (channels == 1) {
+        uint8x8_t luma = vld1_u8(pixels);
+        int16x8_t delta = jpeg_grain_delta(state, luma, channels, strength);
+        vst1_u8(pixels, vqmovun_s16(vaddq_s16(delta, vreinterpretq_s16_u16(vmovl_u8(luma)))));
+        return;
+    }
+
+    uint8x8x4_t rgb;
+    if (channels == 3) {
+        uint8x8x3_t packed = vld3_u8(pixels);
+        rgb = (uint8x8x4_t){{packed.val[0], packed.val[1], packed.val[2], vdup_n_u8(0)}};
+    } else {
+        rgb = vld4_u8(pixels);
+    }
+    uint8x8_t luma = rgb_luma8(rgb.val[0], rgb.val[1], rgb.val[2]);
+    int16x8_t delta = jpeg_grain_delta(state, luma, channels, strength);
+    uint8x8_t low = vmin_u8(rgb.val[0], vmin_u8(rgb.val[1], rgb.val[2]));
+    uint8x8_t high = vmax_u8(rgb.val[0], vmax_u8(rgb.val[1], rgb.val[2]));
+    // Limit both signs equally so clipping cannot shift the average color.
+    int16x8_t room = vreinterpretq_s16_u16(vmovl_u8(vmin_u8(low, vmvn_u8(high))));
+    delta = vmaxq_s16(vnegq_s16(room), vminq_s16(delta, room));
+    for (int c = 0; c < 3; c++) {
+        rgb.val[c] = vqmovun_s16(vaddq_s16(delta, vreinterpretq_s16_u16(vmovl_u8(rgb.val[c]))));
+    }
+    if (channels == 3) {
+        uint8x8x3_t packed = {{rgb.val[0], rgb.val[1], rgb.val[2]}};
+        vst3_u8(pixels, packed);
+    } else {
+        vst4_u8(pixels, rgb);
+    }
+}
+
+static void add_jpeg_grain(uint8_t* data, int width, int height, int channels, int stride, int strength) {
+    uint32_t seed[4];
+    arc4random_buf(seed, sizeof(seed));
+    uint32x4_t state = vorrq_u32(vld1q_u32(seed), vdupq_n_u32(1));
+
+    for (int y = 0; y < height; y++) {
+        uint8_t* row = data + (size_t)y * stride;
+        int x = 0;
+        for (; x <= width - 8; x += 8) {
+            grain_jpeg_pixels(row + (size_t)x * channels, channels, strength, &state);
+        }
+        if (x < width) {
+            uint8_t tail[8 * 4] = {0};
+            uint8_t* pixels = row + (size_t)x * channels;
+            size_t size = (size_t)(width - x) * channels;
+            memcpy(tail, pixels, size);
+            grain_jpeg_pixels(tail, channels, strength, &state);
+            memcpy(pixels, tail, size);
+        }
+    }
+}
+
+JNIEXPORT void JNICALL
+Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeFinishJpeg(
+    JNIEnv* env, jclass clazz, jlong ptr, jint width, jint height, jint channels, jint stride,
+    jfloat sharpness, jfloat grain) {
+    (void)env; (void)clazz;
+    if (!ptr || width <= 0 || height <= 0 || stride <= 0 ||
+        (channels != 1 && channels != 3 && channels != 4) || width > stride / channels) return;
+    uint8_t* pixels = (uint8_t*)(uintptr_t)ptr;
+    int edge_strength = (int)roundf((1.0f - fminf(fmaxf(sharpness, 0.0f), 1.5f)) * 128.0f);
+    if (edge_strength && width >= 3 && height >= 3) {
+        adjust_jpeg_edges(pixels, width, height, channels, stride, edge_strength);
+    }
+    int grain_strength = grain >= 2.5f ? 20 : grain >= 1.5f ? 12 : grain >= 0.5f ? 6 : 0;
+    if (grain_strength) {
+        add_jpeg_grain(pixels, width, height, channels, stride, grain_strength);
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -1238,18 +1642,12 @@ static inline uint8_t clamp_u8_fast(int v) {
 static void init_selfie_luma_lut(void) {
     if (s_selfie_lut_inited) return;
     for (int y = 0; y < 256; y++) {
-        // Luminance lift: in backlit scenes, faces are underexposed into y in [25..150].
-        // We lift shadow/lower-midtones smoothly with an asymmetrical bell curve:
-        // y = 0: lift = 0 (deep blacks preserved)
-        // y in [1..25]: subtle smooth toe lift 0..+1
-        // y in [25..130]: sculpted subtle lift up to +6 (peak around y=75-85)
-        // y in [130..195]: smooth taper back to 0
-        // y in [195..255]: 0 (highlights stay clean)
-        // Moderated from +18 to +6 to eliminate artificial overbrightening while maintaining shadow legibility
+        // Gentle shadow-toe lift strictly for dark underexposed backlit regions (y in [1..110]),
+        // leaving midtones and highlights (y >= 110) 100% untouched so contrast and color saturation stay rich.
         float lift = 0.0f;
-        if (y > 0 && y < 200) {
-            float norm = (float)y / 200.0f; // 0..1
-            lift = 6.0f * sinf(norm * 3.14159265f);
+        if (y > 0 && y < 110) {
+            float norm = (float)y / 110.0f; // 0..1
+            lift = 3.0f * sinf(norm * 3.14159265f);
         }
         int new_y = (int)roundf((float)y + lift);
         if (new_y < 0) new_y = 0;
@@ -1272,37 +1670,32 @@ static void grade_front_backlight_raster(uint8_t* data, uint32_t width, uint32_t
             int b = pix[2];
 
             int luma = (r * 77 + g * 150 + b * 29) >> 8;
-            if (luma > 0) {
-                int luma_lifted = (int)s_selfie_luma_lut[luma];
-                if (luma_lifted != luma) {
+            int luma_lifted = (int)s_selfie_luma_lut[luma];
+
+            // Detect dark backlit-ashy skin shadows vs normal skin vs general scene pixels
+            int is_ashy_skin = (luma >= 25 && luma <= 145 && r >= (g - 6) && g >= (b - 16) && b <= (r + 10) && (abs(r - g) + abs(g - b)) < 48 && (r - luma) <= 10 && (r - luma) >= -6);
+
+            if (is_ashy_skin) {
+                // Gentle dark shadow lift + melanin warmth in collapsed shadows
+                if (luma > 0 && luma_lifted != luma) {
                     r = clamp_u8_fast((r * luma_lifted) / luma);
                     g = clamp_u8_fast((g * luma_lifted) / luma);
                     b = clamp_u8_fast((b * luma_lifted) / luma);
-                    luma = luma_lifted;
                 }
-            }
-
-            // Detect skin tones or backlit-damaged ashy skin
-            int is_ashy_skin = (luma >= 25 && luma <= 175 && r >= (g - 6) && g >= (b - 16) && b <= (r + 10) && (abs(r - g) + abs(g - b)) < 52 && (r - luma) <= 12 && (r - luma) >= -6);
-
-            if (is_ashy_skin) {
-                // Melanin Revival: gently restore natural hemoglobin/melanin perfusion in collapsed shadows
-                // Moderated from (R+16, G+4, B-8) down to (R+7, G+2, B-3) to eliminate unnatural orange/warm cast
-                r = clamp_u8_fast(r + 7);
-                g = clamp_u8_fast(g + 2);
-                b = clamp_u8_fast(b - 3);
+                r = clamp_u8_fast(r + 5);
+                g = clamp_u8_fast(g + 1);
+                b = clamp_u8_fast(b - 2);
             } else {
-                int is_normal_skin = (luma >= 25 && luma <= 235 && r > g && g >= (b - 15) && (r - luma) >= 2 && (b - luma) <= 15);
-                if (is_normal_skin) {
-                    // Natural Warm Memory Color Target:
-                    // Subtle, healthy tone without oversaturating or casting orange
-                    int r_sat = luma + (((r - luma) * 266) >> 8); // subtle ~3.9% chroma expansion
-                    int g_sat = luma + (((g - luma) * 260) >> 8);
-                    int b_sat = luma + (((b - luma) * 252) >> 8);
-                    r = clamp_u8_fast(r_sat + 1);
-                    g = clamp_u8_fast(g_sat);
-                    b = clamp_u8_fast(b_sat - 1);
+                // Preserve crisp shadow depth and apply clean chroma vibrance restoration (approx +6% in shadows/midtones,
+                // tapering smoothly above Y=185 to avoid highlight clipping)
+                int sat_q8 = 272; // ~1.0625x healthy natural color richness
+                if (luma > 185) {
+                    int hw = 255 - luma; // 70..0
+                    sat_q8 = 256 + ((16 * hw) / 70);
                 }
+                r = clamp_u8_fast(luma_lifted + (((r - luma) * sat_q8) >> 8));
+                g = clamp_u8_fast(luma_lifted + (((g - luma) * sat_q8) >> 8));
+                b = clamp_u8_fast(luma_lifted + (((b - luma) * sat_q8) >> 8));
             }
 
             // Filmic Highlight Soft Shoulder for strong background light sources (sun, window, lamps)

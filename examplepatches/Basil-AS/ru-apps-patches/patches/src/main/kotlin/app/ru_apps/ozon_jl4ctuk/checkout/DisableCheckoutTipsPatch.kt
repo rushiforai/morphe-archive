@@ -25,7 +25,7 @@ private val removePvzTipId = """
 val disableCheckoutTipsPatch = bytecodePatch(
     name = "Disable checkout tips",
     description = "Removes courier tips UI and prevents tip IDs or tip API calls from being submitted.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

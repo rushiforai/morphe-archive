@@ -1,7 +1,5 @@
 package dev.jason.gboardpatches.extension.spacebarlogo;
 
-import dev.jason.gboardpatches.extension.zhuyinslide.GboardZhuyinSlideTargetFixture;
-
 import org.junit.Assert;
 import org.junit.Test;
 

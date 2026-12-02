@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-17
  */
 package app.morphe.extension.youtube.patches.player;
@@ -28,6 +29,13 @@ public class VideoActionBarLayoutPatchTest {
 
     @Test
     public void subtitleCommandRemovalPreservesTextAndUnrelatedFields() throws Exception {
+        for (String template : new String[] {"video_metadata.eml", "video_metadata.eml-fe|8c3f",
+                "video_metadata.e|8c3f", "video_metadata.e-w|8c3f"}) {
+            assertSubtitleCommandRemoval(template);
+        }
+    }
+
+    private static void assertSubtitleCommandRemoval(String template) throws Exception {
         ByteArrayOutputStream channel = new ByteArrayOutputStream();
         CodedOutputStream output = CodedOutputStream.newInstance(channel);
         output.writeString(1, "channel name");
@@ -42,7 +50,7 @@ public class VideoActionBarLayoutPatchTest {
         ByteArrayOutputStream element = new ByteArrayOutputStream();
         element.write(payload);
         output = CodedOutputStream.newInstance(element);
-        output.writeString(123, "video_metadata.eml");
+        output.writeString(123, template);
         output.writeInt32(124, 42);
         output.flush();
         byte[] original = element.toByteArray();
@@ -275,18 +283,25 @@ public class VideoActionBarLayoutPatchTest {
 
     @Test
     public void rewritesOnlyActionBarModelAndRetainsElementContext() throws Exception {
+        for (String uri : new String[] {"compactify_video_action_bar.eml", "compactify_video_action_bar.eml-fe|8c3f",
+                "compactify_video_action_bar.e|8c3f", "compactify_video_action_bar.e-w|8c3f"}) {
+            assertActionBarRewritten(uri);
+        }
+    }
+
+    private static void assertActionBarRewritten(String uri) throws Exception {
         Element element = Element.newBuilder().setType(ElementType.newBuilder().setComponentType(
                 ComponentType.newBuilder().setTemplateConfig(TemplateConfig.newBuilder().setUriTemplateConfig(
-                        UriTemplateConfig.newBuilder().setUri("compactify_video_action_bar.eml")))
+                        UriTemplateConfig.newBuilder().setUri(uri)))
                         .setModel(ElementModel.newBuilder().setLockupModel(LockupModel.newBuilder()
                                 .setTheme(ByteString.copyFromUtf8("theme"))
                                 .setViewModel(LockupViewModelHolder.newBuilder().setVideoActionBarViewModel(classic()))))))
                 .build();
         Element rewritten = Element.parseFrom(VideoActionBarLayoutPatch.rewriteElement(element.toByteArray(), MINIMAL, ""));
         LockupModel model = rewritten.getType().getComponentType().getModel().getLockupModel();
-        assertEquals(ByteString.copyFromUtf8("theme"), model.getTheme());
-        assertEquals(6, model.getViewModel().getVideoActionBarViewModel().getLayoutStyle());
-        assertEquals(element.getType().getComponentType().getTemplateConfig(),
+        assertEquals(uri, ByteString.copyFromUtf8("theme"), model.getTheme());
+        assertEquals(uri, 6, model.getViewModel().getVideoActionBarViewModel().getLayoutStyle());
+        assertEquals(uri, element.getType().getComponentType().getTemplateConfig(),
                 rewritten.getType().getComponentType().getTemplateConfig());
     }
 

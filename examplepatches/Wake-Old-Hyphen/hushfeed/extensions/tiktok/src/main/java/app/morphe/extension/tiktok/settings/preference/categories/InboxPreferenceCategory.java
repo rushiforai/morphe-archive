@@ -134,6 +134,12 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
             ));
             addPreference(new TogglePreference(
                     context,
+                    "Hide Find your contacts",
+                    "The Contacts row with its Find button leaves the Inbox. Your phone's contacts permission isn't changed.",
+                    Settings.HIDE_INBOX_CONTACTS
+            ));
+            addPreference(new TogglePreference(
+                    context,
                     "Hide the Tako chat",
                     "The Tako assistant's conversation leaves the Inbox list. The Tako bubble on the feed has its own switch under Feed tabs.",
                     Settings.HIDE_INBOX_TAKO
@@ -352,6 +358,14 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                             + "invite in your Inbox, and the streak messages and tips it "
                             + "adds to your chats.",
                     Settings.HIDE_STREAK_POPUPS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Swipe alerts away sideways",
+                    "Swipe the alerts that slide in over TikTok, like someone sending you new "
+                            + "messages, left or right to close them. Swiping up and tapping work "
+                            + "as before.",
+                    Settings.SWIPE_IN_APP_ALERTS_AWAY
             ));
         }
         if (SettingsStatus.expandActivityListEnabled) {

@@ -7,6 +7,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -57,6 +58,9 @@ import app.morphe.extension.shared.utils.Utils;
  * On YouTube the player's video is copied as well, so a menu over the video, a Short included, frosts the picture.
  * Over a playing video the snapshot is taken again at the interval of the video update rate setting, fading from
  * one to the next, and its colors are sampled so the glass can follow them.
+ * A snapshot-only region serves a view that lives in the owner's own window, such as a snack bar. It takes one
+ * copy of the window before that view shows, never replays the live view tree and never copies again: a later
+ * copy would hold the view itself, and the glass would frost its own picture.
  */
 @RequiresApi(Build.VERSION_CODES.S)
 final class BlurRegion {
@@ -72,6 +76,7 @@ final class BlurRegion {
     private final Window source;
     private final View sourceDecor;
     private final boolean inWindow;
+    private final boolean snapshotOnly;
     private final int backgroundColor;
     private final boolean samplePlayerVideo;
     private final int[] targetLocation = new int[2];
@@ -84,7 +89,7 @@ final class BlurRegion {
     private final RectF recordingArea = new RectF();
     private final List<View> siblings = new ArrayList<>();
 
-    private boolean useWindowSnapshot = Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+    private boolean useWindowSnapshot;
     private int radius;
     private int generation;
     private boolean pending;
@@ -133,7 +138,8 @@ final class BlurRegion {
     }
 
     @Nullable
-    static BlurRegion create(View target, View foreground, @Nullable Activity owner, int color) {
+    static BlurRegion create(View target, View foreground, @Nullable Activity owner, int color,
+                             boolean snapshotOnly) {
         Window window = sourceWindow(target, owner);
         if (window == null) return null;
 
@@ -142,24 +148,27 @@ final class BlurRegion {
                 || target.getDisplay() == null
                 || decor.getDisplay().getDisplayId() != target.getDisplay().getDisplayId()) return null;
 
-        if (decor == target.getRootView() && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Do not rerender live view trees through RenderEffect on Android 12 or 13.
-            return null;
-        }
+        // Do not rerender live view trees through RenderEffect on Android 12 or 13.
+        boolean replaysLiveTree = !snapshotOnly && decor == target.getRootView();
+        if (replaysLiveTree && Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null;
 
-        return new BlurRegion(target, foreground, window, decor, color);
+        return new BlurRegion(target, foreground, window, decor, color, snapshotOnly);
     }
 
-    private BlurRegion(View target, View foreground, Window source, View sourceDecor, int backgroundColor) {
+    private BlurRegion(View target, View foreground, Window source, View sourceDecor, int backgroundColor,
+                       boolean snapshotOnly) {
         this.target = target;
         this.foreground = foreground;
         this.source = source;
         this.sourceDecor = sourceDecor;
         this.backgroundColor = backgroundColor;
+        this.snapshotOnly = snapshotOnly;
         inWindow = sourceDecor == target.getRootView();
+        useWindowSnapshot = snapshotOnly || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
         // YouTube's video is a SurfaceView layer beneath the owner's buffer. A menu window over it would
-        // otherwise sample the transparent hole as the app background color and look opaque.
-        samplePlayerVideo = AppCheckPatch.IS_YOUTUBE && !inWindow;
+        // otherwise sample the transparent hole as the app background color and look opaque. A live in-window
+        // backdrop replays the video's own layer, but a copy of the window never has it.
+        samplePlayerVideo = AppCheckPatch.IS_YOUTUBE && (!inWindow || snapshotOnly);
     }
 
     @Nullable
@@ -175,6 +184,9 @@ final class BlurRegion {
     boolean prepare(Rect panel, int blurRadius, boolean layoutChanged, GlassVideoRate rate) {
         this.rate = rate;
         if (!canSample(source)) {
+            // A snack bar keeps the copy it took, and never takes a second one that would hold its own glass.
+            if (snapshotOnly) return hasBackdrop();
+
             if (recorded != null || pending) clear();
             return false;
         }
@@ -185,7 +197,7 @@ final class BlurRegion {
         }
         if (radius == 0) return true; // Deliberate zero, never used as an unavailable-blur fallback.
 
-        if (inWindow && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (inWindow && !snapshotOnly && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             target.getLocationOnScreen(targetLocation);
             if (layoutChanged || !localPanel.equals(panel)
                     || offsetX != targetLocation[0] || offsetY != targetLocation[1]
@@ -238,9 +250,14 @@ final class BlurRegion {
                 recorded = null;
                 attemptedPanel.setEmpty();
             }
-            if (!attemptedPanel.equals(requestedPanel)) requestCopy();
+            if (mayRequestCopy()) requestCopy();
         }
         return keepsPreviousSnapshot(useWindowSnapshot, pending, hasBackdrop());
+    }
+
+    /** A snack bar takes one copy; a later one would hold the snack bar's own glass as its backdrop. */
+    private boolean mayRequestCopy() {
+        return snapshotOnly ? attemptedPanel.isEmpty() : !attemptedPanel.equals(requestedPanel);
     }
 
     /**
@@ -523,8 +540,10 @@ final class BlurRegion {
         startCrossfade(node, sample, live);
         recorded = node;
         copiedArea.set(sample);
-        GlassVideoTone.VideoSample sampled = live ? sampleVideo(bitmap, sample, video, videoDestination) : null;
-        videoMoving = sampled != null && !sampled.equals(videoSample);
+        // A snack bar needs the brightness behind it whether or not a video plays there.
+        GlassVideoTone.VideoSample sampled = live || snapshotOnly
+                ? sampleVideo(bitmap, sample, video, videoDestination) : null;
+        videoMoving = live && sampled != null && !sampled.equals(videoSample);
         videoSample = sampled;
         renderVersion++;
     }
@@ -637,7 +656,7 @@ final class BlurRegion {
         RenderNode node = recorded;
         if (node == null || !node.hasDisplayList()) return false;
 
-        if (inWindow) {
+        if (inWindow && !snapshotOnly) {
             canvas.drawRenderNode(node);
             return false;
         }
@@ -685,6 +704,14 @@ final class BlurRegion {
     @Nullable
     GlassVideoTone.VideoSample videoSample() {
         return videoSample;
+    }
+
+    /**
+     * True when the window copy behind a snack bar is black all over: the copy caught a window that had not drawn
+     * yet, as one that is leaving fullscreen. A second copy would hold the snack bar's own glass.
+     */
+    boolean isBlankSnapshot() {
+        return snapshotOnly && videoSample != null && GlassVideoTone.isBlank(videoSample);
     }
 
     int renderVersion() {

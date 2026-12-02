@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import kotlin.jvm.functions.Function1;
 
@@ -32,7 +34,20 @@ public final class GlassNavPatch {
     private static volatile boolean navStateInitialized;
     private static volatile Object cachedRowPolicy;
     private static volatile int[] itemWidths;
-    private static volatile String lastSelectedLabel;
+    // Track selection per bar instance so multiple active activities do not overwrite each other.
+    private static final List<BarSelection> barSelections = new ArrayList<>();
+    private static volatile Object measuringBar;
+    private static volatile boolean measureSawSelected;
+
+    private static final class BarSelection {
+        final WeakReference<Object> bar;
+        String label;
+
+        BarSelection(Object bar, String label) {
+            this.bar = new WeakReference<>(bar);
+            this.label = label;
+        }
+    }
 
     private static final Function1<Object, Object> BAR_DRAW =
             new Function1<Object, Object>() {
@@ -241,20 +256,108 @@ public final class GlassNavPatch {
         }
     }
 
+    private static String getBarLabel(Object bar) {
+        if (bar == null) {
+            return null;
+        }
+        synchronized (barSelections) {
+            for (int i = barSelections.size() - 1; i >= 0; i--) {
+                BarSelection entry = barSelections.get(i);
+                Object ref = entry.bar.get();
+                if (ref == null) {
+                    barSelections.remove(i);
+                } else if (ref == bar) {
+                    return entry.label;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static void setBarLabel(Object bar, String label) {
+        if (bar == null) {
+            return;
+        }
+        synchronized (barSelections) {
+            boolean updated = false;
+            for (int i = barSelections.size() - 1; i >= 0; i--) {
+                BarSelection entry = barSelections.get(i);
+                Object ref = entry.bar.get();
+                if (ref == null) {
+                    barSelections.remove(i);
+                } else if (ref == bar) {
+                    entry.label = label;
+                    updated = true;
+                }
+            }
+            if (!updated) {
+                barSelections.add(new BarSelection(bar, label));
+            }
+        }
+    }
+
+    private static void invalidateBars() {
+        try {
+            Object state = ensureNavState();
+            Method getter = navStateGetValue;
+            Method setter = navStateSetValue;
+            if (state == null || setter == null) {
+                return;
+            }
+            Object v = getter != null ? getter.invoke(state) : null;
+            if (v instanceof String) {
+                setter.invoke(state, (Object) null);
+                setter.invoke(state, v);
+            } else {
+                setter.invoke(state, new Object());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void writeNavState(String label) {
+        try {
+            Object state = ensureNavState();
+            Method getter = navStateGetValue;
+            Method setter = navStateSetValue;
+            if (state == null || setter == null) {
+                return;
+            }
+            // Reset first when unchanged because mutableStateOf uses structural equality.
+            if (getter != null && label.equals(getter.invoke(state))) {
+                setter.invoke(state, (Object) null);
+            }
+            setter.invoke(state, label);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void onNavButton(Object item, boolean selected) {
         try {
-            if (!selected || !labelBesideIcon() || item == null) {
+            if (!labelBesideIcon() || item == null) {
                 return;
+            }
+            Object bar = measuringBar;
+            if (!selected) {
+                if (bar == null) {
+                    invalidateBars();
+                }
+                return;
+            }
+            if (bar != null) {
+                measureSawSelected = true;
             }
             String label = navItemLabel(item);
-            if (label == null || label.equals(lastSelectedLabel)) {
+            if (label == null) {
                 return;
             }
-            Object state = ensureNavState();
-            Method setter = navStateSetValue;
-            if (state != null && setter != null) {
-                setter.invoke(state, label);
-                lastSelectedLabel = label;
+            if (bar != null) {
+                if (!label.equals(getBarLabel(bar))) {
+                    setBarLabel(bar, label);
+                    writeNavState(label);
+                }
+            } else {
+                writeNavState(label);
             }
         } catch (Throwable ignored) {
         }
@@ -291,6 +394,7 @@ public final class GlassNavPatch {
 
     public static void navItemWidths(int[] widths, int total, List<?> items) {
         itemWidths = null;
+        measuringBar = null;
         try {
             if (!labelBesideIcon() || widths == null || items == null) {
                 return;
@@ -299,11 +403,17 @@ public final class GlassNavPatch {
             if (n < 2 || n != items.size()) {
                 return;
             }
+            measuringBar = items;
+            measureSawSelected = false;
             Object state = ensureNavState();
             Method getter = navStateGetValue;
             // Always read snapshot state while active so Compose re-measures when selection moves.
-            Object selectedLabel = (state != null && getter != null) ? getter.invoke(state) : null;
-            if (!(selectedLabel instanceof String)) {
+            Object stateValue = (state != null && getter != null) ? getter.invoke(state) : null;
+            String selectedLabel = getBarLabel(items);
+            if (selectedLabel == null && stateValue instanceof String) {
+                selectedLabel = (String) stateValue;
+            }
+            if (selectedLabel == null) {
                 return;
             }
             int selectedIndex = -1;
@@ -329,6 +439,17 @@ public final class GlassNavPatch {
 
     public static int navItemWidth(int original, List<?> measured) {
         try {
+            if (measured != null && measured.size() == 0) {
+                Object bar = measuringBar;
+                if (bar != null && !measureSawSelected) {
+                    String prev = getBarLabel(bar);
+                    if (prev != null && !prev.isEmpty()) {
+                        setBarLabel(bar, "");
+                        invalidateBars();
+                    }
+                }
+                measuringBar = null;
+            }
             int[] w = itemWidths;
             if (w == null || measured == null) {
                 return original;

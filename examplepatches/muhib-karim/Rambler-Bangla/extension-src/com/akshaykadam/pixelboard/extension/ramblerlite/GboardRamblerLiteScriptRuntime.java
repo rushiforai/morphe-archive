@@ -194,8 +194,8 @@ public final class GboardRamblerLiteScriptRuntime {
      * set only if the set exists and lacks them. Element type is preserved
      * (String or java.util.Locale). Returns the input unchanged when the set
      * is null, empty, already admits Bengali, or uses an unknown element type.
-     * Ship disabled until a device decode confirms Bengali is actually
-     * filtered at this gate on 18.3.1; see docs/VALIDATION.md.
+     * Ship disabled until device testing confirms Bengali is actually
+     * filtered at this gate on 18.3.1.
      */
     public static Set<Object> admitExactBengaliLocales(Set<?> supported) {
         if (supported == null) {

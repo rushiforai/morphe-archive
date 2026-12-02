@@ -818,8 +818,11 @@ val sbrowserXCorePatch = bytecodePatch(
         ).addInstructions(
             0,
             """
-                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->openStartPageSettingsFromHomepage(Ljava/lang/Object;)V
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryOpenStartPageSettingsFromDialog(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_stock_hp_settings
                 return-void
+                :sbx_stock_hp_settings
             """.trimIndent(),
         )
 
@@ -964,6 +967,58 @@ val sbrowserXCorePatch = bytecodePatch(
                 return v0
                 :sbrowserx_orig_qa_vis
                 nop
+            """.trimIndent(),
+        )
+
+        // Issue #16: Show SBrowserX Start Page shortcuts popup in SearchWindow when address bar is tapped (opt-in)
+        val swViewClass = "Lcom/sec/android/app/sbrowser/search_window/ui/SearchWindowViewImpl;"
+        findMethodOrThrow(
+            classType = swViewClass,
+            methodName = "show",
+            parameterTypes = listOf("Ln/s;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onSearchWindowVisibilityChanged(Z)V
+            """.trimIndent(),
+        )
+        findMethodOrThrow(
+            classType = swViewClass,
+            methodName = "dismiss",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onSearchWindowVisibilityChanged(Z)V
+            """.trimIndent(),
+        )
+        findMethodOrThrow(
+            classType = swViewClass,
+            methodName = "onMainAdapterTypeChanged",
+            parameterTypes = listOf("Ljava/lang/Integer;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onSearchWindowAdapterChanged(Ljava/lang/Object;Ljava/lang/Integer;)V
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = swViewClass,
+            methodName = "hasItems",
+            parameterTypes = emptyList(),
+            returnType = "Z",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->hasSearchWindowItems(Ljava/lang/Object;)Z
+                move-result p0
+                return p0
             """.trimIndent(),
         )
 

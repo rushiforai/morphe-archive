@@ -411,6 +411,13 @@ final class FeedPages {
                 // Show full post text, which its summary says comes first (#497).
                 feed.addPreference(foldPostsRow(context));
             }
+            if (build.contains(PatchFamily.FULL_POST_TEXT)) {
+                // Read as each post's text is built, so a change shows on the posts drawn after it. After
+                // Fold long posts, which stays right under Show full post text (#639).
+                feed.addPreference(toggle(context, Settings.PLAIN_POST_TEXT,
+                        L10n.t("Posts show their text in the regular font and size, without the bold, the bigger "
+                                + "headings and the code font some posts use. Italics stay.")));
+            }
             // Read as each header's name is laid out (#533).
             if (build.contains(PatchFamily.FULL_POST_TEXT) && VideoPages.fullNamesInBuild()) {
                 feed.addPreference(toggle(context, Settings.SHOW_FULL_NAMES,
@@ -455,6 +462,11 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.TURN_OFF_AUTO_TRANSLATION,
                         L10n.t("Posts, comments and reel captions stay in the language they were written in. "
                                 + "Facebook's See translation link stays under them.")));
+                // Read as each post is drawn, the same way, so a change shows on the next ones.
+                feed.addPreference(toggle(context, Settings.HIDE_SEE_TRANSLATION,
+                        L10n.t("Takes Facebook's See translation link off posts in another language, so it's not "
+                                + "there to tap by mistake. With Turn off auto-translation on too, every post shows "
+                                + "as written with no link.")));
             }
             if (build.contains(PatchFamily.FEEDS_HEADER)) {
                 // Facebook settles the Feeds tab's header as the tab is built, so a change waits for a restart.
@@ -1190,6 +1202,10 @@ final class FeedPages {
                     L10n.t("Holding a comment no longer offers Report comment or Report to group admins.")));
             comments.addPreference(toggle(context, Settings.HIDE_HELD_COMMENT_HIDE,
                     L10n.t("Holding a comment no longer offers Hide comment. A held comment left with nothing to offer does nothing at all.")));
+            comments.addPreference(toggle(context, Settings.HIDE_HELD_COMMENT_SHARE,
+                    L10n.t("Holding a comment no longer offers Share comment, or sharing it to a group.")));
+            comments.addPreference(toggle(context, Settings.HIDE_HELD_COMMENT_EDIT_HISTORY,
+                    L10n.t("Holding a comment that was edited no longer offers View edit history.")));
             comments.addPreference(toggle(context, Settings.KEEP_COMMENT_KEYBOARD_CLOSED,
                     L10n.t("Comments open without the keyboard popping up, even on a post with no comments yet. Tap the comment box when you want to write.")));
             comments.addPreference(toggle(context, Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP,

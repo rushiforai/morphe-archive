@@ -1,8 +1,8 @@
 # Scene (com.omarea.vtools)
 
 omarea's device toolbox. The "Scene N1" license is enforced client-side with a
-root daemon and an activation server. Supported versions: N1 2026.10 Alpha13,
-N1 2026.11 PreRelease 1, N1 2026.11 PreRelease 2, N1 2026.11 PreRelease 5.
+root daemon and an activation server. Supported versions: N1 2026.10 Alpha13, N1 2026.11 (stable). Formerly:
+N1 2026.11 PreRelease 1/2/5 (dropped).
 APK downloads: [download.omarea.com](https://download.omarea.com/#/platform)
 and the [omarea mirror](https://omarea.lanzout.com/b0he4yszi).
 

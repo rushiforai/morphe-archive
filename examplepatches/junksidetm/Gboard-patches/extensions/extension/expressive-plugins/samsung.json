@@ -1,0 +1,211 @@
+{
+  "id": "builtin.samsung",
+  "name": "Samsung One UI",
+  "version": "2.0",
+  "author": "Expressive Keyboard",
+  "description": "Samsung keyboard style: clean rounded light keys, gray function keys, One UI blue accent. Light and dark variants, plus blue Enter and outline toggles.",
+  "icon": "📱",
+  "skin": {
+    "keyboard": {
+      "corner": 22,
+      "font": "sans"
+    },
+    "colors": {
+      "background": "#ECECEF",
+      "key": "#FFFFFF",
+      "keyText": "#111111",
+      "func": "#DCDCE2",
+      "funcText": "#1A1A1A",
+      "accent": "#3E91FF",
+      "accentText": "#FFFFFF"
+    },
+    "keys": {
+      "*": {
+        "material": "solid",
+        "background": "#FFFFFF",
+        "pressedBackground": "#D5D6DB",
+        "text": "#111111",
+        "radius": 9,
+        "pressedRadius": 9,
+        "press": "none",
+        "fontWeight": 400,
+        "fontScale": 1.06,
+        "inset": 1,
+        "shadow": 1.5,
+        "shadowY": 1,
+        "shadowColor": "#1F000000"
+      },
+      "func": {
+        "background": "#DCDCE2",
+        "pressedBackground": "#C7C8CE",
+        "text": "#1A1A1A"
+      },
+      "mode": {
+        "fontWeight": 500,
+        "fontScale": 0.95
+      },
+      "space": {
+        "background": "#FFFFFF"
+      },
+      "enter": {
+        "background": "#DCDCE2",
+        "pressedBackground": "#C7C8CE",
+        "text": "#1A1A1A"
+      },
+      "shift": {
+        "text": "#1A1A1A"
+      }
+    },
+    "popup": {
+      "radius": 10,
+      "background": "#FFFFFF",
+      "text": "#111111",
+      "pressedBackground": "#3E91FF",
+      "pressedText": "#FFFFFF"
+    },
+    "chips": {
+      "material": "none",
+      "text": "#1A1A1A"
+    },
+    "buttons": {
+      "material": "none",
+      "text": "#55565C"
+    },
+    "panel": {
+      "background": "#FFFFFF",
+      "radius": 18
+    },
+    "dark": {
+      "colors": {
+        "background": "#101012",
+        "key": "#2B2B2E",
+        "keyText": "#F2F2F2",
+        "func": "#202022",
+        "funcText": "#E6E6E6",
+        "accent": "#3E91FF",
+        "accentText": "#FFFFFF"
+      },
+      "keys": {
+        "*": {
+          "background": "#2B2B2E",
+          "pressedBackground": "#46464B",
+          "text": "#F2F2F2",
+          "shadowColor": "#66000000"
+        },
+        "func": {
+          "background": "#202022",
+          "pressedBackground": "#3A3A3E",
+          "text": "#E6E6E6"
+        },
+        "space": {
+          "background": "#2B2B2E"
+        },
+        "enter": {
+          "background": "#202022",
+          "pressedBackground": "#3A3A3E",
+          "text": "#E6E6E6"
+        },
+        "shift": {
+          "text": "#E6E6E6"
+        }
+      },
+      "popup": {
+        "background": "#3A3A3E",
+        "text": "#FFFFFF"
+      },
+      "chips": {
+        "text": "#EDEDED"
+      },
+      "buttons": {
+        "text": "#C2C3C8"
+      },
+      "panel": {
+        "background": "#1F1F21"
+      }
+    },
+    "options": [
+      {
+        "id": "blueEnter",
+        "title": "Blue Enter",
+        "type": "toggle",
+        "default": false,
+        "on": {
+          "keys": {
+            "enter": {
+              "background": "#3E91FF",
+              "pressedBackground": "#2F7BE6",
+              "text": "#FFFFFF"
+            }
+          },
+          "dark": {
+            "keys": {
+              "enter": {
+                "background": "#3E91FF",
+                "pressedBackground": "#2F7BE6",
+                "text": "#FFFFFF"
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "outlines",
+        "title": "Key outlines",
+        "type": "toggle",
+        "default": false,
+        "on": {
+          "keys": {
+            "*": {
+              "border": "#CFCFD5",
+              "borderWidth": 1
+            }
+          },
+          "dark": {
+            "keys": {
+              "*": {
+                "border": "#3E3E43",
+                "borderWidth": 1
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "style",
+        "title": "Key style",
+        "type": "choice",
+        "default": "raised",
+        "choices": [
+          {
+            "id": "flat",
+            "title": "Flat",
+            "patch": {
+              "keys": {
+                "*": {
+                  "shadow": 0,
+                  "shadowY": 0
+                }
+              }
+            }
+          },
+          {
+            "id": "raised",
+            "title": "Raised"
+          },
+          {
+            "id": "round",
+            "title": "More rounded",
+            "patch": {
+              "keys": {
+                "*": {
+                  "radius": 14,
+                  "pressedRadius": 14
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

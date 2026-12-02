@@ -20,7 +20,7 @@ import app.shared.removeUsesPermissions
 val disableRutubeAdvertisingIdPatch = resourcePatch(
     name = "Disable RuTube advertising ID",
     description = "Removes the advertising ID permission so ad SDKs cannot read the device's real advertising identifier.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUTUBE)
 

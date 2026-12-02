@@ -40,7 +40,6 @@ public final class GboardCustomStickersStore {
     /** Outline width for a 512 px sticker. */
     static final int MAX_OUTLINE_WIDTH = 32;
     public static final int MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
-    private static final int MAX_ARCHIVE_ENTRY_BYTES = 2 * 1024 * 1024;
     private static final int MAX_ARCHIVE_ENTRIES = 2000;
     private static final String ARCHIVE_INDEX = "pack.json";
     private static final long MAX_SOURCE_PIXELS = 40_000_000L;
@@ -499,8 +498,24 @@ public final class GboardCustomStickersStore {
         if (pack == null) throw new IOException("Unknown sticker pack");
         // Streamed file by file so a large pack never sits in memory at once.
         ZipOutputStream zip = new ZipOutputStream(output);
+        writePack(context, zip, pack, "");
+        // The caller owns and closes the output stream.
+        zip.finish();
+    }
+
+    /** Every pack in one zip, each in a {@code <packId>/} folder laid out like exportPack. */
+    public static void exportAll(Context context, java.io.OutputStream output) throws IOException {
+        List<Pack> packs = load(context);
+        if (packs.isEmpty()) throw new IOException("No sticker packs");
+        ZipOutputStream zip = new ZipOutputStream(output);
+        for (Pack pack : packs) writePack(context, zip, pack, pack.id + "/");
+        zip.finish();
+    }
+
+    private static void writePack(Context context, ZipOutputStream zip, Pack pack, String prefix)
+            throws IOException {
         try {
-            zip.putNextEntry(new ZipEntry(ARCHIVE_INDEX));
+            zip.putNextEntry(new ZipEntry(prefix + ARCHIVE_INDEX));
             zip.write(toJson(Collections.singletonList(pack)).getBytes(StandardCharsets.UTF_8));
             zip.closeEntry();
         } catch (JSONException failure) {
@@ -509,29 +524,33 @@ public final class GboardCustomStickersStore {
         java.util.Set<String> files = new java.util.LinkedHashSet<>(pack.stickers);
         for (Edited record : pack.edited.values()) files.add(record.source);
         for (String file : files) {
-            File image = stickerFile(context, packId, file);
+            File image = stickerFile(context, pack.id, file);
             if (!image.isFile()) continue;
-            zip.putNextEntry(new ZipEntry(file));
+            zip.putNextEntry(new ZipEntry(prefix + file));
             java.nio.file.Files.copy(image.toPath(), zip);
             zip.closeEntry();
         }
-        // The caller owns and closes the output stream.
-        zip.finish();
+    }
+
+    /** One pack being read out of an archive; its images go straight to its new folder. */
+    private static final class Incoming {
+        final String packId = newId();
+        final java.util.Set<String> images = new java.util.LinkedHashSet<>();
+        String json;
+        String title;
     }
 
     /**
-     * Adds an exported pack as a new pack. Untrusted input: only image entries with sticker file
-     * names are kept, and sizes and entry counts are capped. Off the UI thread.
+     * Adds the packs of an archive as new packs and returns them. Accepts a single exported
+     * pack, an {@link #exportAll} backup, and plain zips of images such as WhatsApp
+     * {@code .wastickers} files: a folder without {@code pack.json} becomes one pack named by
+     * its {@code title.txt}, else {@code fallbackName}. Untrusted input: entry names never
+     * reach the file system, and sizes and entry counts are capped. Off the UI thread.
      */
-    public static synchronized Pack importPack(Context context, byte[] archive)
-            throws IOException {
-        String packId = newId();
-        File directory = packDirectory(context, packId);
+    public static synchronized List<Pack> importArchive(Context context, byte[] archive,
+            String fallbackName) throws IOException {
+        Map<String, Incoming> folders = new LinkedHashMap<>();
         try {
-            if (!directory.mkdirs()) throw new IOException("Sticker folder could not be created");
-            // Images go straight to the new pack folder, so only one entry is held at a time.
-            String json = null;
-            java.util.Set<String> images = new java.util.HashSet<>();
             long total = 0;
             int entries = 0;
             try (ZipInputStream zip =
@@ -540,56 +559,119 @@ public final class GboardCustomStickersStore {
                 while ((entry = zip.getNextEntry()) != null) {
                     if (++entries > MAX_ARCHIVE_ENTRIES) throw new IOException("Too many entries");
                     if (entry.isDirectory()) continue;
-                    byte[] bytes = readLimited(zip, MAX_ARCHIVE_ENTRY_BYTES);
+                    String name = entry.getName();
+                    int slash = name.lastIndexOf('/');
+                    String folder = slash < 0 ? "" : name.substring(0, slash);
+                    String base = name.substring(slash + 1);
+                    if (base.startsWith(".") || name.startsWith("__MACOSX/")) continue;
+                    byte[] bytes = readLimited(zip, MAX_IMPORT_BYTES);
                     total += bytes.length;
                     if (total > MAX_ARCHIVE_BYTES) throw new IOException("Archive is too large");
-                    String name = entry.getName();
-                    if (ARCHIVE_INDEX.equals(name)) {
-                        json = new String(bytes, StandardCharsets.UTF_8);
-                    } else if (STICKER_FILE.matcher(name).matches() && isStickerImage(bytes)
-                            && images.add(name)) {
-                        try (FileOutputStream output =
-                                     new FileOutputStream(new File(directory, name))) {
-                            output.write(bytes);
+                    Incoming pack = folders.computeIfAbsent(folder, key -> new Incoming());
+                    if (ARCHIVE_INDEX.equals(base)) {
+                        pack.json = new String(bytes, StandardCharsets.UTF_8);
+                    } else if ("title.txt".equalsIgnoreCase(base)) {
+                        pack.title = new String(bytes, StandardCharsets.UTF_8).trim();
+                    } else if (STICKER_FILE.matcher(base).matches() && isStickerImage(bytes)) {
+                        // An exported pack: keep the name its index refers to.
+                        if (pack.images.add(base)) write(context, pack, base, bytes);
+                    } else if (!base.toLowerCase(java.util.Locale.ROOT).startsWith("tray")) {
+                        // A plain image; WhatsApp's tray icon is skipped. Small PNG and WebP
+                        // stickers are kept as they are so animated WebP stays animated.
+                        Encoded encoded;
+                        if (isStickerImage(bytes)) {
+                            encoded = new Encoded(bytes,
+                                    bytes[0] == (byte) 0x89 ? "png" : "webp");
+                        } else {
+                            try {
+                                encoded = encodeSticker(bytes);
+                            } catch (IOException notAnImage) {
+                                continue;
+                            }
                         }
+                        String file = newId() + "." + encoded.extension;
+                        pack.images.add(file);
+                        write(context, pack, file, encoded.bytes);
                     }
                 }
             }
-            if (json == null) throw new IOException("Not a sticker pack");
-            Pack exported;
-            try {
-                List<Pack> parsed = fromJson(json);
-                if (parsed.isEmpty()) throw new IOException("Not a sticker pack");
-                exported = parsed.get(0);
-            } catch (JSONException failure) {
-                throw new IOException("Not a sticker pack", failure);
-            }
-            List<String> stickers = new ArrayList<>();
-            for (String sticker : exported.stickers) {
-                if (images.contains(sticker)) stickers.add(sticker);
-            }
-            Map<String, Edited> edited = new LinkedHashMap<>();
-            for (Map.Entry<String, Edited> record : exported.edited.entrySet()) {
-                if (images.contains(record.getValue().source)) {
-                    edited.put(record.getKey(), record.getValue());
+            List<Pack> added = new ArrayList<>();
+            for (Incoming incoming : folders.values()) {
+                Pack pack = incoming.json != null ? fromExport(incoming)
+                        : fromImages(incoming, fallbackName);
+                if (pack == null) {
+                    deleteRecursively(packDirectory(context, incoming.packId));
+                } else {
+                    added.add(pack);
                 }
             }
-            Pack pack = new Pack(packId, exported.name, stickers, exported.cover, edited,
-                    exported.defaults);
-            // Drop images the index does not reference.
-            java.util.Set<String> needed = new java.util.HashSet<>(pack.stickers);
-            for (Edited record : pack.edited.values()) needed.add(record.source);
-            for (String image : images) {
-                //noinspection ResultOfMethodCallIgnored
-                if (!needed.contains(image)) new File(directory, image).delete();
-            }
+            if (added.isEmpty()) throw new IOException("Not a sticker pack");
             List<Pack> packs = new ArrayList<>(load(context));
-            packs.add(pack);
+            packs.addAll(added);
             save(context, packs);
-            return pack;
+            for (Pack pack : added) dropUnreferenced(context, pack);
+            return added;
         } catch (IOException | RuntimeException failure) {
-            deleteRecursively(directory);
+            for (Incoming incoming : folders.values()) {
+                deleteRecursively(packDirectory(context, incoming.packId));
+            }
             throw failure;
+        }
+    }
+
+    private static void write(Context context, Incoming pack, String file, byte[] bytes)
+            throws IOException {
+        File directory = packDirectory(context, pack.packId);
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IOException("Sticker folder could not be created");
+        }
+        try (FileOutputStream output = new FileOutputStream(new File(directory, file))) {
+            output.write(bytes);
+        }
+    }
+
+    /** The exported pack under a new id, keeping only what the archive really holds. */
+    private static Pack fromExport(Incoming incoming) throws IOException {
+        Pack exported;
+        try {
+            List<Pack> parsed = fromJson(incoming.json);
+            if (parsed.isEmpty()) return null;
+            exported = parsed.get(0);
+        } catch (JSONException failure) {
+            throw new IOException("Not a sticker pack", failure);
+        }
+        List<String> stickers = new ArrayList<>();
+        for (String sticker : exported.stickers) {
+            if (incoming.images.contains(sticker)) stickers.add(sticker);
+        }
+        Map<String, Edited> edited = new LinkedHashMap<>();
+        for (Map.Entry<String, Edited> record : exported.edited.entrySet()) {
+            if (incoming.images.contains(record.getValue().source)) {
+                edited.put(record.getKey(), record.getValue());
+            }
+        }
+        return new Pack(incoming.packId, exported.name, stickers, exported.cover, edited,
+                exported.defaults);
+    }
+
+    private static Pack fromImages(Incoming incoming, String fallbackName) {
+        if (incoming.images.isEmpty()) return null;
+        String name = cleanName(incoming.title == null ? "" : incoming.title);
+        if (name.isEmpty()) name = cleanName(fallbackName == null ? "" : fallbackName);
+        if (name.isEmpty()) name = "Stickers";
+        return new Pack(incoming.packId, name, new ArrayList<>(incoming.images), null,
+                Collections.emptyMap(), Edits.NONE);
+    }
+
+    /** Deletes images in the pack folder that its index does not reference. */
+    private static void dropUnreferenced(Context context, Pack pack) {
+        java.util.Set<String> needed = new java.util.HashSet<>(pack.stickers);
+        for (Edited record : pack.edited.values()) needed.add(record.source);
+        File[] files = packDirectory(context, pack.id).listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            //noinspection ResultOfMethodCallIgnored
+            if (!needed.contains(file.getName())) file.delete();
         }
     }
 
@@ -604,7 +686,9 @@ public final class GboardCustomStickersStore {
         return output.toByteArray();
     }
 
+    /** A PNG or WebP that already fits every sticker limit, so it can be stored as it is. */
     private static boolean isStickerImage(byte[] bytes) {
+        if (bytes.length > MAX_STICKER_BYTES) return false;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);

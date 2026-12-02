@@ -124,7 +124,7 @@ val disableInvasivePermissionsPatch = bytecodePatch(
     name = "Disable invasive permissions",
     description =
         "Removes privileged, phone, SMS, location, storage, billing, USB, and vendor access.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
     dependsOn(disableInvasivePermissionsManifestPatch)

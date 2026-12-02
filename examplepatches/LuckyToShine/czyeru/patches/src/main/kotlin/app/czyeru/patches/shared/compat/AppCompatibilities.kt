@@ -29,4 +29,17 @@ internal object AppCompatibilities {
             ),
         ),
     )
+
+    /**
+     * TikTok 48.0.2 alone: patches ported from Hushfeed's 48.0.2 build, whose fingerprints and
+     * reviewed file hashes have not been checked against the 47.x builds.
+     */
+    fun tiktok48(): Array<Compatibility> = arrayOf(
+        Compatibility(
+            name = "TikTok",
+            packageName = "com.zhiliaoapp.musically",
+            appIconColor = TIKTOK_COLOR,
+            targets = listOf(AppTarget("48.0.2")),
+        ),
+    )
 }

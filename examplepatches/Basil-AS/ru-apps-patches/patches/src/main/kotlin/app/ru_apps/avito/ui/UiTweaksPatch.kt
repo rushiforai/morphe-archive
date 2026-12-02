@@ -6,6 +6,8 @@ import app.ru_apps.avito.blacklist.SerpElementsConverterFingerprint
 import app.ru_apps.avito.settings.MorpheSettingsRegistry
 import app.ru_apps.avito.settings.morpheSettingsPatch
 import app.ru_apps.avito.Constants.COMPATIBILITY_AVITO
+import app.ru_apps.avito.isRegularInstanceMethod
+import app.ru_apps.avito.requireLocalRegisters
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -125,16 +127,19 @@ private fun ClassDef.isFavoritesTabModel() = type.startsWith(FAVORITES_ADAPTER_P
             method.returnType == "Ljava/lang/String;"
     } >= 2
 
-private fun Method.isFavoritesTabViewBind(modelType: String) = returnType == "V" &&
+private fun Method.isFavoritesTabViewBind(modelType: String) = isRegularInstanceMethod() &&
+    returnType == "V" &&
     parameterTypes.map { it.toString() } == listOf(modelType) &&
     implementation != null
 
-private fun Method.isFavoritesTabTitleBind() = returnType == "V" &&
+private fun Method.isFavoritesTabTitleBind() = isRegularInstanceMethod() &&
+    returnType == "V" &&
     parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
     implementation != null
 
 private fun Method.profileProOutputItemTypes(): Set<String> {
-    if (returnType != "Ljava/util/ArrayList;" || implementation == null || parameterTypes.size != 1) {
+    if (!isRegularInstanceMethod() || returnType != "Ljava/util/ArrayList;" ||
+        implementation == null || parameterTypes.size != 1) {
         return emptySet()
     }
 
@@ -202,7 +207,7 @@ val uiTweaksPatch = bytecodePatch(
         "hide reserved offers and offer recommendations, hide profile raffle, referral and Avito Pro promos, " +
         "optionally hide profile sections (recommendations, tools, services, jobs), " +
         "and hide the Avi assistant tab in the bottom navigation.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_AVITO)
     dependsOn(morpheSettingsPatch)
@@ -229,6 +234,7 @@ val uiTweaksPatch = bytecodePatch(
             throw PatchException("UI tweaks: rubricator getRowLine() not found")
         } else {
             val rowLineMethod = getRowLine.method
+            rowLineMethod.requireLocalRegisters(1, "UI tweaks row-line gate")
             rowLineMethod.addInstructionsWithLabels(
                 0,
                 """
@@ -520,6 +526,7 @@ val uiTweaksPatch = bytecodePatch(
                     """,
                 )
             }
+            method.requireLocalRegisters(1, "UI tweaks profile-promo gate")
             method.addInstructionsWithLabels(
                 0,
                 """
@@ -550,6 +557,7 @@ val uiTweaksPatch = bytecodePatch(
             val method = mutableClassDefBy(classDef).methods.single {
                 it.name == converterMethod.name && it.parameterTypes == converterMethod.parameterTypes
             }
+            method.requireLocalRegisters(1, "UI tweaks reward gate")
             method.addInstructionsWithLabels(
                 0,
                 """
@@ -872,7 +880,7 @@ val uiTweaksPatch = bytecodePatch(
             collapsedLinesSetter.addInstructions(
                 0,
                 """
-                    invoke-static {p1}, $MORPHE_SETTINGS_CLASS->expandedLineCount($INTEGER)$INTEGER
+                    invoke-static/range {p1 .. p1}, $MORPHE_SETTINGS_CLASS->expandedLineCount($INTEGER)$INTEGER
                     move-result-object p1
                 """,
             )
@@ -896,6 +904,7 @@ val uiTweaksPatch = bytecodePatch(
         if (recommendationsLoader == null) {
             throw PatchException("UI tweaks: offer recommendations loader not found")
         } else {
+            recommendationsLoader.requireLocalRegisters(1, "UI tweaks recommendations gate")
             recommendationsLoader.addInstructionsWithLabels(
                 0,
                 """

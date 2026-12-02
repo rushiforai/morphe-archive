@@ -61,6 +61,22 @@ object Constants {
         ),
     )
 
+    /** Expert RAW build the 200 MP patch is developed and verified against. */
+    const val GALAXYRAW_VERSION = "6.0.02.8"
+
+    /**
+     * Expert RAW obfuscates its classes, so the patch matches the names of GALAXYRAW_VERSION
+     * only and has to be re-verified for every new release.
+     */
+    val COMPATIBILITY_GALAXYRAW = Compatibility(
+        name = "Expert RAW",
+        packageName = "com.samsung.android.app.galaxyraw",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = GALAXYRAW_VERSION),
+        ),
+    )
+
     /**
      * Version-agnostic companion for the meta patches (Clone, Debug bridge): they
      * only rename the package / expose the settings store, so they must stay

@@ -15,6 +15,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.priorityAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyBarRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyCommentLineRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyControlsSpacingRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyMentionsLookRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyRingColorRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.storyRingCustomEndRow;
@@ -73,6 +74,19 @@ final class StoriesCategory {
                             + "stories, so the row and the stories it opens show only what's new. With View stories "
                             + "anonymously on, turn on Gray out stories you've watched too. Pull down on Home to "
                             + "refresh after changing it.")));
+            // Each only where the patch could fill its reader on this build (#977, #940).
+            if (PatchFamily.trayMutedInBuild()) {
+                stories.add(toggle(context, Settings.HIDE_MUTED_STORIES, L10n.t("Hide stories you've muted"),
+                        L10n.t("Takes accounts whose stories you've muted out of the row of stories at the top of Home "
+                                + "and the stories it opens. Pull down on Home to refresh after changing it.")));
+            }
+            if (PatchFamily.trayPagesInBuild()) {
+                stories.add(toggle(context, Settings.HIDE_PAGE_STORIES, L10n.t("Hide stories from business and creator accounts"),
+                        L10n.t("Takes stories from business and creator accounts, like brands, shops and pages, out of "
+                                + "the row of stories at the top of Home. Friends with a creator account go too. To pick "
+                                + "accounts one at a time, mute their stories and turn on Hide stories you've muted "
+                                + "instead. Pull down on Home to refresh after changing it.")));
+            }
             stories.add(toggle(context, Settings.STOP_LOADING_STORIES, L10n.t("Stop loading stories and highlights"),
                     L10n.t("Nothing in the row of stories at the top of Home loads, your own story included, and "
                             + "highlights on profiles stay empty too. Saves data. A story ring on a profile or in a chat "
@@ -162,9 +176,18 @@ final class StoriesCategory {
             if (build.contains(PatchFamily.STORY_DOWNLOAD)) {
                 stories.add(toggle(context, Settings.STORY_SPEED_IN_MENU, L10n.t("Speed in the story menu"),
                         L10n.t("Adds Playback speed to the menu a video story's three dots open, with the same 1x, "
-                                + "1.5x and 2x, and keeps the speed button off the story. Later video stories keep "
-                                + "the speed you pick until you change it or restart Instagram.")));
+                                + "1.5x and 2x. Later video stories keep the speed you pick until you change it or "
+                                + "restart Instagram.")));
             }
+        }
+        // Rides on the speed patch's player, with the hold hooks it can go in without (#967).
+        if (build.contains(PatchFamily.STORY_SPEED) && PatchFamily.storyHoldSpeedInBuild()) {
+            stories.add(toggle(context, Settings.HOLD_STORY_FAST, L10n.t("Hold for 2x on video stories"),
+                    L10n.t("Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes "
+                            + "back to the speed it was playing at. Photos and ads still pause.")));
+            stories.add(toggle(context, Settings.HOLD_STORY_FAST_SIDES, L10n.t("Only at the sides"),
+                    L10n.t("Holding the left or right third plays at 2x. Holding the middle pauses the story, the "
+                            + "way Instagram does.")));
         }
         if (build.contains(PatchFamily.FULL_SCREEN_BARS)) {
             stories.add(toggle(context, Settings.FULL_SCREEN_STORIES, L10n.t("Full screen stories"),
@@ -246,11 +269,6 @@ final class StoriesCategory {
                             + "who wrote them. The Comment button still opens them.")), StoryReplyBox::switchChanged));
             stories.add(onFlip(storyCommentLineRow(context), StoryReplyBox::switchChanged));
         }
-        if (build.contains(PatchFamily.GLASS_CHAT)) {
-            stories.add(toggle(context, Settings.GLASS_STORY_REPLY_BOX, L10n.t("Glass reply box on stories"),
-                    L10n.t("Gives the Send message box on other people's stories frosted glass, so it's easy to read "
-                            + "over any story. Needs Android 12 or newer for the blur.")));
-        }
         if (build.contains(PatchFamily.STORY_BUTTONS_ROOM)) {
             stories.add(toggle(context, Settings.KEEP_STORY_BUTTONS_BELOW, L10n.t("Keep story buttons below the story"),
                     L10n.t("With a large font or display size, the reply box and buttons at the bottom of a story "
@@ -262,6 +280,7 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.STORY_PROGRESS_ABOVE_NAME, L10n.t("Progress bar above the name"),
                     L10n.t("When the name and progress bar move up, the progress bar stays on top with the name "
                             + "under it.")));
+            stories.add(storyControlsSpacingRow(context));
         }
         if (build.contains(PatchFamily.STORY_TIME)) {
             stories.add(toggle(context, Settings.SHOW_STORY_TIME, L10n.t("Show a story's exact time"),
@@ -284,6 +303,9 @@ final class StoriesCategory {
             stories.add(toggle(context, Settings.HIDE_STORY_CAMERA_CREDIT, L10n.t("Hide camera credits on stories"),
                     L10n.t("Takes the line naming the camera tool or effect a story was made with, like Layout or "
                             + "Boomerang, out from under the name. The story stays.")));
+            stories.add(toggle(context, Settings.HIDE_STORY_APP_CREDIT, L10n.t("Hide app credits on stories"),
+                    L10n.t("Takes the line naming the app a story was made with, like Made with Edits, off the "
+                            + "story. The story stays.")));
             stories.add(toggle(context, Settings.HIDE_STORY_TRANSLATION, L10n.t("Hide See translation on stories"),
                     L10n.t("Takes the See translation line out from under a story's name. The story stays as it was "
                             + "posted.")));
@@ -369,6 +391,11 @@ final class StoriesCategory {
                             + "stay. Pick one there like any other font.")));
             stories.add(page.storyFontsRow(context));
             stories.add(page.storyEmojiRow(context));
+        }
+        if (build.contains(PatchFamily.SHARED_POST_LOOK)) {
+            stories.add(toggle(context, Settings.IOS_SHARED_POST_LOOK, L10n.t("iOS look for shared posts"),
+                    L10n.t("A post you share to your story gets a bigger card with a soft shadow and a semibold name, "
+                            + "the way it looks on an iPhone.")));
         }
         if (!stories.isEmpty()) {
             PreferenceCategory section = category(screen, L10n.t("Stories"), SettingsIcons.STORIES,

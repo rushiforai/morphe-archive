@@ -5,4 +5,7 @@ contact_links:
     about: Leaked keys, the patch applying to the wrong build, or text leaking from password fields. Please report privately, not in a public issue.
   - name: User guide and troubleshooting
     url: https://github.com/muhib-karim/Rambler-Bangla/blob/main/docs/USER_GUIDE.md
-    about: Setup, the verify, patch and verify flow, exit codes and common fail-closed messages.
+    about: Setup, 3-keyboard dictation, troubleshooting, and building from source.
+  - name: Questions, ideas & dictation feedback
+    url: https://github.com/muhib-karim/Rambler-Bangla/discussions
+    about: Ask setup questions, suggest features, or share Bangla/Mixed dictation examples in GitHub Discussions.

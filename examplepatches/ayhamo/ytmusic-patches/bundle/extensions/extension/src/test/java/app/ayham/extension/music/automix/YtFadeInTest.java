@@ -28,6 +28,19 @@ public class YtFadeInTest {
         assertEquals(0f, f.follow(5005, 0f), 0);
     }
 
+    /**
+     * versions.md level-match rule 4 (2026-12-02): on the PC a floor of 0.05 raised the incoming deck
+     * 0.03 -> 0.05 at volume 3. Here the listener's volume is Android's stream volume, on both outputs
+     * alike, and the deck takes YT's player level as it is, with no floor or ceiling of its own.
+     */
+    @Test
+    public void aLowLevelIsFollowedWithNoFloor() {
+        YtFadeIn f = new YtFadeIn();
+        for (long t = 0; t < YtFadeIn.MAX_MS; t += 5) f.follow(t, 0.03f);
+        assertEquals(0.03f, f.follow(YtFadeIn.MAX_MS, 0.03f), 0);
+        assertEquals(0.02f, f.follow(YtFadeIn.MAX_MS + 5, 0.02f), 0);
+    }
+
     @Test
     public void silenceHeldIsFollowedOnlyAfterTheCap() {
         YtFadeIn f = new YtFadeIn();

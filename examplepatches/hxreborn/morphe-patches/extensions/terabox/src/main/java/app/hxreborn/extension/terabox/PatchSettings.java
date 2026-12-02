@@ -20,9 +20,6 @@
  */
 package app.hxreborn.extension.terabox;
 
-import java.util.Arrays;
-import java.util.List;
-
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -32,14 +29,9 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public final class PatchSettings {
 
-    static final String LOG_TAG = "hxTeraBox";
+    public static final String LOG_TAG = "hxTeraBox";
 
-    static final String PREFERENCES_NAME = "hx_terabox_patches";
-
-    private static final List<String> SWITCH_KEYS = Arrays.asList(AppliedPatches.HIDE_ADS,
-            AppliedPatches.HIDE_PROMOTIONS, AppliedPatches.HIDE_HOME_SHORTCUTS,
-            AppliedPatches.HIDE_VIDEO_RECOMMENDATIONS, AppliedPatches.UNLOCK_PREMIUM,
-            AppliedPatches.REMOVE_RECENT_PANEL, AppliedPatches.SHOW_BACKUP_COUNT, AppliedPatches.SORT_BY_ORIGINAL_DATE);
+    public static final String PREFERENCES_NAME = "hx_terabox_patches";
 
     private PatchSettings() {
     }
@@ -84,20 +76,37 @@ public final class PatchSettings {
         return patched && isEnabled(key);
     }
 
-    static boolean hasGmsCoreSignIn() {
+    public static boolean hasGmsCoreSignIn() {
         return false;
     }
 
-    static void startGmsCoreSignIn(Activity activity, String clientId, Object listener) {
+    public static void startGmsCoreSignIn(Activity activity, String clientId, Object listener) {
     }
 
-    static boolean isEnabled(String key) {
+    public static boolean isEnabled(String key) {
+        return isEnabled(key, true);
+    }
+
+    public static boolean isEnabled(String key, boolean defaultValue) {
         SharedPreferences preferences = preferences();
-        return preferences == null || preferences.getBoolean(key, true);
+        return (preferences != null) ? preferences.getBoolean(key, defaultValue) : defaultValue;
+    }
+
+    public static String getString(String key, String defaultValue) {
+        SharedPreferences preferences = preferences();
+        return (preferences != null) ? preferences.getString(key, defaultValue) : defaultValue;
     }
 
     @SuppressLint("ApplySharedPref")
-    static void setEnabled(String key, boolean enabled) {
+    public static void setString(String key, String value) {
+        SharedPreferences preferences = preferences();
+        if (preferences != null) {
+            preferences.edit().putString(key, value).commit();
+        }
+    }
+
+    @SuppressLint("ApplySharedPref")
+    public static void setEnabled(String key, boolean enabled) {
         SharedPreferences preferences = preferences();
         if (preferences != null) {
             preferences.edit().putBoolean(key, enabled).commit();
@@ -105,14 +114,10 @@ public final class PatchSettings {
     }
 
     @SuppressLint("ApplySharedPref")
-    static void resetToDefaults() {
+    public static void resetToDefaults() {
         SharedPreferences preferences = preferences();
         if (preferences != null) {
-            SharedPreferences.Editor editor = preferences.edit();
-            for (String key : SWITCH_KEYS) {
-                editor.putBoolean(key, true);
-            }
-            editor.commit();
+            preferences.edit().clear().commit();
         }
     }
 

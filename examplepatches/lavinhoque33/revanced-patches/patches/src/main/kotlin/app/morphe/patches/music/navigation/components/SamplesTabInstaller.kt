@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  * Written by lavinhoque33, 2026-11-29.
  */
 package app.morphe.patches.music.navigation.components
@@ -27,7 +27,7 @@ private val SAMPLES_TAB_VERSIONS =
     setOf("8.12.54", "8.28.54", "8.30.54", "9.15.51", "9.40.51", "9.45.51")
 
 private fun skip(reason: String): Boolean {
-    printInfo("Restore Samples tab: skipped, $reason")
+    printInfo("Restore Samples button: skipped, $reason")
     return false
 }
 

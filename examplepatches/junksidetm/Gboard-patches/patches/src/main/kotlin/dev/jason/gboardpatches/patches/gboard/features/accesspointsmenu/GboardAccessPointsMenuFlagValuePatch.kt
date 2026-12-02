@@ -4,6 +4,6 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
 import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
 
 internal val gboardAccessPointsMenuFlagValuePatch = gboardFlagFamilyFeaturePatch(
-    description = "讓 enable_access_points_menu_redesign 與使用者開關完全一致",
+    description = "Align enable_access_points_menu_redesign with the user preference toggle.",
     feature = GboardFlagFamilyFeature.ACCESS_POINTS_MENU_STYLE,
 )

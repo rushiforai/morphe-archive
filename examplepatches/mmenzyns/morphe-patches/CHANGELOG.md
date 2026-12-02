@@ -1,3 +1,23 @@
+## [1.10.1](https://github.com/mmenzyns/morphe-patches/compare/v1.10.0...v1.10.1) (2026-12-02)
+
+### 🚀 Updated App Support
+
+* **alza:** support Alza 2026.24.0 ([71a283e](https://github.com/mmenzyns/morphe-patches/commit/71a283e264c23c30875466224f185e6edee9abf2))
+
+## [1.10.0](https://github.com/mmenzyns/morphe-patches/compare/v1.9.2...v1.10.0) (2026-12-02)
+
+### ✨ New Features
+
+* **alza:** add setting to hide the Alzee assistant bubble ([8e9a328](https://github.com/mmenzyns/morphe-patches/commit/8e9a328cdaf35ba0c98c6c0a2cfd996ce93e5466))
+* **alza:** always show real discount or price increase in chart header ([b8891c7](https://github.com/mmenzyns/morphe-patches/commit/b8891c75292096e250f8e1bf92cfa8568df9d759))
+
+## [1.9.2](https://github.com/mmenzyns/morphe-patches/compare/v1.9.1...v1.9.2) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **alza:** break original price line where Hlidac shopu has no value ([2b88d47](https://github.com/mmenzyns/morphe-patches/commit/2b88d4714ce16328e5aca8434466ff7f031bfa6a))
+* **alza:** size compact price chart via row weight instead of text estimates ([82133b2](https://github.com/mmenzyns/morphe-patches/commit/82133b22107b5e0efe5bce5245e6b28063d92e00))
+
 ## [1.9.1](https://github.com/mmenzyns/morphe-patches/compare/v1.9.0...v1.9.1) (2026-12-01)
 
 ### 🐛 Bug Fixes

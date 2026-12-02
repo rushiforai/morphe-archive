@@ -53,6 +53,11 @@ public final class AdBlockHelper {
         "doubleclick.net", "googlesyndication.com", "googletagservices.com",
         "amazon-adsystem.com", "criteo.com", "criteo.net", "taboola.com", "outbrain.com"
     };
+    // Ad-Shield's page loader and its fallbacks must load normally. Blocking
+    // them can invoke the publisher's full-page error report (TBS NEWS DIG).
+    // Enforce this even with older cached filter snapshots.
+    private static final Set<String> PAGE_LOADER_HOSTS = Collections.unmodifiableSet(
+            new HashSet<>(Arrays.asList("html-load.com", "css-load.com", "content-loader.com")));
     private static final AtomicBoolean STARTED = new AtomicBoolean(false);
     private static final AtomicLong LAST_POLL = new AtomicLong(0L);
 
@@ -93,7 +98,8 @@ public final class AdBlockHelper {
             Rules rules = rulesFor(view);
             if (rules == null || request.getUrl() == null) return null;
             String host = normalizeHost(request.getUrl().getHost());
-            if (host == null || matches(rules.exceptions, host) || !matches(rules.hosts, host))
+            if (host == null || matches(PAGE_LOADER_HOSTS, host) ||
+                    matches(rules.exceptions, host) || !matches(rules.hosts, host))
                 return null;
             return new WebResourceResponse("text/plain", "UTF-8",
                     new ByteArrayInputStream(new byte[0]));

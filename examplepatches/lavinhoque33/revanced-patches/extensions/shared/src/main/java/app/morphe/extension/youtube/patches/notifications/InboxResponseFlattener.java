@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4896
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-24.
  */
 
@@ -22,12 +23,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.youtube.patches.utils.ProtoNode;
 
 /** Renders grouped video entries as ordinary video notification rows in their original section. */
 public final class InboxResponseFlattener {
-    private static final String GROUP_TEMPLATE_PREFIX = "expandable_inbox_notification.eml";
-    private static final String ROW_TEMPLATE_PREFIX = "inbox_notification.eml";
+    private static final String GROUP_TEMPLATE_PREFIX = "expandable_inbox_notification.e";
+    private static final String ROW_TEMPLATE_PREFIX = "inbox_notification.e";
 
     private static final int[] TEMPLATE_NAME = {1, 168777401, 3, 172035250};
     private static final int[] ROW_MODEL = {1, 168777401, 5, 363936123};
@@ -62,9 +64,9 @@ public final class InboxResponseFlattener {
         List<ProtoNode> singles = new ArrayList<>();
         for (ProtoNode element : allElements) {
             String template = templateName(element.children);
-            if (template.startsWith(GROUP_TEMPLATE_PREFIX)) {
+            if (ElementTemplates.startsWithTemplate(template, GROUP_TEMPLATE_PREFIX)) {
                 groups.add(element);
-            } else if (template.startsWith(ROW_TEMPLATE_PREFIX)) {
+            } else if (ElementTemplates.startsWithTemplate(template, ROW_TEMPLATE_PREFIX)) {
                 singles.add(element);
             }
         }
@@ -389,7 +391,8 @@ public final class InboxResponseFlattener {
             String template = templateName(node.children);
             if (template != null) {
                 elements.add(node);
-                if (template.startsWith(ROW_TEMPLATE_PREFIX) || template.startsWith(GROUP_TEMPLATE_PREFIX)) {
+                if (ElementTemplates.startsWithTemplate(template, ROW_TEMPLATE_PREFIX)
+                        || ElementTemplates.startsWithTemplate(template, GROUP_TEMPLATE_PREFIX)) {
                     continue;
                 }
             }

@@ -59,3 +59,20 @@ Retested on 2026-08-22 with the native `.mpp` bundle and the supported x86_64 St
 | Fatal Android runtime exceptions after installation and launch | 0 |
 
 The authenticated server-write boundary remains unchanged from the device verification above.
+
+## Stremio Android TV 1.13.1 port
+
+The 2026-12-02 port targets the stock Compose addon screen. The list and grid read the same addon model and use the descriptor transport URL as the item key.
+
+| Check | Result |
+| --- | --- |
+| Addon Java sources compile with Java 8 target and Android API 36 | Pass |
+| Compact addon diff passes `git apply --check` against the checksum-matched x86_64 stock decode | Pass |
+| Legacy 1.10.4 addon diff passes the same check against its checksum-matched x86_64 stock decode | Pass |
+| Morphe Gradle Android bundle build | Pass |
+| Morphe Desktop applies the addon patch and signs the 1.13.1 APK across x86_64, armeabi-v7a and arm64-v8a | Pass |
+| The same Morphe bundle applies the legacy addon hooks to the 1.10.4 x86_64 APK | Pass |
+
+The test scope excludes saving an order to an authenticated Stremio account.
+
+On an Android TV API 36 x86_64 emulator, the 1.13.1 replacement build opened an existing authenticated account's Installed catalogue. In list view, holding OK, pressing Down and pressing Back kept focus on the moved card and restored the original visible order. In grid view, the same sequence swapped the first two cards and restored the order of all 12 visible cards. The screen stayed in Installed after Back in both cases. No changed order was submitted to the server.

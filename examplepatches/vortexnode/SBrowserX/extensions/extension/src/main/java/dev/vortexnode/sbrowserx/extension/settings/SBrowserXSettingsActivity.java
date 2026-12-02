@@ -16,6 +16,7 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
+import android.widget.CompoundButton;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -40,9 +41,9 @@ public final class SBrowserXSettingsActivity extends Activity {
     private TextView webrtcSummaryView;
     private TextView gtransSummaryView;
     private TextView extDlSummaryView;
-    private Switch extDlImagesSwitch;
-    private Switch darkBrightSwitch;
-    private Switch forceDarkSwitch;
+    private CompoundButton extDlImagesSwitch;
+    private CompoundButton darkBrightSwitch;
+    private CompoundButton forceDarkSwitch;
     private TextView compactBtnSummaryView;
     private TextView daysValueView;
     private TextView blurLevelValueView;
@@ -51,7 +52,7 @@ public final class SBrowserXSettingsActivity extends Activity {
     private LinearLayout urlBlurLevelRow;
     private TextView compactBlurLevelValueView;
     private LinearLayout compactBlurLevelRow;
-    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, amoledDot, forceDarkDot, blurDot;
+    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot;
     private ScrollView mainScrollView;
 
     @Override
@@ -207,9 +208,10 @@ public final class SBrowserXSettingsActivity extends Activity {
         // --- Appearance & UI ---
         root.addView(sectionHeader(SBrowserXStrings.get(SBrowserXStrings.CAT_APPEARANCE), textSecondary));
         LinearLayout appearanceCard = card(cardColor);
+        startPageDot = createTealDot();
         addActionRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.SP_TITLE),
                 SBrowserXStrings.get(SBrowserXStrings.SP_SUMMARY),
-                textPrimary, textSecondary, null,
+                textPrimary, textSecondary, startPageDot,
                 v -> startActivity(new Intent(this, SBrowserXStartPageSettingsActivity.class)));
         appearanceCard.addView(divider(night));
         amoledDot = createTealDot();
@@ -224,7 +226,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         appearanceCard.addView(divider(night));
         boolean isCompactLayout = SBrowserXHooks.isCompactLayoutActivePublic();
         blurDot = createTealDot();
-        Switch swBottomBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.BOTTOM_BLUR_TITLE),
+        CompoundButton swBottomBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.BOTTOM_BLUR_TITLE),
                 isCompactLayout ? SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_STANDARD)
                         : SBrowserXStrings.get(SBrowserXStrings.BOTTOM_BLUR_SUMMARY),
                 SBrowserXPrefs.isBottomBarBlurEnabled(this), night, textPrimary, textSecondary, blurDot,
@@ -244,7 +246,7 @@ public final class SBrowserXSettingsActivity extends Activity {
             blurLevelRow.setAlpha(0.42f);
         }
         appearanceCard.addView(divider(night));
-        Switch swUrlBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.URL_BAR_BLUR_TITLE),
+        CompoundButton swUrlBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.URL_BAR_BLUR_TITLE),
                 isCompactLayout ? SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_STANDARD)
                         : SBrowserXStrings.get(SBrowserXStrings.URL_BAR_BLUR_SUMMARY),
                 SBrowserXPrefs.isUrlBarBlurEnabled(this), night, textPrimary, textSecondary, null,
@@ -264,7 +266,7 @@ public final class SBrowserXSettingsActivity extends Activity {
             urlBlurLevelRow.setAlpha(0.42f);
         }
         appearanceCard.addView(divider(night));
-        Switch swCompactBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.COMPACT_BAR_BLUR_TITLE),
+        CompoundButton swCompactBlur = addSwitchRow(appearanceCard, SBrowserXStrings.get(SBrowserXStrings.COMPACT_BAR_BLUR_TITLE),
                 !isCompactLayout ? SBrowserXStrings.get(SBrowserXStrings.LAYOUT_ONLY_COMPACT)
                         : SBrowserXStrings.get(SBrowserXStrings.COMPACT_BAR_BLUR_SUMMARY),
                 SBrowserXPrefs.isCompactBarBlurEnabled(this), night, textPrimary, textSecondary, null,
@@ -468,6 +470,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         setDot(hideAdsDot, SBrowserXPrefs.FEATURE_HIDE_ADBLOCKERS);
         setDot(gtransDot, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE);
         setDot(extDlDot, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER);
+        setDot(startPageDot, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS);
         setDot(amoledDot, SBrowserXPrefs.FEATURE_AMOLED);
         setDot(blurDot, SBrowserXPrefs.FEATURE_BOTTOM_BLUR);
         if (blurLevelValueView != null) {
@@ -503,18 +506,7 @@ public final class SBrowserXSettingsActivity extends Activity {
     }
 
     private void markVisibleHubFeaturesViewed() {
-        if (mainScrollView == null) return;
-        android.graphics.Rect scrollRect = new android.graphics.Rect();
-        if (!mainScrollView.getGlobalVisibleRect(scrollRect)) return;
-        markIfVisible(scrollRect, extPackDot, SBrowserXPrefs.FEATURE_EXT_PACK);
-        markIfVisible(scrollRect, extInstallDot, SBrowserXPrefs.FEATURE_EXT_INSTALLER);
-        markIfVisible(scrollRect, webrtcDot, SBrowserXPrefs.FEATURE_WEBRTC);
-        markIfVisible(scrollRect, fingerprintDot, SBrowserXPrefs.FEATURE_FINGERPRINT);
-        markIfVisible(scrollRect, hideAdsDot, SBrowserXPrefs.FEATURE_HIDE_ADBLOCKERS);
-        markIfVisible(scrollRect, gtransDot, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE);
-        markIfVisible(scrollRect, extDlDot, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER);
-        markIfVisible(scrollRect, amoledDot, SBrowserXPrefs.FEATURE_AMOLED);
-        markIfVisible(scrollRect, blurDot, SBrowserXPrefs.FEATURE_BOTTOM_BLUR);
+        // Intentionally disabled: teal "New" dots clear only when the user toggles the setting or after highlight_days expires.
     }
 
     private void markIfVisible(android.graphics.Rect scrollRect, View dot, String feat) {
@@ -626,7 +618,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         return tvSummary;
     }
 
-    private Switch addSwitchRow(
+    private CompoundButton addSwitchRow(
             LinearLayout parent, CharSequence title, String summary, boolean initialValue, boolean night,
             int titleColor, int summaryColor, View badgeDot,
             android.widget.CompoundButton.OnCheckedChangeListener listener
@@ -660,8 +652,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         tvSummary.setPadding(0, dp(3), 0, 0);
         textCol.addView(tvSummary);
 
-        Switch sw = new Switch(this);
-        styleOneUiBlueSwitch(sw, night);
+        CompoundButton sw = createOneUiSwitch(this, night);
         sw.setChecked(initialValue);
         sw.setOnCheckedChangeListener(listener);
 
@@ -758,8 +749,9 @@ public final class SBrowserXSettingsActivity extends Activity {
 
     static void styleOneUiSeekBar(SeekBar sb, boolean night) {
         float d = sb.getResources().getDisplayMetrics().density;
-        int trackH = Math.max(4, Math.round(6 * d));
-        int thumbSz = Math.round(20 * d);
+        int trackH = Math.max(3, Math.round(4.5f * d));
+        int thumbSz = Math.round(18 * d);
+        int padH = Math.round(10 * d);
         int radius = Math.round(999 * d);
 
         GradientDrawable trackBg = new GradientDrawable();
@@ -793,48 +785,162 @@ public final class SBrowserXSettingsActivity extends Activity {
         thumb.setShape(GradientDrawable.OVAL);
         thumb.setSize(thumbSz, thumbSz);
         thumb.setColor(0xFFFFFFFF);
-        thumb.setStroke(Math.max(2, Math.round(2.5f * d)), 0xFF387AFF);
+        thumb.setStroke(Math.max(2, Math.round(2f * d)), ONEUI_BLUE);
 
         sb.setProgressDrawable(layers);
         sb.setThumb(thumb);
         sb.setSplitTrack(false);
         sb.setThumbOffset(Math.round(thumbSz / 2f));
+        sb.setPadding(padH, sb.getPaddingTop(), padH, sb.getPaddingBottom());
+    }
+
+    static CompoundButton createOneUiSwitch(android.content.Context ctx, boolean night) {
+        try {
+            android.content.res.Configuration cfg = new android.content.res.Configuration(
+                    ctx.getResources().getConfiguration());
+            cfg.uiMode = (cfg.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    | (night ? android.content.res.Configuration.UI_MODE_NIGHT_YES
+                             : android.content.res.Configuration.UI_MODE_NIGHT_NO);
+            android.content.Context nightCtx = ctx.createConfigurationContext(cfg);
+            int themeId = ctx.getResources().getIdentifier("SettingsTheme", "style", ctx.getPackageName());
+            if (themeId == 0) {
+                themeId = ctx.getResources().getIdentifier(
+                        night ? "Theme.AppCompat" : "Theme.AppCompat.Light", "style", ctx.getPackageName());
+            }
+            android.content.Context themed = themeId != 0
+                    ? new android.view.ContextThemeWrapper(nightCtx, themeId)
+                    : nightCtx;
+            int layoutId = ctx.getResources().getIdentifier(
+                    "sesl_preference_widget_switch", "layout", ctx.getPackageName());
+            if (layoutId != 0) {
+                View v = android.view.LayoutInflater.from(themed).inflate(layoutId, null, false);
+                if (v instanceof CompoundButton) {
+                    CompoundButton cb = (CompoundButton) v;
+                    cb.setId(View.NO_ID);
+                    cb.setFocusable(false);
+                    cb.setClickable(true);
+                    return cb;
+                }
+            }
+            Class<?> swCls = Class.forName("androidx.appcompat.widget.SwitchCompat", false, ctx.getClassLoader());
+            Object obj = swCls.getConstructor(android.content.Context.class).newInstance(themed);
+            if (obj instanceof CompoundButton) {
+                CompoundButton cb = (CompoundButton) obj;
+                cb.setId(View.NO_ID);
+                cb.setFocusable(false);
+                cb.setClickable(true);
+                return cb;
+            }
+        } catch (Throwable ignored) {}
+        Switch fallback = new Switch(ctx);
+        styleOneUiBlueSwitch(fallback, night);
+        return fallback;
     }
 
     static void styleOneUiBlueSwitch(Switch sw, boolean night) {
+        android.content.Context ctx = sw.getContext();
         float d = sw.getResources().getDisplayMetrics().density;
-        int trackW = Math.round(46 * d);
-        int trackH = Math.round(26 * d);
-        int trackR = Math.round(13 * d);
-        int thumbSize = Math.round(24 * d);
-        int strokeW = Math.round(2 * d);
+        // Exact native One UI 8 SwitchCompat geometry from stock APK:
+        // sesl_switch_width=32dp, height=20dp, cornerRadius=10dp, thumb=16dp centered inside 20dp box (2dp inset)
+        int trackW = Math.round(32 * d);
+        int trackH = Math.round(20 * d);
+        int trackR = Math.round(10 * d);
+        int thumbBox = Math.round(20 * d);
+        int thumbDot = Math.round(16 * d);
+
+        // Resolve exact One UI theme primary color from stock APK resources (fallback #FF387AFF)
+        int onColor = 0xFF387AFF;
+        try {
+            int resId = ctx.getResources().getIdentifier(
+                    night ? "sesl_primary_color_dark" : "sesl_primary_color_light",
+                    "color", ctx.getPackageName());
+            if (resId != 0) {
+                onColor = ctx.getResources().getColor(resId, ctx.getTheme());
+            }
+        } catch (Throwable ignored) {}
+
+        int onDisabledColor = (onColor & 0x00FFFFFF) | 0x66000000;
+        int offColor = night ? 0xFF636368 : 0xFFA3A3A7;
+        int offDisabledColor = night ? 0x66636368 : 0x6699999E;
+        int thumbEnabledColor = 0xFFFCFCFF;
+        int thumbDisabledColor = night ? 0xFF858585 : 0xFFFCFCFF;
 
         GradientDrawable trackOn = new GradientDrawable();
         trackOn.setShape(GradientDrawable.RECTANGLE);
         trackOn.setSize(trackW, trackH);
         trackOn.setCornerRadius(trackR);
-        trackOn.setColor(ONEUI_BLUE);
+        trackOn.setColor(onColor);
+
+        GradientDrawable trackOnDis = new GradientDrawable();
+        trackOnDis.setShape(GradientDrawable.RECTANGLE);
+        trackOnDis.setSize(trackW, trackH);
+        trackOnDis.setCornerRadius(trackR);
+        trackOnDis.setColor(onDisabledColor);
 
         GradientDrawable trackOff = new GradientDrawable();
         trackOff.setShape(GradientDrawable.RECTANGLE);
         trackOff.setSize(trackW, trackH);
         trackOff.setCornerRadius(trackR);
-        trackOff.setColor(night ? 0xFF555562 : 0xFFB8B8C4);
+        trackOff.setColor(offColor);
+
+        GradientDrawable trackOffDis = new GradientDrawable();
+        trackOffDis.setShape(GradientDrawable.RECTANGLE);
+        trackOffDis.setSize(trackW, trackH);
+        trackOffDis.setCornerRadius(trackR);
+        trackOffDis.setColor(offDisabledColor);
 
         StateListDrawable trackStates = new StateListDrawable();
+        trackStates.addState(new int[] { -android.R.attr.state_enabled, android.R.attr.state_checked }, trackOnDis);
+        trackStates.addState(new int[] { -android.R.attr.state_enabled }, trackOffDis);
         trackStates.addState(new int[] { android.R.attr.state_checked }, trackOn);
         trackStates.addState(new int[] {}, trackOff);
 
-        GradientDrawable thumb = new GradientDrawable();
-        thumb.setShape(GradientDrawable.OVAL);
-        thumb.setSize(thumbSize, thumbSize);
-        thumb.setColor(0xFFFFFFFF);
-        thumb.setStroke(strokeW, 0x00000000);
+        // Build 16dp circle centered inside transparent 20dp box (eliminates edge bleed / ring artifact)
+        android.graphics.drawable.Drawable thumbEnabled = buildOneUiSwitchThumb(thumbBox, thumbDot, thumbEnabledColor);
+        android.graphics.drawable.Drawable thumbDisabled = buildOneUiSwitchThumb(thumbBox, thumbDot, thumbDisabledColor);
+        StateListDrawable thumbStates = new StateListDrawable();
+        thumbStates.addState(new int[] { -android.R.attr.state_enabled }, thumbDisabled);
+        thumbStates.addState(new int[] {}, thumbEnabled);
 
+        sw.setShowText(false);
+        sw.setTextOn("");
+        sw.setTextOff("");
+        sw.setSwitchMinWidth(trackW);
+        sw.setMinWidth(0);
+        sw.setMinimumWidth(0);
+        sw.setMinHeight(0);
+        sw.setMinimumHeight(0);
+        sw.setThumbTextPadding(0);
+        sw.setPadding(0, 0, 0, 0);
         sw.setTrackTintList(null);
         sw.setThumbTintList(null);
         sw.setTrackDrawable(trackStates);
-        sw.setThumbDrawable(thumb);
+        sw.setThumbDrawable(thumbStates);
+    }
+
+    private static android.graphics.drawable.Drawable buildOneUiSwitchThumb(int boxPx, int dotPx, int color) {
+        GradientDrawable bounds = new GradientDrawable();
+        bounds.setShape(GradientDrawable.OVAL);
+        bounds.setSize(boxPx, boxPx);
+        bounds.setColor(0x00000000);
+
+        GradientDrawable dot = new GradientDrawable();
+        dot.setShape(GradientDrawable.OVAL);
+        dot.setSize(dotPx, dotPx);
+        dot.setColor(color);
+
+        android.graphics.drawable.LayerDrawable layer = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[] { bounds, dot });
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            layer.setLayerSize(0, boxPx, boxPx);
+            layer.setLayerSize(1, dotPx, dotPx);
+            layer.setLayerGravity(0, Gravity.CENTER);
+            layer.setLayerGravity(1, Gravity.CENTER);
+        } else {
+            int inset = Math.max(0, (boxPx - dotPx) / 2);
+            layer.setLayerInset(1, inset, inset, inset, inset);
+        }
+        return layer;
     }
 
     private void addBlurTransparencySliderRow(LinearLayout parent, int titleColor) {
@@ -863,7 +969,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
         sb.setMax(70); // 15% .. 85%
         sb.setProgress(Math.max(0, Math.min(70, SBrowserXPrefs.getBottomBarTransparency(this) - 15)));
-        sb.setPadding(0, dp(10), 0, dp(4));
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
@@ -904,7 +1010,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
         sb.setMax(70); // 15% .. 85%
         sb.setProgress(Math.max(0, Math.min(70, SBrowserXPrefs.getUrlBarTransparency(this) - 15)));
-        sb.setPadding(0, dp(10), 0, dp(4));
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
@@ -945,7 +1051,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
         sb.setMax(70); // 15% .. 85%
         sb.setProgress(Math.max(0, Math.min(70, SBrowserXPrefs.getCompactBarTransparency(this) - 15)));
-        sb.setPadding(0, dp(10), 0, dp(4));
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {
@@ -986,7 +1092,7 @@ public final class SBrowserXSettingsActivity extends Activity {
         styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
         sb.setMax(10);
         sb.setProgress(SBrowserXPrefs.getHighlightDays(this));
-        sb.setPadding(0, dp(10), 0, dp(4));
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 if (fromUser) {

@@ -1,3 +1,31 @@
+## [1.3.1](https://github.com/richomeless/x-swipe-patch/compare/v1.3.0...v1.3.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **x:** hold exception ([e9d1010](https://github.com/richomeless/x-swipe-patch/commit/e9d1010c3850766af320fe2f41f706956089bfdf))
+
+## [1.3.0](https://github.com/richomeless/x-swipe-patch/compare/v1.2.0...v1.3.0) (2026-12-02)
+
+### ✨ New Features
+
+* **x:** add Bypass country withheld restrictions (by MrTheenD, GPLv3) ([75375ba](https://github.com/richomeless/x-swipe-patch/commit/75375ba33022d2b8f55aaee01565b1e6f8835e61))
+
+### 🐛 Bug Fixes
+
+* **x:** use title for patch options ([60fe4bb](https://github.com/richomeless/x-swipe-patch/commit/60fe4bb5dd39831e2b9c42e2ff25b8b8b19241c5))
+
+## [1.2.0](https://github.com/richomeless/x-swipe-patch/compare/v1.1.0...v1.2.0) (2026-12-02)
+
+### ✨ New Features
+
+* **x:** flip fullscreen video when the phone is flipped 180 degrees ([e78d25b](https://github.com/richomeless/x-swipe-patch/commit/e78d25b9d3e54d5771610621ca1dd1a72ba3920d))
+
+## [1.1.0](https://github.com/richomeless/x-swipe-patch/compare/v1.0.6...v1.1.0) (2026-12-02)
+
+### ✨ New Features
+
+* **maps:** restrict Maps: no Live Update request to Google Maps ([932aa8b](https://github.com/richomeless/x-swipe-patch/commit/932aa8b86a036af4092429cf9e50ce227dd37858))
+
 ## [1.0.6](https://github.com/richomeless/x-swipe-patch/compare/v1.0.5...v1.0.6) (2026-12-01)
 
 ### 🐛 Bug Fixes

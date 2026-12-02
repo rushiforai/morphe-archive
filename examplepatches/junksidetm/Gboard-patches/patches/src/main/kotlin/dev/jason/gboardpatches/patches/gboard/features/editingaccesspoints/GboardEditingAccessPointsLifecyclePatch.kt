@@ -13,7 +13,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardEditingAccessPointsLifecyclePatch = bytecodePatch(
-    description = "接入 Toolbar Editing Buttons input session lifecycle。",
+    description = "Hook Toolbar Editing Buttons into the input session lifecycle.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

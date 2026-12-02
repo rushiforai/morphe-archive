@@ -17,7 +17,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 
 internal val gboardSplitKeyboardModePatch = bytecodePatch(
-    description = "加入自動分離生命週期與目前已分離時的還原動作橋接",
+    description = "Wire automatic split lifecycle and current split restore bridge.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

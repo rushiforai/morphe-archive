@@ -75,7 +75,7 @@ private val disablePushManifestPatch = resourcePatch {
 val disablePushServicesPatch = bytecodePatch(
     name = "Disable push services",
     description = "Disables RuStore and VK remote push services and background tasks.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
     dependsOn(disablePushManifestPatch)

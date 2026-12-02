@@ -21,6 +21,7 @@ if ($null -eq $assetProperty) {
 
 $asset = $assetProperty.Value
 $abi = [string]$asset.abi
+$version = [string]$asset.version
 $java = 'C:\Program Files\Android\Android Studio\jbr\bin\java.exe'
 $apktool = Join-Path $workspace 'tools\apktool_3.0.3.jar'
 $buildTools = Join-Path $env:LOCALAPPDATA 'Android\Sdk\build-tools\36.0.0'
@@ -117,13 +118,13 @@ if ($LASTEXITCODE -ne 0) {
 foreach ($module in $modules) {
     $applyScript = Resolve-PatchHook -Module $module -RelativePath $module.Apply
 
-    & $applyScript -DecodedDirectory $decoded
+    & $applyScript -DecodedDirectory $decoded -Version $version
     if ($LASTEXITCODE -ne 0) {
         throw "Patch module '$($module.Id)' failed."
     }
 }
 
-$artifactBase = "Stremio-Morphe-1.10.4-MultiAccount-SIDE-BY-SIDE-$abi"
+$artifactBase = "Stremio-Morphe-$version-MultiAccount-SIDE-BY-SIDE-$abi"
 $unsigned = Join-Path $OutputDirectory "$artifactBase-unsigned.apk"
 $aligned = Join-Path $OutputDirectory "$artifactBase-aligned.apk"
 $signed = Join-Path $OutputDirectory "$artifactBase.apk"
@@ -133,17 +134,31 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Apktool failed to rebuild the APK.'
 }
 
+$archive = [IO.Compression.ZipFile]::OpenRead($unsigned)
+try {
+    $dexFiles = @($archive.Entries.FullName -cmatch '^classes(?:[2-9]|[1-9][0-9]+)?\.dex$')
+    $nextDex = $dexFiles.Count + 1
+    foreach ($index in 1..$dexFiles.Count) {
+        $expected = if ($index -eq 1) { 'classes.dex' } else { "classes$index.dex" }
+        if ($expected -cnotin $dexFiles) { throw "APK is missing $expected" }
+    }
+}
+finally {
+    $archive.Dispose()
+}
+
 foreach ($module in $modules | Where-Object { -not [string]::IsNullOrWhiteSpace($_.Augment) }) {
     $augmentScript = Resolve-PatchHook -Module $module -RelativePath $module.Augment
 
     $moduleBuildDirectory = Join-Path $moduleBuildRoot $module.Id
-    & $augmentScript -ArtifactPath $unsigned -BuildDirectory $moduleBuildDirectory
+    & $augmentScript -ArtifactPath $unsigned -BuildDirectory $moduleBuildDirectory -DexFileName "classes$nextDex.dex"
     if ($LASTEXITCODE -ne 0) {
         throw "Patch module '$($module.Id)' artifact augmentation failed."
     }
+    $nextDex++
 }
 
-& (Join-Path $buildTools 'zipalign.exe') -f -p 4 $unsigned $aligned
+& (Join-Path $buildTools 'zipalign.exe') -f -P 16 4 $unsigned $aligned
 if ($LASTEXITCODE -ne 0) {
     throw 'zipalign failed.'
 }

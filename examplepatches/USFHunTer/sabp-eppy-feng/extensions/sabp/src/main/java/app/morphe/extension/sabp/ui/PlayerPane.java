@@ -42,6 +42,8 @@ public final class PlayerPane implements EppyBookmarks.Listener {
     private final EppySlider slider;
     private final PlayButton play;
     private final LinearLayout chipRow;
+    private final LinearLayout narrating;      // "Narrating a skipped passage · 0:42 / 2:13" with Stop, while a clip plays
+    private final TextView narratingText;
     private LinearLayout bookmarkChip;
     private Boolean bookmarkShown;
     private Bitmap lastCover;
@@ -175,6 +177,19 @@ public final class PlayerPane implements EppyBookmarks.Listener {
         times.addView(remaining, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         times.setPadding(Ui.dp(c, 4), 0, Ui.dp(c, 4), 0);
         col.addView(times, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // While a Filled passage plays: what's playing, and Stop (SABP's position stays at the cut-out).
+        narrating = Ui.row(c);
+        narrating.setGravity(Gravity.CENTER_VERTICAL);
+        narrating.setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 8), Ui.dp(c, 6));
+        narrating.setBackground(Ui.rounded(EppyTheme.withAlpha(t.primary, 0.12f), Ui.dp(c, 16)));
+        narratingText = Ui.text(c, t, "", 14, 550, t.onSurface);
+        narrating.addView(narratingText, Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        narrating.addView(Ui.chip(c, t, EppyIcon.CLOSE, "Stop", false, v -> app.morphe.extension.sabp.read.Narration.get(c).finish(true)));
+        narrating.setVisibility(View.GONE);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.topMargin = Ui.dp(c, 10);
+        col.addView(narrating, nl);
 
         // Transport controls.
         LinearLayout controls = Ui.row(c);
@@ -476,7 +491,10 @@ public final class PlayerPane implements EppyBookmarks.Listener {
         slider.setProgress(pos, dur);
         slider.setSeekEnabled(p.canSeek() && dur > 0 && (chapterStart < 0 || app.morphe.extension.sabp.EppyBridge.has("jump")));
         setTimes(pos, dur);
-        boolean playing = p.isPlaying();
+        app.morphe.extension.sabp.read.Narration nar = app.morphe.extension.sabp.read.Narration.get(c);
+        boolean playing = nar.active() ? nar.clipPlaying() : p.isPlaying();
+        narrating.setVisibility(nar.active() ? View.VISIBLE : View.GONE);
+        if (nar.active()) narratingText.setText((nar.clipPlaying() ? "" : "Paused · ") + "Narrating a skipped passage · " + nar.progressText());
         if (playing != lastPlaying || full) {
             play.setPlaying(playing, !full);
             if (playing != lastPlaying && !full) root.announceForAccessibility(playing ? "Playing" : "Paused");

@@ -1,0 +1,4 @@
+<resources>
+    <item name="layoutSwitcher" type="id" />
+    <item name="react_test_id" type="id" />
+</resources>

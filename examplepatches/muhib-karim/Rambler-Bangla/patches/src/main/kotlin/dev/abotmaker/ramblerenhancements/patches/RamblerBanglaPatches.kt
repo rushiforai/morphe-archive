@@ -70,10 +70,11 @@ val ramblerBanglaLiteScriptPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerBanglaPhoneticEnginePatch = bytecodePatch(
     name = "Rambler Bangla Phonetic & Multilingual Engine",
-    description = "Adds the full Rambler Bangla V29.3+ post-ASR Bengali phonetic & multilingual " +
-        "dictation engine: one-language-per-sentence AUTO routing, Avro-derived 2,265-pair " +
-        "Tier-1 normalization, CMUdict-derived English loanword transliteration in Bangla " +
-        "(e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), " +
+    description = "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography " +
+        "engine: live Gemini Rambler+ Bangla Academy script prompting, 20,609 CMU-validated " +
+        "Aksharantar English→Bengali loanwords, 25,000 Shift-free Banglish words, 144,558-word " +
+        "offline Bengali lexicon (L1–L4 homophone, velar-nasal conjunct, missing-hasanta & guarded " +
+        "noun-classifier repair), protected spans (#hashtags, @handles, URLs, emails, times), " +
         "Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. " +
         "Verified on Gboard 18.5.4.",
     default = true,

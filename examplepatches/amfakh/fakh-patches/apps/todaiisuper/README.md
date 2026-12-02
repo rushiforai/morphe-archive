@@ -1,6 +1,6 @@
 # Todaii Super
 
-Patches for **Todaii Super** (`com.eup.todaiisuper`), version `1.1.5`, as an XAPK from APKPure.
+Patches for **Todaii Super** (`com.eup.todaiisuper`), version `1.1.6`, as an APKS from APKCube.
 
 ## Patches
 
@@ -30,5 +30,5 @@ See the [repo README](../../README.md).
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o todaiisuper-patched.apk <Todaii Super 1.1.5 XAPK>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o todaiisuper-patched.apk <Todaii Super 1.1.6 APKS>
 ```

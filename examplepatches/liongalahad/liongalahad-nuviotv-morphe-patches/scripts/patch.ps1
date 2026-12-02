@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Patch,
-    [ValidateSet('universal','x86_64','arm64-v8a','armeabi-v7a')][string]$Abi = 'x86_64',
+    [ValidateSet('universal','x86','x86_64','arm64-v8a','armeabi-v7a')][string]$Abi = 'x86_64',
     [string]$RunDirectory,
     [switch]$NoBuild
 )
@@ -49,6 +49,15 @@ try {
     $ErrorActionPreference = $previousErrorAction
 }
 if ($patchExitCode -ne 0 -or -not (Test-Path $output)) { throw "Patching failed. See $log" }
+
+$patchReport = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
+if ($patchReport.packageVersion -ne $manifest.target.versions[0] -or
+    @($patchReport.failedPatches).Count -ne 0 -or
+    @($patchReport.appliedPatches).Count -ne 1 -or
+    $patchReport.appliedPatches[0].name -ne $manifest.name -or
+    @($patchReport.patchingSteps | Where-Object { -not $_.success }).Count -gt 0) {
+    throw "Unexpected patch result. See $result"
+}
 
 $snapshot = [ordered]@{
     patchId = $Patch

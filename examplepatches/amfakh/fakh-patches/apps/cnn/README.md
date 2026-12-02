@@ -10,6 +10,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 |---|---|---|
 | Ads | Hide ads | Removes the ad banners, native "Promoted" ads, sticky ads and full-screen ads, and the ads on cnnindonesia.com pages opened in the app. |
 | Feature | Merge article pages | Shows every page of a multi-page article in one continuous article, without the page numbers. |
+| Feature | Hide rating prompt | Removes the sheet that asks to rate the app. |
 | Privacy | Disable analytics | Stops Detik Analytics and Google Analytics from recording screens and events, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
 
@@ -26,6 +27,8 @@ through is disabled. Push notifications stay.
 **Merge article pages** runs when the article screen sets up its pages. The app already holds every page, so the patch writes
 them one after the other (with each page's image or video) into the first page, tells the app there is one page, and hides the
 row of page numbers and the next-page button.
+
+The home feed opens the rating sheet once the reader has read enough articles. **Hide rating prompt** skips that step.
 
 ## Build
 

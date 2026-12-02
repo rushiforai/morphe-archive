@@ -19,7 +19,7 @@ public final class ZaloToggle extends CompoundButton {
 
     ZaloToggle(Context context, boolean darkMode) {
         super(context);
-        onColor = ZaloUi.attrColor(context, "switch_on_track", ZaloUi.BLUE);
+        onColor = ZaloUi.attrColor(context, "switch_on_track", ZaloUi.accentColor(darkMode));
         offColor = darkMode ? 0xFF4A4D52 : ZaloUi.attrColor(context, "switch_off_track", 0xFFC4C9CF);
         thumbColor = ZaloUi.attrColor(context, "switch_handle", 0xFFFFFFFF);
         setButtonDrawable(null);

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Issue titles must be written in English. English and 繁體中文 are welcome in the issue body. Please report one problem per issue.
+        Issue titles and descriptions must be written in English. Please report one problem per issue.
 
         Mixed source sets are unsupported. Before reporting, patch an original, unmodified Gboard APK using only the Gboard Patches source set and confirm that the problem still occurs.
   - type: textarea

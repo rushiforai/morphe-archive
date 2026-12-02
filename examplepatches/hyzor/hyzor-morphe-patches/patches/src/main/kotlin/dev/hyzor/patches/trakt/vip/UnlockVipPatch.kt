@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.28.0.
+ * re-resolved for 3.31.0.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -23,7 +23,7 @@ import dev.hyzor.patches.util.getReference
 
 /**
  * Trakt's VIP state lives in one field: `User.h` (`isVip`). The parsed account is the only
- * source, and every VIP surface reads that boolean off the `User` (18 read sites in 3.28.0,
+ * source, and every VIP surface reads that boolean off the `User` (19 read sites in 3.31.0,
  * including `User.d()`, which is `isVip || isVipEp || isVipOg`).
  *
  * ### Why both constructors
@@ -36,7 +36,7 @@ import dev.hyzor.patches.util.getReference
  *   is decoded from JSON (cached sessions, list responses).
  *
  * Upstream's 3.26.1 patch could hook only the primary constructor because the synthetic body
- * delegated to it. In 3.28.0 R8 emits the synthetic body with its own `iput-boolean`s, so a
+ * delegated to it. Since 3.28.0 R8 emits the synthetic body with its own `iput-boolean`s, so a
  * `User` decoded from JSON would keep the account's real flag. Both stores are forced here.
  *
  * ### What is forced, and what is not

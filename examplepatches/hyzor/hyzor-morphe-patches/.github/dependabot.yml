@@ -17,6 +17,13 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
+      # gradle-semantic-release-plugin is loaded by .releaserc and still declares
+      # peer semantic-release "^24.0.0 || ^25.0.0", so a major bump makes
+      # `npm install` fail with ERESOLVE before the Release job starts.
+      # Remove this rule once the plugin publishes a version that accepts 26.x
+      # (its npm publish has been stuck at 1.10.3 since 2025-12-03).
+      - dependency-name: "semantic-release"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: gradle
     labels: []

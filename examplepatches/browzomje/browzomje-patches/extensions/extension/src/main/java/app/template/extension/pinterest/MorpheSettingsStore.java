@@ -32,6 +32,7 @@ public final class MorpheSettingsStore {
     public static final String KEY_HIDE_COMMENT_BUTTON = "hide_comment_button";
     public static final String KEY_INFO_REPLACE = "image_info_replace_actions";
     public static final String KEY_IMAGE_INFO = "image_info";
+    public static final String KEY_IMAGE_DOWNLOAD_BUTTON = "image_download_button";
     public static final String KEY_HIGH_QUALITY_IMAGES = "high_quality_images";
     public static final String KEY_HIDE_AI_PINS = "hide_ai_pins";
     public static final String KEY_HIDE_VIDEO_PINS = "hide_video_pins";
@@ -67,6 +68,7 @@ public final class MorpheSettingsStore {
         KEY_HIDE_COMMENT_BUTTON,
         KEY_INFO_REPLACE,
         KEY_HIGH_QUALITY_IMAGES,
+        KEY_IMAGE_DOWNLOAD_BUTTON,
         KEY_HIDE_SEARCH_BUTTON,
         KEY_HIDE_CREATE_BUTTON,
         KEY_HIDE_NOTIFICATIONS_BUTTON,
@@ -123,7 +125,16 @@ public final class MorpheSettingsStore {
         if (path.startsWith("/") || path.endsWith("/") || path.contains("\\")
                 || path.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 200)
             throw new IllegalArgumentException("Invalid download folder");
-        for (String segment : path.split("/", -1)) {
+        String checked = path;
+        if (path.startsWith("primary:")) {
+            int slash = path.indexOf('/');
+            String root = slash < 0 ? path.substring(8) : path.substring(8, slash);
+            if (!root.equals("Download") && !root.equals("Pictures") && !root.equals("DCIM"))
+                throw new IllegalArgumentException("Unsupported public directory");
+            checked = slash < 0 ? "" : path.substring(slash + 1);
+            if (checked.isEmpty()) return path;
+        }
+        for (String segment : checked.split("/", -1)) {
             if (segment.isEmpty() || segment.startsWith(".")
                     || !segment.equals(segment.trim()) || segment.matches("(?s).*[:*?\"<>|\\p{Cntrl}].*"))
                 throw new IllegalArgumentException("Invalid download folder");

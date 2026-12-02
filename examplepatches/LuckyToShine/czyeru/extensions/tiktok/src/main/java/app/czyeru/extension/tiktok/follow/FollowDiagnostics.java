@@ -15,6 +15,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 import app.czyeru.extension.shared.Logger;
 import app.czyeru.extension.shared.settings.BaseSettings;
 import app.czyeru.extension.tiktok.settings.Settings;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+import app.czyeru.extension.shared.Utils;
+import app.czyeru.extension.tiktok.featurecontrols.CaptchaGate;
+import app.czyeru.extension.tiktok.settings.L10n;
 
 @SuppressWarnings("unused")
 public final class FollowDiagnostics {
@@ -1050,5 +1058,87 @@ public final class FollowDiagnostics {
         }
 
         return String.format(Locale.US, "%08x", hash);
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** The room a LIVE request names, by its URL's query or its form body, or null. Never throws. */
+    public static String liveRoomIdOf(Object request) {
+        try {
+            return liveRoomId(request, requestUrl(request));
+        } catch (Throwable unreadable) {
+            return null;
+        }
+    }
+
+    /** One field a request carries, from its URL's query or its form body, or null. Never throws. */
+    public static String requestValue(Object request, String key) {
+        try {
+            String value = queryValue(requestUrl(request), key);
+            if (value != null) return decodeUrlComponent(value);
+            return formValue(encodedFormBody(requestPayloadRoot(request)), key);
+        } catch (Throwable unreadable) {
+            return null;
+        }
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** One key's decoded value in a form-encoded body, or null. */
+    static String formValue(String encodedBody, String key) {
+        if (encodedBody == null) return null;
+        for (String part : encodedBody.split("&")) {
+            int equals = part.indexOf('=');
+            if (equals > 0 && decodeUrlComponent(part.substring(0, equals)).equals(key)) {
+                String value = decodeUrlComponent(part.substring(equals + 1));
+                return value.isEmpty() ? null : value;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The request's whole URL, for reading its query. TikTok's Request.getPath() is
+     * URI.getPath(), which leaves the query out, so every like read type=none and every LIVE
+     * enter route=none on a phone (#269). getUrl() keeps it. The path stands in where a
+     * request has no URL with a query.
+     */
+    private static String requestUrl(Object request) {
+        Object url = app.czyeru.extension.tiktok.blockauthor.Reflect.invoke(request, "getUrl");
+        if (url instanceof String && ((String) url).indexOf('?') >= 0) return (String) url;
+        return requestPath(request);
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /**
+     * The room a LIVE request names. TikTok sends room_id in the form body of a comment (#110), so
+     * the query is tried first and then the body, read only from the form output TikTok keeps in
+     * memory and can write again, as the follow probe already does. Null when neither has it.
+     */
+    private static String liveRoomId(Object request, String fullPath) {
+        String room = queryValue(fullPath, "room_id");
+        if (room != null) return room;
+        try {
+            return roomIdFromForm(encodedFormBody(requestPayloadRoot(request)));
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    static String queryValue(String fullPath, String key) {
+        int start = fullPath == null ? -1 : fullPath.indexOf('?');
+        if (start < 0) return null;
+        for (String pair : fullPath.substring(start + 1).split("&")) {
+            int equals = pair.indexOf('=');
+            if (equals > 0 && pair.substring(0, equals).equals(key)) {
+                String value = pair.substring(equals + 1);
+                return value.isEmpty() ? null : value;
+            }
+        }
+        return null;
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** The room_id in a form-encoded body, or null. */
+    static String roomIdFromForm(String encodedBody) {
+        return formValue(encodedBody, "room_id");
     }
 }

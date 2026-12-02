@@ -118,6 +118,10 @@ public final class GboardClipboardRuntime {
     }
     public static void afterLayout(Object receiver) { GboardClipboardGridRuntime.afterLayout(receiver,SUPPORT); }
 
+    public static void beforeProviderInsert(Object provider, Object values) {
+        GboardClipboardUrlCleaner.beforeProviderInsert(provider, values);
+    }
+
     public static Integer resolveColumnCountOverride(Object receiver) {
         return COLUMN_COUNT_HOOK_ADAPTER.resolveColumnCountOverride(receiver);
     }

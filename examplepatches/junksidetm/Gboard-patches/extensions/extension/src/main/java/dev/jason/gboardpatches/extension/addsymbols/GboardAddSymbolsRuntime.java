@@ -42,20 +42,6 @@ public final class GboardAddSymbolsRuntime {
 
     private static final String CUSTOM_CATEGORY_RECENTS = "RECENTS";
     private static final String[] CUSTOM_EMOTICON_CATEGORY_KEYS = buildCustomCategoryKeys();
-    private static final String[] CUSTOM_EMOTICON_CATEGORY_LABELS_ZH = {
-            "最近",
-            "熱門",
-            "常用",
-            "排版",
-            "人物",
-            "動物",
-            "星號",
-            "箭頭",
-            "圖形",
-            "數學",
-            "語言",
-            "貨幣"
-    };
     private static final String[] CUSTOM_EMOTICON_CATEGORY_LABELS_EN = {
             "Recents",
             "Popular",
@@ -1403,21 +1389,7 @@ public final class GboardAddSymbolsRuntime {
     }
 
     private static String resolveCustomEmoticonCategoryLabel(String categoryKey, Locale locale) {
-        try {
-            String[] labels = shouldUseChineseCategoryLabels(locale)
-                    ? CUSTOM_EMOTICON_CATEGORY_LABELS_ZH
-                    : CUSTOM_EMOTICON_CATEGORY_LABELS_EN;
-            if (CUSTOM_CATEGORY_RECENTS.equals(categoryKey)) {
-                return labels[0];
-            }
-            int datasetIndex = GboardAddSymbolsDataset.indexOf(categoryKey);
-            if (datasetIndex < 0) {
-                return categoryKey != null ? categoryKey : "";
-            }
-            return labels[datasetIndex + 1];
-        } catch (Throwable ignored) {
-            return resolveEnglishCustomEmoticonCategoryLabel(categoryKey);
-        }
+        return resolveEnglishCustomEmoticonCategoryLabel(categoryKey);
     }
 
     private static String resolveEnglishCustomEmoticonCategoryLabel(String categoryKey) {
@@ -1429,21 +1401,6 @@ public final class GboardAddSymbolsRuntime {
             return categoryKey != null ? categoryKey : "";
         }
         return CUSTOM_EMOTICON_CATEGORY_LABELS_EN[datasetIndex + 1];
-    }
-
-    private static boolean shouldUseChineseCategoryLabels(Locale locale) {
-        if (locale == null) {
-            return false;
-        }
-        String languageTag = locale.toLanguageTag();
-        if (languageTag == null || languageTag.isBlank()) {
-            languageTag = locale.getLanguage();
-        }
-        if (languageTag == null || languageTag.isBlank()) {
-            return false;
-        }
-        String normalized = languageTag.replace('_', '-').trim().toLowerCase(Locale.ROOT);
-        return normalized.startsWith("zh") || normalized.startsWith("cmn");
     }
 
     private static void storeCustomRecentSymbol(Context context, String symbol) {

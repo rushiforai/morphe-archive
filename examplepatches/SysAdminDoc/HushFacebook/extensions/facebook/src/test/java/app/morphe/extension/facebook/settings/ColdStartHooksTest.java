@@ -290,6 +290,10 @@ public class ColdStartHooksTest {
         assertFalse("a Made with Edits line taken before the context came off", ReelDeclutter.hideEditsLabel());
         assertNull("a reel's AI label taken before the context came off",
                 ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))));
+        assertEquals("a reel's AI label words taken before the context came off", "AI content",
+                ReelDeclutter.aiLabelWords("AI content"));
+        assertFalse("a reel's AI label button taken before the context came off",
+                ReelDeclutter.hideAiLabelButton(new Object()));
         assertEquals("a reel caption's hashtags taken before the context came off", "Drive #a #b",
                 String.valueOf(ReelDeclutter.captionText("Drive #a #b")));
         assertEquals("a reel caption's label taken before the context came off", "Drive #a #b",
@@ -416,6 +420,7 @@ public class ColdStartHooksTest {
                 ProfilePictures.feedPicture("person"));
         assertEquals("a comment drawn before the context lost its picture", "picture",
                 ProfilePictures.commentPicture("picture"));
+        assertFalse("a reel drawn before the context lost its picture", ProfilePictures.reelPictureHidden(false));
         assertFalse(PlayerSourcesForTests.recordsAPlayer());
         assertFalse("a post menu built before the context got the video item", VideoMenuItemForTests.addsAnItem());
         assertFalse("a viewer menu built before the context got the video row", VideoMenuItemForTests.addsTheViewerRow());

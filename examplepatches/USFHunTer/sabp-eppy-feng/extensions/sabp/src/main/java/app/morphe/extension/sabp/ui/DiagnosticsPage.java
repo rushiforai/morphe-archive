@@ -125,6 +125,7 @@ public final class DiagnosticsPage extends Page {
             case "sleepRemaining": return "no countdown on the sleep button";
             case "classicMenu":
             case "classicSettings": return "use the app-icon shortcut to switch back";
+            case "exactPosition": return "no Narrate skipped passages or Play narration (Filled passages)";
             default: return "feature hidden";
         }
     }
@@ -143,6 +144,8 @@ public final class DiagnosticsPage extends Page {
         b.append("Style: ").append(EppyTheme.prefs(c).getString("skin", EppyTheme.configString(c, "eppy_default_skin", "material"))).append('\n');
         b.append("Speech matching patch option: ").append(EppyTheme.configString(c, "eppy_speech", "off")).append('\n');
         b.append("Sync between devices patch: ").append(EppyTheme.configString(c, "eppy_device_sync", "off"));
+        String filled = app.morphe.extension.sabp.read.Narration.get(c).describe(app.morphe.extension.sabp.EppyBook.current());
+        if (filled != null) b.append('\n').append(filled);
         return b.toString();
     }
 

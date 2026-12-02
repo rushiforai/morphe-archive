@@ -17,9 +17,9 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.19.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.19.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;33 patches total
+> **[v1.20.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.20.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;36 patches total
 <details open>
-<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;33 patches</summary>
+<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;36 patches</summary>
 <br>
 
 **Package name:** `com.reddit.frontpage`
@@ -40,6 +40,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [Comment emoji reply](#comment-emoji-reply) | Press and hold a comment to reply with an emoji. Turn it on or off in Settings → bin0culars mods. |  |
 | [Content-type filter](#content-type-filter) | Show only videos, images, text or link posts on Home and Popular. |  |
 | [Create button in communities](#create-button-in-communities) | Adds a Create post button to the top bar of each community. Turn it on in Settings → bin0culars mods. |  |
+| [Custom Feeds sidebar row](#custom-feeds-sidebar-row) | Adds an option to show Custom Feeds as its own row above Favorites in the sidebar instead of at the end of Communities. Turn it on in Settings → bin0culars mods. |  |
 | [Customize navigation bar](#customize-navigation-bar) | Restyles the bottom navigation bar (the side rail on tablets): floating glass, solid or ready-made templates, plus a search button and Home tabs in the top bar. Turn it on in Settings → bin0culars mods → Navigation bar. |  |
 | [Disable bottom bar auto-hide](#disable-bottom-bar-auto-hide) | Keeps the bottom navigation bar visible while scrolling. Turn it on in Settings → bin0culars mods. |  |
 | [Disable home feed auto-refresh](#disable-home-feed-auto-refresh) | Stops the home feed from reloading and jumping to the top when you come back to the app. Turn it on in Settings → bin0culars mods. |  |
@@ -60,8 +61,10 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [See-through status bar](#see-through-status-bar) | Lets the home feed scroll up under the status bar, fading into it. Turn it on in Settings → bin0culars mods. |  |
 | [Share post content](#share-post-content) | App shortcuts and "Share via…" in the share sheet send the post's image, video or text instead of its link. |  |
 | [Skip mature post dialog](#skip-mature-post-dialog) | Adds an option to open 18+ posts without the "Mature post" confirmation when Mature content is on in your Reddit settings. Turn it on in Settings → bin0culars mods. |  |
+| [Swipe on bottom bar to hide or pin](#swipe-on-bottom-bar-to-hide-or-pin) | Swipe down on the bottom bar to hide it, swipe up to keep it visible. Turn it on in Settings → bin0culars mods. |  |
 | [Swipe up for comments](#swipe-up-for-comments) | In the full-screen video player, swiping up opens the comments and the next video is a sideways swipe away. Turn it on in Settings → bin0culars mods. |  |
 | [Tablet grid feed](#tablet-grid-feed) | Shows the feed as a grid with 2 or 3 columns on tablets and other wide screens. Phones are unchanged. |  |
+| [Video picture-in-picture](#video-picture-in-picture) | Lets a playing full-screen video continue in a small window or in the background when you leave the app. Settings → bin0culars mods. |  |
 | [Video playback speed](#video-playback-speed) | Adds Reddit's playback speed controls to the full-screen video player. Turn it on in Settings → bin0culars mods. |  |
 | [Wallpaper colors](#wallpaper-colors) | Recolors Reddit's blue accents and grey surfaces to match your wallpaper (Android 12+). Turn it on in Settings → bin0culars mods. |  |
 
@@ -90,14 +93,15 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - **Size and position:** Height, Width, Distance from bottom (the bar keeps the same height on every screen, including Inbox and profiles).
   - **Search and tabs:** search moves into a round button next to the bar, the menu and avatar float as small circles over the feed, and the For You / Following / Popular tabs move up into a capsule in the same row (Tabs height and Tabs width sliders). To put search inside the bar instead of the round button, add **Search** in Edit navigation bar and drag it where you want it. Turning off **Glass tabs** shows the Home tabs in the top bar as plain tabs with an underline instead of a glass capsule. The selected tab and bar item get a soft pill highlight. On phones the top bar is white or black at the top of Home and see-through once you scroll, with a soft fade that keeps posts clear of the clock.
   - **Buttons:** high-contrast icons, labels and top tabs (black or white instead of grey), and a + button in each community's top bar to start a post there.
-  - **Behaviour:** keep the bar visible while scrolling.
+  - **Behaviour:** keep the bar visible while scrolling. Swipe down on the bar to hide it and let it auto-hide again (handy when it covers a sheet such as the text size slider), or swipe up on it to keep it visible. On by default (Navigation bar → Behaviour → Swipe on bar to hide or pin it).
 - **Navigation bar editor**
   - Drag the bar's buttons into any order, remove them, add them back, or reset to Reddit's order. The tablet side rail follows the same order. Home can't be removed.
   - Tabs Reddit has but hides (Answers, Communities, Games: it normally shows only one) are listed under "Removed", so you can add them side by side.
-  - **Shortcuts:** add buttons that open a screen the bar doesn't have: a favourite subreddit (you type its name when you add it; the button is labelled with that name, and removing the button forgets it), Chat, Reddit settings, bin0culars mods, r/popular, Drafts, Mod queue or Explore. They use Reddit's own icons and keep the current tab selected.
+  - **Shortcuts:** add buttons that open a screen the bar doesn't have: a favourite subreddit (you type its name when you add it; the button is labelled with that name, and removing the button forgets it), Chat, Reddit settings, bin0culars mods, r/popular, Drafts, Mod queue, Explore, or one of your custom feeds (pick it from a list of the feeds Reddit has shown you, or paste a feed link; the list fills in after you open Custom Feeds from Reddit's side menu once, and the button is labelled with the feed's name). They use Reddit's own icons. The favourite subreddit and custom feed buttons are highlighted while their page is open (tap them again and nothing reopens); the others keep the current tab selected.
   - The bar holds up to 6 buttons, or 5 while Search is the round button beside the glass bar.
   - **Profile button in top bar:** moves You out of the bar into a round button with your avatar in the Home top bar. Removing You in the editor turns it on, and the other way round.
   - Works on its own or with Customize navigation bar; changes apply after a restart.
+- **Custom Feeds sidebar row:** shows Custom Feeds as its own row above Favorites in the side menu instead of at the end of your communities, so you don't scroll past hundreds of subs to reach it. Off by default; turn it on in bin0culars mods → Navigation bar.
 - **Posts and comments**
   - A collapse/expand-all button next to the comment count: fold all comments, only replies, or only deep replies.
   - The full-screen reply editor with the parent comment visible and a Quote button (quote the whole comment, or select part of it).
@@ -108,6 +112,8 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 - **Media**
   - Playback speed for videos: 0.5× to 2× from the player's ⋮ menu, plus hold to speed up.
   - Swipe up for comments in the video player.
+  - Picture-in-picture: leave the app while a full-screen video is playing and it keeps playing in a small window. On by default (bin0culars mods → Media viewer).
+  - Background playback: when no small window opens, a playing full-screen video keeps its sound going after you leave the app, with a notification to pause it. Off by default. "Skip NSFW videos" turns off both the small window and background playback for NSFW videos.
   - Full-screen media that stays in the subreddit you opened. The list ends when the subreddit runs out of media; videos hosted elsewhere, such as RedGIFs, aren't included.
 - **Sharing**
   - Turn the Repost button under posts into a one-tap Download button for the image, video or gallery (Repost stays in the Share menu).

@@ -302,7 +302,29 @@ public final class ModernUi {
 
     /** Modern stays on unless Classic was saved. The older key is left unread. */
     public static boolean isModernUiEnabled(Context context) {
-        return !isClassic(context);
+        return patched(context) && !isClassic(context);
+    }
+
+    private static volatile Boolean sPatched;
+
+    /**
+     * Whether the Modern UI patch is in this build. Its window animations are added only by that patch, so
+     * their presence says so, and it is known from the first screen, before any hook has run. Patches that
+     * only share this class (Show/Hide, Media and tweaks) then see Joey's own look, not Modern's. If the
+     * answer cannot be found it says yes, which is how it behaved before.
+     */
+    static boolean patched(Context context) {
+        Boolean known = sPatched;
+        if (known != null) return known;
+        try {
+            Context source = context != null ? context : getContext();
+            if (source == null) return true;
+            boolean found = source.getResources().getIdentifier("morphe_post_open", "anim", source.getPackageName()) != 0;
+            sPatched = found;
+            return found;
+        } catch (Throwable t) {
+            return true;
+        }
     }
 
     private static volatile Boolean sClassicCache;
@@ -1699,7 +1721,7 @@ public final class ModernUi {
         applyBanner(content);
         if (showRail(activity) && railHost(activity)) ensureRail(activity);
         else removeRail(activity);
-        if (homeFeed(activity) && railHost(activity)) setJoeyMenu(activity, false);
+        if (homeFeed(activity) && railHost(activity) && !bottomToolbar(activity)) setJoeyMenu(activity, false);
         clearTabIndicator(activity);
         applyMenuTheme(activity);
     }
@@ -3128,7 +3150,10 @@ public final class ModernUi {
         View tabs = visibleTabs(appbar);
         // Joey's "Tab layout for subreddit" off hides the name strip (HomeActivity.S3), sometimes
         // after this runs. Without the strip there is nothing to sit beside, so no row.
+        // With Joey's bottom toolbar on, Joey itself has moved the toolbar and its menu button to
+        // the bottom left. The button stays there, as in Classic, so no second one goes in the tabs.
         boolean needed = show && homeFeed(activity) && tabs != null && !showRail(activity)
+                && !bottomToolbar(activity)
                 && joeyTabLayout() && tabs.getVisibility() != View.GONE;
         if (!needed) {
             if (unwrapTabMenu(appbar) && homeFeed(activity)) setJoeyMenu(activity, !showRail(activity));
@@ -3573,6 +3598,23 @@ public final class ModernUi {
 
     private static boolean showRail(Activity activity) {
         // Held for a later release. The rail stays out of this build, including settings.
+        return false;
+    }
+
+    /** Joey's "bottom toolbar" setting, read from Joey's own check (BaseActivity.O2). */
+    private static boolean bottomToolbar(Activity activity) {
+        try {
+            for (Class<?> type = activity.getClass(); type != null; type = type.getSuperclass()) {
+                try {
+                    java.lang.reflect.Method method = type.getDeclaredMethod("O2");
+                    method.setAccessible(true);
+                    return Boolean.TRUE.equals(method.invoke(activity));
+                } catch (NoSuchMethodException ignored) {
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not read Joey's bottom toolbar setting", t);
+        }
         return false;
     }
 

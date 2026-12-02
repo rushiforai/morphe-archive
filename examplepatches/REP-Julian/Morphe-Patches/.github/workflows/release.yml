@@ -1,21 +1,36 @@
-name: Release
+name: Release Bot
 
 on:
   workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type (auto, patch, minor, major)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
   push:
     branches: [main]
     tags: ['v*']
 
 jobs:
-  build:
-    name: Build & Release
+  build-and-release:
+    name: Build & Auto-Release
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && github.actor != 'github-actions[bot]'"
     permissions:
       contents: write
       packages: read
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -26,19 +41,135 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Patches
+      - name: Determine Version & Release Need
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_VER=$(grep -E '^version\s*=' gradle.properties | head -n1 | sed -E 's/.*=\s*//' | tr -d '[:space:]')
+          LATEST_TAG=$(git tag --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 | sed 's/^v//' || echo "0.0.0")
+
+          # If triggered by a manual v* tag push, just build and release that tag
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF#refs/tags/v}"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "is_tag_push=true" >> "$GITHUB_OUTPUT"
+            echo "version=${TAG_VER}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "is_tag_push=false" >> "$GITHUB_OUTPUT"
+
+          # Check if patch source or gradle.properties changed, or manual dispatch
+          CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || echo "")
+          BUMP_MODE="${{ inputs.bump || 'auto' }}"
+          MSG=$(git log -1 --pretty=%s)
+
+          SHOULD_RELEASE="false"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            SHOULD_RELEASE="true"
+          elif echo "$CHANGED" | grep -qE '^(patches/src/|gradle\.properties|patches/build\.gradle\.kts)'; then
+            SHOULD_RELEASE="true"
+          elif echo "$MSG" | grep -qE '^(feat|fix|perf|bump)(\(.+\))?:'; then
+            SHOULD_RELEASE="true"
+          fi
+
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          if [[ "${SHOULD_RELEASE}" != "true" ]]; then
+            echo "version=${CURRENT_VER}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # If gradle.properties version is already ahead of latest tag, keep it
+          HIGHEST=$(printf '%s\n%s\n' "$CURRENT_VER" "$LATEST_TAG" | sort -V | tail -n1)
+          if [[ "$CURRENT_VER" != "$LATEST_TAG" && "$HIGHEST" == "$CURRENT_VER" && "$BUMP_MODE" == "auto" ]]; then
+            NEW_VER="$CURRENT_VER"
+          else
+            IFS='.' read -r MAJ MIN PAT <<< "$LATEST_TAG"
+            if [[ "$BUMP_MODE" == "major" ]]; then
+              NEW_VER="$((MAJ + 1)).0.0"
+            elif [[ "$BUMP_MODE" == "minor" ]] || [[ "$BUMP_MODE" == "auto" && "$MSG" =~ ^feat(\(.+\))?: ]]; then
+              NEW_VER="${MAJ}.$((MIN + 1)).0"
+            else
+              NEW_VER="${MAJ}.${MIN}.$((PAT + 1))"
+            fi
+          fi
+
+          echo "version=${NEW_VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Update Version in gradle.properties
+        if: steps.meta.outputs.should_release == 'true' && steps.meta.outputs.is_tag_push == 'false'
+        run: |
+          sed -i -E "s/^version\s*=.*/version = ${{ steps.meta.outputs.version }}/" gradle.properties
+
+      - name: Build Android Patches & Generate List
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x gradlew
-          ./gradlew :patches:buildAndroid --no-daemon
+          ./gradlew :patches:generatePatchesList :patches:buildAndroid --no-daemon
 
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Verify classes.dex in .mpp
+        if: steps.meta.outputs.should_release == 'true'
+        run: |
+          MPP="patches/build/libs/patches-${{ steps.meta.outputs.version }}.mpp"
+          test -f "$MPP"
+          unzip -l "$MPP" | grep -q "classes.dex"
+
+      - name: Update patches-bundle.json
+        if: steps.meta.outputs.should_release == 'true' && steps.meta.outputs.is_tag_push == 'false'
+        env:
+          NEW_VER: ${{ steps.meta.outputs.version }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - << 'PY'
+          import json, os
+          from datetime import datetime, timezone
+
+          ver = os.environ["NEW_VER"]
+          repo = os.environ["REPO"]
+          with open("patches-list.json", "r", encoding="utf-8") as f:
+              plist = json.load(f)
+
+          apps = []
+          for p in plist.get("patches", []):
+              for cp in p.get("compatiblePackages", []):
+                  name = cp.get("name") or cp.get("packageName")
+                  if name and name not in apps:
+                      apps.append(name)
+
+          bundle = {
+              "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": f"Consolidated Morphe patches v{ver} ({', '.join(apps)})",
+              "download_url": f"https://github.com/{repo}/releases/download/v{ver}/patches-{ver}.mpp",
+              "signature_download_url": "",
+              "version": ver,
+          }
+          with open("patches-bundle.json", "w", encoding="utf-8") as f:
+              json.dump(bundle, f, indent=2)
+              f.write("\n")
+          PY
+
+      - name: Commit & Tag as Bot
+        if: steps.meta.outputs.should_release == 'true' && steps.meta.outputs.is_tag_push == 'false'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties patches-list.json patches-bundle.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): v${{ steps.meta.outputs.version }} [skip ci]"
+            git push origin HEAD:main
+          fi
+          git tag -f "v${{ steps.meta.outputs.version }}"
+          git push -f origin "v${{ steps.meta.outputs.version }}"
+
+      - name: Publish GitHub Release
+        if: steps.meta.outputs.should_release == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          body_path: CHANGELOG.md
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: v${{ steps.meta.outputs.version }}
+          generate_release_notes: true
           files: |
-            patches/build/libs/patches.mpp
-            patches/build/libs/patches-[0-9]*.mpp
+            patches/build/libs/patches-${{ steps.meta.outputs.version }}.mpp

@@ -13,6 +13,7 @@ import app.fakh.patches.todaiisuper.shared.Constants.COMPATIBILITY_TODAII_SUPER
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val TODAII_SUPER_PACKAGE = "com.eup.todaiisuper"
 
@@ -24,30 +25,32 @@ private const val TODAII_SUPER_SIGNATURE = "2cc4a763cd2ca058406b64b56745508afdff
  * the system CredentialManager service, bypassing Play services / GmsCore.
  */
 private object FrameworkCredentialProviderFingerprint : Fingerprint(
-    definingClass = "Lvn0;",
     name = "isAvailableOnDevice",
     returnType = "Z",
     parameters = listOf(),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            (it as? ReferenceInstruction)?.reference.toString().endsWith(":Landroid/credentials/CredentialManager;")
+        } == true
+    },
 )
 
-/** R8-obfuscated GoogleApiAvailabilityLight.isGooglePlayServicesAvailable(Context, int). */
+/** R8-obfuscated GoogleApiAvailabilityLight.isGooglePlayServicesAvailable(Context, int), found by its log message. */
 private object PlayServicesAvailableFingerprint : Fingerprint(
-    definingClass = "Lqy1;",
-    name = "b",
     returnType = "I",
     parameters = listOf("Landroid/content/Context;", "I"),
+    strings = listOf("The Google Play services resources were not found. Check your project configuration to ensure that the resources are included."),
 )
 
-/** R8-obfuscated GoogleApiAvailabilityLight.ensurePlayServicesAvailable(Context). */
+/** R8-obfuscated GoogleApiAvailabilityLight.ensurePlayServicesAvailable(Context), found by its log message. */
 private object EnsurePlayServicesAvailableFingerprint : Fingerprint(
-    definingClass = "Lqy1;",
-    name = "c",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("Google Play Services not available"),
 )
 
 /**
- * Google sign-in uses AndroidX Credential Manager (`Lvn0;`) to request a Google ID token (`TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`).
+ * Google sign-in uses AndroidX Credential Manager to request a Google ID token (`TYPE_GOOGLE_ID_TOKEN_CREDENTIAL`).
  * Disabling the Android 14+ framework provider forces fallback to Play services / GmsCore so microG RE can supply the token.
  */
 @Suppress("unused")
@@ -93,7 +96,7 @@ val gmsCoreSupportPatch = patch(
 
         warnWithoutGmsCore(
             "Lapp/fakh/extension/todaiisuper/GmsCore;->require()V",
-            "Lvn0;" to "onGetCredential",
+            FrameworkCredentialProviderFingerprint.classDef.type to "onGetCredential",
         )
     }
 }

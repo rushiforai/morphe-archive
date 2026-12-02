@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string]$Patch,
     [Parameter(Mandatory)][ValidateSet('tv','phone','real')][string]$Device,
     [string]$Serial,
-    [ValidateSet('auto','universal','x86_64','arm64-v8a','armeabi-v7a')][string]$Asset = 'auto',
+    [ValidateSet('auto','universal','x86','x86_64','arm64-v8a','armeabi-v7a')][string]$Asset = 'auto',
     [switch]$ReplaceOfficial
 )
 
@@ -25,6 +25,7 @@ if ($Device -eq 'real') {
     if (-not $Serial) { throw 'No real Android device is connected. Supply -Serial when more than one is present.' }
     $reportedAbi = (& adb -s $Serial shell getprop ro.product.cpu.abi).Trim()
     $deviceAbi = switch -Regex ($reportedAbi) {
+        '^x86(?:_64)?$' { $reportedAbi; break }
         '^arm64' { 'arm64-v8a'; break }
         '^(armeabi|armv7)' { 'armeabi-v7a'; break }
         default { throw "Unsupported real-device ABI: $reportedAbi" }
@@ -33,7 +34,7 @@ if ($Device -eq 'real') {
     $avd = if ($Device -eq 'tv') { $config.android.tvAvd } else { $config.android.phoneAvd }
     $Serial = Get-ConnectedAvdSerial $avd
     if (-not $Serial) {
-        Start-Process (Join-Path $env:ANDROID_HOME 'emulator\emulator.exe') -ArgumentList @('-avd', $avd, '-no-snapshot-save') -WindowStyle Hidden
+        Start-Process (Join-Path $env:ANDROID_HOME 'emulator\emulator.exe') -ArgumentList @('-avd', $avd, '-no-window', '-no-snapshot-save') -WindowStyle Hidden
         $deadline = (Get-Date).AddMinutes(2)
         do {
             Start-Sleep -Seconds 2
@@ -42,7 +43,7 @@ if ($Device -eq 'real') {
     }
     if (-not $Serial) { throw "Could not start AVD '$avd'." }
     Wait-ForAndroid $Serial
-    $deviceAbi = 'x86_64'
+    $deviceAbi = (& adb -s $Serial shell getprop ro.product.cpu.abi).Trim()
 }
 
 $assetKey = if ($Asset -eq 'auto') { $deviceAbi } else { $Asset }

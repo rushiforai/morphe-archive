@@ -111,12 +111,20 @@ public final class SkipPause {
         }
         ra.openBook(b.folderUri);
         int[] sk = watcher.update(p.bookPositionSeconds(), true, Math.max(4, 3 * p.speed()), ra::skippedStartingBetween);
-        if (sk == null || !shouldPause(min, sk[1] - sk[0] + 1)) return;
+        if (sk == null) return;
+        Narration nar = Narration.get(app);
+        Narration.Clip clip = nar.clipFor(b, sk);
+        if (nar.active()) return;
+        if (clip != null && clip.fill.confirmed && nar.on()) { // Narrate skipped passages plays it instead
+            nar.play(clip, 0);
+            return;
+        }
+        if (!shouldPause(min, sk[1] - sk[0] + 1)) return;
         p.playPause();
-        notify(app, sk);
+        notify(app, sk, clip != null);
     }
 
-    private static void notify(Context c, int[] sk) {
+    private static void notify(Context c, int[] sk, boolean narrated) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, "Skipped passages", NotificationManager.IMPORTANCE_DEFAULT);
@@ -127,7 +135,7 @@ public final class SkipPause {
         // Paused, so SABP's own play/pause toggle resumes, exactly where the narration carries on.
         PendingIntent play = PendingIntent.getService(c, 1, EppyBridge.serviceIntent(c, EppyBridge.ACTION_PLAY_PAUSE), PendingIntent.FLAG_IMMUTABLE);
         int n = sk[1] - sk[0] + 1;
-        Notification note = new Notification.Builder(c, CHANNEL)
+        Notification.Builder nb = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_media_pause)
                 .setContentTitle("Paused at a skipped passage")
                 .setContentText(n + " words not in the audiobook")
@@ -135,8 +143,9 @@ public final class SkipPause {
                 .setContentIntent(read)
                 .setAutoCancel(true)
                 .addAction(new Notification.Action.Builder(null, "Play", play).build())
-                .addAction(new Notification.Action.Builder(null, "Read", read).build())
-                .build();
+                .addAction(new Notification.Action.Builder(null, "Read", read).build());
+        if (narrated) nb.addAction(new Notification.Action.Builder(null, "Play narration", NarrationService.playIntent(c, sk[0])).build());
+        Notification note = nb.build();
         try {
             nm.notify(NOTIFICATION_ID, note);
             notified = true;

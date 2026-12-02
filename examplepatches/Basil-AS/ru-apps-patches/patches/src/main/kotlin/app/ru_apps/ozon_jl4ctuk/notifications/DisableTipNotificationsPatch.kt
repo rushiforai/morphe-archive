@@ -9,7 +9,7 @@ import app.ru_apps.ozon_jl4ctuk.shared.Constants.COMPATIBILITY_OZON_CURRENT
 val disableTipNotificationsPatch = bytecodePatch(
     name = "Disable tip notifications",
     description = "Suppresses Ozon push notifications asking the user to leave a pickup-point tip.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

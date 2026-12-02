@@ -1,3 +1,9 @@
+## [1.23.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-01)
+
+### ✨ New Features
+
+* **zombiesrun:** add Unlock Membership and Remove pre-roll adverts patches ([742d1b9](https://github.com/callMeBeyonder/morphe-patches/commit/742d1b9a3e784256ba3004d708029211fc468029))
+
 ## [1.22.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-01)
 
 ### ✨ New Features

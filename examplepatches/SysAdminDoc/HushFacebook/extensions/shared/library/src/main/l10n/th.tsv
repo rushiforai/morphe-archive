@@ -1999,6 +1999,8 @@ Hide from the Menu	ซ่อนจากเมนู
 Help and support: %s	ความช่วยเหลือและการสนับสนุน: %s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	การตั้งค่าและความเป็นส่วนตัว: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	การสมัครใช้บริการ: %s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	Reels
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2112,7 +2114,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	เล่นแถว Reels ในฟีดตามลำดับ
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	Reel ที่คุณเปิดจากแถว Reels ในฟีดจะเล่นต่อไปยัง Reel ถัดไปในแถวนั้นเมื่อเล่นจบหรือเมื่อคุณปัดขึ้น แทนที่จะเป็น Reel แนะนำ ปัดลงเพื่อย้อนกลับไป Reel ก่อนหน้า
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	Reel ที่คุณเปิดจากแถว Reels ในฟีดจะเล่นต่อไปยัง Reel ถัดไปในแถวนั้นเมื่อคุณปัดขึ้น แทนที่จะเป็น Reel แนะนำ ปัดลงเพื่อย้อนกลับไป Reel ก่อนหน้า
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	ข้าม "คุณยังดูอยู่หรือไม่"
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3159,6 +3161,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	กดค้างเพื่อบันทึกรูปภาพ Marketplace
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	เมื่อเปิด "บันทึกรูปภาพใดก็ได้" การกดค้างที่รูปภาพที่คุณเปิดจากรายการใน Marketplace จะบันทึกรูปภาพนั้น
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	คัดลอกรูปภาพ
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	กดค้างเพื่อคัดลอกรูปภาพในฟีดข่าว
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	เมื่อเปิด "บันทึกรูปภาพใดก็ได้" การกดค้างที่รูปภาพในฟีดข่าวจะแสดงคัดลอกรูปภาพ ซึ่งจะใส่รูปภาพไว้ในคลิปบอร์ดเพื่อวางในแชทหรือแอปอื่น
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	คำของคุณบนหน้าหลัก
 Your words on the Reels tab	คำของคุณในแท็บ Reels
@@ -3213,6 +3221,8 @@ Bold post times	เวลาโพสต์เป็นตัวหนา
 The time or date under the poster's name is bold, like the name.	เวลาหรือวันที่ใต้ชื่อของผู้โพสต์จะเป็นตัวหนาเหมือนชื่อ
 Show full names	แสดงชื่อเต็ม
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	ชื่อยาวที่ด้านบนของโพสต์จะขึ้นบรรทัดใหม่แทนการลงท้ายด้วย "..." ส่วนชื่อที่พอดีจะยังอยู่ในบรรทัดเดียว
+Show full reel names	แสดงชื่อเต็มใน Reels
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	ชื่อยาวที่ด้านล่างของ Reels จะขึ้นบรรทัดใหม่แทนการลงท้ายด้วย "..." การเปลี่ยนแปลงจะมีผลตั้งแต่ Reels ถัดไป
 Dark box behind feed video names	กล่องสีเข้มหลังชื่อบนวิดีโอในฟีด
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	เมื่อวิดีโอในฟีดข่าวแสดงชื่อของผู้โพสต์ทับอยู่บนวิดีโอ ชื่อนั้นและวันที่ด้านล่างจะอยู่บนกล่องสีเข้มเดียวกัน การเปลี่ยนแปลงจะเห็นในโพสต์ที่โหลดหลังจากนั้น
 Quality settings	การตั้งค่าคุณภาพ
@@ -3343,3 +3353,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	ขนาดรูปบนความคิดเห็น
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	รูปโปรไฟล์ข้างความคิดเห็น หน่วยเป็น dp ตั้งแต่ %1$s ถึง %2$s Facebook วาดรูปด้วยขนาดของตัวเองขนาดใดขนาดหนึ่ง ขนาดที่อยู่ระหว่างกลางจึงถูกปัดไปยังขนาดที่ใกล้ที่สุด และรูปในการตอบกลับจะเปลี่ยนตามสัดส่วน เว้นว่างไว้เพื่อใช้ %3$s
 Pictures beside comments show at %1$s dp.	รูปข้างความคิดเห็นแสดงที่ขนาด %1$s dp
+Picture size on reels	ขนาดรูปบน Reels
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	รูปโปรไฟล์ข้างชื่อผู้สร้าง Reel หน่วยเป็น dp ตั้งแต่ %1$s ถึง %2$s Facebook วาดรูปที่ %3$s ถึง %4$s ตามตำแหน่งที่ Reel เล่น เว้นว่างไว้เพื่อใช้ขนาดของ Facebook
+Pictures on reels show at Facebook's size.	รูปบน Reels แสดงที่ขนาดของ Facebook
+Pictures on reels show at %1$s dp.	รูปบน Reels แสดงที่ขนาด %1$s dp
+Hide profile pictures on reels	ซ่อนรูปโปรไฟล์บน Reels
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	นำรูปโปรไฟล์ออกจากด้านล่างของ Reels เพื่อให้ชื่อผู้สร้างเริ่มที่ตำแหน่งที่เคยเป็นรูปภาพ การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	ซ่อน "ดูคำแปล" ในโพสต์
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์ที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	ข้ามข้อเสนอแอป Forum
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ กลุ่มยังใช้งานได้เหมือนเดิม
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	ข้อความโพสต์แบบธรรมดา
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	โพสต์จะแสดงข้อความด้วยฟอนต์และขนาดปกติ โดยไม่มีตัวหนา หัวข้อขนาดใหญ่ และฟอนต์โค้ดที่บางโพสต์ใช้ ตัวเอียงยังคงอยู่
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	เลื่อนผ่านแถบเลื่อนได้
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	การปัดขึ้นหรือลงที่เริ่มบนแถบเลื่อนของวิดีโอบนฟีดจะเลื่อนฟีด และแถบจะยกขึ้นและเลื่อนวิดีโอก็ต่อเมื่อคุณลากไปด้านข้าง การแตะบนแถบยังคงข้ามไปตรงนั้น ต้องเปิดแถบเลื่อนในวิดีโอบนฟีด
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	ซ่อน "แชร์" เมื่อกดค้างที่ความคิดเห็น
+Hide View edit history on a held comment	ซ่อน "ดูประวัติการแก้ไข" เมื่อกดค้างที่ความคิดเห็น
+Holding a comment no longer offers Share comment, or sharing it to a group.	การกดค้างที่ความคิดเห็นจะไม่มี "แชร์ความคิดเห็น" หรือการแชร์ไปยังกลุ่มให้เลือกอีกต่อไป
+Holding a comment that was edited no longer offers View edit history.	การกดค้างที่ความคิดเห็นที่ถูกแก้ไขจะไม่มี "ดูประวัติการแก้ไข" ให้เลือกอีกต่อไป
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	ซ่อนฟีด Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace จะเปิดขึ้นโดยไม่มีฟีดรายการสินค้าที่เลือกมาให้คุณ คุณจึงไปที่การค้นหาได้ทันที ผลการค้นหายังแสดงอยู่
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	ข้อความ (SMS)
+More (Android share menu)	เพิ่มเติม (เมนูแชร์ของ Android)

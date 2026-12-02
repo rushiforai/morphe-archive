@@ -54,7 +54,7 @@ import java.util.regex.Pattern;
  */
 public final class RamblerAutoUpdater {
     private static final String TAG = "RamblerUpdater";
-    public static final String CURRENT_VERSION = "32.9.0";
+    public static final String CURRENT_VERSION = "33.0.0";
     public static final String REPO_SLUG = "muhib-karim/Rambler-Bangla";
     public static final String RELEASE_API_URL =
             "https://api.github.com/repos/" + REPO_SLUG + "/releases/latest";
@@ -208,22 +208,39 @@ public final class RamblerAutoUpdater {
         long apkSize = 0L;
         String sumsUrl = "";
 
-        int assetsIdx = json.indexOf("\"assets\"");
-        if (assetsIdx >= 0) {
-            int arrStart = json.indexOf('[', assetsIdx);
-            if (arrStart >= 0) {
-                int pos = arrStart + 1;
-                int len = json.length();
-                while (pos < len) {
-                    int objStart = json.indexOf('{', pos);
-                    if (objStart < 0) {
-                        break;
+        int assetsStart = findTopLevelValueStart(json, "assets");
+        if (assetsStart >= 0 && assetsStart < json.length() && json.charAt(assetsStart) == '[') {
+            int pos = assetsStart + 1;
+            int len = json.length();
+            boolean inStr = false;
+            boolean esc = false;
+            while (pos < len) {
+                char c = json.charAt(pos);
+                if (inStr) {
+                    if (esc) {
+                        esc = false;
+                    } else if (c == '\\') {
+                        esc = true;
+                    } else if (c == '"') {
+                        inStr = false;
                     }
-                    int objEnd = findMatchingBrace(json, objStart);
+                    pos++;
+                    continue;
+                }
+                if (c == '"') {
+                    inStr = true;
+                    pos++;
+                    continue;
+                }
+                if (c == ']') {
+                    break;
+                }
+                if (c == '{') {
+                    int objEnd = findMatchingBrace(json, pos);
                     if (objEnd < 0) {
                         break;
                     }
-                    String obj = json.substring(objStart, objEnd + 1);
+                    String obj = json.substring(pos, objEnd + 1);
                     String name = extractTopLevelJsonString(obj, "name");
                     String dl = extractTopLevelJsonString(obj, "browser_download_url");
                     long size = extractTopLevelJsonLong(obj, "size");
@@ -238,6 +255,8 @@ public final class RamblerAutoUpdater {
                         }
                     }
                     pos = objEnd + 1;
+                } else {
+                    pos++;
                 }
             }
         }
@@ -322,6 +341,14 @@ public final class RamblerAutoUpdater {
             Context context,
             ReleaseInfo info,
             DownloadCallback callback) {
+        downloadAndVerifyAsync(context, info, null, callback);
+    }
+
+    public static void downloadAndVerifyAsync(
+            Context context,
+            ReleaseInfo info,
+            java.util.concurrent.atomic.AtomicBoolean cancelFlag,
+            DownloadCallback callback) {
         if (context == null || info == null || callback == null) {
             return;
         }
@@ -335,10 +362,16 @@ public final class RamblerAutoUpdater {
             File target = new File(appCtx.getCacheDir(), "rambler-bangla-update.apk");
             File temp = new File(appCtx.getCacheDir(), "rambler-bangla-update.apk.part");
             try {
+                if (cancelFlag != null && cancelFlag.get()) {
+                    return;
+                }
                 String expectedSha = null;
                 if (isAllowedDownloadUrl(info.sha256SumsUrl)) {
                     String sums = httpGetText(info.sha256SumsUrl, "text/plain");
                     expectedSha = parseExpectedSha256(sums, info.apkName);
+                }
+                if (cancelFlag != null && cancelFlag.get()) {
+                    return;
                 }
                 if (expectedSha == null) {
                     main.post(() -> callback.onError("Release SHA256SUMS.txt missing or invalid; aborting for safety."));
@@ -364,6 +397,11 @@ public final class RamblerAutoUpdater {
                         byte[] buf = new byte[32 * 1024];
                         int n;
                         while ((n = in.read(buf)) != -1) {
+                            if (cancelFlag != null && cancelFlag.get()) {
+                                //noinspection ResultOfMethodCallIgnored
+                                temp.delete();
+                                return;
+                            }
                             out.write(buf, 0, n);
                             md.update(buf, 0, n);
                             downloaded += n;
@@ -378,6 +416,11 @@ public final class RamblerAutoUpdater {
                                 }
                             }
                         }
+                    }
+                    if (cancelFlag != null && cancelFlag.get()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        temp.delete();
+                        return;
                     }
                     String actualSha = toHex(md.digest());
                     if (!expectedSha.equalsIgnoreCase(actualSha)) {
@@ -404,6 +447,9 @@ public final class RamblerAutoUpdater {
             } catch (Throwable err) {
                 //noinspection ResultOfMethodCallIgnored
                 temp.delete();
+                if (cancelFlag != null && cancelFlag.get()) {
+                    return;
+                }
                 Log.w(TAG, "Update download failed", err);
                 String msg = err.getMessage() == null ? err.getClass().getSimpleName() : err.getMessage();
                 main.post(() -> callback.onError(msg));
@@ -665,29 +711,99 @@ public final class RamblerAutoUpdater {
     }
 
     private static String extractTopLevelJsonString(String json, String key) {
-        String needle = "\"" + key + "\"";
-        int idx = 0;
-        while ((idx = json.indexOf(needle, idx)) >= 0) {
-            int colon = json.indexOf(':', idx + needle.length());
-            if (colon < 0) return null;
-            int q = skipWs(json, colon + 1);
-            if (q < json.length() && json.charAt(q) == '"') {
-                return readJsonString(json, q);
-            }
-            idx += needle.length();
+        int v = findTopLevelValueStart(json, key);
+        if (v < 0 || v >= json.length() || json.charAt(v) != '"') {
+            return null;
         }
-        return null;
+        return readJsonString(json, v);
     }
 
     private static long extractTopLevelJsonLong(String json, String key) {
-        Matcher m = Pattern.compile("\"" + Pattern.quote(key) + "\"\\s*:\\s*(\\d+)").matcher(json);
-        if (m.find()) {
-            try {
-                return Long.parseLong(m.group(1));
-            } catch (NumberFormatException ignored) {
+        int v = findTopLevelValueStart(json, key);
+        if (v < 0 || v >= json.length()) {
+            return 0L;
+        }
+        int end = v;
+        while (end < json.length() && Character.isDigit(json.charAt(end))) {
+            end++;
+        }
+        if (end == v) {
+            return 0L;
+        }
+        try {
+            return Long.parseLong(json.substring(v, end));
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
+    /**
+     * Depth-aware JSON scanner that locates {@code key} strictly at top object depth
+     * ({@code braceDepth == 1 && bracketDepth == 0}), skipping string literals, escapes,
+     * arrays, and nested objects so keys mentioned inside release markdown never shadow
+     * GitHub's outer release metadata.
+     */
+    private static int findTopLevelValueStart(String json, String key) {
+        if (json == null || key == null) {
+            return -1;
+        }
+        int len = json.length();
+        int braceDepth = 0;
+        int bracketDepth = 0;
+        boolean inStr = false;
+        boolean esc = false;
+        for (int i = 0; i < len; i++) {
+            char c = json.charAt(i);
+            if (inStr) {
+                if (esc) {
+                    esc = false;
+                } else if (c == '\\') {
+                    esc = true;
+                } else if (c == '"') {
+                    inStr = false;
+                }
+                continue;
+            }
+            if (c == '"') {
+                if (braceDepth == 1 && bracketDepth == 0) {
+                    int endQuote = skipJsonStringEnd(json, i);
+                    String cand = readJsonString(json, i);
+                    int after = skipWs(json, endQuote + 1);
+                    if (after < len && json.charAt(after) == ':' && key.equals(cand)) {
+                        return skipWs(json, after + 1);
+                    }
+                    i = endQuote;
+                    continue;
+                }
+                inStr = true;
+            } else if (c == '{') {
+                braceDepth++;
+            } else if (c == '}') {
+                if (braceDepth > 0) braceDepth--;
+            } else if (c == '[') {
+                bracketDepth++;
+            } else if (c == ']') {
+                if (bracketDepth > 0) bracketDepth--;
             }
         }
-        return 0L;
+        return -1;
+    }
+
+    private static int skipJsonStringEnd(String s, int openQuote) {
+        int i = openQuote + 1;
+        boolean esc = false;
+        while (i < s.length()) {
+            char c = s.charAt(i);
+            if (esc) {
+                esc = false;
+            } else if (c == '\\') {
+                esc = true;
+            } else if (c == '"') {
+                return i;
+            }
+            i++;
+        }
+        return s.length() - 1;
     }
 
     private static int skipWs(String s, int i) {

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3014
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.music.patches.jam;
@@ -248,10 +249,9 @@ final class JamPanel {
                     str("morphe_music_jam_setup_layer"),
                     false,
                     !busy,
-                    () -> {
-                        dialog.dismiss();
-                        JamUI.pair(activity);
-                    }
+                    // Keep the panel open while Jam Layer asks for approval, so it
+                    // switches to the start and join actions once pairing completes.
+                    () -> JamUI.pair(activity)
                 );
             }
         };

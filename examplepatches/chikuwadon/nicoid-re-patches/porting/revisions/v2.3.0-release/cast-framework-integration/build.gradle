@@ -1,0 +1,48 @@
+plugins { id 'com.android.application' version '9.5.1' }
+android {
+    namespace = 'app.nicoid.castmigration'
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
+    defaultConfig {
+        applicationId = 'com.sauzask.nicoid.hls'
+        minSdk = 24
+        targetSdk = 36
+    }
+}
+def resolvedActivity = providers.gradleProperty('nicoidResolvedActivity').isPresent()
+
+dependencies {
+    if (resolvedActivity) implementation 'androidx.activity:activity:1.10.1'
+    implementation 'com.google.android.gms:play-services-base:18.11.1'
+    implementation 'com.google.android.gms:play-services-basement:18.12.1'
+    implementation 'com.google.android.gms:play-services-cast:23.0.0'
+    implementation 'com.google.android.gms:play-services-cast-framework:23.0.0'
+    implementation 'com.google.android.gms:play-services-flags:18.1.0'
+    implementation 'com.google.android.gms:play-services-tasks:18.4.1'
+}
+
+tasks.register('exportCastRuntime') {
+    doLast {
+        def artifacts = configurations.releaseRuntimeClasspath.incoming.artifacts.artifacts
+        def root = layout.buildDirectory.dir('cast-runtime').get().asFile
+        root.mkdirs()
+        def rows = artifacts.sort { it.id.componentIdentifier.displayName }.collect {
+            def id = it.id.componentIdentifier
+            def name = id.displayName.replace(':', '_') + '_' + it.file.name
+            def destination = new File(root, name)
+            destination.bytes = it.file.bytes
+            [id.displayName, name].join('\t')
+        }
+        new File(root, 'coordinates.tsv').text = rows.join('\n') + '\n'
+    }
+}
+
+android {
+    androidResources {
+        additionalParameters += [
+            '--stable-ids', project.file(resolvedActivity ? 'locks/reconciled-stable-ids.txt' : 'nicoid-resource-ids.txt').absolutePath,
+            '--emit-ids', project.file('linked-resource-ids.txt').absolutePath,
+        ]
+    }
+}

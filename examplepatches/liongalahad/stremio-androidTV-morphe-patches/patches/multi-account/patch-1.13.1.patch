@@ -1,0 +1,122 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 3420371..8a264b8 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -27,7 +27,7 @@
+     <uses-permission android:name="com.android.providers.tv.permission.READ_EPG_DATA"/>
+     <permission android:name="com.stremio.one.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" android:protectionLevel="signature"/>
+     <uses-permission android:name="com.stremio.one.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
+-    <application android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:banner="@mipmap/ic_banner" android:extractNativeLibs="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:largeHeap="true" android:name="com.stremio.tv.StremioApplication" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.Stremio.SplashScreen" android:usesCleartextTraffic="true">
++    <application android:allowBackup="false" android:appComponentFactory="androidx.core.app.CoreComponentFactory" android:banner="@mipmap/ic_banner" android:extractNativeLibs="true" android:fullBackupContent="false" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:largeHeap="true" android:name="com.stremio.tv.StremioApplication" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.Stremio.SplashScreen" android:usesCleartextTraffic="true">
+         <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false"/>
+         <provider android:authorities="com.stremio.one.content" android:exported="true" android:name="com.stremio.tv.providers.MediaContentProvider"/>
+         <receiver android:exported="true" android:name="androidx.media.session.MediaButtonReceiver">
+@@ -48,13 +48,17 @@
+             </intent-filter>
+         </receiver>
+         <service android:enabled="true" android:exported="false" android:foregroundServiceType="mediaPlayback" android:label="Stremio Streaming Server" android:name="com.stremio.tv.ServerService" android:process=":stremio_server_process"/>
+-        <activity android:exported="true" android:name="com.stremio.tv.MainActivity">
++        <activity android:clearTaskOnLaunch="true" android:exported="true" android:launchMode="singleTask" android:name="com.stremio.morphe.ProfileChooserActivity" android:process=":profile_chooser" android:screenOrientation="landscape" android:theme="@android:style/Theme.Material.NoActionBar">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN"/>
+-                <action android:name="android.intent.action.SEARCH"/>
+                 <category android:name="android.intent.category.LAUNCHER"/>
+                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+             </intent-filter>
++        </activity>
++        <activity android:exported="true" android:name="com.stremio.tv.MainActivity">
++            <intent-filter>
++                <action android:name="android.intent.action.SEARCH"/>
++            </intent-filter>
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+                 <category android:name="android.intent.category.DEFAULT"/>
+@@ -235,5 +239,11 @@
+         </service>
+         <service android:exported="false" android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService" android:permission="android.permission.BIND_JOB_SERVICE"/>
+         <receiver android:exported="false" android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"/>
++        <receiver android:exported="true" android:name="com.stremio.morphe.AccountSlotReceiver" android:permission="android.permission.DUMP">
++            <intent-filter>
++                <action android:name="com.stremio.morphe.GET_ACCOUNT_SLOT"/>
++                <action android:name="com.stremio.morphe.SET_ACCOUNT_SLOT"/>
++            </intent-filter>
++        </receiver>
+     </application>
+ </manifest>
+diff --git a/res/layout/activity_main.xml b/res/layout/activity_main.xml
+index 30101fd..8b23427 100644
+--- a/res/layout/activity_main.xml
++++ b/res/layout/activity_main.xml
+@@ -1,6 +1,8 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<FrameLayout android:layout_width="match_parent" android:layout_height="match_parent"
++<com.stremio.morphe.MorpheRootLayout android:layout_width="match_parent" android:layout_height="match_parent"
+   xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
+     <androidx.fragment.app.FragmentContainerView android:name="androidx.navigation.fragment.NavHostFragment" android:id="@id/nav_host_fragment" android:focusable="true" android:focusableInTouchMode="true" android:descendantFocusability="afterDescendants" android:layout_width="match_parent" android:layout_height="match_parent" app:defaultNavHost="true" app:navGraph="@navigation/main_navigation" />
++    <View android:id="@+id/morphe_nav_backdrop" android:layout_width="185dp" android:layout_height="match_parent" android:layout_gravity="start" android:background="#FF09090E" android:focusable="false" android:visibility="gone" />
+     <androidx.fragment.app.FragmentContainerView android:name="com.stremio.tv.views.menu.NavigationMenuFragment" android:id="@id/side_menu_fragment" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+-</FrameLayout>
++    <com.stremio.morphe.MorpheAccountsNavView android:layout_width="145dp" android:layout_height="48dp" android:layout_gravity="start|top" android:layout_marginStart="20dp" android:layout_marginTop="84dp" />
++</com.stremio.morphe.MorpheRootLayout>
+diff --git a/smali/hu0.smali b/smali/hu0.smali
+index 04ebc23..8036654 100644
+--- a/smali/hu0.smali
++++ b/smali/hu0.smali
+@@ -826,7 +826,7 @@
+     move-result-object v1
+ 
+     .line 367
+-    invoke-virtual {v0, v1, v3}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
++    invoke-static {v0}, Lcom/stremio/morphe/MorpheIsolation;->profilePreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+ 
+     .line 368
+     .line 369
+@@ -881,7 +881,7 @@
+ 
+     .line 394
+     .line 395
+-    invoke-virtual {v0, v1, v3}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
++    invoke-static {v0}, Lcom/stremio/morphe/MorpheIsolation;->corePreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
+ 
+     .line 396
+     .line 397
+diff --git a/smali/cu4.smali b/smali/cu4.smali
+index 356c0ab..da8b9c3 100644
+--- a/smali/cu4.smali
++++ b/smali/cu4.smali
+@@ -50,6 +50,8 @@
+     .line 6
+     iget p2, p1, Li7;->a:I
+ 
++    invoke-static {p2}, Lcom/stremio/morphe/MorpheNavBridge;->onDestinationChanged(I)V
++
+     .line 7
+     .line 8
+     invoke-static {p2}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+diff --git a/smali/e9.smali b/smali/e9.smali
+index 90dde2f..30a83b3 100644
+--- a/smali/e9.smali
++++ b/smali/e9.smali
+@@ -382,6 +382,8 @@
+     .line 168
+     move-result p1
+ 
++    invoke-static {p0, p1}, Lcom/stremio/morphe/MorpheNavBridge;->onMenuFocusChanged(Ljava/lang/Object;Z)V
++
+     .line 169
+     invoke-static {p1}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;
+ 
+diff --git a/smali_classes3/ku4.smali b/smali_classes3/ku4.smali
+--- a/smali_classes3/ku4.smali
++++ b/smali_classes3/ku4.smali
+@@ -4446,7 +4446,9 @@
+ 
+     .line 524
+     .line 525
+-    invoke-static {v13, v9, v3}, Lcs2;->O(Lgm4;FF)Lgm4;
++    const/high16 v14, 0x43030000    # 131.0f
++
++    invoke-static {v13, v9, v14, v9, v3}, Lcs2;->Q(Lgm4;FFFF)Lgm4;
+ 
+     .line 526
+     .line 527

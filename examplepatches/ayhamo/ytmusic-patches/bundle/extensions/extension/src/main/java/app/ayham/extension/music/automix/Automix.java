@@ -578,7 +578,7 @@ public final class Automix {
         }
 
         Analysis from = Analyzer.get(app, id), to = next != null ? Analyzer.get(app, next) : null;
-        // music videos (known from the song-version lookup): no loop mix, as in the extension
+        // music videos (known from the song-version lookup): loops on their own downbeats, their vocal mask (planLoopMix)
         if (from != null) from.musicVideo = Features.isMusicVideo(id);
         if (to != null) to.musicVideo = Features.isMusicVideo(next);
         // where each song is sung, from its synced lyrics (the extension's first source; else the mask)
@@ -600,7 +600,7 @@ public final class Automix {
         // a pair is looked at again when its lyrics arrive
         String pair = id + ">" + next + "|" + (sung.out != null ? "L" : "m") + (sung.in != null ? "L" : "m");
         if (!noLoop && next != null && from != null && to != null && !lyricsWait && (!pair.equals(loopKey)
-                || (loopState.equals("missing") && SystemClock.elapsedRealtime() >= loopRetryAt))) prepareLoop(s.version, id, next, from, to, pos, loopSung(id, next), pair);
+                || (loopState.equals("missing") && SystemClock.elapsedRealtime() >= loopRetryAt))) prepareLoop(s.version, id, next, from, to, pos, loopSung(id, next, from, to), pair);
         boolean loopPending = !noLoop && (lyricsWait || pair.equals(loopKey) && (loopState.equals("loading") || loopState.equals("missing")));
         Planner.LoopPlan lp = !noLoop && pair.equals(loopKey) && loopState.equals("ready") ? loopPlan : null;
         amx.loopPending = loopPending;
@@ -1066,7 +1066,7 @@ public final class Automix {
                     o.waiting = "Analysing " + names[k] + ": " + pr[0];
                     o.waitDone = (Float) pr[1];
                 } else if (out != null && "tooLong".equals(out[0])) {
-                    o.waiting = (k == 0 ? "This song" : "The next song") + " is over 8 minutes: not analysed, a plain crossfade";
+                    o.waiting = (k == 0 ? "This song" : "The next song") + " is over 15 minutes: not analysed, a plain crossfade";
                     o.waitNoBar = true;
                 } else if (out != null) {
                     o.waiting = "Analysis of " + names[k] + " failed: " + out[1];
@@ -1296,12 +1296,15 @@ public final class Automix {
         return s;
     }
 
-    /** The loop mix's sung spans: the same lyrics read as the baseline reads them (loopSpansFromLines). */
-    private static Planner.Sung loopSung(String id, String next) {
+    /**
+     * The loop mix's sung spans: the same lyrics read as the baseline reads them (loopSpansFromLines). A music
+     * video's lyrics aren't timed on its audio: its vocal mask (null) instead (the extension's loopSungSpans).
+     */
+    private static Planner.Sung loopSung(String id, String next, Analysis from, Analysis to) {
         Planner.Sung s = new Planner.Sung();
         double[][] a = SungLyrics.cachedLoop(app, id), b = next != null ? SungLyrics.cachedLoop(app, next) : null;
-        s.out = a != null && a.length > 0 ? a : null;
-        s.in = b != null && b.length > 0 ? b : null;
+        s.out = a != null && a.length > 0 && !from.musicVideo ? a : null;
+        s.in = b != null && b.length > 0 && !to.musicVideo ? b : null;
         return s;
     }
 

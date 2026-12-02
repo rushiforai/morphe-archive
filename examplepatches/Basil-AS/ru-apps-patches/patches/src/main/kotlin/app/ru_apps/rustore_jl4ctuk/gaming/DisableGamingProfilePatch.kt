@@ -57,7 +57,7 @@ val disableGamingProfilePatch = bytecodePatch(
     description =
         "Removes the Game Profile and usage statistics access, hides both " +
             "gaming cards, and blocks navigation to the profile.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
     dependsOn(disableGamingProfileManifestPatch)

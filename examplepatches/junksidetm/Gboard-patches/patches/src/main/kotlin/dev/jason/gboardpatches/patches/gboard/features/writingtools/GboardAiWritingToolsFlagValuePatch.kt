@@ -23,7 +23,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 
 internal val gboardAiWritingToolsFlagValuePatch = gboardFlagFamilyFeaturePatch(
-    description = "以 18.0.3 typed flag tuple 啟用 Writing Tools 與官方 backend selector。",
+    description = "Enable Writing Tools and the official backend selector using typed flag tuples.",
     feature = GboardFlagFamilyFeature.AI_WRITING_TOOLS,
 )
 
@@ -79,7 +79,7 @@ private val finishGenAiRefreshRuntime =
     RuntimeCallId.AI_WRITING_TOOLS_VOICE_COMMAND_RUNTIME_FINISH_GEN_AI_REFRESH
 
 internal val gboardAiWritingTools1803AutoFixRoutePatch = bytecodePatch(
-    description = "將 18.0.3 INTENT_AUTO_FIX 加入官方 Writing Tools v2 路由集合。",
+    description = "Add INTENT_AUTO_FIX to the official Writing Tools v2 routing set.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -89,7 +89,7 @@ internal val gboardAiWritingTools1803AutoFixRoutePatch = bytecodePatch(
 }
 
 internal val gboardAiWritingTools1803AutoFixAcceptancePatch = bytecodePatch(
-    description = "讓 18.0.3 MobileBERT 已確認的 INTENT_AUTO_FIX 通過 V2 消歧。",
+    description = "Allow MobileBERT-confirmed INTENT_AUTO_FIX to pass V2 disambiguation.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
@@ -99,7 +99,7 @@ internal val gboardAiWritingTools1803AutoFixAcceptancePatch = bytecodePatch(
 }
 
 internal val gboardAiWritingTools1803GenAiInitPatch = bytecodePatch(
-    description = "在 18.0.3 GenAI voice-edit 初始化點相容 transient UNKNOWN client type。",
+    description = "Handle transient UNKNOWN client types at the GenAI voice-edit initialization point.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
@@ -110,7 +110,7 @@ internal val gboardAiWritingTools1803GenAiInitPatch = bytecodePatch(
 }
 
 internal val gboardAiWritingTools1803SmartEditInitPatch = bytecodePatch(
-    description = "在 18.0.3 SmartEdit 初始化點相容 transient UNKNOWN client type。",
+    description = "Handle transient UNKNOWN client types at the SmartEdit initialization point.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)
@@ -121,7 +121,7 @@ internal val gboardAiWritingTools1803SmartEditInitPatch = bytecodePatch(
 }
 
 internal val gboardAiWritingTools1803GenAiRefreshPatch = bytecodePatch(
-    description = "在 18.0.3 Smart Dictation client refresh 後重試缺失的 GenAI manager。",
+    description = "Retry missing GenAI manager initialization after Smart Dictation client refresh.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

@@ -1,6 +1,7 @@
 package io.github.liongalahad.nuviotv.patches.subtitles.localstoragesubtitles
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -12,8 +13,18 @@ internal const val SUBTITLE_CONFIGURATION =
 private const val LIST = "Ljava/util/List;"
 private const val FUNCTION_0 = "Lkotlin/jvm/functions/Function0;"
 private const val FUNCTION_1 = "Lkotlin/jvm/functions/Function1;"
+internal const val SUBTITLE_CONTROL_LABEL = 0x7f11022eL // string/cd_subtitles in NuvioTV 1.1.1
+internal const val AUDIO_CONTROL_LABEL = 0x7f1101ffL // string/cd_audio_tracks in NuvioTV 1.1.1
 
 private fun Method.parameterNames() = parameterTypes.map(CharSequence::toString)
+
+/** Composes the controls row that conditionally renders the subtitle action. */
+internal object SubtitleControlRowFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    strings = listOf("Filled.ClosedCaption"),
+    filters = listOf(literal(SUBTITLE_CONTROL_LABEL), literal(AUDIO_CONTROL_LABEL))
+)
 
 internal object SubtitleMediaSourceFingerprint : Fingerprint(
     returnType = "Landroidx/media3/exoplayer/source/MediaSource;",
@@ -21,8 +32,8 @@ internal object SubtitleMediaSourceFingerprint : Fingerprint(
         "application/x-mpegURL", "application/dash+xml"),
     custom = { method, _ -> method.parameterNames() == listOf(
         "Landroid/content/Context;", "Ljava/lang/String;", "Ljava/util/Map;", LIST,
-        "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/String;", FUNCTION_0,
-        "Landroidx/media3/common/MediaMetadata;"
+        "Ljava/util/Map;", "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/String;", FUNCTION_0,
+        "Landroidx/media3/common/MediaMetadata;", "Ljava/lang/String;"
     ) }
 )
 
@@ -36,17 +47,16 @@ internal object SubtitleOverlayFingerprint : Fingerprint(
     ),
     custom = { method, _ ->
         val parameters = method.parameterNames()
-        parameters.size == 19 &&
+        parameters.size == 20 &&
             parameters.take(5) == listOf("Z", LIST, "I", LIST, SUBTITLE) &&
-            parameters[6] == "I" && parameters[7] == LIST && parameters[8] == "Z" &&
-            parameters.slice(8..10) == listOf("Z", "Z", "Z") &&
-            parameters.slice(11..15) == listOf(
+            parameters.slice(6..11) == listOf("Z", "I", LIST, "Z", "Z", "Z") &&
+            parameters.slice(12..16) == listOf(
                 FUNCTION_1, FUNCTION_1, FUNCTION_0, FUNCTION_1, FUNCTION_0
             ) && parameters.last() == "I"
     }
 )
 
-/** The language list extracted from the overlay by R8 in 0.9.0. */
+/** The language list built from the overlay's embedded and add-on tracks. */
 internal object SubtitleLanguageRailFingerprint : Fingerprint(
     returnType = LIST,
     parameters = listOf(LIST, LIST, "Ljava/lang/String;", "Ljava/lang/String;", "Z",
@@ -56,7 +66,7 @@ internal object SubtitleLanguageRailFingerprint : Fingerprint(
         parameters = listOf("Ljava/lang/String;"), returnType = "Ljava/lang/String;"))
 )
 
-/** 0.9.0 builds each addon option in a shared helper, including stream-provided subtitles. */
+/** Builds each add-on option, including stream-provided subtitles. */
 internal object SubtitleOptionBuilderFingerprint : Fingerprint(
     parameters = listOf(
         "Ljava/lang/String;", "Ljava/lang/String;", SUBTITLE
@@ -94,7 +104,7 @@ internal object PlayerEventDispatcherFingerprint : Fingerprint(
         methodCall(definingClass = SUBTITLE, name = "getLang", returnType = "Ljava/lang/String;"),
         methodCall(definingClass = SUBTITLE, name = "getAddonName", returnType = "Ljava/lang/String;")
     ),
-    custom = { method, _ -> method.parameterTypes.size == 2 }
+    custom = { method, _ -> method.parameterNames().let { it.size == 3 && it.last() == "Z" } }
 )
 
 /** Writes a user-selected addon subtitle into Nuvio's persistent track preference. */
@@ -142,11 +152,26 @@ internal object SelectAddonSubtitleFingerprint : Fingerprint(
     }
 )
 
-/** Applies Nuvio's subtitle-disabled state to the active playback engine. */
-internal object DisableSubtitlesFingerprint : Fingerprint(
+/** Native automatic preference selection should yield to the active local sidecar. */
+internal object PreferredSubtitleSelectionFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("disable-subtitles"),
+    strings = listOf("AUTO_SUB stop: user explicitly selected current subtitle", "AUTO_SUB stop: server is burning in a subtitle"),
     custom = { method, _ -> method.parameterTypes.size == 1 }
+)
+
+/** Native check shared by selection and sidecar attachment, including libass routing. */
+internal object SidecarEligibilityFingerprint : Fingerprint(
+    returnType = "Z",
+    strings = listOf("text/x-ssa"),
+    filters = listOf(
+        methodCall(definingClass = SUBTITLE, name = "getUrl", returnType = "Ljava/lang/String;"),
+        methodCall(
+            definingClass = "Landroidx/media3/extractor/text/DefaultSubtitleParserFactory;",
+            name = "supportsFormat",
+            returnType = "Z"
+        )
+    ),
+    custom = { method, _ -> method.parameterNames().let { it.size == 2 && it[1] == SUBTITLE } }
 )
 
 /** Applies an embedded subtitle track to the active playback engine. */
@@ -195,9 +220,10 @@ internal object SubtitleConfigurationFingerprint : Fingerprint(
 /** Downloads sidecar subtitle text; local imports are supplied before its HTTP-only path. */
 internal object SubtitleTextDownloaderFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
-    strings = listOf(
-        "User-Agent",
-        "text/plain, text/vtt, application/x-subrip, */*"
+    filters = listOf(
+        methodCall(definingClass = SUBTITLE, name = "getHeaders", returnType = "Ljava/util/Map;"),
+        methodCall(definingClass = "Lokhttp3/HttpUrl\$Companion;", name = "get", returnType = "Lokhttp3/HttpUrl;"),
+        methodCall(definingClass = "Lokhttp3/ResponseBody;", name = "bytes", returnType = "[B")
     ),
     custom = { method, _ ->
         method.parameterNames().let {

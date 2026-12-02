@@ -24,13 +24,13 @@ import app.v1b3harshal.patches.vpngate.shared.Constants.PLAY_CERT_SHA256
  * - Utils.getPackageSignature -> original Play certificate SHA-256, which
  *   the startup config endpoint expects.
  *
- * Verified against VPN Gate 20261111 and 20261202.
+ * Verified against VPN Gate 20261111, 20261202 and 20261212.
  */
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
     name = "Enable premium",
     description = "Enables premium: removes all ads and unlocks unlimited VPN session time " +
-        "(free sessions are capped at 30 to 60 minutes). VPN Gate 20261111 and 20261202.",
+        "(free sessions are capped at 30 to 60 minutes). VPN Gate 20261111, 20261202 and 20261212.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VPN_GATE)
@@ -75,7 +75,7 @@ val enablePremiumPatch = bytecodePatch(
         SendConnectLogFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, Lpe5;->a:Lpe5;
+                const/4 v0, 0x0
                 return-object v0
             """,
         )

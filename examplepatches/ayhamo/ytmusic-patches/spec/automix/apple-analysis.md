@@ -119,7 +119,11 @@ Functions on the PC: `onsetEnvelope`, `checkOffset`, `toAnalysis` in `src/automi
 
 7. **[all] Failures are quiet.** No token, no network, a song not found, no analysis, a refused
    offset: the app's own analysis, and one log line saying why. A song is never left without an
-   analysis because Apple failed.
+   analysis because Apple failed. When Apple answers "too many requests" (429), no Apple request is
+   made for 5 minutes, doubling up to an hour while the 429s go on (its Retry-After when it sends
+   one), and back to normal at the first good answer; a lookup in that time is a failed one, not
+   "not on Apple Music", so it is tried again later. (Seen 2026-12-02 after about 800 lookups in 20
+   minutes of Best Mix tests.)
 
 8. **[all] The bench.** Checked on the Spotify benchmark's songs (spotify-benchmark.md, its key
    file as the answer): Apple's analysis is fetched by each song's ISRC and run through rules 3–5 as

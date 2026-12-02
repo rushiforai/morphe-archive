@@ -91,7 +91,7 @@ public final class RamblerSwiftKeyStripCase {
         if (word == null || word.isEmpty() || !isRecasable(word)) return word;
         if (mode == CASE_UPPER) return word.toUpperCase(Locale.ROOT);
         if (mode == CASE_TITLE) return toTitleCase(word);
-        return word;
+        return word.toLowerCase(Locale.ROOT);
     }
 
     /** Mentions, emails, digit IDs, Bangla script, emoji and long tokens are never re-cased. */

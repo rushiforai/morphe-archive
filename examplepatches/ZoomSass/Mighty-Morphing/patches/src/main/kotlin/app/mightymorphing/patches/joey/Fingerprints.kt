@@ -576,3 +576,70 @@ object MoreChildrenRequestFingerprint : Fingerprint(
     returnType = "Lnet/dean/jraw/http/m;",
     parameters = listOf("Lnet/dean/jraw/http/f;"),
 )
+
+object ClientRetryFingerprint : Fingerprint(
+    definingClass = "Lr7/e;",
+    name = "j",
+    returnType = "Lnet/dean/jraw/http/m;",
+    parameters = listOf("Lnet/dean/jraw/http/f;", "I"),
+)
+
+object ClientExecuteFingerprint : Fingerprint(
+    definingClass = "Lnet/dean/jraw/http/l;",
+    name = "a",
+    returnType = "Lnet/dean/jraw/http/m;",
+    parameters = listOf("Lnet/dean/jraw/http/f;"),
+)
+
+object ResponseBuildFingerprint : Fingerprint(
+    definingClass = "Lnet/dean/jraw/http/m;",
+    name = "<init>",
+    parameters = listOf(
+        "Lnet/dean/jraw/http/f;", "Ljava/lang/String;", "Lokhttp3/Headers;", "I",
+        "Ljava/lang/String;", "Ljava/lang/String;",
+    ),
+)
+
+object RequestPaceFingerprint : Fingerprint(
+    definingClass = "Lnet/dean/jraw/http/l;",
+    name = "e",
+    returnType = "V",
+    parameters = listOf("I"),
+)
+
+object ErrorCardFingerprint : Fingerprint(
+    definingClass = "Lx8/h;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf("Lx8/k;", "Lx8/n;"),
+)
+
+object ErrorViewFingerprint : Fingerprint(
+    definingClass = "Lda/c;",
+    name = "a",
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/content/Context;", "Lda/a;", "Landroid/view/ViewGroup;", "Z", "Ljava/lang/String;"),
+)
+
+object ErrorViewForTypeFingerprint : Fingerprint(
+    definingClass = "Lda/c;",
+    name = "b",
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Lzd/u\$b;", "Landroid/content/Context;", "Landroid/view/ViewGroup;", "Z", "Ljava/lang/String;"),
+)
+
+/** CommentsFragment.j1(Z): Joey's load of a post's comments. Every pager page runs it as soon as it is created. */
+object CommentPageLoadFingerprint : Fingerprint(
+    definingClass = "Lja/h;",
+    name = "j1",
+    returnType = "V",
+    parameters = listOf("Z"),
+)
+
+/** CommentsFragment.T(): the page has come on screen. */
+object CommentPageShownFingerprint : Fingerprint(
+    definingClass = "Lja/h;",
+    name = "T",
+    returnType = "V",
+    parameters = listOf(),
+)

@@ -3,6 +3,8 @@ package dev.jason.gboardpatches.extension.frostedglass;
 import android.os.Build;
 import android.view.Window;
 
+import dev.jason.gboardpatches.extension.expressive.ExpressiveKeyboardRuntime;
+
 /** Thin lifecycle adapter; Gboard version bindings stay in the patch module. */
 public final class GboardFrostedGlassLifecycleRuntime {
     private GboardFrostedGlassLifecycleRuntime() {}
@@ -12,18 +14,45 @@ public final class GboardFrostedGlassLifecycleRuntime {
     }
 
     public static void afterConfigureWindow(Window window, boolean fullscreen, boolean candidatesOnly) {
+        try {
+            if (ExpressiveKeyboardRuntime.isEnabled()) {
+                if (supported()) {
+                    try { GboardFrostedGlassRuntime.disable(window); } catch (Throwable ignored) {}
+                }
+                if (!fullscreen && !candidatesOnly) {
+                    ExpressiveKeyboardRuntime.afterConfigureWindow(window);
+                }
+                return;
+            }
+            ExpressiveKeyboardRuntime.restoreWindow(window);
+        } catch (Throwable ignored) { /* Never block window configuration. */ }
         if (!supported()) return;
         try {
             GboardFrostedGlassRuntime.afterConfigureWindow(window, fullscreen, candidatesOnly);
         } catch (Throwable ignored) { /* Stock window configuration stays in effect. */ }
     }
     public static void onInputViewStarted(Object receiver) {
+        try {
+            if (ExpressiveKeyboardRuntime.isEnabled()) {
+                ExpressiveKeyboardRuntime.onStartInputView(receiver);
+                return;
+            }
+        } catch (Throwable ignored) {}
         if (!supported()) return;
         try {
             GboardFrostedGlassRuntime.onWindowShown(receiver);
         } catch (Throwable ignored) { /* Never affect showing the IME. */ }
     }
     public static void onInputWindowHidden(Object receiver) {
+        try {
+            if (receiver instanceof android.inputmethodservice.InputMethodService ims
+                    && ims.getWindow() != null) {
+                ExpressiveKeyboardRuntime.onInputWindowHidden(ims.getWindow().getWindow());
+            }
+            if (ExpressiveKeyboardRuntime.isEnabled()) {
+                return;
+            }
+        } catch (Throwable ignored) {}
         if (!supported()) return;
         try {
             GboardFrostedGlassRuntime.onWindowHidden(receiver);

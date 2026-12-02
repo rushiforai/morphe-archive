@@ -1,6 +1,8 @@
 # Stremio for Android TV - Morphe Patches
 
-Public Morphe patch source for the official Stremio Android TV application. The three current source patches target only `com.stremio.one` `1.10.4`.
+> This source downloads the [combined 1.2.0 beta](https://github.com/liongalahad/morphe-patches/releases/tag/v1.2.0) for Stremio Android TV and NuvioTV. [Add the combined source](https://morphe.software/add-source?github=liongalahad/morphe-patches) for regular-feed updates. Keep one patch source enabled if you added more than one of these links.
+
+Public Morphe patch source for the official Stremio Android TV application. The three source patches target `com.stremio.one`. The combined beta supports versions 1.13.1 and 1.10.4.
 
 This repository distributes patch code and `.mpp` bundles. It never distributes original, decoded, rebuilt, signed, patched, or otherwise modified Stremio APKs.
 
@@ -16,13 +18,13 @@ The suite adds a default-selected side-by-side identity, a local multi-account c
 ## Install in Morphe Manager
 
 1. Download and install [Morphe Manager](https://morphe.software/) on your phone or TV.
-2. Add `github.com/liongalahad/stremio-androidTV-morphe-patches` as a GitHub patch source. No GitHub PAT is required because the repository is public.
-3. Enable prerelease patches while the bundle remains on `dev`.
-4. Import the official Stremio Android TV 1.10.4 APK for the target ABI.
+2. [Add the combined source](https://morphe.software/add-source?github=liongalahad/morphe-patches) in Manager.
+3. Refresh the combined source to get the **1.2.0 beta**. The original Stremio link continues to use its existing **Pre-release patches** setting.
+4. Import an official Stremio Android TV 1.13.1 or 1.10.4 APK for the target ABI.
 5. Select the patches to apply. All three are enabled by default. `Side-by-side installation` produces package `com.stremio.morphe` with label `Stremio Morphe`; deselect it only when replacement-install behavior is intended.
 6. Save the patched APK locally, then sideload and install it on your TV. The default side-by-side output installs beside official Stremio. A replacement output cannot upgrade the official app in place because the patched APK has a different signature.
 
-Deep link: `https://morphe.software/add-source?github=liongalahad/stremio-androidTV-morphe-patches`
+[Add the combined source](https://morphe.software/add-source?github=liongalahad/morphe-patches)
 
 ## Local workflow
 
@@ -37,6 +39,16 @@ The local build requires Windows PowerShell, a JDK, and the Android SDK. Build t
 The script prints the generated `.mpp` path and SHA-256. Build output remains under ignored `patches/build/` paths and is never committed.
 
 The source paths can instead be supplied through `MORPHE_GRADLE_PLUGIN_SRC` and `MORPHE_PATCHER_SRC`. To resolve published Morphe dependencies, set `MORPHE_PACKAGES_TOKEN` to a GitHub token with `read:packages` scope and either set `GITHUB_ACTOR` to that token's account or authenticate GitHub CLI as that account.
+
+## Stremio 1.13.1 test builds
+
+The local builder checks the original APK against the SHA-256 for its release and ABI. For a Google TV Streamer, use the **ARM** download (`armeabi-v7a`). From PowerShell 7, run:
+
+```powershell
+.\scripts\build.ps1 -OriginalApk ".\com.stremio.one-1.13.1-102348577-armeabi-v7a.apk"
+```
+
+The signed side-by-side APK is written to `artifacts/`. Keep using the same local signing key when upgrading a previous Morphe test installation. Physical TV acceptance and authenticated addon-order persistence remain pending.
 
 ## Stremio 1.10.4 compatibility
 

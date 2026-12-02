@@ -34,13 +34,27 @@ fun main() {
 private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
     val listJson = File("../patches-list.json")
 
-    val patchesMap = patches.sortedBy { it.name }.map { patch ->
+    val ids = patches.associateWith { patch ->
+        val packages = patch.compatibility?.mapNotNull { it.packageName }.orEmpty()
+        val scope = when (packages.size) {
+            0 -> "universal"
+            1 -> packages.single()
+            else -> "shared"
+        }
+        val name = requireNotNull(patch.name) { "Exported patch has no name" }
+        "$scope:${name.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')}"
+    }
+    check(ids.values.toSet().size == ids.size) {
+        "Duplicate patch identity: give overlapping implementations distinct names"
+    }
+    val patchesMap = patches.sortedBy { ids.getValue(it) }.map { patch ->
         JsonPatch(
+            id = ids.getValue(patch),
             name = patch.name!!,
             description = patch.description,
             default = patch.default,
             category = patch.category,
-            dependencies = patch.dependencies.map { it.javaClass.simpleName },
+            dependencies = patch.dependencies.mapNotNull { ids[it] ?: it.name },
             // Map each Compatibility to a JsonCompatibility object with full metadata.
             // Patches with null compatiblePackages are universal (apply to any app).
             compatiblePackages = patch.compatibility?.map { compat ->
@@ -99,6 +113,7 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
 /** JSON representation of a patch entry in patches-list.json. */
 @Suppress("unused")
 private class JsonPatch(
+    val id: String,
     val name: String? = null,
     val description: String? = null,
     val default: Boolean = true,

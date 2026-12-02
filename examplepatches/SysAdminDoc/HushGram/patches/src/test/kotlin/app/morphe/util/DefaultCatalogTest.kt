@@ -52,6 +52,7 @@ import app.morphe.patches.instagram.download.video.askForVp9Patch
 import app.morphe.patches.instagram.download.video.downloadVideoPatch
 import app.morphe.patches.instagram.explore.exploreMenuPatch
 import app.morphe.patches.instagram.explore.hideExploreGridPatch
+import app.morphe.patches.instagram.explore.searchMapButtonPatch
 import app.morphe.patches.instagram.explore.recent.dontSaveRecentSearchesPatch
 import app.morphe.patches.instagram.explore.recent.showAllRecentSearchesPatch
 import app.morphe.patches.instagram.feed.back.backLeavesHomePatch
@@ -203,6 +204,7 @@ import app.morphe.patches.instagram.feed.carousel.carouselArrowsPatch
 import app.morphe.patches.instagram.feed.zoom.longPressZoomPatch
 import app.morphe.patches.instagram.stories.sound.startStoriesWithSoundPatch
 import app.morphe.patches.instagram.stories.fonts.storyFontsPatch
+import app.morphe.patches.instagram.stories.sharedpost.sharedPostLookPatch
 import app.morphe.patches.instagram.stories.swipereply.stopSwipeReplyPatch
 import app.morphe.patches.instagram.stories.replybox.hideStoryReplyBoxPatch
 import app.morphe.patches.instagram.stories.buttonsroom.storyButtonsRoomPatch
@@ -285,6 +287,7 @@ class DefaultCatalogTest {
         markViewOncePatch,
         hideExploreGridPatch,
         exploreMenuPatch,
+        searchMapButtonPatch,
         hideFeedReelsPatch,
         hideHighlightsPatch,
         hideHomeFeedPatch,
@@ -390,6 +393,7 @@ class DefaultCatalogTest {
         storyButtonsRoomPatch,
         uploadStoriesAtFullQualityPatch,
         storyFontsPatch,
+        sharedPostLookPatch,
         longPressZoomPatch,
         roundedPostCornersPatch,
         carouselArrowsPatch,
@@ -457,7 +461,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(189, neutral.size)
+        assertEquals(191, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -469,7 +473,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 212, all.size)
+        assertEquals("every named patch needs one reviewed decision", 214, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")
         val rows = JsonParser.parseString(file.readText()).asJsonObject.getAsJsonArray("patches")

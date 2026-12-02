@@ -19,12 +19,13 @@ import android.view.ViewConfiguration;
 import android.widget.Toast;
 
 import androidx.media3.common.MediaItem;
-import androidx.media3.common.MimeTypes;
+import io.github.liongalahad.nuviotv.extension.shared.playback.SidecarSubtitleTrack;
 import androidx.media3.common.Player;
 
 import io.github.liongalahad.nuviotv.extension.settings.MorpheSettingsRuntime;
 import io.github.liongalahad.nuviotv.extension.settings.MorpheSettingsUi;
 import io.github.liongalahad.nuviotv.extension.settings.MorpheStoragePath;
+import io.github.liongalahad.nuviotv.extension.shared.playback.SidecarLanguage;
 import io.github.liongalahad.nuviotv.extension.storage.segmented.SegmentedMedia;
 import io.github.liongalahad.nuviotv.extension.storage.segmented.SegmentedPlaybackDiagnostics;
 
@@ -32,20 +33,23 @@ import java.io.File;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Array;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URLEncoder;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-import kotlin.enums.EnumEntries;
-import kotlin.enums.EnumEntriesKt;
 import kotlin.jvm.functions.Function1;
 
 /** Runtime boundary for browsing and playing files from a persisted Storage Access Framework tree. */
@@ -61,7 +65,7 @@ public final class LocalMediaRuntime {
             "mkv", "mp4", "m4v", "webm", "avi", "mov", "mpeg", "mpg", "ts", "m2ts", "mts"
     );
     private static final Set<String> SUBTITLE_EXTENSIONS = extensionSet(
-            "srt", "ass", "ssa", "vtt", "ttml", "dfxp"
+            "srt", "ass", "ssa", "vtt", "webvtt", "ttml", "dfxp"
     );
     private static volatile Object navController;
     private static volatile String activeLocalMediaUri;
@@ -223,21 +227,9 @@ public final class LocalMediaRuntime {
         );
     }
 
-    /** Removes the injected mode from the native selector when the user disables it. */
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public static EnumEntries visibleLibraryModes(EnumEntries modes) {
-        if (modes == null || isEnabled()) return modes;
-        List<Enum> visible = new ArrayList<>();
-        for (Object mode : modes) {
-            if (!(mode instanceof Enum) || !"Storage".equals(((Enum<?>) mode).name())) {
-                visible.add((Enum) mode);
-            }
-        }
-        if (visible.size() == modes.size() || visible.isEmpty()) return modes;
-        Class<?> enumClass = visible.get(0).getDeclaringClass();
-        Enum[] values = (Enum[]) Array.newInstance(enumClass, visible.size());
-        for (int index = 0; index < visible.size(); index++) values[index] = visible.get(index);
-        return EnumEntriesKt.enumEntries(values);
+    /** Removes only Storage from the list already filtered by the native Library screen. */
+    public static void filterVisibleLibraryModes(ArrayList<?> modes) {
+        if (!isEnabled()) modes.removeIf(LocalMediaRuntime::isStorageMode);
     }
 
     public static boolean isStorageMode(Object mode) {
@@ -389,33 +381,25 @@ public final class LocalMediaRuntime {
         if (!videoDeleted)
             return DeleteResult.failure("The video file could not be deleted");
         int subtitleFailures = 0;
+        boolean inferredSubtitlePreserved = false;
         for (LocalSubtitle subtitle : file.subtitles) {
-            if (!deleteDocument(context, subtitle.uri, false)) subtitleFailures++;
+            if (!subtitle.matchedVideoName) {
+                inferredSubtitlePreserved = true;
+            } else if (!deleteDocument(context, subtitle.uri, false)) {
+                subtitleFailures++;
+            }
         }
         if (segmentedManifest != null) {
             SegmentedMedia.cleanupContainer(context, segmentedManifest);
         }
-        boolean folderCleanupFailed = false;
-        Uri rootFolder = file.rootFolderUri != null
-                ? file.rootFolderUri : rootFolderUri(topLevelFolder(file.relativePath));
-        if (rootFolder != null && !containsPlayableFiles(context, rootFolder)) {
-            folderCleanupFailed = !deleteDocument(context, rootFolder, true);
-        } else {
-            cleanupEmptyParent(context, segmentedManifest == null ? file.uri : segmentedManifest);
+        cleanupEmptyParent(context, segmentedManifest == null ? file.uri : segmentedManifest);
+        if (subtitleFailures == 0) {
+            return DeleteResult.success(inferredSubtitlePreserved
+                    ? "Video deleted. Differently named subtitles were kept."
+                    : "File and associated subtitles deleted");
         }
-        if (subtitleFailures == 0 && !folderCleanupFailed)
-            return DeleteResult.success("File and associated subtitles deleted");
-        StringBuilder message = new StringBuilder("The video was deleted");
-        if (subtitleFailures > 0) {
-            message.append(", but ").append(subtitleFailures)
-                    .append(subtitleFailures == 1
-                            ? " subtitle could not be deleted" : " subtitles could not be deleted");
-        }
-        if (folderCleanupFailed) {
-            message.append(subtitleFailures > 0 ? " and the empty media folder remains"
-                    : ", but the empty media folder could not be deleted");
-        }
-        return new DeleteResult(true, false, message.toString());
+        return new DeleteResult(true, false, "The video was deleted, but " + subtitleFailures
+                + (subtitleFailures == 1 ? " subtitle could not be deleted" : " subtitles could not be deleted"));
     }
 
     static DeleteResult deleteFolder(Context context, LocalMediaEntry entry) {
@@ -471,71 +455,6 @@ public final class LocalMediaRuntime {
         return separator <= 0 ? null : relativePath.substring(0, separator);
     }
 
-    /** A failed scan is treated as containing media so cleanup never deletes uncertain content. */
-    private static boolean containsPlayableFiles(Context context, Uri folder) {
-        if (folder == null) return true;
-        try {
-            if ("file".equalsIgnoreCase(folder.getScheme())) {
-                return containsPlayableFile(new File(folder.getPath()));
-            }
-            if ("content".equalsIgnoreCase(folder.getScheme())) {
-                Uri tree = MorpheStoragePath.uri();
-                return containsPlayableSafDocument(context, tree,
-                        DocumentsContract.getDocumentId(folder), new HashSet<>());
-            }
-        } catch (Throwable error) {
-            Log.w(TAG, "Unable to verify whether a Storage folder still contains video", error);
-        }
-        return true;
-    }
-
-    private static boolean containsPlayableFile(File target) {
-        if (target == null || !target.isDirectory()) return false;
-        File[] children = target.listFiles();
-        if (children == null) return true;
-        for (File child : children) {
-            if (child.isDirectory() && SegmentedMedia.isStoreDirectory(child.getName()) &&
-                    hiddenStoreContainsManifest(child)) return true;
-            if (child.isDirectory() && containsPlayableFile(child)) return true;
-            if (child.isFile() && (VIDEO_EXTENSIONS.contains(extensionOf(child.getName())) ||
-                    SegmentedMedia.isManifestName(child.getName()))) return true;
-        }
-        return false;
-    }
-
-    private static boolean containsPlayableSafDocument(
-            Context context, Uri tree, String parentId, Set<String> visited
-    ) {
-        if (!visited.add(parentId)) return false;
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
-        String[] projection = {
-                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                DocumentsContract.Document.COLUMN_MIME_TYPE
-        };
-        try (Cursor cursor = context.getContentResolver().query(children, projection, null, null, null)) {
-            if (cursor == null) return true;
-            while (cursor.moveToNext()) {
-                String documentId = cursor.getString(0);
-                String name = cursor.getString(1);
-                String mimeType = cursor.getString(2);
-                if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mimeType)) {
-                    if (name != null && SegmentedMedia.isStoreDirectory(name) &&
-                            hiddenSafStoreContainsManifest(context, tree, documentId)) return true;
-                    if (documentId != null && containsPlayableSafDocument(
-                            context, tree, documentId, visited)) return true;
-                } else if (name != null && (VIDEO_EXTENSIONS.contains(extensionOf(name)) ||
-                        SegmentedMedia.isManifestName(name))) {
-                    return true;
-                }
-            }
-            return false;
-        } catch (Throwable error) {
-            Log.w(TAG, "Unable to scan Storage folder before cleanup", error);
-            return true;
-        }
-    }
-
     private static boolean deleteDocument(Context context, Uri uri, boolean recursiveFolder) {
         if (uri == null) return false;
         try {
@@ -586,26 +505,34 @@ public final class LocalMediaRuntime {
             if ("file".equalsIgnoreCase(media.getScheme())) {
                 File parent = new File(media.getPath()).getCanonicalFile().getParentFile();
                 File root = new File(MorpheStoragePath.uri().getPath()).getCanonicalFile();
-                String[] children = parent == null ? null : parent.list();
-                if (parent != null && !parent.equals(root) &&
-                        parent.getPath().startsWith(root.getPath() + File.separator) &&
-                        children != null && children.length == 0) parent.delete();
+                while (parent != null && !parent.equals(root) &&
+                        parent.getPath().startsWith(root.getPath() + File.separator)) {
+                    if (parent.exists()) {
+                        String[] children = parent.list();
+                        if (children == null || children.length != 0 || !parent.delete()) break;
+                    }
+                    parent = parent.getParentFile();
+                }
                 return;
             }
             if (!"content".equalsIgnoreCase(media.getScheme())) return;
             Uri tree = MorpheStoragePath.uri();
             String id = DocumentsContract.getDocumentId(media);
-            int separator = id.lastIndexOf('/');
-            if (separator <= 0) return;
-            String parentId = id.substring(0, separator);
-            if (parentId.equals(DocumentsContract.getTreeDocumentId(tree))) return;
-            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
-            try (Cursor cursor = context.getContentResolver().query(children,
-                    new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
-                if (cursor == null || cursor.getCount() != 0) return;
+            String rootId = DocumentsContract.getTreeDocumentId(tree);
+            while (id.startsWith(rootId + "/") || (rootId.endsWith(":") && id.startsWith(rootId))) {
+                int separator = id.lastIndexOf('/');
+                if (separator <= 0) return;
+                String parentId = id.substring(0, separator);
+                if (parentId.equals(rootId)) return;
+                Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId);
+                try (Cursor cursor = context.getContentResolver().query(children,
+                        new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID}, null, null, null)) {
+                    if (cursor == null || cursor.getCount() != 0) return;
+                }
+                if (!DocumentsContract.deleteDocument(context.getContentResolver(),
+                        DocumentsContract.buildDocumentUriUsingTree(tree, parentId))) return;
+                id = parentId;
             }
-            DocumentsContract.deleteDocument(context.getContentResolver(),
-                    DocumentsContract.buildDocumentUriUsingTree(tree, parentId));
         } catch (Throwable error) {
             Log.w(TAG, "Unable to remove empty Storage folder", error);
         }
@@ -619,7 +546,7 @@ public final class LocalMediaRuntime {
         observedStorageModeSelector = (Function1<Object, ?>) selector;
     }
 
-    /** Renders the third enum label before Nuvio's exhaustive two-value Kotlin branch executes. */
+    /** Renders Storage before the native Saved, Cloud, and Servers label branch. */
     public static boolean renderStorageModeLabel(
             Object labelLambda, Object composer, Object flags, String textOwnerName) {
         Enum<?> mode = capturedStorageMode(labelLambda);
@@ -865,7 +792,7 @@ public final class LocalMediaRuntime {
                 SystemClock.elapsedRealtime();
     }
 
-    /** Adds same-basename sidecars to the list already assembled by Nuvio. */
+    /** Adds the scanned file's tracks to Nuvio's native subtitle selector. */
     public static List<MediaItem.SubtitleConfiguration> attachSidecarSubtitles(
             Context context,
             String mediaUrl,
@@ -873,6 +800,7 @@ public final class LocalMediaRuntime {
     ) {
         if (!isEnabled() || mediaUrl == null || mediaUrl.isEmpty()) return existing;
         List<LocalSubtitle> sidecars = Collections.emptyList();
+        String videoName = "";
         try {
             Uri mediaUri = Uri.parse(mediaUrl);
             if ("content".equalsIgnoreCase(mediaUri.getScheme()) ||
@@ -880,6 +808,7 @@ public final class LocalMediaRuntime {
                 for (LocalMediaFile file : scan(context).files) {
                     if (file.uri.toString().equals(mediaUrl)) {
                         sidecars = file.subtitles;
+                        videoName = file.name;
                         break;
                     }
                 }
@@ -894,10 +823,8 @@ public final class LocalMediaRuntime {
             }
             for (LocalSubtitle subtitle : sidecars) {
                 if (!attachedUris.add(subtitle.uri.toString())) continue;
-                result.add(new MediaItem.SubtitleConfiguration.Builder(subtitle.uri)
-                        .setMimeType(subtitleMimeType(subtitle.name))
-                        .setLabel(subtitle.name)
-                        .build());
+                result.add(SidecarSubtitleTrack.configuration(subtitle.uri, videoName, subtitle.name,
+                        sidecars.size() == 1 && (existing == null || existing.isEmpty())));
             }
             return result;
         } catch (Throwable error) {
@@ -983,6 +910,8 @@ public final class LocalMediaRuntime {
     ) {
         if (!visited.add(parentDocumentId)) return;
         Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocumentId);
+        String sidecarGroup = DocumentsContract.buildDocumentUriUsingTree(treeUri, parentDocumentId)
+                .toString();
         String[] projection = {
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -1020,7 +949,7 @@ public final class LocalMediaRuntime {
                 Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId);
                 if (SegmentedMedia.isManifestName(name)) {
                     RawDocument logical = segmentedDocument(context, documentUri, relativeParent,
-                            rootFolderUri, cursor.isNull(4) ? 0L : cursor.getLong(4));
+                            rootFolderUri, cursor.isNull(4) ? 0L : cursor.getLong(4), sidecarGroup);
                     if (logical != null) buckets.add(new ScanBucket(logical, rootFolder, true));
                     continue;
                 }
@@ -1031,7 +960,7 @@ public final class LocalMediaRuntime {
                         new RawDocument(documentUri, name,
                                 cursor.isNull(3) ? 0L : cursor.getLong(3),
                                 cursor.isNull(4) ? 0L : cursor.getLong(4), relativeParent,
-                                relativePath, rootFolderUri),
+                                relativePath, rootFolderUri, sidecarGroup),
                         rootFolder,
                         VIDEO_EXTENSIONS.contains(extension)
                 ));
@@ -1049,6 +978,7 @@ public final class LocalMediaRuntime {
     ) {
         File[] children = parent.listFiles();
         if (children == null) return;
+        String sidecarGroup = Uri.fromFile(parent).toString();
         for (File child : children) {
             String name = child.getName();
             String relativePath = relativeParent.isEmpty() ? name : relativeParent + "/" + name;
@@ -1070,7 +1000,7 @@ public final class LocalMediaRuntime {
             if (!child.isFile()) continue;
             if (SegmentedMedia.isManifestName(name)) {
                 RawDocument logical = segmentedDocument(context, Uri.fromFile(child), relativeParent,
-                        rootFolderUri, child.lastModified());
+                        rootFolderUri, child.lastModified(), sidecarGroup);
                 if (logical != null) buckets.add(new ScanBucket(logical, rootFolder, true));
                 continue;
             }
@@ -1079,15 +1009,11 @@ public final class LocalMediaRuntime {
             if (!VIDEO_EXTENSIONS.contains(extension) && !SUBTITLE_EXTENSIONS.contains(extension)) continue;
             buckets.add(new ScanBucket(
                     new RawDocument(Uri.fromFile(child), name, child.length(), child.lastModified(),
-                            relativeParent, relativePath, rootFolderUri),
+                            relativeParent, relativePath, rootFolderUri, sidecarGroup),
                     rootFolder,
                     VIDEO_EXTENSIONS.contains(extension)
             ));
         }
-    }
-
-    private static boolean hiddenStoreContainsManifest(File store) {
-        return hiddenStoreContainsManifest(store, 0);
     }
 
     private static boolean fileDirectoryContainsBundleManifest(File directory) {
@@ -1115,46 +1041,6 @@ public final class LocalMediaRuntime {
             }
         } catch (Throwable ignored) { }
         return false;
-    }
-
-    private static boolean hiddenStoreContainsManifest(File directory, int depth) {
-        if (directory == null || depth > 8) return false;
-        File[] children = directory.listFiles();
-        if (children == null) return true;
-        for (File child : children) {
-            if (child.isFile() && SegmentedMedia.isBundleManifestName(child.getName())) return true;
-            if (child.isDirectory() && hiddenStoreContainsManifest(child, depth + 1)) return true;
-        }
-        return false;
-    }
-
-    private static boolean hiddenSafStoreContainsManifest(
-            Context context, Uri tree, String storeDocumentId
-    ) {
-        return hiddenSafStoreContainsManifest(context, tree, storeDocumentId, 0);
-    }
-
-    private static boolean hiddenSafStoreContainsManifest(
-            Context context, Uri tree, String parentDocumentId, int depth
-    ) {
-        if (parentDocumentId == null || depth > 8) return false;
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentDocumentId);
-        try (Cursor cursor = context.getContentResolver().query(children,
-                new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                        DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-                        DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
-            if (cursor == null) return true;
-            while (cursor.moveToNext()) {
-                String id = cursor.getString(0);
-                String name = cursor.getString(1);
-                String mime = cursor.getString(2);
-                if (name != null && !DocumentsContract.Document.MIME_TYPE_DIR.equals(mime) &&
-                        SegmentedMedia.isBundleManifestName(name)) return true;
-                if (id != null && DocumentsContract.Document.MIME_TYPE_DIR.equals(mime) &&
-                        hiddenSafStoreContainsManifest(context, tree, id, depth + 1)) return true;
-            }
-            return false;
-        } catch (Throwable error) { return true; }
     }
 
     private static void scanFileBundleStore(
@@ -1185,7 +1071,7 @@ public final class LocalMediaRuntime {
         }
         if (manifestFile != null) {
             RawDocument logical = segmentedDocument(context, Uri.fromFile(manifestFile),
-                    relativeParent, rootFolderUri, manifestFile.lastModified());
+                    relativeParent, rootFolderUri, manifestFile.lastModified(), null);
             if (logical == null) return;
             String logicalRoot = segmentedRootFolder(logical, rootFolder);
             buckets.add(new ScanBucket(logical, logicalRoot, true));
@@ -1197,7 +1083,7 @@ public final class LocalMediaRuntime {
                         ? asset.getName() : logical.parentPath + "/" + asset.getName();
                 buckets.add(new ScanBucket(new RawDocument(Uri.fromFile(asset), asset.getName(),
                         asset.length(), asset.lastModified(), logical.parentPath, relativePath,
-                        logical.rootFolderUri), logicalRoot, false));
+                        logical.rootFolderUri, logical.sidecarGroup), logicalRoot, false));
             }
             return;
         }
@@ -1264,7 +1150,7 @@ public final class LocalMediaRuntime {
         }
         if (manifestUri != null) {
             RawDocument logical = segmentedDocument(context, manifestUri, relativeParent,
-                    rootFolderUri, manifestModified);
+                    rootFolderUri, manifestModified, null);
             if (logical == null) return;
             String logicalRoot = segmentedRootFolder(logical, rootFolder);
             buckets.add(new ScanBucket(logical, logicalRoot, true));
@@ -1273,7 +1159,7 @@ public final class LocalMediaRuntime {
                         ? subtitle.name : logical.parentPath + "/" + subtitle.name;
                 buckets.add(new ScanBucket(new RawDocument(subtitle.uri, subtitle.name,
                         subtitle.size, subtitle.lastModified, logical.parentPath, path,
-                        logical.rootFolderUri), logicalRoot, false));
+                        logical.rootFolderUri, logical.sidecarGroup), logicalRoot, false));
             }
             return;
         }
@@ -1288,7 +1174,8 @@ public final class LocalMediaRuntime {
             Uri manifestUri,
             String relativeParent,
             Uri rootFolderUri,
-            long lastModified
+            long lastModified,
+            String sidecarGroup
     ) {
         try {
             SegmentedMedia.Manifest manifest = SegmentedMedia.read(context, manifestUri);
@@ -1300,7 +1187,8 @@ public final class LocalMediaRuntime {
             String relativePath = parent.isEmpty()
                     ? manifest.filename : parent + "/" + manifest.filename;
             return new RawDocument(virtualUri, manifest.filename, manifest.totalLength,
-                    lastModified, parent, relativePath, projected ? null : rootFolderUri);
+                    lastModified, parent, relativePath, projected ? null : rootFolderUri,
+                    sidecarGroup == null ? virtualUri.toString() : sidecarGroup);
         } catch (IOException | RuntimeException error) {
             Log.w(TAG, "Ignoring incomplete segmented media manifest " + manifestUri, error);
             return null;
@@ -1354,16 +1242,45 @@ public final class LocalMediaRuntime {
     }
 
     static List<LocalMediaFile> matchSidecars(List<RawDocument> videos, List<RawDocument> subtitles) {
-        List<LocalMediaFile> files = new ArrayList<>();
+        Map<String, List<RawDocument>> videosByDirectory = new HashMap<>();
+        Map<RawDocument, List<LocalSubtitle>> subtitlesByVideo = new HashMap<>();
         for (RawDocument video : videos) {
-            String videoBase = stripExtension(video.name);
-            List<LocalSubtitle> matching = new ArrayList<>();
-            for (RawDocument subtitle : subtitles) {
-                if (video.parentPath.equals(subtitle.parentPath) &&
-                        isVideoSidecar(videoBase, stripExtension(subtitle.name))) {
-                    matching.add(new LocalSubtitle(subtitle.uri, subtitle.name));
+            videosByDirectory.computeIfAbsent(video.sidecarGroup, ignored -> new ArrayList<>())
+                    .add(video);
+            subtitlesByVideo.put(video, new ArrayList<>());
+        }
+        for (RawDocument subtitle : subtitles) {
+            List<RawDocument> siblings = videosByDirectory.get(subtitle.sidecarGroup);
+            if (siblings == null) continue;
+            String subtitleBase = stripExtension(subtitle.name);
+            String subtitleStem = normalizedStem(subtitleBase);
+            RawDocument best = null;
+            int bestScore = 0;
+            for (RawDocument video : siblings) {
+                String videoBase = stripExtension(video.name);
+                int score = sidecarScore(videoBase, normalizedStem(videoBase),
+                        subtitleBase, subtitleStem);
+                if (score > bestScore) {
+                    best = video;
+                    bestScore = score;
+                } else if (score > 0 && score == bestScore) {
+                    best = null;
                 }
             }
+            if (best != null) {
+                subtitlesByVideo.get(best).add(new LocalSubtitle(subtitle.uri, subtitle.name));
+            } else if (bestScore == 0 && siblings.size() == 1) {
+                RawDocument onlyVideo = siblings.get(0);
+                if (compatibleEpisodeNames(normalizedStem(stripExtension(onlyVideo.name)),
+                        subtitleStem)) {
+                    subtitlesByVideo.get(onlyVideo).add(
+                            new LocalSubtitle(subtitle.uri, subtitle.name, false));
+                }
+            }
+        }
+        List<LocalMediaFile> files = new ArrayList<>();
+        for (RawDocument video : videos) {
+            List<LocalSubtitle> matching = subtitlesByVideo.get(video);
             matching.sort(Comparator.comparing(item -> item.name.toLowerCase(Locale.ROOT)));
             files.add(new LocalMediaFile(video.uri, video.name, video.relativePath,
                     video.size, video.lastModified, video.rootFolderUri, matching));
@@ -1371,16 +1288,84 @@ public final class LocalMediaRuntime {
         return files;
     }
 
-    /** Accepts Movie.srt plus language/collision sidecars such as Movie.en.2.srt. */
+    /** Matches exact stems and filename variants with recognizable subtitle tags. */
     static boolean isVideoSidecar(String videoBase, String subtitleBase) {
         if (videoBase == null || subtitleBase == null) return false;
-        if (videoBase.equalsIgnoreCase(subtitleBase)) return true;
-        if (subtitleBase.length() <= videoBase.length() + 1 ||
-                !subtitleBase.regionMatches(true, 0, videoBase + ".", 0, videoBase.length() + 1)) {
-            return false;
+        return sidecarScore(videoBase, normalizedStem(videoBase),
+                subtitleBase, normalizedStem(subtitleBase)) > 0;
+    }
+
+    private static final Pattern STEM_SEPARATORS = Pattern.compile("[\\s\\p{Z}._()\\[\\]-]+");
+    private static final Pattern EPISODE_ID = Pattern.compile(
+            "\\b(?:s\\s*(\\d{1,3})\\s*e\\s*(\\d{1,4})|(\\d{1,3})\\s*x\\s*(\\d{1,4})"
+                    + "|(?:episode|ep|e)\\s*(\\d{1,4}))\\b");
+    private static final Pattern COLLISION_TAG = Pattern.compile("[0-9]{1,3}");
+    private static final Set<String> SUBTITLE_TAGS = extensionSet(
+            "default", "forced", "sdh", "cc", "hi", "hearing impaired",
+            "sub", "subs", "subtitle", "subtitles", "captions", "closed captions",
+            "full", "signs", "songs", "signs and songs", "commentary");
+
+    private static String normalizedStem(String value) {
+        return STEM_SEPARATORS.matcher(Normalizer.normalize(value, Normalizer.Form.NFC)
+                .toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
+    }
+
+    private static int sidecarScore(String videoBase, String videoStem,
+                                    String subtitleBase, String subtitleStem) {
+        if (videoStem.isEmpty()) return 0;
+        if (videoBase.equalsIgnoreCase(subtitleBase)) return Integer.MAX_VALUE;
+        if (videoStem.equals(subtitleStem)) return Integer.MAX_VALUE - 1;
+        if (subtitleStem.startsWith(videoStem + " ") &&
+                isSubtitleTagSequence(subtitleStem.substring(videoStem.length() + 1))) {
+            return videoStem.length();
         }
-        String suffix = subtitleBase.substring(videoBase.length() + 1);
-        return suffix.length() <= 32 && suffix.matches("(?i)[a-z0-9_-]+(?:\\.[a-z0-9_-]+){0,2}");
+        return 0;
+    }
+
+    private static boolean isSubtitleTagSequence(String suffix) {
+        if (suffix.length() > 80) return false;
+        String[] words = suffix.split(" ");
+        int position = 0;
+        while (position < words.length) {
+            int next = position;
+            for (int end = Math.min(position + 4, words.length); end > position; end--) {
+                String phrase = String.join(" ", Arrays.copyOfRange(words, position, end));
+                if (SUBTITLE_TAGS.contains(phrase) || SidecarLanguage.languageTag(phrase) != null ||
+                        SidecarLanguage.languageTag(phrase.replace(' ', '-')) != null) {
+                    next = end;
+                    break;
+                }
+            }
+            if (next == position && position > 0 &&
+                    COLLISION_TAG.matcher(words[position]).matches()) next++;
+            if (next == position) return false;
+            position = next;
+        }
+        return true;
+    }
+
+    /** A differently named subtitle can belong to the only video unless it names another episode. */
+    private static boolean compatibleEpisodeNames(String videoStem, String subtitleStem) {
+        Matcher subtitleEpisode = EPISODE_ID.matcher(subtitleStem);
+        if (!subtitleEpisode.find()) return true;
+        Matcher videoEpisode = EPISODE_ID.matcher(videoStem);
+        while (videoEpisode.find()) {
+            int subtitleSeason = episodeNumber(subtitleEpisode, 1, 3);
+            int videoSeason = episodeNumber(videoEpisode, 1, 3);
+            if ((subtitleSeason < 0 || videoSeason < 0 || subtitleSeason == videoSeason) &&
+                    episodeNumber(subtitleEpisode, 2, 4, 5) == episodeNumber(videoEpisode, 2, 4, 5)) {
+                return !subtitleEpisode.find();
+            }
+        }
+        return false;
+    }
+
+    private static int episodeNumber(Matcher matcher, int... groups) {
+        for (int group : groups) {
+            String value = matcher.group(group);
+            if (value != null) return Integer.parseInt(value);
+        }
+        return -1;
     }
 
     public static boolean isSupportedVideoName(String name) {
@@ -1420,18 +1405,6 @@ public final class LocalMediaRuntime {
         return separator <= 0 ? name : name.substring(0, separator);
     }
 
-    private static String subtitleMimeType(String name) {
-        switch (extensionOf(name)) {
-            case "srt": return MimeTypes.APPLICATION_SUBRIP;
-            case "vtt": return MimeTypes.TEXT_VTT;
-            case "ass":
-            case "ssa": return MimeTypes.TEXT_SSA;
-            case "ttml":
-            case "dfxp": return MimeTypes.APPLICATION_TTML;
-            default: return MimeTypes.APPLICATION_SUBRIP;
-        }
-    }
-
     private static Set<String> extensionSet(String... values) {
         Set<String> result = new HashSet<>();
         Collections.addAll(result, values);
@@ -1451,6 +1424,7 @@ public final class LocalMediaRuntime {
         final String parentPath;
         final String relativePath;
         final Uri rootFolderUri;
+        final String sidecarGroup;
 
         RawDocument(Uri uri, String name, long size, long lastModified) {
             this(uri, name, size, lastModified, "", name, null);
@@ -1465,6 +1439,19 @@ public final class LocalMediaRuntime {
                 String relativePath,
                 Uri rootFolderUri
         ) {
+            this(uri, name, size, lastModified, parentPath, relativePath, rootFolderUri, parentPath);
+        }
+
+        RawDocument(
+                Uri uri,
+                String name,
+                long size,
+                long lastModified,
+                String parentPath,
+                String relativePath,
+                Uri rootFolderUri,
+                String sidecarGroup
+        ) {
             this.uri = uri;
             this.name = name;
             this.size = size;
@@ -1472,6 +1459,7 @@ public final class LocalMediaRuntime {
             this.parentPath = parentPath == null ? "" : parentPath;
             this.relativePath = relativePath == null ? name : relativePath;
             this.rootFolderUri = rootFolderUri;
+            this.sidecarGroup = sidecarGroup == null ? this.parentPath : sidecarGroup;
         }
     }
 
@@ -1490,10 +1478,16 @@ public final class LocalMediaRuntime {
     public static final class LocalSubtitle {
         public final Uri uri;
         public final String name;
+        final boolean matchedVideoName;
 
         LocalSubtitle(Uri uri, String name) {
+            this(uri, name, true);
+        }
+
+        LocalSubtitle(Uri uri, String name, boolean matchedVideoName) {
             this.uri = uri;
             this.name = name;
+            this.matchedVideoName = matchedVideoName;
         }
     }
 

@@ -174,6 +174,11 @@ public final class RamblerContactsRuntime {
         Set<String> seeded = new HashSet<String>(
                 RamblerEnhancementsSettings.readSeededContacts(context));
         int remaining = Math.max(0, MAX_NAMES - seeded.size());
+        List<String> existing = RamblerMuseStatsBridge.readWords(context);
+        if (existing != null) {
+            int dictRoom = Math.max(0, RamblerMuseStatsBridge.MAX_WORDS - existing.size());
+            remaining = Math.min(remaining, dictRoom);
+        }
         LinkedHashSet<String> fresh = selectNewNames(
                 readContactNames(context), seeded, remaining);
         if (fresh.isEmpty()) {
@@ -218,7 +223,8 @@ public final class RamblerContactsRuntime {
                 projection,
                 null,
                 null,
-                ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " ASC")) {
+                ContactsContract.Contacts.STARRED + " DESC, "
+                        + ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " ASC")) {
             if (cursor == null) {
                 return names;
             }

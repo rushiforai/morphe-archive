@@ -379,9 +379,7 @@ private fun BytecodePatchContext.mutableMethodOf(method: Method) =
 @Suppress("unused")
 val installNextToChatGptPatch = bytecodePatch(
     name = PATCH_NAME,
-    description = "Installs this build as a second ChatGPT beside your normal one, with its own data and " +
-        "sign-in. Pick its package name and app name in the patch's options. Sign-in uses the original OAuth callback; " +
-        "if Android asks which app to open, choose the copy.",
+    description = "Installs a second ChatGPT alongside the original with separate data and sign-in. Choose the copy if Android prompts for OAuth.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_CHATGPT)

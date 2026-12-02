@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-1.2026.328-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-9-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Settings-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.openai.chatgpt`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.7.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.7.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.openai.chatgpt`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.7.2](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.7.2)
 
 **🎯 Supported versions:** `1.2026.328`
 <!-- HEADER_END -->
@@ -20,7 +20,6 @@
 | 📋 **Copy answers as plain text (ChatGPT)** | Copy gives clean text without markdown marks; code is kept as is (off unless you pick it) |
 | 🌐 **Open links in your browser (ChatGPT)** | Links open in your browser app, not ChatGPT's in-app tab (off unless you pick it) |
 | 📝 **Export chats as Markdown (ChatGPT)** | **Export as Markdown** in every chat's ⋮ menu saves the chat as a `.md` file in Downloads/ChatGPT; Loki Patches → Chats → Share after export turns the Share sheet on or off |
-| 🔑 **GmsCore support (ChatGPT)** | Continue with Google and notifications through MicroG-RE, for phones without Google Play services (off unless you pick it) |
 
 ## How-to
 
@@ -35,7 +34,8 @@
 - Remove telemetry leaves feature settings, your subscription and identity checks working.
 - Your chats still go to OpenAI to be answered. To keep them out of training, turn off Settings → Data controls → Improve the model for everyone.
 - OpenAI shows ads only to some Free and Go accounts and countries, so you may not have seen any yet.
-- ChatGPT checks the app with Google Play Integrity at sign-in. Today OpenAI does not block patched copies; if it starts to, sign-in will stop working and nothing in the patch can change that.
+- **Google sign-in can't work in patched ChatGPT.** On **Continue with Google**, ChatGPT asks Google Play Integrity to confirm it is the official app, and Google checks the app's signing key. A patched app is always re-signed with a different key, so Google reports it as unofficial and OpenAI's server rejects the login. That check happens on Google's and OpenAI's servers, so no patch or MicroG can bypass it.
+- **Workaround:** sign in with email + password. If your account was made with Google, first add a password in the official app or on chatgpt.com: **Settings → Security and login → Password → Add**.
 - Built for arm64, armv7, x86 and x86_64.
 
 ## Patches
@@ -45,7 +45,7 @@
 |---|---|---|
 | **Copy answers as plain text (ChatGPT)** | Copying an answer gives clean text: no ** stars, # headings or [link](...) marks. Code is kept as is. |  |
 | **Export chats as Markdown (ChatGPT)** | Adds Export as Markdown to every chat's ⋮ menu: the chat is saved as a .md file in Downloads/ChatGPT, ready to share. |  |
-| **GmsCore support (ChatGPT)** | Continue with Google and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in. |  |
+| **GmsCore support (ChatGPT)** | Notifications through MicroG-RE (installed and signed in) instead of Google Play services. Google sign-in can't work in patched ChatGPT; use email. |  |
 | **Hide ads (ChatGPT)** | Hides the sponsored cards ChatGPT shows below answers and in search on the Free and Go plans. Answers, chats and images are not changed. |  |
 | **Hide follow-up suggestions (ChatGPT)** | Hides the suggested next questions under answers and the floating follow-up button. |  |
 | **Hide upgrade prompts (ChatGPT)** | Hides the Try Plus and free-trial pop-ups, the upgrade banners and invite prompts. Your plan does not change. |  |

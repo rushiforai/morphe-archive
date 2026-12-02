@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **5 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.0** (`main`) · **6 patches** across **3 apps** · back to [README](README.md)
+
+---
+
+## Duolingo (com.duolingo)
+
+**Supported versions:** `6.107.4`
+
+| Patch | Details |
+|---|---|
+| **Unlock Duolingo Super / Max** | Unlocks Super or Max premium subscription status and keeps energy full. |
 
 ---
 
@@ -23,6 +33,6 @@
 |---|---|
 | **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
 | **MicroG Support (Manifest)** | Prepares AndroidManifest.xml for MicroG and Google Sign-In support. |
-| **Unlock Premium &amp; VIP** | Bypasses WPS Office premium and VIP checks to unlock all premium features. |
+| **Unlock Premium &amp; VIP** | Bypasses WPS Office premium and VIP checks to unlock all premium features.<br><sub>Options: Unlock premium tools (main switch), Show a Pro account, Open Pro menus, +7 more</sub> |
 
 ---

@@ -6,6 +6,18 @@ on:
     paths:
       - '.releaserc'
       - '.github/scripts/verify-release-mpp.py'
+      - '.github/scripts/prepare-v2.2.0-mpp.sh'
+      - '.github/scripts/verify-v2.2.0-prepared-release.py'
+      - '.github/scripts/prepare-v2.3.1-mpp.sh'
+      - '.github/scripts/verify-v2.3.1-prepared-release.py'
+      - '.github/scripts/prepare-v2.3.0-mpp.sh'
+      - '.github/scripts/verify-v2.3.0-prepared-release.py'
+      - 'porting/revisions/v2.2.0-recovery/**'
+      - 'porting/revisions/v2.3.0-release/**'
+      - 'porting/revisions/v2.3.1-*/**'
+      - '.github/release-notes/v2.2.0.md'
+      - '.github/release-notes/v2.3.0.md'
+      - '.github/release-notes/v2.3.1.md'
       - 'porting/tests/test_release_mpp_integrity.py'
       - '.github/workflows/release.yml'
       - '.github/scripts/stage-v2.1.2-mpp.sh'
@@ -48,6 +60,18 @@ on:
     paths:
       - '.releaserc'
       - '.github/scripts/verify-release-mpp.py'
+      - '.github/scripts/prepare-v2.2.0-mpp.sh'
+      - '.github/scripts/verify-v2.2.0-prepared-release.py'
+      - '.github/scripts/prepare-v2.3.1-mpp.sh'
+      - '.github/scripts/verify-v2.3.1-prepared-release.py'
+      - '.github/scripts/prepare-v2.3.0-mpp.sh'
+      - '.github/scripts/verify-v2.3.0-prepared-release.py'
+      - 'porting/revisions/v2.2.0-recovery/**'
+      - 'porting/revisions/v2.3.0-release/**'
+      - 'porting/revisions/v2.3.1-*/**'
+      - '.github/release-notes/v2.2.0.md'
+      - '.github/release-notes/v2.3.0.md'
+      - '.github/release-notes/v2.3.1.md'
       - 'porting/tests/test_release_mpp_integrity.py'
       - '.github/workflows/release.yml'
       - '.github/scripts/stage-v2.1.2-mpp.sh'
@@ -130,7 +154,23 @@ jobs:
         run: python3 porting/tests/VerifyCanonicalHelpers.py
       - name: Check the approved stable staging contract and release notes
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]9[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
+            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
+            bash -n .github/scripts/prepare-v2.3.1-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.3.1-prepared-release.py porting/revisions/v2.3.1-release/compare_candidate.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
+            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
+            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
+            bash -n .github/scripts/prepare-v2.3.0-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.3.0-prepared-release.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+            test -s porting/revisions/v2.2.0-recovery/build-ci.sh
+            test -s porting/revisions/v2.2.0-recovery/prepare-ci-inputs.py
+            grep -Fq 'v2.2.0-recovery/recovery-ci.gradle.kts' patches/build.gradle.kts
+            bash -n .github/scripts/prepare-v2.2.0-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.2.0-prepared-release.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]9[[:space:]]*$' gradle.properties; then
             python3 porting/revisions/v2.1.9-release/test_release.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]8[[:space:]]*$' gradle.properties; then
             python3 porting/revisions/v2.1.8-release/test_release.py
@@ -144,8 +184,11 @@ jobs:
             python3 porting/revisions/v2.1.4-release/test_release.py
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2\.1\.3[[:space:]]*$' gradle.properties; then
             python3 porting/revisions/v2.1.3-release/test_release.py
-          else
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]2[[:space:]]*$' gradle.properties; then
             python3 porting/revisions/v2.1.2-release/test_release.py
+          else
+            echo "Unsupported release version; add its explicit staging contract before approval" >&2
+            exit 1
           fi
           python3 porting/tests/VerifyGithubActionsSecurity.py
           python3 porting/tests/VerifyReleaseBaseline.py

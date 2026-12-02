@@ -1,6 +1,8 @@
 package app.template.patches.zalo
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.AppTarget
@@ -40,7 +42,7 @@ private object FoldersAdapterUpdate : Fingerprint(
 @Suppress("unused")
 val conversationFoldersPatch = bytecodePatch(
     name = "Tab hội thoại tùy chọn",
-    description = "Ghim tab Tất cả để xem mọi hội thoại theo màu nhóm. Tạo tối đa 8 tab tùy chỉnh, có huy hiệu đỏ báo tin chưa đọc riêng và tổng số ở Tất cả. Nhấn giữ tab để đổi tên, kéo thả sắp xếp hoặc chọn xóa nhiều tab. Nhấn giữ hội thoại rồi chọn Chuyển sang tab… để mở bảng thư mục trượt bên phải và chuyển ngay khi chạm tên tab. Chạm ngoài để lùi từng tầng. Thanh tab và các bảng chọn dùng kính nhẹ theo chế độ sáng hoặc tối. Bấm tab để hiện sao vàng trong 3 giây. Khi bật tính năng, ẩn tab Khác, mục Chuyển sang Khác và nút phễu. Bật hoặc tắt trong Pro Setting → Hội thoại, rồi khởi động lại Zalo.",
+    description = "Tạo tối đa 8 tab hội thoại tùy chỉnh, có nhãn màu và số tin chưa đọc. Nhấn giữ để đổi tên, sắp xếp hoặc xóa tab. Chạm lại tab đang chọn để đổi màu. Phễu lọc ở cạnh Tất cả trên Blur nhẹ và Liquid Glass. Vuốt vùng tin nhắn để chuyển tab. Bật trong Zen Setting → Hội thoại.",
     default = true,
 ) {
     compatibleWith(Compatibility(name = "Zalo", packageName = "com.zing.zalo",
@@ -48,6 +50,23 @@ val conversationFoldersPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        val pager = mutableClassDefBy("Lcom/zing/zalo/uicontrol/ViewPagerCustomSwipeable;")
+        for (name in listOf("onInterceptTouchEvent", "onTouchEvent")) {
+            val touch = pager.methods.single {
+                it.name == name && it.parameterTypes == listOf("Landroid/view/MotionEvent;") && it.returnType == "Z"
+            }
+            val flag = if (name == "onTouchEvent") 1 else 0
+            check(touch.implementation!!.registerCount == 4)
+            touch.addInstructionsWithLabels(0, """
+                const/4 v0, $flag
+                invoke-static {p0, p1, v0}, $FOLDERS->folderSwipe(Landroid/view/View;Landroid/view/MotionEvent;Z)I
+                move-result v0
+                if-ltz v0, :stock_touch
+                return v0
+                :stock_touch
+                nop
+            """.trimIndent())
+        }
         attachNezumiSettings("attachConversationFolders")
         FoldersAdapterUpdate.matchAll(1..1).single().method.addInstructionsWithLabels(0, """
             invoke-static {p0, p1}, $FOLDERS->filterRows(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
@@ -55,7 +74,53 @@ val conversationFoldersPatch = bytecodePatch(
         """.trimIndent())
         val row = mutableClassDefBy("Lcom/zing/zalo/ui/moduleview/message/NormalMsgModuleView;")
             .methods.single { it.name == "R" && it.parameterTypes == listOf("Lpup;", "Z") }
+        val previewSetter = mutableClassDefBy("Lv1q;").methods.single {
+            it.name == "G0" && it.parameterTypes == listOf("Ljava/lang/CharSequence;") && it.returnType == "V"
+        }
+        val previewWrite = previewSetter.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            instruction.opcode == Opcode.IPUT_OBJECT &&
+                (instruction as? ReferenceInstruction)?.reference.toString() == "Lp1q;->d:Ljava/lang/CharSequence;"
+        }
+        val preview = (previewWrite.value as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+        previewSetter.addInstructions(previewWrite.index, """
+            invoke-static {p0, v$preview}, $FOLDERS->withFolderLabel(Ljava/lang/Object;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+            move-result-object v$preview
+        """.trimIndent())
+        val equality = previewSetter.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() == "Ljava/util/Objects;->equals(Ljava/lang/Object;Ljava/lang/Object;)Z"
+        }
+        val same = previewSetter.implementation!!.instructions[equality.index + 1]
+        check(same.opcode == Opcode.MOVE_RESULT)
+        val sameRegister = (same as com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction).registerA
+        previewSetter.addInstructions(equality.index + 2, """
+            invoke-static {p0, v$sameRegister}, $FOLDERS->previewUnchanged(Ljava/lang/Object;Z)Z
+            move-result v$sameRegister
+        """.trimIndent())
         row.addInstruction(0, "invoke-static/range {p0 .. p1}, $FOLDERS->bindFolderColor(Landroid/view/View;Ljava/lang/Object;)V")
+        val unread = mutableClassDefBy("La71;").methods.single {
+            it.name == "y0" && it.parameterTypes.isEmpty()
+        }
+        val unreadCode = unread.implementation!!.instructions
+        val shape = unreadCode.withIndex().single { (_, instruction) ->
+            (instruction as? ReferenceInstruction)?.reference.toString() ==
+                "Lfog;->X(Landroid/graphics/drawable/Drawable;)V"
+        }
+        val state = unreadCode.single {
+            (it as? ReferenceInstruction)?.reference.toString() == "La71;->I1:Lv61;"
+        } as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+        val drawable = (shape.value as FiveRegisterInstruction).registerD
+        unread.addInstructions(shape.index, """
+            invoke-static {v${state.registerA}, v$drawable}, $FOLDERS->styleUnreadBadge(Ljava/lang/Object;Landroid/graphics/drawable/Drawable;)Landroid/graphics/drawable/Drawable;
+            move-result-object v$drawable
+        """.trimIndent())
+        val unreadBind = mutableClassDefBy("La71;").methods.single {
+            it.name == "z0" && it.parameterTypes == listOf("Lr61;")
+        }
+        val unreadReturn = unreadBind.implementation!!.instructions.withIndex().single { (_, instruction) ->
+            instruction.opcode == Opcode.RETURN_VOID
+        }
+        unreadBind.addInstruction(unreadReturn.index,
+            "invoke-static/range {p0 .. p0}, $FOLDERS->styleUnreadBadgeText(Ljava/lang/Object;)V")
         val tabs = FoldersTabSetup.matchAll(1..1).single().method
         val setup = checkNotNull(tabs.implementation).instructions.toList()
         val listener = setup.indices.single {

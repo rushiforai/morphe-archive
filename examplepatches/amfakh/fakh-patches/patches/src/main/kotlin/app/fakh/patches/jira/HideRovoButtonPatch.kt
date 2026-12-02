@@ -23,16 +23,16 @@ import app.morphe.patcher.patch.patch
  */
 private val rovoFabFingerprint = Fingerprint(
     returnType = "V",
-    custom = { method, classDef ->
-        classDef.type.endsWith("/rovochat/RovoChatFloatingActionButtonKt;") && method.parameterTypes.size == 7
+    custom = { _, classDef ->
+        classDef.type.endsWith("/rovochat/RovoChatFloatingActionButtonKt;")
     },
 )
 
 /** The issue screen's own wrapper around the button, which fades it in over the comment box. */
 private val issueRovoFabFingerprint = Fingerprint(
     returnType = "V",
-    custom = { method, classDef ->
-        classDef.type.endsWith("/issue/view/impl/presentation/IssueViewRovoChatFabKt;") && method.parameterTypes.size == 8
+    custom = { _, classDef ->
+        classDef.type.endsWith("/issue/view/impl/presentation/IssueViewRovoChatFabKt;")
     },
 )
 
@@ -83,7 +83,7 @@ val hideRovoButtonPatch = patch(
         register(HIDE_ROVO)
         val composables = mutableClassDefBy(rovoFabFingerprint.classDef.type).methods.filter {
             it.returnType in setOf("V", "Lkotlin/Unit;") && it.parameterTypes.size in setOf(3, 5, 7, 8, 9) &&
-                it.parameterTypes.firstOrNull()?.toString() != "Z"
+                it.parameterTypes.getOrNull(1)?.toString() != "J"
         }
         if (composables.size != 6) throw PatchException("Expected six Rovo button composables, found ${composables.size}")
         composables.forEach { it.hideWhileEnabled() }

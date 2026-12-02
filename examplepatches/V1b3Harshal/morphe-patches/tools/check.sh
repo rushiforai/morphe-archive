@@ -9,7 +9,7 @@ APK="${1:?Usage: tools/check.sh /path/to/app.apk}"
 VERSION="$(cat VERSION)"
 [ -f "$APK" ] || { echo "No such file: $APK" >&2; exit 1; }
 ensure_toolchain
-[ -f "$DIST_DIR/patches-$VERSION.mpp" ] || bash tools/build.sh "$VERSION"
+bash tools/build.sh "$VERSION"
 
 mkdir -p "$TOOLS_DIR/tmp"
 OUT="$TOOLS_DIR/check-output.apk"

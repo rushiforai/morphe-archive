@@ -155,14 +155,6 @@ public final class GboardLongPressQuickActionsPolicyTest {
                 0x7f0b19f6, "q", 'q', -10043, -10009));
     }
 
-    @Test
-    public void zhuyinRangeAdmissionIsVersionOwnedAndBounded() {
-        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isZhuyinKeyId(0x7f0b295d));
-        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isZhuyinKeyId(0x7f0b28b9));
-        Assert.assertTrue(GboardLongPressQuickActionsPolicy.isZhuyinKeyId(0x7f0b28e5));
-        Assert.assertFalse(GboardLongPressQuickActionsPolicy.isZhuyinKeyId(0x7f0b298b));
-    }
-
     private static void assertPlan(int keyId, String pressText, int actionCode,
             int iconResId, String debugName, int contextMenuActionId) throws Exception {
         Object plan = invokePlan(keyId, pressText, new int[0]);

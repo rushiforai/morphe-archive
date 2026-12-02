@@ -45,7 +45,7 @@ private val disableKasperskyManifestPatch = resourcePatch {
 val disableKasperskyScanPatch = bytecodePatch(
     name = "Disable background scan",
     description = "Disables the periodic Kaspersky background device scan.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
     dependsOn(disableKasperskyManifestPatch)

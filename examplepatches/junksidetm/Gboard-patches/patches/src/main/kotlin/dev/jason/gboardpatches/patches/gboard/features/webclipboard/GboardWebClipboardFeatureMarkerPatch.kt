@@ -8,7 +8,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Element
 
 internal val gboardWebClipboardFeatureMarkerPatch = resourcePatch(
-    description = "標記 Web Clipboard feature 已被打入 target APK。"
+    description = "Mark the Web Clipboard feature as applied to the target APK."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

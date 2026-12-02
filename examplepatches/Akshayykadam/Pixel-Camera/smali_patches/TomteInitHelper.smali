@@ -8,9 +8,11 @@
 
 .field private static sLastInitGcamPtr:J
 
-.field public static sCurrentModeOrdinal:I
+.field public static volatile sCurrentModeOrdinal:I
 
-.field public static sSelectedLookId:I
+.field public static volatile sSelectedLookId:I
+
+.field private static volatile sLookChangeInProgress:Z
 
 .field public static sLastSelectedLook:Lqvj;
 
@@ -46,9 +48,11 @@
 
 .field public static sFineTuneWarmth:F
 
-.field public static sFineTuneSharpness:F
+.field public static volatile sFineTuneSharpness:F
 
-.field public static sFineTuneGrain:F
+.field private static sDefaultFineTuneSharpness:F
+
+.field public static volatile sFineTuneGrain:F
 
 .field public static sHasCustomTone:Z
 
@@ -118,6 +122,8 @@
 
     sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
 
+    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sDefaultFineTuneSharpness:F
+
     const/4 v0, 0x0
 
     sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
@@ -159,13 +165,16 @@
 .method public static native nativeSetFineTuning(FFFFFFF)V
 .end method
 
-.method public static native nativeSetGrainEnabled(Z)V
-.end method
-
 .method public static native nativeProcessHardwareBuffer(Landroid/hardware/HardwareBuffer;I)V
 .end method
 
+.method private static native nativeGradePreview(Landroid/hardware/HardwareBuffer;IIJ)Landroid/hardware/HardwareBuffer;
+.end method
+
 .method public static native nativeProcessRasterImage(JIIIII)V
+.end method
+
+.method private static native nativeFinishJpeg(JIIIIFF)V
 .end method
 
 .method public static native nativeProcessFrontBacklightImage(JIIII)V
@@ -276,6 +285,75 @@
     invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->loadFineTuningForLook(I)V
 
     return v0
+.end method
+
+.method public static gradePreview(Landroid/hardware/HardwareBuffer;IJ)Landroid/hardware/HardwareBuffer;
+    .locals 3
+
+    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sCurrentModeOrdinal:I
+
+    const/4 v1, 0x1
+    if-eq v0, v1, :cond_photo
+
+    const/4 v1, 0x6
+    if-eq v0, v1, :cond_photo
+
+    const/16 v1, 0x9
+    if-ne v0, v1, :cond_original
+
+    :cond_photo
+    sget-boolean v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sLookChangeInProgress:Z
+    if-nez v1, :cond_defer
+
+    :try_start_grade
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSelectedLookId()I
+    move-result v0
+    if-gtz v0, :cond_grade
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->hasActiveFineTuning()Z
+    move-result v1
+    if-eqz v1, :cond_original
+
+    :cond_grade
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->ensureNativeLoaded()V
+
+    invoke-static {p0, v0, p1, p2, p3}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeGradePreview(Landroid/hardware/HardwareBuffer;IIJ)Landroid/hardware/HardwareBuffer;
+    move-result-object v2
+
+    sget-boolean v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sLookChangeInProgress:Z
+    if-nez v1, :cond_discard
+
+    sget v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
+    if-ne v0, v1, :cond_discard
+
+    return-object v2
+
+    :cond_discard
+    invoke-static {v2, p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->closeGradedPreview(Landroid/hardware/HardwareBuffer;Landroid/hardware/HardwareBuffer;)V
+    goto :cond_defer
+    :try_end_grade
+    .catch Ljava/lang/Throwable; {:try_start_grade .. :try_end_grade} :catch_grade
+
+    :catch_grade
+    move-exception v0
+
+    :cond_original
+    return-object p0
+
+    :cond_defer
+    const/4 v0, 0x0
+    return-object v0
+.end method
+
+.method public static closeGradedPreview(Landroid/hardware/HardwareBuffer;Landroid/hardware/HardwareBuffer;)V
+    .locals 0
+
+    if-eqz p0, :cond_done
+    if-eq p0, p1, :cond_done
+    invoke-virtual {p0}, Landroid/hardware/HardwareBuffer;->close()V
+
+    :cond_done
+    return-void
 .end method
 
 .method public static processHardwareBuffer(Landroid/hardware/HardwareBuffer;)V
@@ -539,6 +617,127 @@
     return-void
 .end method
 
+.method public static processYuvImage(Lcom/google/googlex/gcam/YuvImage;)V
+    .locals 5
+
+    if-nez p0, :cond_start
+
+    return-void
+
+    :cond_start
+    :try_start_yuv
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSelectedLookId()I
+
+    move-result v0
+
+    if-nez v0, :cond_check_ft
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->hasActiveFineTuning()Z
+
+    move-result v0
+
+    if-nez v0, :cond_check_ft
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->isFrontBacklightFixActive()Z
+
+    move-result v0
+
+    if-nez v0, :cond_check_ft
+
+    return-void
+
+    :cond_check_ft
+    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sCurrentModeOrdinal:I
+
+    const/4 v1, 0x2
+
+    if-ne v0, v1, :cond_chk_4
+
+    return-void
+
+    :cond_chk_4
+    const/4 v1, 0x4
+
+    if-ne v0, v1, :cond_chk_14
+
+    return-void
+
+    :cond_chk_14
+    const/16 v1, 0xe
+
+    if-ne v0, v1, :cond_chk_15
+
+    return-void
+
+    :cond_chk_15
+    const/16 v1, 0xf
+
+    if-ne v0, v1, :cond_dim
+
+    return-void
+
+    :cond_dim
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/YuvImage;->b()I
+
+    move-result v0
+
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/YuvImage;->a()I
+
+    move-result v1
+
+    if-lez v0, :cond_ret_yuv
+
+    if-gtz v1, :cond_alloc
+
+    goto :cond_ret_yuv
+
+    :cond_alloc
+    new-instance v2, Lcom/google/googlex/gcam/InterleavedImageU8;
+
+    const/4 v3, 0x3
+
+    invoke-direct {v2, v0, v1, v3}, Lcom/google/googlex/gcam/InterleavedImageU8;-><init>(III)V
+
+    :try_start_conv
+    invoke-virtual {v2}, Lcom/google/googlex/gcam/InterleavedImageU8;->g()Lcom/google/googlex/gcam/InterleavedWriteViewU8;
+
+    move-result-object v3
+
+    invoke-static {p0, v3}, Lcom/google/googlex/gcam/image/YuvUtils;->c(Lcom/google/googlex/gcam/YuvImage;Lcom/google/googlex/gcam/InterleavedWriteViewU8;)Z
+
+    move-result v4
+
+    if-eqz v4, :cond_free_rgb
+
+    invoke-static {v3}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->processInterleavedImage(Lcom/google/googlex/gcam/InterleavedWriteViewU8;)V
+
+    invoke-virtual {v2}, Lcom/google/googlex/gcam/InterleavedImageU8;->f()Lcom/google/googlex/gcam/InterleavedReadViewU8;
+
+    move-result-object v3
+
+    invoke-static {v3, p0}, Lcom/google/googlex/gcam/image/YuvUtils;->a(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/YuvImage;)Z
+    :try_end_conv
+    .catchall {:try_start_conv .. :try_end_conv} :catchall_rgb
+
+    :cond_free_rgb
+    invoke-virtual {v2}, Lcom/google/googlex/gcam/InterleavedImageU8;->h()V
+
+    goto :cond_ret_yuv
+
+    :catchall_rgb
+    move-exception v0
+
+    invoke-virtual {v2}, Lcom/google/googlex/gcam/InterleavedImageU8;->h()V
+
+    throw v0
+    :try_end_yuv
+    .catch Ljava/lang/Throwable; {:try_start_yuv .. :try_end_yuv} :catch_yuv
+
+    :catch_yuv
+    :cond_ret_yuv
+    return-void
+.end method
+
 .method public static hasActiveFineTuning()Z
     .locals 3
 
@@ -624,20 +823,7 @@
 
     cmpl-float v0, v0, v1
 
-    if-lez v0, :cond_gr
-
-    const/4 v0, 0x1
-
-    return v0
-
-    :cond_gr
-    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    const/4 v1, 0x0
-
-    cmpl-float v2, v0, v1
-
-    if-eqz v2, :cond_none
+    if-lez v0, :cond_none
 
     const/4 v0, 0x1
 
@@ -720,7 +906,7 @@
 .end method
 
 .method public static updateDetailFineTuning(IF)V
-    .locals 2
+    .locals 1
 
     if-nez p0, :cond_grain
 
@@ -734,23 +920,6 @@
     if-ne p0, v0, :cond_sync
 
     sput p1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    const v0, 0x3d4ccccd    # 0.05f
-
-    cmpl-float v0, p1, v0
-
-    if-lez v0, :cond_grain_off
-
-    const/4 v0, 0x1
-
-    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeSetGrainEnabled(Z)V
-
-    goto :cond_sync
-
-    :cond_grain_off
-    const/4 v0, 0x0
-
-    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeSetGrainEnabled(Z)V
 
     :cond_sync
     const/4 v0, 0x1
@@ -790,7 +959,7 @@
     return-void
 .end method
 
-.method public static resetFineTuning()V
+.method private static clearFineTuning(I)F
     .locals 2
 
     const/4 v0, 0x0
@@ -807,49 +976,6 @@
 
     sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneWarmth:F
 
-    const/high16 v1, 0x3f800000    # 1.0f
-
-    sput v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    const/4 v1, 0x0
-
-    :try_start_reset
-    invoke-static {v1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeSetGrainEnabled(Z)V
-    :try_end_reset
-    .catch Ljava/lang/Throwable; {:try_start_reset .. :try_end_reset} :catch_reset
-
-    :catch_reset
-    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->syncFineTuningToNative()V
-
-    return-void
-.end method
-
-.method public static loadFineTuningForLook(I)V
-    .locals 4
-
-    :try_start_load
-    const/4 v0, 0x0
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneContrast:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneShadows:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneHighlights:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneVibrance:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneTint:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneWarmth:F
-
-    const/high16 v1, 0x3f800000    # 1.0f
-
-    sput v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
-
-    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
     const/4 v1, 0x0
 
     sput-boolean v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sHasCustomTone:Z
@@ -858,15 +984,50 @@
 
     sput-boolean v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sHasCustomDetail:Z
 
-    invoke-static {v1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeSetGrainEnabled(Z)V
+    if-ltz p0, :original
+    const/16 v0, 0xc
+    if-le p0, v0, :lookup
 
-    if-gtz p0, :cond_has_look
+    :original
+    const/4 p0, 0x0
+
+    :lookup
+    invoke-static {p0}, Lqtk;->g(I)Lqvj;
+    move-result-object p0
+
+    invoke-static {p0}, Lrfx;->B(Lqvj;)F
+    move-result v1
+    sput v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sDefaultFineTuneSharpness:F
+    sput v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
+
+    invoke-static {p0}, Lrfx;->A(Lqvj;)F
+    move-result v0
+    return v0
+.end method
+
+.method public static resetFineTuning()V
+    .locals 1
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSelectedLookId()I
+    move-result v0
+
+    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->clearFineTuning(I)F
+    move-result v0
+    sput v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
 
     invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->syncFineTuningToNative()V
-
     return-void
+.end method
 
-    :cond_has_look
+.method public static loadFineTuningForLook(I)V
+    .locals 5
+
+    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->clearFineTuning(I)F
+    move-result v4
+
+    :try_start_load
+    if-ltz p0, :cond_loaded
+
     new-instance v1, Ljava/lang/StringBuilder;
 
     invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
@@ -1033,7 +1194,7 @@
 
     move-result v1
 
-    sput v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
+    move v4, v1
 
     const/4 v1, 0x1
 
@@ -1058,7 +1219,7 @@
 
     move-result-object v1
 
-    if-eqz v1, :cond_check_grain_state
+    if-eqz v1, :cond_loaded
 
     invoke-virtual {v1}, Ljava/lang/Object;->toString()Ljava/lang/String;
 
@@ -1111,12 +1272,12 @@
 
     sput-boolean v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sHasCustomColor:Z
 
-    goto :cond_check_grain_state
+    goto :cond_loaded
 
     :cond_aura_check_detail
     const/4 v3, 0x1
 
-    if-lt v2, v3, :cond_check_grain_state
+    if-lt v2, v3, :cond_loaded
 
     const/4 v3, 0x0
 
@@ -1134,7 +1295,7 @@
 
     const/4 v3, 0x2
 
-    if-lt v2, v3, :cond_check_grain_state
+    if-lt v2, v3, :cond_loaded
 
     const/4 v2, 0x1
 
@@ -1144,34 +1305,17 @@
 
     move-result v1
 
-    sput v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
+    move v4, v1
 
-    :cond_check_grain_state
-    sget v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    const v2, 0x3d4ccccd    # 0.05f
-
-    cmpl-float v2, v1, v2
-
-    if-lez v2, :cond_grain_loaded_off
-
-    const/4 v2, 0x1
-
-    invoke-static {v2}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeSetGrainEnabled(Z)V
-
-    goto :cond_done
-
-    :cond_grain_loaded_off
-    const/4 v2, 0x0
-
-    invoke-static {v2}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeSetGrainEnabled(Z)V
-
-    :cond_done
-    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->syncFineTuningToNative()V
+    :cond_loaded
     :try_end_load
     .catch Ljava/lang/Throwable; {:try_start_load .. :try_end_load} :catch_load
 
     :catch_load
+    sput v4, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->syncFineTuningToNative()V
+
     return-void
 .end method
 
@@ -1436,24 +1580,7 @@
     move-result-object v8
 
     :goto_gr
-    # 9. Grain (field i)
-    sget v9, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    cmpl-float v1, v9, v1
-
-    if-eqz v1, :cond_def_gr
-
-    invoke-static {v9}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
-
-    move-result-object v1
-
-    invoke-static {v1}, Lj$/util/Optional;->of(Ljava/lang/Object;)Lj$/util/Optional;
-
-    move-result-object v9
-
-    goto :goto_construct
-
-    :cond_def_gr
+    # Preserve the stock UI value. The JPEG pass reads the saved Look separately.
     if-eqz p0, :cond_empty_gr
 
     iget-object v9, p0, Lqwk;->i:Lj$/util/Optional;
@@ -1701,7 +1828,7 @@
 
     const/4 v1, 0x2
 
-    if-ge v0, v1, :cond_apply_caps
+    if-ge v0, v1, :cond_copy_caps
 
     const/4 v0, 0x2
 
@@ -1715,6 +1842,13 @@
 
     move-object p0, v0
 
+    goto :cond_apply_caps
+
+    :cond_copy_caps
+    invoke-static {p0, v0}, Ljava/util/Arrays;->copyOf([FI)[F
+
+    move-result-object p0
+
     :cond_apply_caps
     sget-boolean v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sHasCustomDetail:Z
 
@@ -1726,13 +1860,7 @@
 
     aput v0, p0, v1
 
-    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    const/4 v1, 0x1
-
-    aput v0, p0, v1
-
-    return-object p0
+    goto :cond_caps_done
 
     :cond_check_caps_fields
     sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
@@ -1749,7 +1877,7 @@
 
     cmpl-float v0, v0, v1
 
-    if-lez v0, :cond_check_gr
+    if-lez v0, :cond_caps_done
 
     sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
 
@@ -1757,20 +1885,12 @@
 
     aput v0, p0, v1
 
-    :cond_check_gr
-    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
-
-    const/4 v1, 0x0
-
-    cmpl-float v1, v0, v1
-
-    if-eqz v1, :cond_caps_done
-
+    :cond_caps_done
+    # Grain is applied to the finished image at JPEG encode.
+    const/4 v0, 0x0
     const/4 v1, 0x1
-
     aput v0, p0, v1
 
-    :cond_caps_done
     return-object p0
 .end method
 
@@ -3193,89 +3313,20 @@
 
     invoke-static {v0, v1, p0, v2}, Lcom/google/googlex/gcam/GcamModuleJNI;->ShotParams_tomte_type_set(JLcom/google/googlex/gcam/ShotParams;I)V
 
-    # Capture-Level Auto-Exposure Trim for Non-Default Photographic Looks
-    # When a non-default Look is selected (sSelectedLookId > 0), TomteGlobalTonemap in libgcastartup.so
-    # applies Google's Tensor G6 tone curves which lift midtones and highlights.
-    # Applying a -0.50 EV capture compensation preserves raw sensor highlight dynamic headroom.
-    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSelectedLookId()I
-
-    move-result v2
-
-    if-lez v2, :cond_check_front_backlight
-
-    :try_start_look_ae
-    invoke-virtual {p0}, Lcom/google/googlex/gcam/ShotParams;->a()Lcom/google/googlex/gcam/AeShotParams;
-
-    move-result-object v2
-
-    if-eqz v2, :cond_check_front_backlight
-
-    iget-wide v3, v2, Lcom/google/googlex/gcam/AeShotParams;->a:J
-
-    const-wide/16 v6, 0x0
-
-    cmp-long v6, v3, v6
-
-    if-eqz v6, :cond_check_front_backlight
-
-    invoke-static {v3, v4}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getAeExposureCompensation(J)F
-
-    move-result v5
-
-    const/high16 v6, 0x3f000000    # 0.50f (increased from 0.30f to eliminate residual overexposure)
-
-    sub-float/2addr v5, v6
-
-    invoke-static {v3, v4, v2, v5}, Lcom/google/googlex/gcam/GcamModuleJNI;->AeShotParams_exposure_compensation_set(JLcom/google/googlex/gcam/AeShotParams;F)V
-
-    :cond_check_front_backlight
-    :try_end_look_ae
-    .catch Ljava/lang/Throwable; {:try_start_look_ae .. :try_end_look_ae} :catch_look_ae
-
-    :catch_look_ae
-    # Front Camera Backlight AE / AWB Optimization:
+    # Front Camera Optimization:
+    # Preserve calibrated stock AE people brightness, max HDR portrait ratio, and Peony Real Tone AWB.
+    # Forcing AeShotParams_max_hdr_portrait_ratio_override_set(6.0f) and people_brightness_preference(0.20f)
+    # triggers ShadowLevelMatching high rolloff gain in libgcastartup.so ("midtones and highlights will
+    # desaturate and lose local contrast") alongside uSaturationAdjustStrength, washing out front camera colors.
+    # Forcing ShotParams_peony_awb_enabled_set(false) breaks AWB/CCM parity when freesia CCM is active.
     invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->isFrontBacklightFixActive()Z
 
     move-result v2
 
     if-eqz v2, :cond_check_p10
 
-    :try_start_ae
-    # 1. Lift people brightness in AE from bottom 5% underexposure
-    invoke-virtual {p0}, Lcom/google/googlex/gcam/ShotParams;->a()Lcom/google/googlex/gcam/AeShotParams;
-
-    move-result-object v2
-
-    if-eqz v2, :cond_skip_ae
-
-    iget-wide v3, v2, Lcom/google/googlex/gcam/AeShotParams;->a:J
-
-    const-wide/16 v6, 0x0
-
-    cmp-long v6, v3, v6
-
-    if-eqz v6, :cond_skip_ae
-
-    const v5, 0x3e4ccccd    # 0.20f (moderated face brightness preference in backlit scenes from 0.42f)
-
-    invoke-static {v3, v4, v2, v5}, Lcom/google/googlex/gcam/GcamModuleJNI;->AeShotParams_people_brightness_preference_set(JLcom/google/googlex/gcam/AeShotParams;F)V
-
-    const/high16 v5, 0x40c00000    # 6.0f (moderated max HDR portrait dynamic range ratio from 8.0f)
-
-    invoke-static {v3, v4, v2, v5}, Lcom/google/googlex/gcam/GcamModuleJNI;->AeShotParams_max_hdr_portrait_ratio_override_set(JLcom/google/googlex/gcam/AeShotParams;F)V
-
-    :cond_skip_ae
-    :try_end_ae
-    .catch Ljava/lang/Throwable; {:try_start_ae .. :try_end_ae} :catch_ae
-
-    :catch_ae
     :try_start_peony
-    # 2. Disable peony AWB to prevent neutralizing warm melanin skin into ashy/cyan shadow
-    const/4 v2, 0x0
-
-    invoke-static {v0, v1, p0, v2}, Lcom/google/googlex/gcam/GcamModuleJNI;->ShotParams_peony_awb_enabled_set(JLcom/google/googlex/gcam/ShotParams;Z)V
-
-    # 3. Force face detection rerun
+    # Force face detection rerun for accurate skin/face metering without triggering ShadowLevelMatching desaturation
     const/4 v2, 0x1
 
     invoke-static {v0, v1, p0, v2}, Lcom/google/googlex/gcam/GcamModuleJNI;->ShotParams_rerun_face_detection_set(JLcom/google/googlex/gcam/ShotParams;Z)V
@@ -3323,7 +3374,7 @@
 
     invoke-static {v0, v1, p0, v3}, Lcom/google/googlex/gcam/GcamModuleJNI;->ShotParams_remosaic_merged_output_set(JLcom/google/googlex/gcam/ShotParams;Z)V
 
-    goto :cond_check_sharpen
+    goto :cond_done_shotparams
 
     :cond_check_denoise
     invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getNoiseReductionMode()I
@@ -3332,7 +3383,7 @@
 
     const/4 v3, 0x2
 
-    if-ge v2, v3, :cond_check_sharpen
+    if-ge v2, v3, :cond_done_shotparams
 
     # Off (0) or Low/Minimal (1): Disable ML secondary denoisers to retain 100% fine textures and natural sensor grain
     const/4 v3, 0x0
@@ -3359,7 +3410,7 @@
 
     invoke-static {v0, v1, p0, v3}, Lcom/google/googlex/gcam/GcamModuleJNI;->ShotParams_strengthen_denoise_for_sky_set(JLcom/google/googlex/gcam/ShotParams;Z)V
 
-    :cond_check_sharpen
+    :cond_done_shotparams
     :try_end_shotparams
     .catch Ljava/lang/Throwable; {:try_start_shotparams .. :try_end_shotparams} :catch_shotparams
 
@@ -3997,230 +4048,247 @@
     return v0
 .end method
 
-.method public static filterVideoBitrate(ILandroid/media/MediaFormat;)I
-    .locals 4
+.method private static getVideoEncodingPreset()I
+    .locals 2
 
-    if-gtz p0, :cond_chk_pref
-
-    return p0
-
-    :cond_chk_pref
-    :try_start_fvb
     const-string v0, "pref_video_bitrate_key"
-
     invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getPrefEntry(Ljava/lang/String;)Ljava/lang/Object;
-
     move-result-object v0
+    if-eqz v0, :stock
 
-    if-nez v0, :cond_chk_val
-
-    return p0
-
-    :cond_chk_val
     invoke-virtual {v0}, Ljava/lang/Object;->toString()Ljava/lang/String;
-
     move-result-object v0
 
     const-string v1, "high"
-
     invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-
     move-result v1
-
-    if-nez v1, :cond_high_bitrate
+    if-nez v1, :high
 
     const-string v1, "1"
-
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
     move-result v1
+    if-nez v1, :high
 
-    if-eqz v1, :cond_chk_ultra
-
-    :cond_high_bitrate
-    if-eqz p1, :cond_high_mult
-
-    :try_start_high_fmt
-    const-string v0, "video-qp-max"
-
-    const/16 v1, 0x18
-
-    invoke-virtual {p1, v0, v1}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
-
-    const-string v0, "video-qp-min"
-
-    const/16 v1, 0xc
-
-    invoke-virtual {p1, v0, v1}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
-
-    const-string v0, "width"
-
-    invoke-virtual {p1, v0}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
-
-    move-result v0
-
-    const-string v1, "height"
-
-    invoke-virtual {p1, v1}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
-
-    move-result v1
-
-    mul-int/2addr v0, v1
-
-    const v1, 0x700000
-
-    if-lt v0, v1, :cond_high_1080
-
-    const-string v0, "frame-rate"
-
-    invoke-virtual {p1, v0}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
-
-    move-result v0
-
-    const/16 v1, 0x30
-
-    if-ge v0, v1, :cond_high_4k60
-
-    const v1, 0x344c200
-
-    if-le p0, v1, :cond_high_4k30
-
-    :cond_high_4k60
-    const p0, 0x5f5e100
-
-    return p0
-
-    :cond_high_4k30
-    const p0, 0x42c1d80
-
-    return p0
-
-    :cond_high_1080
-    const v1, 0x1c0000
-
-    if-lt v0, v1, :cond_high_mult
-
-    const p0, 0x2160ec0
-
-    return p0
-    :try_end_high_fmt
-    .catch Ljava/lang/Throwable; {:try_start_high_fmt .. :try_end_high_fmt} :catch_high_fmt
-
-    :catch_high_fmt
-    :cond_high_mult
-    shr-int/lit8 v0, p0, 0x1
-
-    shr-int/lit8 v1, p0, 0x3
-
-    add-int/2addr p0, v0
-
-    add-int/2addr p0, v1
-
-    return p0
-
-    :cond_chk_ultra
     const-string v1, "ultra"
-
     invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-
     move-result v1
-
-    if-nez v1, :cond_ultra_bitrate
+    if-nez v1, :ultra
 
     const-string v1, "2"
-
     invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v0
-
-    if-eqz v0, :cond_ret_orig
-
-    :cond_ultra_bitrate
-    if-eqz p1, :cond_ultra_mult
-
-    :try_start_ultra_fmt
-    const-string v0, "video-qp-max"
-
-    const/16 v1, 0x14
-
-    invoke-virtual {p1, v0, v1}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
-
-    const-string v0, "video-qp-min"
-
-    const/16 v1, 0xa
-
-    invoke-virtual {p1, v0, v1}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
-
-    const-string v0, "width"
-
-    invoke-virtual {p1, v0}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
-
-    move-result v0
-
-    const-string v1, "height"
-
-    invoke-virtual {p1, v1}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
-
     move-result v1
+    if-eqz v1, :stock
 
-    mul-int/2addr v0, v1
-
-    const v1, 0x700000
-
-    if-lt v0, v1, :cond_ultra_1080
-
-    const-string v0, "frame-rate"
-
-    invoke-virtual {p1, v0}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
-
-    move-result v0
-
-    const/16 v1, 0x30
-
-    if-ge v0, v1, :cond_ultra_4k60
-
-    const v1, 0x344c200
-
-    if-le p0, v1, :cond_ultra_4k30
-
-    :cond_ultra_4k60
-    const p0, 0x8f0d180
-
-    return p0
-
-    :cond_ultra_4k30
-    const p0, 0x68de980
-
-    return p0
-
-    :cond_ultra_1080
-    const v1, 0x1c0000
-
-    if-lt v0, v1, :cond_ultra_mult
-
-    const p0, 0x2faf080
-
-    return p0
-    :try_end_ultra_fmt
-    .catch Ljava/lang/Throwable; {:try_start_ultra_fmt .. :try_end_ultra_fmt} :catch_ultra_fmt
-
-    :catch_ultra_fmt
-    :cond_ultra_mult
-    shl-int/lit8 v0, p0, 0x1
-
-    shr-int/lit8 v1, p0, 0x3
-
-    add-int/2addr v0, v1
-
+    :ultra
+    const/4 v0, 0x2
     return v0
 
-    :cond_ret_orig
-    return p0
-    :try_end_fvb
-    .catch Ljava/lang/Throwable; {:try_start_fvb .. :try_end_fvb} :catch_fvb
+    :high
+    const/4 v0, 0x1
+    return v0
 
-    :catch_fvb
-    return p0
+    :stock
+    const/4 v0, 0x0
+    return v0
+.end method
+
+.method public static getVideoEncodingBitrateRange(Landroid/util/Range;Landroid/media/MediaFormat;Landroid/media/MediaCodec;)Landroid/util/Range;
+    .locals 3
+
+    # Pixel 8 Pro advertises 40 Mbps for this codec, but its 4K encoder accepts 150 Mbps.
+    :try_start_range
+    if-eqz p0, :default_range
+    sget-object v0, Landroid/os/Build;->DEVICE:Ljava/lang/String;
+    const-string v1, "husky"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :default_range
+
+    invoke-virtual {p2}, Landroid/media/MediaCodec;->getName()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "c2.google.av1.encoder"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    if-eqz v0, :default_range
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getVideoEncodingPreset()I
+    move-result v0
+    if-eqz v0, :default_range
+
+    const-string v0, "width"
+    invoke-virtual {p1, v0}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
+    move-result v0
+    const-string v1, "height"
+    invoke-virtual {p1, v1}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
+    move-result v1
+    mul-int/2addr v0, v1
+    const v1, 0x7e9000    # 3840 * 2160
+    if-ne v0, v1, :default_range
+
+    const v0, 0x8f0d180    # 150 Mbps
+    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v0
+    invoke-virtual {p0}, Landroid/util/Range;->getLower()Ljava/lang/Comparable;
+    move-result-object v1
+    invoke-virtual {p0, v1, v0}, Landroid/util/Range;->extend(Ljava/lang/Comparable;Ljava/lang/Comparable;)Landroid/util/Range;
+    move-result-object p0
+    :try_end_range
+    .catch Ljava/lang/RuntimeException; {:try_start_range .. :try_end_range} :default_range
+
+    :default_range
+    return-object p0
+.end method
+
+.method public static applyVideoEncodingPreferences(Landroid/media/MediaFormat;Landroid/media/MediaCodec;)V
+    .locals 8
+
+    :try_start_encoding
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getVideoEncodingPreset()I
+    move-result v0
+    if-eqz v0, :done
+    const/4 v1, 0x1
+    if-eq v0, v1, :high
+
+    const v0, 0x68e7780    # 110 Mbps at 4K30
+    const v1, 0x8f0d180    # 150 Mbps at 4K60
+    const v2, 0x2faf080    # 50 Mbps at 1080p
+    const/high16 v3, 0x40080000    # 2.125x below 1080p
+    const/16 v4, 0xa
+    const/16 v5, 0x14
+    goto :read_format
+
+    :high
+    const v0, 0x42c1d80    # 70 Mbps at 4K30
+    const v1, 0x5f5e100    # 100 Mbps at 4K60
+    const v2, 0x2160ec0    # 35 Mbps at 1080p
+    const/high16 v3, 0x3fd00000    # 1.625x below 1080p
+    const/16 v4, 0xc
+    const/16 v5, 0x18
+
+    :read_format
+    const-string v6, "width"
+    invoke-virtual {p0, v6}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
+    move-result v6
+
+    const-string v7, "height"
+    invoke-virtual {p0, v7}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
+    move-result v7
+
+    mul-int/2addr v6, v7
+    const v7, 0x700000
+    if-lt v6, v7, :below_4k
+
+    const-string v6, "frame-rate"
+    invoke-virtual {p0, v6}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
+    move-result v6
+    const/16 v7, 0x30
+    if-lt v6, v7, :apply
+
+    move v0, v1
+    goto :apply
+
+    :below_4k
+    move v0, v2
+    const v7, 0x1c0000
+    if-ge v6, v7, :apply
+
+    const-string v6, "bitrate"
+    invoke-virtual {p0, v6}, Landroid/media/MediaFormat;->getInteger(Ljava/lang/String;)I
+    move-result v0
+    int-to-float v0, v0
+    mul-float/2addr v0, v3
+    float-to-int v0, v0
+
+    :apply
+    const-string v1, "mime"
+    invoke-virtual {p0, v1}, Landroid/media/MediaFormat;->getString(Ljava/lang/String;)Ljava/lang/String;
+    move-result-object v1
+
+    invoke-virtual {p1}, Landroid/media/MediaCodec;->getCodecInfo()Landroid/media/MediaCodecInfo;
+    move-result-object v2
+    invoke-virtual {v2, v1}, Landroid/media/MediaCodecInfo;->getCapabilitiesForType(Ljava/lang/String;)Landroid/media/MediaCodecInfo$CodecCapabilities;
+    move-result-object v2
+    invoke-virtual {v2}, Landroid/media/MediaCodecInfo$CodecCapabilities;->getVideoCapabilities()Landroid/media/MediaCodecInfo$VideoCapabilities;
+    move-result-object v2
+    if-eqz v2, :done
+
+    invoke-virtual {v2}, Landroid/media/MediaCodecInfo$VideoCapabilities;->getBitrateRange()Landroid/util/Range;
+    move-result-object v2
+    invoke-static {v2, p0, p1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getVideoEncodingBitrateRange(Landroid/util/Range;Landroid/media/MediaFormat;Landroid/media/MediaCodec;)Landroid/util/Range;
+    move-result-object v2
+    invoke-static {v0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
+    move-result-object v0
+    invoke-virtual {v2, v0}, Landroid/util/Range;->clamp(Ljava/lang/Comparable;)Ljava/lang/Comparable;
+    move-result-object v0
+    check-cast v0, Ljava/lang/Integer;
+    invoke-virtual {v0}, Ljava/lang/Integer;->intValue()I
+    move-result v0
+
+    const-string v1, "bitrate"
+    invoke-virtual {p0, v1, v0}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
+
+    const-string v1, "video-qp-min"
+    invoke-virtual {p0, v1, v4}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
+
+    const-string v1, "video-qp-max"
+    invoke-virtual {p0, v1, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
+
+    invoke-static {p0, p1, v4, v5}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->applyVideoVendorQpBounds(Landroid/media/MediaFormat;Landroid/media/MediaCodec;II)V
+
+    :done
+    :try_end_encoding
+    .catch Ljava/lang/RuntimeException; {:try_start_encoding .. :try_end_encoding} :done
+
+    return-void
+.end method
+
+.method private static applyVideoVendorQpBounds(Landroid/media/MediaFormat;Landroid/media/MediaCodec;II)V
+    .locals 6
+
+    sget v0, Landroid/os/Build$VERSION;->SDK_INT:I
+    const/16 v1, 0x1f
+    if-lt v0, v1, :done
+
+    invoke-virtual {p1}, Landroid/media/MediaCodec;->getSupportedVendorParameters()Ljava/util/List;
+    move-result-object p1
+    const-string v0, "vendor.sec-ext-enc-qp-range.I-minQP"
+    invoke-interface {p1, v0}, Ljava/util/List;->contains(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :done
+
+    # Match Android's standard QP mapping for I, P and B pictures.
+    const-string v1, "vendor.sec-ext-enc-qp-range.P-minQP"
+    const-string v2, "vendor.sec-ext-enc-qp-range.B-minQP"
+    const-string v3, "vendor.sec-ext-enc-qp-range.I-maxQP"
+    const-string v4, "vendor.sec-ext-enc-qp-range.P-maxQP"
+    const-string v5, "vendor.sec-ext-enc-qp-range.B-maxQP"
+    filled-new-array/range {v0 .. v5}, [Ljava/lang/String;
+    move-result-object v0
+
+    const/4 v1, 0x0
+    const/4 v2, 0x3
+    const/4 v3, 0x6
+    :bounds
+    aget-object v4, v0, v1
+    invoke-interface {p1, v4}, Ljava/util/List;->contains(Ljava/lang/Object;)Z
+    move-result v5
+    if-eqz v5, :next_bound
+    if-ge v1, v2, :max_bound
+    invoke-virtual {p0, v4, p2}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
+    goto :next_bound
+
+    :max_bound
+    sub-int v5, v1, v2
+    mul-int/2addr v5, v2
+    add-int/2addr v5, p3
+    invoke-virtual {p0, v4, v5}, Landroid/media/MediaFormat;->setInteger(Ljava/lang/String;I)V
+
+    :next_bound
+    add-int/lit8 v1, v1, 0x1
+    if-lt v1, v3, :bounds
+
+    :done
+    return-void
 .end method
 
 .method public static isVideoMode()Z
@@ -4485,7 +4553,7 @@
 
     move-result v0
 
-    if-lez v0, :cond_done
+    if-lez v0, :cond_chk_aelock
 
     const/4 v1, 0x1
 
@@ -4511,7 +4579,7 @@
 
     invoke-virtual {p0, v0, v1}, Landroid/hardware/camera2/CaptureRequest$Builder;->set(Landroid/hardware/camera2/CaptureRequest$Key;Ljava/lang/Object;)V
 
-    goto :cond_done
+    goto :cond_chk_aelock
 
     :cond_stab_all_off
     sget-object v0, Landroid/hardware/camera2/CaptureRequest;->CONTROL_VIDEO_STABILIZATION_MODE:Landroid/hardware/camera2/CaptureRequest$Key;
@@ -4827,64 +4895,246 @@
 .method public static getSharpnessFactor()F
     .locals 2
 
-    :try_start_gsf
-    const-string v0, "pref_camera_sharpness_key"
-
-    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getPrefEntry(Ljava/lang/String;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_ret_standard
-
-    invoke-virtual {v0}, Ljava/lang/Object;->toString()Ljava/lang/String;
-
-    move-result-object v0
-
-    const-string v1, "soft"
-
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-
-    move-result v1
-
-    if-nez v1, :cond_ret_soft
-
-    const-string v1, "0"
-
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_check_natural
-
-    :cond_ret_soft
-    const/4 v0, 0x0
-
-    return v0
-
-    :cond_check_natural
-    const-string v1, "natural"
-
-    invoke-virtual {v1, v0}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
-
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getEdgeMode()I
     move-result v0
 
-    if-eqz v0, :cond_ret_standard
-
-    const/high16 v0, 0x3f000000    # 0.5f
+    int-to-float v0, v0
+    const/high16 v1, 0x3f000000    # 0.5f
+    mul-float/2addr v0, v1
 
     return v0
+.end method
 
-    :cond_ret_standard
+.method private static getCaptureSharpnessFactor()F
+    .locals 3
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSelectedLookId()I
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSharpnessFactor()F
+    move-result v0
+
+    sget v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneSharpness:F
+    sget v2, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sDefaultFineTuneSharpness:F
+    sub-float/2addr v1, v2
+    add-float/2addr v0, v1
+
+    return v0
+.end method
+
+.method public static processJpegRgbEdges(Lcom/google/googlex/gcam/InterleavedReadViewU8;)V
+    .locals 2
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getCaptureSharpnessFactor()F
+    move-result v0
+
+    sget v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
+
+    invoke-static {p0, v0, v1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->finishJpegRgb(Lcom/google/googlex/gcam/InterleavedReadViewU8;FF)V
+
+    return-void
+.end method
+
+.method private static finishJpegRgb(Lcom/google/googlex/gcam/InterleavedReadViewU8;FF)V
+    .locals 8
+
     const/high16 v0, 0x3f800000    # 1.0f
+    cmpl-float v0, p1, v0
+    if-nez v0, :process
 
-    return v0
-    :try_end_gsf
-    .catch Ljava/lang/Throwable; {:try_start_gsf .. :try_end_gsf} :catch_gsf
+    const/4 v0, 0x0
+    cmpl-float v0, p2, v0
+    if-lez v0, :done
 
-    :catch_gsf
+    :process
+    if-eqz p0, :done
+
+    :try_start_edges
+    iget-wide v0, p0, Lcom/google/googlex/gcam/InterleavedReadViewU8;->a:J
+    const-wide/16 v2, 0x0
+    cmp-long v0, v0, v2
+    if-eqz v0, :done
+
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->b()I
+    move-result v4
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->e()I
+    move-result v0
+    if-ne v0, v4, :done
+
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->d()I
+    move-result v2
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->c()I
+    move-result v3
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->f()I
+    move-result v5
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->g()Laaai;
+    move-result-object v0
+    if-eqz v0, :done
+
+    iget-wide v0, v0, Laaai;->a:J
+    move v6, p1
+    move v7, p2
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->ensureNativeLoaded()V
+    invoke-static/range {v0 .. v7}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeFinishJpeg(JIIIIFF)V
+    :try_end_edges
+    .catch Ljava/lang/Throwable; {:try_start_edges .. :try_end_edges} :catch_edges
+
+    :done
+    return-void
+
+    :catch_edges
+    move-exception v0
+    return-void
+.end method
+
+.method public static processJpegYuvEdges(Lcom/google/googlex/gcam/YuvReadView;)V
+    .locals 11
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getCaptureSharpnessFactor()F
+    move-result v6
     const/high16 v0, 0x3f800000    # 1.0f
+    cmpl-float v0, v6, v0
+    sget v7, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
+    if-nez v0, :process
 
-    return v0
+    const/4 v0, 0x0
+    cmpl-float v0, v7, v0
+    if-lez v0, :done
+
+    :process
+    if-eqz p0, :done
+
+    :try_start_yuv_edges
+    iget-wide v0, p0, Lcom/google/googlex/gcam/YuvReadView;->a:J
+    const-wide/16 v9, 0x0
+    cmp-long v2, v0, v9
+    if-eqz v2, :done
+
+    invoke-static {v0, v1, p0}, Lcom/google/googlex/gcam/GcamModuleJNI;->YuvReadView_luma(JLcom/google/googlex/gcam/YuvReadView;)J
+    move-result-wide v0
+    cmp-long v2, v0, v9
+    if-eqz v2, :done
+
+    new-instance v8, Lcom/google/googlex/gcam/GrayReadViewU8;
+    const/4 v4, 0x1
+    invoke-direct {v8, v0, v1, v4}, Lcom/google/googlex/gcam/GrayReadViewU8;-><init>(JZ)V
+
+    :try_start_plane
+    invoke-virtual {v8}, Lcom/google/googlex/gcam/GrayReadViewU8;->a()I
+    move-result v2
+    if-ne v2, v4, :close_plane
+
+    invoke-static {v0, v1, v8}, Lcom/google/googlex/gcam/GcamModuleJNI;->GrayReadViewU8_width(JLcom/google/googlex/gcam/GrayReadViewU8;)I
+    move-result v2
+    invoke-static {v0, v1, v8}, Lcom/google/googlex/gcam/GcamModuleJNI;->GrayReadViewU8_height(JLcom/google/googlex/gcam/GrayReadViewU8;)I
+    move-result v3
+    invoke-virtual {v8}, Lcom/google/googlex/gcam/GrayReadViewU8;->b()I
+    move-result v5
+    invoke-static {v0, v1, v8}, Lcom/google/googlex/gcam/GcamModuleJNI;->GrayReadViewU8_data(JLcom/google/googlex/gcam/GrayReadViewU8;)J
+    move-result-wide v0
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->ensureNativeLoaded()V
+    invoke-static/range {v0 .. v7}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->nativeFinishJpeg(JIIIIFF)V
+    :try_end_plane
+    .catchall {:try_start_plane .. :try_end_plane} :catch_plane
+
+    :close_plane
+    invoke-virtual {v8}, Lcom/google/googlex/gcam/GrayReadViewU8;->c()V
+    goto :done
+
+    :catch_plane
+    move-exception v0
+    invoke-virtual {v8}, Lcom/google/googlex/gcam/GrayReadViewU8;->c()V
+    throw v0
+    :try_end_yuv_edges
+    .catch Ljava/lang/Throwable; {:try_start_yuv_edges .. :try_end_yuv_edges} :catch_yuv_edges
+
+    :done
+    return-void
+
+    :catch_yuv_edges
+    move-exception v0
+    return-void
+.end method
+
+.method public static encodeCaptureRgbJpeg(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;Lcom/google/googlex/gcam/LockedHardwareBuffer;Lcom/google/googlex/gcam/InterleavedWriteViewU8;)Lyia;
+    .locals 7
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getCaptureSharpnessFactor()F
+    move-result v0
+    const/high16 v1, 0x3f800000    # 1.0f
+    cmpl-float v1, v0, v1
+    sget v6, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sFineTuneGrain:F
+    if-nez v1, :process
+
+    const/4 v1, 0x0
+    cmpl-float v1, v6, v1
+    if-lez v1, :encode_stock
+
+    :process
+    if-eqz p3, :grade_in_place
+    if-nez p4, :grade_in_place
+
+    # The encoder can read a HardwareBuffer even when Camera locked it read-only.
+    # Work on owned pixels in that case, without upgrading Camera's existing lock.
+    const/4 v1, 0x0
+    move-object v2, v1
+    move-object v3, v1
+
+    :try_start_copy
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->d()I
+    move-result v4
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->c()I
+    move-result v5
+    invoke-virtual {p0}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->b()I
+    move-result p3
+
+    new-instance p4, Lcom/google/googlex/gcam/InterleavedImageU8;
+    invoke-direct {p4, v4, v5, p3}, Lcom/google/googlex/gcam/InterleavedImageU8;-><init>(III)V
+    move-object v1, p4
+    invoke-virtual {v1}, Lcom/google/googlex/gcam/InterleavedImageU8;->g()Lcom/google/googlex/gcam/InterleavedWriteViewU8;
+    move-result-object v2
+
+    sget-object v4, Lzzo;->b:Lzzo;
+    invoke-static {p0, v4, v2}, Lcom/google/googlex/gcam/imageproc/Resample;->b(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lzzo;Lcom/google/googlex/gcam/InterleavedWriteViewU8;)V
+
+    invoke-virtual {v1}, Lcom/google/googlex/gcam/InterleavedImageU8;->f()Lcom/google/googlex/gcam/InterleavedReadViewU8;
+    move-result-object v3
+    invoke-static {v3, v0, v6}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->finishJpegRgb(Lcom/google/googlex/gcam/InterleavedReadViewU8;FF)V
+    invoke-static {v3, p1, p2}, Lcom/google/googlex/gcam/imageio/JpgHelper;->a(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;)Lyia;
+    move-result-object v0
+    :try_end_copy
+    .catch Ljava/lang/Throwable; {:try_start_copy .. :try_end_copy} :catch_copy
+
+    invoke-virtual {v3}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->h()V
+    invoke-virtual {v2}, Lcom/google/googlex/gcam/InterleavedWriteViewU8;->c()V
+    invoke-virtual {v1}, Lcom/google/googlex/gcam/InterleavedImageU8;->h()V
+
+    invoke-virtual {v0}, Lyia;->h()Z
+    move-result v4
+    if-eqz v4, :encode_stock
+    return-object v0
+
+    :catch_copy
+    move-exception v0
+    if-eqz v3, :close_write
+    invoke-virtual {v3}, Lcom/google/googlex/gcam/InterleavedReadViewU8;->h()V
+
+    :close_write
+    if-eqz v2, :close_image
+    invoke-virtual {v2}, Lcom/google/googlex/gcam/InterleavedWriteViewU8;->c()V
+
+    :close_image
+    if-eqz v1, :encode_stock
+    invoke-virtual {v1}, Lcom/google/googlex/gcam/InterleavedImageU8;->h()V
+    goto :encode_stock
+
+    :grade_in_place
+    invoke-static {p0, v0, v6}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->finishJpegRgb(Lcom/google/googlex/gcam/InterleavedReadViewU8;FF)V
+
+    :encode_stock
+    invoke-static {p0, p1, p2}, Lcom/google/googlex/gcam/imageio/JpgHelper;->a(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;)Lyia;
+    move-result-object v0
+    return-object v0
 .end method
 
 .method public static filterSharpness(F)F
@@ -5206,64 +5456,71 @@
     # Video = 2, Photo Sphere/Panorama = 4, Landscape(LongExposure) = 14, Action Pan = 15
     const/4 v1, 0x2
 
-    if-eq v0, v1, :cond_no_looks
+    if-ne v0, v1, :cond_chk_p4
 
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_chk_p4
     const/4 v1, 0x4
 
-    if-eq v0, v1, :cond_no_looks
+    if-ne v0, v1, :cond_chk_p14
 
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_chk_p14
     const/16 v1, 0xe
 
-    if-eq v0, v1, :cond_no_looks
+    if-ne v0, v1, :cond_chk_p15
 
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_chk_p15
     const/16 v1, 0xf
 
-    if-eq v0, v1, :cond_no_looks
+    if-ne v0, v1, :cond_chk_look
 
-    .line 52
-    if-nez p0, :cond_0
+    const/4 v0, 0x0
 
+    return v0
+
+    :cond_chk_look
+    # Check selected look ID:
+    # Default Looks {1: Natural, 3: Shadows, 4: Vanilla} use native Gcam HDR+ tonemap curve in libgcastartup.so.
+    # Unlocked Looks {2: Minimal, 5..12: Digi, Black Tie, Dijon, Buffalo, Flat, Classic, Editorial, Velvet}
+    # return 0 for TomteMetadata to bypass libgcastartup.so's broken Pixel 10 LUTs and missing CLUT textprotos.
+    # Propatcher (libpropatcher.so) applies their calibrated curves cleanly in a single pass.
     sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
 
-    if-lez v0, :cond_0
+    const/4 v1, 0x1
 
-    .line 53
-    sget p0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
+    if-ne v0, v1, :cond_check_3
 
-    new-instance v0, Ljava/lang/StringBuilder;
+    return v0
 
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
+    :cond_check_3
+    const/4 v1, 0x3
 
-    const-string v1, "TomteInitHelper.getEffectiveLookId: overriding type 0 with selected lookId="
+    if-ne v0, v1, :cond_check_4
 
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    return v0
 
-    move-result-object v0
+    :cond_check_4
+    const/4 v1, 0x4
 
-    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    if-ne v0, v1, :cond_bypass_native
 
-    move-result-object p0
+    return v0
 
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    :cond_bypass_native
+    const/4 v0, 0x0
 
-    move-result-object p0
-
-    const-string v0, "PATCH_LOOKS"
-
-    invoke-static {v0, p0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-
-    .line 54
-    sget p0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
-
-    return p0
-
-    :cond_no_looks
-    # Unsupported mode — return original value without override
-    return p0
-
-    .line 56
-    :cond_0
-    return p0
+    return v0
 .end method
 
 .method public static getShotParamsTomteType(I)I
@@ -5279,9 +5536,83 @@
     return v0
 .end method
 
+.method public static getNativeTomteMetadataType(I)I
+    .locals 2
+
+    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getEffectiveLookId(I)I
+
+    move-result v0
+
+    # Looks 2 (Minimal) and 5..12 (Digi..Velvet) hit extreme Pixel-10 LUTs/CLUTs/matrices
+    # in libgcastartup.so that severely clip highlights & Red channel when ShotParams.tomte_type = 0.
+    # Route them cleanly through base TomteMetadata.type = 0 so nativeProcessRasterImage
+    # applies their calibrated Look curves cleanly on top of full-DR HDR+.
+    # Default Looks {0, 1, 3, 4} pass through unchanged.
+    const/4 v1, 0x2
+
+    if-eq v0, v1, :cond_bypass_native
+
+    const/4 v1, 0x5
+
+    if-lt v0, v1, :cond_keep_native
+
+    const/16 v1, 0xc
+
+    if-gt v0, v1, :cond_keep_native
+
+    :cond_bypass_native
+    const/4 v0, 0x0
+
+    :cond_keep_native
+    return v0
+.end method
+
+.method public static shouldEnableKola(Z)Z
+    .locals 2
+
+    if-nez p0, :cond_kola_on
+
+    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sCurrentModeOrdinal:I
+
+    const/4 v1, 0x2
+
+    if-eq v0, v1, :cond_kola_ret
+
+    const/4 v1, 0x4
+
+    if-eq v0, v1, :cond_kola_ret
+
+    const/16 v1, 0xe
+
+    if-eq v0, v1, :cond_kola_ret
+
+    const/16 v1, 0xf
+
+    if-eq v0, v1, :cond_kola_ret
+
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->getSelectedLookId()I
+
+    move-result v0
+
+    if-lez v0, :cond_kola_ret
+
+    :cond_kola_on
+    const/4 p0, 0x1
+
+    :cond_kola_ret
+    return p0
+.end method
+
 .method public static setCurrentMode(I)V
     .locals 2
 
+    sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sCurrentModeOrdinal:I
+
+    if-ne v0, p0, :cond_mode_changed
+
+    return-void
+
+    :cond_mode_changed
     sput p0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sCurrentModeOrdinal:I
 
     const/4 v0, 0x0
@@ -5597,45 +5928,50 @@
     throw p0
 .end method
 
-.method public static onLookSelected(I)V
-    .locals 2
+.method public static declared-synchronized onLookSelected(I)V
+    .locals 3
 
+    const-class v2, Lcom/google/android/patch/cameralooks/TomteInitHelper;
+    monitor-enter v2
+
+    :try_start_change
     sget v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
+    if-eq v0, p0, :cond_done
 
-    if-ne v0, p0, :cond_change
+    const/4 v0, 0x1
+    sput-boolean v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sLookChangeInProgress:Z
 
-    return-void
-
-    :cond_change
+    invoke-static {}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->ensureNativeLoaded()V
+    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->loadFineTuningForLook(I)V
     sput p0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
 
+    const/4 v0, 0x0
+    sput-boolean v0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sLookChangeInProgress:Z
+
     new-instance v0, Ljava/lang/StringBuilder;
-
     invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-
     const-string v1, "TomteInitHelper.onLookSelected: lookId="
-
     invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
     move-result-object v0
 
-    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    const-string v1, "PATCH_LOOKS"
+    invoke-static {v1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
 
-    move-result-object p0
+    :cond_done
+    :try_end_change
+    .catchall {:try_start_change .. :try_end_change} :catch_change
 
-    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-
-    move-result-object p0
-
-    const-string v0, "PATCH_LOOKS"
-
-    invoke-static {v0, p0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-
-    sget p0, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sSelectedLookId:I
-
-    invoke-static {p0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->loadFineTuningForLook(I)V
-
+    monitor-exit v2
     return-void
+
+    :catch_change
+    move-exception v0
+    const/4 v1, 0x0
+    sput-boolean v1, Lcom/google/android/patch/cameralooks/TomteInitHelper;->sLookChangeInProgress:Z
+    monitor-exit v2
+    throw v0
 .end method
 
 .method public static onLookObjectSelected(Lqvj;)V
@@ -6726,145 +7062,6 @@
     const/4 p0, 0x1
 
     return p0
-.end method
-
-.method public static interceptPref(Lrdo;Lrdg;)Ljava/lang/Object;
-    .locals 2
-
-    if-nez p1, :cond_check_pref
-
-    const/4 p0, 0x0
-
-    return-object p0
-
-    :cond_check_pref
-    iget-object v0, p1, Lrdg;->a:Ljava/lang/String;
-
-    if-nez v0, :cond_check_qa_key
-
-    const/4 p0, 0x0
-
-    return-object p0
-
-    :cond_check_qa_key
-    const-string v1, "pref_quick_access_controls_key"
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_check_slot_left
-
-    sget-object p0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-
-    return-object p0
-
-    :cond_check_slot_left
-    const-string v1, "pref_quick_access_slot_left_1_id"
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_check_slot_r1
-
-    invoke-virtual {p0, p1}, Lrdo;->c(Lrdg;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_use_def_left
-
-    check-cast v0, Ljava/lang/Number;
-
-    invoke-virtual {v0}, Ljava/lang/Number;->intValue()I
-
-    move-result v0
-
-    const/4 v1, -0x1
-
-    if-ne v0, v1, :cond_ret_null
-
-    :cond_use_def_left
-    const/4 p0, 0x2
-
-    invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object p0
-
-    return-object p0
-
-    :cond_check_slot_r1
-    const-string v1, "pref_quick_access_slot_right_1_id"
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_check_slot_r2
-
-    invoke-virtual {p0, p1}, Lrdo;->c(Lrdg;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_use_def_r1
-
-    check-cast v0, Ljava/lang/Number;
-
-    invoke-virtual {v0}, Ljava/lang/Number;->intValue()I
-
-    move-result v0
-
-    const/4 v1, -0x1
-
-    if-ne v0, v1, :cond_ret_null
-
-    :cond_use_def_r1
-    const/16 p0, 0x9
-
-    invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object p0
-
-    return-object p0
-
-    :cond_check_slot_r2
-    const-string v1, "pref_quick_access_slot_right_2_id"
-
-    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
-
-    move-result v1
-
-    if-eqz v1, :cond_ret_null
-
-    invoke-virtual {p0, p1}, Lrdo;->c(Lrdg;)Ljava/lang/Object;
-
-    move-result-object v0
-
-    if-eqz v0, :cond_use_def_r2
-
-    check-cast v0, Ljava/lang/Number;
-
-    invoke-virtual {v0}, Ljava/lang/Number;->intValue()I
-
-    move-result v0
-
-    const/4 v1, -0x1
-
-    if-ne v0, v1, :cond_ret_null
-
-    :cond_use_def_r2
-    const/16 p0, 0x8
-
-    invoke-static {p0}, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
-
-    move-result-object p0
-
-    return-object p0
-
-    :cond_ret_null
-    const/4 p0, 0x0
-
-    return-object p0
 .end method
 
 .method public static interceptFlagA(Lksf;Lkpr;)Lj$/util/Optional;

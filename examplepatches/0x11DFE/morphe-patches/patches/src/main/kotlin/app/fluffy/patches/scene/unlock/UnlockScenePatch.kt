@@ -16,6 +16,13 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlin.random.Random
 
+private val EXPIRY_CHOICES = mapOf(
+    "2077 (default)" to "2077-01-01",
+    "Far future" to "3089-12-31",
+    "Year 2100" to "2100-01-01",
+    "Year 2030" to "2030-01-01",
+)
+
 @Suppress("unused")
 val unlockSceneProPatch = bytecodePatch(
     name = "Unlock Scene N1",
@@ -27,24 +34,25 @@ val unlockSceneProPatch = bytecodePatch(
     val expiryDate by stringOption(
         key = "expiry-date",
         default = "2077-01-01",
-        values = mapOf(
-            "2077-01-01" to "2077 (default)",
-            "3089-12-31" to "Far future",
-            "2100-01-01" to "Year 2100",
-            "2030-01-01" to "Year 2030",
-        ),
+        // Map is label -> value (patcher's Option.values: Map<String, T?>,
+        // "eligible option values mapped to a human-readable name").
+        values = EXPIRY_CHOICES,
         title = "License expiry date",
         description = "Date the spoofed Scene N1 license expires, as yyyy-MM-dd. " +
             "The app shows it on the user page; anything in the future keeps Pro active.",
         required = true,
-        validator = { it != null && runCatching { LocalDate.parse(it) }.isSuccess },
+        // Accept a raw yyyy-MM-dd value or one of the labels, so the option works
+        // whichever form the Manager submits.
+        validator = { it != null && (runCatching { LocalDate.parse(it) }.isSuccess || it in EXPIRY_CHOICES.keys) },
     )
 
     execute {
         // Random time-of-day within the chosen date so two patched builds never
         // share the same baked constant; the app formats the date only.
+        val expiryValue = expiryDate.takeIf { runCatching { LocalDate.parse(it) }.isSuccess }
+            ?: EXPIRY_CHOICES[expiryDate]
         val millis = try {
-            val day = LocalDate.parse(expiryDate).atStartOfDay(ZoneOffset.UTC)
+            val day = LocalDate.parse(expiryValue).atStartOfDay(ZoneOffset.UTC)
             (day.toInstant().toEpochMilli() + Random.nextLong(0, 86_400_000)).toString()
         } catch (e: Exception) {
             throw PatchException("Invalid expiry-date '$expiryDate' (expected yyyy-MM-dd): ${e.message}")

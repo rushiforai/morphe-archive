@@ -13,11 +13,12 @@ import io.github.liongalahad.nuviotv.patches.shared.Constants.NUVIO_COMPATIBILIT
 private object ProgressiveSourceFingerprint : Fingerprint(
     returnType = "Landroidx/media3/exoplayer/source/MediaSource;",
     strings = listOf("context", "url", "headers", "subtitleConfigurations", "responseHeaders",
-        "MP4_SESSION engaged: single-connection chunk session (8 MB chunks) for progressive MP4 with parallel connections off"),
+        "PLAYBACK_CONFIG: native="),
     custom = { method, _ -> method.parameterTypes.map(CharSequence::toString) == listOf(
         "Landroid/content/Context;", "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/util/List;",
-        "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/String;",
-        "Lkotlin/jvm/functions/Function0;", "Landroidx/media3/common/MediaMetadata;"
+        "Ljava/util/Map;", "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/String;",
+        "Lkotlin/jvm/functions/Function0;", "Landroidx/media3/common/MediaMetadata;",
+        "Ljava/lang/String;"
     ) }
 )
 

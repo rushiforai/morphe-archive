@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-19
  * Written by lavinhoque33, 2026-11-06
  */
@@ -21,6 +22,7 @@ import android.text.Html;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.URLSpan;
@@ -28,12 +30,15 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import java.text.DateFormat;
 import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.patches.SettingsNamePatch;
+import app.morphe.extension.shared.settings.preference.CopyablePreference;
 import app.morphe.extension.shared.ui.CustomDialog;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
@@ -42,7 +47,7 @@ import app.morphe.extension.youtube.utils.ExtendedUtils;
 
 /** Native About rows, deliberately excluded from the settings search index. */
 @SuppressWarnings("deprecation")
-public final class AboutPreference extends Preference {
+public final class AboutPreference extends Preference implements CopyablePreference {
     private static final String INCLUSION_DESCRIPTION = "revanced_about_patch_inclusion_summary";
     private static final String NOT_RECORDED = "revanced_about_patch_not_recorded";
     private static final String ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android";
@@ -168,6 +173,22 @@ public final class AboutPreference extends Preference {
             text.setMaxLines(Integer.MAX_VALUE);
             text.setEllipsize(null);
         }
+    }
+
+    /**
+     * The read-only App info and patch rows copy as {@code title: summary}. Rows that open something,
+     * and the explanation of the patch inclusion list, have nothing to copy.
+     */
+    @Nullable
+    @Override
+    public String getCopyText() {
+        CharSequence title = getTitle();
+        CharSequence summary = getSummary();
+        if (isSelectable() || inclusionDescription || TextUtils.isEmpty(title) || TextUtils.isEmpty(summary)) {
+            return null;
+        }
+
+        return title + ": " + summary;
     }
 
     @Override

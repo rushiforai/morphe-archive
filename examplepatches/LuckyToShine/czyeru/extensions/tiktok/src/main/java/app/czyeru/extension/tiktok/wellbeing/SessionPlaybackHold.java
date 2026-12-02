@@ -18,6 +18,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import app.czyeru.extension.tiktok.playback.FeedMute;
 
 /** Owns only pauses made for the daily-budget panel. Native player objects remain weakly held. */
 public final class SessionPlaybackHold {
@@ -607,5 +608,36 @@ public final class SessionPlaybackHold {
         } finally {
             ownCommand = outer;
         }
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /**
+     * Makes the video the player of the last reported one has on screen now the current one, and
+     * returns it, or null when there's no such player or post. The feed's player moves to the next
+     * video before that video reports anything, and in a picture-in-picture window it doesn't
+     * report at all until it plays, so its play and pause went to the video it left (#413).
+     */
+    public static Object followCurrentPlayer() {
+        synchronized (OWNER_LOCK) {
+            Target target = current;
+            Object controller = target == null ? null : target.controller.get();
+            if (controller == null) return null;
+            Object aweme;
+            try {
+                aweme = currentAweme(controller);
+            } catch (RuntimeException notAController) {
+                return null;
+            }
+            Object aid = Reflect.invoke(aweme, "getAid");
+            if (!(aid instanceof String) || ((String) aid).isEmpty()) return null;
+            if (!aid.equals(target.awemeId)) current = new Target(controller, (String) aid);
+            return aweme;
+        }
+    }
+
+    /** TikTok's player (a PlayerController) of the last reported video, or null. */
+    public static Object currentController() {
+        Target target = current;
+        return target == null ? null : target.controller.get();
     }
 }

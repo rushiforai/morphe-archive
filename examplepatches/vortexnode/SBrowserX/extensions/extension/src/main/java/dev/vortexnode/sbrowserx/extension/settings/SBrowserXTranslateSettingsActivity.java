@@ -11,7 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
+import android.widget.CompoundButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,15 +32,14 @@ public final class SBrowserXTranslateSettingsActivity extends Activity {
     private TextView targetLangSummary;
     private TextView neverLangsSummary;
     private TextView alwaysLangsSummary;
-    private Switch masterSwitch;
-    private Switch autoSwitch;
+    private CompoundButton masterSwitch;
+    private CompoundButton autoSwitch;
     private int dialogTheme;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         SBrowserXPrefs.init(this);
-        SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE);
 
         boolean night = SBrowserXHooks.isBrowserNightMode(this);
         boolean amoled = night && SBrowserXPrefs.isAmoledBlackEnabled(this);
@@ -320,7 +319,7 @@ public final class SBrowserXTranslateSettingsActivity extends Activity {
         return tvSummary;
     }
 
-    private Switch addSwitchRow(
+    private CompoundButton addSwitchRow(
             LinearLayout parent, String title, String summary, boolean initialValue, boolean night,
             int titleColor, int summaryColor,
             android.widget.CompoundButton.OnCheckedChangeListener listener
@@ -349,8 +348,7 @@ public final class SBrowserXTranslateSettingsActivity extends Activity {
         tvSummary.setPadding(0, dp(3), 0, 0);
         textCol.addView(tvSummary);
 
-        Switch sw = new Switch(this);
-        SBrowserXSettingsActivity.styleOneUiBlueSwitch(sw, night);
+        CompoundButton sw = SBrowserXSettingsActivity.createOneUiSwitch(this, night);
         sw.setChecked(initialValue);
         sw.setOnCheckedChangeListener(listener);
 

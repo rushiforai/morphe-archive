@@ -438,6 +438,8 @@
     <string name="gboard_patches_clipboard_section_extensions">Расширения</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">Показывать только первые 1000 символов в карточках</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard помещает весь текст в каждую карточку на странице буфера обмена и многократно его перерисовывает, из-за чего вертикальная прокрутка может подтормаживать. Этот переключатель оставляет в карточке при отрисовке только первые 1000 символов, устраняя задержки прокрутки.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">Удалять параметры отслеживания из скопированных ссылок</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">Удаляет из ссылок параметры, нужные только для отслеживания (utm_*, fbclid, gclid, si у YouTube/Spotify), перед сохранением в историю буфера обмена. Остальные параметры сохраняются.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">Показывать конфиденциальное содержимое</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">Показывать исходный текст вместо точек для записей буфера обмена, помеченных менеджерами паролей, режимом инкогнито или другими приложениями как конфиденциальные. Это может раскрыть пароли и личные данные на экране.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">Вкл.: исходный текст</string>

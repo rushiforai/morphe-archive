@@ -28,7 +28,7 @@ private const val COMMENT_HTML = """
 @Suppress("unused")
 val commentMediaPatch = bytecodePatch(
     name = "Inline comment media",
-    description = "Shows GIFs, pictures, subreddit emojis and Reddit videos in comments instead of links. Tap to open, drag left or right to resize, and scroll past them as normal. YouTube links use a 16:9 preview with the title. Extra settings in Joey Settings - Morphe Settings.",
+    description = "Shows GIFs, pictures, subreddit emojis and Reddit videos in comments instead of links. Tap to open, drag left or right to resize. YouTube links get a 16:9 preview with the title. Extra settings in Joey Settings - Morphe Settings.",
 ) {
     compatibleWith(JOEY)
 

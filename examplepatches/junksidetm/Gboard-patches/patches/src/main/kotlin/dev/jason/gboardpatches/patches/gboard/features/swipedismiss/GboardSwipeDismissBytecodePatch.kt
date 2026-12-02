@@ -14,7 +14,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardSwipeDismissBytecodePatch = bytecodePatch(
-    description = "在 KeyboardViewHolder.dispatchTouchEvent 注入 header 下滑關閉手勢攔截器。",
+    description = "Inject the header swipe-down dismiss interceptor into KeyboardViewHolder.dispatchTouchEvent.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

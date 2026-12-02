@@ -105,7 +105,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Ghost mode` | Adds session and per-video controls to suppress supported YouTube watch-history signals. | 21.39.525 ~ 20.05.46 |
 | `Glass menus` | Adds an optional frosted glass effect to menus on Android 12 and newer when the device supports window blur. | 21.39.525 ~ 20.05.46 |
 | `GmsCore support` | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. | 21.39.525 ~ 20.05.46 |
-| `Hide Shorts dimming` | Adds settings to hide the stock Shorts dimming, adjust the overlay opacity, and hide the status bar in Shorts. | 21.39.525 ~ 20.05.46 |
+| `Hide Shorts dimming` | Adds settings to hide the stock Shorts dimming, adjust the overlay opacity, hide the status bar in Shorts, and fill the empty areas around wide Shorts with an ambient glow. | 21.39.525 ~ 20.05.46 |
 | `Hide accessibility controls dialog` | Removes, at compile time, accessibility controls dialog 'Turn on accessibility controls for the video player?'. | 21.39.525 ~ 20.05.46 |
 | `Hide action buttons` | Adds options to hide action buttons under videos. | 21.39.525 ~ 20.05.46 |
 | `Hide ads` | Adds options to hide ads. | 21.39.525 ~ 20.05.46 |

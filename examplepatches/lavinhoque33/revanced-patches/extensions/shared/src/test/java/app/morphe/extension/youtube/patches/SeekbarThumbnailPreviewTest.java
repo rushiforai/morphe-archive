@@ -2,7 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Written by lavinhoque33, 2026-11-20.
- * Modified by lavinhoque33, 2026-11-23.
+ * Modified by lavinhoque33, 2026-11-23 and 2026-12-01.
  */
 package app.morphe.extension.youtube.patches;
 
@@ -16,8 +16,10 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -199,6 +201,38 @@ public class SeekbarThumbnailPreviewTest {
         showDirectPreview();
         assertEquals(255, frame.getBackground().getAlpha());
         assertEquals(borderedBounds, thumbnailBounds(frame, thumbnail));
+    }
+
+    @Test
+    public void hidesAndRestoresShortsPreviewBorderAtEveryUpdate() {
+        // The test has no resources, so the lookup of the container id gives 0.
+        var container = new FrameLayout(activity.get());
+        container.setId(0);
+        var border = new GradientDrawable();
+        border.setColor(Color.WHITE);
+        container.setBackground(border);
+        var shortsPreview = new FrameLayout(activity.get());
+        shortsPreview.addView(container);
+
+        SeekbarThumbnailPreviewPatch.updateShortsPreviewBorder(shortsPreview);
+        assertEquals(255, border.getAlpha());
+
+        Settings.HIDE_THUMBNAIL_PREVIEW_BORDER.save(true);
+        SeekbarThumbnailPreviewPatch.updateShortsPreviewBorder(shortsPreview);
+        assertEquals(0, border.getAlpha());
+
+        // The option is unavailable, and so not applied, while the thumbnail preview is off.
+        Settings.THUMBNAIL_PREVIEW.save(false);
+        SeekbarThumbnailPreviewPatch.updateShortsPreviewBorder(shortsPreview);
+        assertEquals(255, border.getAlpha());
+
+        Settings.THUMBNAIL_PREVIEW.save(true);
+        SeekbarThumbnailPreviewPatch.updateShortsPreviewBorder(shortsPreview);
+        assertEquals(0, border.getAlpha());
+
+        Settings.HIDE_THUMBNAIL_PREVIEW_BORDER.save(false);
+        SeekbarThumbnailPreviewPatch.updateShortsPreviewBorder(shortsPreview);
+        assertEquals(255, border.getAlpha());
     }
 
     private static Rect thumbnailBounds(FrameLayout frame, View thumbnail) {

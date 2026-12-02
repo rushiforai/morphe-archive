@@ -80,6 +80,8 @@ final class FilterSettings {
     static final String[] REFRESH_RATE_KEYS = {REFRESH_RATE_DEFAULT, REFRESH_RATE_60, REFRESH_RATE_90, REFRESH_RATE_120};
     static final String[] REFRESH_RATE_LABELS = {"Default", "60", "90", "120"};
     static final String DISABLE_QUIC = "disable_quic";
+    static final String HIDE_GOLD = "hide_reddit_gold";
+    static final String HIDE_PREMIUM_PROMOS = "hide_premium_promos";
 
     // Where the post filters apply.
     static final String PLACES = "places";
@@ -140,6 +142,7 @@ final class FilterSettings {
     static final String NO_HAPTICS = "no_haptics";
     static final String KEEP_BARS = "keep_bars_shown";
     static final String NO_ROLLING_NUMBERS = "no_rolling_numbers";
+    static final String NO_GOLD_EFFECTS = "no_gold_effects";
     static final String CAPTIONS_ON = "captions_on_by_default";
     static final String MEDIA_LINKS = "media_links_in_app";
     static final String NO_NSFW_BLUR = "no_nsfw_caution";

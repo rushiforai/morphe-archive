@@ -54,7 +54,7 @@ Releases; alle drei Apps erscheinen als eigene Gruppe.
 ## 🩹 Patch-Liste
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.0](https://github.com/ysamjo/morphe-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+> **[v1.3.0](https://github.com/ysamjo/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
 <summary>📦 YouTube for Android TV&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>

@@ -12,7 +12,7 @@ private const val BASE_RECYCLER_ADAPTER_CLASS = "Ljt;"
 private const val EMOTICON_RECYCLER_ADAPTER_CLASS = "Ljiu;"
 
 internal val gboardZhuyinCustomSymbolsRecyclerPatch = bytecodePatch(
-    description = "調整 add-symbols 的 custom recycler bind rendering。"
+    description = "Wire custom RecyclerView bind rendering for Custom Symbols."
 ) {
     dependsOn(gboardZhuyinCustomSymbolsExtensionPatch)
 

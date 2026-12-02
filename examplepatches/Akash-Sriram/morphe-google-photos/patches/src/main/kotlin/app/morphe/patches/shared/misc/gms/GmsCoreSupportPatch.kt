@@ -18,8 +18,6 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.InstallerType
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.PatchAvailability
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.stringOption
 import app.morphe.util.asSequence
 import app.morphe.util.getNode
 import app.morphe.patches.shared.misc.gms.Constants.ACTIONS
@@ -27,6 +25,7 @@ import app.morphe.patches.shared.misc.gms.Constants.AUTHORITIES
 import app.morphe.patches.shared.misc.gms.Constants.PERMISSIONS
 import app.morphe.patches.shared.misc.settings.preference.BasePreferenceScreen
 import app.morphe.patches.shared.misc.settings.preference.IntentPreference
+import app.morphe.patcher.util.registersUsed
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
 import app.morphe.util.returnEarly
@@ -35,7 +34,14 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.iface.Method
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -54,6 +60,7 @@ object PackageNameConfig {
      */
     var useOfficialPackageName: Boolean = false
     var customPackageName: String = ""
+    var originalVersionCode: Int = 0
 
     val isPackageNameChangeEnabled: Boolean
         get() = !useOfficialPackageName
@@ -88,6 +95,7 @@ object PackageNameConfig {
 fun gmsCoreSupportPatch(
     fromPackageName: String,
     toPackageName: String,
+    spoofedPackageSignature: String = "24bb24c05e47e0aefa68a58a766179d9b613a600",
     primeMethodFingerprint: Fingerprint? = null,
     earlyReturnFingerprints: Set<Fingerprint> = setOf(),
     mainActivityOnCreateFingerprint: Fingerprint,
@@ -100,9 +108,8 @@ fun gmsCoreSupportPatch(
     name = "GmsCore support",
     description = "Enables GmsCore / MicroG support and renames package for non-root installs. " +
         "Leave enabled for standard non-root installs; disable only for rooted system installs using genuine Google Play Services.",
-    default = false,
+    default = true,
 ) {
-
     availability { installer, _ ->
         when (installer) {
             InstallerType.MOUNT -> PatchAvailability.UNAVAILABLE
@@ -261,6 +268,30 @@ fun gmsCoreSupportPatch(
         GmsCoreSupportFingerprint.method.returnEarly(
             GMS_CORE_VENDOR_GROUP_ID
         )
+
+        // GNP requests made with an API key send the package name and the signature of the app.
+        // The API key only accepts the original app, so registering for push notifications fails.
+        // GNP formats the signature as upper case hex.
+        val originalSignature = spoofedPackageSignature.uppercase()
+        arrayOf(GnpRegistrationHeadersFingerprint, GnpRequestHeadersFingerprint).forEach { fingerprint ->
+            fingerprint.methodOrNull?.let { method ->
+                val mutableMethod = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
+                // The registers of the header calls are the builder, the header name, then the value.
+                val certHeaderMatch = fingerprint.instructionMatches[3]
+                val certRegister = certHeaderMatch.instruction.registersUsed[2]
+                mutableMethod.addInstruction(
+                    certHeaderMatch.index,
+                    "const-string v$certRegister, \"$originalSignature\""
+                )
+
+                val packageNameMatch = fingerprint.instructionMatches[1]
+                val packageNameRegister = packageNameMatch.instruction.registersUsed.first()
+                mutableMethod.addInstruction(
+                    packageNameMatch.index + 1,
+                    "const-string v$packageNameRegister, \"$fromPackageName\""
+                )
+            }
+        }
 
         executeBlock()
     }

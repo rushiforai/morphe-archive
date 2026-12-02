@@ -1,5 +1,6 @@
 package app.morphe.extension.sabp;
 
+import app.morphe.extension.sabp.read.Narration;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -583,6 +584,12 @@ public final class EppyPlayer {
     // ---- commands -------------------------------------------------------------------------
 
     public void playPause() {
+        // While a Filled passage plays, eppy's play buttons pause and resume it (SABP stays at the cut-out).
+        Narration n = Narration.get(app);
+        if (n.active()) {
+            n.toggle();
+            return;
+        }
         EppyBridge.send(app, EppyBridge.ACTION_PLAY_PAUSE);
     }
 

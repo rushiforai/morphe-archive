@@ -1,0 +1,149 @@
+{
+  "id": "builtin.neon",
+  "name": "Neon",
+  "version": "4.0",
+  "author": "Expressive Keyboard",
+  "description": "Velvety night background with soft neon glow, crystal teal and violet outlines, and a volumetric gradient Enter key.",
+  "icon": "🌃",
+  "skin": {
+    "keyboard": {
+      "background": {
+        "colors": [
+          "#070610",
+          "#0E0A1F",
+          "#090B17"
+        ],
+        "angle": 120
+      },
+      "orbs": [
+        {
+          "color": "#389D4EDD",
+          "x": 0.88,
+          "y": 1.05,
+          "r": 0.65
+        },
+        {
+          "color": "#2E00E5FF",
+          "x": 0.12,
+          "y": -0.08,
+          "r": 0.58
+        }
+      ],
+      "trail": "#00E5FF",
+      "corner": 24
+    },
+    "colors": {
+      "background": "#0B0818",
+      "key": "#15122B",
+      "keyText": "#ECFDFF",
+      "func": "#1B1433",
+      "funcText": "#F0E5FF",
+      "accent": "#00E5FF",
+      "accentText": "#06121A"
+    },
+    "keys": {
+      "*": {
+        "material": "outline",
+        "background": {
+          "colors": [
+            "#1A1736",
+            "#110E24"
+          ],
+          "angle": 150
+        },
+        "border": "#8C00E5FF",
+        "borderWidth": 1.15,
+        "glow": "#3300E5FF",
+        "text": "#ECFDFF",
+        "textGlow": "#5500E5FF",
+        "pressedBackground": {
+          "colors": [
+            "#00E5FF",
+            "#38BDF8"
+          ],
+          "angle": 135
+        },
+        "pressedText": "#06121A",
+        "press": "bounce",
+        "pressScale": 1.05,
+        "radius": 12,
+        "inset": 1.5,
+        "hideHint": true
+      },
+      "func": {
+        "background": {
+          "colors": [
+            "#20163A",
+            "#150F29"
+          ],
+          "angle": 150
+        },
+        "border": "#8CC084FC",
+        "glow": "#33C084FC",
+        "text": "#F0E5FF",
+        "textGlow": "#55C084FC",
+        "pressedBackground": "#C084FC",
+        "pressedText": "#120B24"
+      },
+      "space": {
+        "background": {
+          "colors": [
+            "#171430",
+            "#120F26"
+          ],
+          "angle": 90
+        },
+        "border": "#6600E5FF",
+        "glow": "#2200E5FF",
+        "text": "#A5F3FC",
+        "fontScale": 0.9
+      },
+      "enter": {
+        "material": "solid",
+        "background": {
+          "colors": [
+            "#00E5FF",
+            "#7C5CFF",
+            "#D946EF"
+          ],
+          "angle": 135
+        },
+        "border": "#66FFFFFF",
+        "borderWidth": 0.8,
+        "text": "#FFFFFF",
+        "glow": "#8000E5FF",
+        "pressedBackground": "#E6FBFF",
+        "pressedText": "#06121A"
+      }
+    },
+    "popup": {
+      "radius": 14,
+      "background": "#181330",
+      "border": "#00E5FF",
+      "text": "#ECFDFF",
+      "pressedBackground": "#00E5FF",
+      "pressedText": "#06121A"
+    },
+    "chips": {
+      "material": "none",
+      "text": "#CFFAFE"
+    },
+    "buttons": {
+      "material": "outline",
+      "background": "#171430",
+      "border": "#8000E5FF",
+      "borderWidth": 1.15,
+      "glow": "#3300E5FF",
+      "text": "#A5F3FC",
+      "pressedBackground": "#00E5FF"
+    },
+    "panel": {
+      "material": "outline",
+      "background": "#CC100C22",
+      "border": "#5900E5FF",
+      "borderWidth": 1,
+      "glow": "#00000000",
+      "radius": 22
+    }
+  }
+}

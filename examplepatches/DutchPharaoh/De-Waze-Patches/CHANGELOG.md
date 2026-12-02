@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/DutchPharaoh/De-Waze-Patches/compare/v1.3.1...v1.4.0) (2026-12-01)
+
+### ✨ New Features
+
+* Lay out the alerts bar for Gearslip ([3be21f3](https://github.com/DutchPharaoh/De-Waze-Patches/commit/3be21f3e9d76021b77c4c346e4c4f47bb02916e8))
+
 ## [1.3.1](https://github.com/DutchPharaoh/De-Waze-Patches/compare/v1.3.0...v1.3.1) (2026-11-19)
 
 ### 🐛 Bug Fixes

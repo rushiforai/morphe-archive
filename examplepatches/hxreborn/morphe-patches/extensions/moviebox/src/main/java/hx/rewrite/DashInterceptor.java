@@ -26,10 +26,15 @@ import java.util.Set;
 
 import android.net.Uri;
 import android.util.Log;
+import hx.ads.PromotionRewriter;
 import hx.okhttp.ChainInterceptor;
+import hx.playback.PlayInfoRewriter;
+import hx.playback.ResourceListRewriter;
+import hx.premium.MemberInfoRewriter;
 import hx.source.Endpoints;
 import hx.source.MovieBoxSource;
 import hx.source.SignedResource;
+import hx.tabs.HomeTabs;
 import hx.util.Logs;
 import hx.util.Reflect;
 
@@ -75,23 +80,7 @@ public final class DashInterceptor extends ChainInterceptor {
             return response;
         }
         byte[] bytes = (byte[]) Reflect.call(body, "bytes");
-        String listing = (endpoint == Endpoint.RESOURCE_LIST) ? ResourceListRequest.listingUrl(url) : null;
-        if (listing != null && Endpoints.carriesUpgradeNotice(new String(bytes, StandardCharsets.UTF_8))) {
-            Log.w(Logs.TAG, "versioned resource list carries the upgrade notice, requesting the unversioned path");
-            response = proceed(chain, withUrl(request, listing));
-            body = Reflect.call(response, "body");
-            if (body == null) {
-                return response;
-            }
-            bytes = (byte[]) Reflect.call(body, "bytes");
-        }
         return withBody(response, body, rewriteOrKeep(endpoint, url, response, bytes));
-    }
-
-    private static Object withUrl(Object request, String url) throws ReflectiveOperationException {
-        Object builder = Reflect.call(request, "newBuilder");
-        Reflect.call(builder, "url", new Class<?>[] { String.class }, url);
-        return Reflect.call(builder, "build");
     }
 
     private Endpoint classify(String path) {
@@ -169,6 +158,10 @@ public final class DashInterceptor extends ChainInterceptor {
             String fullLength = this.source.directFilePlayInfoLongerThanPreview(playInfo, subjectId, season, episode);
             if (fullLength != null) {
                 return fullLength;
+            }
+            String taller = this.source.directFilePlayInfoTallerThanLowStream(playInfo, subjectId, season, episode);
+            if (taller != null) {
+                return taller;
             }
         }
         Object sent = Reflect.call(response, "request");

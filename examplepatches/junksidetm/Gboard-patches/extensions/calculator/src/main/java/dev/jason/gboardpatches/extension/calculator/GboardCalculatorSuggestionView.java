@@ -100,7 +100,6 @@ final class GboardCalculatorSuggestionView {
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         styleSuggestion(scroll, context, palette);
         scroll.setContentDescription(GboardCalculatorText.localized(
-                "算式 " + candidate.getEquation() + "，可左右捲動，點擊輸入完整算式，長按複製答案",
                 "Equation " + candidate.getEquation()
                         + ", scroll horizontally, tap to enter the complete equation, long press to copy the answer"));
         bindSuggestionActions(scroll, handle, true);
@@ -129,7 +128,6 @@ final class GboardCalculatorSuggestionView {
                 10, 18, 1, TypedValue.COMPLEX_UNIT_SP);
         styleSuggestion(result, context, palette);
         result.setContentDescription(GboardCalculatorText.localized(
-                "答案 " + candidate.getResult() + "，點擊輸入答案，長按複製",
                 "Answer " + candidate.getResult() + ", tap to enter the answer, long press to copy"));
         bindSuggestionActions(result, handle, false);
         return result;

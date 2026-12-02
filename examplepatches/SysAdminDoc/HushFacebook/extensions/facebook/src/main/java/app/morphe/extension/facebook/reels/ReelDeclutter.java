@@ -175,6 +175,10 @@ public final class ReelDeclutter {
     static final String AI_LABEL_ATTRIBUTION = "XFBFBShortsGenAITransparencyAttribution";
     /** Counted under its own name each time a reel's attribution list is handed over without its AI label. */
     static final String AI_LABEL_ROUTE = "Reel AI label";
+    /** Counted under its own name each time Facebook words a reel's AI label for the line under its author. */
+    static final String AI_WORDS_ROUTE = "Reel AI label words";
+    /** Counted under its own name each time Facebook builds a reel's "AI content" button for the line under its author. */
+    static final String AI_BUTTON_ROUTE = "Reel AI label button";
 
     /** Counted under its own name for each reel caption built, and each run of hashtags left off one (#594). */
     static final String HASHTAGS_ROUTE = "Reel caption hashtags";
@@ -442,10 +446,59 @@ public final class ReelDeclutter {
     }
 
     /**
+     * Injection point, right before Facebook hands back its words for a reel's GenAI attribution, the
+     * label on the line under the author (#574): the words, "AI content" or "AI info", or null while
+     * Hide the AI content label on reels is on. Facebook words that label from the attribution itself,
+     * whichever list it came in, and leaves out a label it gets no words for. Never throws: anything
+     * going wrong answers the words it was handed.
+     */
+    @Nullable
+    public static String aiLabelWords(@Nullable String words) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (words == null) return null;
+            FeedFilterCounters.sawList(AI_WORDS_ROUTE, 1);
+            if (!Utils.settingsReady() || !Settings.HIDE_REEL_AI_LABEL.get()) return words;
+            FeedFilterCounters.removed(AI_WORDS_ROUTE, 1, AI_LABEL_ATTRIBUTION);
+            logOnce(AI_WORDS_ROUTE, () -> "Reel AI label: left off the line under the author");
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel AI label words", failure);
+            return words;
+        }
+    }
+
+    /**
+     * Injection point, right before Facebook hands back the "AI content" or "AI info" button it built
+     * for the line under a reel's author (#574): whether to leave it out, as Facebook does for a reel
+     * that isn't labeled. Facebook builds that button from the reel's own AI fields, not from its
+     * attributions, so the attribution filters never see it. Never throws: anything going wrong keeps
+     * Facebook's button.
+     *
+     * @param button the button Facebook built, or null when the reel has none.
+     */
+    public static boolean hideAiLabelButton(@Nullable Object button) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (button == null) return false;
+            FeedFilterCounters.sawList(AI_BUTTON_ROUTE, 1);
+            if (!Utils.settingsReady() || !Settings.HIDE_REEL_AI_LABEL.get()) return false;
+            FeedFilterCounters.removed(AI_BUTTON_ROUTE, 1, AI_LABEL_ATTRIBUTION);
+            logOnce(AI_BUTTON_ROUTE, () -> "Reel AI label: left the AI content button off the line under the author");
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel AI label button", failure);
+            return false;
+        }
+    }
+
+    /**
      * Injection point, right after the builder of a reel caption's text is handed the caption (#594),
-     * so the collapsed caption, the open one and its dark box all start from what this answers. The
-     * caption without its hashtag runs while Hide hashtags in reel captions is on ({@link ReelHashtags}),
-     * or the one Facebook gave. Never throws: a failure answers Facebook's caption.
+     * so the collapsed caption, the open one and its dark box all start from what this answers. The open
+     * description some reels show instead, a title above the caption, puts its text into the same builder
+     * on its own, and each of those puts comes here too. The caption without its hashtag runs while Hide
+     * hashtags in reel captions is on ({@link ReelHashtags}), or the one Facebook gave. Never throws: a
+     * failure answers Facebook's caption.
      *
      * @param caption the caption Facebook put into the builder, null or empty for a reel without one.
      */

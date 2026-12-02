@@ -51,14 +51,8 @@ class GboardOcrPatchContractTest {
                 "下載官方模型</string>",
         ))
         assertTrue(!settingsText.contains("gboard_patches_ocr_engine_summary"))
-        assertTrue(
-            readme.indexOf("<summary><code>Long-Press Editing Shortcuts</code></summary>") <
-                readme.indexOf("<summary><code>Enable OCR / Scan Text</code></summary>"),
-        )
-        assertTrue(readme.contains(
-            "Enable the OCR / Scan Text feature with Latin, Chinese, Japanese, Korean, and " +
-                "Devanagari recognition backends.",
-        ))
+        assertTrue(readme.contains("`Long-Press Editing Shortcuts`"))
+        assertTrue(readme.contains("`Enable OCR / Scan Text`"))
     }
 
     private fun read(root: Path, relative: String): String =

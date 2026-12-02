@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -56,6 +57,7 @@ import java.io.IOException;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
+import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 
 /**
@@ -96,6 +98,14 @@ public class OverlayIconDrawable extends DrawableWrapper {
 
     private static final String ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android";
 
+    /**
+     * The settings cannot be read before the app has set the context, and reading them anyway breaks their
+     * classes for the rest of the process. Some devices inflate icons from a thread of their own while the
+     * app starts, so a copy made that early keeps the app's icon and stays out of the resource cache,
+     * which makes the next load inflate it again, with the settings available.
+     */
+    private boolean settingsUnavailable;
+
     public OverlayIconDrawable() {
         super(null);
     }
@@ -110,35 +120,69 @@ public class OverlayIconDrawable extends DrawableWrapper {
                         @NonNull AttributeSet attrs, @Nullable Resources.Theme theme)
             throws XmlPullParserException, IOException {
         super.inflate(r, parser, attrs, theme);
-        if (!isChanged()) return;
 
+        applyIcon(r, attrs, theme);
+    }
+
+    void applyIcon(Resources r, AttributeSet attrs, @Nullable Resources.Theme theme) {
+        settingsUnavailable = !Utils.isContextSet();
+
+        Drawable icon = null;
+        if (!settingsUnavailable && isChanged()) {
+            icon = loadTypeIcon(r, attrs, theme);
+        }
+
+        // A wrapper made without a drawable has no state, and DrawableWrapper only reads android:drawable
+        // into a state, so the icon of the app, which an icon type may not cover, is loaded here.
+        if (icon == null) {
+            icon = loadAppIcon(r, attrs, theme);
+        }
+        if (icon == null) return;
+
+        ColorStateList tint = loadTint(r, attrs, theme);
+        if (tint != null) {
+            // The bitmap is shared by everything that loads the icon, and a tint changes it.
+            icon = icon.mutate();
+            icon.setTintList(tint);
+        }
+        setDrawable(icon);
+    }
+
+    @Nullable
+    Drawable loadTypeIcon(Resources r, AttributeSet attrs, @Nullable Resources.Theme theme) {
         String name = attrs.getAttributeValue(ANDROID_NAMESPACE, "name");
-        if (name == null) return;
+        if (name == null) return null;
 
         String iconName = name + Settings.OVERLAY_BUTTONS_ICON_TYPE.get().suffix;
         int id = ResourceUtils.getIdentifier(iconName, ResourceType.DRAWABLE);
-        if (id == 0) return;
+        if (id == 0) return null;
 
         try {
-            Drawable icon = r.getDrawable(id, theme);
-            ColorStateList tint = getTint(r, attrs, theme);
-            if (tint != null) {
-                // The bitmap is shared by everything that loads the icon, and a tint changes it.
-                icon = icon.mutate();
-                icon.setTintList(tint);
-            }
-            setDrawable(icon);
+            return r.getDrawable(id, theme);
         } catch (Exception ex) {
             Logger.printException(() -> "Could not load overlay icon: " + iconName, ex);
+            return null;
+        }
+    }
+
+    // The icon of the app, or the rounded icon of a button, that android:drawable names.
+    @Nullable
+    Drawable loadAppIcon(Resources r, AttributeSet attrs, @Nullable Resources.Theme theme) {
+        TypedArray array = obtainAttribute(r, attrs, theme, android.R.attr.drawable);
+
+        try {
+            return array.getDrawable(0);
+        } catch (UnsupportedOperationException ex) {
+            // A theme attribute the caller has no theme for.
+            return null;
+        } finally {
+            array.recycle();
         }
     }
 
     @Nullable
-    private static ColorStateList getTint(Resources r, AttributeSet attrs, @Nullable Resources.Theme theme) {
-        int[] tintAttribute = {android.R.attr.tint};
-        TypedArray array = theme != null
-                ? theme.obtainStyledAttributes(attrs, tintAttribute, 0, 0)
-                : r.obtainAttributes(attrs, tintAttribute);
+    ColorStateList loadTint(Resources r, AttributeSet attrs, @Nullable Resources.Theme theme) {
+        TypedArray array = obtainAttribute(r, attrs, theme, android.R.attr.tint);
 
         try {
             return array.getColorStateList(0);
@@ -150,11 +194,22 @@ public class OverlayIconDrawable extends DrawableWrapper {
         }
     }
 
+    private static TypedArray obtainAttribute(Resources r, AttributeSet attrs, @Nullable Resources.Theme theme,
+                                              int attribute) {
+        int[] attributes = {attribute};
+
+        return theme != null
+                ? theme.obtainStyledAttributes(attrs, attributes, 0, 0)
+                : r.obtainAttributes(attrs, attributes);
+    }
+
     // A selector shares the icons it has between its copies when an icon has no constant state,
     // so the icon makes the constant state of the icon it shows.
     @Nullable
     @Override
     public ConstantState getConstantState() {
+        if (settingsUnavailable) return null;
+
         Drawable icon = getDrawable();
         ConstantState iconState = icon == null ? null : icon.getConstantState();
 

@@ -16,15 +16,17 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
 
 ## Rules
 
-1. **[all] The action.** "Best Mix order" in the Automix overview, never run on its own. "Restore
-   order" undoes it: the songs it moved go back to the order they had, the songs added since stay
-   after them. Restore is offered until the queue is replaced (a new playlist, a radio: fewer than
-   half of the songs it would move are still in it) and not while a sort runs. Neither runs while a
-   mix is playing ("a mix is playing"): rewriting the queue would end it.
+1. **[all] The action.** "Best Mix order" in the Automix overview, never run on its own. Pressed
+   once, it keeps going (rule 9) until the queue is replaced, Shuffle is turned on, or "Restore
+   order" is pressed. "Restore order" ends it and puts the songs not played yet back in the order
+   they have in the playlist (rule 9.6). Neither runs while a mix is playing ("a mix is playing"):
+   rewriting the queue would end it. (Until 2026-12-02 it sorted the queue's next 50 songs once,
+   and Restore put back the order they had before.)
 
-2. **[all] Which songs.** The song playing stays where it is and is where the path starts. The up to
-   50 songs after it are sorted; any further songs stay after them as they were. YouTube Music's
-   own Autoplay suggestions (the "automix" items after the queue) are not part of it.
+2. **[all] Which songs.** The song playing stays where it is and is where the path starts. The
+   songs come from the whole playlist it plays from (analyse-queue.md rule 1: the queue, then the
+   rest of the playlist), in blocks of up to 50 (rule 9). YouTube Music's own Autoplay suggestions
+   (the "automix" items after the queue) are not part of it.
    - A song with no summary (rule 3) keeps its place. It splits the songs into runs; each run is
      sorted on its own, starting from the song before it.
    - Fewer than 3 songs with a summary: nothing is sorted ("not enough songs with an analysis").
@@ -49,7 +51,7 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
    - **The kind first:**
      - sub-bass contrast |A − B| ≥ 0.9 (two production styles): a play-out, **20**;
      - else the tempo gap, folded: r = B / A, halved while over 1.5 and doubled while under 0.67;
-       the gap is max(|r − 1|, |1/r − 1|). Up to 0.08: a beat-matched mix, **9 + 0.5 × gap / 0.08**;
+       the gap is max(|r − 1|, |1/r − 1|). Up to 0.12 (the planner's limit, `V2_MAX_STRETCH`; 0.08 until 2026-12-01): a beat-matched mix, **9 + 0.5 × gap / 0.12**;
      - else (further apart, or no tempo): a play-out, **20**.
    - **Then on top** (they order pairs within a kind; together at most 1.85, so none moves a pair to
      another kind):
@@ -99,7 +101,7 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
    | the planner failed | 40 |
 
    The pair's cost is then that, plus the prediction's part on top of its kind (the tempo gap's
-   0.5 × gap / 0.08 and the soft terms of rule 4), so pairs the planner mixes alike keep the order
+   0.5 × gap / 0.12 and the soft terms of rule 4), so pairs the planner mixes alike keep the order
    the prediction gave them. (Classic's planner beat-matches nearly every pair; without these terms
    every checked pair would cost the same.)
 
@@ -115,8 +117,47 @@ Test: `node scripts/best_mix_tests.mjs` (the cases in `best-mix-cases.json`).
    added or removed, the playing song plays on, and the songs keep everything YouTube Music knows
    about them (each queue entry is moved, not fetched again). Restore (rule 1) is one step too.
    Analyses are not waited for: Best Mix uses the saved ones and Apple's; Automix analyses the next
-   songs as usual.
+   songs as usual. Once the queue is written (Best Mix order or Restore), the song now next is asked for at once,
+   its download and then its analysis first in line, also while the song is paused (2026-12-02: pressed
+   while paused, the new next song was downloaded but never analysed).
 
 8. **[all] What it says.** One line: "Best Mix: N songs sorted, M pairs checked by the planner (K
    mix on the beat)", N the songs with a summary. Nothing moved: "Best Mix: the queue is already in its best order". Refused:
    the reason.
+
+9. **[all] It keeps going** (asked for 2026-12-02 by the user: "first 50, then at 45 or so, check
+   the next 50 and add them to the queue", random so each session meets new pairs, no duplicates).
+   1. **The pool.** At the press: every song of the playlist (rule 2) but the one playing. A song
+      leaves the pool once it is put in the queue, and never comes back in this run: no song is
+      queued twice. Songs YouTube Music can't play here are not in it (analyse-queue.md rule 1).
+   2. **A block.** Up to 100 songs drawn at random from the pool (all of it when fewer). The drawn
+      songs with no summary (rule 3) get their share of the 50: as many as their share of the draw,
+      rounded (24 of 100 drawn: 12). The rest of the block is the drawn songs with a summary,
+      chained from the song the block follows: each next one the cheapest left by rule 4 (too few
+      of them: more songs with no summary). The ones with no summary come after them: they cannot
+      be judged. That is the block; it is then sorted as rules 2 to 6 sort, from the song before it.
+      The drawn songs not taken go back to the pool, so none is left out, only later. (Pool 50 or
+      less: all of it.) (Until the first live test, 2026-12-02, every drawn song with no summary was
+      taken: 24 of a block of 50 could not be judged.)
+   3. **The first block** replaces everything after the playing song.
+   4. **The next block** is added after the last song of the queue once 5 or fewer songs are left
+      after the playing one, never while a mix is playing (it waits for the mix to end). Songs the
+      listener added themselves stay where they are. When the pool is empty it ends ("every song of
+      the playlist has been queued"). One block at a time: a check that comes while another is
+      still working does nothing. After the append the queue is read again; only the songs found in
+      it leave the pool, the rest go back to it. A block of which no song landed is tried again at the
+      next check; three such blocks in a row end it ("the next block could not be added").
+   5. **The queue is ours.** It is written the way YouTube Music's own "Add to queue" writes one
+      (music/get_queue, the new queue context kept), and YouTube Music's own "load the playlist's
+      next part" is turned off first: it fetches the next 50 songs of the playlist whenever fewer
+      than 5 are left, as long as it holds the playlist's continuation, and without this its songs
+      came after ours (duplicates, and one of ours skipped; seen 2026-12-02). Mix files' "Play these
+      mixes" (mix-file.md rule 7) turns it off the same way.
+   6. **It ends** when the song playing is not one of the queue it wrote (a new playlist, a radio,
+      a song picked elsewhere; a queue entry's song version playing in place of its video, as
+      music-only plays it, is that entry: seen 2026-12-02, it ended Best Mix 4 s after the press), when YouTube Music's Shuffle is turned on (it reorders the whole
+      queue, songs already played too, so they would play again), and on "Restore order". Restore
+      writes the songs of the pool, and the ones queued but not played yet, in the playlist's
+      order after the playing song.
+   7. **What it says**: rule 8's line for the first block, then "Best Mix keeps going: block N,
+      Q of T songs queued".

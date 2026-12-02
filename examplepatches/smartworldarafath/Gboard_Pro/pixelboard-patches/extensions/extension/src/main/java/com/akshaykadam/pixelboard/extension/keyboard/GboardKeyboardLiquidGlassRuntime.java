@@ -86,8 +86,15 @@ public final class GboardKeyboardLiquidGlassRuntime {
     private static final Map<View, Boolean> sHookedNavBars = new WeakHashMap<View, Boolean>();
     private static final Map<View, Boolean> sHookedHeaderRoots = new WeakHashMap<View, Boolean>();
     private static final Map<View, Drawable> sSavedOriginalBackgrounds = new WeakHashMap<View, Drawable>();
+    private static final Map<View, ColorStateList> sSavedOriginalBackgroundTints = new WeakHashMap<View, ColorStateList>();
+    private static final Map<View, Drawable> sSavedOriginalForegrounds = new WeakHashMap<View, Drawable>();
+    private static final Map<ImageView, ColorStateList> sSavedOriginalImageTints = new WeakHashMap<ImageView, ColorStateList>();
+    private static final Map<ImageView, ColorFilter> sSavedOriginalColorFilters = new WeakHashMap<ImageView, ColorFilter>();
+    private static final Map<TextView, ColorStateList> sSavedOriginalTextColors = new WeakHashMap<TextView, ColorStateList>();
+    private static final Map<View, Integer> sSampledGboardThemeColors = new WeakHashMap<View, Integer>();
     private static final Map<View, Boolean> sModifiedInkViews = new WeakHashMap<View, Boolean>();
     private static final Map<View, Integer> sModifiedInkColors = new WeakHashMap<View, Integer>();
+    private static final Map<View, Boolean> sModifiedTextViews = new WeakHashMap<View, Boolean>();
     private static final Map<View, Boolean> sEmojiOrbSelectionState = new WeakHashMap<View, Boolean>();
     private static final LruCache<String, Bitmap> sEmoji3DCache = new LruCache<String, Bitmap>(280);
 
@@ -97,6 +104,31 @@ public final class GboardKeyboardLiquidGlassRuntime {
     public static void onUiStyleModeChanged() {
         try {
             sEmoji3DCache.evictAll();
+            sModifiedInkColors.clear();
+            sEmojiOrbSelectionState.clear();
+            sSampledGboardThemeColors.clear();
+            for (View v : new ArrayList<View>(sHookedKeyboards.keySet())) {
+                if (v != null && v.getContext() != null) {
+                    if (isLiquidGlassEnabled(v.getContext())) {
+                        styleKeyboardNow(v);
+                    } else {
+                        restoreKeyboardAndAncestors(v);
+                    }
+                    v.invalidate();
+                }
+            }
+            for (View v : new ArrayList<View>(sHookedHeaderRoots.keySet())) {
+                if (v != null && v.getContext() != null && !isLiquidGlassEnabled(v.getContext())) {
+                    restoreClassicTree(v);
+                    v.invalidate();
+                }
+            }
+            for (View v : new ArrayList<View>(sHookedNavBars.keySet())) {
+                if (v != null && v.getContext() != null && !isLiquidGlassEnabled(v.getContext())) {
+                    restoreClassicTree(v);
+                    v.invalidate();
+                }
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -117,10 +149,43 @@ public final class GboardKeyboardLiquidGlassRuntime {
     }
 
     private static void saveOriginalBackgroundOnce(View v) {
-        if (v == null || sSavedOriginalBackgrounds.containsKey(v)) return;
-        Drawable cur = v.getBackground();
-        if (!isLiquidGlassDrawable(cur)) {
-            sSavedOriginalBackgrounds.put(v, cur);
+        if (v == null) return;
+        if (!sSavedOriginalBackgrounds.containsKey(v)) {
+            Drawable cur = v.getBackground();
+            if (!isLiquidGlassDrawable(cur)) {
+                sSavedOriginalBackgrounds.put(v, cur);
+            }
+        }
+        if (!sSavedOriginalBackgroundTints.containsKey(v)) {
+            sSavedOriginalBackgroundTints.put(v, v.getBackgroundTintList());
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !sSavedOriginalForegrounds.containsKey(v)) {
+            sSavedOriginalForegrounds.put(v, v.getForeground());
+        }
+    }
+
+    private static void restoreKeyboardAndAncestors(View kbView) {
+        if (kbView == null) return;
+        restoreClassicTree(kbView);
+        ViewParent p = kbView.getParent();
+        int depth = 0;
+        while (p instanceof View pv && depth < 4) {
+            if (sSavedOriginalBackgrounds.containsKey(pv)) {
+                pv.setBackground(sSavedOriginalBackgrounds.remove(pv));
+            }
+            if (sSavedOriginalBackgroundTints.containsKey(pv)) {
+                pv.setBackgroundTintList(sSavedOriginalBackgroundTints.remove(pv));
+            }
+            if (pv instanceof ViewGroup pvg) {
+                for (int i = 0; i < pvg.getChildCount(); i++) {
+                    View sib = pvg.getChildAt(i);
+                    if (sib != null && sib != kbView && sSavedOriginalBackgrounds.containsKey(sib)) {
+                        restoreClassicTree(sib);
+                    }
+                }
+            }
+            p = pv.getParent();
+            depth++;
         }
     }
 
@@ -135,9 +200,27 @@ public final class GboardKeyboardLiquidGlassRuntime {
         } else if (isLiquidGlassDrawable(view.getBackground())) {
             view.setBackground(null);
         }
+        if (sSavedOriginalBackgroundTints.containsKey(view)) {
+            view.setBackgroundTintList(sSavedOriginalBackgroundTints.remove(view));
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && sSavedOriginalForegrounds.containsKey(view)) {
+            view.setForeground(sSavedOriginalForegrounds.remove(view));
+        }
         if (Boolean.TRUE.equals(sModifiedInkViews.remove(view)) && view instanceof ImageView iv) {
-            iv.setImageTintList(null);
-            iv.clearColorFilter();
+            ColorStateList origTint = sSavedOriginalImageTints.containsKey(iv)
+                    ? sSavedOriginalImageTints.remove(iv) : null;
+            ColorFilter origCf = sSavedOriginalColorFilters.containsKey(iv)
+                    ? sSavedOriginalColorFilters.remove(iv) : null;
+            iv.setImageTintList(origTint);
+            iv.setColorFilter(origCf);
+        }
+        if (Boolean.TRUE.equals(sModifiedTextViews.remove(view)) && view instanceof TextView tv) {
+            if (sSavedOriginalTextColors.containsKey(tv)) {
+                ColorStateList origColors = sSavedOriginalTextColors.remove(tv);
+                if (origColors != null) {
+                    tv.setTextColor(origColors);
+                }
+            }
         }
         sModifiedInkColors.remove(view);
         sEmojiOrbSelectionState.remove(view);
@@ -178,6 +261,12 @@ public final class GboardKeyboardLiquidGlassRuntime {
 
     private static boolean tintImageViewIfChanged(ImageView iv, int color) {
         if (iv == null) return false;
+        if (!sSavedOriginalImageTints.containsKey(iv)) {
+            sSavedOriginalImageTints.put(iv, iv.getImageTintList());
+        }
+        if (!sSavedOriginalColorFilters.containsKey(iv)) {
+            sSavedOriginalColorFilters.put(iv, iv.getColorFilter());
+        }
         Integer prev = sModifiedInkColors.get(iv);
         if (prev != null && prev.intValue() == color && iv.getColorFilter() != null) {
             return false;
@@ -191,6 +280,10 @@ public final class GboardKeyboardLiquidGlassRuntime {
 
     private static void setTextColorIfChanged(TextView tv, int color) {
         if (tv == null) return;
+        if (!sSavedOriginalTextColors.containsKey(tv)) {
+            sSavedOriginalTextColors.put(tv, tv.getTextColors());
+        }
+        sModifiedTextViews.put(tv, Boolean.TRUE);
         if (tv.getCurrentTextColor() != color) {
             tv.setTextColor(color);
         }
@@ -236,32 +329,124 @@ public final class GboardKeyboardLiquidGlassRuntime {
     private static void styleKeyboardNow(View view) {
         if (view == null || view.getContext() == null) return;
         if (!isLiquidGlassEnabled(view.getContext())) {
-            restoreClassicTree(view);
+            restoreKeyboardAndAncestors(view);
             return;
         }
         GboardM3Helper.Palette palette = GboardM3Helper.Palette.forContext(view.getContext());
-        styleKeyboardSurface(view, palette);
-        styleKeyboardTree(view, palette);
+        int sampledTheme = sampleUnderlyingThemeColor(view);
+        if (sampledTheme != 0) {
+            sSampledGboardThemeColors.put(view, sampledTheme);
+        }
+        styleKeyboardSurface(view, palette, sampledTheme);
+        styleKeyboardTree(view, palette, sampledTheme);
     }
 
-    private static void styleKeyboardSurface(View kbView, GboardM3Helper.Palette palette) {
+    private static int extractDrawableColor(Drawable d) {
+        if (d instanceof ColorDrawable cd) {
+            int c = cd.getColor();
+            return android.graphics.Color.alpha(c) >= 120 ? (c | 0xFF000000) : 0;
+        }
+        return 0;
+    }
+
+    private static int sampleUnderlyingThemeColor(View kbView) {
+        if (kbView == null) return 0;
+        Integer cached = sSampledGboardThemeColors.get(kbView);
+        if (cached != null && cached != 0) return cached;
+
+        int c = extractDrawableColor(sSavedOriginalBackgrounds.get(kbView));
+        if (c == 0) {
+            c = extractDrawableColor(kbView.getBackground());
+        }
+        ViewParent p = kbView.getParent();
+        int depth = 0;
+        while (c == 0 && p instanceof View pv && depth < 4) {
+            c = extractDrawableColor(sSavedOriginalBackgrounds.get(pv));
+            if (c == 0) {
+                c = extractDrawableColor(pv.getBackground());
+            }
+            if (c == 0 && pv instanceof ViewGroup pvg) {
+                for (int i = 0; i < pvg.getChildCount(); i++) {
+                    View sib = pvg.getChildAt(i);
+                    if (sib != null && sib != kbView) {
+                        c = extractDrawableColor(sSavedOriginalBackgrounds.get(sib));
+                        if (c == 0) {
+                            c = extractDrawableColor(sib.getBackground());
+                        }
+                        if (c != 0) break;
+                    }
+                }
+            }
+            p = pv.getParent();
+            depth++;
+        }
+        // Ignore pure default white/black/glass colors so default pearlescent stays clean
+        if (c == 0 || c == 0xFFECEAF5 || c == 0xFFFFFFFF || c == 0xFF000000) {
+            return 0;
+        }
+        return c;
+    }
+
+    private static int computeGlassBackdropColor(GboardM3Helper.Palette palette, int sampledTheme) {
+        int base;
+        if (palette.isAmoled) {
+            base = 0xFF000000;
+        } else if (palette.isNight) {
+            base = GboardM3Helper.blendColor(0xFF141722, palette.windowBackground, 0.55f);
+        } else {
+            base = 0xFFECEAF5;
+        }
+        if (sampledTheme == 0 || palette.isAmoled) {
+            return base;
+        }
+        float mix = palette.isNight ? 0.24f : 0.16f;
+        return GboardM3Helper.blendColor(base, sampledTheme, mix);
+    }
+
+    private static void styleKeyboardSurface(View kbView, GboardM3Helper.Palette palette, int sampledTheme) {
         saveOriginalBackgroundOnce(kbView);
         if (kbView instanceof ViewGroup vg) {
             ensureUnclipped(vg);
         }
-        int targetColor;
-        if (palette.isAmoled) {
-            targetColor = 0xFF000000;
-        } else if (palette.isNight) {
-            targetColor = GboardM3Helper.blendColor(0xFF141722, palette.windowBackground, 0.55f);
-        } else {
-            // Soft pearlescent lavender-white glass backdrop matching Keyboard.jpg / Emojis.jpg
-            targetColor = 0xFFECEAF5;
-        }
+        int targetColor = computeGlassBackdropColor(palette, sampledTheme);
         setBackgroundColorIfChanged(kbView, targetColor);
+
+        // Also harmonize parent keyboard container & bottom navigation/strip siblings so
+        // applying a Gboard Theme never leaves a thick opaque strip below the keyboard.
+        ViewParent p = kbView.getParent();
+        int depth = 0;
+        while (p instanceof View pv && depth < 3) {
+            String pcn = pv.getClass().getName();
+            if (pcn.contains("InputView") || pcn.contains("Keyboard") || pcn.contains("Holder") || depth == 0) {
+                Drawable origBg = pv.getBackground();
+                if (origBg instanceof ColorDrawable || sSavedOriginalBackgrounds.containsKey(pv)) {
+                    saveOriginalBackgroundOnce(pv);
+                    setBackgroundColorIfChanged(pv, targetColor);
+                }
+                if (pv instanceof ViewGroup pvg) {
+                    for (int i = 0; i < pvg.getChildCount(); i++) {
+                        View sib = pvg.getChildAt(i);
+                        if (sib != null && sib != kbView && sib.getVisibility() == View.VISIBLE
+                                && sib.getHeight() > 0 && sib.getHeight() <= dp(kbView.getContext(), 96)) {
+                            Drawable sibBg = sib.getBackground();
+                            if (sibBg instanceof ColorDrawable || sSavedOriginalBackgrounds.containsKey(sib)) {
+                                saveOriginalBackgroundOnce(sib);
+                                setBackgroundColorIfChanged(sib, targetColor);
+                            }
+                        }
+                    }
+                }
+            }
+            p = pv.getParent();
+            depth++;
+        }
     }
 
     private static void styleKeyboardTree(View view, GboardM3Helper.Palette palette) {
+        styleKeyboardTree(view, palette, 0);
+    }
+
+    private static void styleKeyboardTree(View view, GboardM3Helper.Palette palette, int sampledTheme) {
         if (view == null) return;
         int vid = view.getId();
         String cls = view.getClass().getName();
@@ -280,10 +465,7 @@ public final class GboardKeyboardLiquidGlassRuntime {
 
         if (vid == ID_EMOJI_HEADER_WRAPPER) {
             saveOriginalBackgroundOnce(view);
-            int hdrColor = palette.isAmoled ? 0xFF000000
-                    : (palette.isNight ? GboardM3Helper.blendColor(0xFF141722, palette.windowBackground, 0.55f)
-                    : 0xFFECEAF5);
-            setBackgroundColorIfChanged(view, hdrColor);
+            setBackgroundColorIfChanged(view, computeGlassBackdropColor(palette, sampledTheme));
         }
 
         if ((vid == ID_EMOJI_HEADER_LEFT_BTN || vid == ID_EMOJI_NAV_ALT_LEFT) && view.getVisibility() == View.VISIBLE) {
@@ -333,19 +515,42 @@ public final class GboardKeyboardLiquidGlassRuntime {
             styleEmojiHeaderBackOrb((ImageView) view, palette);
         }
 
-        if (isInsideCandidatesStrip(view) && (cls.endsWith("SoftKeyView") || cls.contains("CandidatesHolder"))) {
+        if (isInsideCandidatesStrip(view) || cls.contains("CandidatesHolder") || cls.contains("ProactiveSuggestions") || cls.contains("SuggestionStrip")) {
+            styleCandidatesStripTree(view, palette, sampledTheme);
             return;
         }
 
         if (cls.endsWith("SoftKeyView") || cls.contains("AccessPointsBarItemSoftKeyView")) {
-            styleSoftKeyViewInternal(view, palette);
+            styleSoftKeyViewInternal(view, palette, sampledTheme);
             return;
         }
 
         if (view instanceof ViewGroup vg) {
             int count = vg.getChildCount();
             for (int i = 0; i < count; i++) {
-                styleKeyboardTree(vg.getChildAt(i), palette);
+                styleKeyboardTree(vg.getChildAt(i), palette, sampledTheme);
+            }
+        }
+    }
+
+    private static void styleCandidatesStripTree(View view, GboardM3Helper.Palette palette, int sampledTheme) {
+        if (view == null) return;
+        String cn = view.getClass().getName();
+        if (cn.contains("CandidatesHolder") || cn.contains("ProactiveSuggestions") || cn.contains("SuggestionStrip")) {
+            if (view.getBackground() instanceof ColorDrawable) {
+                saveOriginalBackgroundOnce(view);
+                setBackgroundColorIfChanged(view, computeGlassBackdropColor(palette, sampledTheme));
+            }
+        }
+        int primaryInk = palette.isNight ? 0xFFF2F4FF : 0xFF141828;
+        if (view instanceof TextView tv) {
+            setTextColorIfChanged(tv, primaryInk);
+        } else if (view instanceof ImageView iv && iv.getDrawable() != null) {
+            tintImageViewIfChanged(iv, primaryInk);
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                styleCandidatesStripTree(vg.getChildAt(i), palette, sampledTheme);
             }
         }
     }
@@ -571,6 +776,10 @@ public final class GboardKeyboardLiquidGlassRuntime {
     }
 
     private static void styleSoftKeyViewInternal(View keyView, GboardM3Helper.Palette palette) {
+        styleSoftKeyViewInternal(keyView, palette, 0);
+    }
+
+    private static void styleSoftKeyViewInternal(View keyView, GboardM3Helper.Palette palette, int sampledTheme) {
         if (keyView == null || keyView.getVisibility() == View.GONE) return;
         Context ctx = keyView.getContext();
 
@@ -677,12 +886,12 @@ public final class GboardKeyboardLiquidGlassRuntime {
             targetHost = keyView;
         }
 
-        String keyTag = "keycap_" + isFunctional + "_" + isSpace + "_" + paletteTag(palette);
+        String keyTag = "keycap_" + isFunctional + "_" + isSpace + "_" + sampledTheme + "_" + paletteTag(palette);
         saveOriginalBackgroundOnce(targetHost);
         clearCompetingBackgrounds(keyView, targetHost);
         if (!(targetHost.getBackground() instanceof LiquidGlassKeycapDrawable existing)
                 || !keyTag.equals(existing.tag)) {
-            Drawable bg = new LiquidGlassKeycapDrawable(ctx, palette, isFunctional, isSpace, keyTag);
+            Drawable bg = new LiquidGlassKeycapDrawable(ctx, palette, isFunctional, isSpace, sampledTheme, keyTag);
             targetHost.setBackground(bg);
             if (targetHost != keyView) {
                 targetHost.setDuplicateParentStateEnabled(true);
@@ -1544,6 +1753,7 @@ public final class GboardKeyboardLiquidGlassRuntime {
         private final GboardM3Helper.Palette palette;
         private final boolean isFunctional;
         private final boolean isSpace;
+        private final int sampledTheme;
         private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint innerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1554,11 +1764,12 @@ public final class GboardKeyboardLiquidGlassRuntime {
         private boolean pressed;
 
         LiquidGlassKeycapDrawable(Context ctx, GboardM3Helper.Palette palette,
-                                  boolean isFunctional, boolean isSpace, String tag) {
+                                  boolean isFunctional, boolean isSpace, int sampledTheme, String tag) {
             this.ctx = ctx;
             this.palette = palette;
             this.isFunctional = isFunctional;
             this.isSpace = isSpace;
+            this.sampledTheme = sampledTheme;
             this.tag = tag;
             rimPaint.setStyle(Paint.Style.STROKE);
         }
@@ -1620,6 +1831,14 @@ public final class GboardKeyboardLiquidGlassRuntime {
                 int mid = isFunctional ? 0xFFE3E1F1 : 0xFFF1F0FA;
                 int bot = isFunctional ? 0xFFF1EFF9 : 0xFFFBFAFE;
                 bodyColors = new int[]{top, mid, bot};
+            }
+            if (sampledTheme != 0 && !palette.isAmoled) {
+                float tintMix = isFunctional ? (palette.isNight ? 0.22f : 0.16f) : (palette.isNight ? 0.14f : 0.09f);
+                bodyColors = new int[]{
+                        GboardM3Helper.blendColor(bodyColors[0], sampledTheme, tintMix),
+                        GboardM3Helper.blendColor(bodyColors[1], sampledTheme, tintMix),
+                        GboardM3Helper.blendColor(bodyColors[2], sampledTheme, tintMix * 0.8f)
+                };
             }
             if (pressed) {
                 bodyColors = new int[]{
@@ -1871,48 +2090,55 @@ public final class GboardKeyboardLiquidGlassRuntime {
             float r = rect.height() / 2f;
 
             if (!palette.isAmoled) {
-                int sh = palette.isNight ? 0x28000000 : 0x0E192242;
-                for (int i = 2; i >= 1; i--) {
-                    float ex = i * 0.65f * d;
-                    shadowPaint.setColor(GboardM3Helper.blendAlpha(sh, i == 2 ? 0.40f : 0.72f));
-                    inner.set(rect.left - ex * 0.25f, rect.top + 0.9f * d,
-                            rect.right + ex * 0.25f, rect.bottom + 1.1f * d + ex);
-                    canvas.drawRoundRect(inner, r, r, shadowPaint);
-                }
+                int sh = palette.isNight ? 0x26000000 : 0x0F000000;
+                shadowPaint.setColor(sh);
+                inner.set(rect.left, rect.top + 1.0f * d, rect.right, rect.bottom + 1.6f * d);
+                canvas.drawRoundRect(inner, r, r, shadowPaint);
             }
 
+            // Glisse .lg-button.lg-glass field glass fill (--lg-field-glass / --lg-field-glass-active)
             int[] body = palette.isAmoled
-                    ? new int[]{0xFF151926, 0xFF0A0D15, 0xFF121622}
+                    ? new int[]{0xE81C2130, 0xE8101420, 0xE8161B29}
                     : (palette.isNight
-                    ? new int[]{0xFF2A3046, 0xFF1E2335, 0xFF262C40}
-                    : new int[]{0xFFDFDDF0, 0xFFF1F0FA, 0xFFFAF9FE});
+                    ? new int[]{0x70828694, 0x586E6E73, 0x64787B86}
+                    : new int[]{0xA6FCFCFE, 0x84F6F6FA, 0x98FDFDFF});
             if (pressed) {
-                body = new int[]{
-                        GboardM3Helper.blendColor(body[0], palette.accent, 0.22f),
-                        GboardM3Helper.blendColor(body[1], palette.accent, 0.28f),
-                        GboardM3Helper.blendColor(body[2], palette.accent, 0.20f)
-                };
+                body = palette.isAmoled
+                        ? new int[]{0xF02B3349, 0xF01C2234, 0xF0232A3E}
+                        : (palette.isNight
+                        ? new int[]{0x88A0A4B4, 0x728E919C, 0x80969AA8}
+                        : new int[]{0xDCECECF0, 0xCCE6E6EC, 0xD8F2F2F7});
             }
             fillPaint.setShader(new LinearGradient(
                     rect.left, rect.top, rect.left, rect.bottom,
-                    body, new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+                    body, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(rect, r, r, fillPaint);
 
-            inner.set(rect.left + 8f * d, rect.top + 1.4f * d, rect.right - 8f * d, rect.top + rect.height() * 0.42f);
+            // Glisse subtle inner top-lip specular sheen + faint bottom bounce
+            inner.set(rect.left + 6f * d, rect.top + 1.0f * d, rect.right - 6f * d, rect.top + rect.height() * 0.44f);
             glossPaint.setShader(new LinearGradient(
                     inner.left, inner.top, inner.left, inner.bottom,
-                    palette.isNight ? 0x22FFFFFF : 0x8CFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                    palette.isNight ? 0x2EFFFFFF : 0xB8FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(inner, inner.height() / 2f, inner.height() / 2f, glossPaint);
 
-            float sw = 1.45f * d;
+            // Outer 0.6dp Glisse hairline outline (--lg-field-outline)
+            float outlineW = 0.65f * d;
+            rimPaint.setStrokeWidth(outlineW);
+            rimPaint.setShader(null);
+            rimPaint.setColor(palette.isAmoled ? 0x38A8C7FA : (palette.isNight ? 0x33000000 : 0x10000000));
+            inner.set(rect.left, rect.top, rect.right, rect.bottom);
+            canvas.drawRoundRect(inner, r, r, rimPaint);
+
+            // Glisse along-edge lit rim (strongest along top & bottom edges)
+            float sw = 1.25f * d;
             rimPaint.setStrokeWidth(sw);
             int[] rim = palette.isAmoled
-                    ? new int[]{0x66A8C7FA, 0x20FFFFFF, 0x48A8C7FA}
+                    ? new int[]{0x75A8C7FA, 0x1CFFFFFF, 0x52A8C7FA}
                     : (palette.isNight
-                    ? new int[]{0x55FFFFFF, 0x1AFFFFFF, 0x40A8C7FA}
-                    : new int[]{0xFEFFFFFF, 0x488894B8, 0xEEFFFFFF});
+                    ? new int[]{0x48FFFFFF, 0x10FFFFFF, 0x30FFFFFF}
+                    : new int[]{0xFFFFFFFF, 0x26FFFFFF, 0xDCFFFFFF});
             rimPaint.setShader(new LinearGradient(
-                    rect.left, rect.top, rect.right, rect.bottom,
+                    rect.left, rect.top, rect.left, rect.bottom,
                     rim, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             inner.set(rect.left + sw * 0.5f, rect.top + sw * 0.5f, rect.right - sw * 0.5f, rect.bottom - sw * 0.5f);
             canvas.drawRoundRect(inner, r, r, rimPaint);

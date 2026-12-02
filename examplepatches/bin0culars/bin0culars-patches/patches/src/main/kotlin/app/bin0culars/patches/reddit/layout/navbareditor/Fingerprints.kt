@@ -159,3 +159,35 @@ internal object BarLabelFingerprint : Fingerprint(
         string("bottom_nav_button_label"),
     ),
 )
+
+internal object MyCustomFeedsListFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+        "Z",
+    ),
+    filters = listOf(
+        string("GraphQL response missing 'allMultireddits' field for MyMultiredditsQuery"),
+        methodCall(
+            definingClass = "Lcom/reddit/domain/model/listing/Listing;",
+            name = "<init>",
+        ),
+    ),
+)
+
+internal object MyAuthoredCustomFeedsListFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lkotlin/coroutines/jvm/internal/ContinuationImpl;",
+        "Z",
+    ),
+    filters = listOf(
+        string("GraphQL response missing 'authoredMultireddits' field for MyAuthoredMultiredditsQuery"),
+        methodCall(
+            definingClass = "Lcom/reddit/domain/model/listing/Listing;",
+            name = "<init>",
+        ),
+    ),
+)

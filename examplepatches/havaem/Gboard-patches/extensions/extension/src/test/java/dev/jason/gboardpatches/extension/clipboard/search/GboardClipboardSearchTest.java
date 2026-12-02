@@ -39,6 +39,22 @@ public final class GboardClipboardSearchTest {
     }
 
     @Test
+    public void kindKeywordsFilterByClipType() {
+        // "" is an image clip whose text Gboard stores as empty instead of null.
+        List<String> items = Arrays.asList(RECENT, "https://github.com/x", "img:photo",
+                "see https://a.b later", "www.example.com", PINNED, "plain note", "");
+        List<String> headers = Arrays.asList(RECENT, PINNED);
+        assertEquals(Arrays.asList(RECENT, "https://github.com/x", "www.example.com", PINNED),
+                GboardClipboardSearch.filter(items, "#link", headers, TEXT));
+        assertEquals(Arrays.asList(RECENT, "img:photo", PINNED, ""),
+                GboardClipboardSearch.filter(items, "#IMAGE", headers, TEXT));
+        assertEquals(Arrays.asList(RECENT, "see https://a.b later", PINNED, "plain note"),
+                GboardClipboardSearch.filter(items, "#text", headers, TEXT));
+        assertEquals(Arrays.asList(RECENT, "https://github.com/x", PINNED),
+                GboardClipboardSearch.filter(items, "github #link", headers, TEXT));
+    }
+
+    @Test
     public void filterWithoutQueryReturnsSameList() {
         List<String> items = Arrays.asList(RECENT, "a");
         assertSame(items, GboardClipboardSearch.filter(items, null, Arrays.asList(RECENT), TEXT));

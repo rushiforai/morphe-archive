@@ -34,10 +34,10 @@ internal class Hermes98Bundle private constructor(
     private val footer: Int,
 ) {
     companion object {
-        fun parse(stock: ByteArray): Hermes98Bundle {
+        fun parse(stock: ByteArray, expectedVersion: Int = 98): Hermes98Bundle {
             check(stock.size in 148..(128 * 1024 * 1024)) { "Hermes bundle size is invalid or exceeds 128 MiB" }
             check(longAt(stock, 0) == MAGIC) { "Hermes bytecode magic changed" }
-            check(intAt(stock, 8) == 98) { "Hermes bytecode version changed; this app needs review" }
+            check(intAt(stock, 8) == expectedVersion) { "Hermes bytecode version changed; this app needs review" }
             check(intAt(stock, 32) == stock.size) { "Hermes bundle length is invalid" }
             val footer = stock.size - 20
             check(sha1(stock, 0, footer).contentEquals(stock.copyOfRange(footer, stock.size))) {
@@ -45,7 +45,8 @@ internal class Hermes98Bundle private constructor(
             }
             val count = intAt(stock, 40)
             check(count in 1..250_000) { "Hermes function table is invalid or exceeds the review limit" }
-            val tableEnd = HEADER_SIZE.toLong() + count.toLong() * FUNCTION_HEADER_SIZE
+            val funcHeaderSize = if (expectedVersion < 98) 16 else FUNCTION_HEADER_SIZE
+            val tableEnd = HEADER_SIZE.toLong() + count.toLong() * funcHeaderSize
             check(tableEnd <= footer) { "Hermes function table is truncated" }
             val kindCount = intAt(stock, 44)
             val identifierCount = intAt(stock, 48)
@@ -63,20 +64,22 @@ internal class Hermes98Bundle private constructor(
             check(storageOff + storageSize <= footer.toLong()) { "Hermes string table is invalid" }
 
             val functions = List(count) { index ->
-                val header = HEADER_SIZE + index * FUNCTION_HEADER_SIZE
+                val header = HEADER_SIZE + index * funcHeaderSize
                 val first = intAt(stock, header)
                 val second = intAt(stock, header + 4)
                 val third = intAt(stock, header + 8)
                 var offset = first and 0x1ffffff
-                var size = second and 0x3fff
-                var nameId = (second ushr 14) and 0xff
-                val flags = stock[header + 11].toInt() and 0xff
+                var size = if (expectedVersion < 98) second and 0x7fff else second and 0x3fff
+                var nameId = if (expectedVersion < 98) (second ushr 15) and 0x1ffff else (second ushr 14) and 0xff
+                val flags = stock[header + funcHeaderSize - 1].toInt() and 0xff
                 if (flags and 0x20 != 0) {
-                    val large = (nameId shl 24) or offset
+                    val highBits = if (expectedVersion < 97) third and 0x1ffffff else nameId
+                    val shift = if (expectedVersion >= 98) 24 else 16
+                    val large = (highBits shl shift) or offset
                     check(large >= tableEnd && large.toLong() + 36 <= footer) { "Hermes overflow header is invalid" }
                     offset = intAt(stock, large)
-                    size = intAt(stock, large + 12)
-                    nameId = intAt(stock, large + 16)
+                    size = intAt(stock, large + (if (expectedVersion < 98) 8 else 12))
+                    nameId = intAt(stock, large + (if (expectedVersion < 98) 12 else 16))
                 }
                 check(offset >= tableEnd && size >= 0 && offset.toLong() + size <= footer.toLong()) {
                     "Hermes function bounds are invalid"

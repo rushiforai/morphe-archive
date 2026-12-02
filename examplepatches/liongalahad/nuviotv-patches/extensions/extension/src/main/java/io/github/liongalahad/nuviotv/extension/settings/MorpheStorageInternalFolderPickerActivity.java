@@ -321,7 +321,7 @@ public final class MorpheStorageInternalFolderPickerActivity extends Activity {
     private void confirmAppFolder() {
         new AlertDialog.Builder(this)
                 .setTitle(MorpheTranslations.text("Use private app folder?"))
-                .setMessage(MorpheTranslations.text("Fire OS allows downloads in this folder, but Android removes them if this app is uninstalled."))
+                .setMessage(MorpheTranslations.text("Downloads in this folder are deleted when you uninstall the app."))
                 .setPositiveButton(MorpheTranslations.text(MorpheTranslations.text("Continue")), (dialog, which) -> chooseAppFolder())
                 .setNegativeButton(MorpheTranslations.text(MorpheTranslations.text("Cancel")), null)
                 .show();

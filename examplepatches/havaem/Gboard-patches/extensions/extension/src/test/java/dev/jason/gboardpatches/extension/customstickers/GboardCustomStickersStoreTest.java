@@ -161,8 +161,10 @@ public class GboardCustomStickersStoreTest {
 
         ByteArrayOutputStream archive = new ByteArrayOutputStream();
         GboardCustomStickersStore.exportPack(context, pack.id, archive);
-        GboardCustomStickersStore.Pack imported =
-                GboardCustomStickersStore.importPack(context, archive.toByteArray());
+        List<GboardCustomStickersStore.Pack> importedPacks =
+                GboardCustomStickersStore.importArchive(context, archive.toByteArray(), "x");
+        assertEquals(1, importedPacks.size());
+        GboardCustomStickersStore.Pack imported = importedPacks.get(0);
         assertNotEquals(pack.id, imported.id);
         assertEquals("Mine", imported.name);
         assertEquals(GboardCustomStickersStore.findPack(context, pack.id).stickers,
@@ -176,7 +178,7 @@ public class GboardCustomStickersStoreTest {
         assertEquals(imported.id, GboardCustomStickersStore.load(context).get(0).id);
 
         assertThrows(java.io.IOException.class,
-                () -> GboardCustomStickersStore.importPack(context, png(4, 4)));
+                () -> GboardCustomStickersStore.importArchive(context, png(4, 4), "x"));
     }
 
     @Test public void rejectsEmptyNamesAndNonImages() throws Exception {
@@ -224,6 +226,106 @@ public class GboardCustomStickersStoreTest {
                         + id + ".png\",\"corners\":500,\"outline\":99999}}}]}").get(0);
         assertEquals(100, pack.editsOf(shown).cornerPercent);
         assertEquals(GboardCustomStickersStore.MAX_OUTLINE_WIDTH, pack.editsOf(shown).outlineWidth);
+    }
+
+    @Test public void exportAllRestoresEveryPack() throws Exception {
+        for (GboardCustomStickersStore.Pack old : GboardCustomStickersStore.load(context)) {
+            GboardCustomStickersStore.deletePack(context, old.id);
+        }
+        GboardCustomStickersStore.Pack first = GboardCustomStickersStore.createPack(context, "One");
+        GboardCustomStickersStore.addSticker(context, first.id, png(16, 16));
+        GboardCustomStickersStore.Pack second = GboardCustomStickersStore.createPack(context, "Two");
+        GboardCustomStickersStore.addSticker(context, second.id, png(16, 16));
+        GboardCustomStickersStore.addSticker(context, second.id, png(20, 20));
+
+        ByteArrayOutputStream archive = new ByteArrayOutputStream();
+        GboardCustomStickersStore.exportAll(context, archive);
+        List<GboardCustomStickersStore.Pack> restored =
+                GboardCustomStickersStore.importArchive(context, archive.toByteArray(), "x");
+
+        assertEquals(2, restored.size());
+        assertEquals("One", restored.get(0).name);
+        assertEquals("Two", restored.get(1).name);
+        assertEquals(1, restored.get(0).stickers.size());
+        assertEquals(2, restored.get(1).stickers.size());
+        assertEquals(4, GboardCustomStickersStore.load(context).size());
+        for (String sticker : restored.get(1).stickers) {
+            assertTrue(GboardCustomStickersStore.stickerFile(
+                    context, restored.get(1).id, sticker).isFile());
+        }
+    }
+
+    @Test public void importsWhatsAppStyleZipOfImages() throws Exception {
+        ByteArrayOutputStream archive = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(archive)) {
+            put(zip, "title.txt", "  Cute cats ".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            put(zip, "author.txt", "me".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            put(zip, "tray_cats.png", png(96, 96));
+            put(zip, "1.webp", webp(512, 512));
+            put(zip, "2.png", png(1024, 1024));
+            put(zip, "notes.txt", "hi".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            put(zip, "../evil.png", png(8, 8));
+        }
+        List<GboardCustomStickersStore.Pack> added =
+                GboardCustomStickersStore.importArchive(context, archive.toByteArray(), "x");
+
+        // The ".." folder is only a grouping key: its image becomes a second pack, stored inside
+        // that pack's own folder like any other.
+        assertEquals(2, added.size());
+        assertEquals("x", added.get(1).name);
+        assertEquals(1, added.get(1).stickers.size());
+        GboardCustomStickersStore.Pack pack = added.get(0);
+        assertEquals("Cute cats", pack.name);
+        assertEquals(2, pack.stickers.size());
+        assertTrue(pack.stickers.get(0).endsWith(".webp"));
+        for (String sticker : pack.stickers) {
+            File file = GboardCustomStickersStore.stickerFile(context, pack.id, sticker);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(file.getPath(), bounds);
+            assertTrue(bounds.outWidth <= GboardCustomStickersStore.MAX_STICKER_EDGE_PX);
+        }
+        assertFalse(new File(context.getFilesDir(), "evil.png").exists());
+    }
+
+    @Test public void oversizedImageIsReencodedUnderTheStickerLimit() throws Exception {
+        byte[] noisy = noisePng(512, 512);
+        assertTrue("fixture must exceed the cap",
+                noisy.length > GboardCustomStickersStore.MAX_STICKER_BYTES);
+        ByteArrayOutputStream archive = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(archive)) {
+            put(zip, "big.png", noisy);
+        }
+        GboardCustomStickersStore.Pack pack = GboardCustomStickersStore.importArchive(
+                context, archive.toByteArray(), "x").get(0);
+        File stored = GboardCustomStickersStore.stickerFile(context, pack.id, pack.stickers.get(0));
+        assertTrue(stored.length() <= GboardCustomStickersStore.MAX_STICKER_BYTES);
+    }
+
+    private static byte[] noisePng(int width, int height) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        java.util.Random random = new java.util.Random(1);
+        int[] pixels = new int[width * height];
+        for (int i = 0; i < pixels.length; i++) pixels[i] = random.nextInt();
+        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output);
+        return output.toByteArray();
+    }
+
+    private static void put(java.util.zip.ZipOutputStream zip, String name, byte[] bytes)
+            throws java.io.IOException {
+        zip.putNextEntry(new java.util.zip.ZipEntry(name));
+        zip.write(bytes);
+        zip.closeEntry();
+    }
+
+    private static byte[] webp(int width, int height) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        bitmap.eraseColor(Color.RED);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.WEBP, 80, output);
+        return output.toByteArray();
     }
 
     private static byte[] png(int width, int height) {

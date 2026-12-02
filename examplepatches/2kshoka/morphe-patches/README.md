@@ -10,7 +10,7 @@ Click to add this repository directly in Morphe:
 
 Or add the repository URL manually in **Morphe Manager → Settings → Sources**:
 
-> `https://github.com/longthree1/morphe-patches`
+> `https://github.com/2kshoka/morphe-patches`
 
 ---
 
@@ -59,8 +59,8 @@ Or add the repository URL manually in **Morphe Manager → Settings → Sources*
 ## Feature Summary & Limitations
 
 ### Russian language
-- Adds **2,783 translated strings** and **64 plural rules** (`res/values-vi/`).
-- Enables **Tiếng Việt** directly inside SoundCloud **Basic settings → Language** via Android 13+ per-app language (`res/xml/locales_config.xml`), and follows Vietnamese system language automatically.
+- Adds **2,783+ translated strings** and **64 plural rules** (`res/values-ru/`).
+- Enables **Русский язык** directly inside SoundCloud **Basic settings → Language** via Android 13+ per-app language (`res/xml/locales_config.xml`), and follows russian system language automatically.
 - Translates recognized server-provided Discover/Search UI labels, headers, banners, filters, tabs, and system playlist prefixes (`Liked By`) at display time while preserving track titles, user playlist titles, artist names, genres, and search queries.
 
 ### Home in Android Auto

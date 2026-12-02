@@ -87,9 +87,12 @@ class ReadmeHomepageTests(unittest.TestCase):
             self.assertIn(needle, self.text)
 
     def test_required_sections_exist(self):
-        for section in ("What it is and why", "How it works", "Device-free CI",
-                        "Build from source", "Safety: fail-closed by design",
-                        "Source only, no APKs", "FAQ", "Roadmap", "Links"):
+        for section in ("Install", "3-Keyboard Bangla Dictation", "Features",
+                        "Where Settings Live", "How it works",
+                        "Safety: fail-closed by design", "Device-free CI",
+                        "Build from source",
+                        "Official releases & source-only repository",
+                        "FAQ", "Roadmap", "Links"):
             self.assertIn(section, self.heads, f"README is missing the '{section}' section")
 
     def test_architecture_mermaid_runs_guard_patch_runtime_verify(self):
@@ -103,13 +106,17 @@ class ReadmeHomepageTests(unittest.TestCase):
 
     def test_source_only_and_legal_note_are_explicit(self):
         lowered = self.text.lower()
-        self.assertIn("source only", lowered)
-        self.assertIn("no apk", lowered)
+        self.assertIn("source-only", lowered)
+        self.assertIn("zero apks", lowered)
         self.assertIn("not affiliated with google", lowered)
 
     def test_latest_release_is_current(self):
-        self.assertIn("v29.4", self.text)
-        self.assertNotRegex(self.text, r"[Ll]atest (tagged )?release[^\n]*v29\.3\b")
+        gradle_props = read(os.path.join(ROOT, "gradle.properties"))
+        m = re.search(r"^version\s*=\s*([^\s#]+)", gradle_props, re.M)
+        self.assertIsNotNone(m)
+        current_tag = f"v{m.group(1)}"
+        self.assertIn(current_tag, self.text)
+        self.assertIn(current_tag, self.text.splitlines()[0] + "\n" + self.text[:3000])
 
     def test_relative_links_resolve(self):
         slugs = {github_slug(h) for h in headings(self.text)}
@@ -183,10 +190,14 @@ class PagesSiteTests(unittest.TestCase):
 
     def test_same_content_as_readme(self):
         ids = {a.get("id") for _, a in self.tags if a.get("id")}
-        for section in ("what", "how", "ci", "build", "safety", "source-only", "faq", "roadmap", "links"):
+        for section in ("install", "layouts", "features", "how", "ci", "build",
+                        "safety", "releases", "faq", "roadmap", "links"):
             self.assertIn(section, ids, f"site is missing #{section}")
         self.assertIn("Not affiliated with Google", self.html)
-        self.assertIn("v29.4", self.html)
+        gradle_props = read(os.path.join(ROOT, "gradle.properties"))
+        m = re.search(r"^version\s*=\s*([^\s#]+)", gradle_props, re.M)
+        self.assertIsNotNone(m)
+        self.assertIn(f"v{m.group(1)}", self.html)
 
     def test_has_skip_link_and_landmarks(self):
         self.assertRegex(self.html, r'<a class="skip" href="#main">')

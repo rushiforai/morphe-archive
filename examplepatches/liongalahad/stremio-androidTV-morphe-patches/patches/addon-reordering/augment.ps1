@@ -4,7 +4,10 @@ param(
     [string]$ArtifactPath,
 
     [Parameter(Mandatory = $true)]
-    [string]$BuildDirectory
+    [string]$BuildDirectory,
+
+    [ValidatePattern('^classes(?:[2-9]|[1-9][0-9]+)\.dex$')]
+    [string]$DexFileName = 'classes11.dex'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,8 +15,9 @@ $ErrorActionPreference = 'Stop'
 $artifact = (Resolve-Path -LiteralPath $ArtifactPath).Path
 $javac = 'C:\Program Files\Android\Android Studio\jbr\bin\javac.exe'
 $jar = 'C:\Program Files\Android\Android Studio\jbr\bin\jar.exe'
-$buildTools = Join-Path $env:LOCALAPPDATA 'Android\Sdk\build-tools\36.0.0'
-$androidJar = Join-Path $env:LOCALAPPDATA 'Android\Sdk\platforms\android-36\android.jar'
+$sdk = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
+$buildTools = Join-Path $sdk 'build-tools\36.0.0'
+$androidJar = Join-Path $sdk 'platforms\android-36\android.jar'
 $sourceDirectory = Join-Path $PSScriptRoot 'src\com\stremio\morphe'
 $sources = @(Get-ChildItem -LiteralPath $sourceDirectory -Filter '*.java' -File | Select-Object -ExpandProperty FullName)
 
@@ -56,11 +60,11 @@ if ($LASTEXITCODE -ne 0) {
     throw 'D8 failed to build the addon-reordering module dex.'
 }
 
-Move-Item -LiteralPath (Join-Path $dex 'classes.dex') -Destination (Join-Path $dex 'classes11.dex')
+Move-Item -LiteralPath (Join-Path $dex 'classes.dex') -Destination (Join-Path $dex $DexFileName)
 
 Push-Location $dex
 try {
-    & $jar uf $artifact 'classes11.dex'
+    & $jar uf $artifact $DexFileName
     if ($LASTEXITCODE -ne 0) {
         throw 'Failed to inject the addon-reordering module dex into the APK.'
     }

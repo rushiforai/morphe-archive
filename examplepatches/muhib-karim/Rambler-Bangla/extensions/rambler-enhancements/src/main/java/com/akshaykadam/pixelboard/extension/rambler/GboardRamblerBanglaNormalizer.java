@@ -19,9 +19,37 @@ import java.util.Set;
  */
 public final class GboardRamblerBanglaNormalizer {
 
+    private static volatile Set<String> userDictWords = Collections.emptySet();
+
+    /** Updates the in-memory set of user voice-dictionary words excluded from lexicon coercion. */
+    public static void setUserDictionaryWords(java.util.Collection<String> words) {
+        if (words == null || words.isEmpty()) {
+            userDictWords = Collections.emptySet();
+            return;
+        }
+        HashSet<String> next = new HashSet<>(words.size());
+        for (String w : words) {
+            if (w == null) {
+                continue;
+            }
+            String trimmed = w.trim();
+            if (!trimmed.isEmpty()) {
+                next.add(Normalizer.normalize(trimmed, Normalizer.Form.NFC));
+            }
+        }
+        userDictWords = next.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(next);
+    }
+
     private static final Map<String, String> SPELLING_FIXES;
     private static final Set<String> JOIN_ENCLITIC_I_BASES;
     private static final String[][] PHRASE_FIXES = {
+        {"সুন্দর ভাবেই", "সুন্দরভাবেই"},
+        {"ভালো ভাবেই", "ভালোভাবেই"},
+        {"সঠিক ভাবেই", "সঠিকভাবেই"},
+        {"সহজ ভাবেই", "সহজভাবেই"},
+        {"সম্পূর্ণ ভাবেই", "সম্পূর্ণভাবেই"},
+        {"স্বাভাবিক ভাবেই", "স্বাভাবিকভাবেই"},
+        {"সাধারণ ভাবেই", "সাধারণভাবেই"},
         {"সুন্দর ভাবে", "সুন্দরভাবে"},
         {"ভালো ভাবে", "ভালোভাবে"},
         {"সঠিক ভাবে", "সঠিকভাবে"},
@@ -64,38 +92,136 @@ public final class GboardRamblerBanglaNormalizer {
         {"উত্তর তা", "উত্তরটা"},
         {"এখান তো", "এখন তো"},
         {"মাছ অ্যাকিউরেট", "মাচ অ্যাকিউরেট"},
-        {"আগের চে ", "আগের চেয়ে "},
-        {"আগের চে।", "আগের চেয়ে।"},
-        {"তার চে ", "তার চেয়ে "},
-        {"এর চে ", "এর চেয়ে "},
-        {"আমার চে ", "আমার চেয়ে "},
-        {"তোমার চে ", "তোমার চেয়ে "},
+        {"আগের চে", "আগের চেয়ে"},
+        {"তার চে", "তার চেয়ে"},
+        {"এর চে", "এর চেয়ে"},
+        {"আমার চে", "আমার চেয়ে"},
+        {"তোমার চে", "তোমার চেয়ে"},
         {"কিবোর্ড এ", "কিবোর্ডে"},
         {"কীবোর্ড এ", "কিবোর্ডে"},
         {"ফোন এ", "ফোনে"},
         {"অ্যাপ এ", "অ্যাপে"},
-        // Pattern repairs, not word swaps: each one only fires where the form that reached the
-        // transcript cannot be what was said.
-        // a) "বারি" (water) is a real word, so it is never rewritten bare. Next to a movement verb
-        //    it cannot mean water, and recognition regularly returns it for "বাড়ি" (home).
-        // b) "জর্জ" (George) is a name; repeated like this it is never what was said, and
-        //    recognition returns it for "জোরে জোরে" (loudly). The repetition is the guard, so a
-        //    genuine single "জর্জ" stays untouched. Longest phrase first: otherwise the generic
-        //    rule rewrites the tail and "অনেকের" (of many) is left wrong.
+        // Pattern repairs (longest phrases first), all word-bounded at both ends:
         {"অনেকের জর্জ জর্জ", "অনেক জোরে জোরে"},
         {"অনেকের জর্জ", "অনেক জোরে"},
+        {"অনেকের জোরে", "অনেক জোরে"},
+        {"অনেকের দিন ধরে", "অনেক দিন ধরে"},
+        {"অনেকের ডিন ধরে", "অনেক দিন ধরে"},
+        {"অনেকের দিন পর", "অনেক দিন পর"},
+        {"অনেকের ডিন পর", "অনেক দিন পর"},
+        {"অনেকের দিন পরে", "অনেক দিন পরে"},
+        {"অনেকের ডিন পরে", "অনেক দিন পরে"},
+        {"অনেকের দিন আগে", "অনেক দিন আগে"},
+        {"অনেকের ডিন আগে", "অনেক দিন আগে"},
+        {"অনেকের দিন হলো", "অনেক দিন হলো"},
+        {"অনেকের দিন হয়ে", "অনেক দিন হয়ে"},
+        {"অনেকের বানান ভুল", "অনেক বানান ভুল"},
+        {"অনেকের বেশি", "অনেক বেশি"},
+        {"অনেকের কম", "অনেক কম"},
+        {"অনেকের দূর", "অনেক দূর"},
+        {"অনেকের দূরে", "অনেক দূরে"},
+        {"অনেকের দেরি", "অনেক দেরি"},
+        {"ডিন ধরে", "দিন ধরে"},
+        {"ডিন পর", "দিন পর"},
+        {"ডিন পরে", "দিন পরে"},
+        {"ডিন আগে", "দিন আগে"},
+        {"ডিন যাবৎ", "দিন যাবৎ"},
+        {"ডিন যাবত", "দিন যাবত"},
+        {"ডিন রাত", "দিন রাত"},
+        {"সারা ডিন", "সারা দিন"},
+        {"প্রতি ডিন", "প্রতি দিন"},
+        {"কত ডিন", "কত দিন"},
+        {"কয় ডিন", "কয় দিন"},
+        {"কয়েক ডিন", "কয়েক দিন"},
+        {"অনেক ডিন", "অনেক দিন"},
+        {"দুই ডিন", "দুই দিন"},
+        {"তিন ডিন", "তিন দিন"},
+        {"চার ডিন", "চার দিন"},
+        {"পাঁচ ডিন", "পাঁচ দিন"},
+        {"সাত ডিন", "সাত দিন"},
+        {"দশ ডিন", "দশ দিন"},
+        {"আজকের ডিন", "আজকের দিন"},
+        {"পরের ডিন", "পরের দিন"},
+        {"আগের ডিন", "আগের দিন"},
+        {"শেষ ডিন", "শেষ দিন"},
         {"জর্জ জর্জ", "জোরে জোরে"},
         {"জর্জ করে", "জোরে করে"},
+        {"একটু জর্জ", "একটু জোরে"},
+        {"আরো জর্জ", "আরো জোরে"},
+        {"আরও জর্জ", "আরও জোরে"},
+        {"খুব জর্জ", "খুব জোরে"},
+        {"অনেক জর্জ", "অনেক জোরে"},
+        {"জর্জ শব্দ", "জোরে শব্দ"},
+        {"জর্জ আওয়াজ", "জোরে আওয়াজ"},
+        {"আসতে কথা", "আস্তে কথা"},
+        {"আসতে আসতে", "আস্তে আস্তে"},
+        {"আসতে আস্তে", "আস্তে আস্তে"},
+        {"আস্তে আসতে", "আস্তে আস্তে"},
+        {"আসতে করে", "আস্তে করে"},
+        {"আসতে শোনা", "আস্তে শোনা"},
+        {"পুরোটা কলিন", "পুরোটা ক্লিন"},
+        {"পুরাটা কলিন", "পুরাটা ক্লিন"},
+        {"একদম কলিন", "একদম ক্লিন"},
+        {"খুব কলিন", "খুব ক্লিন"},
+        {"কলিন আসে", "ক্লিন আসে"},
+        {"কলিন আসছে", "ক্লিন আসছে"},
+        {"কলিন শুনে", "ক্লিন শুনে"},
+        {"কলিন শোনা", "ক্লিন শোনা"},
+        {"কলিন হচ্ছে", "ক্লিন হচ্ছে"},
+        {"কলিন হয়ে", "ক্লিন হয়ে"},
+        {"কলিন করে", "ক্লিন করে"},
         {"বারি যাব", "বাড়ি যাব"},
         {"বারি যাবো", "বাড়ি যাবো"},
         {"বারি যাও", "বাড়ি যাও"},
         {"বারি যাওয়া", "বাড়ি যাওয়া"},
-        {"বারি যাচ্ছ", "বাড়ি যাচ্ছ"},
         {"বারি যেতে", "বাড়ি যেতে"},
         {"বারি থেকে", "বাড়ি থেকে"},
-        {"বারি ফির", "বাড়ি ফির"},
         {"বারিতে", "বাড়িতে"},
         {"বারির", "বাড়ির"},
+        {"বারি আছি", "বাড়ি আছি"},
+        {"বারি আছে", "বাড়ি আছে"},
+        {"বারি আছো", "বাড়ি আছো"},
+        {"বারি আসব", "বাড়ি আসব"},
+        {"বারি আসবো", "বাড়ি আসবো"},
+        {"বারি আসছি", "বাড়ি আসছি"},
+        {"বারি আসবে", "বাড়ি আসবে"},
+        {"বারি থাকব", "বাড়ি থাকব"},
+        {"বারি থাকবো", "বাড়ি থাকবো"},
+        {"বারি থাকি", "বাড়ি থাকি"},
+        {"বারি চলে", "বাড়ি চলে"},
+        {"বারি পৌঁছে", "বাড়ি পৌঁছে"},
+        {"বারি ঢুকে", "বাড়ি ঢুকে"},
+        {"বারি বসে", "বাড়ি বসে"},
+        {"আমার বারি", "আমার বাড়ি"},
+        {"তোমার বারি", "তোমার বাড়ি"},
+        {"আমাদের বারি", "আমাদের বাড়ি"},
+        {"ওদের বারি", "ওদের বাড়ি"},
+        {"তাদের বারি", "তাদের বাড়ি"},
+        {"কিছু খন", "কিছুক্ষণ"},
+        {"ইংলিশ এ", "ইংলিশে"},
+        {"বাংলা তে", "বাংলাতে"},
+        {"বাংলা য়", "বাংলায়"},
+        {"অফিস এ", "অফিসে"},
+        {"মোবাইল এ", "মোবাইলে"},
+        {"ল্যাপটপ এ", "ল্যাপটপে"},
+        {"কম্পিউটার এ", "কম্পিউটারে"},
+        {"মেসেজ এ", "মেসেজে"},
+        {"গ্রুপ এ", "গ্রুপে"},
+        {"চ্যাট এ", "চ্যাটে"},
+        {"বারের তা", "বারেরটা"},
+        {"এবারের তাও", "এবারেরটাও"},
+        {"এবারের তা", "এবারেরটা"},
+        {"আগের তা", "আগেরটা"},
+        {"পরের তা", "পরেরটা"},
+        {"শেষের তা", "শেষেরটা"},
+        {"প্রথম তা", "প্রথমটা"},
+        {"পুরা লেখ তা", "পুরা লেখাটা"},
+        {"পুরো লেখ তা", "পুরো লেখাটা"},
+        {"লেখা তা", "লেখাটা"},
+        {"লেখা টা", "লেখাটা"},
+        {"বাংলা লেখ আসে", "বাংলা লেখা আসে"},
+        {"লেখ আছে", "লেখা আছে"},
+        {"খাবো দাব", "খাবো দাবো"},
         {"বৈশাখ মাশ", "বৈশাখ মাস"},
         {"জ্যৈষ্ঠ মাশ", "জ্যৈষ্ঠ মাস"},
         {"আষাঢ় মাশ", "আষাঢ় মাস"},
@@ -108,6 +234,17 @@ public final class GboardRamblerBanglaNormalizer {
         {"মাঘ মাশ", "মাঘ মাস"},
         {"ফাল্গুন মাশ", "ফাল্গুন মাস"},
         {"চৈত্র মাশ", "চৈত্র মাস"},
+    };
+
+    private static final String[][] PREFIX_PHRASE_FIXES = {
+        {"বারি যাচ্ছ", "বাড়ি যাচ্ছ"},
+        {"বারি ফির", "বাড়ি ফির"},
+        {"আমি জর্জ কথা", "আমি জোরে কথা"},
+        {"তুমি জর্জ কথা", "তুমি জোরে কথা"},
+        {"আমরা জর্জ কথা", "আমরা জোরে কথা"},
+        {"একটু জর্জ কথা", "একটু জোরে কথা"},
+        {"খুব জর্জ কথা", "খুব জোরে কথা"},
+        {"আসতে চল", "আস্তে চল"},
     };
 
     static {
@@ -315,6 +452,30 @@ public final class GboardRamblerBanglaNormalizer {
         m.put("আশ্বীন", "আশ্বিন");
         m.put("অগ্রহায়ন", "অগ্রহায়ণ");
         m.put("মাগ", "মাঘ");
+        m.put("কিবরদে", "কিবোর্ডে");
+        m.put("কিবর্ডে", "কিবোর্ডে");
+        m.put("কিবরদ", "কিবোর্ড");
+        m.put("কিবর্ড", "কিবোর্ড");
+        m.put("কিছুখন", "কিছুক্ষণ");
+        m.put("জড়ে", "জোরে");
+        m.put("জোড়ে", "জোরে");
+        m.put("বুজসি", "বুঝছি");
+        m.put("বুজসে", "বুঝছে");
+        m.put("বুযসি", "বুঝছি");
+        m.put("বুযসে", "বুঝছে");
+        m.put("বুজতেসি", "বুঝতেছি");
+        m.put("বুজসিলাম", "বুঝছিলাম");
+        m.put("হইসে", "হইছে");
+        m.put("ট্রানজলেটেড", "ট্রান্সলেটেড");
+        m.put("ফনেতিকাল", "ফোনেটিক্যাল");
+        m.put("ওয়েরাজ", "হোয়্যারঅ্যাজ");
+        m.put("এক্সপেক্টড", "এক্সপেক্টেড");
+
+        m.put("একুরেত", "অ্যাকিউরেট");
+        m.put("একুরেট", "অ্যাকিউরেট");
+        m.put("একিউরেট", "অ্যাকিউরেট");
+        m.put("একিউরেত", "অ্যাকিউরেট");
+        m.put("লেখাতা", "লেখাটা");
 
         SPELLING_FIXES = Collections.unmodifiableMap(m);
 
@@ -376,7 +537,8 @@ public final class GboardRamblerBanglaNormalizer {
                 String fixed = SPELLING_FIXES.get(word);
                 if (fixed != null) {
                     word = fixed;
-                } else if (!GboardRamblerLoanSpell.isCuratedLoanOutput(word)) {
+                } else if (!GboardRamblerLoanSpell.isKnownLoanOutput(word)
+                        && !userDictWords.contains(word)) {
                     word = GboardRamblerBanglaLexicon.correctWord(word);
                 }
 
@@ -440,10 +602,15 @@ public final class GboardRamblerBanglaNormalizer {
         }
         String out = sb.toString();
 
-        // 3. Natural compound adverb, enclitic & contextual spacing fixes
+        // 3. Natural compound adverb, enclitic & contextual spacing fixes (all word-bounded)
         for (String[] pair : PHRASE_FIXES) {
             if (out.contains(pair[0])) {
-                out = out.replace(pair[0], pair[1]);
+                out = replacePhraseBounded(out, pair[0], pair[1], true);
+            }
+        }
+        for (String[] pair : PREFIX_PHRASE_FIXES) {
+            if (out.contains(pair[0])) {
+                out = replacePhraseBounded(out, pair[0], pair[1], false);
             }
         }
         // Contextual এখান -> এখন whenever NOT followed by থেকে / পর্যন্ত / হতে / দিয়ে / কার
@@ -451,9 +618,13 @@ public final class GboardRamblerBanglaNormalizer {
         if (out.contains("এখান ")) {
             out = fixStandaloneEkhanToEkhon(out);
         }
+        if (out.contains("জনি না")) {
+            out = fixClauseFinalJoniNa(out);
+        }
 
-        // 4. Pure Bangla mode: sentence-ending ASCII '.' directly after Bengali char -> Bengali dari '।'
-        if (banglaOnly && out.indexOf('.') >= 0) {
+        // Sentence-ending ASCII '.' directly after Bengali char -> Bengali dari '।'
+        // (runs in both Pure Bangla and Mixed mode whenever preceded by a Bengali word char)
+        if (out.indexOf('.') >= 0) {
             out = normalizeSentencePeriodsToDari(out);
         }
 
@@ -539,6 +710,90 @@ public final class GboardRamblerBanglaNormalizer {
             sb.append(text, i, after);
             i = after;
         }
+        return sb.toString();
+    }
+
+    private static String fixClauseFinalJoniNa(String text) {
+        StringBuilder sb = new StringBuilder(text.length());
+        int n = text.length();
+        int i = 0;
+        while (i < n) {
+            int idx = text.indexOf("জনি না", i);
+            if (idx < 0) {
+                sb.append(text, i, n);
+                break;
+            }
+            boolean leftBoundary = idx == 0 || !isBengaliWordChar(text.charAt(idx - 1));
+            int after = idx + "জনি না".length();
+            boolean rightBoundary = after == n || !isBengaliWordChar(text.charAt(after));
+            if (leftBoundary && rightBoundary) {
+                int nextNonSpace = after;
+                while (nextNonSpace < n && Character.isWhitespace(text.charAt(nextNonSpace))) {
+                    nextNonSpace++;
+                }
+                boolean endsClause = nextNonSpace == n
+                        || isClauseEndChar(text.charAt(nextNonSpace));
+                boolean precededByVerbContext = hasPrecedingWordContext(text, idx);
+                if (endsClause || precededByVerbContext) {
+                    sb.append(text, i, idx).append("জানি না");
+                    i = after;
+                    continue;
+                }
+            }
+            sb.append(text, i, after);
+            i = after;
+        }
+        return sb.toString();
+    }
+
+    private static boolean isClauseEndChar(char c) {
+        return c == '\u0964' || c == '.' || c == ',' || c == '?' || c == '!' || c == ';' || c == '\u2014';
+    }
+
+    private static boolean hasPrecedingWordContext(String text, int idx) {
+        String[] prefixes = {
+            "আমি ", "বুঝে ", "কেন ", "ঠিক ", "কিছু ", "কিছুই ", "তা ", "এটা "
+        };
+        for (String p : prefixes) {
+            int start = idx - p.length();
+            if (start >= 0
+                    && text.regionMatches(start, p, 0, p.length())
+                    && (start == 0 || !isBengaliWordChar(text.charAt(start - 1)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String replacePhraseBounded(String text, String src, String dst, boolean requireRightBoundary) {
+        int srcLen = src.length();
+        int n = text.length();
+        StringBuilder sb = null;
+        int last = 0;
+        int i = 0;
+        while (i < n) {
+            int idx = text.indexOf(src, i);
+            if (idx < 0) {
+                break;
+            }
+            boolean leftBoundary = idx == 0 || !isBengaliWordChar(text.charAt(idx - 1));
+            int end = idx + srcLen;
+            boolean rightBoundary = !requireRightBoundary || end == n || !isBengaliWordChar(text.charAt(end));
+            if (leftBoundary && rightBoundary) {
+                if (sb == null) {
+                    sb = new StringBuilder(n + 8);
+                }
+                sb.append(text, last, idx).append(dst);
+                last = end;
+                i = end;
+            } else {
+                i = idx + 1;
+            }
+        }
+        if (sb == null) {
+            return text;
+        }
+        sb.append(text, last, n);
         return sb.toString();
     }
 

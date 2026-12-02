@@ -12,35 +12,39 @@
 
 ## Overview
 
-This repository is a Morphe source for Gboard. It includes every patch of the original project and keeps following it, then adds the features listed below. The original patches are listed in the collapsed section below.
+A fork of [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches). Every upstream patch is here and I keep merging upstream, plus a few things I wanted for myself. Those are listed below; the upstream list is folded at the bottom.
 
-## What this version adds
+## What's added in this fork
 
 ### Custom Stickers
 
-Create your own sticker packs from PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab alongside the official packs.
+Make your own sticker packs from your own images. They show up in Gboard's Stickers tab next to the official ones.
 
-- Pack cover, sticker preview grid, multi-select import (including from other apps such as Google Photos), drag-and-drop reordering, and a Show in keyboard switch per pack.
-- Sticker editor with plain-background removal, round corners, and an outline with adjustable width and color. Edits are non-destructive, so a sticker can always be re-edited from its original, and several stickers can be edited at once.
-- Each pack can apply default edits to newly added stickers.
-- Export and import a pack as a ZIP file.
-- Messenger shows only images with a transparent background as stickers, so use Remove background or Outline for photos.
-- Save image clips as stickers: in the clipboard's edit mode, select images and tap the image button to add them to a pack or a new one.
+- Add PNG, WebP, JPEG or GIF images, a bunch at a time. Sharing from Google Photos or another app works too.
+- Built-in editor: remove a plain background, round the corners, add an outline. The original is kept, so you can always change your mind later. You can edit several stickers at once.
+- Set default edits per pack, e.g. a white outline on everything you add.
+- Drag to reorder stickers and packs, pick a cover, hide a pack from the keyboard without deleting it.
+- Export a pack as a ZIP, or **Export all packs** into one ZIP as a backup.
+- Import those ZIPs back, WhatsApp `.wastickers` files, or just a ZIP full of images.
+- Got an image in the clipboard? Select it in edit mode and tap the image button to drop it into a pack.
+
+Heads-up: Messenger only treats images with a transparent background as stickers. Anything else gets sent as a photo, so use Remove background or Outline on photos.
 
 ### Text Expander
 
-Type a shortcut such as `;addr` and press Space to replace it with longer text. Set shortcuts under **Patches → Keyboard tools → Text Expander**.
+Type a shortcut like `;addr`, hit Space, and it turns into your full address. Shortcuts live in **Patches → Keyboard tools → Text Expander**.
 
-- Expansions can use `{date}`, `{time}`, `{clipboard}`, and `{cursor}` to place the cursor.
-- Password fields are skipped, and only the on-screen keyboard's Space triggers an expansion.
+You can put `{date}`, `{time}` and `{clipboard}` in the text, and `{cursor}` to say where the cursor ends up. It never fires in password fields, and only the on-screen Space key triggers it.
 
 ### Clipboard search
 
-**Clipboard Enhancements** adds a Search button at the right of the clipboard header. Tap it, type a word in the search form, and tap Search to show only matching clips. Letter case and accents are ignored, so `tieng viet` finds `Tiếng Việt`. Tap the button again to clear the search; closing the clipboard clears it too.
+**Clipboard Enhancements** puts a Search button on the right of the clipboard header. Type a word, tap Search, and only matching clips stay. Case and accents don't matter, so `tieng viet` finds `Tiếng Việt`.
+
+Want only one kind of clip? Add `#link`, `#image` or `#text`, e.g. `#link github`. Tap the button again or close the clipboard to clear it.
 
 ### Other differences
 
-- The default app name is **GboardHavaem**.
+- The app is named **GboardHavaem** by default.
 
 <details>
 <summary><b>Patches from the original project</b></summary>
@@ -60,7 +64,7 @@ Features designed and built by this project rather than simply unlocking an exis
 <details>
   <summary><code>Clipboard Enhancements</code></summary>
 
-  Lets you enhance clipboard retention time, item count limits, preview lines, countdown and creation-time labels, order index, grid columns, and optionally render only the first 1,000 characters on each clipboard card.
+  Lets you enhance clipboard retention time, item count limits, preview lines, countdown and creation-time labels, order index, grid columns, and optionally render only the first 1,000 characters on each clipboard card. It can also remove tracking parameters (`utm_*`, `fbclid`, `gclid`, YouTube/Spotify `si`, …) from links before they are saved to the clipboard history.
 </details>
 
 <details>

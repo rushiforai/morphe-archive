@@ -141,14 +141,15 @@ public final class LocalSubtitleRuntime {
         claimLegacyImportForContent(key);
     }
 
-    public static void setMpvActive(boolean active) {
+    public static synchronized void setMpvActive(boolean active) {
+        if (mpvActive == active) return;
         mpvActive = active;
+        clearImportedSelection();
+        resetRestoreGate();
     }
 
     /** Adds the Local Storage pseudo-language and device imports to Nuvio's snapshot input. */
     public static List mergeSubtitles(List original) {
-        LocalSubtitleRefreshState.observeForCompose();
-        if (mpvActive || !featureEnabled) return original;
         ArrayList<Object> merged = new ArrayList<>();
         if (original != null) {
             for (Object subtitle : original) {
@@ -157,6 +158,9 @@ public final class LocalSubtitleRuntime {
                 // section so cursor movement cannot grow the list or its language count.
                 if (!isLocalSubtitle(subtitle)) merged.add(subtitle);
             }
+        }
+        if (mpvActive || !featureEnabled) {
+            return original != null && merged.size() == original.size() ? original : merged;
         }
         Object action = createSubtitle(LOCAL_LANGUAGE_KEY, "", LOCAL_LANGUAGE_KEY, LOCAL_SOURCE_LABEL, null);
         if (action != null) merged.add(action);
@@ -310,7 +314,7 @@ public final class LocalSubtitleRuntime {
     public static synchronized Object restoredSubtitle(
             Object controller, String contentId, Integer season, Integer episode
     ) {
-        if (!featureEnabled) return null;
+        if (!featureEnabled || mpvActive) return null;
         observeController(controller);
         String key = contentKey(contentId, season, episode);
         String selectedUrl = SELECTED_BY_CONTENT.get(key);
@@ -331,8 +335,7 @@ public final class LocalSubtitleRuntime {
         }
         if (importedSelectionActive && key.equals(activeContentKey) &&
                 selectedUrl.equals(activeImportedUrl)) {
-            // Keep blocking Nuvio's stale saved subtitle. The caller now exits its native
-            // reconciliation path whenever this active guard is set.
+            // Keep blocking Nuvio's stale saved subtitle while its audio restoration can continue.
             restoredController = new WeakReference<>(controller);
             restoredContentKey = key;
             restoredImportedUrl = selectedUrl;
@@ -389,7 +392,21 @@ public final class LocalSubtitleRuntime {
 
     /** Blocks only Nuvio's stale subtitle action while still allowing track reconciliation to finish. */
     public static boolean shouldBlockNuvioSubtitleSelection() {
-        return importedSelectionActive;
+        return featureEnabled && !mpvActive && importedSelectionActive;
+    }
+
+    public static Object skipNativeSubtitlePreference(Object preference) {
+        return shouldBlockNuvioSubtitleSelection() ? null : preference;
+    }
+
+    /** Local imports stay accessible when Nuvio filters the rail to preferred languages. */
+    public static boolean isPreferredOrLocalLanguage(java.util.Set<?> preferred, Object key) {
+        return LOCAL_LANGUAGE_KEY.equals(key) || preferred.contains(key);
+    }
+
+    /** Keeps the picker reachable for Media3 videos with no built-in or add-on tracks. */
+    public static boolean shouldShowSubtitleControl(boolean hasNativeSubtitles) {
+        return hasNativeSubtitles || featureEnabled && !mpvActive;
     }
 
     public static String rewriteLanguageLabel(String label, String key) {
@@ -434,8 +451,7 @@ public final class LocalSubtitleRuntime {
 
     public static String rewriteOptionMeta(String meta, Object subtitle) {
         if (!isLocalSubtitle(subtitle)) return meta;
-        // Nuvio still calls isBlank() on this register before converting it to a nullable row label.
-        if (isPickerAction(subtitle)) return "";
+        if (isPickerAction(subtitle)) return null;
         return filenameFromId(subtitleString(subtitle, "getId"));
     }
 
@@ -787,6 +803,10 @@ public final class LocalSubtitleRuntime {
         if (filename == null) return "";
         int dot = filename.lastIndexOf('.');
         return dot < 0 ? "" : filename.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    static boolean isSubtitleFileName(String name) {
+        return isSupportedExtension(extensionOf(name));
     }
 
     private static boolean isSupportedExtension(String extension) {

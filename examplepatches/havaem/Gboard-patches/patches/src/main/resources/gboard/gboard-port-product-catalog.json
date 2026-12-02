@@ -606,6 +606,7 @@
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardPatchValidation.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardPrunePatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardSelectAllPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardUrlCleanerPatch.kt",
         "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
       ],
       "contributions": [
@@ -673,6 +674,7 @@
             "CLIPBOARD_RUNTIME_AFTER_ITEM_BIND",
             "CLIPBOARD_RUNTIME_AFTER_LAYOUT",
             "CLIPBOARD_RUNTIME_BEFORE_ITEM_BIND",
+            "CLIPBOARD_RUNTIME_BEFORE_PROVIDER_INSERT",
             "CLIPBOARD_RUNTIME_HANDLE_CUSTOM_PRUNE",
             "CLIPBOARD_RUNTIME_MAYBE_BUILD_LOADER_RESULT",
             "CLIPBOARD_RUNTIME_RESOLVE_COLUMN_COUNT",

@@ -435,6 +435,8 @@
     <string name="gboard_patches_clipboard_section_extensions">Ekstensi</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">Hanya tampilkan 1.000 karakter pertama pada kartu papan klip</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard memasukkan seluruh teks ke setiap kartu di halaman Papan Klip dan merendernya berulang kali, yang dapat membuat pengguliran vertikal tersendat. Sakelar ini membuat setiap kartu papan klip hanya menyimpan 1.000 karakter pertama saat dirender agar pengguliran tetap lancar.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">Hapus parameter pelacak dari tautan yang disalin</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">Menghapus parameter khusus pelacakan seperti utm_*, fbclid, gclid, dan si YouTube/Spotify dari tautan sebelum disimpan ke riwayat papan klip. Parameter tautan lainnya tetap dipertahankan.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">Tampilkan konten papan klip sensitif</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">Tampilkan teks asli alih-alih titik-titik untuk item papan klip yang ditandai sensitif oleh pengelola sandi, penjelajahan samaran, atau aplikasi lain. Hal ini dapat memperlihatkan sandi dan data pribadi di layar.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">Aktif: teks asli</string>

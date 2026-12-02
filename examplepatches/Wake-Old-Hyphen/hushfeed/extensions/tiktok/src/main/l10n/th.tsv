@@ -3539,3 +3539,19 @@ Adds Save sound next to Download when you share a video, so you can save just it
 This video has no sound to save	วิดีโอนี้ไม่มีเสียงให้บันทึก
 Best quality for Offline videos	คุณภาพดีที่สุดสำหรับวิดีโอออฟไลน์
 Saves offline videos in the sharpest quality TikTok has instead of the lighter one it usually picks. Each video takes more storage. Videos you already saved stay as they are.	บันทึกวิดีโอออฟไลน์ด้วยคุณภาพที่คมชัดที่สุดที่ TikTok มี แทนคุณภาพที่เบากว่าซึ่ง TikTok มักเลือก วิดีโอแต่ละรายการจะใช้พื้นที่เก็บข้อมูลมากขึ้น วิดีโอที่คุณบันทึกไว้แล้วจะยังคงเหมือนเดิม
+# context: Inbox row title: hides the Contacts row (with a Find button) that asks you to find your phone contacts on TikTok
+Hide Find your contacts	ซ่อนค้นหารายชื่อติดต่อของคุณ
+# context: Summary of the row above; Contacts and Find are TikTok's labels on that Inbox row
+The Contacts row with its Find button leaves the Inbox. Your phone's contacts permission isn't changed.	แถวรายชื่อติดต่อพร้อมปุ่มค้นหาจะหายไปจากกล่องขาเข้า สิทธิ์เข้าถึงรายชื่อติดต่อของโทรศัพท์ไม่เปลี่ยน
+# context: Inbox row title: lets you close the alert banners that slide in over TikTok (like new messages) by swiping left or right
+Swipe alerts away sideways	ปัดการแจ้งเตือนออกด้านข้าง
+# context: Summary of the row above
+Swipe the alerts that slide in over TikTok, like someone sending you new messages, left or right to close them. Swiping up and tapping work as before.	ปัดการแจ้งเตือนที่เลื่อนขึ้นมาบน TikTok เช่น เมื่อมีคนส่งข้อความใหม่ถึงคุณ ไปทางซ้ายหรือขวาเพื่อปิด การปัดขึ้นและการแตะยังใช้ได้เหมือนเดิม
+# context: Feed row title: hides the Comment... bar with one-tap emoji TikTok shows under some videos, such as friends' posts
+Hide the quick comment bar	ซ่อนแถบความคิดเห็นด่วน
+# context: Summary of the row above; Comment is the placeholder text TikTok shows in that bar
+Takes out the Comment bar with one-tap emoji that TikTok puts under some videos, like your friends' posts. The comment button on the right still opens comments.	นำแถบแสดงความคิดเห็นพร้อมอีโมจิแบบแตะครั้งเดียวที่ TikTok ใส่ไว้ใต้วิดีโอบางรายการ เช่น โพสต์ของเพื่อน ออกไป ปุ่มความคิดเห็นทางขวายังเปิดความคิดเห็นได้เหมือนเดิม
+# context: Share sheet settings row; hides TikTok's Not interested button from the share sheet's actions row (#580). Not interested is TikTok's label on that button
+Hide Not interested	ซ่อนไม่สนใจ
+# context: Summary of Hide Not interested; For You is TikTok's main feed tab
+Removes Not interested from the share sheet, so a stray press can't change your For You feed.	เอาไม่สนใจออกจากเมนูแชร์ เพื่อไม่ให้การแตะโดยไม่ตั้งใจเปลี่ยนฟีด "สำหรับคุณ" ของคุณ

@@ -28,12 +28,11 @@ internal val settingsUiPatch = bytecodePatch {
         listOf(
             SettingsScreenFingerprint,
             ExperienceSettingsHeaderFingerprint,
-            ExperienceSettingsCardFingerprint,
-            NativeSettingsSwitchUsageFingerprint
+            ExperienceSettingsCardFingerprint
         ).forEach { it.matchAll(1..1) }
 
         SettingsScreenFingerprint.method.apply {
-            val ordinalCallIndex = SettingsScreenFingerprint.instructionMatches.last().index
+            val ordinalCallIndex = SettingsScreenFingerprint.instructionMatches.first().index
             val resultInstruction = getInstruction<OneRegisterInstruction>(ordinalCallIndex + 1)
             val register = resultInstruction.registerA
             addInstructions(
@@ -63,7 +62,7 @@ internal val settingsUiPatch = bytecodePatch {
 
         remapResourceLiterals(
             ExperienceSettingsHeaderFingerprint.method,
-            mapOf(0x7f11094f to 0x7f110974, 0x7f1105ae to 0x7f110975)
+            mapOf(0x7f110a8a to 0x7f110aae)
         )
 
         fun MethodReference.descriptor() = buildString {
@@ -81,16 +80,16 @@ internal val settingsUiPatch = bytecodePatch {
         }
         val modifierField = references.filterIsInstance<FieldReference>()
             .distinctBy { "${it.definingClass}->${it.name}:${it.type}" }
-            .single { it.type == "Lv1/n;" }
+            .single { it.type == "Lw1/n;" }
         val methodReferences = references.filterIsInstance<MethodReference>()
             .distinctBy { it.descriptor() }
         val groupReference = methodReferences.single {
                 it.returnType == "V" && it.parameterTypes.map(CharSequence::toString).let { parameters ->
                     parameters.size == 7 &&
                         parameters.take(3) == listOf(
-                            "Lv1/q;", "Ljava/lang/String;", "Ljava/lang/String;"
+                            "Lw1/q;", "Ljava/lang/String;", "Ljava/lang/String;"
                         ) &&
-                        parameters[3].startsWith("Lp1/") &&
+                        parameters[3].startsWith("Lq1/") &&
                         parameters.takeLast(2) == listOf("I", "I")
                 }
             }
@@ -111,7 +110,7 @@ internal val settingsUiPatch = bytecodePatch {
             "Native Experience group call no longer uses the expected seven registers"
         }
         check(pageMethod.parameters.size == 4 &&
-            pageMethod.parameters[1].type == "La2/b0;" &&
+            pageMethod.parameters[1].type == "Lb2/a0;" &&
             pageMethod.parameters[2].type == composerType) {
             "Native Experience page no longer exposes the Layout-compatible focus/composer parameters"
         }
@@ -130,18 +129,6 @@ internal val settingsUiPatch = bytecodePatch {
                 const v${start + 6}, 0x4d4f5250
                 invoke-static { v${start + 6}, v${start + 3}, v${start + 4} }, $lambdaDescriptor
                 move-result-object v${start + 3}
-            """
-        )
-
-        // Nuvio also reuses this Experience-mode lambda as a card inside its native
-        // Advanced page. The Experience page call above now receives Morphe's own
-        // content, so the original lambda must be neutralized; otherwise the renamed
-        // Experience card appears as a duplicate Morphe entry under Advanced.
-        experienceContentMethod.addInstructions(
-            0,
-            """
-                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                return-object v0
             """
         )
     }

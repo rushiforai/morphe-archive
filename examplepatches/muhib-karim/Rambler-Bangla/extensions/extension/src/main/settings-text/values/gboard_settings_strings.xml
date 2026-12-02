@@ -1101,13 +1101,13 @@
     <string name="gboard_patches_at_mention_summary">Instant personalized \@handles, full emails, and 1-digit prefix suggestions right on the native strip.</string>
     <string name="gboard_patches_at_mention_section">Personalized Strip</string>
     <string name="gboard_patches_at_mention_enabled_title">Personalized \@, email &amp; digit strip</string>
-    <string name="gboard_patches_at_mention_enabled_summary">Suggests your learned \@handles (\@grok), email domains (name\@), full emails, and digit-starting IDs from the 1st digit (e.g. typing 1 suggests 11name\@gmail.com). Always off in password, PIN/OTP, and incognito fields.</string>
+    <string name="gboard_patches_at_mention_enabled_summary">Suggests your learned \@handles (\@username), email domains (name\@), full emails, and digit-starting IDs from the 1st digit (e.g. typing 4 suggests 42alex\@example.com). Always off in password, PIN/OTP, and incognito fields.</string>
     <string name="gboard_patches_at_mention_add_title">Add custom \@mentions, emails, or IDs</string>
-    <string name="gboard_patches_at_mention_add_summary">Seed your favorite \@handles, full emails, or numeric IDs right away (e.g. \@grok 11name\@gmail.com).</string>
+    <string name="gboard_patches_at_mention_add_summary">Seed your favorite \@handles, full emails, or numeric IDs right away (e.g. \@username 42alex\@example.com).</string>
     <string name="gboard_patches_at_mention_add_dialog_title">Add personalized entries</string>
-    <string name="gboard_patches_at_mention_add_dialog_hint">\@grok 11name\@gmail.com \@gmail.com</string>
+    <string name="gboard_patches_at_mention_add_dialog_hint">\@username 42alex\@example.com \@gmail.com</string>
     <string name="gboard_patches_at_mention_added_toast">Saved %1$d personalized entry(s).</string>
-    <string name="gboard_patches_at_mention_add_invalid_toast">Enter \@handles, full emails, or IDs (e.g. \@grok 11name\@gmail.com).</string>
+    <string name="gboard_patches_at_mention_add_invalid_toast">Enter \@handles, full emails, or IDs (e.g. \@username 42alex\@example.com).</string>
     <string name="gboard_patches_at_mention_learned_title">Learned personalized entries</string>
     <string name="gboard_patches_at_mention_learned_empty">Nothing learned yet. Type any \@handle or full email, or tap Add above — never shows canned suggestions.</string>
     <string name="gboard_patches_at_mention_learned_preview">%1$d saved: %2$s — tap to clear all.</string>
@@ -1133,11 +1133,11 @@
     <string name="gboard_patches_swiftkey_shortcuts_enabled_title">SwiftKey text expansion shortcuts</string>
     <string name="gboard_patches_swiftkey_shortcuts_enabled_summary">Type any short trigger (even symbols or numbers like !email or \@\@) to surface the full phrase on the native suggestion strip.</string>
     <string name="gboard_patches_swiftkey_shortcuts_add_title">Add text shortcut</string>
-    <string name="gboard_patches_swiftkey_shortcuts_add_summary">Use trigger = full text (one per line, e.g. !email = you\@gmail.com).</string>
+    <string name="gboard_patches_swiftkey_shortcuts_add_summary">Use trigger = full text (one per line, e.g. !email = you\@example.com).</string>
     <string name="gboard_patches_swiftkey_shortcuts_add_dialog_title">Add text shortcut</string>
-    <string name="gboard_patches_swiftkey_shortcuts_add_dialog_hint">!email = you\@gmail.com</string>
+    <string name="gboard_patches_swiftkey_shortcuts_add_dialog_hint">!email = you\@example.com</string>
     <string name="gboard_patches_swiftkey_shortcuts_added_toast">Saved %1$d text shortcut(s).</string>
-    <string name="gboard_patches_swiftkey_shortcuts_add_invalid_toast">Use format: trigger = expanded text (e.g. !email = you\@gmail.com).</string>
+    <string name="gboard_patches_swiftkey_shortcuts_add_invalid_toast">Use format: trigger = expanded text (e.g. !email = you\@example.com).</string>
     <string name="gboard_patches_swiftkey_shortcuts_saved_title">Saved text shortcuts</string>
     <string name="gboard_patches_swiftkey_shortcuts_saved_empty">No text shortcuts yet. Tap Add text shortcut above to create one.</string>
     <string name="gboard_patches_swiftkey_shortcuts_saved_preview">%1$d saved: %2$s — tap to clear all.</string>

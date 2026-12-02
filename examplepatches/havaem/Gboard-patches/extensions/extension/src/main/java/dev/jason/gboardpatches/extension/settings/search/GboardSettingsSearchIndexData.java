@@ -275,6 +275,7 @@ final class GboardSettingsSearchIndexData {
             {43, R.string.gboard_patches_clipboard_title, R.string.gboard_patches_clipboard_summary, 1},
             {43, R.string.gboard_patches_clipboard_show_sensitive_content_title, R.string.gboard_patches_clipboard_show_sensitive_content_summary, 0},
             {43, R.string.gboard_patches_clipboard_card_preview_limit_title, R.string.gboard_patches_clipboard_card_preview_limit_summary, 0},
+            {43, R.string.gboard_patches_clipboard_strip_url_tracking_title, R.string.gboard_patches_clipboard_strip_url_tracking_summary, 0},
             {43, R.string.gboard_clipboard_select_all_toggle, R.string.gboard_clipboard_select_all_summary, 0},
             {43, R.string.gboard_clipboard_search_toggle, R.string.gboard_clipboard_search_summary, 0},
             {43, R.string.gboard_clipboard_sticker_toggle, R.string.gboard_clipboard_sticker_summary, 0},

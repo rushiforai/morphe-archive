@@ -68,6 +68,29 @@ The 2.6 base is no longer in the workspace, so only 2.9 is verified. Run
 `verifyFylo`, `verifyFyloBundle`, and `verifyFyloApk`; retain all original Play
 configuration splits. Device behavior remains unverified.
 
+## Simple Weight Tracker 4.0.0
+
+For `com.gmail.makasewicz.maciej` **4.0.0 / 392**, see
+[WeightTracker400.md](docs/WeightTracker400.md). The **Simple Weight Tracker -
+Unlock premium** patch forces the two local entitlement gates to report an active
+subscription, so premium features unlock *and* the purchase prompts disappear.
+The manager is a singleton (`LZ0/f;`, the `premium_cache` + HashSet owner) over the
+`LZ0/f$a;` tier enum: the premium gate `e()Z` = `contains(SUBSCRIPTION) ||
+contains(PLUS)` unlocks features, and the subscriber gate `f()Z` =
+`contains(SUBSCRIPTION)` hides the paywall panel and buy buttons. The discount
+evaluator `h()Z` = `contains(PLUS) && !contains(SUBSCRIPTION)` is **left unpatched**:
+with SUBSCRIPTION reading as owned it stays false, so no upsell shows (same as a
+real subscriber). The matcher binds those contracts structurally, pins the reviewed
+descriptors `LZ0/f;->e()Z` and `LZ0/f;->f()Z`, and inserts `const/4 <return>, 1`
+immediately after each gate's `monitor-exit` (before its sole `return`, outside the
+try region) so the synchronized methods stay monitor-balanced. The `premium_cache`
+store, native billing and `h()` are preserved, so the patch creates no purchase
+record or server entitlement. Supplied as a `.xapk` split bundle (only the 32-bit
+`armeabi_v7a` native split is present). No repository verify task is wired yet;
+verified against the real input by applying the bundle and re-reading the patched
+DEX (both gates matched uniquely and return true, `h()` unchanged, already-patched
+re-apply fails safe). Device behavior remains unverified.
+
 ## NuvioTV badge labels
 
 Read [NuvioLabelCustomization.md](docs/NuvioLabelCustomization.md). The optional
@@ -147,6 +170,9 @@ that document. `verifyNuvio111LocalHomeRuntime` checks the coalesced local worke
 and native adapter. Keep bulk Home work paused during playback, allow the local
 projection to advance the affected show, and never add a provider refresh per
 position write. Preserve the cache-free resume clone and final native authority.
+A completion on another device must supersede this device's older partial
+progress, also at startup: keep the episode watched-time checks in retention and
+local-journal reconciliation (see "Completion on another device" in that document).
 
 ## NuvioTV official 1.1.0 (preceding target)
 

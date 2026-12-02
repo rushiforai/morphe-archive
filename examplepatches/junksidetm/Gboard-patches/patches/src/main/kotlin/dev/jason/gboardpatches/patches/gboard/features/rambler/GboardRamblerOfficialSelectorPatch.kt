@@ -17,7 +17,7 @@ private const val VOICE = "Lcom/google/android/apps/inputmethod/latin/preference
 private const val SELECTOR = "Lcom/google/android/libraries/inputmethod/preferencewidgets/CustomSelectorWithWidgetPreference;"
 
 internal val gboardRambler1803OfficialSelectorPatch = bytecodePatch(
-    description = "1853官方語音選擇與例外安全的Rambler capability scope。",
+    description = "Preserve official voice selector behavior and exception-safe Rambler capability scope.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

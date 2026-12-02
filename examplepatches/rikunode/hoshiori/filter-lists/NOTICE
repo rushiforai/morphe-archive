@@ -34,3 +34,6 @@ or privacy filter. Retain this notice with redistributed derived files.
    External corroboration: https://github.com/FilteringDev/tinyShield/blob/main/libs/source/references/filterslists/keywords.ts
    These hostnames are for service identification only, not an endorsement.
    Common CDN hosts and official ad-shield.io platform website are excluded.
+   Since v0.7.4 these loader hosts and subdomains are protected, not blocked:
+   TBS NEWS DIG reproduced loader fallback failure and full-page error reporting
+   when they were blocked. The runtime also allows them from older snapshots.

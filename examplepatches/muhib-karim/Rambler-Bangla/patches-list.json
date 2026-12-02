@@ -1,5 +1,5 @@
 {
-  "version": "32.9.0",
+  "version": "33.0.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -64,7 +64,7 @@
     },
     {
       "name": "At-Mention & Email Strip Suggestions",
-      "description": "Native Gboard suggestion-strip personalized @handle and email domain suggestions: renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated @mentions (e.g. @grok, @claude) without fixed standalone defaults, supports native drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito fields for Gboard 18.5.4.",
+      "description": "Native Gboard suggestion-strip personalized @handle and email domain suggestions: renders directly inside Gboard's own themed suggestion bar (zero floating overlay; matches AMOLED Dark, Material You, Frosted Glass & Custom Themes), learns typed/sent/dictated @mentions (e.g. @username, @team) without fixed standalone defaults, supports native drag-up-to-remove and Settings add/manage, and stays fail-closed in password/incognito fields for Gboard 18.5.4.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -507,7 +507,7 @@
     },
     {
       "name": "Rambler Bangla Phonetic & Multilingual Engine",
-      "description": "Adds the full Rambler Bangla V29.3+ post-ASR Bengali phonetic & multilingual dictation engine: one-language-per-sentence AUTO routing, Avro-derived 2,265-pair Tier-1 normalization, CMUdict-derived English loanword transliteration in Bangla (e.g. company -> কোম্পানি), protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
+      "description": "Full 3-mode Bangla / Mixed / English voice typing & post-ASR Bengali orthography engine: live Gemini Rambler+ Bangla Academy script prompting, 20,609 CMU-validated Aksharantar English→Bengali loanwords, 25,000 Shift-free Banglish words, 144,558-word offline Bengali lexicon (L1–L4 homophone, velar-nasal conjunct, missing-hasanta & guarded noun-classifier repair), protected spans (#hashtags, @handles, URLs, emails, times), Unicode NFC normalization, fail-closed sensitive-field bypass, and native Settings toggles. Verified on Gboard 18.5.4.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -520,7 +520,7 @@
     },
     {
       "name": "Rambler Contact Names",
-      "description": "Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Seeds up to 100 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": true,
       "dependencies": [
         "Rambler Personal Dictionary"
@@ -574,7 +574,7 @@
     },
     {
       "name": "Rambler Productivity Tools",
-      "description": "Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), opt-in Dictation Haptics, Auto-Learn From Fixes (Beta), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

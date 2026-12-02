@@ -1,5 +1,10 @@
 # Porting notes
 
+## 1.1.1 stable
+
+The stable subtitle overlay carries the model and displayed title in a different row object. Mark embedded and explicit addon metadata immediately and refresh eligible English content detections in the visible list. This patch owns its preference and toggle; it does not process or remove subtitle cues.
+
+
 ## 0.9.0-beta port
 
 The addon option helper and extracted language rail changed in 0.9; fingerprints now identify their new structural signatures. The native Subtitle model adds stream ownership and request headers. SDH detection and marking rules are unchanged. This compartment owns the translated switch label and description.

@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-12.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.misc;
@@ -274,7 +275,7 @@ public final class AutoSongVersionPatch {
             rememberSwitch(videoId, songId);
 
             // The shared dispatcher owns MODE_SWITCH until the native load is acknowledged.
-            final boolean switched = switchInQueue(Utils.getContext(), access, videoId, songId);
+            final boolean switched = switchInQueue(access, videoId, songId);
             Logger.printDebug(() -> "song version: " + videoId + " -> " + songId + " switched: " + switched);
             return switched;
         }

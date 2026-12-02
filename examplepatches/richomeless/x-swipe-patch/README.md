@@ -19,12 +19,12 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.0.16](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.0.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.1](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.3.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**5 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**X**](PATCHES.md#x-comtwitterandroid) | 3 | `12.46.1-prod.01` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
-| 2 | [**Universal**](PATCHES.md#universal) | 1 | — | — |
+| 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 1 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
+| 2 | [**X**](PATCHES.md#x-comtwitterandroid) | 4 | `12.46.1-prod.01` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
 <!-- PATCHES_END -->
 
 ### 🛠️ Building locally
@@ -39,3 +39,10 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 ## 📜 License
 
 UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+
+## 🙏 Credits
+
+- **Bypass country withheld restrictions** is from the *X Withheld Bypass Patches* bundle by
+  **MrTheenD** (GPLv3). Original bundle source field:
+  <https://github.com/morpheapp/morphe-patches-template>. The patch and its default options are
+  kept as published by the author.

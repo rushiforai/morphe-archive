@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -48,6 +49,13 @@ final class GlassVideoTone {
     /** The share of the panel whose brightest (or darkest) part decides how readable the menu text stays. */
     private static final float EDGE_SHARE = 0.15f;
     private static final int LUMA_BINS = 32;
+    /** Below this luma the brightest part of a snapshot is black: the copy caught a window that had not drawn yet. */
+    private static final float BLANK_MAX_LUMA = 0.03f;
+    /**
+     * The opacity, in percent, of a snack bar that has no backdrop to frost. It must carry its text alone, over
+     * whatever lies live behind it.
+     */
+    private static final int UNBACKED_OPACITY_PERCENT = 85;
 
     /** Collects pixels and keeps the vivid colors in the lead: a mostly gray frame with one red object is red. */
     static final class Sampler {
@@ -136,6 +144,16 @@ final class GlassVideoTone {
                     ? 0 : (LIGHT_MIN_BACKDROP_LUMA - backdropLuma) / span;
         }
         return Math.max(opacity, Math.min(needed, MAX_READABLE_OPACITY));
+    }
+
+    /** True when the snapshot behind a panel is black all over: its copy caught a window that had not drawn yet. */
+    static boolean isBlank(VideoSample sample) {
+        return sample.brightLuma() < BLANK_MAX_LUMA;
+    }
+
+    /** The opacity of a snack bar with no snapshot to frost: its tint alone must carry the text over live content. */
+    static int unbackedOpacity(int opacityPercent) {
+        return Math.max(opacityPercent, UNBACKED_OPACITY_PERCENT);
     }
 
     /** One color composited over another, as an opaque color. */

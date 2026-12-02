@@ -5,22 +5,23 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
-    // NetMonster 4.0.5 (version code 277), distributed as an APKM.
+    // NetMonster 5.4.0 (version code 287), distributed as an XAPK.
     // Keep the version pinned to the build the fingerprints were verified against.
     val NETMONSTER_COMPATIBILITY = Compatibility(
         name = "NetMonster",
         packageName = "cz.mroczis.netmonster",
-        apkFileType = ApkFileType.APKM,
+        apkFileType = ApkFileType.XAPK,
         appIconColor = 0x0A995B,
         targets = listOf(
             AppTarget(
-                version = "4.0.5",
-                versionCode = 277
+                version = "5.4.0",
+                versionCode = 287,
+                minSdk = 29
             )
         )
     )
 
-    // EZVIZ 7.6.1.0824 (version code 1961), distributed as an XAPK.
+    // EZVIZ 7.6.11.1125 (version code 2236), distributed as an XAPK.
     val EZVIZ_COMPATIBILITY = Compatibility(
         name = "EZVIZ",
         packageName = "com.ezviz",
@@ -28,8 +29,9 @@ object Constants {
         appIconColor = 0xFFFFFF,
         targets = listOf(
             AppTarget(
-                version = "7.6.1.0824",
-                versionCode = 1961
+                version = "7.6.11.1125",
+                versionCode = 2236,
+                minSdk = 28
             )
         )
     )
@@ -51,8 +53,8 @@ object Constants {
         )
     )
 
-    // TeraBox 4.29.0 (version code 710), distributed as an APKCube/APKM bundle
-    // with arm64-v8a and armeabi-v7a splits (Android 6.0+).
+    // TeraBox 4.30.0 (version code 712), distributed as an APKCube/APKM bundle
+    // with an arm64-v8a split (Android 6.0+).
     val TERABOX_COMPATIBILITY = Compatibility(
         name = "TeraBox",
         packageName = "com.dubox.drive",
@@ -63,14 +65,14 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "4.29.0",
-                versionCode = 710,
+                version = "4.30.0",
+                versionCode = 712,
                 minSdk = 23
             )
         )
     )
 
-    // Universal Copy 7.2.0 (version code 106), distributed as an XAPK.
+    // Universal Copy 7.2.3 (version code 111), distributed as an XAPK.
     val UNIVERSAL_COPY_COMPATIBILITY = Compatibility(
         name = "Universal Copy",
         packageName = "com.camel.corp.universalcopy",
@@ -81,9 +83,9 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "7.2.0",
-                versionCode = 106,
-                minSdk = 26
+                version = "7.2.3",
+                versionCode = 111,
+                minSdk = 32
             )
         )
     )
@@ -165,7 +167,7 @@ object Constants {
         )
     )
 
-    // 1.1.1.1 6.38.11 (version code 5703), distributed as an APKM.
+    // 1.1.1.1 6.38.12 (version code 5722), distributed as an APKM.
     val WARP_COMPATIBILITY = Compatibility(
         name = "1.1.1.1",
         packageName = "com.cloudflare.onedotonedotonedotone",
@@ -173,8 +175,9 @@ object Constants {
         appIconColor = 0xF16F69,
         targets = listOf(
             AppTarget(
-                version = "6.38.11",
-                versionCode = 5703
+                version = "6.38.12",
+                versionCode = 5722,
+                minSdk = 24
             )
         )
     )

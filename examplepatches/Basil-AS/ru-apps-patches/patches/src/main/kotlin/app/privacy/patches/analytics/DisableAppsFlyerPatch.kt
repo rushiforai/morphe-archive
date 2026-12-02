@@ -53,7 +53,7 @@ val disableAppsFlyerPatch = bytecodePatch(
     description = "Disables AppsFlyer attribution/tracking: no-ops its SDK implementation's start() " +
         "choke point (the actual activation entry point, called directly from app code — not " +
         "manifest-gated in the v6+ SDK) and disables its install-referrer manifest entries.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(*DISABLE_ANALYTICS_COMPATIBILITY)
 
@@ -68,7 +68,9 @@ val disableAppsFlyerPatch = bytecodePatch(
         // delegate to start(Context, String, AppsFlyerRequestListener) — the single
         // choke point every activation path funnels through.
         val startMethods = mutableListOf<MutableMethod>()
+        var sdkFacadeFound = false
         classDefForEach { classDef ->
+            if (classDef.type == APPS_FLYER_LIB_CLASS) sdkFacadeFound = true
             if (classDef.superclass != APPS_FLYER_LIB_CLASS) return@classDefForEach
 
             val candidates = classDef.methods.filter { method ->
@@ -89,7 +91,12 @@ val disableAppsFlyerPatch = bytecodePatch(
         }
 
         when (startMethods.size) {
-            0 -> logger.info("AppsFlyer: SDK implementation not found — nothing to disable")
+            0 -> {
+                if (sdkFacadeFound) throw PatchException(
+                    "AppsFlyer facade is present but its expected start implementation is missing; unsupported SDK shape",
+                )
+                logger.info("AppsFlyer: SDK not present — nothing to disable")
+            }
             1 -> {
                 startMethods.single().addInstructions(0, "return-void")
                 logger.info("AppsFlyer: disabled SDK start() choke point")

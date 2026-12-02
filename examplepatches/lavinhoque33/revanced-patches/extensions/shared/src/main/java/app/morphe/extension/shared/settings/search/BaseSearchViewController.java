@@ -23,7 +23,7 @@
  * This file is the product of multiple backports between ReVanced and RVX.
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -467,7 +467,7 @@ public abstract class BaseSearchViewController {
                     }
                 });
             } else if (pref instanceof CustomDialogListPreference listPref) {
-                listPref.setOnPreferenceChangeListener((preference, newValue) -> {
+                ChainedPreferenceChangeListener.install(listPref, (preference, newValue) -> {
                     BaseSearchResultItem.PreferenceSearchItem searchItem =
                             (BaseSearchResultItem.PreferenceSearchItem) keyToSearchItem.get(preference.getKey());
                     if (searchItem == null) return true;

@@ -1,5 +1,6 @@
 package app.nicoid.patches
 
+import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.*
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -28,7 +29,10 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.util.FieldUtil
 import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.io.BufferedInputStream
+import java.io.File
+import java.io.InputStream
 import java.security.MessageDigest
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 private object Payload {
@@ -44,64 +48,98 @@ private val nicoid649 = Compatibility(
     targets = listOf(AppTarget(version = "6.49"))
 )
 
+
+
+
+private fun ResourcePatchContext.originalApk(): File {
+    fun readField(owner: Class<*>, instance: Any, name: String): Any? =
+        owner.getDeclaredField(name).apply { isAccessible = true }.get(instance)
+
+    return try {
+        val config = readField(ResourcePatchContext::class.java, this, "config") as PatcherConfig
+        readField(PatcherConfig::class.java, config, "apkFile") as File
+    } catch (failure: ReflectiveOperationException) {
+        throw IllegalStateException("Could not locate the original APK for integrity verification.", failure)
+    }
+}
+
+internal fun verifyOriginalApk(file: File, hashes: InputStream) {
+    val required = setOf("classes.dex", "resources.arsc", "AndroidManifest.xml")
+    val entries = hashes.bufferedReader().use { reader ->
+        val result = LinkedHashMap<String, String>()
+        reader.forEachLine { line ->
+            if (line.isBlank()) return@forEachLine
+            val (digest, path) = line.split(' ', limit = 2)
+            check(path in required && digest.length == 64 && result.put(path, digest) == null) {
+                "Invalid original APK integrity entry: $path"
+            }
+        }
+        check(result.keys == required) { "Missing original APK integrity entries" }
+        result
+    }
+
+    ZipFile(file).use { archive ->
+        val contents = archive.entries().asSequence().filter { it.name in required }.toList()
+        check(contents.size == required.size && contents.map { it.name }.toSet() == required &&
+            contents.none { it.isDirectory }) { "Missing or duplicate original APK entries." }
+        val buffer = ByteArray(8192)
+        for (entry in contents) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            archive.getInputStream(entry).use { input ->
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+            check(actual == entries.getValue(entry.name)) {
+                "Unsupported input APK: ${entry.name} differs from the tested nicoid 6.49."
+            }
+        }
+    }
+    check(LegacyOkHttpPrune262.isSupportedOriginalApk(file)) {
+        "Unsupported input APK: archive differs from the tested nicoid 6.49."
+    }
+}
+
+private val castRootEntries = setOf(
+    "play-services-base.properties", "play-services-basement.properties",
+    "play-services-cast.properties", "play-services-cast-framework.properties",
+    "play-services-flags.properties", "play-services-tasks.properties",
+    "firebase-encoders-json.properties", "firebase-encoders-proto.properties", "firebase-encoders.properties",
+    "transport-api.properties", "transport-backend-cct.properties", "transport-runtime.properties",
+)
+
 // Raw compiled resource differences preserve the exact IDs referenced by the original smali.
-// Input DEX, manifest and resource table must match the supplied original before any write.
+// Verify the complete original archive before any resource write.
 private val nicoidResources = rawResourcePatch {
     compatibleWith(nicoid649)
     execute {
-        // Morphe 2.3 extracts RAW_ONLY entries on request: neither the manifest
-        // .bin file nor resources.arsc is guaranteed to be staged in advance.
-        // Do not request AndroidManifest.xml via get(): that decodes text XML and
-        // changes the resource mode, which would corrupt this binary replacement.
-        val originalDex = get("classes.dex")
-        val originalTable = get("resources.arsc")
-        val root = originalDex.parentFile
-        val binaryManifest = root.parentFile.resolve("AndroidManifest.xml.bin")
-        fun original(path: String) = when (path) {
-            "classes.dex" -> originalDex
-            "resources.arsc" -> originalTable
-            "AndroidManifest.xml" -> binaryManifest.takeIf { it.isFile }
-            else -> error("Unexpected APK checksum entry: $path")
+        Payload.open("input-hashes.txt").use { hashes ->
+            verifyOriginalApk(originalApk(), hashes)
         }
-        Payload.open("input-hashes.txt").bufferedReader().useLines { lines ->
-            lines.filter { it.isNotBlank() }.forEach { line ->
-                val (expected, path) = line.split(" ", limit = 2)
-                val inputFile = original(path)
-                if (inputFile == null) {
-                    // On-demand RAW_ONLY leaves the binary manifest inside the
-                    // input APK. Keep exact SHA-256 checks for classes.dex and
-                    // resources.arsc; compatibility also pins nicoid 6.49.
-                    check(path == "AndroidManifest.xml")
-                    return@forEach
-                }
-                check(inputFile.isFile) { "Missing original nicoid 6.49 APK entry: $path" }
-                val digest = MessageDigest.getInstance("SHA-256")
-                inputFile.inputStream().use { input ->
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val size = input.read(buffer)
-                        if (size < 0) break
-                        digest.update(buffer, 0, size)
-                    }
-                }
-                val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-                check(actual == expected) { "Unsupported input APK: $path differs from the tested nicoid 6.49." }
-            }
-        }
+        val root = get("classes.dex").parentFile.canonicalFile
         ZipInputStream(Payload.open("resources.zip")).use { zip ->
+            val seen = HashSet<String>()
             while (true) {
                 val entry = zip.nextEntry ?: break
                 val path = entry.name
-                check(!path.contains("..") && !path.startsWith("/") &&
-                    (path == "AndroidManifest.xml" || path == "resources.arsc" || path.startsWith("res/")))
-                // Root entries are the files Morphe carries into the rebuilt APK.
-                // The raw decoder's .bin manifest is a read-only input for verification.
-                val output = root.resolve(path)
+                check(!entry.isDirectory && path.split('/').none { it.isEmpty() || it == "." || it == ".." }
+                    && '\\' !in path && seen.add(path) &&
+                    (path in castRootEntries || path == "AndroidManifest.xml" || path == "resources.arsc" || path.startsWith("res/"))) {
+                    "Unexpected compiled resource path: $path"
+                }
+                val output = root.resolve(path).canonicalFile
+                check(output.toPath().startsWith(root.toPath())) { "Compiled resource escapes the work directory" }
                 output.parentFile.mkdirs()
-                val bytes = zip.readBytes()
-                output.writeBytes(bytes)
+                output.outputStream().use { zip.copyTo(it) }
                 zip.closeEntry()
             }
+        }
+        LegacyOkHttpPrune262.deleteRootAds92(this)
+        for (name in listOf("play-services-measurement-base.properties", "play-services-measurement-sdk-api.properties")) {
+            delete(name, null)
         }
     }
 }
@@ -146,6 +184,7 @@ val nicoidModPatch = bytecodePatch(
                     if (FieldUtil.isStatic(field)) static.add(replacement) else instance.add(replacement)
                 }
                 target.setAccessFlags(source.accessFlags)
+                SwipeInterfaceMerge220.apply(target, source)
             }
         }
         val settings = mutableClassDefBy("Lcom/sauzask/nicoid/NicoidSetting;")
@@ -429,6 +468,20 @@ val nicoidModPatch = bytecodePatch(
         val registrationCall = infoInstructions[registrationBind] as FiveRegisterInstruction
         info.replaceInstruction(registrationBind,
             "invoke-static {v${registrationCall.registerC}, v${registrationCall.registerD}}, Le/e/a/VideoInfoUi;->hideRegistration(Landroid/widget/TextView;Ljava/lang/CharSequence;)V")
+        // Native delta builds the original tag buttons after an early VideoExtras bind.
+        // Hook the final surface call, after the tag loop, preserving all original listeners.
+        val tagFinishCode = checkNotNull(info.implementation).instructions.toList()
+        val tagFinish = tagFinishCode.indices.single { index ->
+            val ref = (tagFinishCode[index] as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == "Le/e/a/UiTheme191;" && ref.name == "surface" &&
+                ref.parameterTypes == listOf("Landroid/view/View;") &&
+                tagFinishCode.getOrNull(index + 1)?.opcode == Opcode.RETURN_OBJECT
+        }
+        val tagSurfaceCall = tagFinishCode[tagFinish] as FiveRegisterInstruction
+        check(tagSurfaceCall.registerC == 0 && checkNotNull(info.implementation).registerCount == 20) { "Unexpected video info tag hook registers" }
+        // v1 is the original fragment (copied from p0 at method entry); v0 is the root view.
+        info.addInstructions(tagFinish + 1,
+            "invoke-static {v1, v0}, Le/e/a/VideoTags224;->finish(Lcom/sauzask/nicoid/NicoidVideoInfoFragment;Landroid/view/View;)V")
         val infoCreate = mutableClassDefBy("Lcom/sauzask/nicoid/NicoidVideoInfoActivity;")
             .methods.single { it.name == "onCreate" }
         val infoCreateCode = checkNotNull(infoCreate.implementation)
@@ -741,5 +794,71 @@ val nicoidModPatch = bytecodePatch(
                 """.trimIndent())
             }
         }
+        LegacyOkHttpPrune262.run(this)
+        migrateCastPublicCalls()
+        isolateLegacyGoogleServices()
+        Payload.open("cast-sdk.zip").use { installCastSdk(it) }
     }
 }
+
+/**
+ * Establishes the public signatures on the bundled compatibility SDK. This lets the
+ * app call public APIs before replacing the remainder of the legacy Cast transport.
+ */
+private fun BytecodePatchContext.migrateCastPublicCalls() {
+    val sender = "Lcom/sauzask/nicoid/NicoidChormecastSenderService"
+    val api = listOf(
+        CastPublicCall("Lcom/google/android/gms/common/api/Status;", "o", "isSuccess", emptyList(), "Z",
+            mapOf("Landroidx/appcompat/app/AppCompatDelegateImpl\$j;" to 1, "$sender\$c\$a;" to 1)),
+        CastPublicCall("Lcom/google/android/gms/common/ConnectionResult;", "l", "getErrorCode", emptyList(), "I",
+            mapOf("$sender\$d;" to 1)),
+        CastPublicCall("Lcom/google/android/gms/cast/CastDevice;", "b", "getFromBundle",
+            listOf("Landroid/os/Bundle;"), "Lcom/google/android/gms/cast/CastDevice;", mapOf("$sender;" to 1))
+    )
+    for (call in api) {
+        val owner = mutableClassDefBy(call.owner)
+        val methods = owner.methods
+        val direct = owner.directMethods
+        val virtual = owner.virtualMethods
+        val original = methods.single {
+            it.name == call.oldName && it.parameterTypes.map(CharSequence::toString) == call.parameters &&
+                it.returnType == call.result
+        }
+        check(methods.none { it.name == call.publicName && it.parameterTypes.map(CharSequence::toString) == call.parameters })
+        val publicMethod = ImmutableMethod(owner.type, call.publicName, original.parameters, original.returnType,
+            original.accessFlags, original.annotations, original.hiddenApiRestrictions, original.implementation).toMutable()
+        methods.add(publicMethod)
+        if (MethodUtil.isDirect(publicMethod)) direct.add(publicMethod) else virtual.add(publicMethod)
+
+        val signature = call.parameters.joinToString("") + ")" + call.result
+        for ((caller, expected) in call.callers) {
+            var replaced = 0
+            for (method in mutableClassDefBy(caller).methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                for ((index, instruction) in instructions.withIndex()) {
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (reference.definingClass != call.owner || reference.name != call.oldName ||
+                        reference.parameterTypes.map(CharSequence::toString) != call.parameters || reference.returnType != call.result
+                    ) continue
+                    val opcode = if (MethodUtil.isDirect(original)) Opcode.INVOKE_STATIC else Opcode.INVOKE_VIRTUAL
+                    check(instruction.opcode == opcode)
+                    val invoke = instruction as FiveRegisterInstruction
+                    check(invoke.registerCount == 1) { "Unexpected Cast call arity in $caller" }
+                    method.replaceInstruction(index,
+                        "${if (opcode == Opcode.INVOKE_STATIC) "invoke-static" else "invoke-virtual"} {v${invoke.registerC}}, ${call.owner}->${call.publicName}($signature")
+                    replaced++
+                }
+            }
+            check(replaced == expected) { "Unexpected public Cast call count in $caller: $replaced" }
+        }
+    }
+}
+
+private data class CastPublicCall(
+    val owner: String,
+    val oldName: String,
+    val publicName: String,
+    val parameters: List<String>,
+    val result: String,
+    val callers: Map<String, Int>
+)

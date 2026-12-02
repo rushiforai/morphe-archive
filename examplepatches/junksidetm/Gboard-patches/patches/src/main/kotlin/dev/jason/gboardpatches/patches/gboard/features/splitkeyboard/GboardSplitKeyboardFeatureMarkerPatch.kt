@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeature
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardSplitKeyboardFeatureMarkerPatch = resourcePatch(
-    description = "標記 Split keyboard feature 已被打入 target APK",
+    description = "Mark the Split keyboard feature as applied to the target APK.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

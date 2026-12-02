@@ -16,7 +16,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 val disableOzonBankVpnWarningPatch = bytecodePatch(
     name = "Disable Ozon Bank VPN warning",
     description = "Removes the warning shown when Ozon Bank detects an active VPN connection.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_BANK_CURRENT)
 

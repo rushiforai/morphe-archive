@@ -41,11 +41,12 @@ public final class RamblerDictationStats {
     private static final double UNTIMED_FALLBACK_DICTATION_WPM = 150.0;
     private static final long DEDUP_COMMIT_WINDOW_MS = 1200L;
 
-    // Matches Latin/Cyrillic/Arabic/etc. word tokens (keeping apostrophes & hyphens inside words)
-    // and individual CJK ideographs/kana so multilingual dictation counts accurately.
+    // Matches Latin/Indic/Cyrillic/Arabic word tokens (keeping apostrophes, hyphens, ZWJ/ZWNJ,
+    // and combining vowel/hasanta marks intact inside words) plus CJK ideographs/kana.
     private static final Pattern WORD_TOKEN_PATTERN = Pattern.compile(
             "[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}]"
-                    + "|[\\p{L}\\p{N}]+(?:['\\u2019\\-][\\p{L}\\p{N}]+)*");
+                    + "|[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}\\u200C\\u200D]*"
+                    + "(?:['\\u2019\\-][\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N}\\u200C\\u200D]*)*");
 
     interface Clock {
         long elapsedRealtime();
@@ -171,6 +172,7 @@ public final class RamblerDictationStats {
     private static volatile Clock clock = SYSTEM_CLOCK;
     private static long activeVoiceStartElapsedMs = 0L;
     private static long activeListeningStopElapsedMs = 0L;
+    private static boolean listeningCueActive = false;
     private static long lastCommitWallMs = 0L;
     private static String lastCommittedText = null;
 
@@ -188,6 +190,7 @@ public final class RamblerDictationStats {
             clock = SYSTEM_CLOCK;
             activeVoiceStartElapsedMs = 0L;
             activeListeningStopElapsedMs = 0L;
+            listeningCueActive = false;
             lastCommitWallMs = 0L;
             lastCommittedText = null;
         }
@@ -203,10 +206,13 @@ public final class RamblerDictationStats {
             synchronized (STATS_LOCK) {
                 activeVoiceStartElapsedMs = now;
                 activeListeningStopElapsedMs = 0L;
+                listeningCueActive = true;
             }
         } catch (Throwable throwable) {
             logWarningSafely("onVoiceStart stats hook failed", throwable);
         }
+        RamblerLearnedFixesTracker.onVoiceStart();
+        RamblerDictationHaptics.playListeningCue(true);
     }
 
     /**
@@ -214,13 +220,19 @@ public final class RamblerDictationStats {
      * Uses 0 parameters so bytecode injection needs zero extra registers.
      */
     public static void onListeningStop() {
+        boolean shouldPlayStopCue = false;
         try {
             long now = clock.elapsedRealtime();
             synchronized (STATS_LOCK) {
+                shouldPlayStopCue = listeningCueActive;
+                listeningCueActive = false;
                 activeListeningStopElapsedMs = now;
             }
         } catch (Throwable throwable) {
             logWarningSafely("onListeningStop stats hook failed", throwable);
+        }
+        if (shouldPlayStopCue) {
+            RamblerDictationHaptics.playListeningCue(false);
         }
     }
 
@@ -259,6 +271,7 @@ public final class RamblerDictationStats {
                 long stopElapsed = activeListeningStopElapsedMs;
                 activeVoiceStartElapsedMs = 0L;
                 activeListeningStopElapsedMs = 0L;
+                listeningCueActive = false;
                 lastCommitWallMs = commitWall;
                 lastCommittedText = trimmed;
 
@@ -328,7 +341,7 @@ public final class RamblerDictationStats {
                         newTodayWords,
                         newTodaySessions,
                         newFirstRecordedMs);
-                prefs.edit().putString(PREF_KEY_STATS_JSON, serializeJson(updated)).commit();
+                prefs.edit().putString(PREF_KEY_STATS_JSON, serializeJson(updated)).apply();
             }
         } catch (Throwable throwable) {
             logWarningSafely("onDictationCommitted stats recording failed", throwable);
@@ -339,6 +352,7 @@ public final class RamblerDictationStats {
         synchronized (STATS_LOCK) {
             activeVoiceStartElapsedMs = 0L;
             activeListeningStopElapsedMs = 0L;
+            listeningCueActive = false;
         }
     }
 
@@ -359,6 +373,7 @@ public final class RamblerDictationStats {
         synchronized (STATS_LOCK) {
             activeVoiceStartElapsedMs = 0L;
             activeListeningStopElapsedMs = 0L;
+            listeningCueActive = false;
             lastCommitWallMs = 0L;
             lastCommittedText = null;
             SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);

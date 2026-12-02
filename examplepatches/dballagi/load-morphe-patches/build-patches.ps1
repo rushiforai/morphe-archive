@@ -156,7 +156,7 @@ foreach ($license in @(
 $manifest = Join-Path $build 'bbc-manifest.mf'
 @(
     'Manifest-Version: 1.0',
-    'Name: Load Patches',
+    'Name: Load patches',
     'Description: BBC News and Evie Launcher patches.',
     "Version: $version",
     'Patcher-Version: 2.0.0',
@@ -221,7 +221,8 @@ if ($RunTests) {
     $testSource = Join-Path $PSScriptRoot 'src\test\kotlin'
     $testSources = @(Get-ChildItem -LiteralPath $testSource -Filter '*.kt' -Recurse -File |
         Sort-Object FullName | ForEach-Object { $_.FullName })
-    $extensionTestClasses = Join-Path $build 'evie-extension-classes'
+    $extensionTestClasses = (Join-Path $build 'evie-extension-classes') + ';' +
+        (Join-Path $build 'bbc-extension-classes')
     Invoke-Checked $java ($compilerArgs + @(
         "-Xfriend-paths=$bundle", '-classpath', "$cli;$junit;$bundle;$extensionTestClasses", '-d', $tests
     ) + $testSources)

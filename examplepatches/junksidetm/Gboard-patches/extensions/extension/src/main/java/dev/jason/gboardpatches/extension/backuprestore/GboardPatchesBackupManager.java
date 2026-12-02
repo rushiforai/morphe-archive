@@ -30,7 +30,6 @@ import dev.jason.gboardpatches.extension.symbolfooter.GboardSymbolFooterOrderSet
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettings;
 import dev.jason.gboardpatches.extension.webclipboard.WebClipboardPreferences;
 import dev.jason.gboardpatches.extension.writingtools.GboardAiWritingToolsSettings;
-import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettings;
 
@@ -47,8 +46,6 @@ public final class GboardPatchesBackupManager {
     private static final String TYPE_STRING_SET = "string_set";
     private static final ModuleValueAdapter IDENTITY_VALUE_ADAPTER =
             new IdentityValueAdapter();
-    private static final ModuleValueAdapter ZHUYIN_VALUE_ADAPTER =
-            new ZhuyinBottomRowValueAdapter();
     private static final ModuleValueAdapter LATIN_GLOBE_VALUE_ADAPTER =
             new LatinGlobeValueAdapter();
 
@@ -65,9 +62,6 @@ public final class GboardPatchesBackupManager {
                     null),
             new BackupModuleDescriptor("gboard-patches.settings-homepage", "Settings homepage",
                     GboardSettingsHomepageSettings.PREF_FILE, null),
-            new BackupModuleDescriptor("gboard-patches.zhuyin-bottom-row", "Zhuyin bottom row",
-                    GboardZhuyinBottomRowWeightSettings.PREF_FILE,
-                    ZHUYIN_VALUE_ADAPTER, null),
             new BackupModuleDescriptor("gboard-patches.latin-globe", "Latin globe key",
                     GboardLatinGlobeKeyIgnoreIntervalSettings.PREF_FILE,
                     LATIN_GLOBE_VALUE_ADAPTER, null),
@@ -822,61 +816,6 @@ public final class GboardPatchesBackupManager {
         public void putPhysical(SharedPreferences.Editor editor, String key,
                 PreferenceValue value) {
             value.put(editor, key);
-        }
-    }
-
-    private static final class ZhuyinBottomRowValueAdapter implements ModuleValueAdapter {
-        private static final Set<String> WEIGHT_KEYS = Set.of(
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SWITCH_TO_SYMBOL,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A02,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SWITCH_TO_NEXT_LANGUAGE,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SPACE,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A06,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A08,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_IME_ACTION);
-
-        @Override
-        public PreferenceValue toPortable(String key, PreferenceValue value) {
-            if (GboardZhuyinBottomRowWeightSettings.PREF_KEY_ENABLED.equals(key)) {
-                if (TYPE_BOOLEAN.equals(value.type)) {
-                    return value;
-                }
-                if (TYPE_STRING.equals(value.type)) {
-                    if (Boolean.TRUE.toString().equals(value.value)) {
-                        return new PreferenceValue(TYPE_BOOLEAN, Boolean.TRUE);
-                    }
-                    if (Boolean.FALSE.toString().equals(value.value)) {
-                        return new PreferenceValue(TYPE_BOOLEAN, Boolean.FALSE);
-                    }
-                }
-                throw new IllegalArgumentException(
-                        "Invalid Zhuyin bottom row enabled value");
-            }
-            if (!WEIGHT_KEYS.contains(key)) {
-                return value;
-            }
-            int weight;
-            if (TYPE_INT.equals(value.type)) {
-                weight = ((Integer) value.value).intValue();
-            } else if (TYPE_STRING.equals(value.type)) {
-                try {
-                    weight = Integer.parseInt((String) value.value);
-                } catch (NumberFormatException exception) {
-                    throw new IllegalArgumentException(
-                            "Invalid Zhuyin bottom row weight: " + key, exception);
-                }
-            } else {
-                throw new IllegalArgumentException(
-                        "Invalid Zhuyin bottom row weight type: " + key);
-            }
-            return new PreferenceValue(TYPE_INT,
-                    Integer.valueOf(GboardZhuyinBottomRowWeightSettings.sanitizeWeight(weight)));
-        }
-
-        @Override
-        public void putPhysical(SharedPreferences.Editor editor, String key,
-                PreferenceValue value) {
-            toPortable(key, value).put(editor, key);
         }
     }
 

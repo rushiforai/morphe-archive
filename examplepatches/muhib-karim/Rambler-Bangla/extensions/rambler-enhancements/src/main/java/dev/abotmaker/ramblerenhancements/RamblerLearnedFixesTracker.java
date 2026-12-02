@@ -49,6 +49,8 @@ public final class RamblerLearnedFixesTracker {
     public static final long REDICTATION_WINDOW_MS = 20_000L;
     public static final int ANCHOR_LENGTH = 32;
     public static final long CHECK_INTERVAL_MS = 10_000L;
+    /** First observation delay after commit so the span is located soon after endBatchEdit(). */
+    public static final long INITIAL_CHECK_DELAY_MS = 1_500L;
 
     /** Most words one dictation session may promote into the dictionary. */
     public static final int SESSION_MAX_WORDS = 5;
@@ -158,12 +160,22 @@ public final class RamblerLearnedFixesTracker {
     private static volatile ToastNotifier toastNotifier = SYSTEM_TOAST;
     private static volatile Dictionary dictionary = BRIDGE_DICTIONARY;
 
+    private static volatile Context activeAppContext;
     private static volatile WeakReference<Object> activeContextObject;
     private static volatile SurroundingText latestSnapshot;
     private static volatile String activeFieldKey;
     private static Tracker liveTracker;
     private static Handler pollHandler;
     private static Runnable pollRunnable;
+
+    private static volatile Class<?> cachedSurroundingPcnClass;
+    private static volatile String cachedSurroundingMethodName;
+    private static volatile Method cachedSurroundingMethod;
+    private static volatile Class<?> cachedWindowClass;
+    private static volatile String cachedBeforeMethodName;
+    private static volatile String cachedAfterMethodName;
+    private static volatile Method cachedBeforeMethod;
+    private static volatile Method cachedAfterMethod;
 
     // Per-session budget state.
     private static String sessionFieldKey;
@@ -188,12 +200,25 @@ public final class RamblerLearnedFixesTracker {
         }
     }
 
+    private static final java.util.concurrent.ExecutorService LEARN_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "rambler-auto-learn");
+                t.setDaemon(true);
+                return t;
+            });
+    private static volatile java.util.concurrent.Executor settledEditExecutor = LEARN_EXECUTOR;
+
     static void setToastNotifierForTesting(ToastNotifier notifier) {
         toastNotifier = notifier == null ? SYSTEM_TOAST : notifier;
     }
 
     static void setDictionaryForTesting(Dictionary seam) {
         dictionary = seam == null ? BRIDGE_DICTIONARY : seam;
+        settledEditExecutor = seam != null ? Runnable::run : LEARN_EXECUTOR;
+    }
+
+    static void setSettledEditExecutorForTesting(java.util.concurrent.Executor executor) {
+        settledEditExecutor = executor == null ? LEARN_EXECUTOR : executor;
     }
 
     static int sessionPromotedWordsForTesting() {
@@ -205,10 +230,20 @@ public final class RamblerLearnedFixesTracker {
     static void clearForTesting() {
         synchronized (LOCK) {
             cancelPollLocked();
+            settledEditExecutor = LEARN_EXECUTOR;
             liveTracker = null;
+            activeAppContext = null;
             activeContextObject = null;
             latestSnapshot = null;
             activeFieldKey = null;
+            cachedSurroundingPcnClass = null;
+            cachedSurroundingMethodName = null;
+            cachedSurroundingMethod = null;
+            cachedWindowClass = null;
+            cachedBeforeMethodName = null;
+            cachedAfterMethodName = null;
+            cachedBeforeMethod = null;
+            cachedAfterMethod = null;
             activeClock = SYSTEM_CLOCK;
             toastNotifier = SYSTEM_TOAST;
             dictionary = BRIDGE_DICTIONARY;
@@ -216,6 +251,14 @@ public final class RamblerLearnedFixesTracker {
             sessionLastActivityMs = 0L;
             sessionPromotedWords = 0;
             learningSuppressed = false;
+        }
+    }
+
+    static void observeOnceForTesting() {
+        synchronized (LOCK) {
+            if (liveTracker != null && liveTracker.isTracking()) {
+                liveTracker.observe();
+            }
         }
     }
 
@@ -560,6 +603,8 @@ public final class RamblerLearnedFixesTracker {
             return;
         }
         try {
+            Context app = context.getApplicationContext();
+            activeAppContext = app != null ? app : context;
             if (!RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
                 return;
             }
@@ -627,6 +672,10 @@ public final class RamblerLearnedFixesTracker {
     /** Called when a new Rambler dictation starts; settles the previous span first. */
     public static void onVoiceStart() {
         try {
+            if (learningSuppressed) {
+                finishTracking();
+                return;
+            }
             synchronized (LOCK) {
                 if (liveTracker != null && liveTracker.isTracking()) {
                     liveTracker.settleNow();
@@ -724,7 +773,12 @@ public final class RamblerLearnedFixesTracker {
         EditListener listener = new EditListener() {
             @Override
             public void onEditSettled(RamblerLearnedFixes.DictationEdit edit) {
-                handleSettledEdit(edit);
+                Context context = RamblerFlagRuntime.resolveContext();
+                if (context == null) {
+                    context = activeAppContext;
+                }
+                final Context targetContext = context;
+                settledEditExecutor.execute(() -> handleSettledEdit(targetContext, edit));
             }
         };
         liveTracker = new Tracker(target, activeClock, listener);
@@ -733,6 +787,9 @@ public final class RamblerLearnedFixesTracker {
 
     private static void handleSettledEdit(RamblerLearnedFixes.DictationEdit edit) {
         Context context = RamblerFlagRuntime.resolveContext();
+        if (context == null) {
+            context = activeAppContext;
+        }
         handleSettledEdit(context, edit);
     }
 
@@ -769,10 +826,15 @@ public final class RamblerLearnedFixesTracker {
         RamblerLearnedFixes.RecordOutcome outcome =
                 RamblerLearnedFixes.recordEdit(context, edit, activeClock.currentTimeMillis());
         if (outcome.newlyLearned.isEmpty()) {
+            if (isDebugLoggingEnabled()) {
+                Log.d(TAG, "Auto-learn settled pairs=" + edit.pairs.size()
+                        + " newlyLearned=0 seeded=false");
+            }
             return false;
         }
 
         List<RamblerLearnedFixes.FixRecord> toSeed;
+        int consumedBudget;
         synchronized (LOCK) {
             int room = remainingSessionBudgetLocked();
             if (room <= 0) {
@@ -787,17 +849,30 @@ public final class RamblerLearnedFixesTracker {
                     toSeed.add(fix);
                 }
             }
-            if (toSeed.isEmpty()) {
+            consumedBudget = toSeed.isEmpty()
+                    ? Math.min(room, outcome.newlyLearned.size())
+                    : toSeed.size();
+            if (consumedBudget <= 0) {
                 return false;
             }
-            sessionPromotedWords += toSeed.size();
+            sessionPromotedWords += consumedBudget;
         }
 
-        if (!seedWords(context, toSeed)) {
+        boolean seeded = toSeed.isEmpty() || seedWords(context, toSeed);
+        if (isDebugLoggingEnabled()) {
+            Log.d(TAG, "Auto-learn settled pairs=" + edit.pairs.size()
+                    + " newlyLearned=" + outcome.newlyLearned.size()
+                    + " toSeed=" + toSeed.size()
+                    + " seeded=" + seeded);
+        }
+        if (!seeded) {
             return false;
         }
+        List<RamblerLearnedFixes.FixRecord> toastFixes = toSeed.isEmpty()
+                ? outcome.newlyLearned
+                : toSeed;
         if (RamblerEnhancementsSettings.readAutoLearnToastEnabled(context)) {
-            String msg = formatAutoLearnedToast(toSeed);
+            String msg = formatAutoLearnedToast(toastFixes);
             if (msg != null) {
                 toastNotifier.showToast(context, msg);
             }
@@ -864,10 +939,17 @@ public final class RamblerLearnedFixesTracker {
                             pollRunnable = null;
                             return;
                         }
+                        boolean debug = isDebugLoggingEnabled();
+                        long startNs = debug ? SystemClock.elapsedRealtimeNanos() : 0L;
                         try {
                             liveTracker.observe();
                         } catch (Throwable err) {
                             logWarningSafely("Learned-fixes poll observe failed", err);
+                        }
+                        if (debug) {
+                            long elapsedUs = (SystemClock.elapsedRealtimeNanos() - startNs) / 1000L;
+                            Log.d(TAG, "Auto-learn poll observeUs=" + elapsedUs
+                                    + " tracking=" + (liveTracker != null && liveTracker.isTracking()));
                         }
                         if (liveTracker != null && liveTracker.isTracking() && pollHandler != null) {
                             pollHandler.postDelayed(this, CHECK_INTERVAL_MS);
@@ -877,7 +959,7 @@ public final class RamblerLearnedFixesTracker {
                     }
                 }
             };
-            pollHandler.postDelayed(pollRunnable, CHECK_INTERVAL_MS);
+            pollHandler.postDelayed(pollRunnable, INITIAL_CHECK_DELAY_MS);
         } catch (Throwable ignored) {
             // Headless unit test without an Android main looper.
         }
@@ -912,17 +994,28 @@ public final class RamblerLearnedFixesTracker {
     }
 
     /**
-     * Reads before/after cursor text from Gboard's input-context object without hard-coding an
-     * obfuscated name: the object is asked for a three-int method whose return value exposes two
-     * zero-argument {@link CharSequence} getters. Any mismatch returns null.
+     * Reads before/after cursor text from Gboard's input-context object using the exact method
+     * names resolved at patch time in {@link RamblerDynamicConfig}. Fails closed (returns null) if
+     * any configured symbol is missing, invalid, or collides with {@code toString}.
      */
-    private static SurroundingText readSurroundingFromContextObject(Object contextObject, int reach) {
+    static SurroundingText readSurroundingFromContextObject(Object contextObject, int reach) {
         if (contextObject == null || reach <= 0) {
             return null;
         }
         try {
+            String surrName = RamblerDynamicConfig.PCN_GET_SURROUNDING_METHOD;
+            String beforeName = RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD;
+            String afterName = RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD;
+            if (isBlank(surrName)
+                    || isBlank(beforeName)
+                    || isBlank(afterName)
+                    || beforeName.equals(afterName)
+                    || "toString".equals(beforeName)
+                    || "toString".equals(afterName)) {
+                return null;
+            }
             Class<?> cls = contextObject.getClass();
-            Method surrounding = findSurroundingMethod(cls);
+            Method surrounding = resolveSurroundingMethod(cls, surrName);
             if (surrounding == null) {
                 return null;
             }
@@ -932,25 +1025,35 @@ public final class RamblerLearnedFixesTracker {
                 return null;
             }
             Class<?> windowCls = window.getClass();
-            Method before = findZeroArgCharSequenceMethod(windowCls);
-            if (before == null) {
-                return null;
+            Method beforeMethod;
+            Method afterMethod;
+            if (windowCls == cachedWindowClass
+                    && beforeName.equals(cachedBeforeMethodName)
+                    && afterName.equals(cachedAfterMethodName)
+                    && cachedBeforeMethod != null
+                    && cachedAfterMethod != null) {
+                beforeMethod = cachedBeforeMethod;
+                afterMethod = cachedAfterMethod;
+            } else {
+                beforeMethod = findExactZeroArgCharSequenceMethod(windowCls, beforeName);
+                afterMethod = findExactZeroArgCharSequenceMethod(windowCls, afterName);
+                if (beforeMethod == null || afterMethod == null || beforeMethod.equals(afterMethod)) {
+                    return null;
+                }
+                cachedBeforeMethodName = beforeName;
+                cachedAfterMethodName = afterName;
+                cachedBeforeMethod = beforeMethod;
+                cachedAfterMethod = afterMethod;
+                cachedWindowClass = windowCls;
             }
-            String beforeText = invokeToString(before, window);
-            String afterText = null;
-            for (Method candidate : windowCls.getMethods()) {
-                if (candidate.equals(before) || Modifier.isStatic(candidate.getModifiers())) {
-                    continue;
-                }
-                if (candidate.getParameterTypes().length != 0
-                        || !CharSequence.class.isAssignableFrom(candidate.getReturnType())) {
-                    continue;
-                }
-                String text = invokeToString(candidate, window);
-                if (text != null && !text.equals(beforeText)) {
-                    afterText = text;
-                    break;
-                }
+            String beforeText = invokeToString(beforeMethod, window);
+            String afterText = invokeToString(afterMethod, window);
+            if (isDebugLoggingEnabled()) {
+                Log.d(TAG, "Auto-learn surrounding "
+                        + cls.getSimpleName() + "." + surrName
+                        + "->" + windowCls.getSimpleName() + "." + beforeName + "/" + afterName
+                        + " beforeLen=" + (beforeText == null ? -1 : beforeText.length())
+                        + " afterLen=" + (afterText == null ? -1 : afterText.length()));
             }
             if (beforeText == null && afterText == null) {
                 return null;
@@ -961,55 +1064,62 @@ public final class RamblerLearnedFixesTracker {
         }
     }
 
-    private static Method findSurroundingMethod(Class<?> cls) {
-        if (cls == null) {
+    private static Method resolveSurroundingMethod(Class<?> cls, String methodName) {
+        if (cls == null || isBlank(methodName)) {
             return null;
         }
+        if (cls == cachedSurroundingPcnClass
+                && methodName.equals(cachedSurroundingMethodName)
+                && cachedSurroundingMethod != null) {
+            return cachedSurroundingMethod;
+        }
         try {
-            for (Method m : cls.getMethods()) {
-                if (Modifier.isStatic(m.getModifiers())) {
-                    continue;
-                }
-                Class<?>[] params = m.getParameterTypes();
-                if (params.length != 3
-                        || params[0] != int.class
-                        || params[1] != int.class
-                        || params[2] != int.class) {
-                    continue;
-                }
-                Class<?> ret = m.getReturnType();
-                if (ret.isPrimitive() || ret == Object.class || ret == void.class) {
-                    continue;
-                }
-                if (findZeroArgCharSequenceMethod(ret) != null) {
-                    m.setAccessible(true);
-                    return m;
-                }
+            Method m = cls.getMethod(methodName, int.class, int.class, int.class);
+            if (Modifier.isStatic(m.getModifiers())) {
+                return null;
             }
+            Class<?> ret = m.getReturnType();
+            if (ret.isPrimitive() || ret == Object.class || ret == void.class) {
+                return null;
+            }
+            m.setAccessible(true);
+            cachedSurroundingMethodName = methodName;
+            cachedSurroundingMethod = m;
+            cachedSurroundingPcnClass = cls;
+            return m;
         } catch (Throwable ignored) {
             return null;
         }
-        return null;
     }
 
-    private static Method findZeroArgCharSequenceMethod(Class<?> cls) {
-        if (cls == null) {
+    private static Method findExactZeroArgCharSequenceMethod(Class<?> cls, String methodName) {
+        if (cls == null || isBlank(methodName) || "toString".equals(methodName)) {
             return null;
         }
         try {
-            for (Method m : cls.getMethods()) {
-                if (Modifier.isStatic(m.getModifiers())
-                        || m.getParameterTypes().length != 0
-                        || !CharSequence.class.isAssignableFrom(m.getReturnType())) {
-                    continue;
-                }
-                m.setAccessible(true);
-                return m;
+            Method m = cls.getMethod(methodName);
+            if (Modifier.isStatic(m.getModifiers())
+                    || m.getParameterTypes().length != 0
+                    || !CharSequence.class.isAssignableFrom(m.getReturnType())) {
+                return null;
             }
+            m.setAccessible(true);
+            return m;
         } catch (Throwable ignored) {
             return null;
         }
-        return null;
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private static boolean isDebugLoggingEnabled() {
+        try {
+            return Log.isLoggable(TAG, Log.DEBUG);
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     private static String invokeToString(Method method, Object target) {

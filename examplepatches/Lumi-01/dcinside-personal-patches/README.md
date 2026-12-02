@@ -24,7 +24,7 @@ This bundle is separate from the manually rebuilt personal APK. See [MAINTAINING
 ## Available patches
 
 <!-- PATCHES_START -->
-> **[v1.2.13](https://github.com/Lumi-01/dcinside-personal-patches/releases/tag/v1.2.13)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.2.14](https://github.com/Lumi-01/dcinside-personal-patches/releases/tag/v1.2.14)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
 <details open>
 <summary>📦 DC Inside&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>

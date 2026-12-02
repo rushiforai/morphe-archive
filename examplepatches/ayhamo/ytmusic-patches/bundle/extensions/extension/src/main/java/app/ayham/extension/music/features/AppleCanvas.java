@@ -404,7 +404,50 @@ public final class AppleCanvas {
         }
     }
 
+    /**
+     * Apple's catalog answers 429 "Too Many Requests" once it has had too many (apple-analysis.md
+     * rule 7; seen on the PC 2026-12-02 after about 800 lookups in 20 minutes). Then no catalog request
+     * is made for 5 min, doubling up to 1 h while the 429s go on (its Retry-After when it sends one),
+     * and back to normal at the first good answer. A lookup in that time throws: a failed one, not a
+     * miss, so it is tried again later.
+     */
+    static final class Wait {
+        static final long FIRST_MS = 5 * 60_000L, MAX_MS = 60 * 60_000L;
+        private long until, ms;
+
+        /** Throws while the wait lasts. */
+        synchronized void check(long now) {
+            if (now < until) throw new IllegalStateException("Apple Music asks us to wait (too many requests)");
+        }
+
+        /** A 429 at [now]; [retryAfterSec] is Apple's Retry-After (0 or less: none). Answers the wait in ms. */
+        synchronized long tooMany(long now, long retryAfterSec) {
+            ms = Math.min(MAX_MS, ms > 0 ? ms * 2 : FIRST_MS);
+            long wait = retryAfterSec > 0 ? Math.min(retryAfterSec * 1000, MAX_MS) : ms;
+            until = now + wait;
+            return wait;
+        }
+
+        /** A good answer: the next 429 waits 5 min again. */
+        synchronized void answered() {
+            ms = 0;
+        }
+    }
+
+    static final Wait WAIT = new Wait();
+
+    private static long retryAfterSec(HttpURLConnection c) {
+        try {
+            String s = c.getHeaderField("Retry-After");
+            return s == null ? 0 : Long.parseLong(s.trim());
+        } catch (RuntimeException e) {
+            return 0; // a date or junk: our own wait
+        }
+    }
+
     private static String get(String url, String bearer) throws Exception {
+        // the catalog (with the token) only: the token scrape and the public pages are other hosts
+        if (bearer != null) WAIT.check(System.currentTimeMillis());
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setConnectTimeout(10_000);
@@ -425,7 +468,13 @@ public final class AppleCanvas {
                     Log.i(TAG, "canvas: token refused (401), scraping again next time");
                 }
             }
+            if (code == 429 && bearer != null) {
+                long wait = WAIT.tooMany(System.currentTimeMillis(), retryAfterSec(c));
+                Log.w(TAG, "Apple: too many requests, no Apple Music requests for " + Math.round(wait / 60_000.0) + " min");
+                throw new IllegalStateException("Apple Music asks us to wait (too many requests)");
+            }
             if (code >= 400) throw new IllegalStateException("http " + code + " for " + url.replaceAll("\\?.*", ""));
+            if (bearer != null) WAIT.answered();
             try (InputStream in = c.getInputStream()) {
                 ByteArrayOutputStream buf = new ByteArrayOutputStream();
                 HlsClip.capped(in, buf, MAX_ANSWER_BYTES);

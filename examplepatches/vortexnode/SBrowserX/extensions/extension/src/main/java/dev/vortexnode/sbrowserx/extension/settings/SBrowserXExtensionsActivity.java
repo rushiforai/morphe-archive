@@ -15,7 +15,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
+import android.widget.CompoundButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -50,8 +50,6 @@ public final class SBrowserXExtensionsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         SBrowserXPrefs.init(this);
-        SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_EXT_PACK);
-        SBrowserXPrefs.markFeatureViewed(this, SBrowserXPrefs.FEATURE_EXT_INSTALLER);
 
         night = SBrowserXHooks.isBrowserNightMode(this);
         boolean amoled = night && SBrowserXPrefs.isAmoledBlackEnabled(this);
@@ -193,8 +191,7 @@ public final class SBrowserXExtensionsActivity extends Activity {
         top.addView(infoCol);
 
         // Master ON/OFF switch
-        Switch masterSw = new Switch(this);
-        SBrowserXSettingsActivity.styleOneUiBlueSwitch(masterSw, night);
+        CompoundButton masterSw = SBrowserXSettingsActivity.createOneUiSwitch(this, night);
         masterSw.setChecked(item.enabled);
         masterSw.setOnCheckedChangeListener((btn, checked) -> {
             item.enabled = checked;
@@ -219,8 +216,7 @@ public final class SBrowserXExtensionsActivity extends Activity {
             label.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             secretRow.addView(label);
 
-            Switch sw = new Switch(this);
-            SBrowserXSettingsActivity.styleOneUiBlueSwitch(sw, night);
+            CompoundButton sw = SBrowserXSettingsActivity.createOneUiSwitch(this, night);
             sw.setChecked(item.secretModeEnabled);
             sw.setOnCheckedChangeListener((btn, checked) -> setSecretMode(item.id, checked));
             secretRow.addView(sw);

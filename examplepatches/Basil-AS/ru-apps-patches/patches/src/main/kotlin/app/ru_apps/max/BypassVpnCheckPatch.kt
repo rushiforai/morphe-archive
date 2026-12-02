@@ -32,7 +32,7 @@ private const val IP_CHECKER = "https://ipv4-internet.yandex.net/api/v0/ip"
 val bypassVpnCheckPatch = bytecodePatch(
     name = "Bypass VPN check",
     description = "Reduces MAX's external IP-checker fallback list to a single, blockable endpoint.",
-    default = true
+    default = false
 ) {
     compatibleWith(COMPATIBILITY_MAX)
     execute {

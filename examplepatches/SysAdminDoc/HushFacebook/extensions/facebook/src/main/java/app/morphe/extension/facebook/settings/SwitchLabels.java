@@ -83,6 +83,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_FEED_PROFILE_PICTURES) return L10n.t("Hide profile pictures on posts");
         if (setting == Settings.HIDE_COMMENT_PROFILE_PICTURES) return L10n.t("Hide profile pictures in comments");
         if (setting == Settings.SQUARE_PROFILE_PICTURES) return L10n.t("Square profile pictures");
+        if (setting == Settings.HIDE_REEL_PROFILE_PICTURES) return L10n.t("Hide profile pictures on reels");
         if (setting == Settings.HIDE_SEEN_POSTS) return L10n.t("Hide posts you've already seen");
         if (setting == Settings.SEEN_POSTS_COME_BACK_ONCE) return L10n.t("Let each post come back once");
         if (setting == Settings.HIDE_META_AI_QUESTIONS) return L10n.t("Hide Meta AI questions under posts");
@@ -90,7 +91,9 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_POST_SONGS) return L10n.t("Hide songs under names");
         if (setting == Settings.BOLD_POST_TIMES) return L10n.t("Bold post times");
         if (setting == Settings.SHOW_FULL_POST_TEXT) return L10n.t("Show full post text");
+        if (setting == Settings.PLAIN_POST_TEXT) return L10n.t("Plain post text");
         if (setting == Settings.SHOW_FULL_NAMES) return L10n.t("Show full names");
+        if (setting == Settings.SHOW_FULL_REEL_NAMES) return L10n.t("Show full reel names");
         if (setting == Settings.SHOW_FULL_REEL_CAPTIONS) return L10n.t("Show full reel captions");
         if (setting == Settings.DIM_OPEN_REEL_CAPTIONS) return L10n.t("Dark box behind open captions");
         if (setting == Settings.DIM_FOLDED_REEL_CAPTIONS) return L10n.t("Dark box behind folded captions");
@@ -103,6 +106,7 @@ final class SwitchLabels {
         if (setting == Settings.SEE_WHO_SHARED) return L10n.t("See who shared");
         if (setting == Settings.PHOTO_CAROUSEL) return L10n.t("Photo carousel");
         if (setting == Settings.TURN_OFF_AUTO_TRANSLATION) return L10n.t("Turn off auto-translation");
+        if (setting == Settings.HIDE_SEE_TRANSLATION) return L10n.t("Hide See translation on posts");
         if (setting == Settings.TRANSLATE_EVERY_COMMENT) return L10n.t("Translate every comment");
         if (setting == Settings.HIDE_FEEDS_HEADER) return L10n.t("Hide the Feeds header");
         if (setting == Settings.BLOCK_RETURN_REFRESH) return L10n.t("Keep feed position on return");
@@ -186,6 +190,8 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_HELD_COMMENT_COPY) return L10n.t("Hide Copy on a held comment");
         if (setting == Settings.HIDE_HELD_COMMENT_REPORT) return L10n.t("Hide Report on a held comment");
         if (setting == Settings.HIDE_HELD_COMMENT_HIDE) return L10n.t("Hide the Hide comment option");
+        if (setting == Settings.HIDE_HELD_COMMENT_SHARE) return L10n.t("Hide Share on a held comment");
+        if (setting == Settings.HIDE_HELD_COMMENT_EDIT_HISTORY) return L10n.t("Hide View edit history on a held comment");
         if (setting == Settings.KEEP_COMMENT_KEYBOARD_CLOSED) return L10n.t("Keep the keyboard closed when comments open");
         if (setting == Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP) return L10n.t("Post text doesn't open comments");
         if (setting == Settings.HIDE_COMMENT_BOX_LINE) return L10n.t("Hide the line over the comment box");
@@ -359,6 +365,7 @@ final class SwitchLabels {
         if (setting == Settings.FEED_VIDEO_SEEK_BAR_EDGE) return L10n.t("Seek bar on the bottom edge");
         if (setting == Settings.FEED_VIDEO_SEEK_BAR_THIN) return L10n.t("Thin line seek bar");
         if (setting == Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG) return L10n.t("Drag along the bottom edge");
+        if (setting == Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS) return L10n.t("Scroll past the seek bar");
         if (setting == Settings.FEED_VIDEO_FULL_PLAYER_BUTTON) return L10n.t("Full player button on feed videos");
         if (setting == Settings.FEED_VIDEO_FULL_PLAYER_CORNER) return L10n.t("Full player button by the speaker");
         if (setting == Settings.FEED_VIDEO_SKIP_BUTTONS) return L10n.t("Skip buttons on feed videos");
@@ -400,6 +407,7 @@ final class SwitchLabels {
         if (setting == Settings.POST_MENU_PHOTO_SAVE) return L10n.t("Save photo in post menus");
         if (setting == Settings.POST_MENU_PHOTO_SEARCH) return L10n.t("Search photo in post menus");
         if (setting == Settings.MARKETPLACE_PHOTO_SAVE) return L10n.t("Long press to save Marketplace photos");
+        if (setting == Settings.COPY_FEED_PHOTOS) return L10n.t("Long press to copy feed photos");
         if (setting == Settings.SAVE_FILES_TO_DOWNLOADS) return L10n.t("Save files to Downloads");
         if (setting == Settings.OPEN_IN_ANOTHER_APP) return L10n.t("Open videos in another app");
         if (setting == Settings.POST_MENU_DOWNLOAD_FIRST) return L10n.t("Download first in post menus");
@@ -445,6 +453,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_AVATAR_UPSELLS) return L10n.t("Hide avatar sticker promotions");
         if (setting == Settings.HIDE_META_AI_IMAGINE) return L10n.t("Hide Meta AI's Imagine");
         if (setting == Settings.HIDE_META_AI_POST_BUTTONS) return L10n.t("Hide other Meta AI buttons under posts");
+        if (setting == Settings.HIDE_FORUM_OFFER) return L10n.t("Skip the Forum app offer");
         if (setting == Settings.HIDE_META_AI_IN_SEARCH) return L10n.t("Hide Meta AI in search");
         if (setting == Settings.DONT_SAVE_SEARCH_HISTORY) return L10n.t("Don't save search history");
         if (setting == Settings.SEARCH_DATE_RANGE) return L10n.t("Search date range");
@@ -457,6 +466,7 @@ final class SwitchLabels {
         if (setting == Settings.MARKETPLACE_ADVANCED_SEARCH) return L10n.t("Advanced Marketplace search");
         if (setting == Settings.MARKETPLACE_FILTERS_BUTTON) return L10n.t("Adv. Filters button");
         if (setting == Settings.MARKETPLACE_LISTING_DATE) return L10n.t("Show when listings went up");
+        if (setting == Settings.HIDE_MARKETPLACE_FEED) return L10n.t("Hide the Marketplace feed");
         if (setting == Settings.SHOW_SELLER_VIEW_PROFILE) return L10n.t("Show View profile on Marketplace sellers");
         if (setting == Settings.REMOVE_LISTING_GAP) return L10n.t("Remove the gap above Marketplace listings");
         if (setting == Settings.BLOCK_GAME_ADS) return L10n.t("Block Instant Games ads");

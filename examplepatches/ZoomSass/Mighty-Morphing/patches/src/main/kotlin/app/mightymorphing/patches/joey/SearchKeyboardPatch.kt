@@ -8,11 +8,8 @@ import com.android.tools.smali.dexlib2.Opcode
 
 private const val KEYBOARD = "Lapp/mightymorphing/extension/joey/SearchKeyboard;"
 
-@Suppress("unused")
-val searchKeyboardPatch = bytecodePatch(
-    name = "Search auto open keyboard",
-    description = "Opens the keyboard automatically for homepage search and comment search. The Enter and Search keys start the search.",
-) {
+/** No name, so it is not listed in Morphe. Pulled in by Media and tweaks. */
+internal val searchKeyboardHooksPatch = bytecodePatch {
     compatibleWith(JOEY)
 
     extendWith("extensions/extension.mpe")

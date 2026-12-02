@@ -96,7 +96,14 @@ val glassNavigationBarPatch = patch(
         register(GLASS_NAVBAR, BACKGROUND_BLUR, HIDE_TAB_LABELS, *TABS.toTypedArray())
 
         val insets = homeInsetsFingerprint.method
-        if (insets.implementation!!.registerCount < 3) throw PatchException("No free registers in the insets getter")
+        // The getter builds the app's own insets with the constructor of plain ints (left, top, right, bottom, and any
+        // the app adds); the same constructor builds the empty ones, so a new field needs no change here.
+        val constructorCall = insets.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+            .first { it.definingClass == insets.returnType && it.name == "<init>" && it.parameterTypes.all { type -> type == "I" } }
+        val ints = constructorCall.parameterTypes.size
+        if (insets.implementation!!.registerCount < ints + 1) throw PatchException("No free registers in the insets getter")
+        val zeros = (1..ints).joinToString("\n") { "const/4 v$it, 0x0" }
         // With the bar's switch off the pages keep the app's room for its own bar.
         insets.addInstructionsWithLabels(
             0,
@@ -105,8 +112,8 @@ val glassNavigationBarPatch = patch(
                 move-result v0
                 if-eqz v0, :keep
                 new-instance v0, ${insets.returnType}
-                const/4 v1, 0x0
-                invoke-direct { v0, v1, v1, v1, v1 }, ${insets.returnType}-><init>(IIII)V
+                $zeros
+                invoke-direct/range { v0 .. v$ints }, ${insets.returnType}-><init>(${"I".repeat(ints)})V
                 return-object v0
             """,
             ExternalLabel("keep", insets.getInstruction(0)),
@@ -134,16 +141,19 @@ val glassNavigationBarPatch = patch(
                 }
         }
         if (callAt < 0) throw PatchException("The Rovo button's body call not found")
-        val modifierType = ((body[callAt] as ReferenceInstruction).reference as MethodReference).parameterTypes[5].toString()
-        val modifier = (body[callAt] as RegisterRangeInstruction).startRegister + 5
         val padding = mutableClassDefBy(fab.definingClass).methods.asSequence()
             .flatMap { it.implementation?.instructions.orEmpty() }
             .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
             .map { (it as ReferenceInstruction).reference as MethodReference }
             .firstOrNull {
-                it.returnType == modifierType &&
-                    it.parameterTypes.map(CharSequence::toString) == listOf(modifierType, "F", "F", "F", "F", "I")
+                it.parameterTypes.map(CharSequence::toString) == listOf(it.returnType, "F", "F", "F", "F", "I")
             } ?: throw PatchException("Compose's padding(start, top, end, bottom) not found")
+        // The modifier is the body's argument of the type that padding takes and returns.
+        val modifierType = padding.returnType
+        val modifierIndex = ((body[callAt] as ReferenceInstruction).reference as MethodReference).parameterTypes
+            .indexOfFirst { it.toString() == modifierType }
+        if (modifierIndex < 0) throw PatchException("The Rovo button's body takes no modifier")
+        val modifier = (body[callAt] as RegisterRangeInstruction).startRegister + modifierIndex
 
         mutableClassDefBy(fab.definingClass).methods.add(
             ImmutableMethod(

@@ -43,3 +43,34 @@ internal object AddonBackPressedFingerprint : Fingerprint(
             method.name == "handleOnBackPressed" && method.parameters().isEmpty()
     }
 )
+
+internal object ComposeActivityKeyFingerprint : Fingerprint(
+    returnType = "Z",
+    custom = { method, classDef ->
+        classDef.type == "Lcl;" && method.name == "dispatchKeyEvent" &&
+            method.parameters() == listOf("Landroid/view/KeyEvent;")
+    }
+)
+
+internal object ComposeAddonScreenFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, classDef ->
+        classDef.type == "Li9;" && method.name == "b" &&
+            method.parameters() == listOf("Ljt4;", "Lj8;", "Lrp2;", "I")
+    }
+)
+
+internal object ComposeAddonClickableFingerprint : Fingerprint(
+    returnType = "Lgm4;",
+    custom = { method, classDef ->
+        classDef.type == "Lbs2;" && method.name == "e0" &&
+            method.parameters() == listOf("Lgm4;", "Liq4;", "Lln2;", "J", "Lrp2;", "I")
+    }
+)
+
+internal object ComposeAddonClearedFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, classDef ->
+        classDef.type == "Lr9;" && method.name == "d" && method.parameters().isEmpty()
+    }
+)

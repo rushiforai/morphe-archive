@@ -123,7 +123,7 @@ public final class FakhSettings {
         try {
             ClassLoader loader = activity.getClassLoader();
             Class<?> contextUtils = Class.forName("com.atlassian.jira.infrastructure.ui.util.ContextUtilsKt", true, loader);
-            Context themed = (Context) contextUtils.getMethod("a", Context.class, boolean.class).invoke(null, activity, false);
+            Context themed = (Context) staticByParams(contextUtils, Context.class, boolean.class).invoke(null, activity, false);
             Class<?> picker = Class.forName("com.atlassian.jira.infrastructure.compose.ui.search.JiraSearchMultiSelectPickerKt", true, loader);
             Class<?> modelClass = Class.forName("com.atlassian.jira.infrastructure.compose.ui.search.MultiSelectModel", true, loader);
             // The loading and error slots of the priority picker, which show nothing of a priority.
@@ -143,8 +143,8 @@ public final class FakhSettings {
             Method containerMethod = composable(loader, containerColorComposable(), 2);
             final Method sheetCall = sheetMethod;
             final Method containerColor = containerMethod;
-            final Method scrimColor = Class.forName("com.atlassian.jira.infrastructure.compose.ui.fields.FieldDefaults", true, loader)
-                    .getMethod("b", sheetMethod.getParameterTypes()[14]);
+            final Method scrimColor = staticByParams(Class.forName("com.atlassian.jira.infrastructure.compose.ui.fields.FieldDefaults", true, loader),
+                    sheetMethod.getParameterTypes()[14]);
             final java.lang.reflect.Constructor<?> makeLambda = lambdaConstructor(loader);
             final Class<?> function3 = pickerMethod.getParameterTypes()[8];
             final Method pickerCall = pickerMethod;
@@ -152,8 +152,8 @@ public final class FakhSettings {
             final Method textCall = textMethod;
             final Object themeInstance = theme.getField("INSTANCE").get(null);
             Class<?>[] pickerTypes = pickerMethod.getParameterTypes();
-            final Object loading = slots.getMethod("b").invoke(null);
-            final Object error = slots.getMethod("a").invoke(null);
+            final Object loading = lambdaField(slots, "lambda$-1341982044");
+            final Object error = lambdaField(slots, "lambda$-1039094653");
             final java.lang.reflect.Constructor<?> makeModel = modelClass.getConstructor(String.class, boolean.class,
                     List.class, List.class, boolean.class, Throwable.class, int.class);
 
@@ -293,6 +293,36 @@ public final class FakhSettings {
     /**
      * The constructor of Compose's composable lambda (key, tracked, block), the type of the modal bottom sheet's content.
      */
+    /**
+     * The one static method of a class that takes exactly these parameters, whatever R8 named it.
+     *
+     * @param owner  class to search
+     * @param types  parameter types of the wanted method
+     * @return the method, public
+     */
+    private static Method staticByParams(Class<?> owner, Class<?>... types) throws NoSuchMethodException {
+        for (Method method : owner.getDeclaredMethods()) {
+            if (java.lang.reflect.Modifier.isStatic(method.getModifiers()) && java.util.Arrays.equals(method.getParameterTypes(), types)) {
+                return method;
+            }
+        }
+        throw new NoSuchMethodException(owner.getName() + " has no static method for " + java.util.Arrays.toString(types));
+    }
+
+    /**
+     * Reads a lambda that Compose keeps in a `ComposableSingletons` field, named after the hash of its code, which R8
+     * leaves alone.
+     *
+     * @param owner the singletons class
+     * @param name  the field's name
+     * @return the lambda
+     */
+    private static Object lambdaField(Class<?> owner, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Field field = owner.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(null);
+    }
+
     static java.lang.reflect.Constructor<?> lambdaConstructor(ClassLoader loader) throws ReflectiveOperationException {
         return composable(loader, sheetComposable(), 18).getParameterTypes()[13]
                 .getConstructor(int.class, boolean.class, Object.class);

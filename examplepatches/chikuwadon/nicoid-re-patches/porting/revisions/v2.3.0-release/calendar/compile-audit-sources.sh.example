@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+export JAVA_HOME="$root/tools/zulu21.50.19-ca-jdk21.0.11-linux_x64"
+export PATH="$JAVA_HOME/bin:$PATH"
+cp_sdk=$(find "$root/codeql-cp" -name '*.jar' | sort | paste -sd:)
+android="$root/sdk/platforms/android-36/android.jar"
+desktop="$root/first-build/build/desktop/morphe-desktop-2.5.0-all.jar"
+annotations="$root/first-build/tools/kotlin/annotations-13.0.jar"
+gson=$(find "$root/first-build/runtime25/patchListGeneratorClasspath" -name 'gson-*.jar' -print -quit)
+classpath="$android:$desktop:$annotations:$gson:$cp_sdk"
+javac -proc:none --release 11 -cp "$classpath" -d codeql-classes \
+    $(find src/patch-implementation/java src/cast-framework-integration/src/main/java src/calendar -name '*.java' | sort)
+kcp=$(find "$root/first-build/tools/kotlin" -name '*.jar' | sort | paste -sd:)
+java -Xmx1300m -cp "$kcp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect \
+    -jvm-target 11 -module-name app.nicoid:patches -classpath "$classpath:$root/codeql-classes" \
+    -d "$root/codeql-classes" $(find src/patch-implementation/kotlin -name '*.kt' | sort)

@@ -436,6 +436,8 @@
     <string name="gboard_patches_clipboard_section_extensions">Uzantılar</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">Pano kartlarında yalnızca ilk 1.000 karakteri göster</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard, Pano sayfasındaki her karta metnin tamamını yerleştirir ve bunu tekrar tekrar işler; bu da dikey kaydırmada takılmaya neden olabilir. Bu anahtar, kaydırma gecikmesini önlemek için her pano kartının işlenirken yalnızca ilk 1.000 karakteri tutmasını sağlar.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">Kopyalanan bağlantılardan izleme parametrelerini kaldır</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">utm_*, fbclid, gclid ve YouTube/Spotify si gibi yalnızca izleme amaçlı parametreleri bağlantılar pano geçmişine kaydedilmeden önce kaldırır. Diğer bağlantı parametreleri korunur.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">Hassas pano içeriklerini göster</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">Parola yöneticileri, gizli gezinme veya diğer uygulamalar tarafından hassas olarak işaretlenen pano öğeleri için noktalar yerine orijinal metni gösterir. Bu, parolaların ve özel verilerin ekranda görünmesine yol açabilir.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">Etkin: orijinal metin</string>

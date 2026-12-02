@@ -48,6 +48,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Unified standalone DayNight settings activity launched from Gboard Settings
@@ -147,15 +148,15 @@ public final class RamblerEnhancementsActivity extends Activity {
     private volatile List<RamblerCustomInstructionRules.AppEntry> installedAppsCache;
     private volatile Map<String, String> packageLabelCache;
     private volatile boolean loadingInstalledApps;
-    private volatile RamblerAutoUpdater.ReleaseInfo availableUpdateInfo;
+    private static volatile RamblerAutoUpdater.ReleaseInfo availableUpdateInfo;
     private volatile boolean checkingForUpdates;
     private boolean autoUpdateCheckedThisSession;
     private boolean isActivityResumed;
     private boolean installReceiverRegistered;
     private AlertDialog activeUpdateProgressDialog;
-    private java.io.File lastVerifiedApkFile;
-    private String lastVerifiedApkName;
-    private Intent pendingInstallConfirmIntent;
+    private static volatile java.io.File lastVerifiedApkFile;
+    private static volatile String lastVerifiedApkName;
+    private static volatile Intent pendingInstallConfirmIntent;
 
     private final BroadcastReceiver installResultReceiver = new BroadcastReceiver() {
         @Override
@@ -426,16 +427,22 @@ public final class RamblerEnhancementsActivity extends Activity {
         TextView statusView = new TextView(this);
         statusView.setPadding(dp(24), dp(16), dp(24), dp(8));
         statusView.setText("Downloading " + info.tagName + " and verifying SHA-256...");
+        final AtomicBoolean cancelFlag = new AtomicBoolean(false);
         AlertDialog progressDialog = new AlertDialog.Builder(this)
                 .setTitle("Updating Rambler Bangla")
                 .setView(statusView)
                 .setCancelable(false)
+                .setNegativeButton("Cancel", (d, w) -> {
+                    cancelFlag.set(true);
+                    dismissUpdateProgressDialog();
+                    showToast("Update download cancelled.");
+                })
                 .create();
         dismissUpdateProgressDialog();
         activeUpdateProgressDialog = progressDialog;
         progressDialog.show();
 
-        RamblerAutoUpdater.downloadAndVerifyAsync(this, info, new RamblerAutoUpdater.DownloadCallback() {
+        RamblerAutoUpdater.downloadAndVerifyAsync(this, info, cancelFlag, new RamblerAutoUpdater.DownloadCallback() {
             @Override
             public void onProgress(int percent, long downloadedBytes, long totalBytes) {
                 if (isFinishing() || isDestroyed()) {
@@ -506,6 +513,7 @@ public final class RamblerEnhancementsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         isActivityResumed = true;
+        RamblerBackupManager.flushPendingDictionaryWords(this, true);
         refreshUi();
         if (pendingInstallConfirmIntent != null) {
             Intent confirm = pendingInstallConfirmIntent;
@@ -758,7 +766,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(this);
             RamblerWaveformSettings.SettingsSnapshot snap =
                     RamblerWaveformSettings.snapshotFromPreferences(prefs);
-            boolean hexOn = !snap.isStock();
+            boolean hexOn = !snap.isGboardDefault();
             String badge = displayListening(snap.getListeningStyle());
             String summary = hexOn
                     ? "Listening: " + displayColor(snap.getListeningColorValue(), false)
@@ -1027,7 +1035,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         SharedPreferences prefs = RamblerWaveformSettings.preferencesOrNull(this);
         RamblerWaveformSettings.SettingsSnapshot snapshot =
                 RamblerWaveformSettings.snapshotFromPreferences(prefs);
-        boolean hexEnabled = !snapshot.isStock();
+        boolean hexEnabled = !snapshot.isGboardDefault();
         if (!hexEnabled) {
             previewStage = HexDotScopeSimulation.Stage.RECORDING;
         }
@@ -1359,6 +1367,17 @@ public final class RamblerEnhancementsActivity extends Activity {
                         RamblerEnhancementsSettings.writeStripTrailingPeriod(this, checked);
                         refreshUi();
                     });
+            addToggleRow(
+                    "Dictation haptics",
+                    "Feel a click when Rambler starts listening and a softer tick when it stops (works even when system Touch feedback is off).",
+                    RamblerEnhancementsSettings.readDictationHapticsEnabled(this),
+                    checked -> {
+                        RamblerEnhancementsSettings.writeDictationHapticsEnabled(this, checked);
+                        if (checked) {
+                            RamblerDictationHaptics.playListeningCue(this, true);
+                        }
+                        refreshUi();
+                    });
 
             addSectionHeader("Session & reliability");
             addToggleRow(
@@ -1687,16 +1706,19 @@ public final class RamblerEnhancementsActivity extends Activity {
                         });
                 List<RamblerLearnedFixes.FixRecord> learnedFixes =
                         RamblerLearnedFixes.readActiveFixes(this);
+                List<RamblerLearnedFixes.FixRecord> allRecords =
+                        RamblerLearnedFixes.readRecords(this);
                 List<RamblerLearnedFixes.FixRecord> pendingFixes =
-                        RamblerLearnedFixes.tracking(RamblerLearnedFixes.readRecords(this));
+                        RamblerLearnedFixes.tracking(allRecords);
+                boolean hasAnyFixes = !allRecords.isEmpty();
                 addRow(
                         "Learned fixes",
                         learnedFixes.size() + " learned, " + pendingFixes.size()
-                                + " waiting for a second identical correction. Clearing the voice"
-                                + " dictionary below also clears these.",
+                                + " waiting for a second identical correction."
+                                + (hasAnyFixes ? " Tap to manage." : " Clearing the voice dictionary below also clears these."),
                         Integer.toString(learnedFixes.size()),
-                        false,
-                        null);
+                        hasAnyFixes,
+                        hasAnyFixes ? this::openLearnedFixesDialog : null);
             }
             List<String> storedWords = RamblerMuseStatsBridge.readWords(this);
             boolean hasWords = storedWords != null && !storedWords.isEmpty();
@@ -1744,8 +1766,10 @@ public final class RamblerEnhancementsActivity extends Activity {
                     "Sync contact names",
                     granted
                             ? "Permission granted · " + seededCount
-                            + " synced so far. Tap to add new contacts (up to 1,000)."
-                            : "Tap to grant Contacts permission and seed up to 1,000 contact names into Rambler's voice dictionary.",
+                            + " synced so far. Tap to add new contacts (up to "
+                            + RamblerContactsRuntime.MAX_NAMES + ")."
+                            : "Tap to grant Contacts permission and seed up to "
+                            + RamblerContactsRuntime.MAX_NAMES + " contact names into Rambler's voice dictionary.",
                     granted ? (seededCount + " synced") : "Grant",
                     true,
                     () -> {
@@ -1864,6 +1888,81 @@ public final class RamblerEnhancementsActivity extends Activity {
         params.leftMargin = leftMargin;
         params.rightMargin = rightMargin;
         return params;
+    }
+
+    private void openLearnedFixesDialog() {
+        List<RamblerLearnedFixes.FixRecord> allRecords = RamblerLearnedFixes.readRecords(this);
+        if (allRecords.isEmpty()) {
+            showToast("No learned or pending fixes recorded yet.");
+            return;
+        }
+        java.util.Set<String> disabledIds = RamblerLearnedFixes.readDisabledIds(this);
+        List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.learned(allRecords);
+        java.util.Set<String> learnedIds = new java.util.HashSet<String>();
+        for (RamblerLearnedFixes.FixRecord f : learned) {
+            learnedIds.add(f.id());
+        }
+        List<RamblerLearnedFixes.FixRecord> pending = RamblerLearnedFixes.tracking(allRecords);
+        List<RamblerLearnedFixes.FixRecord> items =
+                new ArrayList<RamblerLearnedFixes.FixRecord>(learned.size() + pending.size());
+        items.addAll(learned);
+        for (RamblerLearnedFixes.FixRecord p : pending) {
+            if (!learnedIds.contains(p.id())) {
+                items.add(p);
+            }
+        }
+        if (items.isEmpty()) {
+            items.addAll(allRecords);
+        }
+        String[] labels = new String[items.size()];
+        for (int i = 0; i < items.size(); i++) {
+            RamblerLearnedFixes.FixRecord r = items.get(i);
+            String state;
+            if (learnedIds.contains(r.id())) {
+                state = disabledIds.contains(r.id()) ? "Paused" : "Learned";
+            } else if (r.contradictions > 0) {
+                state = "Blocked";
+            } else {
+                state = "Pending";
+            }
+            labels[i] = r.heard + " \u2192 " + r.meant + "  [" + state + ", \u00d7" + r.count + "]";
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Learned fixes (" + items.size() + ")")
+                .setItems(labels, (d, which) -> {
+                    RamblerLearnedFixes.FixRecord chosen = items.get(which);
+                    boolean isLearned = learnedIds.contains(chosen.id());
+                    boolean isDisabled = disabledIds.contains(chosen.id());
+                    AlertDialog.Builder act = new AlertDialog.Builder(this)
+                            .setTitle(chosen.heard + " \u2192 " + chosen.meant)
+                            .setMessage("Seen " + chosen.count + " time(s)"
+                                    + (chosen.contradictions > 0
+                                    ? " (" + chosen.contradictions + " contradicting edit(s))"
+                                    : ""))
+                            .setNegativeButton("Cancel", null)
+                            .setNeutralButton("Delete", (d2, w2) -> {
+                                RamblerLearnedFixes.deleteRecord(this, chosen.id());
+                                showToast("Deleted fix.");
+                                refreshUi();
+                            });
+                    if (isLearned) {
+                        act.setPositiveButton(isDisabled ? "Enable" : "Disable", (d2, w2) -> {
+                            RamblerLearnedFixes.setFixDisabled(this, chosen.id(), !isDisabled);
+                            showToast(isDisabled ? "Fix enabled." : "Fix paused.");
+                            refreshUi();
+                        });
+                    } else {
+                        act.setPositiveButton("Promote now", (d2, w2) -> {
+                            RamblerLearnedFixes.promoteRecordNow(
+                                    this, chosen.id(), System.currentTimeMillis());
+                            showToast("Promoted fix to active.");
+                            refreshUi();
+                        });
+                    }
+                    act.show();
+                })
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     private void openWordBrowserDialog(List<String> storedWords) {

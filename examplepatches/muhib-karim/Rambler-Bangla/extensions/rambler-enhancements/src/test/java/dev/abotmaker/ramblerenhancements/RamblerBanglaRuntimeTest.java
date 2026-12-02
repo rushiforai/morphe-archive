@@ -143,7 +143,7 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertFalse("Romanized 'mishano' must convert in Mixed mode: " + mix1,
                 mix1.toLowerCase().contains("mishano"));
         Assert.assertTrue("Existing Bengali tail must stay intact: " + mix1,
-                mix1.contains("বাংলা ইংলিশ কথা মিশাই বুঝে."));
+                mix1.contains("বাংলা ইংলিশ কথা মিশাই বুঝে\u0964"));
 
         // Real Screenshot 1 mixed sentence #2 (Bangla clauses + English word + English tail clause)
         String mix2 = GboardRamblerScriptFix.processVoice(
@@ -223,9 +223,9 @@ public class RamblerBanglaRuntimeTest {
     public void atMentionStoreLearnsRanksFiltersAndRespectsEmailContext() {
         // 1. Completed token extraction (handles + full emails + email domains, ignores partial tail)
         java.util.List<String> extracted = RamblerAtMentionStore.extractCompletedTokens(
-                "ask @grok and @claude, then email muhib@gmail.com or @partial");
+                "ask @username and @team, then email user@example.com or @partial");
         Assert.assertEquals(
-                java.util.Arrays.asList("@grok", "@claude", "muhib@gmail.com", "@gmail.com"),
+                java.util.Arrays.asList("@username", "@team", "user@example.com", "@example.com"),
                 extracted);
 
         // 2. Active prefix extraction
@@ -237,14 +237,14 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertFalse(bare.emailDomainContext);
 
         RamblerAtMentionStore.ActivePrefix handlePrefix =
-                RamblerAtMentionStore.extractActivePrefix("ask @gr");
+                RamblerAtMentionStore.extractActivePrefix("ask @us");
         Assert.assertNotNull(handlePrefix);
-        Assert.assertEquals("@gr", handlePrefix.prefix);
+        Assert.assertEquals("@us", handlePrefix.prefix);
         Assert.assertEquals(3, handlePrefix.deleteCount);
         Assert.assertFalse(handlePrefix.emailDomainContext);
 
         RamblerAtMentionStore.ActivePrefix emailPrefix =
-                RamblerAtMentionStore.extractActivePrefix("muhib@g");
+                RamblerAtMentionStore.extractActivePrefix("user@g");
         Assert.assertNotNull(emailPrefix);
         Assert.assertEquals("@g", emailPrefix.prefix);
         Assert.assertEquals(2, emailPrefix.deleteCount);
@@ -254,47 +254,47 @@ public class RamblerBanglaRuntimeTest {
 
         // 3. Frequency + recency ranking & personalized-only standalone '@' behavior
         java.util.List<RamblerAtMentionStore.Entry> learned = java.util.Arrays.asList(
-                new RamblerAtMentionStore.Entry("@claude", 5, 2000L),
-                new RamblerAtMentionStore.Entry("@grok", 9, 1000L),
-                new RamblerAtMentionStore.Entry("@anthropic.com", 4, 1500L));
+                new RamblerAtMentionStore.Entry("@team", 5, 2000L),
+                new RamblerAtMentionStore.Entry("@username", 9, 1000L),
+                new RamblerAtMentionStore.Entry("@example.org", 4, 1500L));
 
         // Standalone '@' must show ONLY learned entries (never fixed hardcoded email domains)
         java.util.List<String> onBareAt = RamblerAtMentionStore.suggest(learned, bare, 8);
         Assert.assertEquals(
-                java.util.Arrays.asList("@grok", "@claude", "@anthropic.com"),
+                java.util.Arrays.asList("@username", "@team", "@example.org"),
                 onBareAt);
         Assert.assertFalse(onBareAt.contains("@gmail.com"));
         Assert.assertTrue(RamblerAtMentionStore.suggest(
                 java.util.Collections.emptyList(), bare, 8).isEmpty());
 
-        java.util.List<String> onGr = RamblerAtMentionStore.suggest(learned, handlePrefix, 5);
-        Assert.assertEquals(java.util.Collections.singletonList("@grok"), onGr);
+        java.util.List<String> onHandle = RamblerAtMentionStore.suggest(learned, handlePrefix, 5);
+        Assert.assertEquals(java.util.Collections.singletonList("@username"), onHandle);
 
-        // Explicit email-domain context ("muhib@g") still suggests matching email domains
+        // Explicit email-domain context ("user@g") still suggests matching email domains
         java.util.List<String> onEmailG = RamblerAtMentionStore.suggest(learned, emailPrefix, 5);
         Assert.assertEquals(java.util.Collections.singletonList("@gmail.com"), onEmailG);
 
         // 4. Pending-token commit validation (Send/Enter/Hide) & full-text extraction
-        Assert.assertTrue(RamblerAtMentionStore.isValidPendingTokenForCommit("@grok", false));
-        Assert.assertFalse(RamblerAtMentionStore.isValidPendingTokenForCommit("@g", false));
+        Assert.assertTrue(RamblerAtMentionStore.isValidPendingTokenForCommit("@username", false));
+        Assert.assertFalse(RamblerAtMentionStore.isValidPendingTokenForCommit("@u", false));
         Assert.assertFalse(RamblerAtMentionStore.isValidPendingTokenForCommit("@", false));
         Assert.assertTrue(RamblerAtMentionStore.isValidPendingTokenForCommit("@gmail.com", true));
-        Assert.assertFalse(RamblerAtMentionStore.isValidPendingTokenForCommit("@grok", true));
+        Assert.assertFalse(RamblerAtMentionStore.isValidPendingTokenForCommit("@username", true));
         Assert.assertEquals(
-                java.util.Arrays.asList("@grok", "@claude"),
-                RamblerAtMentionStore.extractAllTokens("ask @grok and @claude"));
+                java.util.Arrays.asList("@username", "@team"),
+                RamblerAtMentionStore.extractAllTokens("ask @username and @team"));
 
         // 5. In-memory record + forget + serialization round-trip
-        RamblerAtMentionStore.recordToken(null, "@grok", 100L);
-        RamblerAtMentionStore.recordToken(null, "@claude", 200L);
-        RamblerAtMentionStore.recordToken(null, "@grok", 300L);
+        RamblerAtMentionStore.recordToken(null, "@username", 100L);
+        RamblerAtMentionStore.recordToken(null, "@team", 200L);
+        RamblerAtMentionStore.recordToken(null, "@username", 300L);
         java.util.List<RamblerAtMentionStore.Entry> stored = RamblerAtMentionStore.readEntries(null);
         Assert.assertEquals(2, stored.size());
         String serialized = RamblerAtMentionStore.serializeEntries(stored);
         java.util.List<RamblerAtMentionStore.Entry> roundTrip =
                 RamblerAtMentionStore.deserializeEntries(serialized);
         Assert.assertEquals(2, roundTrip.size());
-        Assert.assertTrue(RamblerAtMentionStore.forgetToken(null, "@grok"));
+        Assert.assertTrue(RamblerAtMentionStore.forgetToken(null, "@username"));
         Assert.assertEquals(1, RamblerAtMentionStore.countLearned(null));
 
         // 6. Native Gboard fixed email_provider_completion stays OFF by default so fixed domains
@@ -380,7 +380,7 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertNull(RamblerAutoUpdater.parseExpectedSha256(sums, "missing.apk"));
 
         // About → App auto-updates section routes directly to SECTION_UPDATES
-        Assert.assertEquals("32.9.0", RamblerAutoUpdater.CURRENT_VERSION);
+        Assert.assertEquals("33.0.0", RamblerAutoUpdater.CURRENT_VERSION);
         Assert.assertEquals(
                 RamblerEnhancementsActivity.SECTION_UPDATES,
                 RamblerEnhancementsActivity.normalizeSection("updates"));
@@ -579,6 +579,105 @@ public class RamblerBanglaRuntimeTest {
             GboardRamblerScriptFix.jvmLayoutKind = 3;
             Assert.assertNull("English keyboard must not inject Bangla instruction",
                     RamblerCustomInstructionRules.buildActiveBanglaScriptInstruction(null));
+        } finally {
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    @Test
+    public void v3210SystemicBanglaOrthographyAndMixedModeRegressions() {
+        Assert.assertTrue(
+                com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon.loadBlockingForTesting() > 80000);
+        try {
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+
+            // 1. skeleton2 য->জ ordering fix: জড়ে -> জোরে (never জর্জ), while র্জ/ঞ্জ/জ্জ stay intact
+            Assert.assertEquals("জোরে", GboardRamblerScriptFix.processVoice("জড়ে"));
+            Assert.assertEquals("চার্জ চেঞ্জ ইঞ্জিন লজ্জা জর্জ।",
+                    GboardRamblerScriptFix.processVoice("চার্জ চেঞ্জ ইঞ্জিন লজ্জা জর্জ।"));
+
+            // 2. Colloquial -সি/-সে/-সো/-সিলাম verbs -> standard -ছি/-ছে/-ছো/-ছিলাম + negative guard
+            String[][] colloq = {
+                    {"বলসি", "বলছি"}, {"করসি", "করছি"}, {"খাইসি", "খাইছি"},
+                    {"গেসি", "গেছি"}, {"দিসি", "দিছি"}, {"নিসি", "নিছি"},
+                    {"দেখসি", "দেখছি"}, {"লাগসে", "লাগছে"}, {"আসসে", "আসছে"},
+                    {"বুঝসি", "বুঝছি"}, {"বুজসি", "বুঝছি"}, {"হইসে", "হইছে"},
+                    {"বলসিলাম", "বলছিলাম"}, {"করসিলাম", "করছিলাম"}
+            };
+            for (String[] pair : colloq) {
+                Assert.assertEquals("Colloquial verb " + pair[0], pair[1], GboardRamblerScriptFix.processVoice(pair[0]));
+            }
+            Assert.assertNotEquals("বেছে", GboardRamblerScriptFix.processVoice("বেশে"));
+
+            // 3. Valid Bangladeshi -ো forms and inflected stems stay intact (chaitro/matro still stripped)
+            for (String w : new String[] {
+                    "বলো", "বসো", "দাবো", "বলছিলো", "নানু",
+                    "দইটা", "কতটায়", "শুকাতে", "রিকশায়", "ডেস্কটপে", "প্ল্যাটফর্মে"
+            }) {
+                Assert.assertEquals("Must preserve valid form: " + w, w, GboardRamblerScriptFix.processVoice(w));
+            }
+            Assert.assertEquals("চৈত্র মাত্র", GboardRamblerScriptFix.processVoice("চৈত্রো মাত্রো"));
+
+            // 4. Genitive -েরতা* -> -েরটা*, while -তা abstract nouns stay untouched
+            Assert.assertEquals("এবারেরটাও বারেরটা", GboardRamblerScriptFix.processVoice("এবারেরতাও বারেরতা"));
+            for (String abst : new String[] {"ক্ষমতাই", "স্বাধীনতাই", "দেবতাই"}) {
+                Assert.assertEquals("Abstract -তা noun must stay intact: " + abst,
+                        abst, GboardRamblerScriptFix.processVoice(abst));
+            }
+
+            // 5. Loanwords from real-phone logs
+            String loans = GboardRamblerScriptFix.processVoice(
+                    "translated expected ended whereas phonetical rambler clean.");
+            for (String exp : new String[] {
+                    "ট্রান্সলেটেড", "এক্সপেক্টেড", "এন্ডেড", "হোয়্যারঅ্যাজ", "ফোনেটিক্যাল", "রাম্বলার", "ক্লিন"
+            }) {
+                Assert.assertTrue("Expected loanword '" + exp + "' in: " + loans, loans.contains(exp));
+            }
+
+            // 6. Mixed mode (abc -> বাংলা): Banglish collision "moto" inside Bengali clause converts,
+            // while English "Moto phone" stays English Latin
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_india_transliteration");
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+            Assert.assertEquals("বাংলা English ভালো মতো বুঝে নাকি",
+                    GboardRamblerScriptFix.processVoice("বাংলা English ভালো moto বুঝে নাকি"));
+            Assert.assertEquals("I bought a Moto phone.",
+                    GboardRamblerScriptFix.processVoice("I bought a Moto phone."));
+        } finally {
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    @Test
+    public void v32111VelarNasalMedialVowelAndClassifierRegressions() {
+        Assert.assertTrue(
+                com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon.loadBlockingForTesting() > 80000);
+        try {
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+
+            Assert.assertEquals("মঙ্গল জঙ্গল ইঙ্গিত আঙ্গুল সঙ্গীত।",
+                    GboardRamblerScriptFix.processVoice("mongol jongol ingit angul sangeet."));
+            Assert.assertEquals("ভবনগুলো দিনগুলো বাংলা সংবাদ।",
+                    GboardRamblerScriptFix.processVoice("bhobongulo dingulo bangla shongbad."));
+            Assert.assertEquals("মঙ্গল ইঙ্গিত আঙ্গুল বঙ্গভবন বঙ্গমাতা।",
+                    GboardRamblerScriptFix.processVoice("মনগল ইনগিত আনগুল বনগভবন বনগমাতা।"));
+            Assert.assertEquals("বঙ্গভবন বঙ্গভবন মহাভারত সমাধান পরামর্শ বঙ্গভবন বঙ্গমাতা বঙ্গানুবাদ।",
+                    GboardRamblerScriptFix.processVoice(
+                            "বঙ্গআবন বনগআবন মাহাভারাত সামাধান পারামর্শ বাঙ্গভবন বাঙ্গমাতা বাঙ্গানুবাদ।"));
+            Assert.assertEquals("লেখাটা লেখাটাই লেখাটাও কথাটা জায়গাটা সমস্যাটা।",
+                    GboardRamblerScriptFix.processVoice("লেখাতা লেখাতাই লেখাতাও কথাতা জায়গাতা সমস্যাতা।"));
+            // 2nd-person past habitual verbs (-তা) and abstract -তা nouns must survive untouched.
+            Assert.assertEquals("বলতা থাকতা আসতা জানতা খাইতা দিতা পাঠাতা স্বাধীনতাই নামতা একতা।",
+                    GboardRamblerScriptFix.processVoice(
+                            "বলতা থাকতা আসতা জানতা খাইতা দিতা পাঠাতা স্বাধীনতাই নামতা একতা।"));
+
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_india_transliteration");
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+            Assert.assertEquals("ভালো বাংলা-English mix পুরা কথাটা সুন্দরভাবেই লিখছে",
+                    GboardRamblerScriptFix.processVoice("ভালো বাংলা-English mix পুরা কথাটা সুন্দর ভাবেই লিখছে"));
         } finally {
             GboardRamblerScriptFix.jvmLayoutKind = 0;
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);

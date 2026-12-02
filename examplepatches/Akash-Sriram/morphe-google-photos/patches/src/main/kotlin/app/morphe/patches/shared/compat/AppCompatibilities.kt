@@ -15,10 +15,34 @@ internal object AppCompatibilities {
         appIconColor = 0xFC3F3C,
         targets = listOf(
             AppTarget(
-                version = "8.0.0.1011730683",
+                version = "8.3.0.1032258758",
                 isExperimental = true,
             ),
-            AppTarget("7.99.0.1007655401"),
+            AppTarget(
+                version = "8.2.1.1030301731",
+                isExperimental = true,
+            ),
+            AppTarget(
+                version = "8.2.1.1030128190",
+                isExperimental = true,
+            ),
+            AppTarget(
+                version = "8.2.0.1026567706",
+                isExperimental = true,
+            ),
+            AppTarget(
+                version = "8.2.0.1023899193",
+                isExperimental = true,
+            ),
+            AppTarget(
+                version = "8.1.0.1023737660",
+                isExperimental = true,
+            ),
+            AppTarget(
+                version = "8.1.0.1020990585",
+                isExperimental = true,
+            ),
+            AppTarget("8.0.0.1011730683"),
         ),
     )
 }

@@ -298,7 +298,7 @@ public final class GboardSwiftKeyRuntime {
             }
         }
         char typed = typedChar(code, payload);
-        if (typed != 0 && Character.isLetterOrDigit(typed)) {
+        if (typed != 0 && (Character.isLetterOrDigit(typed) || isCombiningOrJoiner(typed))) {
             GboardSwiftKeyTypingStats.onKeystroke(ims);
             return;
         }
@@ -474,7 +474,7 @@ public final class GboardSwiftKeyRuntime {
     }
 
     private static boolean isTrimPunctuation(char c) {
-        return c == ',' || c == '.' || c == '?' || c == '!' || c == ';' || c == ':';
+        return c == ',' || c == '.' || c == '?' || c == '!' || c == ';' || c == ':' || c == '\u0964';
     }
 
     private static boolean isNoSelection(InputConnection ic) {
@@ -494,7 +494,18 @@ public final class GboardSwiftKeyRuntime {
     }
 
     private static boolean isWordChar(char c) {
-        return Character.isLetterOrDigit(c) || c == '\'' || c == '\u2019';
+        return Character.isLetterOrDigit(c)
+                || c == '\''
+                || c == '\u2019'
+                || isCombiningOrJoiner(c);
+    }
+
+    private static boolean isCombiningOrJoiner(char c) {
+        int type = Character.getType(c);
+        return type == Character.NON_SPACING_MARK
+                || type == Character.COMBINING_SPACING_MARK
+                || c == '\u200c'
+                || c == '\u200d';
     }
 
     private static boolean hasCasedLetter(String s) {

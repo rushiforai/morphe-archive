@@ -18,7 +18,7 @@ val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
     description = "Prevents the ad SDK from starting, which stops banner ads and " +
         "pre-roll video ads.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUTUBE)
 

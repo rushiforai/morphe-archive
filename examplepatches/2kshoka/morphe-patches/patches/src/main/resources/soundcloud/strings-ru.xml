@@ -1107,10 +1107,10 @@
     <string name="liked_fan_support_action">Поддержать</string>
     <string name="liked_fan_support_message">Поддержите артиста прямо сейчас</string>
     <string name="liked_follow_success">Теперь вы подписаны</string>
-    <string name="liked_follow_user">Подписаться на артиста</string>
-    <string name="liked_library">Сохранено в вашей Библиотеке</string>
+    <string name="liked_follow_user">Подписаться</string>
+    <string name="liked_library">Сохранено</string>
     <string name="liked_playlist">Понравилось</string>
-    <string name="liked_share_track">Поделиться треком</string>
+    <string name="liked_share_track">Поделиться</string>
     <string name="liked_tracks">Лайки</string>
     <string name="liked_tracks_sort_option_artist">Артист</string>
     <string name="liked_tracks_sort_option_first_added">Сначала старые</string>

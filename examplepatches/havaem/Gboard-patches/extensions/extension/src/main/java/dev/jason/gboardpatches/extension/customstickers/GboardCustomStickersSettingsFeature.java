@@ -84,6 +84,15 @@ public final class GboardCustomStickersSettingsFeature
                     ui.text(R.string.gboard_patches_custom_stickers_import_pack, "Import pack"),
                     ui.text(R.string.gboard_patches_custom_stickers_import_pack_summary, ""), true,
                     () -> runSafely("import sticker pack", () -> importPack(host, hostContext))));
+            if (!packs.isEmpty()) {
+                packRows.add(new GboardPatchesSettingsContract.ActionRow(
+                        ui.text(R.string.gboard_patches_custom_stickers_export_all,
+                                "Export all packs"),
+                        ui.text(R.string.gboard_patches_custom_stickers_export_all_summary, ""),
+                        true,
+                        () -> runSafely("export all sticker packs",
+                                () -> exportAll(host, hostContext))));
+            }
             List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
             sections.add(new GboardPatchesSettingsContract.Section(
                     ui.text(R.string.gboard_patches_custom_stickers_section_packs, "Sticker packs"),
@@ -154,12 +163,22 @@ public final class GboardCustomStickersSettingsFeature
                 GboardCustomStickersStore.MAX_ARCHIVE_BYTES, document -> {
                     String message;
                     try {
-                        GboardCustomStickersStore.Pack pack = GboardCustomStickersStore.importPack(
-                                hostContext, document.getData());
-                        GboardCustomStickersRuntime.setShownInKeyboard(hostContext, pack.id, true);
-                        message = String.format(Locale.ROOT, ui.text(
-                                R.string.gboard_patches_custom_stickers_imported,
-                                "Imported pack %1$s."), pack.name);
+                        List<GboardCustomStickersStore.Pack> added =
+                                GboardCustomStickersStore.importArchive(hostContext,
+                                        document.getData(), ui.text(
+                                                R.string.gboard_patches_custom_stickers_imported_name,
+                                                "Imported stickers"));
+                        for (GboardCustomStickersStore.Pack pack : added) {
+                            GboardCustomStickersRuntime.setShownInKeyboard(
+                                    hostContext, pack.id, true);
+                        }
+                        message = added.size() == 1
+                                ? String.format(Locale.ROOT, ui.text(
+                                        R.string.gboard_patches_custom_stickers_imported,
+                                        "Imported pack %1$s."), added.get(0).name)
+                                : String.format(Locale.ROOT, ui.text(
+                                        R.string.gboard_patches_custom_stickers_imported_many,
+                                        "Imported %1$d packs."), added.size());
                     } catch (Throwable failure) {
                         Log.w(TAG, "Failed to import sticker pack", failure);
                         message = ui.text(R.string.gboard_patches_custom_stickers_import_failed,
@@ -170,4 +189,13 @@ public final class GboardCustomStickersSettingsFeature
                 });
     }
 
+    /** The zip is streamed straight into the picked file on a worker thread. */
+    private void exportAll(GboardPatchesSettingsContract.FeatureHost host, Context hostContext) {
+        GboardPatchesSettingsContract.createStreamDocument(host, "stickers-backup.zip",
+                "application/zip",
+                output -> GboardCustomStickersStore.exportAll(hostContext, output),
+                () -> GboardPatchesSettingsContract.showMessage(host, ui.text(
+                        R.string.gboard_patches_custom_stickers_exported_all,
+                        "All packs exported.")));
+    }
 }

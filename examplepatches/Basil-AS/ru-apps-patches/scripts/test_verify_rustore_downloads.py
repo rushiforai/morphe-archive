@@ -2,6 +2,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
@@ -63,7 +64,11 @@ class VerifyRustoreDownloadsTests(unittest.TestCase):
                 "acquisition_status": "verified",
             }
 
-            evidence = verify_download(row, root)
+            with mock.patch("verify_rustore_downloads.read_apk_manifest", return_value={
+                "package": "com.example", "version_name": "1.2.3", "version_code": "123",
+                "split": "", "abis": [], "requires_splits": [],
+            }):
+                evidence = verify_download(row, root)
 
             self.assertEqual(evidence["package"], "com.example")
             self.assertEqual(evidence["sha256"], digest)
@@ -165,6 +170,74 @@ class VerifyRustoreDownloadsTests(unittest.TestCase):
 
             with self.assertRaisesRegex(MatrixError, "invalid version_code"):
                 load_matrix(path)
+
+class ManifestVerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.directory = self.root / "com.example"
+        self.directory.mkdir()
+        self.apk = self.directory / "base.apk"
+        with zipfile.ZipFile(self.apk, "w") as archive:
+            archive.writestr("AndroidManifest.xml", b"fixture parsed by a mocked external aapt2")
+        (self.directory / "info.json").write_text(json.dumps({
+            "packageName": "com.example", "versionName": "1", "versionCode": 123,
+        }))
+        self.row = {"package": "com.example", "source_version": "1", "version_code": "123",
+                    "split_set": "base", "sha256": hashlib.sha256(self.apk.read_bytes()).hexdigest()}
+        self.manifest = {"package": "com.example", "version_name": "1", "version_code": "123",
+                         "split": "", "abis": ["arm64-v8a"], "requires_splits": []}
+
+    def test_arbitrary_zip_without_android_manifest_is_rejected(self):
+        with zipfile.ZipFile(self.apk, "w") as archive:
+            archive.writestr("not-an-apk.txt", "not an APK")
+        self.row["sha256"] = hashlib.sha256(self.apk.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(MatrixError, "no AndroidManifest"):
+            verify_download(self.row, self.root)
+
+    def test_sidecar_cannot_override_real_manifest_identity(self):
+        for field, value, error in (("package", "com.other", "manifest package"),
+                                    ("version_code", "999", "manifest versionCode"),
+                                    ("version_name", "2", "manifest version mismatch")):
+            with self.subTest(field=field), mock.patch(
+                "verify_rustore_downloads.read_apk_manifest", return_value={**self.manifest, field: value}
+            ), self.assertRaisesRegex(MatrixError, error):
+                verify_download(self.row, self.root)
+
+    def test_required_split_cannot_be_ignored(self):
+        with mock.patch("verify_rustore_downloads.read_apk_manifest", return_value={
+            **self.manifest, "requires_splits": ["config.arm64_v8a"]
+        }), self.assertRaisesRegex(MatrixError, "required manifest split"):
+            verify_download(self.row, self.root)
+
+    def test_config_split_alone_is_not_a_complete_app(self):
+        with mock.patch("verify_rustore_downloads.read_apk_manifest", return_value={
+            **self.manifest, "split": "config.arm64_v8a"
+        }), self.assertRaisesRegex(MatrixError, "base APK"):
+            verify_download(self.row, self.root)
+
+    def test_wrong_abi_is_rejected(self):
+        self.row["abis"] = "armeabi-v7a"
+        with mock.patch("verify_rustore_downloads.read_apk_manifest", return_value=self.manifest), \
+             self.assertRaisesRegex(MatrixError, "ABI mismatch"):
+            verify_download(self.row, self.root)
+
+    def test_pinned_signer_is_not_silently_skipped(self):
+        self.row["signer_sha256"] = "a" * 64
+        with mock.patch("verify_rustore_downloads.read_apk_manifest", return_value=self.manifest), \
+             self.assertRaisesRegex(MatrixError, "signing certificate"):
+            verify_download(self.row, self.root)
+
+    def test_static_verification_does_not_claim_runtime_success(self):
+        with mock.patch("verify_rustore_downloads.read_apk_manifest", return_value=self.manifest), \
+             mock.patch("verify_rustore_downloads.read_apk_signers", return_value=["a" * 64]):
+            result = verify_download(self.row, self.root, apksigner="apksigner")
+        self.assertTrue(result["manifest_verified"])
+        self.assertTrue(result["signatures_verified"])
+        self.assertFalse(result["runtime_install_verified"])
+        self.assertFalse(result["runtime_launch_verified"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,6 +4,19 @@ Every Hushfeed release, newest first.
 
 ## Unreleased
 
+### Changes
+
+* New `Hide Find your contacts` switch on the Inbox page, under Rows. It takes the Contacts row with its Find button out of the Inbox. Your phone's contacts permission stays as it is, and the switch starts off (#578).
+* New `Swipe alerts away sideways` switch on the Inbox page, under Controls. With it on, a banner TikTok slides in over the app, like someone sending you new messages, goes away with a swipe left or right. Swiping it up and tapping it work as before. It starts off (#577).
+* New `Hide the quick comment bar` switch on the Feed screen page, after the repost chip one. It takes out the Comment bar with one-tap emoji TikTok puts under some videos, like your friends' posts, and the comment button on the right still opens the comments. It starts off and needs a restart (#576).
+* The comment filter button moves out of the translate button's way on accounts where TikTok puts it in the row with the comment count. In 0.86.0 it still sat on top of translate there (#558).
+* `Hide surveys` also takes away the Interested and Not interested buttons TikTok puts under some videos to learn what you like, and the Follow and Not interested pair some videos get in the same spot (#439).
+* With `Remember expanded comments` on, the comments open at full height in one step. Before, they showed at TikTok's usual height for about a second and then grew (#558).
+* The video stays full size behind comments you've stretched to full height. It used to shrink into a tiny box in the strip under the status bar (#556).
+* New `Hide Not interested` switch on the Share sheet page. It takes Not interested out of the share sheet, so a stray press while you're reaching for Save can't change your For You feed. It starts off (#580).
+* With `Keep captions in Clear display` on, the kept caption no longer sits on top of the comments when you open them with a gesture in Clear display, like a double tap set to open comments. It comes back once they close (#456).
+* With `Swipe left` set to open comments or save to a collection, a left swipe on the Following tab does that instead of switching to For You. Photo posts still swipe through their photos first. In Clear display the collections popup now opens where it does with the buttons showing, beside Favorites, instead of lower down (#445).
+
 ### Build
 
 * The release text now counts only the patches that apply to global TikTok when it says how many there are for TikTok, so a Lite-only patch no longer adds one. The README's release line also stops saying the Morphe Manager floor twice.

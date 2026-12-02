@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Written by lavinhoque33, 2026-11-20
  */
 
@@ -20,7 +21,8 @@ import java.util.regex.Pattern;
 
 /** Recognizes published-video metadata in the visible Litho text, not in its accessibility label. */
 final class FeedSubtitle {
-    private static final String TEMPLATE = "\\.(?:eml|e)(?:-js)?(?:-fe)?\\|[0-9a-f]+\\|";
+    // ".eml" or ".e" (newer A/B test), and a variant such as "-fe", "-js-fe" or "-w", before the "|" of the hash.
+    private static final String TEMPLATE = "\\.e(?:ml)?(?:-[\\w-]*)?\\|[0-9a-f]+\\|";
     private static final String CONTAINERS = "(?:ContainerType\\|)*";
     private static final String LOCKUP_METADATA = "lockup_metadata(?:_ue)?" + TEMPLATE + CONTAINERS;
     private static final String CONTENT_METADATA = "content_metadata" + TEMPLATE + CONTAINERS;

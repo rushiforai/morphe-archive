@@ -30,6 +30,9 @@ public final class GboardAdvancedVoiceStockPolicy {
             "enable_voice_elicit";
     public static final String ENABLE_WRITING_TOOLS_USE_THIS_FOR_SMART_DICTATION_FLAG =
             "enable_writing_tools_use_this_for_smart_dictation";
+    /** Lets Smart Dictation pick its own S3 recognizer instead of the system voice IME. */
+    public static final String ENABLE_S3_AS_FALLBACK_FLAG =
+            "enable_s3_as_fallback_in_smart_dictation";
 
     private static final Set<String> STOCK_FLAGS = Collections.unmodifiableSet(
             new HashSet<String>(Arrays.asList(
@@ -44,7 +47,8 @@ public final class GboardAdvancedVoiceStockPolicy {
                     ENABLE_SPEECH_ENHANCEMENT_FLAG,
                     ENABLE_VOICE_COMMANDS_FLAG,
                     ENABLE_VOICE_ELICIT_FLAG,
-                    ENABLE_WRITING_TOOLS_USE_THIS_FOR_SMART_DICTATION_FLAG)));
+                    ENABLE_WRITING_TOOLS_USE_THIS_FOR_SMART_DICTATION_FLAG,
+                    ENABLE_S3_AS_FALLBACK_FLAG)));
 
     private GboardAdvancedVoiceStockPolicy() {
     }

@@ -5,7 +5,7 @@ import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardCustomThemeAssetsPatch = resourcePatch(
-    description = "複製 Custom Theme catalog 到 target APK。"
+    description = "Copy the Custom Theme catalog assets into the target APK."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     finalize { copyCustomThemeAssets() }

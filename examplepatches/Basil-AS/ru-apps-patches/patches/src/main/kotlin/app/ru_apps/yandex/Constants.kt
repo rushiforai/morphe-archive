@@ -13,36 +13,36 @@ object Constants {
     val COMPATIBILITY_YANDEX_MUSIC = Compatibility(
         name = "Yandex Music",
         packageName = "ru.yandex.music",
-        targets = listOf(AppTarget(version = "2026.09.5 #167.1rur")),
+        targets = listOf(AppTarget(isExperimental = true, version = "2026.09.5 #167.1rur")),
     )
 
     val COMPATIBILITY_YANDEX_MAPS = Compatibility(
         name = "Yandex Maps",
         packageName = "ru.yandex.yandexmaps",
-        targets = listOf(AppTarget(version = "31.1.3")),
+        targets = listOf(AppTarget(isExperimental = true, version = "31.1.3")),
     )
 
     val COMPATIBILITY_YANDEX_TAXI = Compatibility(
         name = "Yandex Go",
         packageName = "ru.yandex.taxi",
-        targets = listOf(AppTarget(version = "5.98.0")),
+        targets = listOf(AppTarget(isExperimental = true, version = "5.98.0")),
     )
 
     val COMPATIBILITY_YANDEX_PAY = Compatibility(
         name = "Yandex Pay",
         packageName = "com.yandex.bank",
-        targets = listOf(AppTarget(version = "0.243.0")),
+        targets = listOf(AppTarget(isExperimental = true, version = "0.243.0")),
     )
 
     val COMPATIBILITY_YANDEX_RASP = Compatibility(
         name = "Yandex Rasp",
         packageName = "ru.yandex.rasp",
-        targets = listOf(AppTarget(version = "3.73.0")),
+        targets = listOf(AppTarget(isExperimental = true, version = "3.73.0")),
     )
 
     val COMPATIBILITY_YANDEX_MAIL = Compatibility(
         name = "Yandex Mail",
         packageName = "ru.yandex.mail",
-        targets = listOf(AppTarget(version = "9.30.1")),
+        targets = listOf(AppTarget(isExperimental = true, version = "9.30.1")),
     )
 }

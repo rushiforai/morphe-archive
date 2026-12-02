@@ -134,9 +134,22 @@ public final class ProblemReport {
     // The report
     // ---------------------------------------------------------------------
 
-    static String build(Activity activity) {
+    static final String[] PROBLEMS = {
+            "Comments or feed won't load",
+            "App crashes",
+            "Looks wrong",
+            "Something else",
+    };
+
+    /**
+     * The report. The basics are the same every time: versions, phone, which patches are in, the look in use,
+     * a one-line rate limit status and crash class and method names. Network details (counts, status codes and
+     * timings, never an address) are added only when asked for.
+     */
+    static String build(Activity activity, String problem, boolean network) {
         StringBuilder out = new StringBuilder();
         out.append("Mighty Morphing problem report\n");
+        out.append("Problem: ").append(problem == null ? "not said" : problem).append('\n');
         out.append("Bundle: ").append(bundleVersion()).append('\n');
         try {
             out.append("Joey: ").append(activity.getPackageManager()
@@ -148,82 +161,59 @@ public final class ProblemReport {
 
         List<String> patches = new ArrayList<>();
         if (MorpheSettings.modernUiControls()) patches.add("Modern UI");
-        if (MorpheSettings.mediaEnhancementControls()) patches.add("Media enhancements");
+        if (MorpheSettings.mediaEnhancementControls()) patches.add("Media and tweaks");
         if (MorpheSettings.pictureControls()) patches.add("Inline comment media");
-        if (MorpheSettings.backupControls()) patches.add("Backup");
-        if (MorpheSettings.showHideControls()) patches.add("Show and hide");
-        if (MorpheSettings.undeleteControls()) patches.add("Removed content");
-        if (SeasonalBanner.isEnabled()) patches.add("Seasonal banner");
-        if (MorpheSplash.isEnabled()) patches.add("Splash");
+        if (MorpheSettings.backupControls()) patches.add("Backup and restore");
+        if (MorpheSettings.showHideControls()) patches.add("Show/Hide");
+        if (MorpheSettings.undeleteControls()) patches.add("Arctic Shift restore");
+        if (MorpheSettings.rateLimitControls()) patches.add("Comment loading fixes");
+        if (ApiTrace.usingOtherClient()) patches.add("Log in with your own client ID");
+        if (SeasonalBanner.isEnabled()) patches.add("Seasonal sidebar banner");
+        if (MorpheSplash.isEnabled()) patches.add("Splash Screen");
         out.append("Patches seen: ").append(patches.isEmpty() ? "none" : String.join(", ", patches)).append('\n');
+
+        if (MorpheSettings.modernUiControls() && ModernUi.isModernUiEnabled(activity)) {
+            out.append("Look: Modern UI");
+            try {
+                String theme = ModernUi.getMaterialAccent(activity);
+                out.append(", theme ").append(ModernTheme.isMine(theme) ? "my own (from " + ModernTheme.mineBase(activity, theme) + ")" : theme)
+                        .append(", mode ").append(ModernTheme.mode(activity));
+            } catch (Throwable ignored) {
+            }
+            out.append('\n');
+        } else {
+            out.append("Look: Classic Joey\n");
+        }
 
         Configuration config = activity.getResources().getConfiguration();
         DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
-        out.append("\n[Screen]\n");
-        out.append("Size: ").append(config.screenWidthDp).append(" x ").append(config.screenHeightDp)
-                .append(" dp, smallest ").append(config.smallestScreenWidthDp).append(" dp\n");
-        out.append("Density: ").append(metrics.densityDpi).append(" dpi, font scale ").append(config.fontScale).append('\n');
-        out.append("Orientation: ").append(config.orientation == Configuration.ORIENTATION_LANDSCAPE ? "landscape" : "portrait").append('\n');
-        describeWindow(activity, config, metrics, out);
-        out.append("Light or dark (system): ")
-                .append((config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? "dark" : "light").append('\n');
+        out.append("Screen: ").append(config.screenWidthDp).append(" x ").append(config.screenHeightDp)
+                .append(" dp, ").append(metrics.densityDpi).append(" dpi, font scale ").append(config.fontScale)
+                .append(config.orientation == Configuration.ORIENTATION_LANDSCAPE ? ", landscape" : ", portrait")
+                .append((config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES ? ", dark" : ", light")
+                .append('\n');
 
-        if (MorpheSettings.modernUiControls()) {
-            out.append("\n[Modern UI]\n");
-            boolean on = ModernUi.isModernUiEnabled(activity);
-            out.append("Modern: ").append(on ? "on" : "off (Classic)").append('\n');
-            try {
-                String theme = ModernUi.getMaterialAccent(activity);
-                out.append("Theme: ").append(ModernTheme.isMine(theme) ? "my theme from " + ModernTheme.mineBase(activity, theme) : theme)
-                        .append(", mode ").append(ModernTheme.mode(activity))
-                        .append(", showing ").append(ModernTheme.wantsLight(activity, theme) ? "light" : "dark")
-                        .append('\n');
-                String changes = ModernTheme.describeChanges(activity, theme);
-                out.append("Theme changes: ").append(changes.isEmpty() ? "none" : changes).append('\n');
-                ModernTheme.Depth depth = ModernTheme.depth(activity, theme, ModernTheme.wantsLight(activity, theme));
-                out.append("Comment levels: ").append(depth.preset).append(", ").append(depth.count)
-                        .append(depth.hidden ? ", bars hidden" : "").append('\n');
-                out.append("Icons: ").append(ModernIcons.saved(activity).isEmpty() ? "Joey" : ModernIcons.saved(activity)).append('\n');
-            } catch (Throwable ignored) {
-            }
-            out.append("Layout reset undo available: ").append(ModernSettings.canUndo(activity) ? "yes" : "no").append('\n');
-            out.append("\n[Joey layout settings set by the user, Modern copy and Classic]\n");
-            try {
-                ModernSettings.describe(activity, out);
-            } catch (Throwable ignored) {
-            }
+        if (MorpheSettings.rateLimitControls()) {
+            out.append(RateLimit.status()).append(" (wait out rate limit ")
+                    .append(MorpheSettings.waitOutRateLimit(activity) ? "on" : "off")
+                    .append(", current post only ").append(MorpheSettings.deferComments(activity) ? "on" : "off")
+                    .append(")\n");
+        } else {
+            out.append(RateLimit.status()).append('\n');
         }
-
-        out.append("\n[Joey shared settings]\n");
-        out.append("Immersive full-screen: ").append(joeyFlag("g0")).append('\n');
-        out.append("Bottom navigation: ").append(joeyFlag("h0")).append('\n');
-        out.append("Tab layout for subreddit: ").append(joeyFlag("H")).append('\n');
-
-        out.append("\n[Morphe settings]\n");
-        describeMorphe(activity, out);
-
-        out.append("\n[Network]\n");
-        describeNetwork(activity, out);
-
-        out.append("\n[Comment request counts since last clear]\n");
-        List<String> counts = RequestLog.counts(activity);
-        if (counts.isEmpty()) out.append("none recorded\n");
-        for (String line : counts) out.append(line).append('\n');
-
-        out.append("\n[Recent request problems]\n");
-        List<String> requests = RequestLog.lines(activity);
-        if (requests.isEmpty()) out.append("none recorded\n");
-        for (String line : requests) out.append(line).append('\n');
-
-        out.append("\n[Recent good requests]\n");
-        List<String> good = RequestLog.goodLines(activity);
-        if (good.isEmpty()) out.append("none recorded\n");
-        for (String line : good) out.append(line).append('\n');
 
         out.append("\n[Recent crashes]\n");
         List<String> crashes = crashes(activity);
         if (crashes.isEmpty()) out.append("none recorded\n");
         for (String crash : crashes) out.append(crash);
+
+        if (network) {
+            out.append("\n[Network details: counts, status codes and timings only]\n");
+            describeNetwork(activity, out);
+            for (String line : RequestLog.counts(activity)) out.append(line).append('\n');
+            for (String line : ApiTrace.limitCheck()) out.append(line).append('\n');
+            for (String line : ApiTrace.summary()) out.append(line).append('\n');
+        }
         return out.toString();
     }
 
@@ -280,61 +270,38 @@ public final class ProblemReport {
         out.append("Navigation: ").append(nav).append('\n');
     }
 
-    private static String joeyFlag(String field) {
-        try {
-            return String.valueOf(Class.forName("za.a").getField(field).getBoolean(null));
-        } catch (Throwable ignored) {
-            return "unknown";
-        }
-    }
-
-    /** Switches, numbers and short codes only. Anything that could hold names or text is counted. */
-    private static void describeMorphe(Context context, StringBuilder out) {
-        SharedPreferences prefs = context.getSharedPreferences("mighty_morphing", Context.MODE_PRIVATE);
-        int withheld = 0;
-        int skipped = 0;
-        for (Map.Entry<String, ?> entry : new TreeMap<>(prefs.getAll()).entrySet()) {
-            String key = entry.getKey();
-            Object value = entry.getValue();
-            String lower = key.toLowerCase(Locale.US);
-            boolean personal = lower.contains("filter") || lower.contains("user") || lower.contains("account")
-                    || lower.contains("name") || lower.contains("my_themes") || lower.contains("undo")
-                    || lower.contains("sub") || lower.contains("draft") || lower.contains("history");
-            boolean simple = value instanceof Boolean || value instanceof Number
-                    || (value instanceof String && ((String) value).matches("[A-Za-z0-9_:#.,\\- ]{0,40}"));
-            boolean cosmetic = lower.startsWith("morphe_splash") || lower.startsWith("download")
-                    || lower.startsWith("branding") || lower.startsWith("sidebar_bird") || lower.endsWith("_migrated")
-                    || lower.equals("material_accent") || lower.equals("icon_pack") || lower.equals("theme_mode")
-                    || lower.startsWith("theme_");
-            if (cosmetic) {
-                skipped++;
-                continue;
-            }
-            if (personal || !simple) {
-                withheld++;
-                continue;
-            }
-            out.append(key).append(": ").append(value).append('\n');
-        }
-    }
-
     // ---------------------------------------------------------------------
     // Screen and sending
     // ---------------------------------------------------------------------
 
     static void show(Activity activity) {
-        String report;
-        try {
-            report = build(activity);
-        } catch (Throwable t) {
-            report = "Mighty Morphing problem report\nThe report could not be built: " + t.getClass().getName();
-        }
         float density = activity.getResources().getDisplayMetrics().density;
         LinearLayout page = MorpheDialog.page(activity, "Report a problem",
-                "A report of your phone, screen, app versions, changed settings and recent comment requests "
-                        + "(feature names, status codes and counts only). No account, subreddits, "
-                        + "posts or anything you've written. It's all shown below, and that's all that gets sent. "
-                        + "Uploads are private links, deleted after 30 days.");
+                "Say what's wrong, check the report below, then copy or share it. It has your app and phone versions, "
+                        + "which patches you use and crash method names. It has no account, subreddits, posts, comments, "
+                        + "links or login details. What you see is all that gets sent.");
+
+        int[] picked = {0};
+        TextView[] chips = new TextView[PROBLEMS.length];
+        LinearLayout choices = new LinearLayout(activity);
+        choices.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < PROBLEMS.length; i++) {
+            int index = i;
+            TextView chip = new TextView(activity);
+            chip.setText(PROBLEMS[i]);
+            chip.setTextSize(15);
+            chip.setPadding(Math.round(4 * density), Math.round(8 * density), 0, Math.round(8 * density));
+            chip.setOnClickListener(v -> {
+                picked[0] = index;
+                for (int j = 0; j < chips.length; j++) paintChoice(activity, chips[j], j == index);
+                preview(activity, picked, null);
+            });
+            chips[i] = chip;
+            paintChoice(activity, chip, i == 0);
+            choices.addView(chip);
+        }
+        page.addView(choices);
+
         android.widget.EditText note = new android.widget.EditText(activity);
         note.setHint("Optional: what went wrong, and on which screen?");
         note.setTextSize(14);
@@ -345,64 +312,128 @@ public final class ProblemReport {
         note.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         page.addView(note, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        String[] base = {report};
+        TextView noteInfo = new TextView(activity);
+        noteInfo.setText("Links and u/ or r/ names in your note are removed.");
+        noteInfo.setTextSize(12);
+        noteInfo.setTextColor(MorpheDialog.sub(activity));
+        page.addView(noteInfo);
+
+        android.widget.CheckBox network = MorpheDialog.check(activity,
+                "Add network details (request counts, status codes and timings)", false, null);
+        network.setTextSize(14);
+        page.addView(network);
+
         TextView body = new TextView(activity);
-        body.setText(base[0]);
         body.setTypeface(Typeface.MONOSPACE);
         body.setTextSize(11);
         body.setTextColor(MorpheDialog.text(activity));
         body.setTextIsSelectable(true);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(body);
-        int height = Math.round(Math.min(300 * density, activity.getResources().getDisplayMetrics().heightPixels * 0.45f));
+        int height = Math.round(Math.min(260 * density, activity.getResources().getDisplayMetrics().heightPixels * 0.35f));
         page.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
+
+        String[] text = {""};
+        Runnable refresh = () -> {
+            String report;
+            try {
+                report = build(activity, PROBLEMS[picked[0]], network.isChecked());
+            } catch (Throwable t) {
+                report = "Mighty Morphing problem report\nThe report could not be built: " + t.getClass().getName();
+            }
+            text[0] = withNote(report, note);
+            body.setText(text[0]);
+        };
+        PREVIEW = refresh;
+        network.setOnCheckedChangeListener((b, checked) -> refresh.run());
+        note.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(android.text.Editable s) { refresh.run(); }
+        });
+        refresh.run();
+
         AlertDialog[] shown = new AlertDialog[1];
-        TextView copy = MorpheDialog.action(activity, "Copy", MorpheDialog.TEXT);
+        TextView copy = MorpheDialog.action(activity, "Copy", MorpheDialog.GOLD);
         copy.setOnClickListener(v -> {
-            clip(activity, withNote(base[0], note));
+            clip(activity, text[0]);
             Toast.makeText(activity, "Report copied", Toast.LENGTH_SHORT).show();
         });
-        TextView share = MorpheDialog.action(activity, "Share", MorpheDialog.TEXT);
+        TextView share = MorpheDialog.action(activity, "Share", MorpheDialog.GOLD);
         share.setOnClickListener(v -> {
-            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, withNote(base[0], note));
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text[0]);
             activity.startActivity(Intent.createChooser(send, "Send report"));
         });
-        TextView upload = MorpheDialog.action(activity, "Upload", MorpheDialog.GOLD);
-        upload.setOnClickListener(v -> {
-            upload.setEnabled(false);
-            upload.setText("Uploading…");
-            upload(activity, withNote(base[0], note), link -> {
-                if (shown[0] != null) shown[0].dismiss();
-                if (link == null) {
-                    Toast.makeText(activity, "Upload failed. Use Copy or Share instead.", Toast.LENGTH_LONG).show();
-                    return;
-                }
-                uploaded(activity, link);
-            });
-        });
-        TextView clear = MorpheDialog.action(activity, "Clear", MorpheDialog.SUB);
+        TextView upload = MorpheDialog.action(activity, "Upload", MorpheDialog.SUB);
+        upload.setOnClickListener(v -> new AlertDialog.Builder(activity)
+                .setTitle("Upload this report?")
+                .setMessage("This puts the report on dpaste.com, a public paste site. Anyone with the link can read it, "
+                        + "and it is deleted after 30 days. Copy or Share keep it between you and whoever you send it to.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Upload", (d, w) -> {
+                    upload.setEnabled(false);
+                    upload.setText("Uploading…");
+                    upload(activity, text[0], link -> {
+                        if (shown[0] != null) shown[0].dismiss();
+                        if (link == null) {
+                            Toast.makeText(activity, "Upload failed. Use Copy or Share instead.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        uploaded(activity, link);
+                    });
+                })
+                .show());
+        TextView clear = MorpheDialog.action(activity, "Clear logs", MorpheDialog.SUB);
         clear.setOnClickListener(v -> {
             new File(activity.getFilesDir(), CRASH_FILE).delete();
             RequestLog.clear(activity);
-            try {
-                base[0] = build(activity);
-            } catch (Throwable t) {
-                return;
-            }
-            body.setText(base[0]);
+            ApiTrace.clear(activity);
+            refresh.run();
             clear.setVisibility(android.view.View.GONE);
             Toast.makeText(activity, "Crash and request logs cleared", Toast.LENGTH_SHORT).show();
         });
-        if (crashes(activity).isEmpty() && RequestLog.isEmpty(activity)) {
+        if (crashes(activity).isEmpty() && RequestLog.isEmpty(activity) && ApiTrace.isEmpty()) {
             page.addView(MorpheDialog.actions(activity, copy, share, upload));
         } else {
             page.addView(MorpheDialog.actions(activity, clear, copy, share, upload));
         }
-        shown[0] = MorpheDialog.show(activity, page, 520);
+        shown[0] = MorpheDialog.show(activity, page, 560);
+    }
+
+    /** Set by show() so a problem pick can redraw the preview. */
+    private static Runnable PREVIEW;
+
+    private static void preview(Activity activity, int[] picked, Object unused) {
+        Runnable draw = PREVIEW;
+        if (draw != null) draw.run();
+    }
+
+    private static void paintChoice(Activity activity, TextView chip, boolean on) {
+        chip.setText((on ? "\u25CF  " : "\u25CB  ") + PROBLEMS[indexOf(chip.getText().toString())]);
+        chip.setTextColor(on ? MorpheDialog.accent(activity) : MorpheDialog.text(activity));
+    }
+
+    private static int indexOf(String shown) {
+        for (int i = 0; i < PROBLEMS.length; i++) {
+            if (shown.endsWith(PROBLEMS[i])) return i;
+        }
+        return 0;
+    }
+
+    /** Words the user typed. Links, u/ and r/ names, emails and long codes are taken out. */
+    static String redact(String text) {
+        if (text == null) return "";
+        String out = text
+                .replaceAll("https?://\\S+", "<link>")
+                .replaceAll("(?i)\\b/?u/[A-Za-z0-9_-]+", "u/<user>")
+                .replaceAll("(?i)\\b/?r/[A-Za-z0-9_]+", "r/<sub>")
+                .replaceAll("[\\w.+-]+@[\\w-]+\\.[\\w.]+", "<email>")
+                .replaceAll("\\b[A-Za-z0-9_-]{24,}\\b", "<code>");
+        return out.length() > 1000 ? out.substring(0, 1000) + "…" : out;
     }
 
     private static String withNote(String report, android.widget.EditText note) {
-        String said = note.getText().toString().trim();
+        String said = redact(note.getText().toString().trim());
         if (said.isEmpty()) return report;
         int end = report.indexOf('\n');
         return report.substring(0, end + 1) + "\n[What the user said]\n" + said + "\n" + report.substring(end + 1);

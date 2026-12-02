@@ -305,17 +305,21 @@ public final class RamblerCustomInstructionRules {
                     + "Transcribe EVERY spoken Bengali word directly in standard modern Bangla Academy Bengali Unicode script "
                     + "with accurate spelling and Bengali dari (।) — including fast colloquial Bangladeshi speech "
                     + "(e.g., বানানটা, হচ্ছে, সবই, সবকিছুই, ব্যাপার, একদম, ঠিকমতো, ফাটাফাটি, অবস্থা, বেশিরভাগ, লিখতেছি, বুঝে, ভালো, সুন্দরভাবে, পুরোটা). "
+                    + "Use context to distinguish spoken homophones accurately: জোরে (loudly, never জর্জ), বাড়ি (home, never বারি), "
+                    + "আস্তে (softly/slowly, never আসতে), দিন (day, never ডিন), অনেক (many/very, never অনেকের unless possessive), "
+                    + "ক্লিন (clean, never কলিন), কিবোর্ডে (never কিবরদে), কিছুক্ষণ (never কিছু খন), standard -ছি/-ছে/-ছো verbs "
+                    + "(বলছি/করছি/খাইছি, never বলসি/করসি), and attached -টা/-টাও/-এ/-এর enclitics (লেখাটা, বারেরটা, এবারেরটাও, ইংলিশে). "
                     + "Transliterate spoken English loanwords naturally into Bengali Unicode "
-                    + "(e.g., ইংলিশ, ক্লিয়ারলি, প্রিটি, অ্যাকিউরেট, হোয়াটেভার, ফোনেটিকস, আন্ডারস্ট্যান্ড, কোম্পানি). "
+                    + "(e.g., ইংলিশ, ক্লিয়ারলি, প্রিটি, অ্যাকিউরেট, হোয়াটেভার, ফোনেটিকস, আন্ডারস্ট্যান্ড, কোম্পানি, কিবোর্ড, ক্লিন). "
                     + "NEVER output any Romanized Banglish words, broken jofola (ব্য়াপার), or Latin suffixes like -i. "
                     + "Preserve URLs, emails, #hashtags, and @handles verbatim.";
 
     public static final String GEMINI_MIXED_BANGLA_INSTRUCTION =
             "Language and script convention: Active keyboard is Mixed Bengali + English (abc → বাংলা). "
                     + "Transcribe spoken Bengali words and clauses fluently in standard modern Bangla Academy Bengali Unicode script "
-                    + "(বাংলা — e.g., সবই, সবকিছুই, বানানটা, হচ্ছে, বলছি, করছি, বুঝে, ঠিকমতো) "
+                    + "(বাংলা — e.g., সবই, সবকিছুই, বানানটা, হচ্ছে, বলছি, করছি, বুঝে, ঠিকমতো, মতো, জোরে, বাড়ি, আস্তে, দিন, কিছুক্ষণ) "
                     + "and keep spoken English words and clauses in accurate English Latin script naturally within the same sentence. "
-                    + "NEVER write Bengali words or emphatic particles like -i in Latin letters (always write সবই, বাংলাও, English-ও). "
+                    + "NEVER write Bengali words like মতো (moto) or emphatic particles like -i in Latin letters (always write সবই, বাংলাও, ভালো মতো, English-ও). "
                     + "Never translate between Bengali and English.";
 
     /**

@@ -277,6 +277,26 @@ val proControlsPatch = bytecodePatch(
             }
         }
 
+        // Keep Reset to Auto visible after a manual shutter duration is committed.
+        mutableClassDefByOrNull("Lqkv;")?.let { clazz ->
+            clazz.methods.firstOrNull { it.name == "z" && it.parameterTypes == listOf("J") }?.let { method ->
+                val impl = method.implementation ?: return@let
+                val storeDuration = impl.instructions.indexOfFirst { instruction ->
+                    (instruction as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        ?.reference?.toString() == "Lnzt;->g:Lj$/util/Optional;"
+                }
+                if (storeDuration != -1 && impl.instructions.getOrNull(storeDuration + 1)?.opcode == Opcode.INVOKE_INTERFACE) {
+                    val showReset = """
+                        const/4 v0, 0x0
+                        invoke-virtual {p0, v0}, Lqkv;->A(Z)V
+                    """.trimIndent().toInstructions(method)
+                    showReset.forEachIndexed { offset, instruction ->
+                        impl.addInstruction(storeDuration + 2 + offset, instruction)
+                    }
+                }
+            }
+        }
+
         // c) Drive CONTROL_AE_MODE by iso.isAuto in psk.a()
         mutableClassDefByOrNull("Lpsk;")?.let { clazz ->
             clazz.methods.firstOrNull { it.name == "a" && it.returnType == "Ljava/lang/Object;" }?.let { method ->
@@ -336,6 +356,34 @@ val proControlsPatch = bytecodePatch(
                                 impl.addInstruction(pos++, ni)
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // a2) oms: Route photo capture session through createPhotoCaptureSession to support Auto Night Sight
+        mutableClassDefByOrNull("Loms;")?.let { clazz ->
+            clazz.methods.firstOrNull { it.name == "e" && it.parameterTypes.size == 4 }?.let { method ->
+                val impl = method.implementation ?: return@let
+                val cIdx = impl.instructions.indexOfFirst { ins ->
+                    (ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()?.contains("Lrbu;->c(JZ)Lrbs;") == true
+                }
+                if (cIdx != -1) {
+                    val callSmali = "invoke-static {v3, v12, v13, v7, v15}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->createPhotoCaptureSession(Lrbu;JLjava/lang/Object;Z)Lrbs;"
+                    val newCall = callSmali.toInstructions(method).first()
+                    impl.replaceInstruction(cIdx, newCall)
+
+                    val pclKIdx = impl.instructions.indexOfFirst { ins ->
+                        (ins as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference?.toString()?.contains("Lpcl;->k:Z") == true
+                    }
+                    if (pclKIdx != -1) {
+                        val checkSmali = """
+                            invoke-static {v7}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->isAutoNightOrHiRes(Ljava/lang/Object;)Z
+                            move-result v4
+                        """.trimIndent()
+                        val newCheckIns = checkSmali.toInstructions(method)
+                        impl.replaceInstruction(pclKIdx, newCheckIns[0])
+                        impl.addInstruction(pclKIdx + 1, newCheckIns[1])
                     }
                 }
             }

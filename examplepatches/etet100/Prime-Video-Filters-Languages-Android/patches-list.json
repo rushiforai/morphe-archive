@@ -1,0 +1,40 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "2.4.0",
+  "patches": [
+    {
+      "name": "Language and availability badges",
+      "description": "Marks titles on tiles (carousels, search results) and on the detail page: 🔊 / CC icons show whether audio / subtitles exist in the chosen language (green = available, grey = missing), and an open (green) or closed (red) lock shows whether the title is included in your subscription or costs extra. Adds your own local lists: \"To watch\" and \"Hidden\" (buttons on tiles and in the long-press menu; hidden titles are removed from carousels and search results), and a floating button with a panel (language, filters that dim non-matching tiles, the lists, backup). Also adds the mod name and version to the app info in Settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.amazon.avod.thirdpartyclient",
+          "name": "Prime Video",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00A8E1",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.481.1257",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "3.0.481.1947",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

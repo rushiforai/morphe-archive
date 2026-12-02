@@ -436,6 +436,8 @@
     <string name="gboard_patches_clipboard_section_extensions">扩展</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">剪贴板卡片仅显示前 1,000 个字符</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard 会在剪贴板页面的每张卡片中放入完整文本并反复渲染，容易导致上下滚动卡顿。开启此开关后，每张剪贴板卡片在渲染时仅保留前 1,000 个字符，从而避免滚动掉帧。</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">移除复制链接中的跟踪参数</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">在链接存入剪贴板记录前，移除 utm_*、fbclid、gclid 以及 YouTube/Spotify 的 si 等纯跟踪用参数，其他链接参数保持不变。</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">显示敏感剪贴板内容</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">对于密码管理器、无痕浏览或其他应用标记为敏感的剪贴板条目，显示原文而非圆点。这可能会在屏幕上暴露密码和隐私数据。</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">开启：显示原文</string>

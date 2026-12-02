@@ -83,6 +83,15 @@ public final class SBrowserXStrings {
     public static final String TEXT_REFLOW_TITLE = "text_reflow_title";
     public static final String TEXT_REFLOW_SUMMARY = "text_reflow_summary";
     public static final String DARK_FORCE_LIGHT_TITLE = "dark_force_light_title";
+    public static final String AUTO_HIGH_CONTRAST_TITLE = "auto_high_contrast_title";
+    public static final String AUTO_HIGH_CONTRAST_SUMMARY = "auto_high_contrast_summary";
+    public static final String SP_ADDR_SHORTCUTS_TITLE = "sp_addr_shortcuts_title";
+    public static final String SP_ADDR_SHORTCUTS_SUMMARY = "sp_addr_shortcuts_summary";
+    public static final String SP_MASTER_TITLE = "sp_master_title";
+    public static final String SP_MASTER_SUMMARY = "sp_master_summary";
+    public static final String SP_SEARCH_HINT = "sp_search_hint";
+    public static final String SP_WP_SAMSUNG_TITLE = "sp_wp_samsung_title";
+    public static final String SP_WP_SAMSUNG_SUM = "sp_wp_samsung_sum";
     public static final String DARK_FORCE_LIGHT_SUMMARY = "dark_force_light_summary";
     public static final String LAYOUT_TRANSPARENCY_TITLE = "layout_transparency_title";
     public static final String COMPACT_AI_BTN_TITLE = "compact_ai_btn_title";
@@ -517,6 +526,10 @@ public final class SBrowserXStrings {
         putOne("en", TEXT_REFLOW_TITLE, "Text reflow on zoom (Opera-style)");
         putOne("en", TEXT_REFLOW_SUMMARY, "Automatically wraps text to screen width after pinch-to-zoom on mobile websites");
         putOne("en", DARK_FORCE_LIGHT_TITLE, "Force dark mode on light websites");
+        putOne("en", AUTO_HIGH_CONTRAST_TITLE, "Auto high contrast in dark mode");
+        putOne("en", AUTO_HIGH_CONTRAST_SUMMARY, "Automatically enable high contrast in dark mode and turn it off in light mode");
+        putOne("en", SP_ADDR_SHORTCUTS_TITLE, "Shortcuts in address bar");
+        putOne("en", SP_ADDR_SHORTCUTS_SUMMARY, "Show SBrowserX Start Page shortcuts popup when tapping the address bar");
         putOne("en", DARK_FORCE_LIGHT_SUMMARY, "Darken websites automatically when they do not have a native dark theme");
         putOne("ru", EXT_DL_IMAGES_TITLE, "Скачивать и картинки через менеджер");
         putOne("ru", EXT_DL_IMAGES_SUMMARY, "ВКЛ: всё (включая картинки) идёт в сторонний менеджер. ВЫКЛ: картинки сохраняет сам браузер");
@@ -525,6 +538,10 @@ public final class SBrowserXStrings {
         putOne("ru", TEXT_REFLOW_TITLE, "Перенос текста при зуме (как в Opera)");
         putOne("ru", TEXT_REFLOW_SUMMARY, "Автоматически подгоняет ширину текста под экран после масштабирования щипком");
         putOne("ru", DARK_FORCE_LIGHT_TITLE, "Красить светлые сайты принудительно");
+        putOne("ru", AUTO_HIGH_CONTRAST_TITLE, "Высокая контрастность в тёмном режиме");
+        putOne("ru", AUTO_HIGH_CONTRAST_SUMMARY, "Автоматически включать в тёмном режиме и отключать в светлом");
+        putOne("ru", SP_ADDR_SHORTCUTS_TITLE, "Ярлыки в адресной строке");
+        putOne("ru", SP_ADDR_SHORTCUTS_SUMMARY, "Показывать ярлыки стартовой страницы при нажатии на адресную строку");
         putOne("ru", DARK_FORCE_LIGHT_SUMMARY, "Принудительно красить сайты в тёмный, если у них нет своей тёмной темы");
         putOne("uk", EXT_DL_IMAGES_TITLE, "Завантажувати й картинки через менеджер");
         putOne("uk", EXT_DL_IMAGES_SUMMARY, "УВІМК: усе (включно з картинками) йде у сторонній менеджер. ВИМК: картинки зберігає браузер");
@@ -533,6 +550,10 @@ public final class SBrowserXStrings {
         putOne("uk", TEXT_REFLOW_TITLE, "Перенесення тексту при зумі (як в Opera)");
         putOne("uk", TEXT_REFLOW_SUMMARY, "Автоматично підганяє ширину тексту під екран після масштабування щипком");
         putOne("uk", DARK_FORCE_LIGHT_TITLE, "Примусово затемнювати світлі сайти");
+        putOne("uk", AUTO_HIGH_CONTRAST_TITLE, "Висока контрастність у темному режимі");
+        putOne("uk", AUTO_HIGH_CONTRAST_SUMMARY, "Автоматично вмикати у темному режимі та вимикати у світлому");
+        putOne("uk", SP_ADDR_SHORTCUTS_TITLE, "Ярлики в адресному рядку");
+        putOne("uk", SP_ADDR_SHORTCUTS_SUMMARY, "Показувати ярлики стартової сторінки під час натискання на адресний рядок");
         putOne("uk", DARK_FORCE_LIGHT_SUMMARY, "Примусово перефарбовувати сайти в темний, якщо вони не мають власної темної теми");
         for (String lang : new String[] {"es", "pt", "de", "fr", "it", "pl", "tr", "ar", "hi", "zh", "ja", "ko"}) {
             putOne(lang, EXT_DL_IMAGES_TITLE, "Also forward images to downloader");
@@ -544,6 +565,195 @@ public final class SBrowserXStrings {
             putOne(lang, DARK_FORCE_LIGHT_TITLE, "Force dark mode on light websites");
             putOne(lang, DARK_FORCE_LIGHT_SUMMARY, "Darken websites automatically when they do not have a native dark theme");
         }
+        // v1.4.4 localized strings (all remaining 17 locales; en/ru/uk already defined above)
+        putOne("es", AUTO_HIGH_CONTRAST_TITLE, "Alto contraste automático en modo oscuro");
+        putOne("es", AUTO_HIGH_CONTRAST_SUMMARY, "Activar automáticamente en modo oscuro y desactivar en modo claro");
+        putOne("es", SP_ADDR_SHORTCUTS_TITLE, "Accesos directos en la barra de direcciones");
+        putOne("es", SP_ADDR_SHORTCUTS_SUMMARY, "Mostrar los accesos directos de la página de inicio al tocar la barra de direcciones");
+
+        putOne("pt", AUTO_HIGH_CONTRAST_TITLE, "Alto contraste automático no modo escuro");
+        putOne("pt", AUTO_HIGH_CONTRAST_SUMMARY, "Ativar automaticamente no modo escuro e desativar no modo claro");
+        putOne("pt", SP_ADDR_SHORTCUTS_TITLE, "Atalhos na barra de endereços");
+        putOne("pt", SP_ADDR_SHORTCUTS_SUMMARY, "Mostrar atalhos da página inicial ao tocar na barra de endereços");
+
+        putOne("de", AUTO_HIGH_CONTRAST_TITLE, "Automatischer hoher Kontrast im Dunkelmodus");
+        putOne("de", AUTO_HIGH_CONTRAST_SUMMARY, "Im Dunkelmodus automatisch aktivieren und im Hellmodus deaktivieren");
+        putOne("de", SP_ADDR_SHORTCUTS_TITLE, "Verknüpfungen in der Adressleiste");
+        putOne("de", SP_ADDR_SHORTCUTS_SUMMARY, "Startseiten-Verknüpfungen beim Tippen auf die Adressleiste anzeigen");
+
+        putOne("fr", AUTO_HIGH_CONTRAST_TITLE, "Contraste élevé auto en mode sombre");
+        putOne("fr", AUTO_HIGH_CONTRAST_SUMMARY, "Activer automatiquement en mode sombre et désactiver en mode clair");
+        putOne("fr", SP_ADDR_SHORTCUTS_TITLE, "Raccourcis dans la barre d'adresse");
+        putOne("fr", SP_ADDR_SHORTCUTS_SUMMARY, "Afficher les raccourcis de la page de démarrage lors d'un appui sur la barre d'adresse");
+
+        putOne("it", AUTO_HIGH_CONTRAST_TITLE, "Contrasto elevato auto in modalità scura");
+        putOne("it", AUTO_HIGH_CONTRAST_SUMMARY, "Attiva automaticamente in modalità scura e disattiva in modalità chiara");
+        putOne("it", SP_ADDR_SHORTCUTS_TITLE, "Scorciatoie nella barra degli indirizzi");
+        putOne("it", SP_ADDR_SHORTCUTS_SUMMARY, "Mostra le scorciatoie della pagina iniziale al tocco della barra degli indirizzi");
+
+        putOne("pl", AUTO_HIGH_CONTRAST_TITLE, "Auto wysoki kontrast w trybie ciemnym");
+        putOne("pl", AUTO_HIGH_CONTRAST_SUMMARY, "Automatycznie włączaj w trybie ciemnym i wyłączaj w trybie jasnym");
+        putOne("pl", SP_ADDR_SHORTCUTS_TITLE, "Skróty w pasku adresu");
+        putOne("pl", SP_ADDR_SHORTCUTS_SUMMARY, "Pokazuj skróty strony startowej po dotknięciu paska adresu");
+
+        putOne("tr", AUTO_HIGH_CONTRAST_TITLE, "Karanlık modda otomatik yüksek kontrast");
+        putOne("tr", AUTO_HIGH_CONTRAST_SUMMARY, "Karanlık modda otomatik etkinleştir ve açık modda kapat");
+        putOne("tr", SP_ADDR_SHORTCUTS_TITLE, "Adres çubuğunda kısayollar");
+        putOne("tr", SP_ADDR_SHORTCUTS_SUMMARY, "Adres çubuğuna dokunulduğunda başlangıç sayfası kısayollarını göster");
+
+        putOne("ar", AUTO_HIGH_CONTRAST_TITLE, "تباين عالٍ تلقائي في الوضع الداكن");
+        putOne("ar", AUTO_HIGH_CONTRAST_SUMMARY, "تفعيل التباين العالي تلقائياً في الوضع الداكن وإيقافه في الوضع الفاتح");
+        putOne("ar", SP_ADDR_SHORTCUTS_TITLE, "اختصارات في شريط العنوان");
+        putOne("ar", SP_ADDR_SHORTCUTS_SUMMARY, "إظهار اختصارات الصفحة الرئيسية عند النقر على شريط العنوان");
+
+        putOne("fa", AUTO_HIGH_CONTRAST_TITLE, "کنتراست بالای خودکار در حالت تاریک");
+        putOne("fa", AUTO_HIGH_CONTRAST_SUMMARY, "فعال‌سازی خودکار در حالت تاریک و غیرفعال‌سازی در حالت روشن");
+        putOne("fa", SP_ADDR_SHORTCUTS_TITLE, "میانبرها در نوار آدرس");
+        putOne("fa", SP_ADDR_SHORTCUTS_SUMMARY, "نمایش میانبرهای صفحه شروع هنگام لمس نوار آدرس");
+
+        putOne("hi", AUTO_HIGH_CONTRAST_TITLE, "डार्क मोड में ऑटो हाई कॉन्ट्रास्ट");
+        putOne("hi", AUTO_HIGH_CONTRAST_SUMMARY, "डार्क मोड में अपने आप चालू करें और लाइट मोड में बंद करें");
+        putOne("hi", SP_ADDR_SHORTCUTS_TITLE, "एड्रेस बार में शॉर्टकट");
+        putOne("hi", SP_ADDR_SHORTCUTS_SUMMARY, "एड्रेस बार पर टैप करने पर स्टार्ट पेज के शॉर्टकट दिखाएं");
+
+        putOne("zh", AUTO_HIGH_CONTRAST_TITLE, "深色模式自动高对比度");
+        putOne("zh", AUTO_HIGH_CONTRAST_SUMMARY, "深色模式下自动开启，浅色模式下自动关闭");
+        putOne("zh", SP_ADDR_SHORTCUTS_TITLE, "地址栏快捷方式");
+        putOne("zh", SP_ADDR_SHORTCUTS_SUMMARY, "点击地址栏时显示起始页快捷方式弹窗");
+
+        putOne("ja", AUTO_HIGH_CONTRAST_TITLE, "ダークモード時の自動ハイコントラスト");
+        putOne("ja", AUTO_HIGH_CONTRAST_SUMMARY, "ダークモードで自動的にオン、ライトモードでオフにします");
+        putOne("ja", SP_ADDR_SHORTCUTS_TITLE, "アドレスバーのショートカット");
+        putOne("ja", SP_ADDR_SHORTCUTS_SUMMARY, "アドレスバーをタップしたときにスタートページのショートカットを表示");
+
+        putOne("ko", AUTO_HIGH_CONTRAST_TITLE, "다크 모드 자동 고대비");
+        putOne("ko", AUTO_HIGH_CONTRAST_SUMMARY, "다크 모드에서 자동으로 켜고 라이트 모드에서 끕니다");
+        putOne("ko", SP_ADDR_SHORTCUTS_TITLE, "주소창 바로가기");
+        putOne("ko", SP_ADDR_SHORTCUTS_SUMMARY, "주소창을 누르면 시작 페이지 바로가기 팝업 표시");
+
+        putOne("id", AUTO_HIGH_CONTRAST_TITLE, "Kontras tinggi otomatis di mode gelap");
+        putOne("id", AUTO_HIGH_CONTRAST_SUMMARY, "Aktifkan otomatis di mode gelap dan matikan di mode terang");
+        putOne("id", SP_ADDR_SHORTCUTS_TITLE, "Pintasan di bilah alamat");
+        putOne("id", SP_ADDR_SHORTCUTS_SUMMARY, "Tampilkan pintasan halaman awal saat mengetuk bilah alamat");
+
+        putOne("vi", AUTO_HIGH_CONTRAST_TITLE, "Tự động tương phản cao ở chế độ tối");
+        putOne("vi", AUTO_HIGH_CONTRAST_SUMMARY, "Tự động bật ở chế độ tối và tắt ở chế độ sáng");
+        putOne("vi", SP_ADDR_SHORTCUTS_TITLE, "Lối tắt trên thanh địa chỉ");
+        putOne("vi", SP_ADDR_SHORTCUTS_SUMMARY, "Hiển thị lối tắt trang bắt đầu khi chạm vào thanh địa chỉ");
+
+        putOne("nl", AUTO_HIGH_CONTRAST_TITLE, "Automatisch hoog contrast in donkere modus");
+        putOne("nl", AUTO_HIGH_CONTRAST_SUMMARY, "Automatisch inschakelen in donkere modus en uitschakelen in lichte modus");
+        putOne("nl", SP_ADDR_SHORTCUTS_TITLE, "Snelkoppelingen in adresbalk");
+        putOne("nl", SP_ADDR_SHORTCUTS_SUMMARY, "Toon startpagina-snelkoppelingen bij tikken op de adresbalk");
+
+        putOne("sw", AUTO_HIGH_CONTRAST_TITLE, "Utofautishaji wa juu otomatiki kwenye giza");
+        putOne("sw", AUTO_HIGH_CONTRAST_SUMMARY, "Washa kiotomatiki kwenye hali ya giza na zima kwenye mwanga");
+        putOne("sw", SP_ADDR_SHORTCUTS_TITLE, "Njia za mkato kwenye upau wa anwani");
+        putOne("sw", SP_ADDR_SHORTCUTS_SUMMARY, "Onyesha njia za mkato za ukurasa wa mwanzo unapogusa upau wa anwani");
+
+        // v1.4.5 localized strings (all 20 locales)
+        putOne("en", SP_MASTER_TITLE, "SBrowserX Start Page");
+        putOne("en", SP_MASTER_SUMMARY, "ON: custom Start Page with wallpapers & weather. OFF: stock Samsung Start Page & Quick Access");
+        putOne("en", SP_SEARCH_HINT, "Search or type URL");
+        putOne("ru", SP_MASTER_TITLE, "Фирменная стартовая SBrowserX");
+        putOne("ru", SP_MASTER_SUMMARY, "ВКЛ: кастомная стартовая с обоями и погодой. ВЫКЛ: стандартная стартовая Samsung и Quick Access");
+        putOne("ru", SP_SEARCH_HINT, "Поиск или URL");
+        putOne("uk", SP_MASTER_TITLE, "Фірмова стартова SBrowserX");
+        putOne("uk", SP_MASTER_SUMMARY, "УВІМК: кастомна стартова з шпалерами та погодою. ВИМК: стандартна стартова Samsung і Quick Access");
+        putOne("uk", SP_SEARCH_HINT, "Пошук або URL");
+        putOne("es", SP_MASTER_TITLE, "Página de inicio SBrowserX");
+        putOne("es", SP_MASTER_SUMMARY, "ON: página personalizada con fondos y clima. OFF: página de inicio original de Samsung");
+        putOne("es", SP_SEARCH_HINT, "Buscar o escribir URL");
+        putOne("pt", SP_MASTER_TITLE, "Página inicial SBrowserX");
+        putOne("pt", SP_MASTER_SUMMARY, "ON: página personalizada com papéis de parede e clima. OFF: página inicial original da Samsung");
+        putOne("pt", SP_SEARCH_HINT, "Pesquisar ou digitar URL");
+        putOne("de", SP_MASTER_TITLE, "SBrowserX-Startseite");
+        putOne("de", SP_MASTER_SUMMARY, "EIN: eigene Startseite mit Hintergrundbildern & Wetter. AUS: Standard-Startseite von Samsung");
+        putOne("de", SP_SEARCH_HINT, "Suchen oder URL eingeben");
+        putOne("fr", SP_MASTER_TITLE, "Page de démarrage SBrowserX");
+        putOne("fr", SP_MASTER_SUMMARY, "ON : page personnalisée avec fonds d'écran et météo. OFF : page de démarrage Samsung d'origine");
+        putOne("fr", SP_SEARCH_HINT, "Rechercher ou saisir une URL");
+        putOne("it", SP_MASTER_TITLE, "Pagina iniziale SBrowserX");
+        putOne("it", SP_MASTER_SUMMARY, "ON: pagina personalizzata con sfondi e meteo. OFF: pagina iniziale originale Samsung");
+        putOne("it", SP_SEARCH_HINT, "Cerca o digita URL");
+        putOne("pl", SP_MASTER_TITLE, "Strona startowa SBrowserX");
+        putOne("pl", SP_MASTER_SUMMARY, "WŁ.: własna strona z tapetami i pogodą. WYŁ.: oryginalna strona startowa Samsung");
+        putOne("pl", SP_SEARCH_HINT, "Szukaj lub wpisz adres URL");
+        putOne("tr", SP_MASTER_TITLE, "SBrowserX Başlangıç Sayfası");
+        putOne("tr", SP_MASTER_SUMMARY, "AÇIK: duvar kağıdı ve hava durumlu özel sayfa. KAPALI: orijinal Samsung başlangıç sayfası");
+        putOne("tr", SP_SEARCH_HINT, "Ara veya URL yaz");
+        putOne("ar", SP_MASTER_TITLE, "صفحة البداية SBrowserX");
+        putOne("ar", SP_MASTER_SUMMARY, "تشغيل: صفحة مخصصة بالخلفيات والطقس. إيقاف: صفحة البداية الأصلية من سامسونج");
+        putOne("ar", SP_SEARCH_HINT, "ابحث أو اكتب عنوان URL");
+        putOne("fa", SP_MASTER_TITLE, "صفحه شروع SBrowserX");
+        putOne("fa", SP_MASTER_SUMMARY, "روشن: صفحه اختصاصی با پس‌زمینه و آب‌وهوا. خاموش: صفحه شروع اصلی سامسونگ");
+        putOne("fa", SP_SEARCH_HINT, "جستجو یا وارد کردن آدرس");
+        putOne("hi", SP_MASTER_TITLE, "SBrowserX स्टार्ट पेज");
+        putOne("hi", SP_MASTER_SUMMARY, "चालू: वॉलपेपर और मौसम वाला कस्टम स्टार्ट पेज। बंद: स्टॉक Samsung स्टार्ट पेज");
+        putOne("hi", SP_SEARCH_HINT, "खोजें या URL लिखें");
+        putOne("zh", SP_MASTER_TITLE, "SBrowserX 起始页");
+        putOne("zh", SP_MASTER_SUMMARY, "开：带壁纸与天气的自定义起始页。关：恢复三星原版起始页与快速访问");
+        putOne("zh", SP_SEARCH_HINT, "搜索或输入网址");
+        putOne("ja", SP_MASTER_TITLE, "SBrowserX スタートページ");
+        putOne("ja", SP_MASTER_SUMMARY, "オン：壁紙・天気付きカスタム開始ページ。オフ：標準の Samsung スタートページ");
+        putOne("ja", SP_SEARCH_HINT, "検索または URL を入力");
+        putOne("ko", SP_MASTER_TITLE, "SBrowserX 시작 페이지");
+        putOne("ko", SP_MASTER_SUMMARY, "켜짐: 배경화면 및 날씨가 포함된 커스텀 페이지. 꺼짐: 기본 삼성 시작 페이지");
+        putOne("ko", SP_SEARCH_HINT, "검색 또는 URL 입력");
+        putOne("id", SP_MASTER_TITLE, "Halaman Awal SBrowserX");
+        putOne("id", SP_MASTER_SUMMARY, "AKTIF: halaman awal kustom dengan wallpaper & cuaca. NONAKTIF: halaman awal bawaan Samsung");
+        putOne("id", SP_SEARCH_HINT, "Cari atau ketik URL");
+        putOne("vi", SP_MASTER_TITLE, "Trang bắt đầu SBrowserX");
+        putOne("vi", SP_MASTER_SUMMARY, "BẬT: trang tùy chỉnh có hình nền & thời tiết. TẮT: trang bắt đầu mặc định của Samsung");
+        putOne("vi", SP_SEARCH_HINT, "Tìm kiếm hoặc nhập URL");
+        putOne("nl", SP_MASTER_TITLE, "SBrowserX-startpagina");
+        putOne("nl", SP_MASTER_SUMMARY, "AAN: aangepaste startpagina met achtergronden en weer. UIT: standaard Samsung-startpagina");
+        putOne("nl", SP_SEARCH_HINT, "Zoek of typ URL");
+        putOne("sw", SP_MASTER_TITLE, "Ukurasa wa Mwanzo SBrowserX");
+        putOne("sw", SP_MASTER_SUMMARY, "WASHA: ukurasa maalum wenye mandhari na hali ya hewa. ZIMA: ukurasa wa asili wa Samsung");
+        putOne("sw", SP_SEARCH_HINT, "Tafuta au andika URL");
+
+        // v1.4.5 Samsung built-in wallpapers picker strings (all 20 locales)
+        putOne("en", SP_WP_SAMSUNG_TITLE, "Samsung wallpapers & colors");
+        putOne("en", SP_WP_SAMSUNG_SUM, "Pick from Samsung's built-in Featured gallery & Solid Colors");
+        putOne("ru", SP_WP_SAMSUNG_TITLE, "Обои и цвета Samsung");
+        putOne("ru", SP_WP_SAMSUNG_SUM, "Выбрать из встроенной галереи «Рекомендуемые» и «Цвета» Samsung");
+        putOne("uk", SP_WP_SAMSUNG_TITLE, "Шпалери та кольори Samsung");
+        putOne("uk", SP_WP_SAMSUNG_SUM, "Обрати з вбудованої галереї «Рекомендовані» та «Кольори» Samsung");
+        putOne("es", SP_WP_SAMSUNG_TITLE, "Fondos y colores de Samsung");
+        putOne("es", SP_WP_SAMSUNG_SUM, "Elegir de la galería integrada Destacados y Colores de Samsung");
+        putOne("pt", SP_WP_SAMSUNG_TITLE, "Papéis de parede e cores Samsung");
+        putOne("pt", SP_WP_SAMSUNG_SUM, "Escolher da galeria integrada Destaques e Cores da Samsung");
+        putOne("de", SP_WP_SAMSUNG_TITLE, "Samsung-Hintergründe & Farben");
+        putOne("de", SP_WP_SAMSUNG_SUM, "Aus Samsungs integrierter Galerie «Empfohlen» & «Farben» wählen");
+        putOne("fr", SP_WP_SAMSUNG_TITLE, "Fonds d'écran et couleurs Samsung");
+        putOne("fr", SP_WP_SAMSUNG_SUM, "Choisir dans la galerie intégrée Sélection et Couleurs Samsung");
+        putOne("it", SP_WP_SAMSUNG_TITLE, "Sfondi e colori Samsung");
+        putOne("it", SP_WP_SAMSUNG_SUM, "Scegli dalla galleria integrata In evidenza e Colori di Samsung");
+        putOne("pl", SP_WP_SAMSUNG_TITLE, "Tapety i kolory Samsung");
+        putOne("pl", SP_WP_SAMSUNG_SUM, "Wybierz z wbudowanej galerii Polecane i Kolory Samsung");
+        putOne("tr", SP_WP_SAMSUNG_TITLE, "Samsung duvar kağıtları ve renkler");
+        putOne("tr", SP_WP_SAMSUNG_SUM, "Samsung'un dahili Öne Çıkanlar ve Renkler galerisinden seçin");
+        putOne("ar", SP_WP_SAMSUNG_TITLE, "خلفيات وألوان سامسونج");
+        putOne("ar", SP_WP_SAMSUNG_SUM, "اختر من معرض الخلفيات المميزة والألوان المدمج من سامسونج");
+        putOne("fa", SP_WP_SAMSUNG_TITLE, "پس‌زمینه‌ها و رنگ‌های سامسونگ");
+        putOne("fa", SP_WP_SAMSUNG_SUM, "انتخاب از گالری داخلی برگزیده‌ها و رنگ‌های سامسونگ");
+        putOne("hi", SP_WP_SAMSUNG_TITLE, "Samsung वॉलपेपर और रंग");
+        putOne("hi", SP_WP_SAMSUNG_SUM, "Samsung की बिल्ट-इन फ़ीचर्ड गैलरी और रंगों में से चुनें");
+        putOne("zh", SP_WP_SAMSUNG_TITLE, "三星壁纸与纯色");
+        putOne("zh", SP_WP_SAMSUNG_SUM, "从三星内置的「精选壁纸」和「纯色」图库中选择");
+        putOne("ja", SP_WP_SAMSUNG_TITLE, "Samsung 壁紙・カラー");
+        putOne("ja", SP_WP_SAMSUNG_SUM, "Samsung 内蔵の「おすすめ」ギャラリーや単色カラーから選択");
+        putOne("ko", SP_WP_SAMSUNG_TITLE, "삼성 배경화면 및 색상");
+        putOne("ko", SP_WP_SAMSUNG_SUM, "삼성 기본 제공 추천 갤러리 및 단색에서 선택");
+        putOne("id", SP_WP_SAMSUNG_TITLE, "Wallpaper & warna Samsung");
+        putOne("id", SP_WP_SAMSUNG_SUM, "Pilih dari galeri Pilihan & Warna bawaan Samsung");
+        putOne("vi", SP_WP_SAMSUNG_TITLE, "Hình nền & màu sắc Samsung");
+        putOne("vi", SP_WP_SAMSUNG_SUM, "Chọn từ thư viện Nổi bật & Màu sắc tích hợp của Samsung");
+        putOne("nl", SP_WP_SAMSUNG_TITLE, "Samsung-achtergronden & kleuren");
+        putOne("nl", SP_WP_SAMSUNG_SUM, "Kies uit Samsungs ingebouwde galerij Aanbevolen & Kleuren");
+        putOne("sw", SP_WP_SAMSUNG_TITLE, "Mandhari na rangi za Samsung");
+        putOne("sw", SP_WP_SAMSUNG_SUM, "Chagua kutoka kwenye ghala la Mandhari na Rangi la Samsung");
         putOne("en", LAYOUT_TRANSPARENCY_TITLE, "Panel & address bar translucency");
         putOne("en", COMPACT_AI_BTN_TITLE, "Compact bar button (replaces Samsung AI)");
         putOne("ru", LAYOUT_TRANSPARENCY_TITLE, "Прозрачность и размытие панелей");
@@ -628,7 +838,7 @@ public final class SBrowserXStrings {
         putOne("en", SP_WP_ERROR, "Could not load wallpaper");
         putOne("en", SP_CAT_WEATHER, "Weather (Open-Meteo)");
         putOne("en", SP_WX_ENABLE, "Show weather widget");
-        putOne("en", SP_WX_ENABLE_SUM, "Free, no API key — displays current temperature & conditions");
+        putOne("en", SP_WX_ENABLE_SUM, "Free, no API key - displays current temperature & conditions");
         putOne("en", SP_WX_CITY, "City");
         putOne("en", SP_WX_CITY_AUTO, "Auto-detect (leave blank)");
         putOne("en", SP_WX_CITY_HINT, "City name (blank = auto)");
@@ -650,13 +860,13 @@ public final class SBrowserXStrings {
         putOne("en", ASSIST_TITLE, "Browsing assist");
         putOne("en", ASSIST_SUMMARY, "AI Summary (Gemini API) & Built-in Translator");
         putOne("en", ASSIST_INFO_LEAD, "In SBrowserX, Samsung Galaxy AI cloud features are replaced by open engines:");
-        putOne("en", ASSIST_INFO_BODY, "• Summarize — concise bullet-point summary of any webpage powered by Gemini 3.5 Flash-Lite API (requires a free API key from Google AI Studio).\n\n• Translate — instant page translation via Google, Bing, Yandex, DeepL, or Gemini (works out of the box with Google/Microsoft).");
+        putOne("en", ASSIST_INFO_BODY, "• Summarize - concise bullet-point summary of any webpage powered by Gemini 3.5 Flash-Lite API (requires a free API key from Google AI Studio).\n\n• Translate - instant page translation via Google, Bing, Yandex, DeepL, or Gemini (works out of the box with Google/Microsoft).");
         putOne("en", ASSIST_GET_KEY_BTN, "Create free Gemini API key in Google AI Studio →");
         putOne("en", ASSIST_GET_KEY_SHORT, "Get API key");
         putOne("en", ASSIST_CAT_FEATURES, "Features");
         putOne("en", ASSIST_SUMMARY_TITLE, "Summarize (Gemini AI)");
         putOne("en", ASSIST_TRANSLATE_TITLE, "Translate");
-        putOne("en", ASSIST_KEY_SET, "Gemini API key configured — ready to summarize");
+        putOne("en", ASSIST_KEY_SET, "Gemini API key configured - ready to summarize");
         putOne("en", ASSIST_KEY_MISSING, "Tap to enter Gemini API key (free at aistudio.google.com/apikey)");
         putOne("en", ASSIST_KEY_DIALOG_MSG, "Page Summary now runs via Gemini 3.5 Flash-Lite API. Create a free key at aistudio.google.com/apikey and paste it below:");
         putOne("en", AI_SUM_LOADING, "Generating summary via Gemini 3.5 Flash-Lite...");
@@ -681,8 +891,8 @@ public final class SBrowserXStrings {
         putOne("ru", BACKUP_CAT_LOCAL, "Локальное резервное копирование");
         putOne("ru", BACKUP_EXPORT_LOCAL, "Создать резервную копию");
         putOne("ru", BACKUP_EXPORT_LOCAL_SUM, "Сохранить абсолютно все настройки SBrowserX и Samsung Internet (панель инструментов, меню, адресную строку), закладки и стартовую страницу в JSON");
-        putOne("ru", HOME_LONG_PRESS_TITLE, "Долгий тап по «Домой» — закрыть фоновые вкладки");
-        putOne("ru", HOME_LONG_PRESS_SUMMARY, "Удержание кнопки «Домой» (~500 мс) закрывает все фоновые вкладки и открывает или перезагружает стартовую страницу — независимо от того, открыт сейчас сайт или стартовая страница");
+        putOne("ru", HOME_LONG_PRESS_TITLE, "Долгий тап по «Домой» - закрыть фоновые вкладки");
+        putOne("ru", HOME_LONG_PRESS_SUMMARY, "Удержание кнопки «Домой» (~500 мс) закрывает все фоновые вкладки и открывает или перезагружает стартовую страницу - независимо от того, открыт сейчас сайт или стартовая страница");
         putOne("ru", HOME_LONG_PRESS_TOAST_CLOSED, "Закрыто фоновых вкладок: %d");
         putOne("ru", HOME_LONG_PRESS_TOAST_RELOADED, "Стартовая страница обновлена");
         putOne("ru", BACKUP_IMPORT_LOCAL, "Восстановить из файла");
@@ -763,24 +973,24 @@ public final class SBrowserXStrings {
         putOne("ru", SP_SC_TILE_FILL, "Заполнять плитку иконкой");
         putOne("ru", SP_SC_TILE_FILL_SUM, "Растягивать иконки сайтов на всю плитку без отступов");
         putOne("ru", EXT_MV2_BLOCKED_TITLE, "Manifest V2 не поддерживается");
-        putOne("ru", EXT_MV2_BLOCKED_MSG, "Это расширение использует устаревший Manifest V2, поддержка которого удалена в Chromium 145 (Samsung Internet 31).\n\nУстановка заблокирована, чтобы предотвратить вылет браузера или исчезновение расширения после перезапуска.\n\nИспользуйте версию на Manifest V3 — например, uBlock Origin Lite из Chrome Web Store.");
+        putOne("ru", EXT_MV2_BLOCKED_MSG, "Это расширение использует устаревший Manifest V2, поддержка которого удалена в Chromium 145 (Samsung Internet 31).\n\nУстановка заблокирована, чтобы предотвратить вылет браузера или исчезновение расширения после перезапуска.\n\nИспользуйте версию на Manifest V3 - например, uBlock Origin Lite из Chrome Web Store.");
         putOne("uk", SP_SC_GRID_COLS, "Сітка ярликів");
         putOne("uk", SP_SC_GRID_4, "4 колонки (стандарт)");
         putOne("uk", SP_SC_GRID_5, "5 колонок (компактно)");
         putOne("uk", SP_SC_TILE_FILL, "Заповнювати плитку іконкою");
         putOne("uk", SP_SC_TILE_FILL_SUM, "Розтягувати іконки сайтів на всю плитку без відступів");
         putOne("uk", EXT_MV2_BLOCKED_TITLE, "Manifest V2 не підтримується");
-        putOne("uk", EXT_MV2_BLOCKED_MSG, "Це розширення використовує застарілий Manifest V2, підтримку якого видалено в Chromium 145 (Samsung Internet 31).\n\nВстановлення заблоковано, щоб запобігти збою браузера або зникненню розширення після перезапуску.\n\nВикористовуйте версію на Manifest V3 — наприклад, uBlock Origin Lite із Chrome Web Store.");
+        putOne("uk", EXT_MV2_BLOCKED_MSG, "Це розширення використовує застарілий Manifest V2, підтримку якого видалено в Chromium 145 (Samsung Internet 31).\n\nВстановлення заблоковано, щоб запобігти збою браузера або зникненню розширення після перезапуску.\n\nВикористовуйте версію на Manifest V3 - наприклад, uBlock Origin Lite із Chrome Web Store.");
         putOne("ru", ASSIST_TITLE, "Ассистент по просмотру");
         putOne("ru", ASSIST_SUMMARY, "Сводка (Gemini API) и встроенный переводчик");
         putOne("ru", ASSIST_INFO_LEAD, "В SBrowserX вместо облачных сервисов Samsung Galaxy AI работают открытые движки:");
-        putOne("ru", ASSIST_INFO_BODY, "• Сводка — краткий пересказ любой веб-страницы через Gemini 3.5 Flash-Lite API (бесплатный ключ создаётся за минуту в Google AI Studio).\n\n• Перевести — мгновенный перевод страниц через Google, Bing, Yandex, DeepL или Gemini (работает сразу без ключа).");
+        putOne("ru", ASSIST_INFO_BODY, "• Сводка - краткий пересказ любой веб-страницы через Gemini 3.5 Flash-Lite API (бесплатный ключ создаётся за минуту в Google AI Studio).\n\n• Перевести - мгновенный перевод страниц через Google, Bing, Yandex, DeepL или Gemini (работает сразу без ключа).");
         putOne("ru", ASSIST_GET_KEY_BTN, "Создать бесплатный ключ в Google AI Studio →");
         putOne("ru", ASSIST_GET_KEY_SHORT, "Получить ключ");
         putOne("ru", ASSIST_CAT_FEATURES, "Функции");
         putOne("ru", ASSIST_SUMMARY_TITLE, "Сводка (Gemini AI)");
         putOne("ru", ASSIST_TRANSLATE_TITLE, "Перевести");
-        putOne("ru", ASSIST_KEY_SET, "Ключ Gemini API задан — сводка готова к работе");
+        putOne("ru", ASSIST_KEY_SET, "Ключ Gemini API задан - сводка готова к работе");
         putOne("ru", ASSIST_KEY_MISSING, "Нажмите, чтобы вставить ключ Gemini API (бесплатно на aistudio.google.com/apikey)");
         putOne("ru", ASSIST_KEY_DIALOG_MSG, "Сводка страниц теперь работает через Gemini 3.5 Flash-Lite API. Создайте бесплатный ключ на aistudio.google.com/apikey и вставьте его ниже:");
         putOne("ru", AI_SUM_LOADING, "Создаём сводку через Gemini 3.5 Flash-Lite...");

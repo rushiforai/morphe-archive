@@ -8,7 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -113,7 +113,7 @@ val visualPreferencesIconsPatch = resourcePatch(
     }
 
     finalize {
-        addYouTubeScreenIcons(allPreferenceIcons, sponsorBlockDetailIconSources.keys)
+        addYouTubeScreenIcons(allPreferenceIcons, sponsorBlockRuntimeIconKeys)
 
         addBoldSettingsToolbarIcons()
 
@@ -1011,6 +1011,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_shorts_player_type" to "revanced_preference_screen_player",
     "revanced_shorts_overlay_opacity" to "revanced_swipe_overlay_background_opacity",
     "revanced_shorts_immersive_status_bar" to "revanced_hide_status_bar",
+    "revanced_shorts_ambient_mode" to "revanced_preference_screen_ambient_mode",
     "revanced_show_offline_library_button" to "M 380.77 599.92 L 201.54 419.92 L 223 397.92 L 380.77 556.46 L 737.23 200 L 759.23 222.23 L 380.77 599.92 Z M 240 760 L 240 729.23 L 720 729.23 L 720 760 L 240 760 Z",
     "revanced_show_search_button" to "revanced_hide_shorts_shelf_search",
     "revanced_show_settings_button" to "revanced_preference_screen_settings_menu",
@@ -1068,6 +1069,7 @@ private val rvxPreferenceKey = mapOf(
     "sb_intro_color" to "M 479.46 800 L 479.46 769.23 L 744.62 769.23 Q 753.85 769.23 761.54 761.54 Q 769.23 753.85 769.23 744.62 L 769.23 215.38 Q 769.23 206.15 761.54 198.46 Q 753.85 190.77 744.62 190.77 L 479.46 190.77 L 479.46 160 L 744.62 160 Q 767.67 160 783.84 176.16 Q 800 192.33 800 215.38 L 800 744.62 Q 800 767.67 783.84 783.84 Q 767.67 800 744.62 800 L 479.46 800 Z M 462.92 609.62 L 439.92 588.15 L 532.69 495.38 L 160 495.38 L 160 464.62 L 532.23 464.62 L 439.46 371.85 L 461.69 349.62 L 592.31 480.62 L 462.92 609.62 Z",
     "sb_min_segment_duration" to "M 375.38 90.77 L 375.38 60 L 584.62 60 L 584.62 90.77 L 375.38 90.77 Z M 464.62 538.54 L 495.38 538.54 L 495.38 333.92 L 464.62 333.92 L 464.62 538.54 Z M 480 839.77 Q 413.69 839.77 355.5 814.35 Q 297.31 788.92 253.69 745.69 Q 210.08 702.46 185.04 643.88 Q 160 585.31 160 519.38 Q 160 453.46 185.04 395.27 T 253.69 293.46 Q 297.31 249.85 355.5 224.81 Q 413.69 199.77 480 199.77 Q 540.85 199.77 596 221.5 T 694.85 282.46 L 735.85 240.69 L 757.85 262.69 L 716.08 304.46 Q 753.62 344.46 776.81 398.77 Q 800 453.08 800 519.77 Q 800 585.31 774.96 643.88 Q 749.92 702.46 706.31 745.69 Q 662.69 788.92 604.5 814.35 Q 546.31 839.77 480 839.77 Z M 479.89 809 Q 600.38 809 684.81 724.69 Q 769.23 640.37 769.23 519.88 Q 769.23 399.38 684.92 314.96 Q 600.6 230.54 480.11 230.54 Q 359.62 230.54 275.19 314.85 Q 190.77 399.17 190.77 519.66 Q 190.77 640.15 275.08 724.58 Q 359.4 809 479.89 809 Z M 480 520 Z",
     "sb_music_offtopic_color" to "M 779.85 868.62 L 114.69 203.46 L 136.92 181.23 L 802.08 846.38 L 779.85 868.62 Z M 533.69 477.62 L 502.92 446.85 L 502.92 167.69 L 695.38 167.69 L 695.38 257.31 L 533.69 257.31 L 533.69 477.62 Z M 418.31 792.31 Q 369.15 792.31 336.04 758.81 Q 302.92 725.31 302.92 676.92 Q 302.92 628.54 336.04 595.04 Q 369.15 561.54 418.31 561.54 Q 443.23 561.54 465.35 570.69 Q 487.46 579.85 502.92 597.69 L 502.92 546.46 L 533.69 577.23 L 533.69 676.92 Q 533.69 725.31 500.19 758.81 T 418.31 792.31 Z",
+    "sb_new_segment_alignment" to "M 160 195.38 L 160 164.62 L 800 164.62 L 800 195.38 L 160 195.38 Z M 160 345.38 L 160 314.62 L 560 314.62 L 560 345.38 L 160 345.38 Z M 160 495.38 L 160 464.62 L 800 464.62 L 800 495.38 L 160 495.38 Z M 160 645.38 L 160 614.62 L 560 614.62 L 560 645.38 L 160 645.38 Z M 160 795.38 L 160 764.62 L 800 764.62 L 800 795.38 L 160 795.38 Z",
     "sb_outro_color" to "M 215.38 800 Q 192.33 800 176.16 783.84 Q 160 767.67 160 744.62 L 160 215.38 Q 160 192.33 176.16 176.16 Q 192.33 160 215.38 160 L 480.54 160 L 480.54 190.77 L 215.38 190.77 Q 206.15 190.77 198.46 198.46 Q 190.77 206.15 190.77 215.38 L 190.77 744.62 Q 190.77 753.85 198.46 761.54 Q 206.15 769.23 215.38 769.23 L 480.54 769.23 L 480.54 800 L 215.38 800 Z M 670.62 609.62 L 647.62 588.15 L 740.38 495.38 L 367.69 495.38 L 367.69 464.62 L 739.92 464.62 L 647.15 371.85 L 669.38 349.62 L 800 480.62 L 670.62 609.62 Z",
     "sb_preview_color" to "M 215.38 800 Q 193.13 800 176.57 783.43 Q 160 766.87 160 744.62 L 160 215.38 Q 160 193.13 176.57 176.57 Q 193.13 160 215.38 160 L 744.62 160 Q 766.87 160 783.43 176.57 Q 800 193.13 800 215.38 L 800 744.62 Q 800 766.87 783.43 783.43 Q 766.87 800 744.62 800 L 215.38 800 Z M 215.38 769.23 L 744.62 769.23 Q 755.38 769.23 762.31 762.31 Q 769.23 755.38 769.23 744.62 L 769.23 270.77 L 190.77 270.77 L 190.77 744.62 Q 190.77 755.38 197.69 762.31 Q 204.62 769.23 215.38 769.23 Z M 480.13 637.31 Q 416.15 637.31 364.69 604.93 Q 313.23 572.54 286.54 519.97 Q 313.23 467.39 364.56 434.66 Q 415.89 401.92 479.87 401.92 Q 543.85 401.92 595.31 434.69 T 674.23 520.15 Q 646.77 572.85 595.44 605.08 Q 544.11 637.31 480.13 637.31 Z M 480.17 606.54 Q 527.77 606.54 569.82 583.76 Q 611.87 560.98 640.77 520 Q 612.13 479.11 569.87 455.9 Q 527.62 432.69 479.92 432.69 Q 432.23 432.69 390.05 455.9 Q 347.87 479.11 319.23 520 Q 348.21 560.98 390.39 583.76 Q 432.57 606.54 480.17 606.54 Z M 480 520 Z M 480.3 560 Q 496.38 560 508.19 547.89 Q 520 535.79 520 519.7 Q 520 503.62 507.89 491.81 Q 495.79 480 479.7 480 Q 463.62 480 451.81 492.11 Q 440 504.21 440 520.3 Q 440 536.38 452.11 548.19 Q 464.21 560 480.3 560 Z",
     "sb_private_user_id_Do_Not_Share" to "M 280.16 523.38 Q 262 523.38 249.31 510.86 Q 236.62 498.33 236.62 480.16 Q 236.62 462 249.14 449.31 Q 261.67 436.62 279.84 436.62 Q 298 436.62 310.69 449.14 Q 323.38 461.67 323.38 479.84 Q 323.38 498 310.86 510.69 Q 298.33 523.38 280.16 523.38 Z M 280 680 Q 196.92 680 138.46 621.54 Q 80 563.08 80 480 Q 80 396.92 138.46 338.46 Q 196.92 280 280 280 Q 343.54 280 393.31 314 T 464.65 407.77 L 834.69 407.77 L 911.54 484.62 L 789.92 598.38 L 718.08 545.15 L 641.62 599.92 L 575.08 552.23 L 464.85 552.23 Q 445.23 607.62 395.96 643.81 Q 346.69 680 280 680 Z M 280 649.23 Q 339.54 649.23 384.31 611.5 T 441.39 521.46 L 586.31 521.46 L 641.85 561.85 L 719.08 507.31 L 788.77 560.08 L 867.62 483.38 L 822.77 438.54 L 441.54 438.54 Q 430.31 387.92 385.92 349.35 Q 341.53 310.77 280.2 310.77 Q 209.62 310.77 160.19 360.07 Q 110.77 409.37 110.77 479.88 Q 110.77 550.38 160.11 599.81 Q 209.44 649.23 280 649.23 Z",
@@ -1131,6 +1133,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_glass_menus_opacity" to "revanced_swipe_overlay_background_opacity",
     "morphe_glass_menus_blur" to "revanced_swipe_overlay_background_opacity",
     "morphe_glass_menus_dim" to "revanced_swipe_overlay_background_opacity",
+    "morphe_glass_snackbars" to "revanced_change_server_side_snack_bar_background",
     "morphe_glass_menus_video_tint" to "revanced_preference_screen_ambient_mode",
     "morphe_glass_menus_video_rate" to "revanced_overlay_button_speed_dialog",
     "morphe_ghost_play_enabled" to "morphe_ghost_play_screen",
@@ -1399,6 +1402,9 @@ private val sponsorBlockDetailIconSources = mapOf(
     "sb_toast_on_skip_duration" to "morphe_expand_livestream_dvr_duration",
     "sb_create_new_segment_step" to "general_key",
 )
+
+/** SponsorBlock rows that the app creates and that have an icon in the YouTube style. */
+private val sponsorBlockRuntimeIconKeys = sponsorBlockDetailIconSources.keys + "sb_new_segment_alignment"
 
 private val allPreferenceIcons = buildMap(preferenceKey.size + rvxPreferenceKey.size + sponsorBlockDetailIconSources.size) {
     putAll(preferenceKey)

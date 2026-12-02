@@ -106,6 +106,30 @@ Driven through scrcpy.
 | Seek bar on a 33 h single-file book | **fail** → fixed in 0.8.1 (now per chapter) |
 
 
+## Device checklist: Filled passages (v0.20.0)
+
+On a device (2026-12-01, dev builds): all 240 of Volume 8's Filled passages load (eppy's log: 240 of 240 can play) and
+narration plays; the sentence highlight was hidden by the passage's tint (fixed in 0.20.0). The rest of the list
+below is still to do.
+
+Done without a device: the extension compiles for Android (`ui-tests`); `NarrationTest` (where it cuts, arms, and
+never starts again at a pick-up, also where pick-up = cut-out); the read-along unit tests pass. The hook was found by
+hand in SABP 11.7.8's dex (`PlayerService.G`, `x7.j()I`, `x7.w(I)V`, both for BASS and MediaPlayer); the patch code
+that finds it is only built by CI. `FilledPassages` itself is tested in the PC helper (`FilledPassagesTest`: all 240
+of Volume 8 play, every cut where the publisher measured it).
+
+On the phone, Shadow Slave Volume 8 (its `.narration/` folder synced), Diagnostics first: `exactPosition` ✓, the
+runtime check's *Exact position* in ms, and *Filled passages: 240 (239 Confirmed) · c1 voice*.
+- Read tab ⋮ → Narrate skipped passages → On; play into a Confirmed passage: no mid-word cut, the clip starts at
+  once, the text follows it, SABP picks up at the next sentence (and doesn't rewind into the clip, or play it twice).
+- The same with the screen off: the notification shows *Narrating a skipped passage* with Pause/Play and Stop;
+  headset play/pause act on the clip; SABP doesn't resume by itself when the clip ends or gives focus back.
+- A call during a clip pauses it. eppy's play button and the Narrating strip's Stop. A seek in SABP during a clip
+  ends it and plays from there.
+- Switch off: the crossing bar's Play narration, the label's ▶ Play narration, the word menu's Play narration from
+  here (starts at that sentence), the paused notification's Play narration (with Pause at skipped passages on).
+- Speed 1.5×: the clip at the same speed.
+
 ## Device checklist: Rebuild library (v0.18.0, not yet on a device)
 
 Checked without a device: both targets resolve uniquely in SABP 11.7.8's dex (`PlayerService.o0`: the only

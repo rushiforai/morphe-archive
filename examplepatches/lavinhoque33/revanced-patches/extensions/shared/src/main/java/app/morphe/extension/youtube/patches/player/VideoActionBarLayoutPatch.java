@@ -3,6 +3,7 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-17
  *
  * Ported from Morphe. See NOTICE for GPLv3 Section 7 terms that apply to Morphe contributions.
@@ -52,7 +53,7 @@ import java.util.Base64;
 import java.util.List;
 
 public final class VideoActionBarLayoutPatch {
-    private static final String VIDEO_ACTION_BAR_TEMPLATE = "compactify_video_action_bar.eml";
+    private static final String VIDEO_ACTION_BAR_TEMPLATE = "compactify_video_action_bar.e";
     private static final int LAYOUT_STYLE_CLASSIC = 4;
     private static final int LAYOUT_STYLE_MINIMAL = 6;
     private static final String SHARE_BUTTON_ID = "id.video.share.button";
@@ -79,7 +80,7 @@ public final class VideoActionBarLayoutPatch {
     private static final ByteTrieSearch actionBarSearch = new ByteTrieSearch(
             ByteTrieSearch.convertStringsToBytes(VIDEO_ACTION_BAR_TEMPLATE));
     private static final ByteTrieSearch videoMetadataSearch = new ByteTrieSearch(
-            ByteTrieSearch.convertStringsToBytes("video_metadata.eml"));
+            ByteTrieSearch.convertStringsToBytes("video_metadata.e"));
     private static final int[] SUBTITLE_CHANNEL_NAME_PATH = {1, 168777401, 5, 377581260, 6, 1019, 17, 1017, 1};
     private static final int TEXT_COMMAND_RUNS_FIELD = 5;
 
@@ -87,7 +88,7 @@ public final class VideoActionBarLayoutPatch {
         static final VideoActionBarLayout LAYOUT = Settings.VIDEO_ACTION_BAR_LAYOUT.get().effective(
                 PackageUtils.isTablet(), Settings.DISABLE_LAYOUT_UPDATES.get());
         static final FeedCardLayoutPatch.VideoTemplate CHANNEL_BAR_TEMPLATE =
-                new FeedCardLayoutPatch.VideoTemplate("compact_channel_bar.eml", 391108665, 6, 5);
+                new FeedCardLayoutPatch.VideoTemplate("compact_channel_bar.e", 391108665, 6, 5);
     }
 
     public static VideoActionBarLayout getLayout() {

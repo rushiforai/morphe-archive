@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Issue titles must be written in English. English and 繁體中文 are welcome in the issue body. Please suggest one feature per issue.
+        Issue titles and descriptions must be written in English. Please suggest one feature per issue.
   - type: textarea
     id: requested-behavior
     attributes:

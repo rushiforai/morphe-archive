@@ -269,3 +269,29 @@ Retested on 2026-08-22 with the native `.mpp` bundle applied by Morphe Desktop 1
 | Selecting the active account launches MainActivity and Home | Pass |
 | Patched account control renders in the Stremio side menu | Pass |
 | Fatal Android runtime exceptions after chooser and Home launch | 0 |
+
+## Stremio 1.13.1 port
+
+| Check | Result |
+| --- | --- |
+| Version-specific local diff applies to the original APK decoded with Apktool 3.0.3 | Pass |
+| Local 1.10.4 and 1.13.1 x86_64 APK rebuild, extension DEX injection and signing | Pass |
+| Android `.mpp` build and Morphe CLI application of Multi-account and Side-by-side to the original 1.13.1 x86_64 APK | Pass |
+| Renamed Stremio translation maps expose the 27 general dialog and utility keys in all 51 supported locales | Pass (static verification) |
+
+On an Android TV API 36 emulator the 1.13.1 side-by-side build opened the chooser, started QR login for a new account and returned to the chooser on Back. A separate 1.10.4 replacement test installation retained its two existing accounts through the 1.13.1 upgrade. The first account opened its installed addons, and the chooser switched from account A to B and back to A, verified through the active-slot receiver. Physical-TV testing and a new QR sign-in remain pending.
+
+### Left menu spacing
+
+The previous 1.13.1 build overlapped the account row and Search on the 4K
+Android TV API 36 emulator. After the fix, the account row sits above Search
+with a measured gap of 7 dp at 4K and 1080p. All seven native entries fit at
+4K, 1080p, and 720p with TV-scaled display density. Settings remained visible
+and focusable at the bottom in all three modes.
+
+D-pad focus moved through Addons, Calendar, Library, Discover, Home, Search,
+and Account. Pressing Down from Account returned focus to Search. OK opened
+Search, Settings, and the account chooser from their respective rows. An
+existing second account switched successfully, and the collapsed rail hid its
+text while content had focus. The side-by-side build also upgraded in place
+and passed the chooser and QR Back checks.

@@ -41,7 +41,7 @@ val disableBackgroundTelemetryWorkersPatch = bytecodePatch(
     name = "Disable background telemetry workers",
     description = "Stops MAX's SampleUploadWorker (diagnostic uploads to apptracer.ru) and " +
         "DailyAnalyticsWorker (daily permission-status telemetry) from doing any work.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAX)
 

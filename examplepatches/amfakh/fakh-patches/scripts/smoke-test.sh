@@ -23,6 +23,7 @@ packages=(
   flipside:com.dinoster.flipside
   fomo:id.anon.android
   github:com.github.android
+  goodreads:com.goodreads
   idn:com.idntimes.idntimes
   jira:com.atlassian.android.jira.core
   kompas:com.ertanto.kompas.official
@@ -30,6 +31,7 @@ packages=(
   linkedin:com.linkedin.android
   radio:com.appmind.radios.id
   smartlife:com.tuya.smartlife
+  todaii:mobi.eup.jpnews
   tuya:com.tuya.smart
   warunglife:com.neopawstudio.warunglife
   windy:com.windyty.android

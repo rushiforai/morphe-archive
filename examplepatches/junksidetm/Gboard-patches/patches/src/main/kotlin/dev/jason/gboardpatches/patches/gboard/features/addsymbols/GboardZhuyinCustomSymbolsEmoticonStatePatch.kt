@@ -19,7 +19,7 @@ private const val HEADER_VIEW_CLASS =
 private const val VIEW_UTIL_CLASS = "Ltmk;"
 
 internal val gboardZhuyinCustomSymbolsEmoticonStatePatch = bytecodePatch(
-    description = "調整 add-symbols 的 emoticon host / state isolation / header 主線。"
+    description = "Wire emoticon host, state isolation, and header handling for Custom Symbols."
 ) {
     dependsOn(gboardZhuyinCustomSymbolsExtensionPatch)
 

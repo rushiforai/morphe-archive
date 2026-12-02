@@ -1,0 +1,48 @@
+{
+  "id": "builtin.material",
+  "name": "Material 3 · Google",
+  "version": "2.1",
+  "author": "Expressive Keyboard",
+  "description": "Google Material 3 Expressive style keyboard like Gboard: Material You dynamic colors, rounded keys, tonal function keys, text hints.",
+  "icon": "🟣",
+  "enabledByDefault": true,
+  "skin": {
+    "keyboard": {
+      "corner": 20,
+      "font": "sans"
+    },
+    "keys": {
+      "*": {
+        "radius": 8,
+        "pressedRadius": 8,
+        "press": "scale",
+        "pressScale": 0.97,
+        "fontWeight": 400,
+        "fontScale": 1.05,
+        "hideHint": true
+      },
+      "space": {
+        "radius": 8
+      },
+      "enter": {
+        "shape": "pill"
+      },
+      "mode": {
+        "fontWeight": 500,
+        "fontScale": 0.9
+      }
+    },
+    "popup": {
+      "radius": 12
+    },
+    "chips": {
+      "material": "none"
+    },
+    "buttons": {
+      "material": "none"
+    },
+    "panel": {
+      "radius": 18
+    }
+  }
+}

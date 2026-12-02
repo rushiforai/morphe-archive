@@ -461,8 +461,8 @@ public class EditorCasesTest {
         Planner.Plan g = plan(s, a, PlannerTest.song("b", 160, 180, 0.9), ov("{\"beatMatch\":\"glide\",\"bars\":8}"));
         assertEquals("blend", g.style);
         assertNotNull("33% apart, Glide still glides", g.glide);
-        // Auto: Automix decides, so a pair outside its limits still plays without beat match
-        Planner.Plan auto = plan(s, a, b, ov("{\"bars\":8}"));
+        // Auto: Automix decides, so a pair outside its limits (12% since 2026-12-01) still plays without beat match
+        Planner.Plan auto = plan(s, a, PlannerTest.song("b", 136, 180, 0.9), ov("{\"bars\":8}"));
         assertEquals("crossfade", auto.style);
         assertEquals(16, auto.durationSec, 1e-9); // 8 bars of the playing song, as picked
     }

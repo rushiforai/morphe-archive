@@ -1,7 +1,6 @@
 package io.github.liongalahad.nuviotv.extension.subtitles.localstoragesubtitles
 
 import java.lang.reflect.Method
-import java.lang.reflect.Modifier
 import java.util.concurrent.atomic.AtomicInteger
 
 /** A patch-local snapshot dependency that redraws the subtitle overlay after an import. */
@@ -48,10 +47,7 @@ object LocalSubtitleRefreshState {
     }
 
     private fun createRuntimeState(): Any? = try {
-        Class.forName("f1.j").declaredMethods.firstOrNull {
-            Modifier.isStatic(it.modifiers) && it.returnType != Void.TYPE &&
-                it.parameterTypes.contentEquals(arrayOf(Object::class.java))
-        }?.apply { isAccessible = true }?.invoke(null, 0)
+        Class.forName("g1.h").getMethod("s", Object::class.java).invoke(null, 0)
     } catch (_: Throwable) {
         null
     }

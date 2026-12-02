@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/heltonricardo/morphe-patches/compare/v1.0.2...v1.0.3) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **waze:** support any app version ([0c6e943](https://github.com/heltonricardo/morphe-patches/commit/0c6e943efa6a155279a371ec41ecf624f4d6641e))
+
 ## [1.0.2](https://github.com/heltonricardo/morphe-patches/compare/v1.0.1...v1.0.2) (2026-11-26)
 
 ### 🐛 Bug Fixes

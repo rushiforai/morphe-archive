@@ -1,0 +1,21 @@
+/*
+ * Copyright 2026 amfakh
+ * SPDX-License-Identifier: GPL-3.0-only
+ */
+
+package app.fakh.patches.goodreads.shared
+
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+
+object Constants {
+    val COMPATIBILITY_GOODREADS = Compatibility(
+        name = "Goodreads",
+        packageName = "com.goodreads",
+        signatures = setOf("179724ffb65de35190befe003e521eb697ab61dedce25e46f5482b8452c53330"),
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x382110,
+        targets = listOf(AppTarget(version = "2.78.0 Build 4", versionCode = 1292078004)),
+    )
+}

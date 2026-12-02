@@ -24,6 +24,7 @@ import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.sponsorblock.objects.CategoryBehaviour;
 import app.morphe.extension.youtube.sponsorblock.objects.SegmentCategory;
+import app.morphe.extension.youtube.sponsorblock.ui.NewSegmentAlignment;
 import app.morphe.extension.youtube.sponsorblock.ui.SponsorBlockPreferenceGroup;
 
 public class SponsorBlockSettings {
@@ -44,6 +45,19 @@ public class SponsorBlockSettings {
             showExportWarningIfNeeded(context);
         }
     };
+
+    /**
+     * Saves the side of the new segment controls.
+     * The saved position of the panel is relative to the side it was aligned to,
+     * so a new side puts the panel back at its default position.
+     */
+    public static void saveNewSegmentAlignment(@NonNull NewSegmentAlignment alignment) {
+        if (alignment != Settings.SB_NEW_SEGMENT_ALIGNMENT.get()) {
+            Settings.SB_NEW_SEGMENT_PANEL_POSITION.resetToDefault();
+        }
+
+        Settings.SB_NEW_SEGMENT_ALIGNMENT.save(alignment);
+    }
 
     public static void importDesktopSettings(@NonNull String json) {
         Utils.verifyOnMainThread();

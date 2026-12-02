@@ -205,6 +205,20 @@ public final class CustomIcon {
         }
     }
 
+    /**
+     * Notification accent of the active preset, or 0 when the preset is Original (or no icon presets
+     * are declared). Never throws.
+     */
+    static int presetAccent(Context context) {
+        try {
+            int preset = selected(context);
+            return preset == ORIGINAL ? 0 : ACCENTS[preset];
+        } catch (Throwable failure) {
+            swallow("preset accent lookup failed", failure);
+            return 0;
+        }
+    }
+
     /** Pinned launcher shortcut activity: the active alias class instead of SplashActivity. Never throws. */
     public static String launcherComponentClass(String original) {
         try {

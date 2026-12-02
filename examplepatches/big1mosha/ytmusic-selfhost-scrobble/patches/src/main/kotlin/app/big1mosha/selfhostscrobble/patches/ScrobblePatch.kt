@@ -30,6 +30,10 @@ private const val SETTINGS_ACTIVITY =
     "app.big1mosha.selfhostscrobble.extension.SettingsActivity"
 private const val SETTINGS_ENTRY_FILE = "res/xml/settings_headers.xml"
 
+/** Guards the settings activity now that Android 14 forces it to be exported. */
+private const val SETTINGS_PERMISSION =
+    "app.big1mosha.selfhostscrobble.permission.SETTINGS"
+
 /** Finds the method that hands track metadata to the media session. */
 private object MediaSessionSetMetadataFingerprint : Fingerprint(
     filters = listOf(
@@ -107,9 +111,22 @@ val selfHostScrobblePatch = patch(
  */
 private fun addSettingsEntry() {
     resourceXml("AndroidManifest.xml").use { manifest ->
-        manifest.elements("application").first().appendChild("activity") {
+        val application = manifest.elements("application").first()
+
+        // Android 14+ only delivers implicit intents to exported components. The activity
+        // is exported but a signature permission keeps other apps from opening it.
+        application.parent!!.insertChild(application.index, "permission") {
+            setAttribute("android:name", SETTINGS_PERMISSION)
+            setAttribute("android:protectionLevel", "signature")
+        }
+        application.parent!!.insertChild(application.index, "uses-permission") {
+            setAttribute("android:name", SETTINGS_PERMISSION)
+        }
+
+        application.appendChild("activity") {
             setAttribute("android:name", SETTINGS_ACTIVITY)
-            setAttribute("android:exported", "false")
+            setAttribute("android:exported", "true")
+            setAttribute("android:permission", SETTINGS_PERMISSION)
             setAttribute("android:label", "Self-hosted scrobbling")
             setAttribute("android:theme", "@android:style/Theme.DeviceDefault")
             appendChild("intent-filter") {

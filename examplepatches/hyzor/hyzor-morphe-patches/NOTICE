@@ -23,6 +23,10 @@ provided that such references:
 Third-party attribution
 -----------------------
 
+The Calm patch (patches/src/main/kotlin/dev/hyzor/patches/calm) is derived from
+rushiforai/morphe-patches (https://github.com/rushiforai/morphe-patches), GPLv3, with
+additional Calm 7.6.1 support.
+
 The chess.com patches (patches/src/main/kotlin/dev/hyzor/patches/chesscom and
 extensions/chesscom) are derived from Noam's Morphe Patches
 (https://github.com/ImNoammm/Noams-Morphe-Patches), GPLv3, with additional
@@ -31,7 +35,8 @@ PrathxmOp/Prathxm-Patches (https://github.com/PrathxmOp/Prathxm-Patches), GPL-3.
 
 The Sleep as Android patches (patches/src/main/kotlin/dev/hyzor/patches/sleep) descend from
 Entree3k/Morning-Entree-Patches (https://github.com/Entree3k/Morning-Entree-Patches), GPLv3,
-with additional 20261016 support, fingerprint hooks and a cloud patch.
+with additional 20261125 support, fingerprint hooks, a cloud patch and a Disable tracking
+patch.
 
 The SnoreLab patch (patches/src/main/kotlin/dev/hyzor/patches/snorelab) is derived from
 hoo-dles/morphe-patches (https://github.com/hoo-dles/morphe-patches), GPLv3.

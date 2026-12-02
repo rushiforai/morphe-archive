@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
@@ -20,6 +21,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
@@ -60,23 +63,65 @@ public final class DiagnosticsDialog {
         float density = activity.getResources().getDisplayMetrics().density;
         Theme theme = Theme.get(activity);
 
-        Dialog dialog = new Dialog(activity);
+        boolean isLarge = PhenotypeFlagManager.isLargeScreen(activity);
+
+        Dialog dialog = isLarge ? new Dialog(activity) : new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        int statusBarHeight = 0;
+        int sbResId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (sbResId > 0) {
+            statusBarHeight = activity.getResources().getDimensionPixelSize(sbResId);
+        }
+        if (statusBarHeight <= 0) {
+            statusBarHeight = (int) (28 * density);
+        }
+
+        Window window = dialog.getWindow();
+        if (window != null && !isLarge) {
+            window.setBackgroundDrawable(new ColorDrawable(theme.surface));
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                window.setStatusBarColor(theme.surface);
+                window.setNavigationBarColor(theme.surface);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                View decor = window.getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                if (!theme.isDark) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                } else {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                decor.setSystemUiVisibility(flags);
+            }
+        }
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
-        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            root.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
-                }
-            });
-            root.setClipToOutline(true);
+        if (isLarge) {
+            root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                root.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
+                    }
+                });
+                root.setClipToOutline(true);
+            }
+        } else {
+            root.setBackgroundColor(theme.surface);
         }
+        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setTag("no_avatar");
 
         // ─────────────────────────────────────────────────────────────────────
         // 1. Top Bar (Tailor-made M3 title with vector icon and action buttons)
@@ -85,27 +130,55 @@ public final class DiagnosticsDialog {
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         int padH = (int) (18 * density);
-        int padV = (int) (12 * density);
-        topBar.setPadding(padH, padV, (int) (10 * density), (int) (8 * density));
+        int initialTopPadding = isLarge ? (int) (12 * density) : (statusBarHeight + (int) (8 * density));
+        topBar.setPadding(padH, initialTopPadding, (int) (10 * density), (int) (8 * density));
 
-        // Diagnostics leading vector icon in subtle tonal capsule
-        FrameLayout iconContainer = new FrameLayout(activity);
-        int icBox = (int) (34 * density);
-        LinearLayout.LayoutParams icBoxLp = new LinearLayout.LayoutParams(icBox, icBox);
-        icBoxLp.setMargins(0, 0, (int) (10 * density), 0);
-        iconContainer.setLayoutParams(icBoxLp);
-        GradientDrawable icBg = new GradientDrawable();
-        icBg.setCornerRadius(10 * density);
-        icBg.setColor(theme.surfaceContainer);
-        iconContainer.setBackground(icBg);
+        if (!isLarge) {
+            FrameLayout btnBack = new FrameLayout(activity);
+            int btnBackSize = (int) (40 * density);
+            LinearLayout.LayoutParams btnBackLp = new LinearLayout.LayoutParams(btnBackSize, btnBackSize);
+            btnBackLp.setMargins(0, 0, (int) (8 * density), 0);
+            btnBack.setLayoutParams(btnBackLp);
+            btnBack.setClickable(true);
+            btnBack.setFocusable(true);
+            GradientDrawable backBg = new GradientDrawable();
+            backBg.setCornerRadius(20 * density);
+            backBg.setColor(theme.surfaceContainer);
+            btnBack.setBackground(backBg);
+            btnBack.setTag("no_avatar");
 
-        ImageView ivLead = new ImageView(activity);
-        ivLead.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_LOGS, theme.primary));
-        int ivLeadSize = (int) (20 * density);
-        FrameLayout.LayoutParams ivLeadLp = new FrameLayout.LayoutParams(ivLeadSize, ivLeadSize, Gravity.CENTER);
-        ivLead.setLayoutParams(ivLeadLp);
-        iconContainer.addView(ivLead);
-        topBar.addView(iconContainer);
+            ImageView ivBack = new ImageView(activity);
+            Drawable backDrawable = PhenotypeFlagManager.getStockDrawable(activity, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
+            if (backDrawable == null) {
+                backDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
+            }
+            ivBack.setImageDrawable(backDrawable);
+            int icBackSize = (int) (22 * density);
+            FrameLayout.LayoutParams ivBackLp = new FrameLayout.LayoutParams(icBackSize, icBackSize, Gravity.CENTER);
+            ivBack.setLayoutParams(ivBackLp);
+            btnBack.addView(ivBack);
+            btnBack.setOnClickListener(v -> dialog.dismiss());
+            topBar.addView(btnBack);
+        } else {
+            // Diagnostics leading vector icon in subtle tonal capsule
+            FrameLayout iconContainer = new FrameLayout(activity);
+            int icBox = (int) (34 * density);
+            LinearLayout.LayoutParams icBoxLp = new LinearLayout.LayoutParams(icBox, icBox);
+            icBoxLp.setMargins(0, 0, (int) (10 * density), 0);
+            iconContainer.setLayoutParams(icBoxLp);
+            GradientDrawable icBg = new GradientDrawable();
+            icBg.setCornerRadius(10 * density);
+            icBg.setColor(theme.surfaceContainer);
+            iconContainer.setBackground(icBg);
+
+            ImageView ivLead = new ImageView(activity);
+            ivLead.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_LOGS, theme.primary));
+            int ivLeadSize = (int) (20 * density);
+            FrameLayout.LayoutParams ivLeadLp = new FrameLayout.LayoutParams(ivLeadSize, ivLeadSize, Gravity.CENTER);
+            ivLead.setLayoutParams(ivLeadLp);
+            iconContainer.addView(ivLead);
+            topBar.addView(iconContainer);
+        }
 
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
@@ -127,10 +200,12 @@ public final class DiagnosticsDialog {
 
         topBar.addView(titleCol);
 
-        // Header Action: Close (40dp touch target)
-        View btnClose = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-        btnClose.setOnClickListener(v -> dialog.dismiss());
-        topBar.addView(btnClose);
+        if (isLarge) {
+            // Header Action: Close (40dp touch target on tablets)
+            View btnClose = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+            topBar.addView(btnClose);
+        }
         root.addView(topBar);
 
         // ─────────────────────────────────────────────────────────────────────
@@ -410,6 +485,7 @@ public final class DiagnosticsDialog {
         // Share Button (Tonal Outlined Icon)
         FrameLayout btnShare = new FrameLayout(activity);
         btnShare.setBackground(createRoundedCardDrawable(theme.surfaceContainer, theme.outline, 22 * density));
+        btnShare.setContentDescription("Share diagnostics");
         btnShare.setClickable(true);
         btnShare.setFocusable(true);
         LinearLayout.LayoutParams shareLp = new LinearLayout.LayoutParams((int) (44 * density), (int) (44 * density));
@@ -428,6 +504,7 @@ public final class DiagnosticsDialog {
         int clearColor = theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A;
         int clearStroke = theme.isDark ? 0xFF5C2020 : 0xFFFFDAD6;
         btnClear.setBackground(createRoundedCardDrawable(theme.surfaceContainer, clearStroke, 22 * density));
+        btnClear.setContentDescription("Clear diagnostic sessions");
         btnClear.setClickable(true);
         btnClear.setFocusable(true);
         LinearLayout.LayoutParams clearLp = new LinearLayout.LayoutParams((int) (44 * density), (int) (44 * density));
@@ -438,9 +515,34 @@ public final class DiagnosticsDialog {
         FrameLayout.LayoutParams ivClearLp = new FrameLayout.LayoutParams((int) (20 * density), (int) (20 * density), Gravity.CENTER);
         ivClear.setLayoutParams(ivClearLp);
         btnClear.addView(ivClear);
-        bottomDock.addView(btnClear);
-
         root.addView(bottomDock);
+
+        final int finalSbHeight = statusBarHeight;
+        if (!isLarge) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
+                root.setOnApplyWindowInsetsListener((v, insets) -> {
+                    int top = finalSbHeight;
+                    int bottom = (int) (16 * density);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        int sbTop = insets.getInsets(WindowInsets.Type.statusBars()).top;
+                        int cutoutTop = insets.getInsets(WindowInsets.Type.displayCutout()).top;
+                        top = Math.max(top, Math.max(sbTop, cutoutTop));
+                        int navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+                        int cutoutBottom = insets.getInsets(WindowInsets.Type.displayCutout()).bottom;
+                        bottom = Math.max(bottom, Math.max(navBottom, cutoutBottom));
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
+                        top = Math.max(top, insets.getDisplayCutout().getSafeInsetTop());
+                        bottom = Math.max(bottom, Math.max(insets.getSystemWindowInsetBottom(), insets.getDisplayCutout().getSafeInsetBottom()));
+                    } else {
+                        top = Math.max(top, insets.getSystemWindowInsetTop());
+                        bottom = Math.max(bottom, insets.getSystemWindowInsetBottom());
+                    }
+                    topBar.setPadding(padH, top + (int) (8 * density), (int) (10 * density), (int) (8 * density));
+                    bottomDock.setPadding(padH, (int) (6 * density), padH, bottom + (int) (6 * density));
+                    return insets;
+                });
+            }
+        }
 
         // ─────────────────────────────────────────────────────────────────────
         // Logic & Data Binding
@@ -585,8 +687,15 @@ public final class DiagnosticsDialog {
         PhenotypeFlagManager.setCurrentOpenDialog(dialog);
         PhenotypeFlagManager.updateDockTabState(activity, PhenotypeFlagManager.DOCK_TAB_LOGS);
 
-        // Responsive popup window sizing with clean rounded geometry (adaptive up to 920dp on tablet)
-        PhenotypeFlagManager.applyAdaptiveDialogBounds(dialog, activity);
+        if (isLarge) {
+            PhenotypeFlagManager.applyAdaptiveDialogBounds(dialog, activity);
+        } else {
+            Window win = dialog.getWindow();
+            if (win != null) {
+                win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                win.setGravity(Gravity.CENTER);
+            }
+        }
     }
 
     private static View createHeaderIconButton(Activity activity, MaterialVectorDrawable icon, int sizePx, int iconPx) {
@@ -911,11 +1020,11 @@ public final class DiagnosticsDialog {
         root.addView(tvSub);
 
         // Option 1: Log file (.log)
-        String logTitle = isFiltered ? "Filtered Log (.log)" : "Raw Log File (.log)";
-        String logSubtitle = isFiltered ? "Saves matching lines for [" + filterDesc + "]" : "Standard log file containing complete terminal output & stack traces";
+        String logTitle = isFiltered ? "Filtered Log (.log)" : "Sanitized Log (.log)";
+        String logSubtitle = isFiltered ? "Saves matching lines for [" + filterDesc + "]" : "Redacted session log and stack traces";
         View optLog = createOptionCard(activity, theme, "📄", logTitle, logSubtitle, v -> {
             d.dismiss();
-            SessionLogManager.exportSessionToFile(activity, session, false, filterQuery, levelFilter);
+            SessionLogManager.previewAction(activity, session, false, filterQuery, levelFilter, snapshot -> SessionLogManager.exportSessionToFile(activity, session, false, filterQuery, levelFilter, snapshot));
         });
         root.addView(optLog);
 
@@ -924,7 +1033,7 @@ public final class DiagnosticsDialog {
         String mdSubtitle = isFiltered ? "Formatted report containing filtered logs for [" + filterDesc + "]" : "Formatted report with device specs, crash summary & <details> tags";
         View optMd = createOptionCard(activity, theme, "🐙", mdTitle, mdSubtitle, v -> {
             d.dismiss();
-            SessionLogManager.exportSessionToFile(activity, session, true, filterQuery, levelFilter);
+            SessionLogManager.previewAction(activity, session, true, filterQuery, levelFilter, snapshot -> SessionLogManager.exportSessionToFile(activity, session, true, filterQuery, levelFilter, snapshot));
         });
         LinearLayout.LayoutParams optMdLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -935,9 +1044,9 @@ public final class DiagnosticsDialog {
         // Option 3: Full Unfiltered Log (if filtered)
         if (isFiltered) {
             View optFull = createOptionCard(activity, theme, "📦", "Full Unfiltered Log (.log)",
-                    "Exports complete unmodified session log without filters", v -> {
+                    "Exports the complete redacted session without search filters", v -> {
                         d.dismiss();
-                        SessionLogManager.exportSessionToFile(activity, session, false, null, "ALL");
+                        SessionLogManager.previewAction(activity, session, false, null, "ALL", snapshot -> SessionLogManager.exportSessionToFile(activity, session, false, null, "ALL", snapshot));
                     });
             LinearLayout.LayoutParams optFullLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1021,7 +1130,7 @@ public final class DiagnosticsDialog {
         String logSub = isFiltered ? "Sends filtered log (" + filterDesc + ") via Android share sheet" : "Sends actual .log file attachment via Android share sheet";
         View optLog = createOptionCard(activity, theme, "📄", logTitle, logSub, v -> {
             d.dismiss();
-            SessionLogManager.shareSessionFile(activity, session, false, filterQuery, levelFilter);
+            SessionLogManager.previewAction(activity, session, false, filterQuery, levelFilter, snapshot -> SessionLogManager.shareSessionFile(activity, session, false, filterQuery, levelFilter, snapshot));
         });
         root.addView(optLog);
 
@@ -1030,7 +1139,7 @@ public final class DiagnosticsDialog {
         String mdSub = isFiltered ? "Sends filtered Markdown report (" + filterDesc + ") via share sheet" : "Sends formatted Markdown report attachment via share sheet";
         View optMd = createOptionCard(activity, theme, "🐙", mdTitle, mdSub, v -> {
             d.dismiss();
-            SessionLogManager.shareSessionFile(activity, session, true, filterQuery, levelFilter);
+            SessionLogManager.previewAction(activity, session, true, filterQuery, levelFilter, snapshot -> SessionLogManager.shareSessionFile(activity, session, true, filterQuery, levelFilter, snapshot));
         });
         LinearLayout.LayoutParams optMdLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1043,7 +1152,7 @@ public final class DiagnosticsDialog {
             View optFull = createOptionCard(activity, theme, "📦", "Share Full Log (.log)",
                     "Sends complete unmodified session log file", v -> {
                         d.dismiss();
-                        SessionLogManager.shareSessionFile(activity, session, false, null, "ALL");
+                        SessionLogManager.previewAction(activity, session, false, null, "ALL", snapshot -> SessionLogManager.shareSessionFile(activity, session, false, null, "ALL", snapshot));
                     });
             LinearLayout.LayoutParams optFullLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

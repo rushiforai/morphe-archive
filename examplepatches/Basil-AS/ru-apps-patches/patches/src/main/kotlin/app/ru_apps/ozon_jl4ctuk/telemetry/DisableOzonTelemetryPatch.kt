@@ -164,7 +164,7 @@ val disableOzonTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
     description =
         "Disables Ozon analytics, attribution, crash reporting, and telemetry uploads.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

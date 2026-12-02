@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/ysamjo/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-02)
+
+### ✨ New Features
+
+* sportstudio fußball mit 1,0× ergänzen und Einstellungen auf Version 7 migrieren ([4b6666b](https://github.com/ysamjo/morphe-patches/commit/4b6666bd0d106811354fbdd3c17b2fe63f6f2035))
+
 ## [1.2.0](https://github.com/ysamjo/morphe-patches/compare/v1.1.2...v1.2.0) (2026-11-13)
 
 ### 🐛 Bug Fixes

@@ -12,6 +12,7 @@ Every patch is on by default. Morphe Manager groups them by category.
 | Ads | Hide ads | Removes the ad banners together with their grey "Iklan" block from the home feed, articles, lists and the Video tab, the native ad in the home feed, the video ad before a video starts, the Teads video ad in articles, the full-screen ad, and the banners on kompas.com pages opened in the app (such as Harga Emas). |
 | Privacy | Disable analytics | Stops AppsFlyer, Mixpanel and Insider from tracking installs, reads and other in-app events, and turns off Firebase Analytics, Crashlytics, Performance and Sessions. |
 | Feature | Stop autoplay | Stops the videos in the "Video Pilihan" block under an article from playing on their own. They play when tapped. |
+| Feature | Hide rating prompt | Removes the "Beri rating aplikasi Kompas.com" sheet that asks to rate the app. |
 | Feature | GmsCore support | Makes "Login dengan Google" work by signing in through microG RE (GmsCore) instead of Google Play services. Needs microG RE installed and signed in to a Google account. |
 | Fix | Fix push notifications | Makes breaking news notifications arrive in the patched app. |
 | Theme | Themed icon | Adds the themed (monochrome) app icon of Android 13 and later, which follows the wallpaper colors. |
@@ -39,6 +40,9 @@ point to; `kompas.com` links are not affected.
 "Video Pilihan" is the `widget.kompas.com/kgplayer` page in a WebView, which embeds the KGNow player in an iframe.
 **Stop autoplay** loads each player with `autoplay=none`. The server ignores that parameter for the app's article
 `position` values, so the patch drops `position` from the player URL.
+
+The app opens its rating sheet while it resumes, until its `googlePlayisRated` preference says the app was rated. **Hide
+rating prompt** reads that preference as true.
 
 "Login dengan Google" uses the legacy Google Sign-In with an ID token, which Google only issues to the app's own
 signing certificate, so a patched app gets DEVELOPER_ERROR from Play services. **GmsCore support** sends the app's

@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17 (adapted port).
  */
@@ -147,11 +148,9 @@ public final class AmbientLightController {
     /** Captures in a row that can be converted ones. A change that stays longer is a change of the video. */
     private static final int MAX_CONVERTED_CAPTURES = 15;
 
-    /** A background this small is a button, and keeps its color. */
+    /** A background this small is a button, and keeps its color. Of the width of a panel, too. */
     private static final float BUTTON_MAX_WIDTH_SCREEN_RATIO = 0.45f;
     private static final float BUTTON_MAX_HEIGHT_DP = 64f;
-    private static final int DARK_PAGE_COLOR = 0xFF0F0F0F;
-    private static final int LIGHT_PAGE_COLOR = 0xFFFFFFFF;
     private static final int MAX_PLAYER_ANCESTORS = 8;
 
     private static final int[] WATCH_PAGE_IDS = {
@@ -188,6 +187,8 @@ public final class AmbientLightController {
     private static final AtomicInteger captureFailures = new AtomicInteger();
     private static long lastPageScan;
     private static volatile int pageColor;
+    /** The page color of the app itself, which a theme color replaces, see {@link AmbientLightMath#seeThroughColor}. */
+    private static volatile int appPageColor;
     /** Set once the first light frame is showing, so the page is never see-through over nothing. */
     private static volatile boolean pageCleared;
     private static int retries;
@@ -408,23 +409,25 @@ public final class AmbientLightController {
         if (!seeThrough) return color;
 
         try {
-            final int replacement = AmbientLightMath.seeThroughColor(color, pageColor);
+            final int replacement = AmbientLightMath.seeThroughColor(color, pageColor, appPageColor);
+            if (replacement == color) return color;
+
             Rect bounds = drawable.getBounds();
-            if (replacement == color
-                    || (replacement == 0 && bounds.width() < buttonMaxWidth && bounds.height() < buttonMaxHeight)) {
+            View host = hostOf(drawable);
+            if (replacement == 0 && bounds.width() < maxButtonWidth(host) && bounds.height() < buttonMaxHeight) {
                 return color;
             }
             // A color is often chosen before its drawable is on screen, and only the window of the
             // watch page has the light behind it. Another window, such as the comment box that
             // opens with the keyboard, would show its own background through the drawable.
-            View host = hostOf(drawable);
             if (host != null && host.getRootView() == rootRef.get()) {
                 pendingDrawables.remove(drawable);
                 seeThroughDrawables.put(drawable, Boolean.TRUE);
                 // A drawable keeps the color it has when it is given the color 0. One that was
                 // drawn with its own color before, as a header that has moved out of its list
-                // to stick to the top, would stay opaque.
-                return replacement == 0 ? pageColor & 0x00FFFFFF : replacement;
+                // to stick to the top or the comment box after the comments left the window,
+                // would stay opaque. A black page is 0 without its alpha, see transparentPageColor.
+                return replacement == 0 ? AmbientLightMath.transparentPageColor(pageColor) : replacement;
             }
 
             seeThroughDrawables.remove(drawable);
@@ -485,7 +488,10 @@ public final class AmbientLightController {
                 buttonMaxWidth = (int) (BUTTON_MAX_WIDTH_SCREEN_RATIO * Math.min(
                         resources.getDisplayMetrics().widthPixels, resources.getDisplayMetrics().heightPixels));
                 buttonMaxHeight = (int) (BUTTON_MAX_HEIGHT_DP * resources.getDisplayMetrics().density);
-                pageColor = BaseThemeUtils.isDarkModeEnabled() ? DARK_PAGE_COLOR : LIGHT_PAGE_COLOR;
+                appPageColor = BaseThemeUtils.isDarkModeEnabled()
+                        ? AmbientLightMath.APP_DARK_PAGE_COLOR
+                        : AmbientLightMath.APP_LIGHT_PAGE_COLOR;
+                pageColor = themedPageColor();
             }
             seeThrough = watching;
 
@@ -628,6 +634,23 @@ public final class AmbientLightController {
     }
 
     /**
+     * @return The page color of the theme the app shows. The Theme patch gives the whole page its theme color,
+     *         and without a theme color this is the page color of the app.
+     */
+    private static int themedPageColor() {
+        return BaseThemeUtils.getAppBackgroundColor() | 0xFF000000;
+    }
+
+    /**
+     * @return How wide a button can be. A panel of a wide screen is a narrow column, and a bar across it,
+     *         as the comment box at the bottom of the comments, is no button.
+     */
+    private static int maxButtonWidth(@Nullable View host) {
+        return AmbientLightMath.buttonMaxWidth(buttonMaxWidth, SeeThroughPage.panelWidth(host),
+                BUTTON_MAX_WIDTH_SCREEN_RATIO);
+    }
+
+    /**
      * Litho mounts a drawable again, also in another window of the app such as the comment box,
      * and keeps its color when its bounds stay the same. This runs before the watch page draws,
      * so a drawable shows the light only while it is in the window of the watch page.
@@ -679,7 +702,7 @@ public final class AmbientLightController {
         ViewGroup player = playerRef.get();
         if (page instanceof ViewGroup pageViewGroup && video != null && player != null) {
             View branch = childContaining(pageViewGroup, video);
-            SeeThroughPage.apply(page, branch == null ? player : branch, pageColor);
+            SeeThroughPage.apply(page, branch == null ? player : branch, pageColor, appPageColor);
         }
     }
 

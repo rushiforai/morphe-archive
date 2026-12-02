@@ -116,6 +116,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Keep a photo story on screen until you tap or swipe, instead of moving on "
                             + "after a few seconds.",
                     Settings.STORY_PHOTO_HOLD));
+            addPreference(new TogglePreference(context, "Show likes on stories",
+                    "Show the like count under the like button on someone else's story, when "
+                            + "TikTok sends it. Your own like adds to it.",
+                    Settings.STORY_LIKE_COUNT));
         }
         if (SettingsStatus.liveControlsEnabled) {
             addPreference(new TogglePreference(context, "Stop LIVE previews opening by themselves",
@@ -268,6 +272,18 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Takes the Record and Auto tap buttons and Ghost mode's eye off the video and puts "
                             + "them in the menu you get by holding the middle of a LIVE.",
                     Settings.LIVE_BUTTONS_IN_MENU));
+            addPreference(new TogglePreference(context, "Share in a LIVE's small window",
+                    "Adds a button to a LIVE's small window that opens Hushfeed's menu or your phone's "
+                            + "share sheet while the LIVE keeps playing in the window. Nothing goes to "
+                            + "TikTok, so it works with Ghost mode on.",
+                    Settings.LIVE_WINDOW_SHARE));
+            addPreference(new ChoicePreference(context, "The small window's button opens",
+                    Settings.LIVE_WINDOW_SHARE_OPENS,
+                    app.morphe.extension.tiktok.live.LivePipRecord.OPENS_LABELS,
+                    app.morphe.extension.tiktok.live.LivePipRecord.OPENS_VALUES)
+                    .withNote("Hushfeed's menu switches the stream quality, records, copies the host's "
+                            + "username, shares the LIVE and sets the recording quality. The share sheet "
+                            + "has Record too on Android 14 or later."));
             addPreference(new TogglePreference(context, "LIVE name alerts",
                     "Tells you when your name comes up in a LIVE, in the chat or said out loud in a room "
                             + "with captions on. You get a notification when TikTok's notifications are on, "
@@ -509,6 +525,19 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "on videos you open from a profile, search or a sound. Needs Android 8 "
                             + "or later.",
                     Settings.PICTURE_IN_PICTURE));
+            addPreference(new TogglePreference(context, "Hushfeed menu in the small window",
+                    "Puts a button in a video's small window that opens Hushfeed's menu with Save "
+                            + "video, Copy username and Share. Previous moves into the menu, and Next "
+                            + "too while the window is at its smallest. The video keeps playing in the "
+                            + "window.",
+                    Settings.PICTURE_IN_PICTURE_MENU));
+            // The line follows the room pages Ghost mode's hooks hand over (#554).
+            if (SettingsStatus.ghostModeEnabled) {
+                addPreference(new TogglePreference(context, "LIVE time and viewers in the small window",
+                        "A LIVE in the small window shows how long it has been on and how many "
+                                + "people are watching beside the video, with Ghost mode off too.",
+                        Settings.LIVE_WINDOW_LINE));
+            }
         }
 
         if (SettingsStatus.playbackSpeedEnabled) {
@@ -590,6 +619,13 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                 addPreference(new TogglePreference(context, "Hide speed messages",
                         "Hides TikTok's message when you pick a speed from the menu, or lock or unlock one with a hold.",
                         Settings.HIDE_SPEED_TOASTS));
+            }
+            if (SettingsStatus.seeThroughLockPromptEnabled) {
+                addPreference(new TogglePreference(context, "See-through lock prompt",
+                        "Draws the prompt to pull down and lock the hold speed like the floating bottom bar, a dark "
+                                + "see-through pill, so the video shows behind it. It still turns white once "
+                                + "letting go locks.",
+                        Settings.SEE_THROUGH_LOCK_PROMPT));
             }
         }
         if (SettingsStatus.playbackQualityEnabled || SettingsStatus.sdrPlaybackEnabled

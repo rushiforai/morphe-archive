@@ -44,6 +44,7 @@ private val returnFalse = """
 """.trimIndent()
 
 private fun MutableMethod.disableReturningFalse() {
+    requireRegister(0)
     addInstructions(0, returnFalse)
 }
 
@@ -55,7 +56,7 @@ private fun Method.isIsRootedWithoutBusyBoxCheck() = name == "isRootedWithoutBus
 val bypassStCryptRootBeerPatch = bytecodePatch(
     name = "Bypass STCrypt CKey root detection",
     description = "Disables the STCrypt/CKey SDK's aggregate root-detection check so it always reports a clean (non-rooted) result.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(
         Compatibility(packageName = "com.idamob.tinkoff.android", name = "T-Bank"),

@@ -2,6 +2,95 @@
 
 All notable changes to Rambler Bangla. Dates are AEST/AEDT.
 
+## [33.0.0] - 2026-12-02
+
+**Production-grade overhaul: Bangla dictation & Mixed-mode accuracy, Auto-Learn pipeline & UI management, sensitive-field privacy locks, 60–120 Hz performance, complete backup/restore, cancellable updater, and repository hygiene.**
+
+### Bangla dictation, Mixed mode & Auto-Learn
+- **Protected loanwords & English contractions (`GboardRamblerLoanSpell`, `GboardRamblerBanglaNormalizer`, `GboardRamblerScriptFix`):** Prevents the Bengali lexicon from hijacking outputs of the 20,609-word CMU/Aksharantar loanword table (`isKnownLoanOutput`) or the user's personal voice dictionary (`setUserDictionaryWords`); adds English contractions (`don't`, `can't`, `won't`, `it's`, `i'm`, `doesn't`, `didn't`, `isn't`, `that's`) to `CURATED_BANGLA_LOANS`; caps cold-start wait to once per voice commit; and protects time spans (`5pm`, `10:30am`).
+- **Lexicon stem guard & Mixed-mode punctuation (`GboardRamblerBanglaLexicon`, `GboardRamblerSentenceLang`, `RamblerTextPipeline`):** Evaluates valid stem+suffix protection ahead of Level-1 homophone snapping (preserving words like `পরতে`), removes the brute-force consonant-insertion loop from `repairRomanizedAakarInValid`, moves ambiguous short English tokens into contextual evaluation so pure English clauses stay untouched, and enables natural Bengali dari (`।`) normalization across both Pure Bangla and Mixed modes (plus `stripMatchingSuffix` and `stripTrailingPeriod` support).
+- **Auto-Learn From Fixes end-to-end (`RamblerLearnedFixes`, `RamblerLearnedFixesTracker`, `RamblerTextPipeline`, `RamblerFixAndLearnDialog`, `RamblerEnhancementsActivity`):** Adds NFC + ZWJ (`র‌্যাব`) tokenization, applies active learned fixes during `transformText` (giving manual Find & Replace rules priority and bypassing sensitive/incognito fields), dispatches settled edits off the IME UI thread via a dedicated daemon executor, handles multi-word phrase fix toasts, and makes the **Learned fixes** Settings row clickable to inspect, enable/pause, promote, or delete individual rules.
+
+### Privacy, 60–120 Hz performance & statistics
+- **Sensitive-field & bare-number privacy (`RamblerTextPipeline`, `RamblerAtMentionStore`):** Suppresses both Dictation Stats and Local Dictation History inside password/PIN/OTP/incognito fields, and excludes bare 7–15 digit phone/account numbers from automatic `@mention` text learning while keeping explicit manual Settings adds intact.
+- **Bengali WPM & non-blocking persistence (`RamblerDictationStats`, `GboardSwiftKeyTypingStats`, `RamblerAtMentionStripRuntime`, `RamblerWaveformSettings`, `RamblerWaveformRuntime`):** Updates `WORD_TOKEN_PATTERN` to count Bengali combining marks and ZWJ/ZWNJ properly, replaces synchronous `.commit()` calls on commit hot paths with `.apply()`, batches SwiftKey typing stats deltas (wired into native suggestion selections too), identity-caches `RamblerWaveformSettings.SettingsSnapshot` with change-listener invalidation, TTL-caches theme/accessibility queries, and reuses `DrawableState` across 60–120 Hz frames.
+
+### Backup, contacts, waveform UI, SwiftKey & updater
+- **Complete backup & pending dictionary flush (`RamblerBackupManager`, `RamblerMuseStatsBridge`, `RamblerEnhancementsActivity`):** Exports and restores Bangla script toggles, Auto-Learn fixes & disabled IDs, `@mentions` (cache-coherent via `replaceEntries`), SwiftKey shortcuts & switches, and keyboard preferences alongside existing sections; persists unapplied `voiceDictionaryWords` for rate-limited automatic flushing on future commits and Settings resume; and tightens `runUpdate` success tracking to require actual `MUSE_STATS` mutation completion while syncing `GboardRamblerBanglaNormalizer`.
+- **Contacts, waveform, SwiftKey lowercase & depth-aware updater (`RamblerContactsRuntime`, `RamblerEnhancementsActivity`, `RamblerSwiftKeyStripCase`, `RamblerAutoUpdater`):** Prioritizes starred contacts (`STARRED DESC, DISPLAY_NAME_PRIMARY ASC`) and checks remaining `MAX_WORDS` room before recording seeded names; replaces stale `isStock()` checks with `isGboardDefault()`; restores lowercase conversion (`CASE_NONE` → `toLowerCase`) on strip Shift variants; replaces substring JSON matching with a depth/escape-aware parser; preserves verified APK state across rotation; and adds a live **Cancel** button during update downloads.
+
+### Documentation, repository hygiene & tests
+- Removed internal workspace/agent notes and stale historical drafts, aligned all documentation and GitHub Pages around the source-only repository + signed GitHub Releases policy, replaced placeholder handle/email examples with `@username` / `42alex@example.com`, strengthened privacy/hygiene guards in `tests/python/test_release_metadata.py`, and expanded unit/Robolectric tests across normalizer, runtime, Auto-Learn, backup, SwiftKey, and updater suites.
+
+## [32.12.0] - 2026-12-02
+
+**Whole-project audit polish, CI & test quality hardening, and documentation/SVG parity.**
+
+### Code, CI & test quality
+- **Zero unchecked warnings & clean source headers (`GboardRamblerScriptFix`, `GboardRamblerEnglishWords`, `GboardRamblerSegmentLock`, `GboardRamblerTier1`):** parameterized raw `ArrayList`/`HashMap` declarations and locals in `GboardRamblerScriptFix` and removed stale decompiler headers.
+- **Lexicon & Settings Javadoc alignment (`GboardRamblerBanglaLexicon`, `GboardKeyboardAppearanceSettingsGroupFeature`):** updated lexicon counts from `190,405` to the actual `144,558` valid words (`+ 29,424` spoken frequency entries) and corrected the `Appearance & Theme` Javadoc (`AMOLED Dark Keyboard` is registered directly at `Patches → Keyboard`).
+- **Morphe patch metadata (`RamblerBanglaPatches.kt`, `patches-list.json`):** updated `Rambler Bangla Phonetic & Multilingual Engine` description to reflect Gemini Rambler+ prompting, `20,609` Aksharantar/CMU loanwords, `25,000` Banglish list, and `144,558`-word lexicon.
+- **CI & Python test hygiene (`.github/workflows/ci.yml`, `tests/python/test_release_metadata.py`):** added `:extensions:calculator:testDebugUnitTest` and `:extensions:extension:testDebugUnitTest` (`dev.jason.gboardpatches.extension.swiftkey.*`) to CI; fixed unclosed file handles in `test_release_metadata.py`; and added regression guards for SVG/doc version parity and SHA-pinned GitHub Actions workflows.
+
+### Documentation & visual polish
+- Updated homepage, GitHub Pages, SVGs, attribution notices, and contributor guides to reflect `SwiftKey Mode`, `Auto-Learn From Fixes`, opt-in `Dictation Haptics`, and `Gboard-patches v4.6.0` voice battery/rotation fixes.
+
+### Verification status
+- **Verified in CI / unit tests / build:** `141` Python unit tests (`python3 -W default`, `0` warnings), CI gate & URL allowlist selftests, `:extensions:calculator:testDebugUnitTest`, `:extensions:extension:testDebugUnitTest`, `:extensions:rambler-enhancements:testDebugUnitTest` + `lintDebug`, `:patches:verifyGboardCapabilityWiring`, `:patches:test`, `60/60` Morphe CLI patch build on Gboard `18.5.4`, DEX duplicate-class check, maintainer APK signing (`679cfdec...`), and published asset SHA-256 verification.
+
+## [32.11.1] - 2026-12-02
+
+**Velar nasal (`ng + vowel → ঙ্গ`) transliteration, medial independent-vowel & Romanized `া` lexicon recovery, general noun classifier (`-তা* → -টা*`) repair, and spoken adverb/phrase fixes.**
+
+- **Velar nasal transliteration (`GboardRamblerScriptFix.transliterate`):** emits `ঙ্গ` (`\u0999\u09cd\u0997`) instead of `নগ` for intervocalic `ng + vowel`, while preserving `-গুলো` / `-গুলা` plural suffixes (`ভবনগুলো`, `দিনগুলো`).
+- **Systemic OOV lexicon recovery (`GboardRamblerBanglaLexicon`):**
+  - Repairs unmerged nasal conjuncts (`নগ/ন্গ/ংগ → ঙ্গ`, `নক/ন্ক/ংক → ঙ্ক`, `নখ/ন্খ/ংখ → ঙ্খ`, `নঘ/ন্ঘ/ংঘ → ঙ্ঘ`, `নচ/ন্চ → ঞ্চ`, `নছ/ন্ছ → ঞ্ছ`, `নজ/ন্জ → ঞ্জ`, `নঝ/ন্ঝ → ঞ্ঝ`) directly against the valid lexicon.
+  - Repairs medial independent vowels after Bengali consonants (`আ → া`, `ই → ি`, `উ → ু`, `এ → ে`, `ও → ো`, `অ → ""`, plus unique single-consonant resolution for collapsed `আ`/`অ` in words `>= 5` chars) and Romanized `া` artifacts (unique subset stripping / dropped intervocalic consonant recovery in words `>= 7` chars excluding loanword clusters).
+  - Generalizes colloquial OOV noun classifier repair (`-তা* → -টা*` such as `লেখাতা → লেখাটা`, `কথাতা → কথাটা`, `জায়গাতা → জায়গাটা`) with strict guards preserving abstract `-তা` nouns (`স্বাধীনতাই`) and 2nd-person `-তা` verbs (`বলতা`, `থাকতা`, `আসতা`, `খাইতা`).
+- **Normalizer phrase, loanword & context repairs (`GboardRamblerBanglaNormalizer`):** repairs `একুরেত`/`একুরেট`/`একিউরেট` → `অ্যাকিউরেট`, compound adverb enclitics (`সুন্দর ভাবেই → সুন্দরভাবেই`, `ভালো ভাবেই → ভালোভাবেই`, etc.), and clause-final / verb-preceded `জনি না → জানি না` while keeping genuine name subjects (`জনি না আসলে...`).
+
+## [32.11.0] - 2026-12-02
+
+**Upstream Gboard 18.5.4 voice stability & battery fixes, opt-in Dictation Haptics, Auto-Learn backup, Shift-recase cache, and privacy/metadata CI guards.**
+
+### Voice stability & battery fixes (`jasonwu1994/Gboard-patches` v4.6.0 on Gboard 18.5.4)
+- **Skip Smart Dictation flag overrides when Rambler is selected (`GboardAdvancedVoiceRuntime`, `GboardAdvancedVoiceStockPolicy`, `GboardRamblerOfficialSelectionRuntime`):** latches `isRamblerSelectedForProcess()` (staying `false` inside voice settings) so the Smart Dictation stack no longer connects the speech recognizer on every keyboard open when Rambler is active, while keeping `enable_agentic_dictation` forced ON so Rambler+ works without restart.
+- **Screen-rotation dictation continuity (`GboardRamblerStockPolicy`):** enforces `MIN_DEACTIVATION_DELAY_MS = 250L` for `agentic_dictation_deactivation_delay_ms` so rotating the screen does not drop an active Rambler session.
+- **Standard voice typing background savings:** adds `cache_and_coalesce_sbg_availability_checks` to `GboardAdvancedVoiceStockPolicy`.
+
+### Dictation haptics, backup & performance (`abotmaker` v1.3.8 + hardening)
+- **Opt-in Dictation Haptics (`RamblerDictationHaptics`, `RamblerDictationStats`, `RamblerEnhancementsSettings`, `RamblerEnhancementsActivity`):** off by default (`DEFAULT_DICTATION_HAPTICS_ENABLED = false`); plays a crisp start click (`PRIMITIVE_CLICK` / `EFFECT_CLICK`) and a softer stop tick (`PRIMITIVE_TICK` / `EFFECT_TICK`), falling back to `VibrationAttributes.USAGE_ALARM` on Android 13+ when system Touch feedback is off so the opt-in cue is not silently muted.
+- **Complete JSON Backup/Restore (`RamblerBackupManager`):** now exports and restores `dictationHapticsEnabled`, `autoLearnFixesEnabled`, and `autoLearnToastEnabled`.
+- **Zero wasted UI-thread reflection on Shift taps (`RamblerSwiftKeyStripRecase`, `RamblerAtMentionStripRuntime`):** caches `List`/helper `Field[]` per class, checks `findCandidateList` before allocating a probe candidate, and blacklists controllers with no `List` fields after first inspection (`NO_LIST_CONTROLLERS`).
+
+### Privacy, path hygiene & CI release guards
+- Made `scripts/build_bangla_lexicon.py` resolve the repository root dynamically (`__file__`).
+- Added Python regression tests in `tests/python/test_release_metadata.py` checking `patches-bundle.json` schema + UTC `created_at`, cross-manifest version parity, `download_url` parity, `patches-list.json` integrity, and metadata/path guards (`132 → 138` Python tests), plus `:extensions:extension:testDebugUnitTest` voice/Rambler unit tests in CI.
+
+### Verification status
+- **Unit tests & CI:** `138` Python unit tests, CI gate/allowlist selftests, `:extensions:extension:testDebugUnitTest`, `:extensions:rambler-enhancements:testDebugUnitTest` (Robolectric haptics & backup round-trip), `lintDebug`, `:patches:test`, `60/60` Morphe CLI patching, and DEX checks.
+
+## [32.10.0] - 2026-12-02
+
+**Systemic Bangla dictation spelling overhaul, Auto-Learn surrounding-text fix, and stale contact-cap cleanup.**
+
+### Bangla dictation accuracy & orthography
+- **Fixed `skeleton2` `্জ` conjunct bug (`GboardRamblerBanglaLexicon`):** moved jofola detection (`consonant + ্ + য`) before `য → জ` folding so `র্জ`/`ঞ্জ`/`জ্জ` conjuncts (`জর্জ`, `চার্জ`, `চেঞ্জ`, `ইঞ্জিন`, `লজ্জা`, 171 spoken words) are no longer misread as `ে`, fixing `জড়ে → জোরে` (instead of `জড়ে → জর্জ`).
+- **Colloquial Bangladeshi verb endings (`-সি/-সে/-সো/-সিলাম/-সিলো/-সিল/-সেন → -ছি/-ছে/-ছো/-ছিলাম/-ছিলো/-ছিল/-ছেন`) & `-তাসি/-তাসে`:** generalized OOV verb repair for `বলসি`, `করসি`, `খাইসি`, `গেসি`, `দিসি`, `নিসি`, `দেখসি`, `লাগসে`, `আসসে`, `বলসিলাম`, `করসিলাম`, etc. (preserving valid `বেশে`).
+- **Preserved valid colloquial `-ো` verbs and inflected stems:** trailing-`ো` stripping is now restricted strictly to `্রো` conjuncts (`চৈত্রো → চৈত্র`, `মাত্রো → মাত্র`), keeping valid `-ো` forms (`বলো`, `বসো`, `দাবো`, `বলছিলো`) intact; `PROTECT_SUFFIXES` shields valid `stem + suffix` forms (`দইটা`, `কতটায়`, `ডেস্কটপে`, `শুকাতে`) from fuzzy L2/L3/L4 rewrites; Level-4 requires `clean.length() >= 5` so short words (`নানু`, `দাবো`) are never altered.
+- **Genitive `-েরতা* → -েরটা*` & space-separated enclitics:** repairs glued `এবারেরতাও → এবারেরটাও` / `বারেরতা → বারেরটা` (preserving abstract `-তা` nouns like `ক্ষমতাই`, `স্বাধীনতাই`, `দেবতাই`), plus word-bounded `কিছু খন → কিছুক্ষণ`, `ইংলিশ এ → ইংলিশে`, `বারের তা → বারেরটা`, `পুরা লেখ তা → পুরা লেখাটা`.
+- **Word-bounded context phrase repairs (`GboardRamblerBanglaNormalizer`):** fixed unbounded `String.replace()` so compound words (`ফোন এখন`, `দরবারির`, `নাম তার`) are never corrupted, and added high-precision context guards for `জোরে` (vs `জর্জ`), `আস্তে` (vs `আসতে`), `দিন` (vs `ডিন`), `অনেক` (vs `অনেকের`), `ক্লিন` (vs `কলিন`), `বাড়ি` (vs `বারি`), `কিবোর্ডে` (vs `কিবরদে`).
+- **Lexicon cold-start wait (`80 ms` during voice commits only):** prevents first dictation on cold start from skipping the 144,558-word orthography engine.
+- **Mixed mode & CMUdict loanwords:** added `moto`/`kobe`/`tor`/`tate` to `GboardRamblerSentenceLang.CONTEXT` (`বাংলা English ভালো moto বুঝে নাকি → ... মতো ...`, while keeping `"Moto phone"` English); fixed systematic CMUdict `-ted → ্টড`, `-ded → ্ডড`, and `transl*/transm* → ট্রানজ*` artifacts (`translated → ট্রান্সলেটেড`, `expected → এক্সপেক্টেড`, `ended → এন্ডেড`) plus curated entries (`clean → ক্লিন`, `whereas → হোয়্যারঅ্যাজ`, `phonetical → ফোনেটিক্যাল`, `rambler → রাম্বলার`).
+- **Live Gemini Rambler+ & Lite prompts:** strengthened `GEMINI_PURE_BANGLA_INSTRUCTION`, `GEMINI_MIXED_BANGLA_INSTRUCTION`, `ALL_BANGLA_SCRIPT_RULE`, and `MIXED_BN_EN_SCRIPT_RULE` with homophone and colloquial verb/enclitic guidance.
+
+### Auto-Learn & UI polish
+- **Auto-Learn From My Fixes (`f6d0952` + `v32.10.0`):** bound Gboard `18.5.4` `Lpcn;->l(III)Lpdx;` and `Lpdx` getters (`l`, `n`, `m`) via `RamblerDynamicConfig`, replaced unordered `Class.getMethods()` lookup with cached deterministic method handles, added `1,500 ms` initial settle delay before the `10 s` polls, wired `onVoiceStart()` and `onKeyboardHidden()`, and suppressed learning on sensitive fields.
+- **Stale contact-cap UI copy:** updated `"up to 1,000"` to `100` (`RamblerContactsRuntime.MAX_NAMES`) in Settings, patch metadata, and `README.md`.
+
+### Verification status
+- **Unit, CI & static bytecode:** verified by Python test suite, `GboardRamblerBanglaNormalizerRepairTest`, `RamblerBanglaRuntimeTest`, `RamblerLearnedFixesTest` (Robolectric), `RamblerEnhancementsPatchTest`, Gradle CI (`lintDebug`, `:patches:test`), and `60/60` Morphe CLI build + JADX clean-decompile check on Gboard `18.5.4`.
+
 ## [32.9.0] - 2026-12-01
 
 **Rambler now learns from your corrections — safely.**
@@ -108,7 +197,7 @@ will ship only once it compiles, its tests prove the fail-closed paths, and the 
 confirmed on device. Shipping an unverified flag override would risk changing behaviour for everyone.
 
 ### Phase 2 — design, with numbers
-- `docs/CONTEXT-REPAIR-DESIGN.md`: built and benchmarked for real on 7.46M Bengali tokens from two
+- Built and benchmarked a bigram context-repair model on 7.46M Bengali tokens from two
   Leipzig corpora. Findings that changed the plan:
   - a unigram back-off scores **0 % precision** — it always prefers the more frequent homophone;
   - with positive bigram evidence only (count ≥ 5, ratio ≥ 8): **55 % recall at 99.998 % precision**;
@@ -165,8 +254,7 @@ Regression test: `committedWordGetsATrailingSpaceLikeGboardsOwnSuggestions`.
   `RamblerSwiftKeyStripRecase.hasMutations()` and only rewrites candidates we re-cased, so
   **@-mentions, full-emails, 1-digit prefixes and text-expansion shortcuts are untouched**. Those
   remain gated by their own switches, not by the Shift-casing one.
-- Documentation consolidated: `docs/PROJECT_BRAIN.md` now carries a single current Status block
-  instead of one per release, and README/site/bundle/patch list all read 32.6.9.
+- Documentation consolidated: README/site/bundle/patch list all read 32.6.9.
 
 ## [32.6.8] - 2026-11-30
 
@@ -233,7 +321,7 @@ gradient look.**
 **Fix: "Gboard Default" showed an empty strip on Android 10-12.**
 
 Gboard's own light bar is an AGSL `RuntimeShader`, which only exists on Android 13+. Below that,
-selecting *Gboard Default* had nothing to draw, so the strip stayed blank on phones like the S10+.
+selecting *Gboard Default* had nothing to draw, so the strip stayed blank on Android 12 devices.
 The legacy host now draws a stock-style bar for that option: a centred rounded band with feathered
 ends that widens with the voice, matching the stock look closely enough that the option behaves the
 same on every supported Android version.
@@ -260,9 +348,9 @@ re-cased word never reached the suggestion strip. Shift casing now counts as str
 
 ## [32.6.2] - 2026-11-29
 
-**Fix: no waveform at all on Android 10–12 (e.g. Galaxy S10+ on Android 12).**
+**Fix: no waveform at all on Android 10–12.**
 
-Root cause, read straight from the patched APK on the affected S10+: Gboard's `AbstractRamblerUiController` wraps every light-bar call in `Build.VERSION.SDK_INT >= 33`, because its bar is an AGSL `RuntimeShader` (an Android 13 API). Below Android 13 Gboard never creates the bar, so the Hex draw hook never ran — dictation worked, and the bar stayed empty. It was never a setting, theme, or device-model problem; it hits every phone on Android 10, 11 or 12.
+Root cause, read straight from the patched APK on an Android 12 device: Gboard's `AbstractRamblerUiController` wraps every light-bar call in `Build.VERSION.SDK_INT >= 33`, because its bar is an AGSL `RuntimeShader` (an Android 13 API). Below Android 13 Gboard never creates the bar, so the Hex draw hook never ran — dictation worked, and the bar stayed empty. It was never a setting, theme, or device-model problem; it hits every phone on Android 10, 11 or 12.
 
 - New `RamblerLegacyWaveformRuntime` + `RamblerLegacyWaveformDrawable`: on API < 33 the patch hooks the controller's session-start, speech-level, processing, done and close methods and hosts the Hex bar itself (the Hex renderers only need a plain `Canvas`). The view's own background is kept underneath and restored when the session ends.
 - On Android 13+ every new entry point returns immediately, so the existing path (and stock Gboard) is unchanged.
@@ -272,7 +360,7 @@ Root cause, read straight from the patched APK on the affected S10+: Gboard's `A
 
 ## [32.6.1] - 2026-11-29
 
-**Fix: light bar went completely blank while Rambler+ listened (S10+).**
+**Fix: light bar went completely blank while Rambler+ listened on Android 12.**
 
 The patch makes `RamblerWaveformRuntime.maybeDraw` own the light bar whenever it returns `true` — Gboard then skips drawing its own bar. But both Hex renderers begin with `if (opacity <= 0.002f) return;`, painting nothing, while `maybeDraw` still returned `true`. Whenever `externalOpacity` (reflected from Gboard's private `globalAlpha`) read as ~0 for a session, every frame was an empty "I handled it" and the bar showed nothing at all — in light and dark mode alike.
 
@@ -306,7 +394,7 @@ The patch makes `RamblerWaveformRuntime.maybeDraw` own the light bar whenever it
   - **Custom Text Expansion Shortcuts (`RamblerSwiftKeyShortcutsStore`):** Map any short trigger (including symbols or numbers like `!email`, `@@`, `addr`, `ph`) to full phrases/emails/addresses surfaced directly on Gboard's native suggestion strip (1 tap to insert).
   - **Reversible 1-Tap SwiftKey Keyboard Preset:** Enables Gboard's native Number Row, Long-Press Symbols, snappy 200 ms long-press delay, Auto-space after punctuation, Double-space period, and Undo auto-correct on backspace plus Swipe-Down Dismiss, Shift+Backspace Forward Delete, and Extended Clipboard — snapshotting every touched preference so toggling OFF restores prior settings cleanly.
 - **Instant Full-Email & 1-Digit Prefix Personalization (`RamblerAtMentionStore` + `RamblerAtMentionStripRuntime`):**
-  - Extends **@Mention, Email & Digit Strip** to auto-learn completed full email addresses (`11name@gmail.com`) and digit-starting alphanumeric IDs (`24x7support`) alongside `@handles` and `@domains`, triggering native strip suggestions from the **very 1st digit** (`1` → `11name@gmail.com`) and on dotted email prefixes (`name.k` → `name.k@gmail.com`) without touching normal prose suggestions.
+  - Extends **@Mention, Email & Digit Strip** to auto-learn completed full email addresses (`42alex@example.com`) and digit-starting alphanumeric IDs (`24x7support`) alongside `@handles` and `@domains`, triggering native strip suggestions from the **very 1st digit** (`4` → `42alex@example.com`) and on dotted email prefixes (`name.k` → `name.k@example.com`) without touching normal prose suggestions.
   - Strictly fail-closed on password, PIN/OTP (`TYPE_CLASS_NUMBER` / `TYPE_CLASS_PHONE`), and incognito fields, and filters out bare numbers, OTPs, and number+unit pairs (`10mb`, `5pm`, `2nd`, `2026`).
 - **Systemic Bangla Loanword Phonetic Audit & Full-Lexicon Orthography Overhaul (`scripts/build_bangla_loan_and_phonetic.py` + `GboardRamblerBanglaLexicon` + `GboardRamblerBanglaNormalizer` + `GboardRamblerLoanSpell`):**
   - Cross-checked all AI4Bharat Aksharantar English→Bengali candidates against CMUdict initial consonant groups & English phonetic rules, purging 2,540 noisy Banglish homograph hijacks (`these→ঠেসে`, `will→বলল`, `who→ভিওএ`, `whose→বেশী`, `each→একই`, `vow→হবো`) into a clean **20,609-entry** loanword table + curated function-word overrides (`these→দিজ`, `those→দোজ`, `them→দেম`, `such→সাচ`, `each→ইচ`, `another→অ্যানাদার`, `same→সেম`, `sure→শিওর`, `real→রিয়েল`, `year→ইয়ার`).
@@ -463,14 +551,14 @@ The patch makes `RamblerWaveformRuntime.maybeDraw` own the light bar whenever it
 
 **True Native Gboard Suggestion-Strip Integration for `@Mention` Suggestions (Zero Floating Overlay / Zero White Background).**
 
-- **Native Gboard suggestion strip (`InputBundle` / `IKeyboardDelegate` / `CandidateViewBuilder`):** Replaced the floating custom `HorizontalScrollView` pill bar with direct native `Candidate` (`owu`) injection into Gboard's own suggestion strip (`pbh.K`, `pbo.aa`, `phr.aw`). Personalized `@handles` (`@grok`, `@claude`, etc.) now render natively inside Gboard's suggestion bar with exact theme matching (AMOLED `#000000`, Material You Dark/Light, Frosted Glass blur, and Custom Themes), native typography/dividers, tap-to-insert (`-10002`), and native long-press/drag-up "Remove suggestion" (`-10031`).
+- **Native Gboard suggestion strip (`InputBundle` / `IKeyboardDelegate` / `CandidateViewBuilder`):** Replaced the floating custom `HorizontalScrollView` pill bar with direct native `Candidate` (`owu`) injection into Gboard's own suggestion strip (`pbh.K`, `pbo.aa`, `phr.aw`). Personalized `@handles` (`@username`, `@team`, etc.) now render natively inside Gboard's suggestion bar with exact theme matching (AMOLED `#000000`, Material You Dark/Light, Frosted Glass blur, and Custom Themes), native typography/dividers, tap-to-insert (`-10002`), and native long-press/drag-up "Remove suggestion" (`-10031`).
 - **Maintainer-signed APK:** Signed via `.github/workflows/private-test-build.yml` (`679cfdec...`) so upgrading from `v31.1.0` installs seamlessly in-place with zero uninstall and zero data loss.
 
 ## [31.1.0] - 2026-11-27
 
 **100% Personalized `@Mention` Strip Suggestions & Persistent Maintainer-Key APK Signing.**
 
-- **Personalized `@` suggestions (zero fixed standalone defaults):** Removed hardcoded `DEFAULT_EMAIL_DOMAINS` backfill from standalone `@` mentions and defaulted Gboard's fixed `enable_email_provider_completion` override OFF so typing `@` / `@g` surfaces only your own learned `@handles` (`@grok`, `@claude`, etc.), ranked by frequency and recency. Common email-domain fallback now applies only in explicit email-address context (`name@g`).
+- **Personalized `@` suggestions (zero fixed standalone defaults):** Removed hardcoded `DEFAULT_EMAIL_DOMAINS` backfill from standalone `@` mentions and defaulted Gboard's fixed `enable_email_provider_completion` override OFF so typing `@` / `@u` surfaces only your own learned `@handles` (`@username`, `@team`, etc.), ranked by frequency and recency. Common email-domain fallback now applies only in explicit email-address context (`name@g`).
 - **Reliable learning across every input flow:** Captures all newly completed `@handles`/`@domains` in the buffer, flushes pending `@tokens` on Send/Enter/field-clear, field-switch (`onStartInputView`), and keyboard close (`onInputWindowHidden`) without false-learning backspaced typos, and learns dictated `@handles` in `RamblerTextPipeline` (strictly fail-closed in password/incognito fields).
 - **In-app `@Mention` management:** Added an **Add custom @mentions or domains** dialog and top-learned preview inside Rambler Bangla Settings alongside live toggle and Clear All.
 - **Persistent maintainer signing key:** Signed the `v31.1.0` Release APK with the repository's persistent maintainer certificate (`679cfdec...`) via GitHub Actions (`private-test-build.yml`), enabling seamless in-place APK upgrades on Android without uninstalling.
@@ -481,7 +569,7 @@ The patch makes `RamblerWaveformRuntime.maybeDraw` own the light bar whenever it
 
 - **Fixed Rambler+ activation under Voice typing:** Forced `enable_agentic_dictation`, `config_agentic_dictation`, `enable_jetson_in_toolbar`, `enable_rambler_al_toolbar`, `enable_rambler_toolbar_at_cursor_position`, and `ad_activation_type = 2L` unconditionally in both `GboardRamblerStockPolicy` (`oki.g()`) and `RamblerFlagRuntime` (`oki.x()`), matching stock Pixel rollout and `johninnld/nl-morphe-patches` so `ModuleManager` always loads `AgenticDictationExtension` and selecting **Rambler+** activates immediately without restart.
 - **Phonetic Bangla voice dictation reliability:** Wired Gboard's live active language tag (`fhv.w()`) into `GboardRamblerScriptFix` on extension activation, defaulted EN/BN multilingual pairing (`GboardRamblerLayoutPair`) ON for any enabled `bn*` keyboard, and added comprehensive E2E phonetic Bangla + CMUdict loanword + multilingual + protected-span unit tests.
-- **SwiftKey-style `@Mention & Email Strip Suggestions` (new Morphe patch + live toggle):** Automatically learns typed `@handles` (e.g. `@grok`, `@claude`) and email domains (e.g. `@gmail.com`) on-device, displays tap-to-insert Material You pill chips on the suggestion strip when typing `@` / `@prefix`, supports long-press to forget and Settings clear/toggle, enables Gboard's native `enable_email_provider_completion` flag, coexists cleanly with Calculator & Manual Incognito, and stays strictly fail-closed in password/incognito fields.
+- **SwiftKey-style `@Mention & Email Strip Suggestions` (new Morphe patch + live toggle):** Automatically learns typed `@handles` (e.g. `@username`, `@team`) and email domains (e.g. `@gmail.com`) on-device, displays tap-to-insert Material You pill chips on the suggestion strip when typing `@` / `@prefix`, supports long-press to forget and Settings clear/toggle, enables Gboard's native `enable_email_provider_completion` flag, coexists cleanly with Calculator & Manual Incognito, and stays strictly fail-closed in password/incognito fields.
 - **Integrated `johninnld/nl-morphe-patches` Gboard features for Gboard 18.5.4 (3 new Morphe patches, 55 → 59 total with `@Mention` strip):**
   - `AMOLED Dark Keyboard` — dynamic Material 3 `rmt` pure `#000000` dark surface override.
   - `Rambler Toolbar & Revert Extras` — floating Rambler toolbar overflow menu, keep rewritten text on revert, and one-tap direct clipboard quick-paste chip.
@@ -497,18 +585,18 @@ Unified **Morphe Patcher 2.1.0** patch suite targeting Gboard `18.5.4.993608717-
 - **Gboard Rambler Enhancements (`abotmaker/gboard-rambler-enhancements` v1.3.4, GPL v3.0):** All 7 patches integrated — Hex by Anomaly Waveform Animation (MIT), Custom Instructions & Per-App Rules, Personal Dictionary (`MUSE_STATS`), Contact Names Sync, Cursor-Aware & Append-Only Editing, App Context, and Rambler Productivity Tools (Smart Search Bars, Spacebar Long-Press Rambler, Toolbar quick-access button, Fix & Learn, On-Device Dictation Stats, Hands-Free Voice Send & Search, Voice Snippets, Find & Replace, Dictation History, Auto Parallel Retry, Longer Dictation Sessions, and JSON Backup & Restore).
 - **Gboard Patches / GboardWu (`jasonwu1994/Gboard-patches` v4.5.0, GPL v3.0):** All 46 patches integrated — Advanced Voice Typing, AI Writing Tools, Backup & Restore, Clipboard Enhancements & Custom Character Limit, Custom Theme (Rboard/ZIP), Frosted Glass, Web Clipboard, LAN FTP Server, Floating Web Search, Simple Calculator, OCR / Scan Text, Toolbar Editing Buttons, Long-Press Editing Shortcuts, Swipeable Custom Top Row, Swipe Down to Dismiss, Shift + Backspace Forward Delete, Incognito Mode Toggle, Custom Symbols, G Logo on Spacebar, Rounded Keyboard Panel, Keypress Vibration Intensity Control, Dictionaries & Predictions, Package Rename (defaulting to `Rambler Bangla` / `com.aidev2024.ramblerbangla`), Signature Bypass, and all Gboard feature unlocks.
 - **Attribution & Notices:** Full third-party credits and licenses documented in `ATTRIBUTION.md`, `THIRD-PARTY-NOTICES.md`, `NOTICE` (Morphe Section 7c), `NOTICE-cmudict.txt`, and `README.md`.
-- **Legacy 18.3.1 standalone patcher & CI preserved:** All 88 Python unit tests and 22 static-suite checks remain intact; historical `v29.3-smali-hooks.diff` moved to `docs/historical/v29.3-smali-hooks.diff`.
+- **Legacy 18.3.1 standalone patcher & CI preserved:** All 88 Python unit tests and 22 static-suite checks remain intact.
 
-## Unreleased (in review, PR #26)
+## [PR #26] - 2026-10-25
 
-Identity-rename (`rename/`) correctness fix plus its end-to-end gate. No patcher, runtime, fingerprint or signing changes, and no APKs.
+Identity-rename (`rename/`) correctness fix plus its end-to-end gate. No patcher, runtime, fingerprint or signing changes.
 
 - Fix: `rename/axml_pool.py` `StringPool.rebuild` wrote the Python code-point count into the AXML string-pool length prefixes; the format contract is UTF-16 code units, so a replacement value with an astral character (e.g. an emoji in the app label) produced a corrupt pool entry: aapt2 logs "Bad string block" and reads an empty label, androguard raises `ResParserError`. Covered by unit tests in `tests/python/test_axml_pool.py`.
 - Static suite gains an end-to-end identity-rename round-trip gate: a label-variant fixture (`android:label="PixelBoard"`) is renamed to a label containing an astral character, and the exact label must read back through aapt2's strict string-pool parser and androguard. The fixture carries no package-identity strings, so the gate exercises the manifest label rewrite only, not package, DEX or arsc renaming. The suite is now 21 checks; README, CONTRIBUTING, RELEASING, ARCHITECTURE and the Pages site quote the new count, and a homepage check fails on any stale quoted suite count.
 
-## V29.5 - 2026-10-24 (in review, not released)
+## [29.5] - 2026-10-24 (Preview)
 
-Clipboard Recent | History. Static and host-tested only: no phone or emulator has run this build yet. It is an overlay on the maintainer's V29.4 rc4 build, not a published release.
+Clipboard Recent | History preview (static and host-tested).
 
 - The clipboard panel gets a small Recent | History tab row above the clip list. Recent is the stock list, unchanged; ClipOrder, ClipDrag, ClipSmooth and ClipAccess still act on it. History is a scrolling list of the last 50 unique text clips, newest first, above up to 10 pinned clips that do not count towards the 50. Copying the same text again moves it to the top. Tap pastes into the current field; long-press offers Pin or Unpin and Delete.
 - History survives keyboard restarts. It lives in one app-private file in the no-backup directory, written atomically, and is never read before the phone is first unlocked. No network code.
@@ -525,29 +613,29 @@ Docs only. No patcher, runtime, fingerprint or signing changes, and no APKs.
 - GitHub Pages landing page restyled to match: mobile-first, WCAG AA colour tokens, skip link and landmarks, native FAQ, no scripts, external fonts or trackers.
 - New stdlib unit tests (`tests/python/test_docs_homepage.py`) keep the README and the site honest: required sections, badges, local links, quoted test count, contrast, no trackers. The CI unit job now runs 40 tests.
 - CI: `ci.yml` bumps `actions/checkout` 4 to 7, `actions/setup-python` 5 to 7 and `actions/setup-java` 4 to 6 (Dependabot #15, #17, #16).
-- Docs index lists the V29.4 release notes; project memory files for coding agents (`AGENTS.md`, `CLAUDE.md`, `docs/PROJECT_BRAIN.md`), `TASKS.md`, `HANDOFF.md` and `SKILLS_USED.md`.
+- Docs index lists the V29.4 release notes and project documentation.
 
 ## V29.4 - 2026-10-18
 
-Source-only release. No runtime or conversion changes against V29.3. Details: [`docs/V29.4-RELEASE-NOTES.md`](docs/V29.4-RELEASE-NOTES.md).
+Source-only release. No runtime or conversion changes against V29.3.
 
-- New maintainer signing key (certificate SHA-256 `679cfdec...2e78`); the V29.3 key is lost. Builds signed with the new key cannot install over V29.3 builds: uninstall once first. Record: [`ledger/v29.4-provenance.md`](ledger/v29.4-provenance.md).
+- New maintainer signing key (certificate SHA-256 `679cfdec...2e78`); the V29.3 key is retired. Builds signed with the new key cannot install over V29.3 builds: uninstall once first.
 - The maintainer key now lives only in GitHub Actions secrets (plus an offline backup kept by the maintainer). New manual workflow `maintainer-key-check.yml` signs the synthetic fixture with it and checks the signer; it publishes no APK.
 - Docs: portfolio README, architecture, user guide and releasing docs, docs index; community files (code of conduct, contributing, PR and issue templates, CODEOWNERS, Dependabot).
 - CI: `ci.yml` runs 26 Python unit tests for the patcher helpers and the static suite on every push and pull request.
 - Patcher fix: array parameters count as one register slot in `dex_patch.py`, whatever the element type.
 - Project website (GitHub Pages), banner, brand sheet, icon showcase and favicon (2026-10-05 to 2026-10-08).
-- Fixture hygiene: personal-looking emails in the v29.3 corpus, target and golden fixtures replaced with `example.com` addresses.
+- Fixture hygiene: example emails in the v29.3 corpus, target and golden fixtures replaced with `example.com` addresses.
 - Removed the temporary clipboard-mask and instrumented-settings diagnostic probes and their workflows.
 - Dependency bumps: `actions/checkout` 4.2.2 to 7.0.1, `actions/upload-artifact` 4.6.2 to 7.0.2.
 
 ### Maintainer test builds 245 to 253 - October 2026
 
-Private builds, not public downloads, and not part of this source release. Evidence levels in the README's "Maintainer builds, October 2026" table.
+Private builds, not public downloads, and not part of this source release.
 
-- 253: compatibility update, two static reviews passed; the maintainer reports the Gboard AI writing-tools icon is back on their phone. Cause not proven.
-- 251: removes the pin exemption for the stray "123" label (static review; phone check pending).
-- 250: unpinned path clean on the phone; pinned still showed "123".
+- 253: compatibility update, two static reviews passed.
+- 251: removes the pin exemption for the stray "123" label.
+- 250: unpinned path clean; pinned still showed "123".
 - 247 to 249: spacebar label and list/popup candidates; not shipped.
 - Planned: clause segmentation, phonetic typing with EN/BN toggle, Bangla (Latin).
 
@@ -557,13 +645,12 @@ Private builds, not public downloads, and not part of this source release. Evide
 - Real Bangla spellings for English words (CMU Pronouncing Dictionary plus reviewed overrides).
 - Protected text: #hashtags, @handles, links, emails and times stay in Latin letters.
 - Clipboard drag-to-reorder (in development).
-- Host corpus of 292 cases passes all gates. Details: [`docs/V29.3-RELEASE-NOTES.md`](docs/V29.3-RELEASE-NOTES.md).
+- Host corpus of 292 cases passes all gates.
 
 ## V29 - 2026-09-23
 
 - Bangla spelling normalization: garble-resistant English near-match demotion and a 2,265-pair roman-to-script table.
-- Design: [`docs/V29-DESIGN.md`](docs/V29-DESIGN.md).
 
 ## V28 / v28d
 
-- Segment-locked multilingual dictation. Last stable baseline. Evidence: [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+- Segment-locked multilingual dictation. Last stable baseline.

@@ -18,6 +18,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-21.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -52,6 +53,7 @@ package app.morphe.extension.youtube.patches.general;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.view.ContextThemeWrapper;
 import android.view.View;
@@ -60,6 +62,7 @@ import app.morphe.extension.shared.utils.Logger;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
 
+import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.settings.Settings;
@@ -103,10 +106,25 @@ public final class SnackBarPatch {
             Settings.HIDE_SERVER_SIDE_SNACK_BAR.get();
     private static final boolean CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND =
             !HIDE_SNACK_BAR && !HIDE_SERVER_SIDE_SNACK_BAR && Settings.CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND.get();
+    private static final boolean GLASS_SNACK_BAR =
+            !HIDE_SNACK_BAR && GlassMenusPatch.isSnackbarEnabled();
+    /**
+     * Glass snack bars from the server (Elements) take the colors of the app, as the glass does: their fill and
+     * text are those of the stock snack bar turned around, so a snack bar that cannot show glass stays readable.
+     */
+    private static final boolean THEME_SERVER_SIDE_SNACK_BAR =
+            !HIDE_SNACK_BAR && !HIDE_SERVER_SIDE_SNACK_BAR && GLASS_SNACK_BAR;
+    /**
+     * True when the snack bars follow the theme of the app, not its inverse: the user chose Invert snack bar theme,
+     * or the snack bars are glass, whose frost is as dark or as light as the app and so needs the same text.
+     */
     private static final boolean INVERT_SNACK_BAR_THEME =
-            !HIDE_SNACK_BAR && Settings.INVERT_SNACK_BAR_THEME.get();
+            !HIDE_SNACK_BAR && (Settings.INVERT_SNACK_BAR_THEME.get() || GLASS_SNACK_BAR);
     private static final boolean INVERT_SERVER_SIDE_SNACK_BAR_THEME =
             !HIDE_SERVER_SIDE_SNACK_BAR && INVERT_SNACK_BAR_THEME;
+    private static final String YOUTUBE_SNACK_BAR_CLASS =
+            "com.google.android.apps.youtube.app.common.ui.bottomui.YouTubeSnackbar";
+    private static final String QUANTUM_SNACK_BAR_CLASS = "com.google.android.libraries.quantum.snackbar.Snackbar";
     private static final int SNACK_BAR_BLACK_COLOR = 0xFF0F0F0F;
     private static final int SNACK_BAR_WHITE_COLOR = 0xFFF1F1F1;
     private static int blackColor = 0;
@@ -129,6 +147,39 @@ public final class SnackBarPatch {
         if (tagKey != 0 && Boolean.TRUE.equals(view.getTag(tagKey))) {
             Utils.hideViewByLayoutParams(view);
         }
+    }
+
+    /** True when the snack bars follow the theme of the app: Invert snack bar theme, or glass snack bars. */
+    public static boolean followsAppTheme() {
+        return INVERT_SNACK_BAR_THEME;
+    }
+
+    /** True when the server-side snack bars get colors of their own: a custom background, or glass. */
+    public static boolean themesServerSideText() {
+        return CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND || THEME_SERVER_SIDE_SNACK_BAR;
+    }
+
+    /**
+     * Injection point, called after the snackbar container has added a snackbar to itself.
+     * Only the plain text snackbars and the server-driven (Elements) ones become glass: the container also
+     * shows meal bars and surveys, which keep their own look.
+     */
+    public static void onSnackBarAdded(View view) {
+        if (!GLASS_SNACK_BAR || view == null || !isGlassSnackBar(view)) return;
+
+        Logger.printDebug(() -> "Glass snack bar: " + view.getClass().getName());
+        GlassMenusPatch.onSnackbar(view);
+    }
+
+    private static boolean isGlassSnackBar(View view) {
+        // The Elements snackbar is the plain FrameLayout that wraps its mounted content.
+        if (view.getClass() == FrameLayout.class) return true;
+
+        for (Class<?> type = view.getClass(); type != null && type != View.class; type = type.getSuperclass()) {
+            String name = type.getName();
+            if (name.equals(YOUTUBE_SNACK_BAR_CLASS) || name.equals(QUANTUM_SNACK_BAR_CLASS)) return true;
+        }
+        return false;
     }
 
     public static void hideLithoSnackBar(FrameLayout frameLayout) {
@@ -163,7 +214,15 @@ public final class SnackBarPatch {
         if (CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND) {
             return;
         }
-        frameLayout.setBackgroundColor(color);
+        frameLayout.setBackgroundColor(THEME_SERVER_SIDE_SNACK_BAR ? toAppThemedFill(color) : color);
+    }
+
+    /** The stock snack bar fill is the inverse of the app theme; the glass one is as dark or as light as the app. */
+    private static int toAppThemedFill(int stockFill) {
+        if (Color.alpha(stockFill) < 0xF0) return stockFill;
+
+        int brightness = (Color.red(stockFill) + Color.green(stockFill) + Color.blue(stockFill)) / 3;
+        return brightness >= 0x80 ? getBlackColor() : getWhiteColor();
     }
 
     public static Context invertSnackBarTheme(Context mContext) {
@@ -215,12 +274,14 @@ public final class SnackBarPatch {
     }
 
     public static int getLithoColor(Drawable drawable, int originalValue) {
-        if (CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND
+        if ((CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND || THEME_SERVER_SIDE_SNACK_BAR)
                 && (originalValue == SNACK_BAR_BLACK_COLOR || originalValue == SNACK_BAR_WHITE_COLOR)
                 && isSnackbarDrawable(drawable)) {
             final boolean useLightFill = (originalValue == SNACK_BAR_WHITE_COLOR)
                     != INVERT_SERVER_SIDE_SNACK_BAR_THEME;
-            return SnackBarDrawable.resolveFill(useLightFill, useLightFill ? getWhiteColor() : getBlackColor());
+            int themedFill = useLightFill ? getWhiteColor() : getBlackColor();
+            return CHANGE_SERVER_SIDE_SNACK_BAR_BACKGROUND
+                    ? SnackBarDrawable.resolveFill(useLightFill, themedFill) : themedFill;
         }
 
         return originalValue;

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-25.
  * Written by lavinhoque33, 2026-11-25
  */
@@ -12,6 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -54,11 +56,11 @@ private val ExpandedComposerFingerprint = Fingerprint(
     custom = { method, _ -> method.name == "onCreateView" },
 )
 
-/** Mark just the Comments panel’s footer presenter and adapt its stock monochrome style fills. */
-internal fun BytecodePatchContext.installLightCommentComposer(contextType: String): MethodReference? = runCatching {
-    val viewGetter = classDefBy(contextType).methods.single {
-        it.returnType == VIEW && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
-    }
+/**
+ * The sites where the Elements style binders write the fill color of a background drawable, just before they bind it.
+ * Every Elements fill goes through one of these two binders, which receive the conversion context as `p2`.
+ */
+internal fun BytecodePatchContext.findElementsFillSites(contextType: String): List<Pair<MutableMethod, Int>> {
     val classStyle = ClassStyleBinderFingerprint.method
     val componentStyle = ComponentStyleBinderFingerprint.method
     check(listOf(classStyle, componentStyle).all { it.parameterTypes[1] == contextType })
@@ -73,7 +75,15 @@ internal fun BytecodePatchContext.installLightCommentComposer(contextType: Strin
     val componentPaintIndex = componentStyle.implementation!!.instructions.withIndex().single { (_, instruction) ->
         instruction.opcode == Opcode.IPUT && instruction.getReference<FieldReference>() == fillField
     }.index
-    val paintSites = listOf(classStyle to directPaint.index, componentStyle to componentPaintIndex)
+    return listOf(classStyle to directPaint.index, componentStyle to componentPaintIndex)
+}
+
+/** Mark just the Comments panel’s footer presenter and adapt its stock monochrome style fills. */
+internal fun BytecodePatchContext.installLightCommentComposer(contextType: String): MethodReference? = runCatching {
+    val viewGetter = classDefBy(contextType).methods.single {
+        it.returnType == VIEW && it.parameterTypes.isEmpty() && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }
+    val paintSites = findElementsFillSites(contextType)
     val fillSites = paintSites.map { (method, index) ->
         val write = method.getInstruction<TwoRegisterInstruction>(index)
         val paint = write.registerA

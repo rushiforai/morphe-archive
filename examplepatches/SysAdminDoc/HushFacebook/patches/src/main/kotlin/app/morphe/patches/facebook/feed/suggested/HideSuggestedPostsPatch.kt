@@ -193,6 +193,17 @@ val hideSuggestedPostsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so the Friends tab keeps People you may know.")
         }
+        // A tab of only hidden rows stops paging at the suggestions and stays blank, not Facebook's empty screen (#600).
+        try {
+            hookFriendsTabPaging()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a Friends tab of hidden suggestions keeps loading more of them.")
+        }
+        try {
+            hookFriendsTabRowsAnswer()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a Friends tab of hidden suggestions shows Facebook's empty screen.")
+        }
         // The list of more posts under a post opened from a notification is asked for with the post, not a feed unit (#163).
         try {
             hookNotificationFooter()
@@ -228,6 +239,12 @@ val hideSuggestedPostsPatch = patch(
             hookGroupsDiscoverPage()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Hide suggested groups in Discover leaves the page as it is.")
+        }
+        // The Discover subtab draws its grid of groups to join with a component of its own (#625).
+        try {
+            hookGroupsDiscoverSubtab()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide suggested groups in Discover leaves the Discover subtab as it is.")
         }
         // A friend's post in a group you're not in is an ordinary story; its group's join state tells it apart (#195).
         try {

@@ -10,7 +10,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
 
 internal val gboardBackupRestoreManifestPatch = resourcePatch(
-    description = "注入 Backup & Restore 冷啟動 flag-store initializer。",
+    description = "Inject the Backup & Restore cold-start flag-store initializer.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesSettingsPatch)

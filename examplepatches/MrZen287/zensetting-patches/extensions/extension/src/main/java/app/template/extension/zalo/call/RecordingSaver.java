@@ -210,10 +210,11 @@ final class RecordingSaver {
         format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
         format.setInteger(MediaFormat.KEY_BIT_RATE, info.channels == 1 ? 64000 : 96000);
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
-        MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
+        MediaCodec codec = null;
         boolean muxerStarted = false;
         boolean codecStarted = false;
         try (RandomAccessFile in = new RandomAccessFile(wav, "r")) {
+            codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
             codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             codec.start();
             codecStarted = true;
@@ -226,10 +227,15 @@ final class RecordingSaver {
             int track = -1;
             boolean inputDone = false;
             boolean outputDone = false;
+            long lastProgress = android.os.SystemClock.elapsedRealtime();
             while (!outputDone) {
+                if (android.os.SystemClock.elapsedRealtime() - lastProgress > 5000L) {
+                    throw new IOException("Audio encoder stopped making progress");
+                }
                 if (!inputDone) {
                     int index = codec.dequeueInputBuffer(10_000);
                     if (index >= 0) {
+                        lastProgress = android.os.SystemClock.elapsedRealtime();
                         ByteBuffer buffer = codec.getInputBuffer(index);
                         buffer.clear();
                         int want = (int) Math.min(Math.min(chunk.length, buffer.capacity()), remaining);
@@ -248,11 +254,13 @@ final class RecordingSaver {
                 }
                 int out = codec.dequeueOutputBuffer(bufferInfo, 10_000);
                 if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    lastProgress = android.os.SystemClock.elapsedRealtime();
                     if (muxerStarted) throw new IllegalStateException("format changed twice");
                     track = muxer.addTrack(codec.getOutputFormat());
                     muxer.start();
                     muxerStarted = true;
                 } else if (out >= 0) {
+                    lastProgress = android.os.SystemClock.elapsedRealtime();
                     ByteBuffer encoded = codec.getOutputBuffer(out);
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) bufferInfo.size = 0;
                     if (bufferInfo.size > 0) {
@@ -271,7 +279,11 @@ final class RecordingSaver {
             } catch (RuntimeException failure) {
                 NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "stopping the audio encoder failed", failure);
             }
-            codec.release();
+            try {
+                if (codec != null) codec.release();
+            } catch (RuntimeException failure) {
+                NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "releasing the audio encoder failed", failure);
+            }
             try {
                 if (muxerStarted) muxer.stop();
             } catch (RuntimeException failure) {

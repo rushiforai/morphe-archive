@@ -88,6 +88,8 @@ public final class XSettings {
 
     public static final BooleanSetting DEBUG = new BooleanSetting("yx_debug", FALSE);
 
+    public static final BooleanSetting DEBUG_DETAIL = new BooleanSetting("yx_debug_detail", FALSE);
+
     private XSettings() {
     }
 

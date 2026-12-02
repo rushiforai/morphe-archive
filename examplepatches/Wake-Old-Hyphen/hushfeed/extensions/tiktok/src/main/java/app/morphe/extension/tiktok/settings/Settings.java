@@ -559,6 +559,9 @@ public class Settings extends BaseSettings {
     /** Streak pop-ups, the in-app streak alert and the streak message TikTok drops into a chat. */
     public static final BooleanSetting HIDE_STREAK_POPUPS =
             new BooleanSetting("hide_streak_popups", FALSE);
+    /** Lets the alert banner TikTok slides in over the app go with a sideways swipe (#577). See InAppAlertSwipe. */
+    public static final BooleanSetting SWIPE_IN_APP_ALERTS_AWAY =
+            new BooleanSetting("swipe_in_app_alerts_away", FALSE);
     /**
      * Leaves a message in the chat when the other person unsends it. Messages you unsend
      * yourself are still removed. Off by default. See KeepUnsent.
@@ -667,6 +670,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FOLLOWING_LATEST_FIRST = new BooleanSetting("following_latest_first", FALSE, true);
     public static final BooleanSetting HIDE_SHARE_CHANNELS = new BooleanSetting("hide_share_channels", FALSE);
     public static final BooleanSetting HIDE_SHARE_ACTIONS = new BooleanSetting("hide_share_actions", FALSE);
+    /** TikTok's Not interested action (key dislike) leaves the share sheet's actions row (#580). */
+    public static final BooleanSetting HIDE_SHARE_NOT_INTERESTED = new BooleanSetting("hide_share_not_interested", FALSE);
     public static final BooleanSetting SHARE_BLOCK_AUTHOR = new BooleanSetting("share_block_author", FALSE);
     public static final BooleanSetting REMOVE_ADS = new BooleanSetting("remove_ads", TRUE, true);
     public static final BooleanSetting HIDE_LIVE = new BooleanSetting("hide_live", FALSE, true);
@@ -1433,6 +1438,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_STORY_CREATE = new BooleanSetting("hide_story_create", FALSE, true);
     /** The chip above the progress bar saying someone you follow reposted the video (#319). */
     public static final BooleanSetting HIDE_REPOST_CHIP = new BooleanSetting("hide_repost_chip", FALSE, true);
+    /** The "Comment..." bar with one-tap emoji TikTok puts under friends' videos in the feed (#576). */
+    public static final BooleanSetting HIDE_QUICK_COMMENT_BAR = new BooleanSetting("hide_quick_comment_bar", FALSE, true);
     /** The Add comment bar under a video opened from a profile, a hashtag or a sound, and the strip kept for it (#50). */
     public static final BooleanSetting HIDE_DETAIL_COMMENT_BAR = new BooleanSetting("hide_detail_comment_bar", FALSE);
     /** The progress bar, close button and pause/speed pill TikTok draws while Clear display is on (#97). */
@@ -1695,6 +1702,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_INBOX_NEW_FOLLOWERS = new BooleanSetting("hide_inbox_new_followers", FALSE);
     public static final BooleanSetting HIDE_INBOX_ACTIVITY = new BooleanSetting("hide_inbox_activity", FALSE);
     public static final BooleanSetting HIDE_INBOX_ARCHIVE = new BooleanSetting("hide_inbox_archive", FALSE);
+    /** The Contacts row asking you to find your contacts, under the Inbox's filter chips (#578). */
+    public static final BooleanSetting HIDE_INBOX_CONTACTS = new BooleanSetting("hide_inbox_contacts", FALSE);
     public static final BooleanSetting HIDE_INBOX_TAKO = new BooleanSetting("hide_inbox_tako", FALSE);
     public static final BooleanSetting HIDE_INBOX_SHOP = new BooleanSetting("hide_inbox_shop", FALSE);
     public static final BooleanSetting HIDE_INBOX_BULLETIN_BOARDS =

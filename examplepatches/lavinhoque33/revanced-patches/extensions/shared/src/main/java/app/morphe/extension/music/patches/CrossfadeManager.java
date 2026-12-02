@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-13.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches;
@@ -23,11 +24,9 @@ import android.media.audiofx.AudioEffect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
-import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
@@ -44,6 +43,7 @@ import app.morphe.extension.music.patches.crossfade.ModeSwitchRequest;
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine.NextAvailability;
 import app.morphe.extension.music.patches.crossfade.QueueAdvanceBridge;
 import app.morphe.extension.music.patches.loop.RepeatSection;
+import app.morphe.extension.music.patches.utils.MusicMediaSession;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -641,18 +641,15 @@ public class CrossfadeManager {
             }
             return;
         }
-        Context context = Utils.getContext();
-        AudioManager manager = context == null ? null : (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (manager == null || isAudioRoutedToCast()) return;
+        if (isAudioRoutedToCast()) return;
         monitorRequested = true;
         monitorAvailability = availability;
         if (CrossfadeTrace.isEnabled()) {
             CrossfadeTrace.event("QUEUE_NEXT", player, () -> "source=MEDIA_NEXT next=" + availability
                     + " track=" + record.trackGeneration);
         }
-        long now = SystemClock.uptimeMillis();
-        manager.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT, 0));
-        manager.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_NEXT, 0));
+        // The media session of YouTube Music, as a media key would go to another app that played audio last.
+        if (!MusicMediaSession.skipToNext()) monitorRequested = false;
     }
 
     public static float filterVolume(Object player, float volume) {

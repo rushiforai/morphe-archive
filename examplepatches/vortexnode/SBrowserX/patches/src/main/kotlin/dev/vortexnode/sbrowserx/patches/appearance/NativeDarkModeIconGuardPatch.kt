@@ -28,6 +28,27 @@ private val RETURN_DO_NOT_INVERT_ARM64 = byteArrayOf(
     0xC0.toByte(), 0x03.toByte(), 0x5F.toByte(), 0xD6.toByte(),
 )
 
+/**
+ * Unique 24-byte ARM64 sequence in blink::WebViewImpl::ApplyWebPreferences (0x5ca3644..0x5ca365c)
+ * right before calling blink::Settings::SetForceDarkModeEnabled (0x6298554, which sets bit 48 of
+ * [Settings + 0x1bc] = [Settings + 0x1c2] bit 0 and triggers Page::SettingsChanged(0x12, 0x0, 0x10)).
+ *
+ * At offset +4 (0x5ca3648):
+ *   ORIGINAL: ldrb w1, [x19, #0x48d]  (61 36 52 39) -> WebPreferences.force_dark_mode_enabled
+ *   PATCHED:  ldrb w1, [x19, #0x4a0]  (61 82 52 39) -> WebPreferences.night_mode_enabled
+ *
+ * Wires Samsung's live setNightMode(true/false) directly into Blink's native CIELAB AutoDarkMode
+ * while force_dark_behavior=2 keeps Samsung's VAX hue-shifting shader completely disabled.
+ */
+private val APPLY_WEB_PREFS_SET_FORCE_DARK_SIG_HEX =
+    "68325239" +
+        "61365239" +
+        "698002d00801005228813539bfd31794"
+
+private val LDRB_W1_NIGHT_MODE_ENABLED_ARM64 = byteArrayOf(
+    0x61.toByte(), 0x82.toByte(), 0x52.toByte(), 0x39.toByte(),
+)
+
 private fun hexToBytes(hex: String): ByteArray {
     val len = hex.length / 2
     val out = ByteArray(len)
@@ -83,12 +104,7 @@ private fun findPatternStreaming(raf: RandomAccessFile, pattern: ByteArray): Lis
     return hits
 }
 
-@Suppress("unused")
-val nativeDarkModeIconGuardPatch = resourcePatch(
-    name = "Dark Mode: Preserve Icons & Logos",
-    description = "Prevents small icons, logos, badges, and avatars from being color-inverted when Dark Mode or AMOLED mode is enabled.",
-    default = true,
-) {
+internal val nativeDarkModeIconGuardPatch = resourcePatch {
     compatibleWith(COMPATIBILITY_SBROWSER)
 
     execute {
@@ -97,17 +113,23 @@ val nativeDarkModeIconGuardPatch = resourcePatch(
             return@execute
         }
 
-        val signature = hexToBytes(CLASSIFY_SIGNATURE_HEX)
+        val classifySig = hexToBytes(CLASSIFY_SIGNATURE_HEX)
+        val applyPrefsSig = hexToBytes(APPLY_WEB_PREFS_SET_FORCE_DARK_SIG_HEX)
         RandomAccessFile(libFile, "rw").use { raf ->
-            val hits = findPatternStreaming(raf, signature)
-            if (hits.size == 1) {
-                raf.seek(hits[0])
+            val hits1 = findPatternStreaming(raf, classifySig)
+            if (hits1.size == 1) {
+                raf.seek(hits1[0])
                 raf.write(RETURN_DO_NOT_INVERT_ARM64)
-            } else if (hits.isEmpty()) {
-                // Already patched or newer libterrace.so layout — skip safely without breaking APK build
-                return@use
-            } else {
-                error("Ambiguous DarkModeImageClassifier::Classify signature in libterrace.so (${hits.size} matches)")
+            } else if (hits1.size > 1) {
+                error("Ambiguous DarkModeImageClassifier::Classify signature in libterrace.so (${hits1.size} matches)")
+            }
+
+            val hits2 = findPatternStreaming(raf, applyPrefsSig)
+            if (hits2.size == 1) {
+                raf.seek(hits2[0] + 4L)
+                raf.write(LDRB_W1_NIGHT_MODE_ENABLED_ARM64)
+            } else if (hits2.size > 1) {
+                error("Ambiguous ApplyWebPreferences SetForceDarkModeEnabled signature in libterrace.so (${hits2.size} matches)")
             }
         }
     }

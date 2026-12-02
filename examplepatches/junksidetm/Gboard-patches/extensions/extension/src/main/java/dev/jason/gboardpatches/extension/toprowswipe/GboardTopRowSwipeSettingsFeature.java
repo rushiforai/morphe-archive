@@ -86,7 +86,6 @@ public final class GboardTopRowSwipeSettingsFeature
             SharedPreferences preferences = GboardTopRowSwipeSettings.preferences(context);
 
             boolean enabled = GboardTopRowSwipeSettings.readEnabled(preferences);
-            boolean zhuyinEnabled = GboardTopRowSwipeSettings.readZhuyinEnabled(preferences);
             boolean englishQwertyEnabled =
                     GboardTopRowSwipeSettings.readEnglishQwertyEnabled(preferences);
             String globalJavaScript =
@@ -109,13 +108,6 @@ public final class GboardTopRowSwipeSettingsFeature
 
             List<GboardPatchesSettingsContract.Row> layoutRows =
                     new ArrayList<GboardPatchesSettingsContract.Row>();
-            layoutRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                    strings.zhuyinLayoutTitle,
-                    strings.zhuyinLayoutSummary,
-                    subordinateRowsEnabled,
-                    zhuyinEnabled,
-                    value -> GboardTopRowSwipeSettings.writeZhuyinEnabled(
-                            context, value)));
             layoutRows.add(new GboardPatchesSettingsContract.ToggleRow(
                     strings.englishQwertyLayoutTitle,
                     strings.englishQwertyLayoutSummary,

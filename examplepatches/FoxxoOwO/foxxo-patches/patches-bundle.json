@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-21T20:53:49",
-  "description": "## [1.10.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.10.0...v1.10.1) (2026-11-21)\n\n### 🐛 Bug Fixes\n\n* **ascent:** patch the correct s81 variant in premium mapper ([4b9e62c](https://github.com/FoxxoOwO/foxxo-patches/commit/4b9e62c0b67636c2947b68cc91f1b4f6831d683d))",
-  "download_url": "https://github.com/FoxxoOwO/foxxo-patches/releases/download/v1.10.1/patches-1.10.1.mpp",
+  "created_at": "2026-12-02T13:02:08",
+  "description": "## [1.11.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.11.0...v1.11.1) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **galaxyraw:** start without the signature permissions of the store build ([139ed9b](https://github.com/FoxxoOwO/foxxo-patches/commit/139ed9bb03235869240b72aca9ffc81b8be5916a))",
+  "download_url": "https://github.com/FoxxoOwO/foxxo-patches/releases/download/v1.11.1/patches-1.11.1.mpp",
   "signature_download_url": "",
-  "version": "1.10.1"
+  "version": "1.11.1"
 }

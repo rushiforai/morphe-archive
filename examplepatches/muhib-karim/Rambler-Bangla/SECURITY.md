@@ -2,16 +2,13 @@
 
 ## Reporting a problem
 
-Please don't open a public issue for security problems (for example, a
-leaked key, a way to make the patch apply to the wrong app build, or text
-leaking out of password fields). Report them privately instead: Security tab
-> Report a vulnerability
-(https://github.com/muhib-karim/Rambler-Bangla/security/advisories/new).
+Please do not open a public issue for security problems (for example, a leaked signing key, a patch applying to the wrong build, or text leaking out of password or incognito fields). Report them privately via the repository's **Security → Report a vulnerability** form:
+<https://github.com/muhib-karim/Rambler-Bangla/security/advisories/new>.
 
 ## Scope
 
-- The patcher, extension source, and CI workflows in this repository.
-- Password and other sensitive input fields are meant to pass through
-  untouched. Any case where conversion runs in one is a security bug.
+- The Morphe patch suite, Android extensions, standalone patcher, and CI workflows in this repository.
+- Official `patches-*.mpp` bundles and maintainer-signed Release APKs (certificate SHA-256 `679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`) verified via `SHA256SUMS.txt` on GitHub Releases.
+- Password, PIN, OTP, and incognito input fields (`EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING` / password variations) are required to pass through untouched with zero dictation-stats, history, `@mention`, or Auto-Learn recording. Any path where conversion or learning runs inside one is treated as a high-severity security bug.
 
-This repository distributes no APKs. Builds from elsewhere are out of scope.
+Unofficial repacks or APKs signed by unknown keys are out of scope.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static HBC98 contract & signature auditor for Bettercord bootstrap.js against Discord 352.17."""
+"""Static HBC98 contract & signature auditor for Bettercord bootstrap.js against Discord 355.10."""
 import os
 import re
 import sys
@@ -15,36 +15,35 @@ BOOTSTRAP = ROOT / "patches/src/main/resources/bettercord/bootstrap.js"
 
 # Explicit deep signature assertions for critical hooks & Phase 11 plugins.
 CRITICAL_SIGNATURES = {
-    8652: ["getAssetIds", "fetchAssetIds"],
-    11095: ["ClearAfterValues", "DONT_CLEAR", "HOURS_4", "TODAY"],
-    11098: ["default", "clearAfter"],
-    11654: ["maxVolume", "onValueChange", "perceptualToAmplitude"],
-    7663: ["getDraft", "DRAFT_CHANGE", "DRAFT_SAVE"],
-    8336: ["saveDraft", "changeDraft", "clearDraft"],
-    13782: ["shouldNotify"],
-    13794: ["playInAppMessageSound"],
-    1087: ["RTC_CONNECTED", "DISCONNECTED"],
-    11535: ["requestLock", "releaseLock"],
-    11536: ["NativeScreenWakeLockModule"],
-    14371: ["getNote"],
-    4831: ["ShowCurrentGame", "StatusSetting"],
-    13090: ["onStartShouldSetResponder"],
-    10107: ["default"],
-    9603: ["claimQuestReward", "fetchQuestRewardCode"],
-    6758: ["getGuildEmojis"],
-    6799: ["getStickersByGuildId"],
-    4945: ["getSince"],
-    9897: ["getIconById", "getIcons", "getOfficialAlternateIcons", "getLimitedAlternateIcons"],
-    14083: ["canUseAllAppIcons", "canUsePremiumAppIcons"],
-    14799: ["getAvailableIcons", "getCurrentIcon", "fetchCurrentAppIcon"],
-    16918: ["modules/user_settings/app_icon/native/UserSettingsAppIcons.tsx", "fetchCurrentAppIcon", "setAppIcon"],
-    16919: ["modules/app_icons/native/AppIconRows.tsx", "officialAppIcons", "limitedTimeAppIcons"],
-    18782: ["AppIconPremiumManager", "validateAndResetIfNeeded", "resetIcon", "canUseAllAppIcons"],
-    5027: ["ClientThemesBackgroundStore", "isPreview", "gradientPreset", "canUseClientThemes"],
-    16416: ["resetBackgroundGradientPreset"],
-    16659: ["gradientPreset", "handleSaveTheme"],
-    5700: ["BaseIconImage"],
-    11762: ["RootThemeContextProvider"],
+    7313: ["getAssetIds", "fetchAssetIds"],
+    9537: ["ClearAfterValues", "DONT_CLEAR", "HOURS_4", "TODAY"],
+    9540: ["default", "clearAfter"],
+    13019: ["maxVolume", "onValueChange", "perceptualToAmplitude"],
+    8725: ["getDraft", "DRAFT_CHANGE", "DRAFT_SAVE"],
+    9004: ["saveDraft", "changeDraft", "clearDraft"],
+    11018: ["shouldNotify"],
+    11031: ["playInAppMessageSound"],
+    1072: ["RTC_CONNECTED", "DISCONNECTED"],
+    12896: ["requestLock", "releaseLock"],
+    12897: ["NativeScreenWakeLockModule"],
+    15776: ["getNote"],
+    5131: ["ShowCurrentGame", "StatusSetting"],
+    14570: ["onStartShouldSetResponder"],
+    12633: ["default"],
+    10133: ["claimQuestReward", "fetchQuestRewardCode"],
+    6970: ["getGuildEmojis"],
+    7011: ["getStickersByGuildId"],
+    5248: ["getSince"],
+    11179: ["getIconById", "getIcons", "getOfficialAlternateIcons", "getLimitedAlternateIcons"],
+    15316: ["getAvailableIcons", "getCurrentIcon", "fetchCurrentAppIcon"],
+    18161: ["modules/user_settings/app_icon/native/UserSettingsAppIcons.tsx", "fetchCurrentAppIcon", "setAppIcon"],
+    18162: ["modules/app_icons/native/AppIconRows.tsx", "officialAppIcons", "limitedTimeAppIcons"],
+    20182: ["AppIconPremiumManager", "validateAndResetIfNeeded", "resetIcon"],
+    5330: ["ClientThemesBackgroundStore", "isPreview", "gradientPreset", "canUseClientThemes"],
+    17634: ["resetBackgroundGradientPreset"],
+    17891: ["gradientPreset", "handleSaveTheme"],
+    6009: ["BaseIconImage"],
+    13114: ["RootThemeContextProvider"],
 }
 
 

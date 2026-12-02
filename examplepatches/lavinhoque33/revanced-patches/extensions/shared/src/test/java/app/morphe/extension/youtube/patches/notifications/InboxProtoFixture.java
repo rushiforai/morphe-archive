@@ -41,6 +41,10 @@ public final class InboxProtoFixture {
     }
 
     public static byte[] group(boolean unread, byte[]... entries) throws IOException {
+        return group(GROUP_TEMPLATE, unread, entries);
+    }
+
+    public static byte[] group(String template, boolean unread, byte[]... entries) throws IOException {
         byte[] header = message(6, varint(1, unread ? 0 : 1), message(2, text(1, AVATAR)),
                 message(3, text(4, CHANNEL)), message(15, text(1, GROUP_KEY)));
         byte[] model = ProtoNode.encode(output -> {
@@ -49,11 +53,15 @@ public final class InboxProtoFixture {
             }
             output.writeRawBytes(header);
         });
-        return element(GROUP_TEMPLATE, message(457625295, model));
+        return element(template, message(457625295, model));
     }
 
     public static byte[] single(String videoId, long id, String title) throws IOException {
-        return element(ROW_TEMPLATE, message(363936123, message(1, video(videoId, id, title, false, null))));
+        return single(ROW_TEMPLATE, videoId, id, title);
+    }
+
+    public static byte[] single(String template, String videoId, long id, String title) throws IOException {
+        return element(template, message(363936123, message(1, video(videoId, id, title, false, null))));
     }
 
     public static byte[] nonVideo(long id) throws IOException {

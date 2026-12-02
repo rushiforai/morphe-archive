@@ -8,6 +8,7 @@ package app.morphe.extension.youtube.patches.queue;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -78,6 +79,24 @@ public class ThumbnailQueuePatchTest {
         assertEquals(new ThumbnailQueuePatch.Binding(OTHER_ID, true),
                 ThumbnailQueuePatch.binding(ThumbnailQueuePatch.boundLabel(LABEL, OTHER_ID, true)));
         assertNull(ThumbnailQueuePatch.binding(LABEL));
+    }
+
+    @Test
+    public void marksCardsOfEveryTemplateExtensionAndOnlyOfTheVideoTemplates() {
+        for (String uri : new String[] {"lockup.eml|214590", "lockup.e|214590", "lockup.e-fe|214590",
+                "lockup.e-w|214590|"}) {
+            byte[] original = element(uri, model(lockup(LABEL, 1)));
+            assertNotSame(uri, original, ThumbnailQueuePatch.markCard(original, true, false));
+        }
+        for (String uri : new String[] {"video_lockup_with_attachment.e|214590",
+                "video_lockup_with_attachment.e-fe|214590", "video_lockup.e|214590", "video_lockup.eml-fe|214590"}) {
+            byte[] original = element(uri, classicModel(classic(watch(VIDEO_ID), "").build()));
+            assertNotSame(uri, original, ThumbnailQueuePatch.markCard(original, true, false));
+        }
+        for (String uri : new String[] {"lockup.eml_x|214590", "lockup.element|214590", "lockup.e_x|214590",
+                "horizontal_video_shelf.e|214590", "lockup.e"}) {
+            assertUnchanged(uri, model(lockup(LABEL, 1)));
+        }
     }
 
     @Test

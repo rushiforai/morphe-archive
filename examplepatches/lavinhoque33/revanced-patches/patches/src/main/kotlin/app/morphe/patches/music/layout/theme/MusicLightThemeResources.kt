@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-25.
@@ -27,6 +28,7 @@ private const val ACCENT = "#FF065FD4"
 private const val RIPPLE = "#1F000000"
 private const val DIVIDER = "#290F0F0F"
 private const val NATIVE_LIGHT_THEME = "@style/Themed.YouTube.Light.AppCompat.Light"
+private const val APP_BAR_ELEVATION = "design_appbar_elevation"
 private const val STOCK_BACK = "@drawable/yt_outline_arrow_left_white_24"
 private const val THEMED_BACK = "@drawable/yt_outline_arrow_left_vd_theme_24"
 
@@ -129,6 +131,7 @@ internal fun ResourcePatchContext.addMusicLightThemeResources() {
     addLightSearch()
     addLightSheets()
     addLightDrawables()
+    addLightAppBarElevation()
 }
 
 private fun ResourcePatchContext.addLightColors() {
@@ -148,6 +151,19 @@ private fun ResourcePatchContext.addLightColors() {
                 output.appendResourceItem(output.documentElement, "color", name, color)
             }
         }
+    }
+}
+
+// Stock Music is dark only, where the app bar shadow is invisible. Material's app bar animator and the Library, which
+// reapplies it in code, both read this dimension, so zero removes the grey band above and below the bar in Light.
+private fun ResourcePatchContext.addLightAppBarElevation() {
+    if (!resourceIds.has(ResourceType.DIMEN, APP_BAR_ELEVATION)) return
+
+    val path = "res/values-$LIGHT_QUALIFIER/dimens.xml"
+    prepareValuesFile(path)
+
+    document(path).use { output ->
+        output.appendResourceItem(output.documentElement, "dimen", APP_BAR_ELEVATION, "0.0dp")
     }
 }
 
@@ -307,6 +323,12 @@ private fun ResourcePatchContext.addLightBrowseChrome() {
     lightXml("layout", "music_shelf_header") { view ->
         // The native presenter attaches the leading icon as a compound drawable on the title.
         if (view.resourceId() == "@id/title") view.setAttribute("android:drawableTint", FOREGROUND)
+    }
+    // The "New" and "This week" bands of the Activity page are native views. Stock paints them pure black under
+    // light grey text, and the Light palette cannot reach those two color roles without recoloring other screens.
+    lightXml("layout", "item_section_header_item") { view ->
+        view.replaceAttribute("android:background", "@color/yt_black_pure", CONTROL_SURFACE)
+        view.replaceAttribute("android:textColor", "@color/yt_grey1", SECONDARY)
     }
     lightXml("layout", "loading_status_error_view") { view ->
         when (view.resourceId()) {

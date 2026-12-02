@@ -1,3 +1,51 @@
+## [1.20.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0...v1.20.0) (2026-12-02)
+
+### ✨ New Features
+
+* **reddit:** custom feed shortcut for the navigation bar ([#127](https://github.com/bin0culars/bin0culars-patches/issues/127)) ([bc248e6](https://github.com/bin0culars/bin0culars-patches/commit/bc248e677c33952e2462b1975353329029b2e4ec))
+* **reddit:** highlight the favourite and custom feed shortcuts while open ([#136](https://github.com/bin0culars/bin0culars-patches/issues/136)) ([2818f77](https://github.com/bin0culars/bin0culars-patches/commit/2818f77c79faf36979bb3883d212e9660c98433c))
+* **reddit:** option to show Custom Feeds as its own sidebar row ([#129](https://github.com/bin0culars/bin0culars-patches/issues/129)) ([f94f1d6](https://github.com/bin0culars/bin0culars-patches/commit/f94f1d626ac1ad99d4769cf9b191d974ba661a58))
+* **reddit:** picture-in-picture and background playback for full-screen videos ([#134](https://github.com/bin0culars/bin0culars-patches/issues/134)) ([954c894](https://github.com/bin0culars/bin0culars-patches/commit/954c894a7d90bcbe547fda7851fff007f39aefa7))
+* **reddit:** swipe on the bottom bar to hide or pin it ([#137](https://github.com/bin0culars/bin0culars-patches/issues/137)) ([0e3eb9b](https://github.com/bin0culars/bin0culars-patches/commit/0e3eb9baaaddccbddc308fa32c4afff446297921))
+
+### 🐛 Bug Fixes
+
+* **reddit:** size glass nav slots from each bar's own selection ([#135](https://github.com/bin0culars/bin0culars-patches/issues/135)) ([8bff541](https://github.com/bin0culars/bin0culars-patches/commit/8bff54153b7cf86fec29aa17996ca9cde8cd5d73))
+
+## [1.20.0-dev.5](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0-dev.4...v1.20.0-dev.5) (2026-12-02)
+
+### ✨ New Features
+
+* **reddit:** swipe on the bottom bar to hide or pin it ([#137](https://github.com/bin0culars/bin0culars-patches/issues/137)) ([0e3eb9b](https://github.com/bin0culars/bin0culars-patches/commit/0e3eb9baaaddccbddc308fa32c4afff446297921))
+
+## [1.20.0-dev.4](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0-dev.3...v1.20.0-dev.4) (2026-12-02)
+
+### ✨ New Features
+
+* **reddit:** highlight the favourite and custom feed shortcuts while open ([#136](https://github.com/bin0culars/bin0culars-patches/issues/136)) ([2818f77](https://github.com/bin0culars/bin0culars-patches/commit/2818f77c79faf36979bb3883d212e9660c98433c))
+
+### 🐛 Bug Fixes
+
+* **reddit:** size glass nav slots from each bar's own selection ([#135](https://github.com/bin0culars/bin0culars-patches/issues/135)) ([8bff541](https://github.com/bin0culars/bin0culars-patches/commit/8bff54153b7cf86fec29aa17996ca9cde8cd5d73))
+
+## [1.20.0-dev.3](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0-dev.2...v1.20.0-dev.3) (2026-12-02)
+
+### ✨ New Features
+
+* **reddit:** picture-in-picture and background playback for full-screen videos ([#134](https://github.com/bin0culars/bin0culars-patches/issues/134)) ([954c894](https://github.com/bin0culars/bin0culars-patches/commit/954c894a7d90bcbe547fda7851fff007f39aefa7))
+
+## [1.20.0-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-01)
+
+### ✨ New Features
+
+* **reddit:** option to show Custom Feeds as its own sidebar row ([#129](https://github.com/bin0culars/bin0culars-patches/issues/129)) ([f94f1d6](https://github.com/bin0culars/bin0culars-patches/commit/f94f1d626ac1ad99d4769cf9b191d974ba661a58))
+
+## [1.20.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0...v1.20.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **reddit:** custom feed shortcut for the navigation bar ([#127](https://github.com/bin0culars/bin0culars-patches/issues/127)) ([bc248e6](https://github.com/bin0culars/bin0culars-patches/commit/bc248e677c33952e2462b1975353329029b2e4ec))
+
 ## [1.19.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.18.0...v1.19.0) (2026-12-01)
 
 ### ✨ New Features

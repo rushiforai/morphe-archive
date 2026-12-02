@@ -10,6 +10,7 @@
  * - COOLak (https://github.com/COOLak)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-21.
  *
@@ -669,10 +670,21 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
     private void attachPreferenceLongClickListener(@Nullable Dialog dialog) {
         if (dialog == null) return;
         ListView listView = dialog.findViewById(android.R.id.list);
-        if (listView != null) NewSettingsIndicator.watchVisiblePreferences(listView);
-        if (listView != null && listView.getOnItemLongClickListener() == null) {
-            listView.setOnItemLongClickListener(this::onPreferenceLongClick);
-        }
+        if (listView == null) return;
+
+        NewSettingsIndicator.watchVisiblePreferences(listView);
+        attachLongClickListeners(listView);
+    }
+
+    /**
+     * The item listener copies the settings path of selectable rows. The list view never reports a long press on
+     * read-only rows, so {@link ReadOnlyPreferenceCopy} watches the touches of the list for those.
+     */
+    private void attachLongClickListeners(ListView listView) {
+        if (listView.getOnItemLongClickListener() != null) return;
+
+        listView.setOnItemLongClickListener(this::onPreferenceLongClick);
+        ReadOnlyPreferenceCopy.attach(listView);
     }
 
     private boolean onPreferenceLongClick(AdapterView<?> parent, View view, int position, long id) {
@@ -729,9 +741,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
         View view = super.onCreateView(inflater, container, savedInstanceState);
         if (view != null) {
             ListView listView = view.findViewById(android.R.id.list);
-            if (listView != null && listView.getOnItemLongClickListener() == null) {
-                listView.setOnItemLongClickListener(this::onPreferenceLongClick);
-            }
+            if (listView != null) attachLongClickListeners(listView);
         }
         return view;
     }
@@ -747,9 +757,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
         NewSettingsIndicator.watchVisiblePreferences(listView);
         listView.setDivider(null);
         listView.setDividerHeight(0);
-        if (listView.getOnItemLongClickListener() == null) {
-            listView.setOnItemLongClickListener(this::onPreferenceLongClick);
-        }
+        attachLongClickListeners(listView);
     }
 
     @Override

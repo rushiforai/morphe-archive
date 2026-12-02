@@ -99,6 +99,9 @@ public final class NavigationBarEditorPatch {
             if (NavigationShortcuts.onClick(model)) {
                 return true;
             }
+            if (model != null && !"Post".equals(getTabName(model))) {
+                NavigationShortcuts.clearHighlight();
+            }
             if (model != null && model == searchTabModel) {
                 Function0<?> action = GlassSearch.getSearchAction();
                 if (action != null) {
@@ -163,12 +166,14 @@ public final class NavigationBarEditorPatch {
             BinocularsMods.setEnabled(KEY_NAV_PROFILE_TOP_BAR, false);
         }
         NavigationShortcuts.clearFavouriteSubreddit();
+        CustomFeedShortcut.clearChosen();
     }
 
     public static boolean isDefaultState() {
         return getRawTabSetting().trim().isEmpty()
                 && !isTabRemoved("Profile")
-                && NavigationShortcuts.getFavouriteSubreddit() == null;
+                && NavigationShortcuts.getFavouriteSubreddit() == null
+                && CustomFeedShortcut.getChosenPath() == null;
     }
 
     public static Map<String, Integer> getOfferedTabs() {

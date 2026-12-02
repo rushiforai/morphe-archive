@@ -1,8 +1,12 @@
 package io.github.liongalahad.nuviotv.extension.settings
 
+import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
@@ -12,26 +16,70 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28])
 class MorpheStorageAccessTest {
     @Test fun `TV framework document stub is not treated as a folder picker`() {
-        val stub = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = "com.android.tv.frameworkpackagestubs"
-            }
-        }
-        val picker = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
-                packageName = "com.google.android.documentsui"
-            }
-        }
+        val stub = picker("com.android.tv.frameworkpackagestubs", "Stub")
+        val picker = picker("com.google.android.documentsui", standardPicker)
 
         assertFalse(MorpheStorageFolderPickerActivity.isUsableTreePicker(stub))
         assertTrue(MorpheStorageFolderPickerActivity.isUsableTreePicker(picker))
+    }
+
+    @Test fun `only the installed tree handler is launched when DocumentsUI is absent`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val resolveTree = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        val provider = picker("dev.morphe.saf", "dev.morphe.saf.TreePicker")
+        shadowOf(activity.packageManager).addResolveInfoForIntent(
+            resolveTree, picker("com.android.tv.frameworkpackagestubs", "Stub")
+        )
+        shadowOf(activity.packageManager).addResolveInfoForIntent(resolveTree, provider)
+        val initial = Uri.parse("content://dev.morphe.saf/document/root")
+
+        assertTrue(MorpheStorageFolderPickerActivity.launchTreePicker(activity, initial, 42))
+
+        val shadowActivity = shadowOf(activity)
+        val launched = shadowActivity.nextStartedActivityForResult
+        assertEquals(42, launched.requestCode)
+        assertEquals(ComponentName(provider.activityInfo.packageName, provider.activityInfo.name), launched.intent.component)
+        assertEquals(initial, launched.intent.getParcelableExtra(DocumentsContract.EXTRA_INITIAL_URI))
+        val grants = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+        assertEquals(grants, launched.intent.flags and grants)
+        assertNull(shadowActivity.nextStartedActivityForResult)
+    }
+
+    @Test fun `installed exported DocumentsUI keeps priority over fallback providers`() {
+        val provider = picker("dev.morphe.saf", "dev.morphe.saf.TreePicker")
+        val platform = picker("com.android.documentsui", standardPicker)
+        val google = picker("com.google.android.documentsui", standardPicker)
+        val candidates = listOf(provider, platform, google)
+
+        assertEquals("com.google.android.documentsui",
+            MorpheStorageFolderPickerActivity.resolveTreePicker(candidates)?.packageName)
+        google.activityInfo.exported = false
+        assertEquals("com.android.documentsui",
+            MorpheStorageFolderPickerActivity.resolveTreePicker(candidates)?.packageName)
+        platform.activityInfo.enabled = false
+        assertEquals(provider.activityInfo.packageName,
+            MorpheStorageFolderPickerActivity.resolveTreePicker(candidates)?.packageName)
+    }
+
+    private val standardPicker = "com.android.documentsui.picker.PickActivity"
+
+    private fun picker(packageName: String, className: String): ResolveInfo = ResolveInfo().apply {
+        activityInfo = ActivityInfo().apply {
+            this.packageName = packageName
+            name = className
+            enabled = true
+            exported = true
+        }
     }
 
     @Test fun `app folder fallback intent skips broad storage access`() {

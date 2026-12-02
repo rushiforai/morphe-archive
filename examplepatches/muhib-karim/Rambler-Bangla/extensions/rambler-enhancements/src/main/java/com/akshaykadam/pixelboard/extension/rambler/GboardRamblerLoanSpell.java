@@ -377,9 +377,31 @@ public final class GboardRamblerLoanSpell {
       "year", "ইয়ার",
       "vow", "ভাউ",
       "wrong", "রং",
-      "lot", "লট");
+      "lot", "লট",
+      "clean", "ক্লিন",
+      "thing", "থিং",
+      "whereas", "হোয়্যারঅ্যাজ",
+      "phonetical", "ফোনেটিক্যাল",
+      "alphabet", "অ্যালফাবেট",
+      "alphabets", "অ্যালফাবেটস",
+      "rambler", "রাম্বলার",
+      "translate", "ট্রান্সলেট",
+      "translated", "ট্রান্সলেটেড",
+      "translation", "ট্রান্সলেশন",
+      "expected", "এক্সপেক্টেড",
+      "don't", "ডোন্ট",
+      "can't", "কান্ট",
+      "won't", "ওন্ট",
+      "it's", "ইটস",
+      "i'm", "আইম",
+      "doesn't", "ডাজন্ট",
+      "didn't", "ডিডন্ট",
+      "isn't", "ইজন্ট",
+      "that's", "দ্যাটস");
 
   private static final HashSet<String> CURATED_OUTPUTS = buildCuratedOutputs();
+  private static volatile HashSet<String> loanOutputs;
+  private static final ThreadLocal<Boolean> COLD_WAITED = new ThreadLocal<>();
 
   private static HashSet<String> buildCuratedOutputs() {
     HashSet<String> set = new HashSet<>(OVERRIDE.size() + CURATED_BANGLA_LOANS.size() + 16);
@@ -395,6 +417,18 @@ public final class GboardRamblerLoanSpell {
    */
   public static boolean isCuratedLoanOutput(String word) {
     return word != null && CURATED_OUTPUTS.contains(word);
+  }
+
+  /**
+   * Returns true if {@code word} is any known English-in-Bangla loanword output (curated overrides
+   * or the 17K+ Aksharantar/CMU loan table and cleaned outputs), protecting valid loanwords in
+   * normalizer post-processing without snap-back to unrelated native words.
+   */
+  public static boolean isKnownLoanOutput(String word) {
+    if (word == null) return false;
+    if (CURATED_OUTPUTS.contains(word)) return true;
+    HashSet<String> outputs = loanOutputs;
+    return outputs != null && outputs.contains(word);
   }
 
   private static volatile HashMap<String, String> table;
@@ -441,6 +475,19 @@ public final class GboardRamblerLoanSpell {
     try {
       HashMap<String, String> loanMap = loadGzipTsv(GboardRamblerLoanTableData.gzipBase64Chunks(), 26000);
       HashMap<String, String> bnMap = loadGzipTsv(GboardRamblerBanglishData.gzipBase64Chunks(), 28000);
+      HashSet<String> allOutputs = new HashSet<>(loanMap.size() * 2 + CURATED_OUTPUTS.size() + 32);
+      allOutputs.addAll(CURATED_OUTPUTS);
+      for (java.util.Map.Entry<String, String> entry : loanMap.entrySet()) {
+        String raw = entry.getValue();
+        if (raw != null && !raw.isEmpty()) {
+          allOutputs.add(raw);
+          String cleaned = cleanCmuLoanSpelling(entry.getKey(), raw);
+          if (cleaned != null && !cleaned.isEmpty()) {
+            allOutputs.add(cleaned);
+          }
+        }
+      }
+      loanOutputs = allOutputs;
       table = loanMap;
       banglishTable = bnMap;
       loadMs = (System.nanoTime() - t0) / 1000000L;
@@ -481,11 +528,8 @@ public final class GboardRamblerLoanSpell {
     try {
       HashMap<String, String> m = banglishTable;
       if (m == null) {
-        preload();
-        try {
-          READY.await(150L, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (InterruptedException ie) {
-          Thread.currentThread().interrupt();
+        if (!awaitColdLoadOnce()) {
+          preload();
         }
         m = banglishTable;
         if (m == null) return null;
@@ -543,13 +587,36 @@ public final class GboardRamblerLoanSpell {
   /** Set only inside ScriptFix.processVoice (the single dictation conversion); typing and paste never set it. */
   static final ThreadLocal<Boolean> IN_VOICE = new ThreadLocal<>();
 
+  /** Awaits cold preload at most once per voice commit thread so timeouts never multiply per word. */
+  private static boolean awaitColdLoadOnce() {
+    if (!inVoice()) return false;
+    if (COLD_WAITED.get() == Boolean.TRUE) return false;
+    COLD_WAITED.set(Boolean.TRUE);
+    preload();
+    try {
+      READY.await(150L, java.util.concurrent.TimeUnit.MILLISECONDS);
+    } catch (InterruptedException ie) {
+      Thread.currentThread().interrupt();
+    }
+    return true;
+  }
+
   /** Called by ScriptFix.processVoice around the dictation conversion (enter before, exit in a finally). */
   static void enterVoice() {
-    try { IN_VOICE.set(Boolean.TRUE); preload(); } catch (Throwable e) { diagFailures++; }
+    try {
+      COLD_WAITED.remove();
+      GboardRamblerBanglaLexicon.resetColdWaitForVoice();
+      IN_VOICE.set(Boolean.TRUE);
+      preload();
+    } catch (Throwable e) { diagFailures++; }
   }
 
   static void exitVoice() {
-    try { IN_VOICE.remove(); } catch (Throwable e) { diagFailures++; }
+    try {
+      IN_VOICE.remove();
+      COLD_WAITED.remove();
+      GboardRamblerBanglaLexicon.resetColdWaitForVoice();
+    } catch (Throwable e) { diagFailures++; }
     try {
       int c = diagColdMiss;
       if (c != loggedColdMiss) {
@@ -764,45 +831,40 @@ public final class GboardRamblerLoanSpell {
 
   static String spell(String lo) {
     try {
-      if (lo == null || lo.length() < 2 || lo.indexOf('\'') >= 0) return null;
-      for (int i = 0; i < lo.length(); i++) {
-        char c = lo.charAt(i);
-        if (c < 'a' || c > 'z') return null;
-      }
-      String curated = CURATED_BANGLA_LOANS.get(lo);
+      if (lo == null || lo.length() < 2) return null;
+      String key = lo.indexOf('\u2019') >= 0 ? lo.replace('\u2019', '\'') : lo;
+      String curated = CURATED_BANGLA_LOANS.get(key);
       if (curated != null) {
         diagHits++;
         return curated;
       }
+      if (key.indexOf('\'') >= 0) return null;
+      for (int i = 0; i < key.length(); i++) {
+        char c = key.charAt(i);
+        if (c < 'a' || c > 'z') return null;
+      }
       HashSet<String> bn = banglaWords();
-      if (bn == null || bn.contains(lo)) return null;
-      String r = OVERRIDE.get(lo);
+      if (bn == null || bn.contains(key)) return null;
+      String r = OVERRIDE.get(key);
       if (r == null) {
         // Prefer curated 2,265-word Avro Tier-1 dictionary before raw CMUdict phonemes.
-        String t1 = GboardRamblerTier1.get(lo);
+        String t1 = GboardRamblerTier1.get(key);
         if (t1 != null && GboardRamblerSentenceLang.wellFormed(t1)) {
           diagHits++;
           return t1;
         }
         HashMap<String, String> t = table;
         if (t == null) {
-          // Warm-wait up to 150ms (table parses in ~15-25ms) so first dictation after boot/update
-          // never cold-misses into broken letter-by-letter Avro (e.g. client -> কলিএনত).
-          preload();
-          try {
-            READY.await(150L, java.util.concurrent.TimeUnit.MILLISECONDS);
-          } catch (InterruptedException ie) {
-            Thread.currentThread().interrupt();
-          }
+          awaitColdLoadOnce();
           t = table;
           if (t == null) {
             diagColdMiss++;
             return null;
           }
         }
-        r = t.get(lo);
+        r = t.get(key);
         if (r != null) {
-          r = cleanCmuLoanSpelling(lo, r);
+          r = cleanCmuLoanSpelling(key, r);
         }
       }
       if (r == null || !GboardRamblerSentenceLang.wellFormed(r)) return null;
@@ -849,10 +911,17 @@ public final class GboardRamblerLoanSpell {
     if (s.contains("ন্চওয়")) {
       s = s.replace("ন্চওয়", "নচুয়া");
     }
+    if ((lo.startsWith("transl") || lo.startsWith("transm")) && s.startsWith("ট্রানজ")) {
+      s = "ট্রান্স" + s.substring(6);
+    }
     if (lo.endsWith("ted") && s.endsWith("টিড")) {
       s = s.substring(0, s.length() - 3) + "টেড";
+    } else if (lo.endsWith("ted") && s.endsWith("্টড")) {
+      s = s.substring(0, s.length() - 1) + "েড";
     } else if (lo.endsWith("ded") && s.endsWith("ডিড")) {
       s = s.substring(0, s.length() - 3) + "ডেড";
+    } else if (lo.endsWith("ded") && s.endsWith("্ডড")) {
+      s = s.substring(0, s.length() - 1) + "েড";
     }
     if ((lo.endsWith("nce") || lo.endsWith("nse")) && s.endsWith("নস")) {
       s = s.substring(0, s.length() - 2) + "ন্স";

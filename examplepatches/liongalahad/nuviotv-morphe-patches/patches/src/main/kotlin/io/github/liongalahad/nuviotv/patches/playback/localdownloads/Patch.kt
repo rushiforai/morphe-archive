@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -17,6 +18,7 @@ import io.github.liongalahad.nuviotv.patches.settings.hub.settingsUiPatch
 import io.github.liongalahad.nuviotv.patches.shared.Constants.NUVIO_COMPATIBILITY
 import io.github.liongalahad.nuviotv.patches.shared.updates.patchedAppUpdatesPatch
 import io.github.liongalahad.nuviotv.patches.shared.playback.uriDataSourcePatch
+import io.github.liongalahad.nuviotv.patches.shared.playback.localSidecarSelectionPatch
 import io.github.liongalahad.nuviotv.patches.shared.registerSegmentedMediaProvider
 import io.github.liongalahad.nuviotv.patches.shared.registerSharedStorageSettings
 import org.w3c.dom.Element
@@ -46,7 +48,6 @@ private const val DELETE_ALL =
     "io.github.liongalahad.nuviotv.extension.playback.localdownloads.LocalDownloadsDeleteAllActivity"
 private const val SERVICE =
     "io.github.liongalahad.nuviotv.extension.playback.localdownloads.LocalDownloadsService"
-private const val FUNCTION3 = "Lkotlin/jvm/functions/Function3;"
 private const val KOTLIN_FUNCTION = "Lkotlin/Function;"
 
 private val localDownloadsResources = resourcePatch {
@@ -140,9 +141,9 @@ private fun wrapDialogContent(
     val lambdaCallIndex = method.implementation!!.instructions.indexOfFirst { instruction ->
         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
             ?: return@indexOfFirst false
-        reference.definingClass == "Lp1/x;" && reference.name == "d" &&
+        reference.returnType.startsWith("L") &&
             reference.parameterTypes.map(CharSequence::toString).let { parameters ->
-                parameters.size == 3 && parameters[0] == "I" && parameters[1] == KOTLIN_FUNCTION
+                parameters == listOf("I", KOTLIN_FUNCTION, "Lg1/n;")
             }
     }
     check(lambdaCallIndex >= 0) { "Options dialog composable-lambda builder was not found" }
@@ -160,14 +161,14 @@ private fun wrapDialogContent(
     )
 }
 
-/** Adds the patch-owned episode actions to Nuvio 0.8.11's native action-list overlay. */
+/** Adds the patch-owned episode actions to Nuvio's native action-list overlay. */
 private fun augmentEpisodeOptions(method: MutableMethod) {
     method.addInstructions(
         0,
         """
             move-object/from16 v0, p0
-            move-object/from16 v1, p14
-            move/from16 v2, p15
+            move-object/from16 v1, p15
+            move/from16 v2, p16
             invoke-static { v0, v1, v2 }, $RUNTIME->prepareOptions(Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Z)V
         """
     )
@@ -204,7 +205,8 @@ val localdownloadsPatch = bytecodePatch(
     default = false
 ) {
     compatibleWith(NUVIO_COMPATIBILITY)
-    dependsOn(patchedAppUpdatesPatch, settingsUiPatch, localDownloadsResources, uriDataSourcePatch)
+    dependsOn(patchedAppUpdatesPatch, settingsUiPatch, localDownloadsResources,
+        uriDataSourcePatch, localSidecarSelectionPatch)
     extendWith("extensions/nuviotv.mpe")
 
     execute {
@@ -214,6 +216,7 @@ val localdownloadsPatch = bytecodePatch(
             HeroOptionsDialogFingerprint,
             EpisodeOptionsDialogFingerprint,
             EpisodeCardContentFingerprint,
+            WatchedMarkerFingerprint,
             ContinueOptionsDialogFingerprint,
             StreamRouteFingerprint,
             StreamScreenFingerprint,
@@ -221,6 +224,7 @@ val localdownloadsPatch = bytecodePatch(
             NativeSourceTvButtonFingerprint,
             NativeDefaultableTvButtonFingerprint,
             NativeTextFingerprint,
+            NativeStorageSliderFingerprint,
             SubtitleWorkerFingerprint,
             NuvioNavHostFingerprint,
             PlayerMediaSourceFactoryFingerprint,
@@ -231,9 +235,10 @@ val localdownloadsPatch = bytecodePatch(
             """
                 move-object/from16 v0, p0
                 move-object/from16 v1, p1
-                move-object/from16 v2, p4
-                move-object/from16 v3, p24
-                invoke-static { v0, v1, v2, v3 }, $RUNTIME->enterHero(Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Ljava/lang/Object;)V
+                move-object/from16 v2, p2
+                move-object/from16 v3, p5
+                move-object/from16 v4, p32
+                invoke-static { v0, v1, v2, v3, v4 }, $RUNTIME->enterHero(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function0;Ljava/lang/Object;)V
                 const-class v0, ${NativeDefaultableTvButtonFingerprint.classDef.type}
                 invoke-static/range { v0 .. v0 }, $RUNTIME->observeNativeTvButtonClass(Ljava/lang/Class;)V
                 const-class v0, ${NativeTextFingerprint.classDef.type}
@@ -242,25 +247,24 @@ val localdownloadsPatch = bytecodePatch(
         )
 
         HeroActionRowFingerprint.method.apply {
-            val actionCalls = implementation!!.instructions.withIndex().filter { (_, instruction) ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@filter false
-                val p = reference.parameterTypes.map(CharSequence::toString)
-                reference.returnType == "V" && p.size == 13 &&
-                    p[2] == "Ljava/lang/String;" && p[3] == "Lkotlin/jvm/functions/Function0;" &&
-                    p[4] == "Lkotlin/jvm/functions/Function0;" && p[5] == "Z" && p[6] == "Z" &&
-                    p[7] == "J" && p[8] == "J" &&
-                    p[9] == "Lkotlin/jvm/functions/Function0;" && p[11] == "I" && p[12] == "I"
+            val instructions = implementation!!.instructions
+            val watchedLabel = instructions.indexOfLast {
+                (it as? WideLiteralInstruction)?.wideLiteral in setOf(0x7f11063dL, 0x7f11063eL)
             }
-            check(actionCalls.size == 2) { "Native hero Library/Watched action calls were not found" }
-            val watchedCall = actionCalls.last().value as? RegisterRangeInstruction
+            check(watchedLabel >= 0) { "Native movie Watched label was not found" }
+            val watchedCallIndex = instructions.withIndex().drop(watchedLabel + 1)
+                .firstOrNull { (_, instruction) ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.isHeroActionButton() == true
+                }?.index ?: error("Native movie Watched action was not found")
+            val watchedCall = instructions[watchedCallIndex] as? RegisterRangeInstruction
                 ?: error("Native Watched action call does not use the expected range format")
-            check(watchedCall.registerCount == 15) {
+            check(watchedCall.registerCount == 17) {
                 "Native Watched action call uses an unexpected register count"
             }
-            val composerRegister = watchedCall.startRegister + 12
+            val composerRegister = watchedCall.startRegister + 14
             addInstructions(
-                actionCalls.last().index + 1,
+                watchedCallIndex + 1,
                 "invoke-static/range { v$composerRegister .. v$composerRegister }, $RUNTIME->renderMovieDownloadAction(Ljava/lang/Object;)V"
             )
         }
@@ -284,18 +288,23 @@ val localdownloadsPatch = bytecodePatch(
                 (instruction as? ReferenceInstruction)?.reference as? FieldReference
             }.filter { field -> field.type == VIDEO }
                 .map(FieldReference::getDefiningClass).distinct().single()
-            val watchedIconIndex = instructions.indexOfFirst { instruction ->
+            val markerMethod = WatchedMarkerFingerprint.method
+            val markerCalls = instructions.withIndex().filter { (_, instruction) ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@indexOfFirst false
-                reference.returnType == "Li2/f;" && reference.parameterTypes.isEmpty()
+                reference?.definingClass == markerMethod.definingClass && reference.name == markerMethod.name &&
+                    reference.parameterTypes.map(CharSequence::toString) ==
+                        markerMethod.parameterTypes.map(CharSequence::toString)
             }
-            check(watchedIconIndex >= 0) { "Episode watched icon call was not found" }
-            val watchedRead = instructions.withIndex().firstOrNull {
-                    (index, instruction) ->
+            val markerIndex = markerCalls.single().index
+            val boxAlignment = instructions.withIndex().take(markerIndex).last { (_, instruction) ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.parameterTypes?.map(CharSequence::toString) == listOf("Lw1/q;", "Lw1/d;") &&
+                    reference.returnType == "Lw1/q;"
+            }.index
+            val watchedRead = instructions.withIndex().take(boxAlignment).last { (_, instruction) ->
                 val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                instruction.opcode == Opcode.IGET_BOOLEAN && field?.definingClass == cardOwner &&
-                    instructions.getOrNull(index + 1)?.opcode == Opcode.IF_EQZ
-            } ?: error("Episode watched-state field read was not found")
+                instruction.opcode == Opcode.IGET_BOOLEAN && field?.definingClass == cardOwner
+            }
             val expectedComposerParameter = implementation!!.registerCount - 2
             val composerParameterMove = instructions.withIndex().take(watchedRead.index).firstOrNull {
                     (index, instruction) ->
@@ -309,7 +318,7 @@ val localdownloadsPatch = bytecodePatch(
                             (next as? OneRegisterInstruction)?.registerA ==
                             (instruction as TwoRegisterInstruction).registerA &&
                             ((next as? ReferenceInstruction)?.reference as? TypeReference)?.type ==
-                            "Lf1/p;"
+                            "Lg1/n;"
                     }
             }
             check(composerParameterMove != null) {
@@ -348,21 +357,35 @@ val localdownloadsPatch = bytecodePatch(
         }
 
         val subtitleWorkerType = SubtitleWorkerFingerprint.classDef.type
-        StreamScreenFingerprint.method.addInstructions(
-            0,
-            """
-                move-object/from16 v0, p0
-                const-class v1, $subtitleWorkerType
-                invoke-static/range { v1 .. v1 }, $RUNTIME->observeSubtitleWorkerClass(Ljava/lang/Class;)V
-                invoke-static/range { v0 .. v0 }, $RUNTIME->observeStreamViewModel(Ljava/lang/Object;)V
-                move-object/from16 v0, p5
-                invoke-static/range { v0 .. v0 }, $RUNTIME->wrapResolvedCallback(Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;
-                move-result-object p5
-                move-object/from16 v0, p6
-                invoke-static/range { v0 .. v0 }, $RUNTIME->wrapResolvedCallback(Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;
-                move-result-object p6
-            """
-        )
+        StreamScreenFingerprint.method.apply {
+            val viewModelType = parameterTypes.first().toString()
+            val firstStateRead = implementation!!.instructions.withIndex().first { (_, instruction) ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IGET_OBJECT && reference?.definingClass == viewModelType &&
+                    reference.type == "Lkotlinx/coroutines/flow/StateFlow;"
+            }
+            val viewModelRegister = (firstStateRead.value as TwoRegisterInstruction).registerB
+            // The incoming ViewModel may be the null placeholder for hiltViewModel().
+            // Observe the live object where the explicit and default argument paths join.
+            addInstructions(
+                firstStateRead.index + 1,
+                "invoke-static/range { v$viewModelRegister .. v$viewModelRegister }, " +
+                    "$RUNTIME->observeStreamViewModel(Ljava/lang/Object;)V"
+            )
+            addInstructions(
+                0,
+                """
+                    const-class v1, $subtitleWorkerType
+                    invoke-static/range { v1 .. v1 }, $RUNTIME->observeSubtitleWorkerClass(Ljava/lang/Class;)V
+                    move-object/from16 v0, p5
+                    invoke-static/range { v0 .. v0 }, $RUNTIME->wrapResolvedCallback(Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;
+                    move-result-object p5
+                    move-object/from16 v0, p6
+                    invoke-static/range { v0 .. v0 }, $RUNTIME->wrapResolvedCallback(Lkotlin/jvm/functions/Function1;)Lkotlin/jvm/functions/Function1;
+                    move-result-object p6
+                """
+            )
+        }
 
         SourceCardFingerprint.method.apply {
             addInstructions(
@@ -379,7 +402,7 @@ val localdownloadsPatch = bytecodePatch(
                     ?: return@filter false
                 reference.definingClass == NativeSourceTvButtonFingerprint.classDef.type &&
                     reference.name == NativeSourceTvButtonFingerprint.method.name &&
-                    reference.parameterTypes.map(CharSequence::toString).size == 11
+                    reference.parameterTypes.map(CharSequence::toString).size == 13
             }
             check(sourceButtonCalls.size == 1) { "Native source-row TV Button call was not found exactly once" }
             addInstructions(
@@ -402,7 +425,11 @@ val localdownloadsPatch = bytecodePatch(
 
         NuvioNavHostFingerprint.method.addInstructions(
             0,
-            "invoke-static/range { p0 .. p0 }, $RUNTIME->observeNavController(Ljava/lang/Object;)V"
+            """
+                invoke-static/range { p0 .. p0 }, $RUNTIME->observeNavController(Ljava/lang/Object;)V
+                const-class v0, ${NativeStorageSliderFingerprint.classDef.type}
+                invoke-static/range { v0 .. v0 }, $RUNTIME->observeNativeStorageSliderClass(Ljava/lang/Class;)V
+            """
         )
 
         PlayerMediaSourceFactoryFingerprint.method.addInstructions(

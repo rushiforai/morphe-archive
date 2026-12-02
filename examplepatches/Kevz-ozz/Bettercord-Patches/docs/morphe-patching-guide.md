@@ -4,7 +4,7 @@ This workspace includes everything required to develop, inspect, compile, verify
 
 ## Workspace Layout
 
-- `Better-cord/` — Bettercord patch suite for **Discord 352.17 - Stable**:
+- `Better-cord/` — Bettercord patch suite for **Discord 355.10 - Stable**:
   - `patches/src/main/kotlin/app/bettercord/patches/` — Bytecode & resource patches (`DiscordPatches.kt`, `MediaPatches.kt`, `PrivacyPatches.kt`, `BrandingPatches.kt`, `PasskeyPatches.kt`)
   - `extensions/` — On-device Android DEX extensions (`compat_relocate.kt` strips/relocates Kotlin helper dependencies so extensions have zero host `kotlin/` stdlib conflicts)
   - `patches/src/main/resources/bettercord/bootstrap.js` + `i18n/` — Bettercord offline React Native runtime and all 29 localized language packs

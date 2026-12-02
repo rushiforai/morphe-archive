@@ -5,9 +5,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/longthree1/morphe-patches/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/longthree1/morphe-patches?display_name=tag&label=Release&style=for-the-badge"></a>
-  <a href="https://github.com/longthree1/morphe-patches/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/longthree1/morphe-patches/total?label=Downloads&style=for-the-badge"></a>
-  <a href="https://morphe.software/add-source?github=longthree1/morphe-patches"><img alt="Add to Morphe" src="https://img.shields.io/badge/Morphe-Add%20Source-00A8FF?style=for-the-badge"></a>
+  <a href="https://github.com/longthree1/morphe-patches/releases/latest"><img alt="Latest release" height="26" src="https://img.shields.io/github/v/release/longthree1/morphe-patches?display_name=tag&label=Release&style=for-the-badge"></a>
+  <a href="https://github.com/longthree1/morphe-patches/releases"><img alt="Total downloads" height="26" src="https://img.shields.io/github/downloads/longthree1/morphe-patches/total?label=Downloads&style=for-the-badge"></a>
+  <a href="#included-patches"><img alt="SoundCloud target version" height="26" src="https://img.shields.io/badge/SoundCloud-2026.11.27-FF5500?style=for-the-badge"></a>
+  <a href="LICENSE"><img alt="License" height="26" src="https://img.shields.io/github/license/longthree1/morphe-patches?style=for-the-badge"></a>
   <a href="https://github.com/longthree1/morphe-patches/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/longthree1/morphe-patches?style=social"></a>
 </p>
 

@@ -132,7 +132,7 @@ private fun addLabelMethod(title: ClassDef, formatter: Method) {
     val inlineCalls = inlineBuilder.instructions.mapNotNull { it.method }
     val packUnit = inlineCalls.firstOrNull { it.types == listOf("F", "J") && it.returnType == "J" }
         ?: throw PatchException("TextUnit pack helper not found")
-    val placeholderInit = inlineCalls.firstOrNull { it.name == "<init>" && it.types == listOf("J", "J") }
+    val placeholderInit = inlineCalls.firstOrNull { it.name == "<init>" && it.types == listOf("I", "J", "J") }
         ?: throw PatchException("Placeholder constructor not found")
     val lambdaInit = inlineCalls.firstOrNull { it.name == "<init>" && it.types == listOf(OBJECT, "Z", "I") }
         ?: throw PatchException("ComposableLambda constructor not found")
@@ -277,18 +277,20 @@ private fun addLabelMethod(title: ClassDef, formatter: Method) {
                 iget-object v4, p0, ${imagesField.smali}
                 invoke-direct { v1, v4 }, Ljava/util/LinkedHashMap;-><init>($MAP)V
 
+                new-instance v4, ${placeholderInit.definingClass}
+                const/4 v5, 0x4
                 invoke-static { v2 }, $CONVENTIONAL->pillWidthEm($STRING)F
-                move-result v4
-                const-wide v5, 0x200000000L
-                invoke-static { v4, v5, v6 }, ${packUnit.smali}
-                move-result-wide v4
-                invoke-static {}, $CONVENTIONAL->pillHeightEm()F
-                move-result v7
-                const-wide v8, 0x200000000L
-                invoke-static { v7, v8, v9 }, ${packUnit.smali}
+                move-result v6
+                const-wide v7, 0x200000000L
+                invoke-static { v6, v7, v8 }, ${packUnit.smali}
                 move-result-wide v6
-                new-instance v8, ${placeholderInit.definingClass}
-                invoke-direct { v8, v4, v5, v6, v7 }, ${placeholderInit.smali}
+                invoke-static {}, $CONVENTIONAL->pillHeightEm()F
+                move-result v8
+                const-wide v9, 0x200000000L
+                invoke-static { v8, v9, v10 }, ${packUnit.smali}
+                move-result-wide v8
+                invoke-direct/range { v4 .. v9 }, ${placeholderInit.smali}
+                move-object v8, v4
 
                 new-instance v4, $PILL_LAMBDA
                 invoke-direct { v4 }, $PILL_LAMBDA-><init>()V

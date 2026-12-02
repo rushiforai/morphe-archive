@@ -1,3 +1,79 @@
+## [0.0.9](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.8...v0.0.9) (2026-12-02)
+
+### ✨ New Features
+
+* **Discord - 8 Safe-tier QoL patches:** Added **Chat & channel exporter** (`chatExport`), **Clean username display** (`cleanUsernames`), **Local friend nicknames** (`localNicknames`), **User local timezones** (`userTimezones`), **Confirm leaving group DMs** (`guardLeaveGroup`), **Prevent AFK voice disconnect** (`noBandwidthKick`), **Message reminders** (`messageReminders`), and **Discord timestamp builder** (`timestampBuilder`)
+* **Discord - Built-in Theme Gallery & Badge Completer upgrades:** Upgraded `amoledPreset` into a 6-palette offline **Theme Gallery** (Pitch-Black AMOLED, Catppuccin Mocha, Dracula, Nord Frost, Midnight Navy, Rosé Pine) with a live chat preview card, added `Hide NSFW games` + `Pinned game` picker to **Badge Completer**, and added a Hub Quick Actions strip (`Presets`, `Trim RAM`, `Backup`, `Restart`)
+
+### 🐛 Bug Fixes
+
+* **Discord - Remove anything (`hideAnything`):** Fixed Issue `#12` by remapping all 45 `HIDE_HOOKED` and `hideAnythingHooks` module IDs to `355.10`
+* **Discord - Toggle persistence & Highlight bar:** Fixed reload-required toggles turning back off after `Restart Discord now` (added `ensureFiles()` and 150ms flush settle before exit), and fixed `Highlight message bar` `0 dp` setting not hiding the gutter bar
+* **Discord - `355.10` module bindings:** Fixed stale `352.17` module IDs in `realImport` (`5177`/`5238`/`5236`) and `decorateDefine` (`hiddenChannels`, `serverEdit`, `splitMessages`), added `ReloadBanner` to `InAppBrandingSettings`, and added 6 missing features to `PATCH_CONTRACTS`
+
+## [0.0.8](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.7...v0.0.8) (2026-12-02)
+
+### ✨ New Features
+
+* **Discord - Achievements v2:** Upgraded to 43 tiered milestones (Bronze–Platinum) across 6 collapsible categories with secret trophies, daily streaks, per-account progress, a **Share my trophies** card, and offline **Compare with Friends** (`bc1:` codes)
+* **Discord - Presets v2:** Added **Presets & Quick Setup** with 9 built-in setups (including Privacy & Stealth, Voice & Gaming, Battery Saver, Minimal Chat, and Reader Comfort), preview-before-apply, Safe Mode exclusion of Account-Risk patches, one-tap Undo, and **My Custom Presets**
+
+### 🐛 Bug Fixes
+
+* **Discord - Startup & Emoji picker crashes:** Fixed `smoothAnimations` `Animated.spring` config scaling crashes (handling `mass`-only configs, removing unsafe Reanimated 4 worklet mutation, and adding untouched-config fallbacks), preserved Reanimated 4 `SharedValue` identity in `hideUpsellsShowCallback` (`#11`), and wired fatal JS startup errors into `Diagnostics.kt` Safe Mode
+* **Discord - Animation speed, Word Filter & Quick Replies:** Fixed `setSetting()` coercing `smoothAnimationsScale`, `wordFilterWords`, `wordFilterMode`, and `quickRepliesList` to booleans, wired `smoothAnimSync()`, and added a Live Preview test bar
+* **Discord - Complete Quests:** Fixed `Refresh Quests list` not updating the UI, `WATCH_VIDEO` / `WATCH_VIDEO_ON_MOBILE` stalling on clock skew or mobile headers, `Claim reward` / `Copy reward code` export lookups (`#10133`), and missing `QuestSettings` status/row icons
+* **Discord - Keyless exports & UI icons:** Fixed `inspectedExport(id)` returning `undefined` when `key` was omitted (repairing media downloads, Custom RPC visibility, Status presets, Privacy panel, and locale lookups) and fixed 10 stale `352.17` ternary icon IDs
+
+### ⚡ Performance Improvements
+
+* **Discord - Storage & logging:** Debounced `save()` writes (`150 ms`), turned `debugLog` off once for existing upgraded users (re-enableable under About → Troubleshooting), and stopped `migrateSettings()` from force-enabling `debugLog`
+
+## [0.0.7](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.6...v0.0.7) (2026-12-02)
+
+### ✨ New Features
+
+* **Discord - Spoiler & spam word filter:** Added a local word/phrase filter (`wordFilter`) to spoiler-blur or hide matching incoming messages in chat
+* **Discord - Unread & mentions inbox:** Added an Unread & Mentions Inbox (`unreadJump`) to browse all unread `@mentions` and channels and jump in one tap
+* **Discord - Quick reply snippets:** Added reusable reply templates (`quickReplies`) in message hold menus to send or insert into your draft in one tap
+* **Discord - Invite link inspector:** Added Inspect invite (`invitePreview`) on message hold menus to preview server name, member count, and description before joining
+* **Discord - Animation speed & smoothness:** Added `smoothAnimations` to scale Discord UI transition durations to Instant (`0x`), Snappy (`0.5x`), Balanced (`0.75x`), or Silky (`1.25x`)
+
+### 🐛 Bug Fixes
+
+* **Discord - Settings loading & restart persistence:** Fixed infinite `Loading your settings` in Patch Health and all features resetting after restart on `355.10` (`#10`) by updating `NativeFileModule` (`1149`) and `INSTRUMENTED_MODULES` (`1285`, `8846`, `8873`), adding `bettercord-settings.bak.json` recovery, and auto-clearing stale Safe Mode flags on version updates
+* **Discord - Restart prompts & banners:** Fixed reload-required sub-options (`platformSpoofDevice`, `materialYouColor`, `iconPacksTheme`, etc.) not triggering restart prompts and added `ReloadBanner` to all reload-required settings pages
+* **Discord - Achievements & Word Filter:** Fixed synchronous disk writes on every message in `achievements` and added master ON/OFF switches directly inside `AchievementsSettings`, `WordFilterSettings`, `UnreadJumpSettings`, and `QuickRepliesSettings`
+
+### 🔧 Improvements
+
+* **Discord - Features & Patches browser:** Replaced the 150-item scroll with collapsible category accordions, direct 1-tap category pills, `Recent` & `New` filter chips, `Expand all / Collapse all`, and typo/key-aware search
+* **Discord - Bettercord Hub & Achievements:** Added a top-level **Discord Achievements** row (expanded to 20 milestones), **Unread & Mentions Inbox** shortcut, and **Browse by Category** quick-jump chips on the Hub, and included Achievements, AMOLED, Auto-mute new servers, Message highlights, and the 4 new QoL patches in Morphe Manager's recommended defaults
+
+## [0.0.6](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.5...v0.0.6) (2026-12-02)
+
+### 🚀 Updated App Support
+
+* **Discord:** Updated target from `352.17 - Stable` (`352017`) to `355.10 - Stable` (`355010`), remapping all 605 Metro modules, 101 HBC privacy hooks, 120 native privacy hooks, and all DEX/resource fingerprints
+
+### ✨ New Features
+
+* **Discord - Discord Achievements:** Added client-side Discord Achievements with milestone tracking, filterable progress view, unlock toasts, and haptic feedback (inspired by `ilickft`'s Revenge Achievements plugin)
+* **Discord - Auto-mute new servers:** Added a toggle to mute new scheduled events (`mute_scheduled_events`) and a live session muted-server counter card
+* **Discord - Message highlights:** Added a `None` (`0 dp`) left bar width option for users who only want background tinting without a left bar
+
+### 🐛 Bug Fixes
+
+* **Discord - Hide Nitro upsells:** Fixed `Rendered fewer hooks than expected` / `areHookInputsEqual` crash in `PremiumExpressionPickerFeatureUpsell` and `RootThemeContextProvider` by preserving Reanimated `SharedValue` objects on `useShowNitroUpsellCallback` and preventing `hookComponent` from double-invoking components
+* **Discord - Restart persistence:** Fixed settings and state resetting on restart by serializing `flushSave()` across all restart/reload paths, preventing `appIcons` from resetting custom icons during cold boot, preserving `amoledPreset` in `SystemColors`, and restoring all runtime feature states on launch
+* **Discord - Hide anything & Custom RPC:** Fixed `PhoneHangUpIcon` / `VideoDenyIcon` icon IDs and `customRPC` `UserProfileStore` export lookup on `355.10`
+
+### 🔧 Improvements
+
+* **Discord - Profile bar & presets:** Added a pending-reload badge to the Bettercord profile bar button and included `youBarSettings` in the Essentials preset
+* **Discord - Pitch-black AMOLED & Performance:** Added a live `#000000` + accent swatch preview card to AMOLED settings, an off-state banner to Performance & Speed, expanded `featureActiveNote` summaries across 25+ features, and expanded `Clean tracking links` parameters
+* **Discord - Thank You:** Sorry for taking so long on these bug fixes — thank you to everyone who reported issues, suggested patches, and helped (`ilickft` for the Revenge Achievements inspiration, and everyone on GitHub Issues)
+
 ## [0.0.5](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.4...v0.0.5) (2026-11-29)
 
 ### 🐛 Bug Fixes

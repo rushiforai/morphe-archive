@@ -116,10 +116,16 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                         clearedFavourite = NavigationShortcuts.getFavouriteSubreddit() != null;
                         NavigationShortcuts.clearFavouriteSubreddit();
                     }
+                    boolean clearedCustomFeed = false;
+                    if (newRemoved.contains(NavigationShortcuts.CUSTOM_FEED_ID)) {
+                        clearedCustomFeed = CustomFeedShortcut.getChosenPath() != null;
+                        CustomFeedShortcut.clearChosen();
+                    }
                     if (changed) {
                         NavigationBarEditorPatch.saveTabLists(newVisible, newRemoved);
                     }
-                    if ((changed || editor.favouriteChanged || clearedFavourite) && onChanged != null) {
+                    if ((changed || editor.favouriteChanged || editor.customFeedChanged
+                            || clearedFavourite || clearedCustomFeed) && onChanged != null) {
                         onChanged.run();
                     }
                 })
@@ -155,6 +161,8 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
         float pendingRawY;
         boolean favouriteChanged;
         boolean favouritePendingClear;
+        boolean customFeedChanged;
+        boolean customFeedPendingClear;
 
         Editor(Context context, int textColor, int textColorSecondary) {
             this.context = context;
@@ -280,11 +288,9 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                     getTabLabel(context, tabName, resId != null ? resId : 0),
                     textColor,
                     showHandle ? 0 : dp(context, 8));
-            if (NavigationShortcuts.FAVOURITE_ID.equals(tabName)) {
-                label.setOnClickListener(v -> showFavouriteDialog(() -> {
-                    favouriteChanged = true;
-                    label.setText(getTabLabel(context, tabName, 0));
-                }));
+            if (isConfigurable(tabName)) {
+                label.setOnClickListener(v -> openShortcutConfig(tabName, () ->
+                        label.setText(getTabLabel(context, tabName, 0))));
             }
             row.addView(label, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f));
 
@@ -298,6 +304,8 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                 minusButton.setOnClickListener(v -> {
                     if (NavigationShortcuts.FAVOURITE_ID.equals(tabName)) {
                         favouritePendingClear = true;
+                    } else if (NavigationShortcuts.CUSTOM_FEED_ID.equals(tabName)) {
+                        customFeedPendingClear = true;
                     }
                     visibleContainer.removeView(row);
                     addRemovedRow(tabName);
@@ -308,7 +316,7 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
 
             if (reorderSupported) {
                 attachDragListeners(row, row);
-                if (NavigationShortcuts.FAVOURITE_ID.equals(tabName)) {
+                if (isConfigurable(tabName)) {
                     attachDragListeners(label, row);
                 }
             }
@@ -320,7 +328,9 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
             LinearLayout row = createRowContainer(context, tabName);
 
             Integer resId = offeredTabs.get(tabName);
-            String labelText = NavigationShortcuts.FAVOURITE_ID.equals(tabName) && favouritePendingClear
+            boolean pendingClear = (NavigationShortcuts.FAVOURITE_ID.equals(tabName) && favouritePendingClear)
+                    || (NavigationShortcuts.CUSTOM_FEED_ID.equals(tabName) && customFeedPendingClear);
+            String labelText = pendingClear
                     ? NavigationShortcuts.getDefaultEditorLabel(context, tabName)
                     : getTabLabel(context, tabName, resId != null ? resId : 0);
             TextView label = createRowLabel(
@@ -342,13 +352,12 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
                 if (visibleContainer.getChildCount() >= currentMaxVisibleTabs()) {
                     return;
                 }
-                if (NavigationShortcuts.FAVOURITE_ID.equals(tabName)) {
-                    showFavouriteDialog(() -> {
+                if (isConfigurable(tabName)) {
+                    openShortcutConfig(tabName, () -> {
                         if (row.getParent() != removedContainer
                                 || visibleContainer.getChildCount() >= currentMaxVisibleTabs()) {
                             return;
                         }
-                        favouriteChanged = true;
                         plusButtons.remove(plusButton);
                         removedContainer.removeView(row);
                         addVisibleRow(tabName);
@@ -364,6 +373,21 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
             row.addView(plusButton);
 
             removedContainer.addView(row);
+        }
+
+        private void openShortcutConfig(String tabName, Runnable onPicked) {
+            if (NavigationShortcuts.FAVOURITE_ID.equals(tabName)) {
+                showFavouriteDialog(() -> {
+                    favouriteChanged = true;
+                    onPicked.run();
+                });
+            } else if (NavigationShortcuts.CUSTOM_FEED_ID.equals(tabName)) {
+                CustomFeedPickerDialog.show(context, customFeedPendingClear, () -> {
+                    customFeedPendingClear = false;
+                    customFeedChanged = true;
+                    onPicked.run();
+                });
+            }
         }
 
         private void showFavouriteDialog(Runnable onSaved) {
@@ -603,14 +627,19 @@ public final class NavigationBarEditorDialog implements BinocularsMods.CustomRow
         return "";
     }
 
-    private static int dp(Context context, float dp) {
+    private static boolean isConfigurable(String tabName) {
+        return NavigationShortcuts.FAVOURITE_ID.equals(tabName)
+                || NavigationShortcuts.CUSTOM_FEED_ID.equals(tabName);
+    }
+
+    static int dp(Context context, float dp) {
         return (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP,
                 dp,
                 context.getResources().getDisplayMetrics());
     }
 
-    private static int resolveColor(Context context, int attr) {
+    static int resolveColor(Context context, int attr) {
         TypedValue typedValue = new TypedValue();
         if (context.getTheme().resolveAttribute(attr, typedValue, true)) {
             if (typedValue.type >= TypedValue.TYPE_FIRST_COLOR_INT

@@ -7,16 +7,20 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.patches.shared.audiotracks
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.opcode
 import app.morphe.patcher.string
 import app.morphe.patches.shared.CurrentAudioVideoFormatToStringFingerprint
 import app.morphe.patches.shared.mapping.ResourceType
@@ -164,7 +168,6 @@ internal object FormatStreamModelToStringFingerprint : Fingerprint(
  */
 internal object SelectAudioStreamFingerprint : Fingerprint(
     filters = listOf(
-        // Replaced with 45673827L?
         literal(45666189L)
     )
 )
@@ -213,6 +216,47 @@ internal fun getShortsQualityMenuControllerIsShortsPlayerFingerprint(
         methodCall(
             smali = "Lj$/util/Optional;->orElse(Ljava/lang/Object;)Ljava/lang/Object;",
             location = MatchAfterWithin(20)
+        )
+    )
+) {}
+
+/**
+ * Flag that limits video formats to the max frame rate of the format filter config, and sets the decoder
+ * operating rate for that frame rate (30 fps without it).
+ *
+ * YT ~ 21.44, YTM ~ 9.45 (not in YTM 6.20 and 7.25)
+ */
+internal object VideoFormatsMaxFrameRateFlagFingerprint : Fingerprint(
+    filters = listOf(
+        literal(45673827L)
+    )
+)
+
+/**
+ * YT 20.51 ~ 21.44
+ *
+ * Getter of the frame rate the decoder operating rate is set for, in the class that the method of
+ * [VideoFormatsMaxFrameRateFlagFingerprint] creates. It returns 0 when the flag is off.
+ * The first instruction match reads the flag.
+ */
+internal fun getVideoFormatsMaxFrameRateGetterFingerprint(
+    formatFilterConfigClass: String
+) = object : Fingerprint(
+    definingClass = formatFilterConfigClass,
+    returnType = "F",
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_BOOLEAN,
+            definingClass = "this",
+            location = MatchFirst()
+        ),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        fieldAccess(
+            opcode = Opcode.IGET,
+            definingClass = "this",
+            type = "F",
+            location = MatchAfterImmediately()
         )
     )
 ) {}

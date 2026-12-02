@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 private const val EXTENSION_CLASS = "Lapp/dewaze/extension/RouteAlertsBarPatch;"
 private const val SURFACE_CALLBACK = "Landroidx/car/app/SurfaceCallback;"
 private const val SURFACE_CONTAINER = "Landroidx/car/app/SurfaceContainer;"
+private const val HOST_INFO = "Landroidx/car/app/HostInfo;"
 
 /**
  * The SurfaceCallback Waze registers with the car host; it fans every call out to a list of
@@ -89,6 +90,18 @@ val routeAlertsBarPatch = bytecodePatch(
         mutableClassDefBy(INSIGHTS_INFRA_BASE).methods
             .single { it.name == "onSegmentInsightUpdatedJNI" }
             .addInstructions(0, "invoke-static/range { p1 .. p1 }, $ZONE_EXTENSION_CLASS->onSegmentInsights([B)V")
+
+        // The car host's package, so the bar can be laid out for Gearslip apart from Android Auto.
+        // androidx.car.app.HostInfo(String packageName, int uid); p1 is the package. Before the
+        // super call, but only a parameter register is read.
+        val hostInfoInit = mutableClassDefBy(HOST_INFO).methods.singleOrNull { method ->
+            method.name == "<init>" &&
+                method.parameterTypes.joinToString("", "(", ")V") == "(Ljava/lang/String;I)V"
+        } ?: throw PatchException("HostInfo constructor not found")
+        hostInfoInit.addInstructions(
+            0,
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onHost(Ljava/lang/Object;)V",
+        )
 
         val speedometerInit = mutableClassDefBy(SPEEDOMETER_STATE).methods.singleOrNull { method ->
             method.name == "<init>" &&

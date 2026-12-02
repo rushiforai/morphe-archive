@@ -7,9 +7,9 @@
   "patches": [
     {
       "name": "AMOLED dark theme",
-      "description": "Makes TikTok's dark mode backgrounds pure black, or a dark color you pick in this patch's options. Black lets OLED screens switch those pixels off. Light mode doesn't change. The AMOLED dark mode switch in Hushfeed settings > App starts on, and turning it off brings TikTok's own dark grays back.",
+      "description": "Makes TikTok's dark mode backgrounds pure black, or a dark color you pick in this patch's options. Black lets OLED screens switch those pixels off. Light mode doesn't change. Turn it on with the AMOLED dark mode switch in Hushfeed settings > App. It starts off, so TikTok keeps its own dark grays until you do, and a phone that already had it on keeps it on.",
       "category": "Interface",
-      "use": false,
+      "use": true,
       "dependencies": [
         "Patch"
       ],
@@ -70,14 +70,14 @@
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
-          "default": true,
+          "default": false,
           "values": null
         }
       ]
     },
     {
       "name": "Accent color",
-      "description": "Swaps the red of TikTok's main buttons and red text for blue, green, purple, orange, teal or a color code you type in this patch's options, or for the color of the phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save bookmark can take colors of their own. It's built in while patching, so only patching again without it undoes it.",
+      "description": "Swaps the red of TikTok's main buttons and red text for blue, green, purple, orange, teal or a color code you type in this patch's options, or for the color of the phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save bookmark can take colors of their own. The buttons and red text can switch between TikTok's red, the five colors and a color of your own later in Hushfeed settings > App, without patching again, and so can the text on Lynx pages.",
       "category": "Interface",
       "use": false,
       "dependencies": [
@@ -169,6 +169,33 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "inAppPicker",
+          "title": "Picker in Hushfeed settings",
+          "description": "Adds Accent color and Lynx text color to Hushfeed settings > App, so the buttons, the red text and the text on Lynx pages can take TikTok's red, one of the five colors or a color of your own without patching again. Turn this off if a 32-bit Morphe Manager runs out of memory: the color above then stays.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "accent_pick",
+          "title": "Default: accent pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
+        },
+        {
+          "key": "lynx_text_pick",
+          "title": "Default: lynx text pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
         }
       ]
     },
@@ -213,6 +240,55 @@
         {
           "key": "tap_to_remove",
           "title": "Default: tap to remove",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Activity status log",
+      "description": "Keeps a log of when TikTok showed people in your inbox as active, on this phone only, so you can look back at it. TikTok only shows this for people who share their activity status with you. Starts off. Turn it on in Hushfeed settings > Inbox.",
+      "category": "Inbox",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.0.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.0.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024800040,
+                "ARMEABI_V7A": 2024800040,
+                "X86": 2024800040,
+                "X86_64": 2024800040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "activity_log",
+          "title": "Default: activity log",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -2855,6 +2931,15 @@
           "values": null
         },
         {
+          "key": "account_facts_hide_user_id",
+          "title": "Default: account facts hide user id",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "account_facts_hide_sec_uid",
           "title": "Default: account facts hide sec uid",
           "description": null,
@@ -3854,6 +3939,15 @@
           "values": null
         },
         {
+          "key": "save_new_saved_stickers",
+          "title": "Default: save new saved stickers",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "download_video_path",
           "title": "Default: download video path",
           "description": null,
@@ -3968,6 +4062,55 @@
         {
           "key": "drop_animated_image_cache",
           "title": "Default: drop animated image cache",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Enable creator playlists",
+      "description": "Lets you turn on TikTok's own playlists, so you can group your videos into playlists on your profile, for accounts TikTok hasn't offered them to yet. TikTok's servers may still refuse to save one. Starts off. Turn it on in Hushfeed settings > App.",
+      "category": "Interaction",
+      "use": true,
+      "dependencies": [
+        "Patch",
+        "Settings"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.0.4"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.0.4",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024800040,
+                "ARMEABI_V7A": 2024800040,
+                "X86": 2024800040,
+                "X86_64": 2024800040
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "creator_playlists",
+          "title": "Default: creator playlists",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -5055,6 +5198,15 @@
           "values": null
         },
         {
+          "key": "search_bottom_tab",
+          "title": "Default: search bottom tab",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "start_page",
           "title": "Default: start page",
           "description": null,
@@ -5458,6 +5610,24 @@
           "required": false,
           "type": "kotlin.Int",
           "default": 600,
+          "values": null
+        },
+        {
+          "key": "foldable_split_view_panel_side",
+          "title": "Default: foldable split view panel side",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "tiktok",
+          "values": null
+        },
+        {
+          "key": "foldable_split_view_panel_width",
+          "title": "Default: foldable split view panel width",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 0,
           "values": null
         }
       ]
@@ -6397,6 +6567,15 @@
           "values": null
         },
         {
+          "key": "hide_inbox_contacts",
+          "title": "Default: hide inbox contacts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "hide_inbox_tako",
           "title": "Default: hide inbox tako",
           "description": null,
@@ -7260,6 +7439,15 @@
           "values": null
         },
         {
+          "key": "hide_quick_comment_bar",
+          "title": "Default: hide quick comment bar",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "hide_detail_comment_bar",
           "title": "Default: hide detail comment bar",
           "description": null,
@@ -7415,6 +7603,15 @@
         {
           "key": "glass_refraction",
           "title": "Default: glass refraction",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "glass_edge_light",
+          "title": "Default: glass edge light",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -8801,6 +8998,24 @@
           "values": null
         },
         {
+          "key": "live_window_share",
+          "title": "Default: live window share",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "live_window_share_opens",
+          "title": "Default: live window share opens",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "menu",
+          "values": null
+        },
+        {
           "key": "live_button_size",
           "title": "Default: live button size",
           "description": null,
@@ -9668,6 +9883,15 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "swipe_in_app_alerts_away",
+          "title": "Default: swipe in app alerts away",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
     },
@@ -9810,6 +10034,24 @@
         {
           "key": "picture_in_picture",
           "title": "Default: picture in picture",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "picture_in_picture_menu",
+          "title": "Default: picture in picture menu",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "live_window_line",
+          "title": "Default: live window line",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -10114,6 +10356,15 @@
         {
           "key": "hide_speed_toasts",
           "title": "Default: hide speed toasts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "see_through_lock_prompt",
+          "title": "Default: see through lock prompt",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -11187,6 +11438,9 @@
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
           "48.0.4"
+        ],
+        "com.zhiliaoapp.musically.go": [
+          "47.8.2"
         ]
       },
       "compatibility": [
@@ -11207,6 +11461,27 @@
                 "ARMEABI_V7A": 2024800040,
                 "X86": 2024800040,
                 "X86_64": 2024800040
+              }
+            }
+          ]
+        },
+        {
+          "name": "TikTok Lite",
+          "packageName": "com.zhiliaoapp.musically.go",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "d7811ec4166fea6cc720ba66699dc84b584ac9e6986613a76d4e43d8cbe32b27"
+          ],
+          "targets": [
+            {
+              "version": "47.8.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 470802,
+                "ARMEABI_V7A": 470802,
+                "X86": 470802,
+                "X86_64": 470802
               }
             }
           ]
@@ -11574,6 +11849,15 @@
           "values": null
         },
         {
+          "key": "hide_share_not_interested",
+          "title": "Default: hide share not interested",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "share_block_author",
           "title": "Default: share block author",
           "description": null,
@@ -11785,6 +12069,24 @@
           "values": null
         },
         {
+          "key": "region_code_letters",
+          "title": "Default: region code letters",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "two",
+          "values": null
+        },
+        {
+          "key": "region_code_keep_two",
+          "title": "Default: region code keep two",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
           "key": "country_date_under_caption",
           "title": "Default: country date under caption",
           "description": null,
@@ -11885,6 +12187,24 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "region_code_letters",
+          "title": "Default: region code letters",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "two",
+          "values": null
+        },
+        {
+          "key": "region_code_keep_two",
+          "title": "Default: region code keep two",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
           "values": null
         },
         {
@@ -12970,7 +13290,7 @@
     },
     {
       "name": "Story controls",
-      "description": "Lets a story replay when it ends instead of moving on, and keeps a photo story on screen until you tap or swipe. Starts off. Turn it on in Hushfeed settings > Playback.",
+      "description": "Lets a story replay when it ends instead of moving on and keeps a photo story on screen until you tap or swipe. It can also show the like count under the like button on someone else's story. Starts off. Turn it on in Hushfeed settings > Playback.",
       "category": "Playback",
       "use": true,
       "dependencies": [
@@ -13018,6 +13338,15 @@
         {
           "key": "story_photo_hold",
           "title": "Default: story photo hold",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "story_like_count",
+          "title": "Default: story like count",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",

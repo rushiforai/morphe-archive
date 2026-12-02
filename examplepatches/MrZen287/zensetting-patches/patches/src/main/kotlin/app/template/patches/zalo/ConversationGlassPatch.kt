@@ -19,7 +19,7 @@ private object ConversationPopup : Fingerprint(
 @Suppress("unused")
 val conversationGlassPatch = bytecodePatch(
     name = "Menu hội thoại kính lỏng",
-    description = "Làm mờ nền menu khi nhấn giữ một hội thoại. Dùng cùng công tắc Kính lỏng trong Pro Setting.",
+    description = "Làm mờ nền menu khi nhấn giữ một hội thoại. Dùng cùng công tắc Kính lỏng trong Zen Setting.",
     default = true,
 ) {
     compatibleWith(Compatibility(name = "Zalo", packageName = "com.zing.zalo",

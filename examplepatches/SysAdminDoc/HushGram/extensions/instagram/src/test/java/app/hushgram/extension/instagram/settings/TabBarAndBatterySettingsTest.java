@@ -118,6 +118,8 @@ public class TabBarAndBatterySettingsTest {
         Settings.STOP_HEARTBEAT.resetToDefault();
         Settings.STOP_UPLOAD_ALARM.resetToDefault();
         Settings.STOP_BACKGROUND_FETCH.resetToDefault();
+        Settings.STOP_GALLERY_SCAN.resetToDefault();
+        Settings.STOP_LEAVE_PREFETCH.resetToDefault();
         Settings.ANSWER_ACCOUNT_CHECKS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -140,7 +142,7 @@ public class TabBarAndBatterySettingsTest {
         for (String key : List.of(Settings.GLASS_TAB_BAR.key, Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key, Settings.GLASS_TAB_BAR_OPACITY.key, Settings.GLASS_TAB_BAR_HEIGHT.key,
                 Settings.GLASS_TAB_BAR_CORNERS.key, Settings.GLASS_TAB_BAR_LIFT.key, Settings.GLASS_TAB_BAR_BLUR_RADIUS.key, Settings.GLASS_TAB_BAR_REELS_HIDE.key,
                 Settings.GLASS_TAB_BAR_TINT.key, Settings.GLASS_TAB_BAR_TINT_CUSTOM.key, Settings.SAVED_ON_PROFILE.key, Settings.SAVED_FAST_SCROLL.key, Settings.FAST_SCROLL_HOME.key, Settings.FAST_SCROLL_CHATS.key, Settings.HIDE_SAVED_NEW_COLLECTION.key, Settings.HIDE_SAVED_REELS_TAB.key, Settings.HIDE_EXPLORE_SAVED.key, Settings.STOP_HEARTBEAT.key,
-                Settings.STOP_UPLOAD_ALARM.key, Settings.STOP_BACKGROUND_FETCH.key, Settings.ANSWER_ACCOUNT_CHECKS.key, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key,
+                Settings.STOP_UPLOAD_ALARM.key, Settings.STOP_BACKGROUND_FETCH.key, Settings.STOP_GALLERY_SCAN.key, Settings.STOP_LEAVE_PREFETCH.key, Settings.ANSWER_ACCOUNT_CHECKS.key, Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key,
                 Settings.GLASS_TAB_BAR_TAP_SOUND.key, Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key)) {
             assertNull(key, row(key));
         }
@@ -151,14 +153,17 @@ public class TabBarAndBatterySettingsTest {
         open(PatchFamily.GLASS_TAB_BAR);
         SwitchPreference glass = (SwitchPreference) row(Settings.GLASS_TAB_BAR.key);
         assertNotNull(glass);
-        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), glass).getTitle()));
+        assertEquals("Liquid glass", String.valueOf(sectionOf(page.getPreferenceScreen(), glass).getTitle()));
         assertFalse(glass.isChecked());
         assertTrue(Settings.GLASS_TAB_BAR.rebootApp);
         assertEquals(Arrays.asList(Settings.GLASS_TAB_BAR, Settings.GLASS_TAB_BAR_BLUR, Settings.GLASS_TAB_BAR_FLOAT,
                 Settings.GLASS_TAB_BAR_HAPTICS, Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL, Settings.GLASS_TAB_BAR_SLIDE,
                 Settings.GLASS_TAB_BAR_LIQUID, Settings.GLASS_TAB_BAR_KEEP_SIZE, Settings.GLASS_TAB_BAR_SEARCH_IN_PILL,
                 Settings.GLASS_TAB_BAR_HOLD_LENS, Settings.GLASS_TAB_BAR_SHRINK_ON_SCROLL, Settings.GLASS_TAB_BAR_MATERIAL,
-                Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND),
+                Settings.GLASS_TAB_BAR_REFRACT, Settings.GLASS_TAB_BAR_REELS_BEHIND, Settings.GLASS_TAB_BAR_TAP_SOUND,
+                Settings.GLASS_TAB_BAR_HIDE_OUTLINE, Settings.GLASS_TAB_BAR_STRETCH, Settings.GLASS_HOME_BUTTONS,
+                Settings.GLASS_STORY_EDGES, Settings.GLASS_REEL_EDGES, Settings.GLASS_SCREEN_EDGES, Settings.GLASS_SHEETS,
+                Settings.GLASS_ACTIVITY_EDGES, Settings.GLASS_MENUS),
                 PatchFamily.GLASS_TAB_BAR.switches);
         for (String key : List.of(Settings.GLASS_TAB_BAR_BLUR.key, Settings.GLASS_TAB_BAR_HAPTICS.key, Settings.GLASS_TAB_BAR_FLOAT.key,
                 Settings.GLASS_TAB_BAR_HIDE_ON_SCROLL.key, Settings.GLASS_TAB_BAR_SLIDE.key, Settings.GLASS_TAB_BAR_LIQUID.key,
@@ -244,7 +249,7 @@ public class TabBarAndBatterySettingsTest {
         ((SwitchPreference) row(Settings.GLASS_TAB_BAR.key)).setChecked(true);
         ShadowLooper.idleMainLooper();
         assertEquals("100% (standard)", String.valueOf(opacity.getSummary()));
-        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), opacity).getTitle()));
+        assertEquals("Liquid glass", String.valueOf(sectionOf(page.getPreferenceScreen(), opacity).getTitle()));
         assertFalse("a change shows on the bar at once", Settings.GLASS_TAB_BAR_OPACITY.rebootApp);
 
         SeekBar slider = sliderOf(opacity);
@@ -262,7 +267,7 @@ public class TabBarAndBatterySettingsTest {
         HushgramPreferenceFragment.GlassHeightRow height = (HushgramPreferenceFragment.GlassHeightRow) heightFound;
         List<String> entries = new ArrayList<>();
         for (CharSequence entry : height.getEntries()) entries.add(String.valueOf(entry));
-        assertEquals(Arrays.asList("Compact", "Standard", "Tall"), entries);
+        assertEquals(Arrays.asList("Slim", "Compact", "Standard", "Tall", "Extra tall"), entries);
         assertEquals("STANDARD", height.getValue());
         height.setValue("TALL");
         ShadowLooper.idleMainLooper();
@@ -283,7 +288,7 @@ public class TabBarAndBatterySettingsTest {
         HushgramPreferenceFragment.GlassCornersRow corners = (HushgramPreferenceFragment.GlassCornersRow) found;
         assertEquals("Tab bar corners", String.valueOf(corners.getTitle()));
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), corners);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int heightAt = -1;
         int cornersAt = -1;
         for (int i = 0; i < section.getPreferenceCount(); i++) {
@@ -327,7 +332,7 @@ public class TabBarAndBatterySettingsTest {
         HushgramPreferenceFragment.SliderRow strength = (HushgramPreferenceFragment.SliderRow) found;
         assertEquals("Blur strength", String.valueOf(strength.getTitle()));
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), strength);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int blurAt = -1;
         int strengthAt = -1;
         for (int i = 0; i < section.getPreferenceCount(); i++) {
@@ -397,7 +402,7 @@ public class TabBarAndBatterySettingsTest {
         assertTrue(found instanceof HushgramPreferenceFragment.GlassLiftRow);
         HushgramPreferenceFragment.GlassLiftRow lift = (HushgramPreferenceFragment.GlassLiftRow) found;
         assertEquals("Space under the tab bar", String.valueOf(lift.getTitle()));
-        assertEquals("Tab bar", String.valueOf(sectionOf(page.getPreferenceScreen(), lift).getTitle()));
+        assertEquals("Liquid glass", String.valueOf(sectionOf(page.getPreferenceScreen(), lift).getTitle()));
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), lift);
         int floatAt = -1;
         int liftAt = -1;
@@ -492,9 +497,9 @@ public class TabBarAndBatterySettingsTest {
     }
 
     /**
-     * Slide across the tabs (#136) is a switch right before Glass tab bar, since Instagram's own bar slides too
-     * (#201), off to start, offered with or without the glass, backed up, and read as the bar is built, so it
-     * asks for a restart. Pause turns it off.
+     * Slide across the tabs (#136) stays under Tab bar right before Haptics on the tab bar when the glass rows move to
+     * Liquid glass (#912), since Instagram's own bar slides too (#201), off to start, offered with or without the
+     * glass, backed up, and read as the bar is built, so it asks for a restart. Pause turns it off.
      */
     @Test public void slideAcrossTheTabsStartsOffBeforeTheGlassAndAsksForARestart() throws Exception {
         open(PatchFamily.GLASS_TAB_BAR);
@@ -514,10 +519,10 @@ public class TabBarAndBatterySettingsTest {
         for (int i = 0; i < section.getPreferenceCount(); i++) {
             String key = section.getPreference(i).getKey();
             if (Settings.GLASS_TAB_BAR_SLIDE.key.equals(key)) slideAt = i;
-            if (Settings.GLASS_TAB_BAR.key.equals(key)) glassAt = i;
+            if (Settings.GLASS_TAB_BAR_HAPTICS.key.equals(key)) glassAt = i;
         }
         assertTrue(glassAt >= 0);
-        assertEquals("right before Glass tab bar", glassAt - 1, slideAt);
+        assertEquals("right before Haptics on the tab bar", glassAt - 1, slideAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_SLIDE.key));
 
         Settings.GLASS_TAB_BAR.save(false);
@@ -549,7 +554,7 @@ public class TabBarAndBatterySettingsTest {
         assertFalse(Settings.GLASS_TAB_BAR_LIQUID.defaultValue);
         assertTrue(Settings.GLASS_TAB_BAR_LIQUID.rebootApp);
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), liquid);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int blurAt = -1;
         int tintAt = -1;
         int liquidAt = -1;
@@ -559,8 +564,9 @@ public class TabBarAndBatterySettingsTest {
             if (Settings.GLASS_TAB_BAR_OPACITY.key.equals(key)) tintAt = i;
             if (Settings.GLASS_TAB_BAR_LIQUID.key.equals(key)) liquidAt = i;
         }
-        assertEquals("Tint right after Blur strength, so both share a screen with the preview", blurAt + 1, tintAt);
-        assertEquals("right after Tint and its color (#875)", tintAt + 3, liquidAt);
+        assertEquals("Tint after Blur strength and Color saturation, so they share a screen with the preview",
+                blurAt + 2, tintAt);
+        assertEquals("right after Tint, its color and Hide the pill's outline (#875)", tintAt + 4, liquidAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_LIQUID.key));
 
         Settings.GLASS_TAB_BAR.save(false);
@@ -713,7 +719,7 @@ public class TabBarAndBatterySettingsTest {
         assertEquals("Turn on Glass tab bar to use this choice.", String.valueOf(custom.getSummary()));
 
         PreferenceGroup section = sectionOf(page.getPreferenceScreen(), tint);
-        assertEquals("Tab bar", String.valueOf(section.getTitle()));
+        assertEquals("Liquid glass", String.valueOf(section.getTitle()));
         int intensityAt = -1;
         int colorAt = -1;
         int customAt = -1;
@@ -809,7 +815,9 @@ public class TabBarAndBatterySettingsTest {
             if (Settings.GLASS_TAB_BAR_REFRACT.key.equals(key)) refractAt = i;
         }
         assertTrue(liquidAt >= 0);
-        assertEquals("right after Liquid glass look", liquidAt + 1, refractAt);
+        assertEquals("Stretch between tabs right after Liquid glass look (#912)", Settings.GLASS_TAB_BAR_STRETCH.key,
+                section.getPreference(liquidAt + 1).getKey());
+        assertEquals("then Bend light", liquidAt + 2, refractAt);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_TAB_BAR_REFRACT.key));
 
         assertFalse("no glass bar, no rim", Settings.GLASS_TAB_BAR_REFRACT.isAvailable());
@@ -1001,27 +1009,38 @@ public class TabBarAndBatterySettingsTest {
         assertNull(row(Settings.HIDE_EXPLORE_SAVED.key));
     }
 
-    @Test public void batteryHoldsAllFourWakeUpSwitchesAndAllStartOff() throws Exception {
+    @Test public void batteryHoldsAllSixWakeUpSwitchesAndAllStartOff() throws Exception {
         open(PatchFamily.STOP_HEARTBEAT);
         SwitchPreference heartbeat = (SwitchPreference) row(Settings.STOP_HEARTBEAT.key);
         SwitchPreference upload = (SwitchPreference) row(Settings.STOP_UPLOAD_ALARM.key);
         SwitchPreference fetch = (SwitchPreference) row(Settings.STOP_BACKGROUND_FETCH.key);
+        SwitchPreference scans = (SwitchPreference) row(Settings.STOP_GALLERY_SCAN.key);
+        SwitchPreference downloads = (SwitchPreference) row(Settings.STOP_LEAVE_PREFETCH.key);
         SwitchPreference accounts = (SwitchPreference) row(Settings.ANSWER_ACCOUNT_CHECKS.key);
         assertNotNull(heartbeat);
         assertNotNull(upload);
         assertNotNull(fetch);
+        assertNotNull(scans);
+        assertNotNull(downloads);
         assertNotNull(accounts);
         assertEquals("Battery", String.valueOf(sectionOf(page.getPreferenceScreen(), heartbeat).getTitle()));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), upload));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), fetch));
+        assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), scans));
+        assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), downloads));
         assertSame(sectionOf(page.getPreferenceScreen(), heartbeat), sectionOf(page.getPreferenceScreen(), accounts));
         assertEquals("Stop background feed refresh", String.valueOf(fetch.getTitle()));
+        assertEquals("Stop background photo scans", String.valueOf(scans.getTitle()));
+        assertEquals("Stop feed downloads after you leave", String.valueOf(downloads.getTitle()));
         assertEquals("Let Instagram close after account checks", String.valueOf(accounts.getTitle()));
         assertFalse(heartbeat.isChecked());
         assertFalse(upload.isChecked());
         assertFalse(fetch.isChecked());
+        assertFalse(scans.isChecked());
+        assertFalse(downloads.isChecked());
         assertFalse(accounts.isChecked());
         assertEquals(Arrays.asList(Settings.STOP_HEARTBEAT, Settings.STOP_UPLOAD_ALARM, Settings.STOP_BACKGROUND_FETCH,
-                Settings.ANSWER_ACCOUNT_CHECKS), PatchFamily.STOP_HEARTBEAT.switches);
+                Settings.STOP_GALLERY_SCAN, Settings.STOP_LEAVE_PREFETCH, Settings.ANSWER_ACCOUNT_CHECKS),
+                PatchFamily.STOP_HEARTBEAT.switches);
     }
 }

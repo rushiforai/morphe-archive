@@ -6,14 +6,8 @@
 // instead and its `move-result` forced to 0 (clean), matching the technique already
 // used by BypassAntiTamperPatch for T-Bank's native RASP executor calls.
 //
-// Gated to exactly these 4 packages (any version — the native method's signature is
-// JNI-stable and the call-site scan is structural, not version-sensitive) rather than
-// left universal: morphe-patcher force-disables `default = true` on any patch with no
-// package-scoped Compatibility (`resolveDefaultValue()` in the framework's own
-// Patch.kt), logging "Warning: Universal patches must be declared with default
-// false" and silently dropping back to false. Declaring real packageName targets
-// here (confirmed empirically to be the only way around that check) is what lets
-// this patch actually ship in the default build instead of staying opt-in-only.
+// Scoped to four packages. This security-related patch is opt-in in beta;
+// successful bytecode editing does not verify a financial app's runtime behavior.
 package app.privacy.patches.security
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
@@ -37,7 +31,7 @@ private fun MethodReference.isRootBeerCheckForRoot() = definingClass == ROOT_BEE
 val bypassRootBeerPatch = bytecodePatch(
     name = "Bypass RootBeer root detection",
     description = "Stubs calls into the scottyab/rootbeer native root-checking library so it always reports a clean (non-rooted) result.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(
         Compatibility(packageName = "com.avito.android", name = "Avito"),
@@ -71,7 +65,7 @@ val bypassRootBeerPatch = bytecodePatch(
                         val moveResult = nextInstruction as OneRegisterInstruction
                         method.replaceInstruction(
                             index + 1,
-                            "const/4 v${moveResult.registerA}, 0",
+                            intConstant(moveResult.registerA),
                         )
                     }
                     patchedCalls++

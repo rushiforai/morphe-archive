@@ -49,7 +49,10 @@ internal fun Element.getOrCreateApplicationMetaData(name: String): Element {
 }
 
 internal fun Element.setApplicationMetaData(name: String, value: String) {
-    getOrCreateApplicationMetaData(name).setAttribute("android:value", value)
+    getOrCreateApplicationMetaData(name).apply {
+        removeAttribute("android:resource")
+        setAttribute("android:value", value)
+    }
 }
 
 internal fun Element.disableComponentsWhere(predicate: (String) -> Boolean): Int {

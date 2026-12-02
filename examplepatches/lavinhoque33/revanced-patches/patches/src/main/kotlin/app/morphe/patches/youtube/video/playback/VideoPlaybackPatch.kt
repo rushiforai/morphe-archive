@@ -8,7 +8,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-24.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.patches.youtube.video.playback
@@ -21,7 +21,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.util.findFreeRegister
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
@@ -33,10 +33,12 @@ import app.morphe.patches.youtube.layout.livering.clientSettingEndpointFingerpri
 import app.morphe.patches.youtube.layout.livering.ShortsPlaybackIntentFingerprint
 import app.morphe.patches.youtube.layout.livering.ShortsPlaybackIntentFingerprintLegacy
 import app.morphe.patches.youtube.utils.playservice.is_21_20_or_greater
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.customspeed.customPlaybackSpeedPatch
 import app.morphe.patches.shared.drc.drcAudioPatch
@@ -61,6 +63,8 @@ import app.morphe.patches.youtube.utils.playservice.is_21_17_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_04_or_greater
 import app.morphe.patches.youtube.utils.extension.Constants.PLAYER_CLASS_DESCRIPTOR
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
+import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.recyclerview.recyclerViewTreeObserverHook
 import app.morphe.patches.youtube.utils.recyclerview.recyclerViewTreeObserverPatch
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
@@ -100,12 +104,10 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val PLAYBACK_SPEED_MENU_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/PlaybackSpeedMenuFilter;"
-private const val VIDEO_QUALITY_MENU_FILTER_CLASS_DESCRIPTOR =
-    "$COMPONENTS_PATH/VideoQualityMenuFilter;"
 private const val EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/AdvancedVideoQualityMenuPatch;"
-private const val EXTENSION_SHORTS_QUALITY_MENU_INTERFACE =
-    $$"$$VIDEO_PATH/AdvancedVideoQualityMenuPatch$ShortsQualityMenuInterface;"
+private const val EXTENSION_QUALITY_MENU_INTERFACE =
+    $$"$$VIDEO_PATH/AdvancedVideoQualityMenuPatch$QualityMenu;"
 private const val EXTENSION_VP9_CODEC_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/VP9CodecPatch;"
 private const val EXTENSION_CUSTOM_PLAYBACK_SPEED_CLASS_DESCRIPTOR =
@@ -130,6 +132,72 @@ private val customPlaybackSpeedResourcePatch = resourcePatch {
             )
         )
     }
+}
+
+/**
+ * Adds a method of the interface of the quality menu to the quality menu. The method has no parameters.
+ */
+private fun MutableClass.addQualityMenuInterfaceMethod(name: String, returnType: String, smali: String) {
+    methods.add(
+        ImmutableMethod(
+            type,
+            name,
+            listOf(),
+            returnType,
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            MutableMethodImplementation(2),
+        ).toMutable().apply {
+            addInstructions(0, smali)
+        }
+    )
+}
+
+/**
+ * The list of the qualities shows the current quality above the qualities,
+ * which the server gives only to some accounts.
+ */
+private fun BytecodePatchContext.hookQualityListStyle() {
+    val match = QualityListStyleFingerprint.matchOrNull()
+    val styleMatch = match?.instructionMatches?.get(1)
+    val styleField = styleMatch?.instruction?.getReference<FieldReference>()
+    if (match == null || styleMatch == null ||
+        styleField?.definingClass != VideoQualityItemOnClickParentFingerprint.classDef.type
+    ) {
+        printWarn("The list of the video qualities keeps the style from the server: its code was not found.")
+        return
+    }
+
+    val styleRegister = match.method.getInstruction<TwoRegisterInstruction>(styleMatch.index).registerA
+    val getQualityListStyle = "$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->getQualityListStyle(I)I"
+
+    match.method.addInstructions(
+        styleMatch.index + 1,
+        """
+            invoke-static { v$styleRegister }, $getQualityListStyle
+            move-result v$styleRegister
+        """
+    )
+}
+
+/**
+ * The list of the qualities has the drag handle of the other sheets.
+ */
+private fun BytecodePatchContext.hookQualityListDragHandle() {
+    val match = QualityListMenuViewFingerprint.matchOrNull()
+    val viewIndex = match?.instructionMatches?.first()?.index?.plus(1)
+    if (match == null || viewIndex == null ||
+        match.method.getInstruction(viewIndex).opcode != Opcode.MOVE_RESULT_OBJECT
+    ) {
+        printWarn("The list of the video qualities has no drag handle: its code was not found.")
+        return
+    }
+
+    val viewRegister = match.method.getInstruction<OneRegisterInstruction>(viewIndex).registerA
+    val addDragHandle = "$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->addDragHandle(Landroid/view/View;)V"
+
+    match.method.addInstruction(viewIndex + 1, "invoke-static { v$viewRegister }, $addDragHandle")
 }
 
 @Suppress("unused")
@@ -161,6 +229,7 @@ val videoPlaybackPatch = bytecodePatch(
         sharedResourceIdPatch,
         prioritizeVideoQualityPatch,
         fixProtoLibraryPatch,
+        elementProtoParserHookPatch,
         playbackStartDescriptorPatch,
         customPlaybackSpeedResourcePatch,
     )
@@ -619,8 +688,7 @@ val videoPlaybackPatch = bytecodePatch(
         // region patch for show advanced video quality menu
 
         if (is_20_40_or_greater) {
-            // Flag breaks opening advanced quality menu.
-            // Alternatively can be fixed by using a delay when simulating the UI click.
+            // Keep the player menu whose quality item is known to open the advanced quality menu.
             NewFlyoutMenuFeatureFlagFingerprint.matchAll().forEach {
                 it.method.insertLiteralOverride(
                     it.instructionMatches.first().index, false
@@ -628,61 +696,66 @@ val videoPlaybackPatch = bytecodePatch(
             }
         }
 
-        ShowVideoQualityQuickMenuFingerprint.matchAll().forEach {
-            it.method.apply {
-                val match = it.instructionMatches[2]
-                val index = match.index
-                val register = findFreeRegister(index)
+        // The quality menu of the player opens the list of the qualities instead of the quick menu.
+        // Each player has its own menu, so the menu that opens must be the menu of the player that is open.
+        QualityMenuFingerprint.let {
+            val availableField = it.instructionMatches.first().instruction.getReference<FieldReference>()!!
 
-                addInstructionsWithLabels(
-                    index,
-                    """
-                        invoke-static { }, $EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->showShortsQualityMenu()Z
-                        move-result v$register
-                        if-eqz v$register, :ignore
-                        return-void
-                        :ignore
-                        nop
-                    """
-                )
-            }
-        }
-
-        ShortsQualityConstructorFingerprint.let {
             it.classDef.apply {
-                interfaces.add(EXTENSION_SHORTS_QUALITY_MENU_INTERFACE)
+                interfaces.add(EXTENSION_QUALITY_MENU_INTERFACE)
 
-                methods.add(
-                    ImmutableMethod(
-                        type,
-                        "patch_showShortsQualityMenu",
-                        listOf(),
-                        "V",
-                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-                        annotations,
-                        null,
-                        MutableMethodImplementation(3),
-                    ).toMutable().apply {
-                        addInstructions(
-                            0,
-                            """
-                                const/4 v0, 0x1
-                                invoke-virtual { p0, v0 }, ${ShortsQualityMenuFingerprint.method}
-                                return-void
-                            """
-                        )
-                    }
+                addQualityMenuInterfaceMethod(
+                    "patch_isAvailable",
+                    "Z",
+                    """
+                        iget-boolean v0, p0, $availableField
+                        return v0
+                    """
+                )
+                addQualityMenuInterfaceMethod(
+                    "patch_openAdvancedQualityMenu",
+                    "V",
+                    """
+                        const/4 v0, 0x1
+                        invoke-virtual { p0, v0 }, ${it.method}
+                        return-void
+                    """
                 )
             }
 
-            it.method.addInstruction(
-                it.instructionMatches.first().index,
-                "invoke-static/range { p0 .. p0 }, $EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->initialize($EXTENSION_SHORTS_QUALITY_MENU_INTERFACE)V"
+            val openAvailableQualityMenu = "$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->" +
+                    "openAvailableQualityMenu(${EXTENSION_QUALITY_MENU_INTERFACE}Z)Z"
+            val openAdvancedQualityMenu = "$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->" +
+                    "openAdvancedQualityMenu(Z)Z"
+
+            // v0 is a free local: the first instruction of the method overwrites it.
+            it.method.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static { p0, p1 }, $openAvailableQualityMenu
+                    move-result v0
+                    if-eqz v0, :open
+                    return-void
+                    :open
+                    invoke-static { p1 }, $openAdvancedQualityMenu
+                    move-result p1
+                """
             )
         }
 
-        recyclerViewTreeObserverHook("$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->onFlyoutMenuCreate(Landroid/support/v7/widget/RecyclerView;)V")
-        addLithoFilter(VIDEO_QUALITY_MENU_FILTER_CLASS_DESCRIPTOR)
+        QualityMenuConstructorFingerprint.let {
+            it.method.addInstruction(
+                it.instructionMatches.first().index + 1, // Add after super call.
+                "invoke-static { p0, p1 }, $EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->" +
+                        "setQualityMenu(${EXTENSION_QUALITY_MENU_INTERFACE}Landroid/app/Activity;)V"
+            )
+        }
+
+        // The quality item of the player menu opens the quality menu of the player instead of the quick menu.
+        hookElement("$EXTENSION_ADVANCED_VIDEO_QUALITY_MENU_CLASS_DESCRIPTOR->openQualityMenuOfPlayer([B)[B")
+
+        hookQualityListStyle()
+        hookQualityListDragHandle()
 
         // endregion
 

@@ -8,9 +8,9 @@
     {
       "name": "DeepSeek – Biên tập truyện convert",
       "author": "HaoDH",
-      "version": 27,
+      "version": 30,
       "source": "https://api.deepseek.com",
-      "description": "Biên tập nguyên chương Việt convert bằng nhiều nguồn AI; giới hạn lượt/token cục bộ, thống kê sử dụng, khóa nguồn trả phí mặc định và biên tập lại một chương; bộ nhớ tên theo truyện và dùng chung. Chuẩn bị N chương kế tiếp từ vị trí đọc bằng thao tác chủ động.",
+      "description": "Biên tập nguyên chương Việt convert bằng nhiều nguồn AI; giới hạn lượt/token cục bộ, thống kê sử dụng, khóa nguồn trả phí mặc định và biên tập lại một chương; bộ nhớ tên theo truyện và dùng chung. Chuẩn bị N chương kế tiếp từ vị trí đọc bằng thao tác chủ động. Chế độ dễ nghe TTS, giữ mạch giữa các chương, trả văn bản thuần tiết kiệm token.",
       "type": "translate",
       "locale": "vi_VN",
       "path": "https://raw.githubusercontent.com/HaoDH/vbook-patche/main/extensions/convert-editor.zip"
@@ -18,9 +18,9 @@
     {
       "name": "Local AI – Biên tập truyện convert",
       "author": "HaoDH",
-      "version": 9,
+      "version": 11,
       "source": "https://lmstudio.ai",
-      "description": "Biên tập nguyên chương Việt convert bằng model AI chạy trên máy bạn (Ollama, llama.cpp, LM Studio) qua wifi LAN. Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí; bộ nhớ tên theo truyện, phong cách theo thể loại, tự chia nhỏ chương dài.",
+      "description": "Biên tập nguyên chương Việt convert bằng model AI chạy trên máy bạn (Ollama, llama.cpp, LM Studio) qua wifi LAN. Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí; bộ nhớ tên theo truyện, phong cách theo thể loại, tự chia nhỏ chương dài; chế độ dễ nghe TTS, giữ mạch giữa các chương.",
       "type": "translate",
       "locale": "vi_VN",
       "path": "https://raw.githubusercontent.com/HaoDH/vbook-patche/main/extensions/convert-editor-local.zip"

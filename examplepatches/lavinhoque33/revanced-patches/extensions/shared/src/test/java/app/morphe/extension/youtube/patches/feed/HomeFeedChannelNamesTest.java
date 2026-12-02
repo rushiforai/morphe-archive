@@ -10,6 +10,7 @@ package app.morphe.extension.youtube.patches.feed;
 import static app.morphe.extension.youtube.patches.feed.FeedCardLayoutPatch.FeedCardLayout.CLASSIC;
 import static app.morphe.extension.youtube.patches.feed.HomeFeedChannelNamesPatch.rewrite;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -132,6 +133,21 @@ public class HomeFeedChannelNamesTest {
         assertEquals(endpoint, text.getCommandRuns(0).getOnTap());
         assertEquals("Source".length(), text.getStyleRuns(0).getLength());
         assertEquals(1 + "Source".length() + SEPARATOR.length(), text.getStyleRuns(1).getStartIndex());
+    }
+
+    @Test
+    public void namesChannelsOfEveryTemplateExtensionAndOnlyOfTheLockupTemplate() throws Exception {
+        InnertubeCommandHolder endpoint = destination(SOURCE_ID, SOURCE_HANDLE);
+        Element modern = modern(SOURCE_HANDLE, "Source", endpoint, endpoint);
+        for (String uri : new String[] {"lockup.eml|8c3f407b04ae7a1f", "lockup.e|8c3f407b04ae7a1f",
+                "lockup.e-fe|8c3f407b04ae7a1f", "lockup.e-w|8c3f407b04ae7a1f|"}) {
+            byte[] input = withUri(modern, uri).toByteArray();
+            assertNotSame(uri, input, rewrite(input));
+        }
+        for (String uri : new String[] {"lockup.eml_x|8c3f407b04ae7a1f", "lockup.element|8c3f407b04ae7a1f",
+                "video_lockup.e|8c3f407b04ae7a1f", "lockup.e|not-a-hash", "lockup.e"}) {
+            assertUnchanged(withUri(modern, uri));
+        }
     }
 
     @Test
@@ -339,6 +355,13 @@ public class HomeFeedChannelNamesTest {
     private static void assertUnchanged(Element input) {
         byte[] bytes = input.toByteArray();
         assertSame(bytes, rewrite(bytes));
+    }
+
+    private static Element withUri(Element element, String uri) {
+        var component = element.getType().getComponentType();
+        return element.toBuilder().setType(element.getType().toBuilder().setComponentType(component.toBuilder()
+                .setTemplateConfig(TemplateConfig.newBuilder().setUriTemplateConfig(
+                        UriTemplateConfig.newBuilder().setUri(uri))))).build();
     }
 
     private static Element modern(String handle, String name, InnertubeCommandHolder avatar,

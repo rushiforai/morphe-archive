@@ -19,3 +19,17 @@ provided that such references:
 - Are accurate, factual, and non-misleading;
 - Do not suggest authorship by the Morphe project; and
 - Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party code
+================
+
+"Bypass country withheld restrictions" (patches/src/main/kotlin/app/template/patches/x/withheld/
+and patches/src/main/resources/extensions/withheld.mpe) comes from the
+"X Withheld Bypass Patches" bundle, version 1.0.0.
+
+  Author:  MrTheenD
+  License: GNU General Public License v3.0 (GPLv3)
+  Source:  as stated in the bundle manifest, https://github.com/morpheapp/morphe-patches-template
+
+The patch logic, its options and default values are kept as in the original bundle.
+The extension (withheld.mpe) is the original compiled extension, included unmodified.

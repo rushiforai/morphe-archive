@@ -149,6 +149,9 @@ public class SharedYouTubeSettings extends BaseSettings {
             "morphe_glass_menus_blur", 24, false, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
     public static final IntegerSetting GLASS_MENUS_DIM = new IntegerSetting(
             "morphe_glass_menus_dim", 20, false, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
+    /** Frosts the YouTube snack bars. A restart applies it, because the snack bars are themed when they are built. */
+    public static final BooleanSetting GLASS_SNACKBARS = new BooleanSetting(
+            "morphe_glass_snackbars", TRUE, true, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
     public static final BooleanSetting GLASS_MENUS_VIDEO_TINT = new BooleanSetting(
             "morphe_glass_menus_video_tint", TRUE, false, parentsAll(parent(GLASS_MENUS), GLASS_MENUS_AVAILABILITY));
     public static final EnumSetting<GlassVideoRate> GLASS_MENUS_VIDEO_RATE = new EnumSetting<>(

@@ -9,6 +9,9 @@ import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCurs
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingTools1853PreferenceObserverPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsCorpusPatch
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardBackupRestoreManifestPatch
+import dev.jason.gboardpatches.patches.gboard.features.backuprestore.gboardDataBackupFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEmoticonStatePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsEntryPatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsHistoryPatch
@@ -16,6 +19,7 @@ import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCu
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardZhuyinCustomSymbolsRoutingPatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoice1803ZhTwPatch
 import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardAdvancedVoiceFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.advancedvoice.gboardS3AirplaneModePatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertyPointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishQwertySoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsInputEventPatch
@@ -25,16 +29,12 @@ import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gbo
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.ocr.gboardOcrRuntimePatch
 import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRambler1803OfficialSelectorPatch
+import dev.jason.gboardpatches.patches.gboard.features.rambler.gboardRamblerAutoStopPatch
 import dev.jason.gboardpatches.patches.gboard.features.roundedkeyboard.gboardRoundedKeyboardBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.spacebarlogo.gboardSpacebarLogoSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeGesturePatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipePointerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowSwipeSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlidePointerAnchorPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyinslide.gboardZhuyinSlideSoftKeyPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleGesturePatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedTogglePopupPatch
-import dev.jason.gboardpatches.patches.gboard.features.zhuyintraditionalsimplifiedtoggle.gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch
 
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.languagemodels.gboardLanguageModelCachePatch
@@ -76,8 +76,16 @@ internal object GboardContributionWiring {
                 arrayOf(
                     gboardAdvancedVoice1803ZhTwPatch,
                     gboardRambler1803OfficialSelectorPatch,
+                    gboardRamblerAutoStopPatch,
+                    gboardS3AirplaneModePatch,
                 )
             },
+        ),
+        "backup_restore" to listOf(
+            unit("backup_restore.resources") {
+                arrayOf(gboardBackupRestoreFeatureMarkerPatch, gboardBackupRestoreManifestPatch)
+            },
+            unit("backup_restore.flag") { arrayOf(gboardDataBackupFlagValuePatch) },
         ),
         "custom_symbols" to listOf(
             unit("custom_symbols.soft_key") {
@@ -151,28 +159,6 @@ internal object GboardContributionWiring {
             },
             unit("swipeable_custom_top_row.gesture") {
                 arrayOf(gboardTopRowSwipeGesturePatch)
-            },
-        ),
-        "zhuyin_quick_traditional_simplified_toggle" to listOf(
-            unit("zhuyin_quick_traditional_simplified_toggle.gesture") {
-                arrayOf(gboardZhuyinTraditionalSimplifiedToggleGesturePatch)
-            },
-            unit(
-                "zhuyin_quick_traditional_simplified_toggle.soft_key",
-                "zhuyin_quick_traditional_simplified_toggle.soft_key_after",
-            ) {
-                arrayOf(gboardZhuyinTraditionalSimplifiedToggleSoftKeyPatch)
-            },
-            unit("zhuyin_quick_traditional_simplified_toggle.popup") {
-                arrayOf(gboardZhuyinTraditionalSimplifiedTogglePopupPatch)
-            },
-        ),
-        "zhuyin_slide_input" to listOf(
-            unit("zhuyin_slide_input.soft_key") {
-                arrayOf(gboardZhuyinSlideSoftKeyPatch)
-            },
-            unit("zhuyin_slide_input.pointer") {
-                arrayOf(gboardZhuyinSlidePointerAnchorPatch)
             },
         ),
     )

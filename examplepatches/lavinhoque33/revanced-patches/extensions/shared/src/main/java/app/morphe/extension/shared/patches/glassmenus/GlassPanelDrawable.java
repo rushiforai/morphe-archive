@@ -7,6 +7,7 @@
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-24.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -77,14 +78,24 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         return Math.round(channel + (255 - channel) * white);
     }
 
+    /** What colors the glass fill. */
+    enum Tint {
+        /** The plain glass color. */
+        PLAIN,
+        /** The colors of the video behind the panel, raised only as far as the text needs to stay readable. */
+        VIDEO,
+        /** The plain glass color, raised only as far as the text needs over whatever lies behind the panel. */
+        READABLE
+    }
+
     /**
-     * @param videoTint when the backdrop holds a playing video, tint the glass with its colors instead of the
-     *                  plain glass color, and raise the tint only as far as the menu text needs to stay readable.
-     * @param rate      how long the fill takes to glide to a new tint of the video.
+     * @param tint when the backdrop was sampled, what the fill takes from it: the plain glass color or the video's
+     *             colors, either raised only as far as the text needs to stay readable.
+     * @param rate how long the fill takes to glide to a new tint of the backdrop.
      * @return true when the panel's outline changed
      */
     boolean configure(Rect bounds, float radius, boolean roundBottom, int opacity, @Nullable BlurRegion backdrop,
-                      boolean videoTint, GlassVideoRate rate) {
+                      Tint tint, GlassVideoRate rate) {
         this.rate = rate;
         boolean geometryChanged = !panel.equals(bounds) || this.radius != radius || this.roundBottom != roundBottom;
         if (geometryChanged) {
@@ -93,8 +104,8 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
             this.roundBottom = roundBottom;
             updatePaths();
         }
-        GlassVideoTone.VideoSample sample = videoTint && backdrop != null ? backdrop.videoSample() : null;
-        boolean tintChanged = retint(opacity, sample);
+        GlassVideoTone.VideoSample sample = tint != Tint.PLAIN && backdrop != null ? backdrop.videoSample() : null;
+        boolean tintChanged = retint(opacity, sample, tint);
         int nextVersion = backdrop == null ? 0 : backdrop.renderVersion();
         boolean outlineChanged = geometryChanged || this.opacity != opacity;
         if (outlineChanged || tintChanged || this.backdrop != backdrop || renderVersion != nextVersion) {
@@ -106,14 +117,14 @@ final class GlassPanelDrawable extends Drawable implements Drawable.Callback {
         return outlineChanged;
     }
 
-    /** Aims the fill at the video's tint, or back at the plain glass tint. True when the aim changed. */
-    private boolean retint(int opacity, @Nullable GlassVideoTone.VideoSample sample) {
+    /** Aims the fill at the backdrop's tint, or back at the plain glass tint. True when the aim changed. */
+    private boolean retint(int opacity, @Nullable GlassVideoTone.VideoSample sample, Tint tint) {
         if (tintStarted && this.opacity == opacity && tintedBy == sample) return false;
 
         int color = baseColor;
         float aimedOpacity = opacity / 100f;
         if (sample != null) {
-            color = GlassVideoTone.tintColor(sample, dark);
+            if (tint == Tint.VIDEO) color = GlassVideoTone.tintColor(sample, dark);
             aimedOpacity = GlassVideoTone.readableOpacity(aimedOpacity, sample.readabilityLuma(dark), color, dark);
         }
 

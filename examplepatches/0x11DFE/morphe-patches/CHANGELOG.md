@@ -1,3 +1,9 @@
+## [1.18.4](https://github.com/0x11DFE/morphe-patches/compare/v1.18.3...v1.18.4) (2026-12-02)
+
+### Bug Fixes
+
+* **scene:** expiry-date option rejected every choice but the default ([e83774f](https://github.com/0x11DFE/morphe-patches/commit/e83774f3e5352c117aa515b1e3e03ce76099aa9b)), closes [#3](https://github.com/0x11DFE/morphe-patches/issues/3)
+
 ## [1.18.3](https://github.com/0x11DFE/morphe-patches/compare/v1.18.2...v1.18.3) (2026-11-24)
 
 ### Bug Fixes

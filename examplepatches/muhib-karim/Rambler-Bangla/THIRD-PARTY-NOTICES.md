@@ -16,12 +16,13 @@ Morphe patches, target-binding compiler, and extension framework:
 
 - **Repository:** https://github.com/jasonwu1994/Gboard-patches
 - **Author:** Jason Wu (`@jasonwu1994`)
-- **Upstream Snapshot:** commit `aa6cb2bba1a0b9d1662469dec4f21e39ef4eb790` (2026-11-26)
+- **Upstream Snapshot:** commit `ac288df` (v4.6.0, 2026-12-01)
 - **License:** **GNU General Public License v3.0** (with Morphe Section 7c notice)
-- **Modifications (2026-11-27, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v31.2.0`),
+- **Modifications (2026-11-27 to 2026-12-02, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v32.12.0`),
   forced `enable_agentic_dictation` unconditionally true in `GboardRamblerStockPolicy`,
-  defaulted `Package Rename` to `Rambler Bangla` / `com.aidev2024.ramblerbangla`, and updated
-  in-app package metadata.
+  added Rambler battery fix (`isRamblerSelectedForProcess()`), `250 ms` rotation deactivation grace,
+  and SBG coalescing, defaulted `Package Rename` to `Rambler Bangla` /
+  `com.aidev2024.ramblerbangla`, and updated in-app package metadata.
 
 ---
 
@@ -34,12 +35,13 @@ settings hub, and dynamic bytecode resolver:
 
 - **Repository:** https://github.com/abotmaker/gboard-rambler-enhancements
 - **Author:** `@abotmaker`
-- **Upstream Snapshot:** commit `5f7e50c210c8f29c01153387303f36f3def40f41` (v1.3.4, 2026-11-26)
+- **Upstream Snapshot:** commit `e1e7406` (v1.3.8, 2026-11-28)
 - **License:** **GNU General Public License v3.0**
-- **Modifications (2026-11-27, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v31.2.0`),
+- **Modifications (2026-11-27 to 2026-12-02, muhib-karim):** Unified into Rambler Bangla (`v30.0.0`–`v32.12.0`),
   extended `RamblerFlagRuntime`, `RamblerTextPipeline`, `RamblerEnhancementsActivity`, and
   `RamblerSharedPatches` with Bengali phonetic engine hooks, `nl-morphe-patches` 18.5.4 ports,
-  and native Gboard suggestion-strip `@` mention integration.
+  native Gboard suggestion-strip `@` mention integration, Auto-Learn From Fixes, and opt-in
+  Dictation Haptics.
 
 ---
 
@@ -179,14 +181,15 @@ community keyboard themes from the Rboard Theme repository (`GboardThemesV3`):
   (not vendored).
 - **OpenBangla Keyboard Dictionary** (`OpenBangla/OpenBangla-Keyboard`) — **GNU GPL v3.0**
   (https://github.com/OpenBangla/OpenBangla-Keyboard) — 159,384 authoritative Bengali words
-  compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0`).
+  compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0`; 144,558 valid words including
+  55,001 inflections + 29,424 spoken frequency entries as of `v32.8.0+`).
 - **LibreOffice `bn_BD` Hunspell Dictionary** (`LibreOffice/dictionaries`) — **GNU GPL v2.0+ / LGPL / MPL**
   (https://github.com/LibreOffice/dictionaries/tree/master/bn_BD) — Bangladesh Bangla Academy
-  dictionary roots compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0`).
+  dictionary roots compiled into `GboardRamblerBanglaLexiconData.java` (`v31.9.0+`).
 - **HermitDave FrequencyWords (`bn_full.txt`, `en_50k.txt`)** (`hermitdave/FrequencyWords`) — **MIT / CC-BY-SA**
   (https://github.com/hermitdave/FrequencyWords) — spoken Bengali & English frequency rankings for
   phonetic-skeleton candidate ranking (`v31.9.0+`) and top-25k loanwords (`v32.2.0`).
 - **AI4Bharat Aksharantar (`ben`)** (`ai4bharat/Aksharantar`) — **CC-BY-4.0**
   (https://huggingface.co/datasets/ai4bharat/Aksharantar) — human-verified Roman-to-Bengali
-  transliteration dataset compiled into `GboardRamblerLoanTableData.java` and
-  `GboardRamblerBanglishData.java` (`v32.2.0`).
+  transliteration dataset compiled into `GboardRamblerLoanTableData.java` (20,609 CMU-validated
+  entries as of `v32.4.0+`) and `GboardRamblerBanglishData.java` (25,000 Shift-free entries, `v32.2.0+`).

@@ -1,22 +1,121 @@
 package dev.vortexnode.sbrowserx.extension;
 
 /**
- * Localized changelog & first-install welcome strings for SBrowserX (20 languages).
+ * Localized changelog, collapsible version history & first-install welcome strings for SBrowserX (20 languages).
  */
 public final class SBrowserXChangelogLocales {
     private SBrowserXChangelogLocales() {}
+
+    public static String getHistoryTitle(String lang) {
+        if (lang == null) lang = "en";
+        switch (lang) {
+            case "ru": return "История предыдущих версий (нажмите, чтобы раскрыть)";
+            case "uk": return "Історія попередніх версій (натисніть, щоб розгорнути)";
+            case "es": return "Historial de versiones anteriores (toca para desplegar)";
+            case "pt": return "Histórico de versões anteriores (toque para expandir)";
+            case "de": return "Verlauf früherer Versionen (zum Aufklappen tippen)";
+            case "fr": return "Historique des versions précédentes (appuyer pour déplier)";
+            case "it": return "Cronologia versioni precedenti (tocca per espandere)";
+            case "pl": return "Historia poprzednich wersji (dotknij, aby rozwinąć)";
+            case "tr": return "Önceki sürümlerin geçmişi (genişletmek için dokunun)";
+            case "ar": return "سجل الإصدارات السابقة (اضغط للتوسيع)";
+            case "fa": return "تاریخچه نسخه‌های قبلی (برای باز شدن ضربه بزنید)";
+            case "hi": return "पिछले संस्करणों का इतिहास (खोलने के लिए टैप करें)";
+            case "zh": return "历史版本记录（点击展开）";
+            case "ja": return "過去のバージョン履歴（タップで展開）";
+            case "ko": return "이전 버전 기록 (탭하여 펼치기)";
+            case "id": return "Riwayat versi sebelumnya (ketuk untuk membuka)";
+            case "vi": return "Lịch sử các phiên bản trước (chạm để mở rộng)";
+            case "nl": return "Geschiedenis van eerdere versies (tik om uit te klappen)";
+            case "sw": return "Historia ya matoleo yaliyopita (gusa kufungua)";
+            default: return "Previous versions (tap to expand)";
+        }
+    }
+
+    public static String[][] getHistory(String lang) {
+        if ("ru".equals(lang)) {
+            return new String[][] {
+                {
+                    "v1.4.4",
+                    "Нативный тёмный режим Chromium, ярлыки в адресной строке и One UI 8",
+                    "• Нативный тёмный режим Chromium Blink CIELAB без тонированного шейдера Samsung (VAX) и вуали NightDim + чистый AMOLED #000000.\n• Встроена защита иконок и логотипов прямо в патч тёмного режима.\n• Добавлены ярлыки стартовой в адресной строке (выкл по умолчанию) и опциональный патч Dark Mode: Auto High Contrast.\n• Нативные тумблеры One UI 8, исправленные ползунки и новая логика бирюзовых точек.\n• Закрыты issues: #12, #14, #16, #17, #20."
+                },
+                {
+                    "v1.4.3",
+                    "Режим чтения в Custom Tabs и умный блюр",
+                    "• Полноценный режим чтения во встроенных вкладках (Telegram, WhatsApp, Discord, Gmail и др.) с матовой панелью One UI.\n• Мгновенный запуск с чистой стартовой страницы без мигания прошлого сайта.\n• Двухстрочные подписи ярлыков и автоматический плотный фон меню «...» на устройствах без аппаратного размытия."
+                },
+                {
+                    "v1.4.2",
+                    "Ручной переключатель темы сайтов и стабильность стартовой",
+                    "• Исправлено мгновенное переключение «Светлый/Тёмный» из меню «...» и добавлена защита логотипов в тёмной теме.\n• Улучшена читаемость панели «Дополнения» и работа с фоном."
+                },
+                {
+                    "v1.4.1",
+                    "Нативная стартовая страница и 3 стиля погоды",
+                    "• Полностью нативная стартовая страница без мигания с бесшовными обоями в компактном режиме.\n• 3 стиля виджета погоды Open-Meteo, живые ползунки размера плиток, отступа и прозрачности стекла."
+                }
+            };
+        }
+        if ("uk".equals(lang)) {
+            return new String[][] {
+                {
+                    "v1.4.4",
+                    "Нативний темний режим Chromium, ярлики в адресному рядку та One UI 8",
+                    "• Нативний темний режим Chromium Blink CIELAB без шейдера Samsung (VAX) і NightDim + чистий AMOLED #000000.\n• Захист іконок вбудовано в основний патч темного режиму.\n• Ярлики в адресному рядку, опціональний патч Dark Mode: Auto High Contrast і системні перемикачі One UI 8.\n• Закрито issues: #12, #14, #16, #17, #20."
+                },
+                {
+                    "v1.4.3",
+                    "Режим читання в Custom Tabs і розумне розмиття",
+                    "• Режим читання у вбудованих вкладках (Telegram, WhatsApp, Discord тощо) із панеллю One UI.\n• Миттєвий чистий старт, дворядкові назви ярликів та щільний фон меню без апаратного розмиття."
+                },
+                {
+                    "v1.4.2",
+                    "Перемикач теми сайтів і стабільність",
+                    "• Миттєве перемикання «Світлий/Темний» у меню «...» та захист іконок у темній темі."
+                },
+                {
+                    "v1.4.1",
+                    "Нативна стартова сторінка і 3 стилі погоди",
+                    "• Повністю нативна стартова без спалахів, 3 стилі погоди Open-Meteo та живі повзунки налаштування."
+                }
+            };
+        }
+        return new String[][] {
+            {
+                "v1.4.4",
+                "Native Chromium Dark Mode, Address Bar Shortcuts & One UI 8",
+                "• Native Chromium Blink CIELAB dark mode without Samsung's VAX tint or NightDim veil + True #000000 AMOLED.\n• Built-in icon and logo protection merged directly into the dark mode patch.\n• Optional Start Page shortcuts in the address bar, standalone Dark Mode: Auto High Contrast patch, native One UI 8 switches, and reworked turquoise 'New' dots.\n• Closed issues: #12, #14, #16, #17, #20."
+            },
+            {
+                "v1.4.3",
+                "Custom Tabs Reader Mode & Smart Blur Fallback",
+                "• Full Reader Mode inside in-app Custom Tabs (Telegram, WhatsApp, Discord, Gmail, etc.) with a One UI frosted-glass dock.\n• Instant Clean Start Page on cold launch, 2-line wrapping shortcut labels, and automatic solid menu fallback on devices without hardware window blur."
+            },
+            {
+                "v1.4.2",
+                "Live Site Theme Toggle & Extensions Polish",
+                "• Instant Light/Dark switching from the ... menu, logo protection in Dark Mode, and improved Extensions popup contrast."
+            },
+            {
+                "v1.4.1",
+                "Native Start Page & 3 Weather Widget Styles",
+                "• Full-native zero-flicker Start Page with edge-to-edge Compact Mode wallpapers, 3 Open-Meteo weather styles, and live tile/offset/glass sliders."
+            }
+        };
+    }
 
     public static String[] get(String lang) {
         if (lang == null) lang = "en";
         switch (lang) {
             case "ru": return new String[] {
                 "Что нового в SBrowserX",
-                "★ Режим чтения во встроенных вкладках (Custom Tabs)",
-                "Удобное чтение статей прямо в Telegram, WhatsApp, Discord, Gmail, X, Reddit и других приложениях\n• Как было: когда вы открываете ссылку из Telegram или другого приложения во встроенной вкладке (Custom Tab, без полноценного перехода в браузер), родной режим чтения был недоступен, а статьи приходилось читать среди рекламы и лишних блоков.\n• Как стало: прямо во встроенных вкладках появился полноценный режим чтения. Его можно запустить кнопкой Aa на всплывающей панели перевода или через пункт «Режим чтения» в меню «...» (как показано на скриншоте ниже).\n\nМатовая панель управления One UI и работа с переводом\n• Внизу экрана появляется аккуратная плавающая панель с матовым стеклом (синхронизирована с прозрачностью нижней панели и автоматически прячется при прокрутке): размер шрифта A- / A+, три темы (Светлая, Сепия, Тёмная) и кнопка закрытия.\n• Корректно подгружаются отложенные картинки и подписи к ним, а сам режим чтения работает даже поверх уже переведённых страниц.",
-                "Чистый старт и подписи ярлыков",
-                "Мгновенный запуск с чистой стартовой страницы\n• Как было: при включённой опции «Всегда открывать чистую стартовую» после закрытия браузера через ✕ или выгрузки из недавних всё равно открывалась последняя посещённая вкладка.\n• Как стало: браузер мгновенно запускается сразу с чистой стартовой страницы без мелькания прошлого сайта. Все ранее открытые вкладки бережно сохраняются в фоне, а внешние ссылки, поворот экрана и секретный режим работают без изменений.\n\nДвухстрочные названия ярлыков на стартовой\n• Как было: длинные названия ярлыков на стартовой странице обрезались на первой строке.\n• Как стало: названия аккуратно переносятся до 2 строк по ширине ячейки и не накладываются на нижний ряд ярлыков.",
-                "Читаемость меню «...» и окна «Дополнения»",
-                "Защита меню «...» и «Дополнения» на устройствах без аппаратного размытия\n• Как было: на смартфонах без аппаратного оконного размытия (например, линейка Galaxy A или при включённой опции «Уменьшить прозрачность») всплывающее меню «...» становилось полупрозрачным без размытия, и текст страницы просвечивал сквозь пункты.\n• Как стало: браузер проверяет поддержку аппаратного размытия. На флагманах сохраняется привычное матовое стекло, а на устройствах без оконного размытия автоматически включается чистый плотный фон с отличной читаемостью.\n\nКонтраст окна «Дополнения» и чистый поиск\n• Исправлены плохо заметные иконки (шестерёнка, крестик, булавка, три точки) в тёмной теме и блёклые заголовки секций («Доступ не требуется») в светлой теме окна «Дополнения» поверх любых обоев.\n• При тапе по адресной строке на сайтах больше не вылезает стоковая стена промо-ярлыков Samsung (при включённой стартовой SBrowserX).",
+                "★ Стартовая страница, строка поиска, погода и обои Samsung",
+                "Верхняя поисковая строка в стандартном макете\n• Починил пропавшую поисковую строку на фирменной стартовой странице SBrowserX, когда выбран стандартный макет (адресная строка сверху): теперь между погодой и ярлыками отображается аккуратная стеклянная строка поиска в стиле One UI, которая по тапу сразу открывает ввод адреса.\n\nПереключение на стоковую стартовую Samsung\n• Добавил в раздел «Домашняя страница» живой тумблер «Фирменная стартовая SBrowserX». Выключаете его, и в 1 тап возвращается родная стартовая страница Samsung вместе с её настройками (и по шестерёнке в «Домашней странице», и по кнопке на самой стартовой). Обратно можно вернуться так же в 1 тап.\n\nОбои и цвета Samsung для фирменной стартовой SBrowserX\n• Добавил «Обои и цвета Samsung» прямо в «Источник обоев» фирменной стартовой страницы SBrowserX: теперь можно выбирать любые фоны из встроенной галереи Samsung («Рекомендуемые» и «Цвета») и использовать их вместе с ярлыками, погодой и стеклом SBrowserX.\n\nПрогноз по часам и по дням в крупном виджете погоды\n• Добавил в настройки виджета погоды пункт «Прогноз (крупный виджет)»: когда выбран крупный макет (Hero), можно включить прогноз по часам, по дням, оба сразу или оставить только текущую погоду.",
+                "Стабильность расширений, светлая тема и улучшения",
+                "Исправление вылета при обновлении расширений\n• Устранил критический краш браузера при фоновом автообновлении расширений из Chrome Web Store (например, uBlock Origin Lite и др.): теперь обновления расширений скачиваются и применяются штатно без вылетов.\n\nПолировка светлой темы, статус-бара и компактного макета\n• Вернул блюр статус-бара при вводе адреса в компактном режиме, починил бесшовное отображение обоев и AMOLED на панели навигации (и на кнопках, и на жестах), исправил контраст значков статус-бара во всех 3 макетах на стартовой и на сайтах, а также поднял читаемость светлого молочного стекла в панелях, боковом меню и окне «Дополнения» поверх тёмных обоев.\n\nЯрлыки в адресной строке и история версий\n• По нажатию на ярлык в выпадающей карточке адресной строки режим ввода URL, блюр и клавиатура теперь закрываются автоматически. Ниже в этом окне добавил сворачиваемую историю прошлых версий (v1.4.4..v1.4.1).",
+                "Решённые issues на GitHub",
+                "• В этом обновлении решены и закрываются issues: #16, #18, #19, #23.",
                 "От автора проекта",
                 "SBrowserX разрабатывается и поддерживается полностью бесплатно, своими силами и в свободное время. Буду очень благодарен за понимание и терпение, если на исправления или новые идеи уходит чуть больше времени.\n\nЕсли вы нашли ошибку или хотите предложить новую функцию, лучше всего писать в Issues на GitHub: в соцсетях и чатах приходит слишком много уведомлений, поэтому там легко что-то упустить. Спасибо, что пользуетесь SBrowserX и помогаете делать его лучше! 😊",
                 "Спасибо, всё понятно",
@@ -24,250 +123,250 @@ public final class SBrowserXChangelogLocales {
             };
             case "uk": return new String[] {
                 "Що нового в SBrowserX",
-                "★ Режим читання у вбудованих вкладках (Custom Tabs)",
-                "Зручне читання статей у Telegram, WhatsApp, Discord, Gmail, X, Reddit та інших додатках\n• Як було: у посиланнях, відкритих у вбудованій вкладці (Custom Tab, без повного переходу в браузер), режим читання був недоступний.\n• Як стало: додано повноцінний режим читання у вбудованих вкладках. Запускається кнопкою Aa на панелі перекладу або через пункт «Режим читання» в меню «...» (як на скріншоті нижче). Є матова нижня панель One UI (A- / A+, Світла / Сепія / Темна, закриття), підвантаження зображень із підписами та підтримка вже перекладених сторінок.",
-                "Чистий старт і підписи ярликів",
-                "Миттєвий запуск із чистої стартової сторінки\n• Як було: після закриття через ✕ браузер усе одно відкривав останню вкладку навіть із увімкненою опцією чистої стартової.\n• Як стало: браузер миттєво відкриває чисту стартову без миготіння попереднього сайту, зберігаючи всі відкриті вкладки у фоні.\n\nПеренесення назв ярликів\n• Довгі назви ярликів на стартовій тепер акуратно переносяться до 2 рядків без накладання на нижній ряд.",
-                "Читабельність меню «...» та вікна «Додатки»",
-                "Захист від прозорості без розмиття\n• На пристроях без апаратного розмиття вікон (наприклад, Galaxy A або при «Зменшити прозорість») меню «...» та вікно додатків автоматично отримують щільний читабельний фон, а на флагманах зберігається матове скло.\n\nКонтраст вікна «Додатки» і чистий пошук\n• Виправлено контраст іконок у темній темі та заголовків секцій у світлій темі вікна «Додатки», а при тапі по адресному рядку більше не спливають стокові промо-ярлики Samsung.",
+                "★ Стартова сторінка, рядок пошуку, погода та шпалери Samsung",
+                "• Повернув скляний рядок пошуку One UI на фірмовій стартовій сторінці SBrowserX у стандартному верхньому макеті.\n• Додав у «Домашню сторінку» живий перемикач «Фірмова стартова SBrowserX» для миттєвого повернення рідної стартової Samsung.\n• Додав «Шпалери та кольори Samsung» у джерела шпалер фірмової стартової сторінки SBrowserX.\n• Додав погодинний і денний прогноз у великому віджеті погоди (Hero) з вибором у налаштуваннях.",
+                "Стабільність розширень, світла тема та покращення",
+                "• Виправив критичний збій браузера під час фонового оновлення розширень із Chrome Web Store (зокрема uBlock Origin Lite).\n• Повернув розмиття статус-бара в компактному режимі, виправив безшовну панель навігації (шпалери та AMOLED), контраст іконок статус-бара та читабельність світлого скла панелей, меню та вікна «Доповнення».\n• Автозакриття адресного рядка після натискання ярлика та розгортувана історія версій нижче.",
+                "Вирішені issues на GitHub",
+                "• У цьому оновленні вирішено та закрито issues: #16, #18, #19, #23.",
                 "Від автора проєкту",
-                "SBrowserX розробляється і підтримується повністю безкоштовно, власними силами й у вільний час. Буду дуже вдячний за розуміння і терпіння.\n\nЯкщо ви знайшли помилку або маєте пропозицію, найкраще писати в Issues на GitHub. Дякую, що користуєтесь SBrowserX! 😊",
-                "Дякую, усе зрозуміло",
+                "SBrowserX розробляється та підтримується повністю безкоштовно, власними силами й у вільний час. Буду вдячний за розуміння і терпіння.\n\nЯкщо знайшли помилку або маєте ідею, найкраще писати в Issues на GitHub. Дякую, що користуєтеся SBrowserX! 😊",
+                "Дякую, все зрозуміло",
                 "↓ Прогорніть список до кінця",
             };
             case "es": return new String[] {
                 "Novedades en SBrowserX",
-                "★ Modo lectura en pestañas integradas (Custom Tabs)",
-                "Lectura limpia dentro de Telegram, WhatsApp, Discord, Gmail, X y Reddit\n• Antes: en enlaces abiertos dentro de apps (Custom Tabs) no había Modo lectura.\n• Ahora: se añade Modo lectura completo con botón Aa en la barra de traducción y opción en el menú ... (ver captura). Incluye barra flotante One UI (A-/A+, Claro/Sepia/Oscuro), carga de imágenes y soporte sobre páginas traducidas.",
-                "Inicio limpio y etiquetas de accesos",
-                "Página de inicio limpia al abrir\n• Al cerrar con ✕ o Recientes, ahora abre al instante una página de inicio limpia sin destello del sitio anterior, conservando tus pestañas en segundo plano.\n\nEtiquetas en 2 líneas\n• Los nombres largos de accesos directos ahora se ajustan en 2 líneas sin superponerse.",
-                "Legibilidad del menú ... y Extensiones",
-                "Fondo sólido inteligente sin desenfoque por hardware\n• En dispositivos sin desenfoque de ventana por hardware (como Galaxy A o con «Reducir transparencia»), el menú ... y el panel de Extensiones usan un fondo sólido legible; los dispositivos compatibles mantienen el cristal esmerilado.\n• Mejorado el contraste de iconos y encabezados del panel de Extensiones.",
-                "Del autor del proyecto",
-                "SBrowserX se desarrolla y mantiene de forma totalmente gratuita y en mi tiempo libre. Para errores o sugerencias, abre una issue en GitHub. ¡Gracias por usar SBrowserX! 😊",
-                "Gracias, entendido",
+                "★ Página de inicio SBrowserX, barra de búsqueda, clima y fondos Samsung",
+                "• Restauré la barra de búsqueda en la Página de inicio de SBrowserX para el diseño estándar superior.\n• Añadí un interruptor en Página de inicio para volver a la página de inicio original de Samsung en un toque.\n• Añadí 'Fondos y colores de Samsung' como fuente para la Página de inicio de SBrowserX.\n• Añadí pronóstico por horas y por días en el widget de clima grande (Hero), configurable en ajustes.",
+                "Estabilidad de extensiones, tema claro y mejoras",
+                "• Corregí un cierre crítico al actualizar extensiones de Chrome Web Store en segundo plano (como uBlock Origin Lite).\n• Restauré el desenfoque de la barra de estado en modo compacto, corregí la barra de navegación (fondos y AMOLED), el contraste de iconos y el cristal claro en paneles, menú y ventana de Extensiones.\n• Cierre automático al pulsar un acceso en la barra de direcciones e historial desplegable de versiones.",
+                "Issues resueltos en GitHub",
+                "• Esta actualización resuelve y cierra los issues: #16, #18, #19, #23.",
+                "Del desarrollador",
+                "Desarrollo y mantengo SBrowserX gratis en mi tiempo libre. Si encuentras un error o tienes una idea, escríbeme en GitHub Issues. ¡Gracias por usar SBrowserX! 😊",
+                "Entendido, gracias",
                 "↓ Desplázate hasta el final",
             };
             case "pt": return new String[] {
                 "Novidades no SBrowserX",
-                "★ Modo de leitura em abas integradas (Custom Tabs)",
-                "Leitura limpa no Telegram, WhatsApp, Discord, Gmail, X e Reddit\n• Antes: links abertos em abas integradas (Custom Tabs) não tinham Modo de leitura.\n• Agora: Modo de leitura completo acessível pelo botão Aa na barra de tradução ou no menu ... (veja a captura). Barra flutuante One UI (A-/A+, Claro/Sépia/Escuro), imagens completas e suporte em páginas traduzidas.",
-                "Início limpo e títulos dos atalhos",
-                "Página inicial limpa ao abrir\n• Ao fechar com ✕ ou Recentes, abre direto na página inicial limpa sem piscar o último site, mantendo suas abas em segundo plano.\n\nTítulos em 2 linhas\n• Nomes longos nos atalhos quebram em até 2 linhas sem sobrepor a linha de baixo.",
-                "Legibilidade do menu ... e Extensões",
-                "Fundo sólido automático sem desfoque de hardware\n• Em aparelhos sem desfoque de janela por hardware (como Galaxy A ou com «Reduzir transparência»), o menu ... e o painel de Extensões ficam sólidos e legíveis; aparelhos compatíveis mantêm o vidro fosco.\n• Contraste corrigido nos ícones e títulos do painel de Extensões.",
-                "Do autor do projeto",
-                "O SBrowserX é desenvolvido gratuitamente no meu tempo livre. Para bugs ou sugestões, abra uma issue no GitHub. Obrigado por usar o SBrowserX! 😊",
-                "Obrigado, entendi",
+                "★ Página inicial SBrowserX, barra de busca, clima e papéis de parede Samsung",
+                "• Restaurei a barra de busca na Página inicial do SBrowserX no layout padrão superior.\n• Adicionei um interruptor em Página inicial para alternar para a página inicial original da Samsung.\n• Adicionei 'Papéis de parede e cores Samsung' para a Página inicial do SBrowserX.\n• Adicionei previsão por hora e por dia no widget de clima grande (Hero), selecionável nas configurações.",
+                "Estabilidade de extensões, tema claro e melhorias",
+                "• Corrigi uma falha crítica durante atualizações automáticas de extensões da Chrome Web Store (como uBlock Origin Lite).\n• Restaurei o desfoque da barra de status no modo compacto, corrigi a barra de navegação, o contraste dos ícones e o vidro claro nos painéis, menu e janela de Extensões.\n• Fechamento automático ao tocar em atalhos na barra de endereços e histórico de versões abaixo.",
+                "Issues resolvidos no GitHub",
+                "• Esta atualização resolve e fecha os issues: #16, #18, #19, #23.",
+                "Do desenvolvedor",
+                "Desenvolvo e mantenho o SBrowserX gratuitamente no meu tempo livre. Para bugs ou sugestões, use o GitHub Issues. Obrigado por usar o SBrowserX! 😊",
+                "Entendi, obrigado",
                 "↓ Role até o final",
             };
             case "de": return new String[] {
                 "Neu in SBrowserX",
-                "★ Lesemodus in In-App-Tabs (Custom Tabs)",
-                "Sauberes Lesen in Telegram, WhatsApp, Discord, Gmail, X und Reddit\n• Vorher: In Custom Tabs innerhalb anderer Apps gab es keinen Lesemodus.\n• Jetzt: Voller Lesemodus über die Aa-Taste in der Übersetzungsleiste oder «Reader Mode» im ...-Menü (siehe Screenshot). Schwebende One-UI-Leiste (A-/A+, Hell/Sepia/Dunkel), Bilder mit Untertiteln und Support für übersetzte Seiten.",
-                "Saubere Startseite & Verknüpfungstitel",
-                "Sofortige saubere Startseite nach dem Schließen\n• Nach dem Schließen über ✕ startet der Browser direkt ohne Aufblitzen der letzten Website auf einer sauberen Startseite, während alte Tabs erhalten bleiben.\n\nZweizeilige Titel\n• Lange Namen von Verknüpfungen brechen sauber auf 2 Zeilen um ohne Überlappung.",
-                "Lesbarkeit von ...-Menü & Erweiterungen",
-                "Automatischer solider Hintergrund ohne Hardware-Blur\n• Auf Geräten ohne Hardware-Fensterunschärfe (z. B. Galaxy A oder bei «Transparenz reduzieren») bleiben ...-Menü und Erweiterungen klar lesbar; Flaggschiffe behalten das Milchglas.\n• Kontrast von Symbolen und Überschriften im Erweiterungs-Popup verbessert.",
+                "★ SBrowserX-Startseite, Suchleiste, Wettervorhersage & Samsung-Hintergründe",
+                "• Suchleiste im Standard-Layout auf der SBrowserX-Startseite wiederhergestellt.\n• Live-Schalter in den Startseiten-Einstellungen hinzugefügt, um zur originalen Samsung-Startseite zu wechseln.\n• 'Samsung-Hintergründe & Farben' als Quelle für die SBrowserX-Startseite hinzugefügt.\n• Stündliche und tägliche Vorhersage im großen Wetter-Widget (Hero) über die Einstellungen wählbar.",
+                "Erweiterungsstabilität, helles Design & Verbesserungen",
+                "• Kritischen Absturz bei automatischen Updates von Chrome Web Store Erweiterungen (z. B. uBlock Origin Lite) behoben.\n• Statusleisten-Blur im Kompaktmodus, nahtlose Navigationsleiste, Statusleisten-Kontrast und helles Milchglas für Leisten, Menü und Erweiterungs-Popup verbessert.\n• Automatisches Schließen der Adressleiste beim Tippen auf Verknüpfungen sowie ausklappbarer Versionsverlauf.",
+                "Gelöste GitHub-Issues",
+                "• Dieses Update löst und schließt die issues: #16, #18, #19, #23.",
                 "Vom Entwickler",
-                "SBrowserX wird komplett kostenlos in meiner Freizeit entwickelt. Bitte melde Fehler oder Ideen über GitHub Issues. Danke fürs Nutzen von SBrowserX! 😊",
+                "Ich entwickle und pflege SBrowserX kostenlos in meiner Freizeit. Fehler und Ideen bitte direkt über GitHub Issues melden. Danke für die Nutzung von SBrowserX! 😊",
                 "Verstanden, danke",
                 "↓ Bis nach unten scrollen",
             };
             case "fr": return new String[] {
-                "Nouveautés dans SBrowserX",
-                "★ Mode lecture dans les onglets intégrés (Custom Tabs)",
-                "Lecture épurée dans Telegram, WhatsApp, Discord, Gmail, X et Reddit\n• Avant: le Mode lecture n'était pas disponible dans les liens ouverts en Custom Tabs.\n• Maintenant: Mode lecture complet via le bouton Aa sur la barre de traduction ou dans le menu ... (voir capture). Barre flottante One UI (A-/A+, Clair/Sépia/Sombre), chargement des images et prise en charge des pages traduites.",
-                "Page de démarrage propre et titres",
-                "Démarrage propre instantané\n• Après fermeture via ✕ ou Récents, le navigateur s'ouvre directement sur une page de démarrage propre sans flash du site précédent, tout en gardant vos onglets en arrière-plan.\n\nTitres sur 2 lignes\n• Les noms longs des raccourcis passent proprement sur 2 lignes sans chevauchement.",
-                "Lisibilité du menu ... et des Extensions",
-                "Fond opaque automatique sans flou matériel\n• Sur les appareils sans flou matériel de fenêtre (comme Galaxy A ou avec «Réduire la transparence»), le menu ... et les Extensions utilisent un fond opaque lisible; les appareils compatibles gardent le verre dépoli.\n• Contraste corrigé dans le popup Extensions.",
+                "Nouveautés de SBrowserX",
+                "★ Page d'accueil SBrowserX, barre de recherche, météo et fonds Samsung",
+                "• Barre de recherche One UI restaurée sur la page d'accueil SBrowserX en disposition standard.\n• Interrupteur ajouté dans Page d'accueil pour revenir à la page d'accueil Samsung d'origine.\n• Ajout de 'Fonds d'écran et couleurs Samsung' pour la page d'accueil SBrowserX.\n• Prévisions horaires et journalières dans le grand widget météo (Hero), réglables dans les paramètres.",
+                "Stabilité des extensions, thème clair et améliorations",
+                "• Correction d'un crash critique lors des mises à jour automatiques des extensions Chrome Web Store (ex. uBlock Origin Lite).\n• Flou de la barre d'état en mode compact restauré, barre de navigation transparente/AMOLED corrigée, contraste des icônes et verre dépoli clair améliorés (barres, menu et popup Extensions).\n• Fermeture automatique de la barre d'adresse au clic sur un raccourci et historique des versions ci-dessous.",
+                "Issues résolus sur GitHub",
+                "• Cette mise à jour résout et ferme les issues : #16, #18, #19, #23.",
                 "Du développeur",
-                "SBrowserX est développé gratuitement sur mon temps libre. Pour tout bug ou idée, ouvrez une issue sur GitHub. Merci d'utiliser SBrowserX ! 😊",
-                "Merci, c'est compris",
+                "Je développe SBrowserX gratuitement sur mon temps libre. Pour tout bug ou suggestion, utilisez GitHub Issues. Merci d'utiliser SBrowserX ! 😊",
+                "Compris, merci",
                 "↓ Faites défiler jusqu'en bas",
             };
             case "it": return new String[] {
                 "Novità in SBrowserX",
-                "★ Modalità lettura nelle schede in-app (Custom Tabs)",
-                "Lettura pulita in Telegram, WhatsApp, Discord, Gmail, X e Reddit\n• Prima: nei link aperti in Custom Tabs non era disponibile la Modalità lettura.\n• Ora: Modalità lettura completa tramite il pulsante Aa sulla barra di traduzione o nel menu ... (vedi screenshot). Barra mobile One UI (A-/A+, Chiaro/Seppia/Scuro), immagini e supporto per pagine tradotte.",
-                "Avvio pulito ed etichette scorciatoie",
-                "Pagina iniziale pulita all'avvio\n• Dopo la chiusura con ✕, il browser apre subito una pagina iniziale pulita senza lampo del sito precedente, mantenendo le vecchie schede in background.\n\nEtichette su 2 righe\n• I nomi lunghi delle scorciatoie vanno a capo su 2 righe senza sovrapporsi.",
-                "Leggibilità menu ... ed Estensioni",
-                "Sfondo opaco automatico senza sfocatura hardware\n• Sui telefoni senza sfocatura finestra hardware (come Galaxy A o con «Riduci trasparenza»), il menu ... e il popup Estensioni usano uno sfondo solido leggibile; i modelli supportati mantengono il vetro satinato.\n• Contrasto migliorato nel popup Estensioni.",
+                "★ Pagina iniziale SBrowserX, barra di ricerca, meteo e sfondi Samsung",
+                "• Ripristinata la barra di ricerca One UI nella Pagina iniziale SBrowserX in layout standard.\n• Aggiunto interruttore in Pagina iniziale per tornare alla pagina iniziale Samsung originale.\n• Aggiunti 'Sfondi e colori Samsung' come sorgente per la Pagina iniziale SBrowserX.\n• Previsioni orarie e giornaliere nel widget meteo grande (Hero), configurabili nelle impostazioni.",
+                "Stabilità estensioni, tema chiaro e miglioramenti",
+                "• Risolto un crash critico durante gli aggiornamenti automatici delle estensioni del Chrome Web Store (es. uBlock Origin Lite).\n• Ripristinata sfocatura barra di stato in modalità compatta, corretta barra di navigazione, contrasto icone e vetro chiaro su barre, menu e popup Estensioni.\n• Chiusura automatica barra indirizzi al tocco delle scorciatoie e cronologia versioni qui sotto.",
+                "Issues risolti su GitHub",
+                "• Questo aggiornamento risolve e chiude gli issues: #16, #18, #19, #23.",
                 "Dallo sviluppatore",
-                "SBrowserX è sviluppato gratuitamente nel mio tempo libero. Per bug o suggerimenti apri una issue su GitHub. Grazie per usare SBrowserX! 😊",
+                "Sviluppo SBrowserX gratuitamente nel tempo libero. Per bug o proposte scrivi su GitHub Issues. Grazie per usare SBrowserX! 😊",
                 "Capito, grazie",
                 "↓ Scorri fino in fondo",
             };
             case "pl": return new String[] {
-                "Co nowego w SBrowserX",
-                "★ Tryb czytania w kartach w aplikacjach (Custom Tabs)",
-                "Wygodne czytanie w Telegramie, WhatsApp, Discord, Gmail, X i Reddit\n• Wcześniej: w linkach otwieranych jako Custom Tabs brakowało Trybu czytania.\n• Teraz: pełny Tryb czytania pod przyciskiem Aa na pasku tłumaczenia lub w menu ... (zobacz zrzut). Pływający pasek One UI (A-/A+, Jasny/Sepia/Ciemny), ładowanie obrazków i obsługa przetłumaczonych stron.",
-                "Czysty start i podpisy skrótów",
-                "Natychmiastowy czysty start\n• Po zamknięciu przez ✕ przeglądarka od razu otwiera czystą stronę startową bez mignięcia poprzedniej witryny, zachowując otwarte karty w tle.\n\nPodpisy w 2 liniach\n• Długie nazwy skrótów zawijają się do 2 linii bez nakładania się na dolny rząd.",
-                "Czytelność menu ... i okna Rozszerzeń",
-                "Inteligentne tło bez sprzętowego rozmycia\n• Na urządzeniach bez sprzętowego rozmycia okien (np. Galaxy A lub przy «Zmniejsz przezroczystość») menu ... i okno Rozszerzeń używają czytelnego pełnego tła; flagowce zachowują matowe szkło.\n• Poprawiony kontrast ikon i nagłówków w oknie Rozszerzeń.",
+                "Nowości w SBrowserX",
+                "★ Strona startowa SBrowserX, pasek wyszukiwania, pogoda i tapety Samsung",
+                "• Przywróciłem pasek wyszukiwania One UI na stronie startowej SBrowserX w układzie standardowym.\n• Dodałem przełącznik w ustawieniach Strony głównej pozwalający wrócić do domyślnej strony startowej Samsung.\n• Dodałem 'Tapety i kolory Samsung' jako źródło tła strony startowej SBrowserX.\n• Dodałem prognozę godzinową i dzienną w dużym widżecie pogody (Hero) z wyborem w ustawieniach.",
+                "Stabilność rozszerzeń, jasny motyw i poprawki",
+                "• Naprawiłem krytyczny błąd zamykający przeglądarkę podczas automatycznej aktualizacji rozszerzeń z Chrome Web Store (np. uBlock Origin Lite).\n• Przywróciłem rozmycie paska stanu w trybie kompaktowym, poprawiłem pasek nawigacji, kontrast ikon oraz czytelność jasnego szkła w panelach, menu i oknie Rozszerzenia.\n• Automatyczne zamykanie paska adresu po kliknięciu skrótu oraz rozwijana historia wersji poniżej.",
+                "Rozwiązane issues na GitHubie",
+                "• Ta aktualizacja rozwiązuje i zamyka issues: #16, #18, #19, #23.",
                 "Od autora projektu",
-                "SBrowserX powstaje całkowicie za darmo w wolnym czasie. Błędy i pomysły najlepiej zgłaszać w GitHub Issues. Dzięki za korzystanie z SBrowserX! 😊",
-                "Dzięki, wszystko jasne",
+                "Tworzę i rozwijam SBrowserX całkowicie za darmo w wolnym czasie. Błędy i pomysły najlepiej zgłaszać w GitHub Issues. Dzięki za korzystanie z SBrowserX! 😊",
+                "Rozumiem, dzięki",
                 "↓ Przewiń do samego dołu",
             };
             case "tr": return new String[] {
                 "SBrowserX Yenilikleri",
-                "★ Uygulama İçi Sekmelerde Okuma Modu (Custom Tabs)",
-                "Telegram, WhatsApp, Discord, Gmail, X ve Reddit içinde temiz okuma\n• Önce: Uygulama içi sekmelerde (Custom Tabs) Okuma Modu yoktu.\n• Şimdi: Çeviri çubuğundaki Aa düğmesi veya ... menüsünden tam Okuma Modu açılır (aşağıdaki ekran görüntüsüne bakın). One UI buzlu cam alt çubuğu (A-/A+, Açık/Sepya/Koyu), görseller ve çevrilmiş sayfalarda çalışma.",
-                "Temiz Başlangıç ve Kısayol Etiketleri",
-                "Anında temiz başlangıç sayfası\n• ✕ ile kapattıktan sonra tarayıcı önceki siteyi göstermeden doğrudan temiz başlangıç sayfasıyla açılır ve eski sekmeleri arka planda korur.\n\n2 satırlı kısayol adları\n• Uzun kısayol adları alt satıra taşmadan 2 satıra düzgünce sarılır.",
-                "... Menüsü ve Eklentiler Okunabilirliği",
-                "Donanım bulanıklığı olmayan cihazlarda net arka plan\n• Donanımsal pencere bulanıklığı olmayan cihazlarda (ör. Galaxy A veya «Saydamlığı azalt» açıkken) ... menüsü ve Eklentiler penceresi otomatik olarak net opak arka plan kullanır.\n• Eklentiler penceresindeki simge/başlık kontrastı düzeltildi.",
+                "★ SBrowserX Başlangıç Sayfası, Arama Çubuğu, Hava Tahmini ve Samsung Duvar Kağıtları",
+                "• Standart üst düzende SBrowserX Başlangıç Sayfasına One UI cam arama çubuğu geri eklendi.\n• Ana Sayfa ayarlarına Samsung'un stok başlangıç sayfasına tek dokunuşla geçiş anahtarı eklendi.\n• SBrowserX Başlangıç Sayfası için 'Samsung Duvar Kağıtları ve Renkleri' kaynağı eklendi.\n• Büyük hava durumu widget'ına (Hero) ayarlardan seçilebilen saatlik ve günlük tahmin eklendi.",
+                "Uzantı Kararlılığı, Açık Tema ve İyileştirmeler",
+                "• Chrome Web Mağazası uzantılarının otomatik güncellenmesi sırasında yaşanan kritik çökme (örn. uBlock Origin Lite) düzeltildi.\n• Kompakt modda durum çubuğu bulanıklığı, kesintisiz gezinme çubuğu, durum çubuğu simge kontrastı ve paneller, menü ile Uzantılar penceresindeki açık tema cam okunabilirliği iyileştirildi.\n• Adres çubuğunda kısayola dokununca otomatik kapanma ve aşağıda açılır sürüm geçmişi eklendi.",
+                "Çözülen GitHub issues",
+                "• Bu güncelleme şu issues kayıtlarını çözer ve kapatır: #16, #18, #19, #23.",
                 "Geliştiriciden",
-                "SBrowserX tamamen ücretsiz olarak boş zamanımda geliştirilmektedir. Hata ve öneriler için GitHub Issues kullanabilirsiniz. SBrowserX kullandığınız için teşekkürler! 😊",
-                "Teşekkürler, anladım",
-                "↓ En aşağıya kaydırın",
+                "SBrowserX'i boş zamanlarımda tamamen ücretsiz geliştiriyorum. Hata ve öneriler için GitHub Issues en iyi yerdir. SBrowserX kullandığınız için teşekkürler! 😊",
+                "Anlaşıldı, teşekkürler",
+                "↓ Listenin sonuna kaydırın",
             };
             case "ar": return new String[] {
                 "الجديد في SBrowserX",
-                "★ وضع القراءة في التبويبات المدمجة (Custom Tabs)",
-                "قراءة مريحة داخل Telegram وWhatsApp وDiscord وGmail وX وReddit\n• سابقاً: لم يكن وضع القراءة متاحاً عند فتح الروابط داخل التطبيقات.\n• الآن: وضع قراءة كامل عبر زر Aa في شريط الترجمة أو من قائمة ... (كما في الصورة أدناه)، مع شريط One UI زجاجي (A-/A+، فاتح/سيبيا/داكن) ودعم الصور والصفحات المترجمة.",
-                "بداية نظيفة وعناوين الاختصارات",
-                "صفحة بداية نظيفة فوراً\n• بعد الإغلاق عبر ✕ يفتح المتصفح مباشرة على صفحة بداية نظيفة دون وميض الموقع السابق، مع الاحتفاظ بكل التبويبات المفتوحة.\n\nالتفاف أسماء الاختصارات\n• الأسماء الطويلة تلتف تلقائياً إلى سطرين دون تداخل.",
-                "وضوح قائمة ... ونافذة الإضافات",
-                "خلفية واضحة للأجهزة بدون ضبابية عتادية\n• على الهواتف التي لا تدعم ضبابية النوافذ العتادية (مثل سلسلة Galaxy A) تستخدم قائمة ... ونافذة الإضافات خلفية صلبة واضحة تلقائياً.\n• تحسين تباين أيقونات وعناوين نافذة الإضافات.",
+                "★ صفحة البداية SBrowserX وشريط البحث والطقس وخلفيات Samsung",
+                "• استعادة شريط البحث الزجاجي في صفحة بداية SBrowserX ضمن التخطيط القياسي العلوي.\n• إضافة مفتاح في إعدادات الصفحة الرئيسية للعودة إلى صفحة بداية Samsung الأصلية بنقرة واحدة.\n• إضافة «خلفيات وألوان Samsung» كمصدر لصفحة بداية SBrowserX.\n• إضافة توقعات الطقس بالساعة وباليوم في أداة الطقس الكبيرة (Hero) مع إمكانية الاختيار من الإعدادات.",
+                "استقرار الإضافات والوضع الفاتح والتحسينات",
+                "• إصلاح انهيار حرج عند التحديث التلقائي لإضافات متجر Chrome (مثل uBlock Origin Lite).\n• استعادة تمويه شريط الحالة في الوضع المضغوط وإصلاح شريط التنقل وتباين أيقونات شريط الحالة وقابلية القراءة في الوضع الفاتح للأشرطة والقائمة ونافذة الإضافات.\n• إغلاق شريط العنوان تلقائياً عند النقر على اختصار وإضافة سجل الإصدارات السابقة بالأسفل.",
+                "مشكلات GitHub المحلولة (issues)",
+                "• يحل هذا التحديث ويغلق issues: #16, #18, #19, #23.",
                 "من مطور المشروع",
-                "يتم تطوير SBrowserX مجاناً بالكامل في وقت فراغي. يرجى إرسال البلاغات والاقتراحات عبر GitHub Issues. شكراً لاستخدامك SBrowserX! 😊",
-                "شكراً، فهمت",
-                "↓ مرر إلى الأسفل",
+                "أطور SBrowserX مجاناً بالكامل في وقت فراغي. لأي أخطاء أو اقتراحات يرجى الكتابة في GitHub Issues. شكراً لاستخدام SBrowserX! 😊",
+                "حسناً، شكراً",
+                "↓ مرّر إلى الأسفل",
             };
             case "fa": return new String[] {
-                "تازه‌های SBrowserX",
-                "★ حالت مطالعه در تب‌های درون‌برنامه‌ای (Custom Tabs)",
-                "مطالعه تمیز در Telegram، WhatsApp، Discord، Gmail، X و Reddit\n• قبلاً: حالت مطالعه در لینک‌های بازشده درون برنامه‌ها در دسترس نبود.\n• اکنون: حالت مطالعه کامل از طریق دکمه Aa در نوار ترجمه یا منوی ... (مطابق تصویر زیر) با نوار شیشه‌ای One UI (A-/A+، روشن/سپیا/تاریک) و پشتیبانی از صفحات ترجمه‌شده.",
-                "شروع تمیز و عنوان میانبرها",
-                "باز شدن فوری با صفحه شروع تمیز\n• پس از بستن با ✕، مرورگر بلافاصله بدون نمایش لحظه‌ای سایت قبلی با صفحه شروع تمیز باز می‌شود و تب‌های قبلی حفظ می‌مانند.\n\nنمایش دوخطی عنوان میانبرها\n• نام‌های طولانی میانبرها بدون همپوشانی در ۲ خط نمایش داده می‌شوند.",
-                "خوانایی منوی ... و پنجره افزونه‌ها",
-                "پس‌زمینه واضح بدون تارشدگی سخت‌افزاری\n• در گوشی‌های فاقد تارشدگی سخت‌افزاری پنجره (مانند سری Galaxy A)، منوی ... و پنجره افزونه‌ها به‌طور خودکار پس‌زمینه مات و خوانا می‌گیرند.\n• بهبود کنتراست آیکون‌ها و سرصفحه‌های پنجره افزونه‌ها.",
+                "تغییرات جدید SBrowserX",
+                "★ صفحه شروع SBrowserX، نوار جستجو، پیش‌بینی آب‌وهوا و والپیپرهای Samsung",
+                "• بازگرداندن نوار جستجوی شیشه‌ای در صفحه شروع SBrowserX برای چیدمان استاندارد بالایی.\n• افزودن کلید زنده در تنظیمات صفحه اصلی برای بازگشت به صفحه شروع پیش‌فرض Samsung.\n• افزودن «والپیپرها و رنگ‌های Samsung» به منابع صفحه شروع SBrowserX.\n• افزودن پیش‌بینی ساعتی و روزانه در ویجت بزرگ آب‌وهوا (Hero) قابل انتخاب در تنظیمات.",
+                "پایداری افزونه‌ها، تم روشن و بهبودها",
+                "• رفع کرش بحرانی هنگام به‌روزرسانی خودکار افزونه‌های Chrome Web Store (مانند uBlock Origin Lite).\n• بازگرداندن تاری نوار وضعیت در حالت فشرده، اصلاح نوار ناوبری، کنتراست آیکون‌ها و خوانایی شیشه روشن در نوارها، منو و پنجره افزونه‌ها.\n• بستن خودکار نوار آدرس با لمس میانبر و تاریخچه بازشونده نسخه‌های قبلی در پایین.",
+                "issues حل‌شده در GitHub",
+                "• این نسخه issues زیر را حل و بسته می‌کند: #16, #18, #19, #23.",
                 "از توسعه‌دهنده",
-                "SBrowserX کاملاً رایگان و در اوقات فراغت توسعه داده می‌شود. لطفاً گزارش‌ها و پیشنهادها را در GitHub Issues ثبت کنید. ممنون از همراهی شما! 😊",
-                "ممنون، متوجه شدم",
-                "↓ تا پایین پیمایش کنید",
+                "من SBrowserX را کاملاً رایگان در وقت آزاد توسعه می‌دهم. برای گزارش خطا یا پیشنهاد از GitHub Issues استفاده کنید. ممنون از استفاده شما! 😊",
+                "متوجه شدم، ممنون",
+                "↓ تا انتها اسکرول کنید",
             };
             case "hi": return new String[] {
                 "SBrowserX में नया क्या है",
-                "★ इन-ऐप टैब (Custom Tabs) में रीडर मोड",
-                "Telegram, WhatsApp, Discord, Gmail, X और Reddit में साफ पढ़ाई\n• पहले: ऐप के अंदर खुले लिंक (Custom Tabs) में रीडर मोड उपलब्ध नहीं था।\n• अब: ट्रांसलेट बार पर Aa बटन या ... मेनू से पूरा रीडर मोड खुलता है (नीचे स्क्रीनशॉट देखें), जिसमें One UI फ्रॉस्टेड ग्लास बार (A-/A+, लाइट/सेपिया/डार्क), इमेज लोडिंग और अनुवादित पेज सपोर्ट शामिल है।",
-                "क्लीन स्टार्ट पेज और शॉर्टकट नाम",
-                "सीधे क्लीन स्टार्ट पेज पर खुलना\n• ✕ से बंद करने के बाद ब्राउज़र बिना पिछली साइट दिखाए तुरंत क्लीन स्टार्ट पेज पर खुलता है और पुराने टैब सुरक्षित रहते हैं।\n\n2-लाइन शॉर्टकट नाम\n• लंबे शॉर्टकट नाम बिना कटे 2 लाइनों में साफ दिखते हैं।",
-                "... मेनू और एक्सटेंशन पॉपअप की स्पष्टता",
-                "बिना हार्डवेयर ब्लर वाले फोन के लिए साफ बैकग्राउंड\n• जिन फोन में हार्डवेयर विंडो ब्लर नहीं है (जैसे Galaxy A सीरीज), उनमें ... मेनू और एक्सटेंशन पॉपअप अपने आप साफ सॉलिड बैकग्राउंड दिखाते हैं।\n• एक्सटेंशन पॉपअप के आइकन/हेडर का कंट्रास्ट सुधारा गया।",
+                "★ SBrowserX स्टार्ट पेज, सर्च बार, मौसम पूर्वानुमान और Samsung वॉलपेपर",
+                "• स्टैंडर्ड लेआउट में SBrowserX स्टार्ट पेज पर One UI ग्लास सर्च बार वापस जोड़ा गया।\n• होमपेज सेटिंग्स में स्टॉक Samsung स्टार्ट पेज पर लौटने के लिए लाइव टॉगल जोड़ा गया।\n• SBrowserX स्टार्ट पेज के लिए 'Samsung वॉलपेपर और रंग' स्रोत जोड़ा गया।\n• बड़े मौसम विजेट (Hero) में प्रति घंटा और दैनिक पूर्वानुमान का विकल्प जोड़ा गया।",
+                "एक्सटेंशन स्थिरता, लाइट थीम और सुधार",
+                "• Chrome Web Store एक्सटेंशन के ऑटो-अपडेट (जैसे uBlock Origin Lite) के दौरान होने वाले क्रैश को ठीक किया।\n• कॉम्पैक्ट मोड में स्टेटस बार ब्लर, नेविगेशन बार, स्टेटस बार आइकन कंट्रास्ट और पैनल, मेन्यू व एक्सटेंशन पॉपअप के लाइट ग्लास में सुधार किया।\n• एड्रेस बार शॉर्टकट पर टैप करने पर ऑटो-क्लोज़ और नीचे पिछले संस्करणों का इतिहास जोड़ा गया।",
+                "हल किए गए GitHub issues",
+                "• इस अपडेट में issues हल और बंद किए गए हैं: #16, #18, #19, #23.",
                 "डेवलपर की ओर से",
-                "SBrowserX पूरी तरह मुफ्त और मेरे खाली समय में बनाया जाता है। बग या सुझाव के लिए GitHub Issues पर लिखें। SBrowserX उपयोग करने के लिए धन्यवाद! 😊",
-                "धन्यवाद, समझ गया",
+                "मैं अपने खाली समय में SBrowserX को पूरी तरह मुफ्त बनाता हूँ। बग या सुझाव के लिए GitHub Issues का उपयोग करें। धन्यवाद! 😊",
+                "समझ गया, धन्यवाद",
                 "↓ नीचे तक स्क्रॉल करें",
             };
             case "zh": return new String[] {
                 "SBrowserX 更新内容",
-                "★ 应用内标签页 (Custom Tabs) 阅读模式",
-                "在 Telegram、WhatsApp、Discord、Gmail、X 和 Reddit 中畅享纯净阅读\n• 以前：在应用内标签页（Custom Tabs）打开链接时无法使用阅读模式。\n• 现在：可通过翻译栏的 Aa 按钮或 ... 菜单直接开启完整阅读模式（见下方截图），配备 One UI 磨砂底栏（A-/A+、浅色/护眼/深色）、懒加载图片与字幕，并支持已翻译页面。",
-                "纯净启动页与快捷方式标题",
-                "冷启动瞬间打开纯净启动页\n• 通过 ✕ 关闭浏览器后重新打开时，直接进入纯净启动页且不再闪现上一个网页，后台标签页完整保留。\n\n快捷方式双行标题\n• 较长的快捷方式名称自动换行显示为 2 行，不遮挡下一行。",
-                "... 菜单与扩展弹窗可读性",
-                "无硬件模糊设备的智能纯色背景\n• 在不支持硬件窗口模糊的设备上（如 Galaxy A 系列或开启减少透明度时），... 菜单和扩展弹窗自动切换为清晰不透明背景；支持设备保留磨砂效果。\n• 修复扩展弹窗深浅色模式图标与标题对比度。",
-                "开发者的话",
-                "SBrowserX 完全免费且由个人在业余时间维护。反馈问题或建议请前往 GitHub Issues。感谢使用 SBrowserX！😊",
-                "好的，明白了",
+                "★ SBrowserX 起始页、搜索栏、天气预报与三星壁纸",
+                "• 在标准顶部布局的 SBrowserX 起始页中恢复了 One UI 毛玻璃搜索栏。\n• 在主页设置中新增开关，可一键切换回三星原生起始页及其设置。\n• 为 SBrowserX 起始页新增“三星壁纸与颜色”来源。\n• 为大号天气组件（Hero）新增逐小时和逐日预报，可在天气设置中自由选择。",
+                "扩展稳定性、浅色主题优化与改进",
+                "• 修复了 Chrome 应用店扩展（如 uBlock Origin Lite）后台自动更新导致的严重崩溃。\n• 恢复紧凑模式地址编辑时的状态栏模糊，修复无缝导航栏、状态栏图标对比度，并提升浅色模式下工具栏、菜单和扩展弹窗在深色壁纸上的可读性。\n• 点击地址栏快捷方式后自动关闭输入模式与键盘，下方新增可折叠历史版本记录。",
+                "已解决的 GitHub issues",
+                "• 本次更新解决并关闭了 issues: #16, #18, #19, #23。",
+                "来自开发者",
+                "我在业余时间完全免费开发和维护 SBrowserX。如有问题或建议，欢迎在 GitHub Issues 反馈。感谢使用 SBrowserX！😊",
+                "知道了，谢谢",
                 "↓ 请滚动到底部",
             };
             case "ja": return new String[] {
                 "SBrowserX の新機能",
-                "★ アプリ内タブ (Custom Tabs) のリーダーモード",
-                "Telegram・WhatsApp・Discord・Gmail・X・Reddit 内で快適に記事を読む\n• 以前: アプリ内タブ (Custom Tabs) ではリーダーモードが使えませんでした。\n• 現在: 翻訳バーの Aa ボタンまたは ... メニューからリーダーモードを起動できます（下のスクリーンショット参照）。One UI フロストガラスバー (A-/A+、ライト/セピア/ダーク)、画像読み込み、翻訳済みページに対応。",
-                "クリーンスタートとショートカット名",
-                "起動時に即クリーンスタートページ\n• ✕ で閉じた後の再起動時に前のサイトが一瞬映ることなく、すぐ新しいスタートページが開き、既存タブもそのまま保持されます。\n\nショートカット名の2行表示\n• 長い名前も2行にきれいに折り返され、下の行と重なりません。",
-                "... メニューと拡張機能ポップアップの視認性",
-                "ハードウェアブラー非対応端末での自動不透明表示\n• ウィンドウブラー非対応端末（Galaxy A シリーズなど）では ... メニューと拡張機能ポップアップが自動で読みやすい不透明背景になります。\n• 拡張機能ポップアップのアイコン・見出しのコントラストを改善しました。",
+                "★ SBrowserX スタートページ、検索バー、天気予報、Samsung 壁紙",
+                "• 標準レイアウトの SBrowserX スタートページに One UI ガラス検索バーを復元しました。\n• ホームページ設定に純正 Samsung スタートページへ戻せるトグルを追加しました。\n• SBrowserX スタートページの壁紙ソースに「Samsung 壁紙とカラー」を追加しました。\n• ラージ天気ウィジェット（Hero）に時間ごと・日ごとの予報表示を追加し、設定から選択可能にしました。",
+                "拡張機能の安定性・ライトテーマ・改善",
+                "• Chrome ウェブストア拡張機能（uBlock Origin Lite など）の自動更新時に発生するクラッシュを修正しました。\n• コンパクトモードのステータスバーぼかし、ナビゲーションバー、ステータスバーアイコンの視認性、ライトテーマ時のパネル・メニュー・拡張機能ポップアップの読みやすさを改善しました。\n• アドレスバーのショートカットタップ時の自動終了と、折りたたみ式のバージョン履歴を追加しました。",
+                "解決済みの GitHub issues",
+                "• このアップデートで解決・クローズした issues: #16, #18, #19, #23。",
                 "開発者より",
-                "SBrowserX は空き時間に完全無料で個人開発しています。不具合報告や要望は GitHub Issues へお願いします。いつもご利用ありがとうございます！😊",
+                "SBrowserX は空き時間に完全無料で開発・保守しています。不具合や要望は GitHub Issues までお願いします。ご利用ありがとうございます！😊",
                 "了解しました",
-                "↓ 一番下までスクロールしてください",
+                "↓ 最後までスクロールしてください",
             };
             case "ko": return new String[] {
-                "SBrowserX 새 기능",
-                "★ 인앱 탭(Custom Tabs) 읽기 모드",
-                "Telegram, WhatsApp, Discord, Gmail, X, Reddit 안에서 깔끔한 기사 읽기\n• 이전: 앱 내 탭(Custom Tabs)에서는 읽기 모드를 사용할 수 없었습니다.\n• 현재: 번역 바의 Aa 버튼 또는 ... 메뉴에서 바로 읽기 모드를 열 수 있습니다(아래 스크린샷 참고). One UI 반투명 하단 바(A-/A+, 라이트/세피아/다크), 이미지 로딩 및 번역 페이지 지원.",
-                "깔끔한 시작 페이지와 바로가기 이름",
-                "종료 후 즉시 새 시작 페이지 열기\n• ✕로 닫은 뒤 다시 실행해도 이전 사이트가 깜빡이지 않고 바로 깨끗한 시작 페이지가 열리며 기존 탭은 그대로 유지됩니다.\n\n바로가기 이름 2줄 표시\n• 긴 이름도 잘리지 않고 2줄로 깔끔하게 줄바꿈됩니다.",
-                "... 메뉴 및 확장 프로그램 팝업 가독성",
-                "하드웨어 블러 미지원 기기 자동 불투명 배경\n• 하드웨어 창 블러가 없는 기기(Galaxy A 시리즈 등)에서는 ... 메뉴와 확장 팝업이 자동으로 선명한 불투명 배경으로 표시됩니다.\n• 확장 팝업 아이콘과 섹션 제목 대비를 개선했습니다.",
-                "개발자의 말",
-                "SBrowserX는 여가 시간에 무료로 혼자 개발하고 있습니다. 버그나 제안은 GitHub Issues에 남겨 주세요. 이용해 주셔서 감사합니다! 😊",
+                "SBrowserX 새 소식",
+                "★ SBrowserX 시작 페이지, 검색바, 일기예보 및 삼성 배경화면",
+                "• 기본 상단 레이아웃의 SBrowserX 시작 페이지에 One UI 글래스 검색바를 복원했습니다.\n• 홈페이지 설정에 기본 삼성 시작 페이지로 즉시 전환하는 스위치를 추가했습니다.\n• SBrowserX 시작 페이지의 배경 소스에 '삼성 배경화면 및 색상'을 추가했습니다.\n• 크게 보기(Hero) 날씨 위젯에 시간별 및 일별 예보를 추가하고 설정에서 선택할 수 있게 했습니다.",
+                "확장 프로그램 안정성, 라이트 테마 및 개선",
+                "• Chrome 웹 스토어 확장 프로그램(예: uBlock Origin Lite) 자동 업데이트 시 발생하던 크래시를 수정했습니다.\n• 컴팩트 모드 상태바 블러, 내비게이션 바, 상태바 아이콘 대비 및 라이트 테마의 툴바, 메뉴, 확장 프로그램 팝업 가독성을 개선했습니다.\n• 주소창 바로가기 클릭 시 자동 닫기 및 접이식 이전 버전 기록을 추가했습니다.",
+                "해결된 GitHub issues",
+                "• 이번 업데이트로 해결 및 종료된 issues: #16, #18, #19, #23.",
+                "개발자의 한마디",
+                "SBrowserX는 여가 시간에 완전히 무료로 개발하고 있습니다. 버그나 제안은 GitHub Issues에 남겨주세요. 이용해 주셔서 감사합니다! 😊",
                 "확인했습니다",
-                "↓ 끝까지 스크롤하세요",
+                "↓ 끝까지 스크롤해 주세요",
             };
             case "id": return new String[] {
-                "Yang Baru di SBrowserX",
-                "★ Mode Baca di Tab Dalam Aplikasi (Custom Tabs)",
-                "Baca artikel bersih di Telegram, WhatsApp, Discord, Gmail, X, dan Reddit\n• Sebelumnya: Mode Baca tidak tersedia di tautan Custom Tabs dalam aplikasi.\n• Sekarang: Mode Baca penuh tersedia lewat tombol Aa di bilah terjemahan atau menu ... (lihat tangkapan layar). Dilengkapi bilah kaca One UI (A-/A+, Terang/Sepia/Gelap) dan mendukung halaman terjemahan.",
-                "Halaman Awal Bersih & Label Pintasan",
-                "Langsung buka Halaman Awal bersih\n• Setelah ditutup lewat ✕, browser langsung membuka halaman awal bersih tanpa kilasan situs sebelumnya, sementara tab lama tetap aman.\n\nLabel 2 baris\n• Nama pintasan panjang kini terbungkus rapi hingga 2 baris tanpa tumpang tindih.",
-                "Keterbacaan Menu ... & Popup Ekstensi",
-                "Latar solid otomatis tanpa blur perangkat keras\n• Di ponsel tanpa blur jendela perangkat keras (seperti seri Galaxy A), menu ... dan popup Ekstensi otomatis memakai latar solid yang jelas.\n• Kontras ikon dan judul popup Ekstensi diperbaiki.",
+                "Yang baru di SBrowserX",
+                "★ Halaman Awal SBrowserX, Bilah Pencarian, Prakiraan Cuaca & Wallpaper Samsung",
+                "• Mengembalikan bilah pencarian kaca One UI di Halaman Awal SBrowserX untuk tata letak standar.\n• Menambahkan sakelar di pengaturan Beranda untuk beralih ke Halaman Awal bawaan Samsung.\n• Menambahkan 'Wallpaper & warna Samsung' sebagai sumber untuk Halaman Awal SBrowserX.\n• Menambahkan prakiraan per jam dan harian di widget cuaca besar (Hero) yang dapat dipilih di pengaturan.",
+                "Stabilitas Ekstensi, Tema Terang & Perbaikan",
+                "• Memperbaiki crash kritis saat pembaruan otomatis ekstensi Chrome Web Store (seperti uBlock Origin Lite).\n• Mengembalikan blur bilah status mode ringkas, memperbaiki bilah navigasi, kontras ikon bilah status, dan keterbacaan kaca terang pada panel, menu, serta popup Ekstensi.\n• Penutupan otomatis saat mengetuk pintasan bilah alamat dan riwayat versi di bawah.",
+                "GitHub issues terselesaikan",
+                "• Pembaruan ini menyelesaikan dan menutup issues: #16, #18, #19, #23.",
                 "Dari pengembang",
-                "SBrowserX dibuat dan dirawat sepenuhnya gratis di waktu luang. Untuk laporan bug atau saran, silakan buka GitHub Issues. Terima kasih telah menggunakan SBrowserX! 😊",
+                "Saya mengembangkan SBrowserX secara gratis di waktu luang. Untuk bug atau saran, silakan tulis di GitHub Issues. Terima kasih telah menggunakan SBrowserX! 😊",
                 "Mengerti, terima kasih",
-                "↓ Gulir ke paling bawah",
+                "↓ Gulir sampai bawah",
             };
             case "vi": return new String[] {
                 "Có gì mới trong SBrowserX",
-                "★ Chế độ đọc trong tab ứng dụng (Custom Tabs)",
-                "Đọc bài gọn gàng trong Telegram, WhatsApp, Discord, Gmail, X và Reddit\n• Trước đây: không có Chế độ đọc khi mở liên kết bằng Custom Tabs.\n• Hiện tại: mở Chế độ đọc trực tiếp qua nút Aa trên thanh dịch hoặc menu ... (xem ảnh bên dưới), có thanh kính mờ One UI (A-/A+, Sáng/Sepia/Tối), tải đầy đủ ảnh và hoạt động trên cả trang đã dịch.",
-                "Khởi động sạch và tên lối tắt",
-                "Mở ngay trang bắt đầu sạch\n• Sau khi đóng bằng ✕, trình duyệt mở thẳng trang bắt đầu sạch không chớp lại trang cũ, vẫn giữ nguyên các tab nền.\n\nTên lối tắt 2 dòng\n• Tên lối tắt dài tự xuống 2 dòng gọn gàng không đè hàng dưới.",
-                "Độ rõ của menu ... và cửa sổ Tiện ích",
-                "Nền đặc tự động khi máy không có làm mờ phần cứng\n• Trên thiết bị không hỗ trợ làm mờ cửa sổ phần cứng (như dòng Galaxy A), menu ... và cửa sổ Tiện ích tự chuyển sang nền đặc dễ đọc.\n• Cải thiện độ tương phản biểu tượng và tiêu đề cửa sổ Tiện ích.",
-                "Từ tác giả",
-                "SBrowserX được phát triển hoàn toàn miễn phí trong thời gian rảnh. Mọi báo lỗi hay góp ý xin gửi lên GitHub Issues. Cảm ơn bạn đã dùng SBrowserX! 😊",
-                "Cảm ơn, đã hiểu",
-                "↓ Cuộn xuống cuối danh sách",
+                "★ Trang bắt đầu SBrowserX, Thanh tìm kiếm, Dự báo thời tiết & Hình nền Samsung",
+                "• Khôi phục thanh tìm kiếm kính One UI trên Trang bắt đầu SBrowserX ở bố cục tiêu chuẩn.\n• Thêm công tắc trong cài đặt Trang chủ để chuyển về Trang bắt đầu gốc của Samsung.\n• Thêm 'Hình nền & màu sắc Samsung' cho Trang bắt đầu SBrowserX.\n• Thêm dự báo theo giờ và theo ngày cho tiện ích thời tiết lớn (Hero), chọn trong cài đặt.",
+                "Ổn định tiện ích, Giao diện sáng & Cải tiến",
+                "• Khắc phục lỗi văng ứng dụng khi tự động cập nhật tiện ích Chrome Web Store (như uBlock Origin Lite).\n• Khôi phục làm mờ thanh trạng thái chế độ gọn, sửa thanh điều hướng, độ tương phản biểu tượng và kính sáng trên thanh công cụ, menu và cửa sổ Tiện ích.\n• Tự động đóng thanh địa chỉ khi chạm lối tắt và thêm lịch sử phiên bản bên dưới.",
+                "GitHub issues đã giải quyết",
+                "• Bản cập nhật này giải quyết và đóng issues: #16, #18, #19, #23.",
+                "Từ nhà phát triển",
+                "Tôi phát triển SBrowserX hoàn toàn miễn phí trong thời gian rảnh. Nếu gặp lỗi hoặc có ý tưởng mới, hãy gửi tại GitHub Issues. Cảm ơn bạn đã dùng SBrowserX! 😊",
+                "Đã hiểu, cảm ơn",
+                "↓ Cuộn xuống cuối",
             };
             case "nl": return new String[] {
                 "Nieuw in SBrowserX",
-                "★ Leesmodus in in-app tabbladen (Custom Tabs)",
-                "Rustig lezen in Telegram, WhatsApp, Discord, Gmail, X en Reddit\n• Eerder: in Custom Tabs binnen apps was geen Leesmodus beschikbaar.\n• Nu: volledige Leesmodus via de Aa-knop op de vertaalbalk of via Reader Mode in het ...-menu (zie screenshot). Met zwevende One UI-balk (A-/A+, Licht/Sepia/Donker), afbeeldingen en ondersteuning voor vertaalde pagina's.",
-                "Schone startpagina & snelkoppelingsnamen",
-                "Direct een schone startpagina\n• Na sluiten via ✕ opent de browser direct op een schone startpagina zonder flits van de vorige site, terwijl je tabbladen bewaard blijven.\n\nNamen op 2 regels\n• Lange namen op de startpagina lopen netjes door op 2 regels zonder overlap.",
-                "Leesbaarheid van ...-menu & Extensies",
-                "Automatische egale achtergrond zonder hardware-blur\n• Op toestellen zonder hardware venstervervaging (zoals Galaxy A) krijgen het ...-menu en Extensies automatisch een duidelijke egale achtergrond.\n• Contrast van pictogrammen en koppen in Extensies verbeterd.",
+                "★ SBrowserX-startpagina, zoekbalk, weersverwachting & Samsung-achtergronden",
+                "• One UI-zoekbalk hersteld op de SBrowserX-startpagina in de standaard indeling.\n• Schakelaar toegevoegd in Startpagina-instellingen om terug te keren naar de standaard Samsung-startpagina.\n• 'Samsung-achtergronden en kleuren' toegevoegd voor de SBrowserX-startpagina.\n• Uur- en dagverwachting toegevoegd aan de grote weerwidget (Hero), instelbaar via de instellingen.",
+                "Extensiestabiliteit, licht thema & verbeteringen",
+                "• Kritieke crash opgelost bij automatische updates van Chrome Web Store-extensies (zoals uBlock Origin Lite).\n• Statusbalk-vervaging in compacte modus, naadloze navigatiebalk, icooncontrast en leesbaarheid van licht glas op balken, menu en Extensies-popup verbeterd.\n• Automatisch sluiten van de adresbalk bij tikken op snelkoppelingen en uitklapbare versiegeschiedenis.",
+                "Opgeloste GitHub issues",
+                "• Deze update lost issues op en sluit ze: #16, #18, #19, #23.",
                 "Van de ontwikkelaar",
-                "SBrowserX wordt volledig gratis in mijn vrije tijd ontwikkeld. Meld bugs of ideeën via GitHub Issues. Bedankt voor het gebruiken van SBrowserX! 😊",
+                "Ik ontwikkel SBrowserX volledig gratis in mijn vrije tijd. Meld bugs of ideeën via GitHub Issues. Bedankt voor het gebruiken van SBrowserX! 😊",
                 "Begrepen, bedankt",
                 "↓ Scroll helemaal naar beneden",
             };
             case "sw": return new String[] {
-                "Vipya katika SBrowserX",
-                "★ Hali ya Kusoma kwenye Vichupo vya Programu (Custom Tabs)",
-                "Soma makala kwa utulivu ndani ya Telegram, WhatsApp, Discord, Gmail, X na Reddit\n• Awali: Hali ya Kusoma haikupatikana kwenye Custom Tabs.\n• Sasa: fungua Hali ya Kusoma kupitia kitufe cha Aa au menyu ya ... (tazama picha chini), ikiwa na upau wa One UI (A-/A+, Mwanga/Sepia/Giza) na msaada wa kurasa zilizotafsiriwa.",
-                "Ukurasa Safi wa Mwanzo na Majina ya Njia za Mkato",
-                "Fungua ukurasa safi wa mwanzo papo hapo\n• Ukifunga kwa ✕, kivinjari hufungua ukurasa safi wa mwanzo bila kuonyesha tovuti iliyopita huku vichupo vyako vikibaki salama.\n\nMajina ya mistari 2\n• Majina marefu ya njia za mkato sasa yanajipanga vizuri katika mistari 2.",
-                "Usomaji wa Menyu ya ... na Dirisha la Viendelezi",
-                "Mandharinyuma safi bila ukungu wa maunzi\n• Kwenye simu zisizo na ukungu wa dirisha (kama Galaxy A), menyu ya ... na Viendelezi huonyesha mandharinyuma thabiti yenye kusomeka wazi.\n• Utofautishaji wa ikoni na vichwa vya Viendelezi umeboreshwa.",
+                "Mapya katika SBrowserX",
+                "★ Ukurasa wa Kuanzia wa SBrowserX, Upau wa Utafutaji, Hali ya Hewa na Mandhari ya Samsung",
+                "• Nimerejesha upau wa utafutaji wa glasi kwenye Ukurasa wa Kuanzia wa SBrowserX katika mpangilio wa kawaida.\n• Nimeongeza swichi katika mipangilio ya Ukurasa wa Nyumbani kurudi ukurasa wa asili wa Samsung.\n• Nimeongeza 'Mandhari na rangi za Samsung' kwa Ukurasa wa Kuanzia wa SBrowserX.\n• Nimeongeza utabiri wa kila saa na kila siku kwenye wijeti kubwa ya hali ya hewa (Hero).",
+                "Uthabiti wa Viendelezi, Mandhari Angavu na Maboresho",
+                "• Nimerekebisha hitilafu ya kufunga programu wakati viendelezi vya Chrome Web Store (kama uBlock Origin Lite) vinasasishwa.\n• Nimerejesha ukungu wa upau wa hali, kurekebisha upau wa urambazaji, utofautishaji wa aikoni na uwazi wa glasi angavu kwenye menyu na dirisha la Viendelezi.\n• Kufunga kiotomatiki upau wa anwani na historia ya matoleo yaliyopita hapa chini.",
+                "GitHub issues zilizotatuliwa",
+                "• Toleo hili linatatua na kufunga issues: #16, #18, #19, #23.",
                 "Kutoka kwa msanidi",
-                "SBrowserX inatengenezwa bure kabisa katika muda wangu wa ziada. Tafadhali ripoti hitilafu au mapendekezo kupitia GitHub Issues. Asante kwa kutumia SBrowserX! 😊",
-                "Asante, nimeelewa",
+                "Ninaunda SBrowserX bure kabisa kwa muda wangu wa ziada. Kwa hitilafu au mapendekezo tumia GitHub Issues. Asante kwa kutumia SBrowserX! 😊",
+                "Nimeelewa, asante",
                 "↓ Sogeza hadi chini",
             };
             default: return new String[] {
-                "What's New in SBrowserX",
-                "★ Reader Mode in In-App Tabs (Custom Tabs)",
-                "Clean reading inside Telegram, WhatsApp, Discord, Gmail, X, Reddit, and other apps\n• Before: when opening a link inside an app (Custom Tab, without switching to the full browser), built-in Reader Mode was unavailable and articles stayed cluttered with ads and sidebars.\n• Now: full Reader Mode is available directly inside Custom Tabs. Launch it from the Aa button on the floating translate bar or via Reader Mode in the ... menu (shown in the screenshot below).\n\nOne UI frosted-glass reader dock & translation support\n• A compact frosted-glass dock at the bottom (synced to your bottom bar transparency and auto-hiding as you scroll) gives instant font sizing (A- / A+), Light / Sepia / Dark themes, and close.\n• Lazy-loaded images and captions load cleanly, and Reader Mode works even on already translated pages.",
-                "Clean Start Page & Wrapping Shortcut Labels",
-                "Instant Clean Start Page on cold launch\n• Before: with 'Always open clean start page' enabled, closing the browser via ✕ or Recents still reopened the last visited website.\n• Now: the browser opens straight to a clean Start Page with zero flash of the previous site, while keeping all your background tabs intact and leaving external links, rotation, and Secret Mode untouched.\n\nTwo-line shortcut labels on Start Page\n• Before: long shortcut names were cut off on a single line.\n• Now: labels wrap neatly up to 2 lines without overlapping the row below.",
-                "Tools Menu & Extensions Popup Readability",
-                "Smart blur fallback for the 3-dot menu & Extensions popup\n• Before: on phones without hardware window blur (such as Galaxy A series or when 'Reduce transparency and blur' is enabled), the 3-dot menu rendered with raw alpha transparency and unreadable bleed-through.\n• Now: SBrowserX checks hardware window blur support. Devices with hardware blur keep frosted glass, while devices without it automatically use a clean solid opaque background for crisp readability.\n\nExtensions popup contrast & clean address bar search\n• Fixed low-contrast action icons (gear, close, pin, 3-dots) in Dark Mode and faint section headers in Light Mode inside the Extensions popup over any wallpaper.\n• Stock Samsung promotional Quick Access shortcuts no longer pop up when tapping the address bar while SBrowserX Start Page is enabled.",
+                "What's new in SBrowserX",
+                "★ SBrowserX Start Page, Search Pill, Weather Forecast & Samsung Wallpapers",
+                "Top search bar in Standard layout\n• Restored the missing search bar on the SBrowserX Start Page when using the Standard top-bar layout: a clean One UI frosted-glass search pill now appears between Weather and Shortcuts and opens URL editing in one tap.\n\nLive toggle to stock Samsung Start Page\n• Added a live 'SBrowserX Start Page' switch inside Homepage settings so you can switch back to the stock Samsung Start Page (along with its native gear settings) in one tap, and switch back anytime.\n\nSamsung Wallpapers & Colors for the SBrowserX Start Page\n• Added 'Samsung Wallpapers & Colors' as a wallpaper source for the SBrowserX Start Page, letting you pick Featured wallpapers and solid colors from Samsung's built-in picker.\n\nHourly & daily forecast in the large Weather widget\n• Added a 'Large widget forecast' setting for the Hero weather style so you can show hourly forecast, 5-day daily forecast, both, or current weather only.",
+                "Extension Stability, Light Theme Polish & Improvements",
+                "Crash fix for Chrome Web Store extension auto-updates\n• Fixed a critical browser crash triggered during background extension updates from the Chrome Web Store (such as uBlock Origin Lite): extensions now update cleanly without crashing.\n\nLight theme, status bar & Compact layout polish\n• Restored status bar blur during URL editing in Compact mode, fixed edge-to-edge wallpaper and AMOLED navigation bars (3-button and gesture), fixed status bar icon contrast across all 3 layouts on Start Page and websites, and boosted light-mode frosted glass readability on panels, the side menu, and the Extensions popup over dark wallpapers.\n\nAddress bar shortcuts & version history\n• Tapping a shortcut in the address bar popup now auto-closes URL edit mode, blur, and the keyboard. Added a collapsible history of previous versions below.",
+                "Resolved GitHub issues",
+                "• This update resolves and closes issues: #16, #18, #19, #23.",
                 "From the developer",
-                "SBrowserX is built and maintained completely free of charge, solo, and in my spare time. Thank you for your patience and understanding if fixes or new ideas take a little time.\n\nFor bug reports and feature requests, please open an issue on GitHub (social media and chats get too many notifications and messages are easy to miss). Thank you for using SBrowserX and helping make it better! 😊",
+                "I build and maintain SBrowserX completely free in my spare time. I really appreciate your patience and understanding when fixes or new ideas take a little extra time.\n\nIf you spot a bug or want to suggest a feature, GitHub Issues is the best place to reach me so nothing gets lost in chats. Thank you for using SBrowserX and helping make it better! 😊",
                 "Got it, thanks",
-                "↓ Scroll down to the bottom",
+                "↓ Scroll to the bottom",
             };
         }
     }

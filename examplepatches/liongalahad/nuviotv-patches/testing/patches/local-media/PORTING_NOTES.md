@@ -1,5 +1,10 @@
 # Local Media porting notes
 
+## 1.1.1 stable
+
+Nuvio now conditionally shows a Servers tab. Preserve the native Saved, Cloud and Servers order and append Storage independently. The port reuses Nuvio's native grid span callback and card controls. The shared data source preserves local URI dispatch with parallel network connections enabled.
+
+
 ## 0.9.0-beta port
 
 The native Compose bridges and resource IDs were re-audited. The full-width grid span helper moved to `a.a.H(int):long`; using the old aggregated helper owner crashed when entering Storage. The source badge hook now transforms the common native text argument, including the new guest LOCAL resource branch. Storage video playback requires the generic URI data-source wrapper: 0.9 automatically chooses an HTTP MP4 chunk loader, even for `file://` URLs. Wrapping the selected upstream in Media3 DefaultDataSource retains the native network engine while routing file/content URIs correctly. The settings translation catalog is owned by this compartment.

@@ -13,7 +13,7 @@ Morphe patch bundle for **VPN Gate** (`com.giamping.sevpn`).
 
 | App | Package | Versions | Patch |
 | --- | --- | --- | --- |
-| VPN Gate | `com.giamping.sevpn` | `20261202`, `20261111` | Enable premium |
+| VPN Gate | `com.giamping.sevpn` | `20261212`, `20261202`, `20261111` | Enable premium |
 
 ## Install
 
@@ -41,7 +41,7 @@ changes the app's own entitlement checks and ad calls.
 ## Compatibility
 
 - Morphe Manager 2.8+ (dex bundle) and Morphe Desktop.
-- VPN Gate `20261202` and `20261111`.
+- VPN Gate `20261212`, `20261202` and `20261111`.
 
 When VPN Gate updates, add the new version to `SUPPORTED_VERSIONS` in
 [`Constants.kt`](patches/src/main/kotlin/app/v1b3harshal/patches/vpngate/shared/Constants.kt)

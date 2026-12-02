@@ -340,10 +340,14 @@ What the limits are, in words:
 - **Hear it on the next song:** a button that seeks the playing song to 12 s before the planned
   mix-out, so the listener hears the transition without waiting. Greyed out when no mix is planned
   for this song, or too little of it is left to reach that point.
-  - **[PC]** The overview's ▶ Preview: it seeks to about 21 s before the mix-out (the planner's
-    4 s hand lead, plus the 14 s tail copy lead + 3 s + the tempo ramp; 8 s instead of the tail
-    lead for a loop), because the PC copies A's tail before the mix. Greyed out while the plan isn't
-    editable or under 25 s are left.
+  - **[PC]** The overview's ▶ Preview: it seeks to 10 s before the mix is heard (the mix-out, or
+    the start of a blend's tempo ramp), the user's wish of 2026-12-02 (it was about 21 s). The PC
+    plays A's last part from a decoded copy from the hand-over, 4 s before the blend, so Preview asks
+    for that copy first and seeks once it is in hand (from the downloaded song: milliseconds). If it
+    isn't in hand within 5 s, the old jump: the 4 s hand lead + the 14 s tail copy lead + 3 s + the
+    ramp (8 s instead of the tail lead for a loop), which leaves time to ask for it. A loop mix's copy
+    is cut from its loop deck, ready before its plan: it seeks at once. Greyed out while the plan
+    isn't editable or under 25 s are left.
 - The first window edit of one side (a drag or a nudge) saves the other side too, where the plan has
   it at that moment. With one side saved, the planner would still move the other (B's skip cap, the
   vocal re-route), and B's mix-in could jump bars under a 10 ms nudge of A.
@@ -550,7 +554,7 @@ and 4 are ours. Draft and BitChord's notes: `plan-progress-row.md`.
    search still running: "Looking for a loop mix…", with an indeterminate bar.
 3. **[all]** A failed analysis: "Analysis of this song / the next song failed: <reason>", in the row's
    place, no bar, until the song is analysed again. The reason is always shown. Outcomes that aren't
-   failures get their own wording, never "failed": a song over the length limit ("is over 8 minutes:
+   failures get their own wording, never "failed": a song over the length limit ("is over 15 minutes:
    not analysed, a plain crossfade"), a party stopping the analysis, a decode too short, a song from
    a video.
 4. **[all]** Hidden during a live mix (the overview shows the mix itself then). Hidden until first

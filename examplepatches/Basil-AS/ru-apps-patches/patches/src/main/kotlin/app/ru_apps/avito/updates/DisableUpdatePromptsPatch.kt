@@ -17,7 +17,7 @@ val disableUpdatePromptsPatch = bytecodePatch(
     name = "Disable update prompts",
     description = "Prevents Avito's force-update screen opener from launching update screens. " +
         "Toggleable in Настройки Morphe.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_AVITO)
     dependsOn(morpheSettingsPatch)

@@ -164,6 +164,32 @@ public class InboxResponseFlattenerTest {
         assertSame(input, InboxResponseFlattener.flatten(input));
     }
 
+    @Test
+    public void flattensGroupsOfTheNewerTemplateNamesAndLeavesNamesThatOnlyStartWithThemAlone() throws IOException {
+        byte[] video = video("FirstVid001", 3000, "First title", false, null);
+        for (String name : new String[] {".e|default", ".e-fe|default", ".e-w|default"}) {
+            byte[] existing = single("inbox_notification" + name, "SingleVid03", 2000, "Existing title");
+            byte[] input = response(INBOX, group("expandable_inbox_notification" + name, true, video), existing);
+
+            List<ProtoNode> flattened = items(InboxResponseFlattener.flatten(input));
+
+            assertEquals(name, 2, flattened.size());
+            assertVideo(model(flattened.get(0)), "FirstVid001", 3000, "First title", false);
+            assertArrayEquals(existing, raw(flattened.get(1)));
+        }
+
+        byte[] existing = single("inbox_notification.e|default", "SingleVid03", 2000, "Existing title");
+        for (String name : new String[] {".element|default", ".eml_x|default", ".e_x|default"}) {
+            byte[] group = group("expandable_inbox_notification" + name, true, video);
+
+            List<ProtoNode> flattened = items(InboxResponseFlattener.flatten(response(INBOX, group, existing)));
+
+            assertEquals(name, 2, flattened.size());
+            assertArrayEquals(name, group, raw(flattened.get(0)));
+            assertArrayEquals(name, existing, raw(flattened.get(1)));
+        }
+    }
+
     private static void assertVideo(List<ProtoNode> row, String video, long id, String title, boolean shorts) {
         assertEquals(Long.valueOf(id), notificationId(row));
         assertEquals(title, fieldText(ProtoNode.message(row, 3), 1));

@@ -13,12 +13,12 @@
 ## Results
 
 - [ ] Install/upgrade with the dedicated test signature
-- [ ] D-pad navigation to `Settings → Morphe → Subtitles`
-- [ ] Toggle defaults OFF
-- [ ] Toggle persists after force-stop
-- [ ] Toggle persists after reboot
-- [ ] OFF preserves full subtitle sample
-- [ ] ON removes known SDH annotations and preserves dialogue/timing/styling/URL/ratio/non-text cues
+- [ ] D-pad navigation through `Settings → Morphe → Playback, Subtitles and About`
+- [ ] Local Media browses the selected folder and plays a video with a same-folder subtitle
+- [ ] Local Downloads downloads, plays offline and deletes the selected title
+- [ ] Subtitle import displays the selected cue in ExoPlayer and respects None
+- [ ] Mark SDH Subtitles displays the SDH label when enabled and the regular label when disabled
+- [ ] Folder selection, switches and subtitle selection persist after force-stop and reboot
 - [ ] Media3 playback, seeking, and subtitle-track changes
 - [ ] No crash, ANR, VerifyError, or fatal log
 

@@ -140,7 +140,9 @@ class NuvioLocalOverlay<T>(val model: Model<T>) {
             Action.PLAY -> record != null && if (model.completed(record)) {
                 watched && (showActivity.any { model.updated(it) >= model.updated(record) } ||
                     timestamps.any { it >= model.updated(record) })
-            } else membershipMatches && (showActivity.any { model.updated(it) > model.updated(record) } || actual.any {
+            // The same episode finished elsewhere after this local partial play: the partial is superseded.
+            } else timestamps.any { it > model.updated(record) } ||
+                membershipMatches && (showActivity.any { model.updated(it) > model.updated(record) } || actual.any {
                 model.updated(it) >= model.updated(record) &&
                     (model.completed(it) || model.position(it) >= model.position(record))
             })

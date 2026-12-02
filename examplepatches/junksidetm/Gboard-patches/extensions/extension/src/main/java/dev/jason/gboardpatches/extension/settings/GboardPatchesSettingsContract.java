@@ -39,6 +39,8 @@ public final class GboardPatchesSettingsContract {
 
         default boolean updatesDuringKeyboardPreview() { return false; }
 
+        default boolean hasRootEntryToggle() { return false; }
+
         default int getEntryIcon() {
             return GboardPatchesIcons.NONE;
         }

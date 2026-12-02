@@ -1085,8 +1085,12 @@ internal fun rewriteDynamicConfigClinitOnClass(
 
     // InputConnection wrapper interface methods (resolved or 18.5.4 defaults)
     val pipeline = state.commitPipelineTargets
+    val spacing = state.appendSpacingTargets
     putStr("PCN_GET_EDITOR_INFO_METHOD", pipeline?.pcnGetEditorInfoMethod ?: "k")
     putStr("PCN_PERFORM_ACTION_METHOD", pipeline?.pcnPerformActionMethod ?: "y")
+    putStr("PCN_GET_SURROUNDING_METHOD", spacing?.surroundingMethodName ?: "l")
+    putStr("PDX_BEFORE_CURSOR_METHOD", spacing?.beforeCursorMethodName ?: "n")
+    putStr("PDX_AFTER_CURSOR_METHOD", spacing?.afterCursorMethodName ?: "m")
 
     // Gboard Toolbar Access Point bindings (resolved or 18.5.4 defaults)
     val ap = state.accessPointTargets

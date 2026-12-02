@@ -16,7 +16,6 @@ For an overview of the project and the list of supported apps, see the [README](
 ```bash
 export GITHUB_ACTOR=<your GitHub user>
 export GITHUB_TOKEN=<token with read:packages>
-export SHARED_MAPS_API_KEY=<optional Google Maps key for NetMonster>
 ```
 
 ## Building the patch bundle

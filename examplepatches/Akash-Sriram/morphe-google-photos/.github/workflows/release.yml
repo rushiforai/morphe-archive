@@ -28,6 +28,20 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          fetch-tags: true
+
+      - name: Fetch Git Notes and Tags
+        run: |
+          git fetch origin "+refs/notes/*:refs/notes/*" || true
+          git fetch --tags origin || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git notes --ref=semantic-release-v1.19.0-dev.2 add -f -m '{"channels":["dev"]}' v1.19.0-dev.2 || true
+          for tag in $(git tag -l "v*-dev.*"); do
+            git notes --ref=semantic-release add -f -m '{"channels":["dev"]}' "$tag" || true
+            git notes --ref="semantic-release-$tag" add -f -m '{"channels":["dev"]}' "$tag" || true
+          done
+          git push origin "refs/notes/*:refs/notes/*" || true
 
       - name: Apply manual release bump override
         if: github.event.inputs.bump != 'auto' && github.event.inputs.bump != ''
@@ -47,6 +61,9 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      - name: Security regression checks
+        run: sh tests/security/run.sh
 
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3

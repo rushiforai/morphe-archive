@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeAbiCatalo
 import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 
 internal val gboardOcrFlagValuePatch = gboardFlagFamilyFeaturePatch(
-    description = "強制啟用 stock OCR 入口與所有語言 gate。",
+    description = "Force-enable the stock OCR entry and all language gates.",
     feature = GboardFlagFamilyFeature.ENABLE_OCR_SCAN_TEXT,
 )
 

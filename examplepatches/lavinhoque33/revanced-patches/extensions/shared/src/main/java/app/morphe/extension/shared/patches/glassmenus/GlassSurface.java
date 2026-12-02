@@ -10,6 +10,7 @@
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -57,7 +58,7 @@ import app.morphe.extension.shared.utils.Logger;
 
 @RequiresApi(Build.VERSION_CODES.S)
 final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
-    enum Shape { BOTTOM_SHEET, WINDOW_PANEL, ROUNDED, LANDSCAPE_PLAYER, POPUP, PLAYLIST_LIST, FLAT }
+    enum Shape { BOTTOM_SHEET, WINDOW_PANEL, ROUNDED, LANDSCAPE_PLAYER, POPUP, PLAYLIST_LIST, FLAT, SNACKBAR }
 
     private record Fill(View host, Drawable drawable, boolean litho) { }
 
@@ -123,6 +124,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean regionChecked;
     private boolean failed;
     private boolean focusLost;
+    /** True once a snack bar has been on screen. The container keeps a hidden one attached until the next. */
+    private boolean snackbarShown;
     private boolean backdropDirty;
     private boolean liveVideoRefreshQueued;
     private GlassVideoRate videoRate = GlassVideoRate.SMOOTH;
@@ -255,7 +258,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     @Override
     public void onViewAttachedToWindow(View view) {
         if (observer != null || failed) return;
-        if (!GlassMenusPatch.isEnabled() || !view.isHardwareAccelerated()) {
+        if (!isShapeEnabled() || !view.isHardwareAccelerated()) {
             deactivate();
             return;
         }
@@ -312,6 +315,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         failed = false;
         focusLost = false;
         backdropDirty = false;
+        snackbarShown = false;
         windowDim = null;
         stock = null;
         stockColor = Color.TRANSPARENT;
@@ -429,6 +433,9 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
     private void onWindowVisibilityChanged(int visibility) {
         focusLost = false;
+        // The snack bar keeps the copy it took before it showed; a new one would hold the snack bar's own glass.
+        if (shape == Shape.SNACKBAR) return;
+
         if (visibility != View.VISIBLE) {
             dropBackdrop();
         } else {
@@ -437,6 +444,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private void refreshBackdrop() {
+        if (shape == Shape.SNACKBAR) return;
+
         backdropDirty = true;
         view.invalidate();
     }
@@ -466,6 +475,13 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (failed || observer == null || view.getWindowVisibility() != View.VISIBLE) return true;
 
         try {
+            if (hasBeenHidden()) {
+                // The container keeps a hidden snack bar attached. It stops costing frames until the next show.
+                stopObserving();
+                deactivate();
+                return true;
+            }
+
             if (backdropDirty) {
                 backdropDirty = false;
                 // A PixelCopy snapshot keeps drawing until its replacement lands; dropping it would flash the
@@ -475,7 +491,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
                 if (powerManager != null) powerSaver = powerManager.isPowerSaveMode();
             }
 
-            if (systemBlur && !powerSaver && GlassMenusPatch.isEnabled()) {
+            if (systemBlur && !powerSaver && isShapeEnabled()) {
                 update();
             } else {
                 traceInactive();
@@ -485,6 +501,21 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             fail(ex);
         }
         return true;
+    }
+
+    private boolean isShapeEnabled() {
+        return shape == Shape.SNACKBAR ? GlassMenusPatch.isSnackbarEnabled() : GlassMenusPatch.isEnabled();
+    }
+
+    /** True for a snack bar that was on screen and has been hidden since. */
+    private boolean hasBeenHidden() {
+        if (shape != Shape.SNACKBAR) return false;
+
+        if (view.isShown()) {
+            snackbarShown = true;
+            return false;
+        }
+        return snackbarShown;
     }
 
     private void update() {
@@ -541,13 +572,17 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
 
         int opacity = SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_OPACITY);
         int blurRadius = Dim.dp(SeekBarPreference.clampToRange(SharedYouTubeSettings.GLASS_MENUS_BLUR));
-        videoRate = SharedYouTubeSettings.GLASS_MENUS_VIDEO_RATE.get();
+        // A snack bar takes one copy of the window and keeps it; a later copy would hold the snack bar itself.
+        videoRate = shape == Shape.SNACKBAR
+                ? GlassVideoRate.STATIC : SharedYouTubeSettings.GLASS_MENUS_VIDEO_RATE.get();
         boolean roundBottom = hasRoundBottom();
         boolean platform = canUseWindowBlur(roundBottom);
         boolean boundsChanged = !previousPanel.equals(panel);
         boolean backdropReady = platform || prepareRegion(blurRadius, layout || boundsChanged);
         // While the first snapshot is in flight, the unblurred glass tint stands in for the stock opaque fill.
-        if (!backdropReady && !(region != null && region.awaitsSnapshot())) {
+        // A snack bar never falls back to its stock fill for want of a backdrop: it keeps a tint that carries its
+        // text on its own.
+        if (shape != Shape.SNACKBAR && !backdropReady && !(region != null && region.awaitsSnapshot())) {
             traceOutcome("has no backdrop yet");
             snapshotHold.giveUp();
             restore();
@@ -569,8 +604,11 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
 
         BlurRegion backdrop = backdropReady && !platform ? region : null;
-        boolean videoTint = SharedYouTubeSettings.GLASS_MENUS_VIDEO_TINT.get();
-        boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop, videoTint,
+        if (shape == Shape.SNACKBAR) {
+            if (backdrop != null && backdrop.isBlankSnapshot()) backdrop = null;
+            if (backdrop == null) opacity = GlassVideoTone.unbackedOpacity(opacity);
+        }
+        boolean outlineChanged = tint.configure(panel, cornerRadius, roundBottom, opacity, backdrop, tintMode(),
                 videoRate);
         if (changeRenderer) {
             install(platform);
@@ -583,7 +621,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         }
         boolean held = updateSnapshotHold(backdropReady);
         traceOutcome((guessedPanel ? "installed on a provisional whole-sheet panel" : "installed")
-                + (held ? ", held for the first snapshot" : ""));
+                + (held ? ", held for the first snapshot" : "")
+                + (shape == Shape.SNACKBAR && backdrop == null ? ", without a backdrop" : ""));
         scheduleLiveVideoRefresh();
         if (outlineChanged) {
             view.invalidateOutline();
@@ -592,6 +631,14 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
             window.setBackgroundBlurRadius(blurRadius);
             appliedRadius = blurRadius;
         }
+    }
+
+    /** A snack bar's fill only ever makes its text readable; a menu's may also take the color of a video. */
+    private GlassPanelDrawable.Tint tintMode() {
+        if (shape == Shape.SNACKBAR) return GlassPanelDrawable.Tint.READABLE;
+
+        return SharedYouTubeSettings.GLASS_MENUS_VIDEO_TINT.get()
+                ? GlassPanelDrawable.Tint.VIDEO : GlassPanelDrawable.Tint.PLAIN;
     }
 
     /**
@@ -610,7 +657,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     private boolean prepareRegion(int blurRadius, boolean layout) {
         if (!regionChecked) {
             regionChecked = true;
-            region = BlurRegion.create(view, foreground, owner, BaseThemeUtils.getAppBackgroundColor());
+            region = BlurRegion.create(view, foreground, owner, BaseThemeUtils.getAppBackgroundColor(),
+                    shape == Shape.SNACKBAR);
         }
         if (region == null) return false;
 
@@ -627,7 +675,8 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private boolean hasRoundBottom() {
-        if (shape == Shape.ROUNDED || shape == Shape.LANDSCAPE_PLAYER || shape == Shape.POPUP) return true;
+        if (shape == Shape.ROUNDED || shape == Shape.LANDSCAPE_PLAYER || shape == Shape.POPUP
+                || shape == Shape.SNACKBAR) return true;
         if (shape == Shape.FLAT || shape == Shape.PLAYLIST_LIST || windowManager == null) return false;
 
         return viewLocation[1] + panel.bottom < windowBottom - Dim.dp2;
@@ -643,7 +692,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         boolean knownStock = isKnownSolidPanel(stockColor);
         panelColor = stockColor;
 
-        if (shape == Shape.BOTTOM_SHEET || (shape == Shape.POPUP && !knownStock)) {
+        if (shape == Shape.BOTTOM_SHEET || ((shape == Shape.POPUP || shape == Shape.SNACKBAR) && !knownStock)) {
             // Use the mounted panel, not its host's transparent margins or disjoint decorations.
             basis = largestFill(viewFills, null);
             basis = largestFill(lithoFills, basis);
@@ -668,13 +717,16 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         if (panel.isEmpty()) return false;
 
         fillOutline.setEmpty();
-        if (shape == Shape.LANDSCAPE_PLAYER && view.getClipToOutline() && view.getOutlineProvider() != null) {
+        boolean ownOutline = shape == Shape.LANDSCAPE_PLAYER || shape == Shape.SNACKBAR;
+        if (ownOutline && view.getClipToOutline() && view.getOutlineProvider() != null) {
             view.getOutlineProvider().getOutline(view, fillOutline);
         } else if (basis != null) {
             basis.getOutline(fillOutline);
         }
         float radius = fillOutline.getRadius();
-        cornerRadius = shape == Shape.FLAT ? 0 : radius > 0 ? radius : Dim.dp12;
+        // The compact corner of YouTube's own snack bar, for an Elements fill that gives no outline.
+        float undefinedRadius = shape == Shape.SNACKBAR ? Dim.dp8 : Dim.dp12;
+        cornerRadius = shape == Shape.FLAT ? 0 : radius > 0 ? radius : undefinedRadius;
         cornerRadius = Math.min(cornerRadius, Math.min(panel.width(), panel.height()) / 2f);
         return true;
     }
@@ -875,7 +927,7 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
         inactiveTraced = true;
         traceLines++;
         Logger.printDebug(() -> "Glass first-open: " + shape + " inactive, systemBlur=" + systemBlur
-                + ", powerSaver=" + powerSaver + ", enabled=" + GlassMenusPatch.isEnabled()
+                + ", powerSaver=" + powerSaver + ", enabled=" + isShapeEnabled()
                 + ", installed=" + installed);
     }
 
@@ -1006,12 +1058,14 @@ final class GlassSurface implements View.OnAttachStateChangeListener, ViewTreeOb
     }
 
     private boolean isMenuColor(int color) {
+        if (shape == Shape.SNACKBAR) return Color.alpha(color) >= 0xF0;
+
         return similarOpaque(color, stockColor) || matchesThemeColor(menuColors, color);
     }
 
     private boolean isKnownSolidPanel(int color) {
         return Color.alpha(color) >= 0xF0 && (shape == Shape.ROUNDED || shape == Shape.LANDSCAPE_PLAYER
-                || matchesThemeColor(menuColors, color));
+                || shape == Shape.SNACKBAR || matchesThemeColor(menuColors, color));
     }
 
     static boolean isThemeMenuColor(Context context, int color) {

@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3942
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-17: support older versions and reset the button on every panel header bind.
  */
 
@@ -106,13 +107,13 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
      */
     private static volatile String searchVideoId = "";
 
-    private static final String COMMENT_THREAD_PATH = "comment_thread.eml";
+    private static final String COMMENT_THREAD_PATH = "comment_thread.e";
     /**
      * Older thread buffers contain only the wrapper and reply button. The nested comment
      * buffer owns the author and text, so rejecting the wrapper would hide every result.
      */
     private static final String COMMENT_PATH = IS_20_22_OR_GREATER
-            ? COMMENT_THREAD_PATH : "comment.eml";
+            ? COMMENT_THREAD_PATH : "comment.e";
 
     /**
      * Shortest text of a buffer that is taken as an id, such as the id of a comment

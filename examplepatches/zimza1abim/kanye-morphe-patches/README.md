@@ -176,7 +176,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | App | Package | Supported versions |
 |---|---|---|
 | Anytype | `io.anytype.app` | `0.48.10` `0.49.0` `0.50.4` |
-| Titanium Browser | `io.github.jqssun.helium` | `157.0.8103.78` `158.0.8127.42` `158.0.8127.92` |
+| Titanium Browser | `io.github.jqssun.helium` | `158.0.8127.42` `158.0.8127.92` `158.0.8127.107` |
 | Bare Browser | `org.barebrowser` | `2.0.8` `2.0.9` `2.0.10` |
 | Bitwarden | `com.x8bit.bitwarden` | `2026.10.1` `2026.11.1` |
 | Brave Browser | `com.brave.browser` | `1.100.56` `1.100.58` `1.100.59` |
@@ -192,7 +192,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.3.14](../../releases/tag/v0.3.14)**&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
+> **[v0.3.15](../../releases/tag/v0.3.15)**&nbsp;&nbsp;•&nbsp;&nbsp;19 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -214,7 +214,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 157.0.8103.78 | 158.0.8127.42 | 158.0.8127.92 |
+| 158.0.8127.42 | 158.0.8127.92 | 158.0.8127.107 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

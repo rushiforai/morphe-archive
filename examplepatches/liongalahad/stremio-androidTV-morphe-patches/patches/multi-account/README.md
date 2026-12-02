@@ -2,7 +2,11 @@
 
 This patch keeps multiple complete Stremio accounts in one Android TV installation. It does not alter Stremio Supporter entitlements or Stremio's separate within-account user-profile feature.
 
-## Test target
+## Version coverage
+
+The patch has separate hooks for Stremio Android TV 1.10.4 and 1.13.1. Both use the same chooser and account storage. The 1.13.1 hooks redirect the R8-merged preference providers and attach to the updated navigation rail. The chooser uses the 1.13.1 keyed Stremio translations for general dialogs.
+
+## Original test target
 
 - AVD: `Television_4K_Morphe_POC`
 - Android API: 36
@@ -49,7 +53,7 @@ The active slot can still be read with:
 
 Direct ADB slot mutation is deliberately disabled because it bypasses the process and storage boundary. `switch-account-slot.ps1` now rejects the operation and directs the tester to the on-device Accounts chooser.
 
-## Validated behaviour
+## Behaviour validated on Stremio 1.10.4
 
 - The signed APK installs and runs on the 4K API 36 x86_64 TV emulator.
 - The picker-copy table is complete for all 51 selectable Stremio locales. German, French, Indonesian, Japanese, Arabic, Italian, and English were rendered on the TV emulator; switching accounts makes the next chooser opening follow the destination account's language.
@@ -86,7 +90,7 @@ See [TEST_RESULTS.md](./TEST_RESULTS.md) for the emulator results.
 
 ## Rebuild
 
-The root build orchestrator checksum-validates and decodes a supported official APK, discovers all patch modules, and invokes this module's local apply and augmentation hooks. This module owns its compact diff and all Java sources under `src\com\stremio\morphe`.
+The root build orchestrator checksum-validates and decodes a supported official APK, discovers all patch modules, and invokes this module's local apply and augmentation hooks. This module owns the 1.10.4 `patch.patch`, the 1.13.1 `patch-1.13.1.patch`, and the Java sources under `src\com\stremio\morphe`.
 
 For Morphe Manager, `morphe/` owns the exact bytecode fingerprints, resource transforms, and extension hooks. The same original Java runtime source is compiled into `extensions/stremio.mpe`, so the Manager and legacy builds do not maintain separate runtime implementations.
 

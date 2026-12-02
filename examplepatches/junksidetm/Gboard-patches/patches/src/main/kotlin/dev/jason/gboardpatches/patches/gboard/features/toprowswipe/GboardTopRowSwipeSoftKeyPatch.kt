@@ -15,6 +15,6 @@ internal val TOP_ROW_SWIPE_AFTER_BIND_DELEGATE by lazy {
 }
 
 internal val gboardTopRowSwipeSoftKeyPatch = gboardSoftKeyFamilyFeaturePatch(
-    description = "攔 SoftKeyView bind，按 custom page 狀態改寫第一排 key metadata。",
+    description = "Intercept SoftKeyView binding to rewrite top-row key metadata for the custom page state.",
     feature = GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE,
 )

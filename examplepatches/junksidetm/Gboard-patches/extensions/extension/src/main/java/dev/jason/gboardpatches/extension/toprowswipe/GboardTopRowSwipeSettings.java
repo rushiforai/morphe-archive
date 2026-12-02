@@ -37,7 +37,6 @@ public final class GboardTopRowSwipeSettings {
             });
     public static final int SLOT_COUNT = 10;
     public static final boolean DEFAULT_ENABLED = false;
-    public static final boolean DEFAULT_ZHUYIN_ENABLED = true;
     public static final boolean DEFAULT_ENGLISH_QWERTY_ENABLED = true;
     public static final int DEFAULT_TIMEOUT_MS = 1000;
     public static final int MIN_TIMEOUT_MS = 1;
@@ -57,8 +56,6 @@ public final class GboardTopRowSwipeSettings {
     public static final String PREF_FILE = "gboard_top_row_swipe_settings";
     public static final String PREF_KEY_TOP_ROW_SWIPE_ENABLED =
             "pref_top_row_swipe_enabled";
-    public static final String PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED =
-            "pref_top_row_swipe_zhuyin_enabled";
     public static final String PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED =
             "pref_top_row_swipe_english_qwerty_enabled";
     public static final String PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT =
@@ -76,8 +73,6 @@ public final class GboardTopRowSwipeSettings {
             "get_top_row_swipe_settings";
     public static final String BUNDLE_KEY_TOP_ROW_SWIPE_ENABLED =
             "top_row_swipe_enabled";
-    public static final String BUNDLE_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED =
-            "top_row_swipe_zhuyin_enabled";
     public static final String BUNDLE_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED =
             "top_row_swipe_english_qwerty_enabled";
     public static final String BUNDLE_KEY_TOP_ROW_SWIPE_DISPLAY_TEXTS =
@@ -163,19 +158,17 @@ public final class GboardTopRowSwipeSettings {
     public static final class RuntimeSettings {
         public final boolean available;
         public final boolean enabled;
-        public final boolean zhuyinEnabled;
         public final boolean englishQwertyEnabled;
         public final String globalJavaScript;
         public final JavaScriptRuntimeLimits javaScriptRuntimeLimits;
         public final List<SlotText> slots;
 
-        private RuntimeSettings(boolean available, boolean enabled, boolean zhuyinEnabled,
+        private RuntimeSettings(boolean available, boolean enabled,
                 boolean englishQwertyEnabled, String globalJavaScript,
                 JavaScriptRuntimeLimits javaScriptRuntimeLimits,
                 List<SlotText> slots) {
             this.available = available;
             this.enabled = enabled;
-            this.zhuyinEnabled = zhuyinEnabled;
             this.englishQwertyEnabled = englishQwertyEnabled;
             this.globalJavaScript = globalJavaScript;
             this.javaScriptRuntimeLimits = javaScriptRuntimeLimits;
@@ -240,11 +233,6 @@ public final class GboardTopRowSwipeSettings {
         if (!preferences.contains(PREF_KEY_TOP_ROW_SWIPE_ENABLED)) {
             editor = preferences.edit();
             editor.putBoolean(PREF_KEY_TOP_ROW_SWIPE_ENABLED, DEFAULT_ENABLED);
-        }
-        if (!preferences.contains(PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED)) {
-            editor = ensureEditor(editor, preferences);
-            editor.putBoolean(PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                    DEFAULT_ZHUYIN_ENABLED);
         }
         if (!preferences.contains(PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED)) {
             editor = ensureEditor(editor, preferences);
@@ -329,17 +317,6 @@ public final class GboardTopRowSwipeSettings {
         return DEFAULT_ENABLED;
     }
 
-    public static boolean readZhuyinEnabled(Context context) {
-        SharedPreferences preferences = preferences(context);
-        ensureDefaults(preferences);
-        return readZhuyinEnabled(preferences);
-    }
-
-    public static boolean readZhuyinEnabled(SharedPreferences preferences) {
-        return readBoolean(preferences, PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                DEFAULT_ZHUYIN_ENABLED);
-    }
-
     public static boolean readEnglishQwertyEnabled(Context context) {
         SharedPreferences preferences = preferences(context);
         ensureDefaults(preferences);
@@ -398,18 +375,6 @@ public final class GboardTopRowSwipeSettings {
         preferences.edit()
                 .putBoolean(PREF_KEY_TOP_ROW_SWIPE_ENABLED, enabled)
                 .apply();
-    }
-
-    public static void writeZhuyinEnabled(Context context, boolean enabled) {
-        if (context == null) {
-            return;
-        }
-        writeZhuyinEnabled(preferences(context), enabled);
-        scheduleLocalMirrorSync(context);
-    }
-
-    public static void writeZhuyinEnabled(SharedPreferences preferences, boolean enabled) {
-        writeBoolean(preferences, PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED, enabled);
     }
 
     public static void writeEnglishQwertyEnabled(Context context, boolean enabled) {
@@ -523,15 +488,13 @@ public final class GboardTopRowSwipeSettings {
         if (enabled == null) {
             return unavailableRuntimeSettings();
         }
-        Boolean zhuyinEnabled = strictBooleanValue(
-                values.get(PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED));
         Boolean englishQwertyEnabled = strictBooleanValue(
                 values.get(PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED));
         String globalJavaScript = strictStringValue(
                 values.get(PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT));
         JavaScriptRuntimeLimits javaScriptRuntimeLimits =
                 strictJavaScriptRuntimeLimitsFromValues(values);
-        if (zhuyinEnabled == null || englishQwertyEnabled == null
+        if (englishQwertyEnabled == null
                 || globalJavaScript == null || javaScriptRuntimeLimits == null) {
             return unavailableRuntimeSettings();
         }
@@ -561,7 +524,7 @@ public final class GboardTopRowSwipeSettings {
         List<SlotText> slots = sanitizeSlots(displays, commits, isJavaScripts, scripts,
                 timeouts, javaScriptRuntimeLimits.timeoutMaxMs);
         return new RuntimeSettings(true, enabled.booleanValue(),
-                zhuyinEnabled.booleanValue(), englishQwertyEnabled.booleanValue(),
+                englishQwertyEnabled.booleanValue(),
                 globalJavaScript,
                 javaScriptRuntimeLimits,
                 Collections.unmodifiableList(slots));
@@ -844,8 +807,6 @@ public final class GboardTopRowSwipeSettings {
         SharedPreferences.Editor editor = remotePreferences.edit();
         editor.putString(PREF_KEY_TOP_ROW_SWIPE_ENABLED,
                 Boolean.toString(runtimeSettings.enabled));
-        editor.putString(PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                Boolean.toString(runtimeSettings.zhuyinEnabled));
         editor.putString(PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
                 Boolean.toString(runtimeSettings.englishQwertyEnabled));
         editor.putString(PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT,
@@ -1153,7 +1114,7 @@ public final class GboardTopRowSwipeSettings {
     }
 
     private static RuntimeSettings unavailableRuntimeSettings() {
-        return new RuntimeSettings(false, false, false, false, "",
+        return new RuntimeSettings(false, false, false, "",
                 defaultJavaScriptRuntimeLimits(),
                 Collections.emptyList());
     }

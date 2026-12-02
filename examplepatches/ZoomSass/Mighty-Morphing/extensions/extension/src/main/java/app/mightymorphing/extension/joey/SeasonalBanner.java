@@ -54,6 +54,7 @@ public final class SeasonalBanner {
     private static final int STILL = 0x4d4f000e;
     private static final int FACE = 0x4d4f000f;
     private static final int ATTACHED = 0x4d4f0010;
+    private static final int DAY = 0x4d4f00d1;
     /** Painted bottom of every seasonal square. The rest of the file below this is empty. */
     private static final float ART_BOTTOM = 0.79f;
     private static final float MODERN_SCALE = 1.36f;
@@ -368,9 +369,16 @@ public final class SeasonalBanner {
             MorpheDialog.setFilled(activity, manual, MODE_MANUAL.equals(draftMode[0]));
             float dim = hiddenOn && !forcedJoey ? 0.38f : 1f;
             previewRow.setAlpha(dim);
+            String seasonNow = automaticId();
+            boolean customWaiting = MODE_SEASON_CUSTOM.equals(draftMode[0]) && seasonNow != null;
             boolean previewCustom = draftPreview[0]
-                    && (MODE_JOEY.equals(draftMode[0]) || MODE_SEASON_JOEY.equals(draftMode[0]))
+                    && (MODE_JOEY.equals(draftMode[0]) || MODE_SEASON_JOEY.equals(draftMode[0]) || customWaiting)
                     && nameFor(draftPick[0]) != null;
+            // Season + custom with a season running shows the season. A tapped banner is previewed, and
+            // the note says when it takes over.
+            previewOnly.setText(customWaiting
+                    ? nameFor(seasonNow) + " shows until it ends (" + windowFor(seasonNow) + "), then this banner."
+                    : "Preview only. Change the schedule to use this banner.");
             previewOnly.setVisibility(previewCustom ? View.VISIBLE : View.GONE);
             Frame frame = previewCustom
                     ? shown(MODE_MANUAL, draftPick[0], draftAnim[0], draftJoeyAnim[0], draftStill[0], hideLocked)
@@ -826,14 +834,60 @@ public final class SeasonalBanner {
         return true;
     }
 
+    /** Wall-clock start of tomorrow, from the last time the header was set. */
+    private static volatile long sNextDay = Long.MAX_VALUE;
+
+    private static long nextMidnight() {
+        Calendar next = Calendar.getInstance();
+        next.add(Calendar.DAY_OF_MONTH, 1);
+        next.set(Calendar.HOUR_OF_DAY, 0);
+        next.set(Calendar.MINUTE, 0);
+        next.set(Calendar.SECOND, 0);
+        next.set(Calendar.MILLISECOND, 0);
+        return next.getTimeInMillis();
+    }
+
+    /**
+     * The midnight timer counts awake time only, so with the phone asleep overnight it fires hours
+     * late and yesterday's banner stays. Every time the drawer draws, the date is checked against
+     * the clock; a new day finishes the header again. The check is one comparison.
+     */
+    private static void watchDay(ImageView view) {
+        if (view.getTag(DAY) != null) return;
+        view.setTag(DAY, Boolean.TRUE);
+        android.view.ViewTreeObserver.OnPreDrawListener check = () -> {
+            if (System.currentTimeMillis() < sNextDay) return true;
+            sNextDay = Long.MAX_VALUE;
+            View header = sHeader == null ? null : sHeader.get();
+            if (header != null) header.post(() -> {
+                if (header.isAttachedToWindow()) finish(header);
+            });
+            return true;
+        };
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View attached) {
+                attached.getViewTreeObserver().addOnPreDrawListener(check);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View detached) {
+                detached.getViewTreeObserver().removeOnPreDrawListener(check);
+            }
+        });
+        if (view.isAttachedToWindow()) view.getViewTreeObserver().addOnPreDrawListener(check);
+    }
+
     private static void applyNow(View item) {
         if (!sEnabled || item == null) return;
         sHeader = new WeakReference<>(item);
+        sNextDay = nextMidnight();
         View image = find(item, "drawer_image");
         if (!(image instanceof ImageView)) return;
         ImageView view = (ImageView) image;
         Context context = item.getContext();
         restoreClassicHeight(item);
+        watchDay(view);
         Frame frame = current(item.getContext());
         if (!frame.visible) {
             view.setVisibility(View.GONE);

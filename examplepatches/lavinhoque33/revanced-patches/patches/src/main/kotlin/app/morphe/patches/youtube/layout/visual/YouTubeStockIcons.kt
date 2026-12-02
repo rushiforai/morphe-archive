@@ -5,7 +5,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-20
+ * Modified by lavinhoque33, 2026-12-02
  * Written by lavinhoque33, 2026-10-29
  *
  * ------------------------------------------------------------------------
@@ -114,6 +114,7 @@ internal val youtubeStockIcons = mapOf(
     "revanced_preference_screen_watch_history" to "history",
     "sb_auto_hide_skip_button_duration" to "clock",
     "sb_create_new_segment_step" to "adjust",
+    "sb_new_segment_alignment" to "text_align_left",
     "sb_toast_on_skip_duration" to "hourglass",
     "subscription_product_setting_key" to "price_tag",
     "time_management_key" to "chart_bar_square",

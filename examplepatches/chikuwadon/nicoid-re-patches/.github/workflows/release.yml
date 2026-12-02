@@ -64,7 +64,15 @@ jobs:
       - name: Check published source baseline and metadata
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
+            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
+            bash -n .github/scripts/prepare-v2.3.1-mpp.sh
+            python3 -m py_compile .github/scripts/verify-v2.3.1-prepared-release.py porting/revisions/v2.3.1-release/compare_candidate.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
+            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
+            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
             test -s porting/revisions/v2.2.0-recovery/build-ci.sh
             test -s porting/revisions/v2.2.0-recovery/prepare-ci-inputs.py
             grep -Fq 'v2.2.0-recovery/recovery-ci.gradle.kts' patches/build.gradle.kts
@@ -199,7 +207,7 @@ jobs:
 
       - name: Make Gradle dependency downloads resilient
         run: |
-          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.2-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.2-bin.zip#' gradle/wrapper/gradle-wrapper.properties
+          sed -i 's#https\\://services.gradle.org/distributions/gradle-9.9.3-bin.zip#https\\://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip#' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^networkTimeout=.*/networkTimeout=180000/' gradle/wrapper/gradle-wrapper.properties
           sed -i 's/^retries=.*/retries=2/' gradle/wrapper/gradle-wrapper.properties
           printf '\nsystemProp.org.gradle.internal.http.connectionTimeout=180000\nsystemProp.org.gradle.internal.http.socketTimeout=180000\n' >> gradle.properties
@@ -242,7 +250,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.3.1-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.3.0-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
             sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
             test -n "$sdk"
             android="$sdk/platforms/android-37.2/android.jar"
@@ -258,7 +270,11 @@ jobs:
           else
             ./gradlew :patches:buildAndroid --no-daemon
           fi
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.3.0-prepared-release.py 2.3.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.2.0-prepared-release.py 2.2.0
           elif grep -Fq "version = 2.0.0" gradle.properties; then
             NICOID_OFFICIAL_RELEASE_APPROVED=APPROVE bash .github/scripts/stage-v2.0.0-mpp.sh
@@ -369,7 +385,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.3.0-prepared-release.py 2.3.0
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.2.0-prepared-release.py 2.2.0
           else
             ./gradlew clean :patches:buildAndroid --no-daemon

@@ -1,14 +1,18 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [string]$DecodedDirectory
+    [string]$DecodedDirectory,
+
+    [ValidateSet('1.10.4', '1.13.1')]
+    [string]$Version = '1.10.4'
 )
 
 $ErrorActionPreference = 'Stop'
 
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $decoded = (Resolve-Path -LiteralPath $DecodedDirectory).Path
-$patch = Join-Path $PSScriptRoot 'patch.patch'
+$patchName = if ($Version -eq '1.10.4') { 'patch.patch' } else { "patch-$Version.patch" }
+$patch = Join-Path $PSScriptRoot $patchName
 $decodedRelative = [IO.Path]::GetRelativePath($workspace, $decoded).Replace('\', '/') + '/'
 
 if ($decodedRelative.StartsWith('../', [StringComparison]::Ordinal)) {

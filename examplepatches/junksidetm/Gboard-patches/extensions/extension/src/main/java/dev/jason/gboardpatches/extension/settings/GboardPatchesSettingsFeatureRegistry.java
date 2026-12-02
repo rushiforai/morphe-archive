@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import dev.jason.gboardpatches.extension.expressive.GboardExpressiveKeyboardFeature;
 import dev.jason.gboardpatches.extension.languagemodels.GboardLanguageModelSettingsFeature;
 import dev.jason.gboardpatches.extension.clipboard.GboardClipboardSettingsFeature;
 import dev.jason.gboardpatches.extension.keyboard.GboardAiVoiceSettingsGroupFeature;
@@ -32,6 +33,7 @@ public final class GboardPatchesSettingsFeatureRegistry {
     /** Every home-page feature in display order, before availability filtering. */
     public static List<GboardPatchesSettingsContract.Feature> allFeatures(Context context) {
         return Collections.unmodifiableList(Arrays.asList(
+                new GboardExpressiveKeyboardFeature(context),
                 new GboardAiVoiceSettingsGroupFeature(context),
                 new GboardLanguageModelSettingsFeature(context),
                 new GboardKeyboardToolsSettingsGroupFeature(context),

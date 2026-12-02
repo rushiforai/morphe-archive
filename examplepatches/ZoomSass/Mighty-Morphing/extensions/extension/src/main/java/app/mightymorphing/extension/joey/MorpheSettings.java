@@ -37,6 +37,8 @@ public final class MorpheSettings {
     private static final String KEY_LIMIT = "comment_media_limit_mb";
     private static final String KEY_TOOLTIPS = "tooltips_disabled";
     private static final String KEY_UNDELETE = "undelete_arctic_shift";
+    static final String KEY_DEFER_COMMENTS = "defer_neighbour_comments";
+    static final String KEY_WAIT_RATE_LIMIT = "wait_out_rate_limit";
     private static final int ACCENT = 0xFFF0A202;
 
     static final int SIZE_SMALL = 160;
@@ -48,6 +50,7 @@ public final class MorpheSettings {
     private static boolean showHideControls;
     private static boolean modernUiControls;
     private static boolean undeleteControls;
+    private static boolean rateLimitControls;
     private static boolean mediaEnhancementControls;
 
     private MorpheSettings() {
@@ -68,6 +71,37 @@ public final class MorpheSettings {
 
     public static boolean mediaEnhancementControls() {
         return mediaEnhancementControls;
+    }
+
+    public static void enableRateLimit() {
+        rateLimitControls = true;
+    }
+
+    public static boolean rateLimitControls() {
+        return rateLimitControls;
+    }
+
+    /** Neighbouring posts in the pager load their comments only once they are on screen. Off by default. */
+    public static boolean deferComments(Context context) {
+        return prefs(context).getBoolean(KEY_DEFER_COMMENTS, false);
+    }
+
+    /** Wait out Reddit's rate limit: say how long, and stop retrying until then. Off by default. */
+    public static boolean waitOutRateLimit(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_WAIT_RATE_LIMIT, false);
+    }
+
+    /** Same, for hooks that have no context to hand. */
+    public static boolean waitOutRateLimit() {
+        return waitOutRateLimit(ModernUi.getContext());
+    }
+
+    public static void saveWaitOutRateLimit(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_WAIT_RATE_LIMIT, on).apply();
+    }
+
+    public static void saveDeferComments(Context context, boolean on) {
+        prefs(context).edit().putBoolean(KEY_DEFER_COMMENTS, on).apply();
     }
 
     public static void enableUndelete() {

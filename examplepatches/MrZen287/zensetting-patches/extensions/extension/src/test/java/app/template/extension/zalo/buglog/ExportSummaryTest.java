@@ -106,7 +106,7 @@ public class ExportSummaryTest {
         String summary = ExportSummary.build(Collections.singletonList(new ExportSummary.LogFile("nezumi.log",
             line("2026-11-27 10:00:00.000", 'E', "save-media", "SaveMedia", message.toString()))));
         String row = row(summary, "save-media");
-        assertTrue(row, row.endsWith("..."));
+        assertTrue(row, row.trim().endsWith("..."));
         assertTrue(row, !row.contains(message.toString()));
     }
 

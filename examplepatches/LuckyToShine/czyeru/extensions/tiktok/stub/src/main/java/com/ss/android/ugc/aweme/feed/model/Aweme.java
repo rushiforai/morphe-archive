@@ -82,5 +82,8 @@ public class Aweme {
     public String getShareUrl() {
         throw new UnsupportedOperationException("Stub");
     }
-}
 
+    public int getAwemeType() {
+        throw new UnsupportedOperationException("Stub");
+    }
+}

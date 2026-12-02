@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Score a Bangla dictation transcript against the Phase 0 evaluation corpus.
-
-Phase 0 of docs/SPELLING-PLAN.md: measure before changing anything. Dictate each
-corpus utterance on the device, save one output line per utterance in corpus order,
-then run this script.
+"""Score a Bangla dictation transcript against the evaluation corpus in tests/dictation/.
 
 Tokens are split exactly the way the on-device runtime normalizer splits them (see the
 tokenisation block below): zero-width joiners stay inside a Bengali word and hyphenated

@@ -63,8 +63,17 @@ object NuvioMergeWork {
                               show: (T) -> String, origin: (T) -> String?): List<T> =
         cached.filter { show(it) !in covered && origin(it) in failed }
     /** Old paused sessions must not resurrect watched episodes; newer rewatches remain valid. */
-    fun retainPlayback(updated: Long, watched: Boolean, completedAt: Long?): Boolean =
-        !watched || completedAt == null || updated > completedAt
+    fun retainPlayback(updated: Long, watched: Boolean, completedAt: Long?, episodeWatchedAt: Long? = null): Boolean {
+        if (!watched) return true
+        // The episode's own watched time is exact; the show's newest seed can predate a completion elsewhere.
+        val latest = listOfNotNull(completedAt, episodeWatchedAt).maxOrNull() ?: return true
+        return updated > latest
+    }
+
+    /** Watched records for the given episodes only; startup must not decode every watched model. */
+    fun <T, K> watchedFor(items: Collection<T>, episodes: Set<K>, ids: Set<String>,
+                          id: (T) -> String, key: (T) -> K): List<T> =
+        if (episodes.isEmpty()) emptyList() else items.filter { id(it) in ids && key(it) in episodes }
     /** A stalled provider must release the sync UI without discarding the saved snapshot. */
     suspend fun <T> provider(source: String, timeoutMs: Long = 45_000, work: suspend () -> T): T =
         try { withTimeout(timeoutMs) { work() } }

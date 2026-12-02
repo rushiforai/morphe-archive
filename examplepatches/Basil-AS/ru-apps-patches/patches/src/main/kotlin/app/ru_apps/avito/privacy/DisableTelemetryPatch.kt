@@ -20,7 +20,7 @@ import app.privacy.patches.analytics.jl4ctuk.disableAnalyticsDependency
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
     description = "Disables Avito first-party clickstream analytics, Avito's direct Adjust telemetry wrapper, AppMetrica, and Varioqub A/B-test reporting.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_AVITO)
 

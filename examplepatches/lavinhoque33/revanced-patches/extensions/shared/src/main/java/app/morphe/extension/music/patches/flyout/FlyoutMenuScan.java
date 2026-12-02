@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-11.
  * Written by lavinhoque33, 2026-11-10.
@@ -18,6 +19,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.music.patches.downloads.DownloadMethod;
 import app.morphe.extension.music.patches.downloads.OfflinePlayerActions;
+import app.morphe.extension.shared.utils.ElementTemplates;
 
 /**
  * What a song or playlist menu names, and which item offers Download. Reads only the serialized items, with no
@@ -38,6 +40,7 @@ public final class FlyoutMenuScan {
     private static final int WATCH_ENDPOINT = 48687757;
     private static final int BROWSE_ENDPOINT = 48687626;
     private static final String CREDITS_PREFIX = "MPTC";
+    private static final String LIST_ITEM_TEMPLATE = "list_item.e";
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
 
     /** @param songId null when the menu is not the menu of one song; the index is of the item to add after. */
@@ -99,11 +102,17 @@ public final class FlyoutMenuScan {
 
     private static boolean matchesPlaylistDownload(ProtoMessage item, ProtoMessage tappedExecutor) {
         ProtoMessage component = item.messagePath(153515154, 172660663, 1, 168777401);
-        if (!component.messagePath(3, 172035250).stringField(1).startsWith("list_item.eml-fe|")) return false;
+        if (!isListItem(component)) return false;
 
         ProtoMessage executor = component.messagePath(5, 413471385, 1, 489973921, 997, 3, 3, 169495254, 204158123);
         return !executor.isEmpty() && executor.contentEquals(tappedExecutor)
                 && isDownloadCommand(executor, 0, true);
+    }
+
+    /** The list row template, "list_item.eml-fe|hash" or "list_item.e-fe|hash" in the newer A/B test. */
+    private static boolean isListItem(ProtoMessage component) {
+        String template = component.messagePath(3, 172035250).stringField(1);
+        return ElementTemplates.endOfName(template, 0, LIST_ITEM_TEMPLATE) >= 0;
     }
 
     /** @param items The serialized menu items, null for an item that is not a message. */
@@ -193,7 +202,7 @@ public final class FlyoutMenuScan {
         // Only this standalone list-row model is replaceable; a carousel's other actions stay intact.
         try {
             ProtoMessage component = new ProtoMessage(item).messagePath(153515154, 172660663, 1, 168777401);
-            if (!component.messagePath(3, 172035250).stringField(1).startsWith("list_item.eml-fe|")) return false;
+            if (!isListItem(component)) return false;
             ProtoMessage click = component.messagePath(5, 413471385, 1, 489973921, 997, 3);
             return isDownloadCommand(click.messageField(3), 0, true);
         } catch (RuntimeException notThisRow) {

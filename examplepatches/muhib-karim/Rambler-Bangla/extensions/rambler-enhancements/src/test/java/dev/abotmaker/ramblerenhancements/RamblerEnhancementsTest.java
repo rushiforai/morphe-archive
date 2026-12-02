@@ -6,6 +6,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.Manifest;
+import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -14,6 +16,10 @@ import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.provider.Settings;
 import android.widget.FrameLayout;
 
 import org.junit.After;
@@ -21,8 +27,12 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowVibrator;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -46,6 +56,9 @@ public final class RamblerEnhancementsTest {
         RamblerDynamicConfig.AGENTIC_EDITOR_INFO_FIELD = "h";
         RamblerDynamicConfig.PCN_GET_EDITOR_INFO_METHOD = "k";
         RamblerDynamicConfig.PCN_PERFORM_ACTION_METHOD = "y";
+        RamblerDynamicConfig.PCN_GET_SURROUNDING_METHOD = "l";
+        RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD = "n";
+        RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD = "m";
         RamblerDynamicConfig.FEATURE_WAVEFORM = false;
         RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS = false;
         RamblerDynamicConfig.FEATURE_PERSONAL_DICTIONARY = false;
@@ -62,6 +75,91 @@ public final class RamblerEnhancementsTest {
         RamblerDynamicConfig.SHADER_COLLAPSING_FIELD = "i";
         RamblerDynamicConfig.SHADER_EXIT_FADE_FIELD = "j";
         RamblerDynamicConfig.SHADER_GLOBAL_ALPHA_FIELD = "o";
+    }
+
+    @Test
+    public void dictationHapticsFollowListeningCallbacksAndTouchFeedbackSetting() {
+        Application app = RuntimeEnvironment.getApplication();
+        RamblerFlagRuntime.seedApplicationContext(app);
+        Shadows.shadowOf(app).grantPermissions(Manifest.permission.VIBRATE);
+        ShadowVibrator vibrator = Shadow.extract(app.getSystemService(Vibrator.class));
+        vibrator.setHasVibrator(true);
+        Settings.System.putInt(app.getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1);
+
+        assertFalse(RamblerEnhancementsSettings.readDictationHapticsEnabled(app));
+        RamblerDictationStats.onVoiceStart();
+        assertFalse(vibrator.isVibrating());
+
+        assertTrue(RamblerEnhancementsSettings.writeDictationHapticsEnabled(app, true));
+        // Unpaired stop without an active listening session should not vibrate.
+        RamblerDictationStats.clearForTesting();
+        RamblerDictationStats.onListeningStop();
+        assertFalse(vibrator.isVibrating());
+
+        RamblerDictationStats.onVoiceStart();
+        assertTrue(vibrator.isVibrating());
+        // On API 31+, Robolectric records predefined effects as vibration segments.
+        List<?> startSegments = ReflectionHelpers.getStaticField(
+                ShadowVibrator.class, "vibrationEffectSegments");
+        assertEquals(Integer.valueOf(VibrationEffect.EFFECT_CLICK),
+                ReflectionHelpers.<Integer>callInstanceMethod(startSegments.get(0), "getEffectId"));
+        VibrationAttributes attributes =
+                (VibrationAttributes) vibrator.getVibrationAttributesFromLastVibration();
+        assertEquals(VibrationAttributes.USAGE_TOUCH, attributes.getUsage());
+
+        RamblerDictationStats.onListeningStop();
+        List<?> stopSegments = ReflectionHelpers.getStaticField(
+                ShadowVibrator.class, "vibrationEffectSegments");
+        assertEquals(Integer.valueOf(VibrationEffect.EFFECT_TICK),
+                ReflectionHelpers.<Integer>callInstanceMethod(stopSegments.get(0), "getEffectId"));
+
+        // Duplicate stop without a new start must be ignored.
+        ShadowVibrator.reset();
+        vibrator.setHasVibrator(true);
+        RamblerDictationStats.onListeningStop();
+        assertFalse(vibrator.isVibrating());
+
+        // When system Touch feedback is OFF, this explicit opt-in cue still vibrates
+        // using USAGE_ALARM so Android doesn't silently mute it.
+        ShadowVibrator.reset();
+        vibrator.setHasVibrator(true);
+        Settings.System.putInt(app.getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 0);
+        RamblerDictationStats.onVoiceStart();
+        assertTrue(vibrator.isVibrating());
+        VibrationAttributes fallbackAttributes =
+                (VibrationAttributes) vibrator.getVibrationAttributesFromLastVibration();
+        assertEquals(VibrationAttributes.USAGE_ALARM, fallbackAttributes.getUsage());
+
+        // Missing VIBRATE permission must fail silently without vibrating.
+        ShadowVibrator.reset();
+        vibrator.setHasVibrator(true);
+        Settings.System.putInt(app.getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1);
+        Shadows.shadowOf(app).denyPermissions(Manifest.permission.VIBRATE);
+        RamblerDictationStats.onVoiceStart();
+        assertFalse(vibrator.isVibrating());
+    }
+
+    @Test
+    public void backupRoundTripsAutoLearnAndDictationHapticsSettings() {
+        Context context = RuntimeEnvironment.getApplication();
+        assertTrue(RamblerEnhancementsSettings.writeDictationHapticsEnabled(context, true));
+        assertTrue(RamblerEnhancementsSettings.writeAutoLearnFixesEnabled(context, true));
+        assertTrue(RamblerEnhancementsSettings.writeAutoLearnToastEnabled(context, false));
+
+        String backup = RamblerBackupManager.exportJson(context);
+        assertTrue(backup.contains("\"dictationHapticsEnabled\": true"));
+        assertTrue(backup.contains("\"autoLearnFixesEnabled\": true"));
+        assertTrue(backup.contains("\"autoLearnToastEnabled\": false"));
+
+        assertTrue(RamblerEnhancementsSettings.writeDictationHapticsEnabled(context, false));
+        assertTrue(RamblerEnhancementsSettings.writeAutoLearnFixesEnabled(context, false));
+        assertTrue(RamblerEnhancementsSettings.writeAutoLearnToastEnabled(context, true));
+
+        RamblerBackupManager.ImportResult res = RamblerBackupManager.importJson(context, backup);
+        assertTrue(res.message, res.success);
+        assertTrue(RamblerEnhancementsSettings.readDictationHapticsEnabled(context));
+        assertTrue(RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context));
+        assertFalse(RamblerEnhancementsSettings.readAutoLearnToastEnabled(context));
     }
 
     @Test
@@ -144,7 +242,7 @@ public final class RamblerEnhancementsTest {
     /**
      * The patcher turns a {@code true} result into "Gboard, skip your own light bar". A frame the
      * renderer painted nothing in must therefore report {@code false}, otherwise Gboard's bar is
-     * suppressed for an empty frame and the whole bar goes blank (S10+ v32.6.0 report).
+     * suppressed for an empty frame and the whole bar goes blank (Android 12 v32.6.0 report).
      */
     @Test
     public void zeroExternalAlphaNeverSuppressesGboardsOwnBar() {
@@ -1704,6 +1802,270 @@ public final class RamblerEnhancementsTest {
                     l.onPrefChanged(this, key);
                 }
             }
+        }
+    }
+
+    @Test
+    public void waveformSettingsCacheHitsSamePrefsAndInvalidatesOnWrite() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerWaveformSettings.preferencesOrNull(context).edit().clear().commit();
+        RamblerWaveformSettings.writeListeningStyle(
+                context, RamblerWaveformSettings.LISTENING_HEX_DOT_SCOPE);
+
+        RamblerWaveformSettings.SettingsSnapshot first = RamblerWaveformSettings.snapshot(context);
+        RamblerWaveformSettings.SettingsSnapshot second = RamblerWaveformSettings.snapshot(context);
+        assertTrue("Repeated snapshot reads must hit cache", first == second);
+
+        assertTrue(RamblerWaveformSettings.writeListeningStyle(
+                context, RamblerWaveformSettings.LISTENING_HEX_ANDROID_WAVE));
+        RamblerWaveformSettings.SettingsSnapshot third = RamblerWaveformSettings.snapshot(context);
+        assertTrue("Write must invalidate snapshot cache", first != third);
+        assertTrue(third.isAndroidWaveListening());
+    }
+
+    @Test
+    public void autoUpdaterParsesNestedAssetObjectsAndHonorsPreCancelledFlag()
+            throws InterruptedException {
+        Context context = RuntimeEnvironment.getApplication();
+        String json = "{"
+                + "\"tag_name\": \"v33.0.0\","
+                + "\"html_url\": \"https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v33.0.0\","
+                + "\"author\": {\"login\": \"maintainer\", \"meta\": {\"id\": 1}},"
+                + "\"body\": \"Release {with braces} and details\","
+                + "\"assets\": ["
+                + "{\"name\": \"patches-33.0.0.mpp\", \"size\": 1024, "
+                + "\"browser_download_url\": \"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v33.0.0/patches-33.0.0.mpp\"},"
+                + "{\"name\": \"RamblerBangla-v33.0.0-gboard-18.5.4-arm64-v8a.apk\", \"size\": 52428800, "
+                + "\"browser_download_url\": \"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v33.0.0/RamblerBangla-v33.0.0-gboard-18.5.4-arm64-v8a.apk\"},"
+                + "{\"name\": \"SHA256SUMS.txt\", \"size\": 256, "
+                + "\"browser_download_url\": \"https://github.com/muhib-karim/Rambler-Bangla/releases/download/v33.0.0/SHA256SUMS.txt\"}"
+                + "]"
+                + "}";
+        RamblerAutoUpdater.ReleaseInfo info = RamblerAutoUpdater.parseLatestReleaseJson(json);
+        assertNotNull(info);
+        assertEquals("v33.0.0", info.tagName);
+        assertEquals("RamblerBangla-v33.0.0-gboard-18.5.4-arm64-v8a.apk", info.apkName);
+        assertEquals(52428800L, info.apkSizeBytes);
+        assertTrue(info.hasDirectApk());
+        assertTrue(info.sha256SumsUrl.endsWith("/SHA256SUMS.txt"));
+
+        java.io.File staleApk = new java.io.File(context.getCacheDir(), "rambler-bangla-update.apk");
+        if (staleApk.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            staleApk.delete();
+        }
+        java.util.concurrent.atomic.AtomicBoolean cancelFlag =
+                new java.util.concurrent.atomic.AtomicBoolean(true);
+        final int[] callbacks = {0};
+        RamblerAutoUpdater.downloadAndVerifyAsync(
+                context,
+                info,
+                cancelFlag,
+                new RamblerAutoUpdater.DownloadCallback() {
+                    @Override
+                    public void onProgress(int percent, long downloadedBytes, long totalBytes) {
+                        callbacks[0]++;
+                    }
+
+                    @Override
+                    public void onReadyToInstall(java.io.File verifiedApk, String sha256Hex) {
+                        callbacks[0]++;
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        callbacks[0]++;
+                    }
+                });
+        Thread.sleep(150L);
+        assertEquals(0, callbacks[0]);
+        assertFalse(staleApk.exists());
+    }
+
+    @Test
+    public void dictationStatsAndTextPipelineHonorSensitiveGateAndBengaliDari() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerEnhancementsSettings.preferencesOrNull(context).edit().clear().commit();
+        RamblerDictationStats.resetStats(context);
+        RamblerTextPipeline.clearHistory(context);
+        RamblerFlagRuntime.seedApplicationContext(context);
+
+        assertEquals(4, RamblerDictationStats.countWords("বাংলায় আমি ভালো আছি"));
+        assertEquals("এটা পাঠাও",
+                RamblerTextPipeline.stripMatchingSuffix(
+                        "এটা পাঠাও, hit send\u0964",
+                        Collections.singletonList("hit send")));
+        assertEquals("আমি ভালো আছি",
+                RamblerTextPipeline.stripTrailingPeriod("আমি ভালো আছি\u0964"));
+        assertEquals("\u0964", RamblerTextPipeline.stripTrailingPeriod("\u0964"));
+
+        boolean prevProd = RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS;
+        boolean prevBangla = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
+        try {
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = true;
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = false;
+            RamblerEnhancementsSettings.writeHistoryEnabled(context, true);
+
+            android.view.inputmethod.EditorInfo incognito = new android.view.inputmethod.EditorInfo();
+            incognito.packageName = "com.example.vault";
+            incognito.imeOptions = android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+            String out = RamblerTextPipeline.processCommitText(
+                    new FakePcn(incognito), "Private vault note one two.");
+            assertEquals("Private vault note one two.", out);
+            assertEquals(0L, RamblerDictationStats.readSnapshot(context).totalWords);
+            assertTrue(RamblerTextPipeline.readHistory(context).isEmpty());
+        } finally {
+            RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS = prevProd;
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = prevBangla;
+            RamblerDictationStats.resetStats(context);
+            RamblerTextPipeline.clearHistory(context);
+        }
+    }
+
+    @Test
+    public void atMentionAutoLearnSkipsBareNumbersAndReplaceEntriesRefreshesCache() {
+        Context context = RuntimeEnvironment.getApplication();
+        List<String> autoTokens = RamblerAtMentionStore.extractAutoLearnableTokens(
+                "ping @username or 11alex@example.com code 24x7support pin 482910 year 2026 time 5pm ");
+        assertTrue(autoTokens.contains("@username"));
+        assertTrue(autoTokens.contains("11alex@example.com"));
+        assertTrue(autoTokens.contains("24x7support"));
+        assertFalse(autoTokens.contains("482910"));
+        assertFalse(autoTokens.contains("2026"));
+        assertFalse(autoTokens.contains("5pm"));
+
+        try {
+            RamblerAtMentionStore.replaceEntries(
+                    context,
+                    Collections.singletonList(
+                            new RamblerAtMentionStore.Entry("@username", 3, 5000L)));
+            List<RamblerAtMentionStore.Entry> readBack = RamblerAtMentionStore.readEntries(context);
+            assertEquals(1, readBack.size());
+            assertEquals("@username", readBack.get(0).token);
+        } finally {
+            RamblerAtMentionStore.replaceEntries(
+                    context, Collections.<RamblerAtMentionStore.Entry>emptyList());
+        }
+    }
+
+    @Test
+    public void backupManagerRoundTripsExpandedSectionsCachesAndPendingFlush() {
+        Context context = RuntimeEnvironment.getApplication();
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        prefs.edit().clear().commit();
+        RamblerEnhancementsSettings.defaultPreferencesOrNull(context).edit().clear().commit();
+        RamblerLearnedFixes.clearAll(context);
+        RamblerAtMentionStore.replaceEntries(
+                context, Collections.<RamblerAtMentionStore.Entry>emptyList());
+        RamblerSwiftKeyShortcutsStore.clearAll(context);
+
+        final List<String> dictWords = new java.util.ArrayList<String>(
+                Collections.singletonList("RamblerWord"));
+        final boolean[] addWordsOk = {true};
+        RamblerMuseStatsBridge.setBackendForTesting(new RamblerMuseStatsBridge.Backend() {
+            @Override
+            public List<String> readWords(Context c) {
+                return new java.util.ArrayList<String>(dictWords);
+            }
+
+            @Override
+            public boolean addWords(Context c, java.util.Collection<String> words) {
+                if (!addWordsOk[0]) {
+                    return false;
+                }
+                dictWords.addAll(words);
+                return true;
+            }
+
+            @Override
+            public boolean removeWord(Context c, String word) {
+                return dictWords.remove(word);
+            }
+
+            @Override
+            public boolean clearAllWords(Context c) {
+                dictWords.clear();
+                return true;
+            }
+
+            @Override
+            public String readCustomInstruction(Context c) {
+                return "";
+            }
+
+            @Override
+            public boolean writeCustomInstruction(Context c, String value) {
+                return true;
+            }
+        });
+
+        try {
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings
+                    .setEnabled(context, false);
+            List<RamblerLearnedFixes.EditPair> pairs = Collections.singletonList(
+                    new RamblerLearnedFixes.EditPair("বারি", "বারি", "বাড়ি"));
+            RamblerLearnedFixes.DictationEdit dEdit = new RamblerLearnedFixes.DictationEdit(
+                    RamblerLearnedFixes.Outcome.EDITED,
+                    pairs,
+                    1,
+                    1,
+                    Collections.<List<String>>emptyList());
+            RamblerLearnedFixes.recordEdit(context, dEdit, 1000L);
+            RamblerLearnedFixes.recordEdit(context, dEdit, 2000L);
+            assertEquals(1, RamblerLearnedFixes.readActiveFixes(context).size());
+
+            RamblerAtMentionStore.replaceEntries(
+                    context,
+                    Collections.singletonList(
+                            new RamblerAtMentionStore.Entry("@username", 4, 2000L)));
+            RamblerSwiftKeyShortcutsStore.putShortcut(context, "!hi", "Hello");
+            prefs.edit().putBoolean(
+                    "pref_rambler_hidden_flag_enable_email_provider_completion", false).commit();
+
+            String exported = RamblerBackupManager.exportJson(context);
+
+            // Reset state and fail dictionary restore on first import to exercise pending staging.
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings
+                    .setEnabled(context, true);
+            RamblerLearnedFixes.clearAll(context);
+            RamblerAtMentionStore.replaceEntries(
+                    context, Collections.<RamblerAtMentionStore.Entry>emptyList());
+            RamblerSwiftKeyShortcutsStore.clearAll(context);
+            prefs.edit().putBoolean(
+                    "pref_rambler_hidden_flag_enable_email_provider_completion", true).commit();
+            dictWords.clear();
+            addWordsOk[0] = false;
+
+            RamblerBackupManager.ImportResult res =
+                    RamblerBackupManager.importJson(context, exported);
+            assertTrue(res.message, res.success);
+            assertFalse(com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings
+                    .isEnabled(context));
+            assertEquals(1, RamblerLearnedFixes.readActiveFixes(context).size());
+            assertEquals(1, RamblerAtMentionStore.readEntries(context).size());
+            assertEquals("@username", RamblerAtMentionStore.readEntries(context).get(0).token);
+            assertEquals(1, RamblerSwiftKeyShortcutsStore.readShortcuts(context).size());
+            assertFalse(prefs.getBoolean(
+                    "pref_rambler_hidden_flag_enable_email_provider_completion", true));
+            assertNotNull(prefs.getString(
+                    RamblerBackupManager.PREF_KEY_PENDING_RESTORE_WORDS, null));
+
+            // Cooldown gate after failed flush, then forced flush clears pending words.
+            assertEquals(0, RamblerBackupManager.flushPendingDictionaryWords(context, false));
+            addWordsOk[0] = true;
+            assertEquals(0, RamblerBackupManager.flushPendingDictionaryWords(context, false));
+            assertEquals(1, RamblerBackupManager.flushPendingDictionaryWords(context, true));
+            assertNull(prefs.getString(
+                    RamblerBackupManager.PREF_KEY_PENDING_RESTORE_WORDS, null));
+            assertTrue(dictWords.contains("RamblerWord"));
+        } finally {
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings
+                    .setEnabled(context, true);
+            RamblerLearnedFixes.clearAll(context);
+            RamblerAtMentionStore.replaceEntries(
+                    context, Collections.<RamblerAtMentionStore.Entry>emptyList());
+            RamblerSwiftKeyShortcutsStore.clearAll(context);
+            prefs.edit().clear().commit();
         }
     }
 

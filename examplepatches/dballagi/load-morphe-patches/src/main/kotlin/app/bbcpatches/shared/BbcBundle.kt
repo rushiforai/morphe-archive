@@ -1,7 +1,11 @@
 package app.bbcpatches.shared
 
-import app.bbcpatches.patches.content.adEdits
+import app.bbcpatches.patches.appearance.loadingThemeEdits
+import app.bbcpatches.patches.content.legacyAdEdits
 import app.bbcpatches.patches.content.subscriptionEdits
+import app.bbcpatches.patches.content.videoAutoplayEdits
+import app.bbcpatches.patches.content.videoReadinessEdits
+import app.bbcpatches.patches.privacy.usageAnalyticsEdits
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
@@ -54,8 +58,10 @@ internal fun rewriteBbcBundle(input: ByteArray, edits: List<BbcBundleEdit>): Byt
 
     // Normalize only complete, recognized patch states. This permits either patch order
     // without accepting partial rewrites or weakening the original whole-bundle hash guard.
+    if (videoReadinessEdits.all { it.matches(input, it.replacement) } &&
+        !legacyAdEdits.all { it.matches(input, it.replacement) }) unsupported()
     val normalized = input.copyOf()
-    for (group in listOf(subscriptionEdits, adEdits)) {
+    for (group in listOf(subscriptionEdits, legacyAdEdits, videoReadinessEdits, videoAutoplayEdits, loadingThemeEdits, usageAnalyticsEdits)) {
         if (group.all { it.matches(input, it.original) }) continue
         if (!group.all { it.matches(input, it.replacement) }) unsupported()
         group.forEach { it.original.copyInto(normalized, it.offset) }

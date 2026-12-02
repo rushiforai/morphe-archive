@@ -839,9 +839,7 @@ private val colorHooksPatch = bytecodePatch {
 @Suppress("unused")
 val materialYouPatch = bytecodePatch(
     name = "Material You",
-    description = "Uses wallpaper colors (Android 12+) or a preset/custom accent color (Android 10+) instead of LinkedIn blue and the " +
-        "green of selected filters, and Material 3 surface colors for backgrounds, cards, bars and borders. " +
-        "Some screens drawn by LinkedIn's servers may keep their own colors.",
+    description = "Applies wallpaper colors (Android 12+) or a custom accent color (Android 10+) and Material 3 surfaces instead of LinkedIn's default theme.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_LINKEDIN)
@@ -898,9 +896,7 @@ private val amoledResourcePatch = resourcePatch {
 @Suppress("unused")
 val amoledBlackBarsPatch = bytecodePatch(
     name = "Pitch black",
-    description = "Replaces the gray backgrounds of dark mode with black, and cards with a slightly lighter " +
-        "black, across the entire app. Takes effect when the system is in dark mode. Works with or without " +
-        "Material You.",
+    description = "Replaces dark mode's gray backgrounds with pure black across the app when system dark mode is active.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_LINKEDIN)

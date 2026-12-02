@@ -11,6 +11,7 @@
  * Modified by lavinhoque33, 2026-11-25.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
@@ -68,6 +69,29 @@ public final class GlassMenusPatch {
     /** True when this build has glass menus and the user turned them on, so menus show glass, not a solid fill. */
     public static boolean isActive() {
         return isPatchIncluded() && isEnabled();
+    }
+
+    /**
+     * True when glass snack bars are on. The snack bar code reads it once, when it themes the snack bars to the app,
+     * so a change of the setting applies after a restart.
+     */
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
+    public static boolean isSnackbarEnabled() {
+        return isActive() && SharedYouTubeSettings.GLASS_SNACKBARS.get();
+    }
+
+    /**
+     * Receives a snack bar that its container has just added to itself. The glass shows a still, frosted copy of the
+     * window as it was before the snack bar appeared.
+     */
+    public static void onSnackbar(@Nullable View snackbar) {
+        if (snackbar == null || !isSnackbarEnabled()) return;
+
+        try {
+            GlassSurface.apply(snackbar, snackbar, null, null, GlassSurface.Shape.SNACKBAR, false);
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not attach glass snack bar", ex);
+        }
     }
 
     public static void onBottomSheetStarting(@Nullable Dialog dialog) {

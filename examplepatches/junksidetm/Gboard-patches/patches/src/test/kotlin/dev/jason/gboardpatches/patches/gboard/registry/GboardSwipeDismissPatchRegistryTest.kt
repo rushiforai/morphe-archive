@@ -12,11 +12,6 @@ class GboardSwipeDismissPatchRegistryTest {
         assertTrue(gboardSwipeDismissPatch.default)
         assertTrue(
             gboardSwipeDismissPatch.description.orEmpty().contains(
-                "從建議列或工具列向下滑動以關閉鍵盤。",
-            ),
-        )
-        assertTrue(
-            gboardSwipeDismissPatch.description.orEmpty().contains(
                 "Swipe down from the suggestions or toolbar to close the keyboard.",
             ),
         )

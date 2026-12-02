@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -56,11 +57,8 @@ import static app.morphe.extension.shared.utils.Utils.hideViewUnderCondition;
 import static app.morphe.extension.shared.utils.Utils.isSDKAbove;
 import static app.morphe.extension.shared.utils.Utils.runOnMainThreadDelayed;
 
-import android.content.Context;
 import android.graphics.Color;
-import android.media.AudioManager;
 import android.os.SystemClock;
-import android.view.KeyEvent;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -71,6 +69,7 @@ import java.lang.ref.WeakReference;
 import java.util.Arrays;
 
 import app.morphe.extension.music.patches.utils.MusicLightTheme;
+import app.morphe.extension.music.patches.utils.MusicMediaSession;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoType;
 import app.morphe.extension.music.utils.VideoUtils;
@@ -362,23 +361,21 @@ public class PlayerPatch {
 
     /**
      * Registers miniplayer button listeners on 8.51+, where the legacy pending-intent listener
-     * fingerprints no longer exist. Media key events match the mechanism used by headsets.
+     * fingerprints no longer exist. The buttons skip through the media session of YouTube Music.
      */
     public static void setPreviousNextButtonOnClickListener(View view) {
         int previousButtonViewId = getPreviousButtonId();
         if (previousButtonViewId != 0) {
             View previousButtonView = view.findViewById(previousButtonViewId);
             hideViewUnderCondition(!ADD_MINIPLAYER_PREVIOUS_BUTTON, previousButtonView);
-            previousButtonView.setOnClickListener(v ->
-                    dispatchMediaKeyEvent(v.getContext(), KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+            previousButtonView.setOnClickListener(v -> MusicMediaSession.skipToPrevious());
         }
 
         int nextButtonViewId = getNextButtonId();
         if (nextButtonViewId != 0) {
             View nextButtonView = view.findViewById(nextButtonViewId);
             hideViewUnderCondition(!ADD_MINIPLAYER_NEXT_BUTTON, nextButtonView);
-            nextButtonView.setOnClickListener(v ->
-                    dispatchMediaKeyEvent(v.getContext(), KeyEvent.KEYCODE_MEDIA_NEXT));
+            nextButtonView.setOnClickListener(v -> MusicMediaSession.skipToNext());
         }
     }
 
@@ -409,20 +406,6 @@ public class PlayerPatch {
         if (nextButtonView != null) newArray[i] = nextButtonView;
 
         return newArray;
-    }
-
-    private static void dispatchMediaKeyEvent(Context context, int keyCode) {
-        if (context.getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager audioManager) {
-            try {
-                long now = SystemClock.uptimeMillis();
-                audioManager.dispatchMediaKeyEvent(
-                        new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
-                audioManager.dispatchMediaKeyEvent(
-                        new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
-            } catch (Exception ex) {
-                Logger.printException(() -> "dispatchMediaKeyEvent failure", ex);
-            }
-        }
     }
 
     private static int getPreviousButtonId() {

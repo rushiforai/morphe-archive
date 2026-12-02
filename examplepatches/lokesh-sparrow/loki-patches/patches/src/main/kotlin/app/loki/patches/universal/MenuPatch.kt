@@ -29,12 +29,23 @@ private val menuManifestPatch = resourcePatch {
             val pkg = document.documentElement.getAttribute("package")
             if (pkg.isEmpty()) return@use
 
+            // loki://patches is a second, Android-level way in: any app (or a link, or adb) that opens that URL
+            // lands on the Loki screen, so the entry does not depend on the host app's own click plumbing.
             application.appendChild(document.node(
                 "activity",
                 "android:name" to "$MENU.MenuActivity",
                 "android:exported" to "true",
                 "android:label" to "Loki Patches",
                 "android:theme" to "@android:style/Theme.DeviceDefault.DayNight",
+                children = listOf(document.node(
+                    "intent-filter",
+                    children = listOf(
+                        document.node("action", "android:name" to "android.intent.action.VIEW"),
+                        document.node("category", "android:name" to "android.intent.category.DEFAULT"),
+                        document.node("category", "android:name" to "android.intent.category.BROWSABLE"),
+                        document.node("data", "android:scheme" to "loki", "android:host" to "patches"),
+                    ),
+                )),
             ))
             application.appendChild(document.node(
                 "activity-alias",

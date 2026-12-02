@@ -1,0 +1,41 @@
+name: Extension tests
+
+on:
+  push:
+    paths:
+      - 'extensions/**'
+      - '.github/workflows/extension-tests.yml'
+  pull_request:
+    paths:
+      - 'extensions/**'
+      - '.github/workflows/extension-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: vBook extension tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      - name: Test convert-editor
+        run: node --test extensions/convert-editor/tests/editor.test.cjs
+
+      - name: Test convert-editor-local
+        run: node --test extensions/convert-editor-local/tests/editor.test.cjs
+
+      # package.py also fails on an embedded API key or a nested load(), which vBook cannot run.
+      - name: Package convert-editor
+        run: python3 extensions/convert-editor/package.py "$RUNNER_TEMP/dist"
+
+      - name: Package convert-editor-local
+        run: python3 extensions/convert-editor-local/package.py "$RUNNER_TEMP/dist-local"

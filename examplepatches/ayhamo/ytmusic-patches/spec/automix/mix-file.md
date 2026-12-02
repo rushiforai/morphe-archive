@@ -142,6 +142,9 @@ Test: `node --test scripts/test_automix_plan.mjs` (the "mix file" tests).
    next in line not added twice (A→B, B→C queues A, B, C; `mixQueue`). The queue before it is replaced
    (the playing song too, unless it is the first of the file's songs), so the file plays exactly in its
    order, whatever was queued before. The first song plays; when it is the playing song, it plays on.
+   Nothing is added after it on its own: YouTube Music's "load the playlist's next part" is turned off
+   first (best-mix.md rule 9.5), or a queue made while a playlist played got that playlist's next 50
+   songs after the file's (seen 2026-12-02).
    A second press starts the same fresh queue again. The button
    stays in the Mix files row for the last imported file (while the app or page stays open). The
    readable mixes count, also those kept as saved or skipped by a refused lock; skipped mixes

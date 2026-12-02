@@ -4,10 +4,13 @@
  */
 package app.morphe.extension.tiktok.comment;
 
+import android.content.res.Resources;
 import android.view.View;
+import android.view.ViewParent;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.SystemBarInsets;
@@ -29,7 +32,8 @@ import app.morphe.extension.tiktok.settings.SystemBarInsets;
  *   answer for an account outside the experiment.</li>
  * </ul>
  *
- * <p>{@link #expandedHeight} keeps the sheet the chevron stretches below the status bar (#556).
+ * <p>{@link #expandedHeight} keeps the sheet the chevron stretches below the status bar (#556),
+ * and {@link #shrinkShown} keeps the video full size behind a stretched sheet.
  */
 public final class CommentSheetGates {
     static final String FULL_PAGE_KEY = "comment_panel_full_page";
@@ -71,15 +75,15 @@ public final class CommentSheetGates {
      * gap of 8dp, and grows the sheet up from its bottom edge to it. On an edge-to-edge window
      * that put the sheet's top, and its close and collapse buttons, under the clock wherever the
      * status bar is taller than the room under the sheet. The height is cut so the top stays the
-     * same gap below the status bar and any cutout. A sheet that isn't laid out, no insets, or a
-     * failure, and TikTok's height stands. Never throws.
+     * same gap below the status bar and any cutout. The stretch by hand and the one Remember
+     * expanded comments taps as the sheet opens both come through here (#558), so a sheet still
+     * sliding up from below the screen is measured where it comes to rest. A sheet that isn't
+     * laid out, no insets, or a failure, and TikTok's height stands. Never throws.
      */
     public static int expandedHeight(View sheet, int height, int gap) {
         try {
             if (sheet == null || !sheet.isAttachedToWindow() || sheet.getHeight() <= 0) return height;
-            int[] at = new int[2];
-            sheet.getLocationInWindow(at);
-            int bottom = at[1] + sheet.getHeight();
+            int bottom = restingBottom(sheet);
             int topBar = SystemBarInsets.current(sheet).top;
             int fitted = belowTopBar(height, gap, bottom, topBar);
             if (fitted != height) {
@@ -92,6 +96,50 @@ public final class CommentSheetGates {
             Logger.printException(() -> "expandedHeight failure", failure);
             return height;
         }
+    }
+
+    /**
+     * Injection point, first thing in the feed's video shrink, on how much of the comment sheet
+     * shows ({@code shown}) out of its height ({@code sheet}) (#556). The feed scales the video
+     * into the room above the sheet, so a sheet stretched over the screen (the expand button,
+     * TikTok's pull to full screen, Open the comments at full height) left it a tiny box in the
+     * strip under the status bar. A stretched sheet reads as closed instead: the video stays full
+     * size behind it. So does a sheet the expand button is stretching: the panel reports each
+     * step of the stretch with the height it measured before that step, and the one step stretch
+     * that Remember expanded comments makes reports nothing but TikTok's height. Any other sheet,
+     * paused, or a failure, and TikTok's numbers stand. Never throws.
+     */
+    public static float shrinkShown(float shown, float sheet) {
+        try {
+            if (shown <= 0f || Setting.isPaused()) return shown;
+            int screen = Resources.getSystem().getDisplayMetrics().heightPixels;
+            if (!ExpandedComments.stretched((int) sheet, screen) && !ExpandedComments.expandedNow()) return shown;
+            HookStatus.bound(FAMILY, "video kept full size behind stretched comments");
+            return 0f;
+        } catch (Throwable failure) {
+            Logger.printException(() -> "shrinkShown failure", failure);
+            return shown;
+        }
+    }
+
+    /**
+     * Where the sheet's bottom edge rests in its window: where it is now less the slide it's part
+     * of, and never below the window's own bottom. The panel slides the sheet up from below the
+     * screen as it opens, and Remember expanded comments taps in that first frame (#558), when
+     * the bottom still reads far under the screen and no cut looked needed.
+     */
+    static int restingBottom(View sheet) {
+        int[] at = new int[2];
+        sheet.getLocationInWindow(at);
+        float slide = 0f;
+        for (View view = sheet; view != null; ) {
+            slide += view.getTranslationY();
+            ViewParent parent = view.getParent();
+            view = parent instanceof View ? (View) parent : null;
+        }
+        int bottom = Math.round(at[1] - slide) + sheet.getHeight();
+        int window = sheet.getRootView().getHeight();
+        return window > 0 ? Math.min(bottom, window) : bottom;
     }
 
     /**

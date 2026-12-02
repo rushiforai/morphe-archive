@@ -33,6 +33,21 @@ assert.equal(lock.packages['node_modules/npm'], undefined,
 assert.equal(lock.packages['node_modules/@semantic-release/npm']?.link, true,
   'The unused npm plugin must resolve to the reviewed local stub');
 
+// npm may resolve incompatible plugin versions in nested node_modules while
+// keeping the root stub intact. Check all lockfile locations, not just the root.
+const npmCliPaths = Object.keys(lock.packages).filter(p =>
+  /(^|\/)node_modules\/npm$/.test(p));
+assert.deepEqual(npmCliPaths, [],
+  'Unused npm CLI installed in the dependency tree');
+const npmPluginPaths = Object.keys(lock.packages).filter(p =>
+  /(^|\/)node_modules\/@semantic-release\/npm$/.test(p));
+assert.deepEqual(npmPluginPaths, ['node_modules/@semantic-release/npm'],
+  'A second npm publishing plugin bypasses the reviewed stub');
+assert.equal(lock.packages['node_modules/@semantic-release/npm'].resolved, stubPath,
+  'The npm publishing plugin must link to the reviewed stub path');
+assert.equal(lock.packages[stubPath]?.version, stub.version,
+  'The disabled plugin version must match its locked local metadata');
+
 // GHSA-g3hv-75wg-m249: all versions >=7.0.0 and <11.0.1 are affected.
 const isAffectedMinimatch = version => {
   const numbers = (version || '').split('.').map(Number);

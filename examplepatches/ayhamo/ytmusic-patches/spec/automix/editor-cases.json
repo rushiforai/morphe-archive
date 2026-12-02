@@ -2236,7 +2236,7 @@
    }
   },
   {
-   "name": "the same pair with no speeds: 10% apart, no beat match",
+   "name": "the same pair with no speeds: 10% apart, a glide (no beat match under the 8% cap before 2026-12-01)",
    "engine": 3,
    "out": {
     "bpm": 102.3,
@@ -2260,15 +2260,15 @@
     }
    },
    "expect": {
-    "style": "crossfade",
-    "bars": 0,
-    "durationSec": 4.692082,
-    "mixOutTrackTime": 215.007918,
-    "mixInTrackTime": 0,
-    "glide": false,
-    "kickLock": false,
+    "style": "blend",
+    "bars": 2,
+    "durationSec": 4.922931,
+    "mixOutTrackTime": 211.543695,
+    "mixInTrackTime": 0.4,
+    "glide": true,
+    "kickLock": true,
     "warnings": [
-     "tempos 10% apart (v2 stretches at most 8%): plays without beat match"
+     "no intro in the next song to blend over"
     ]
    }
   }

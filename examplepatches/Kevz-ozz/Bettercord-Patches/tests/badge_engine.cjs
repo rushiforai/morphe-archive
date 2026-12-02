@@ -44,13 +44,13 @@ function world(opts = {}) {
     };
     const factory = new Function('env', 'later', 'clearTimeout', 'http', 'nowFn', 'dispatched', `
         const Date = (() => { const R = globalThis.Date; function D(...a) { return a.length ? new R(...a) : new R(nowFn()); } D.now = nowFn; D.UTC = R.UTC; return D; })();
-        const settings = env.settings, global = {clearTimeout, __r: id => id === 1113 ? {getToken: () => "TOK"} : null}, features = {badges:true};
+        const settings = env.settings, global = {clearTimeout, __r: id => id === 1098 ? {getToken: () => "TOK"} : null}, features = {badges:true};
         function enabled(k) { return !!settings[k]; }
         function notify() {} function save() {} function backgroundSync() {}
         function currentId() { return "111111111111111111"; }
         function inspectedExport(id) {
             if (id === 502) return {getId: () => "111111111111111111", getAnalyticsToken: () => "AT", getSessionId: () => "S"};
-            if (id === 1113) return {getToken: () => "TOK"};
+            if (id === 1098) return {getToken: () => "TOK"};
             return null;
         }
         function questDesktopProperties() {} const quest = {desktop:{session:"hs", signature:"ls"}};

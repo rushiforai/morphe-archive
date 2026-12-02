@@ -212,12 +212,26 @@ public final class PhenotypeSeedData {
             seedPrefs.edit()
                 .putLong("seeded_asset_crc", currentCrc)
                 .putLong("seeded_preset_version", System.currentTimeMillis())
+                .putInt("seeded_curated_version", app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_VERSION)
                 .commit();
 
             Logger.printInfo(() -> "Seeded " + restored + " official baseline flags from updated asset (CRC " +
                 Long.toHexString(currentCrc) + ") + " +
                 app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_FLAGS.size() +
                 " curated flags");
+        } else if (phenoPrefs.getBoolean("_presets_loaded", false)) {
+            int seededCuratedVersion = seedPrefs.getInt("seeded_curated_version", 1);
+            int currentCuratedVersion = app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.CURATED_VERSION;
+            if (seededCuratedVersion < currentCuratedVersion) {
+                int added = app.morphe.extension.shared.patches.flags.PhotoFlagsRegistry.applyCuratedDefaultsSince(
+                    phenoPrefs, seededCuratedVersion);
+                seedPrefs.edit()
+                    .putInt("seeded_curated_version", currentCuratedVersion)
+                    .commit();
+                final int finalAdded = added;
+                Logger.printInfo(() -> "Seeded " + finalAdded + " newly added curated flags (v" +
+                    seededCuratedVersion + " -> v" + currentCuratedVersion + ")");
+            }
         }
         syncActiveAccount(context);
     }

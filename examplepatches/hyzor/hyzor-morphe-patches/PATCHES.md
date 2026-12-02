@@ -1,6 +1,18 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.12.1** (`main`) · **41 patches** across **12 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.16.0** (`main`) · **49 patches** across **13 apps** · back to [README](README.md)
+
+---
+
+## Calm (com.calm.android)
+
+<img src="https://publicmetadata.co.uk/com.calm.android" width="48" height="48" alt="">
+
+**Supported versions:** `7.6.1`
+
+| Patch | Details |
+|---|---|
+| **Unlock Premium** | Unlocks Calm Premium: removes subscription gates, upsell banners, video session locks and content locks. Server-side entitlements and CDN checks are unchanged, so some media (for example Daily Move) can still return HTTP 401. |
 
 ---
 
@@ -54,11 +66,12 @@
 
 <img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="48" height="48" alt="">
 
-**Supported versions:** `4.14.0`
+**Supported versions:** `4.17.0`
 
 | Patch | Details |
 |---|---|
-| **Unlock Premium** | Unlocks FolderSync's premium without the in-app purchase and removes the ads, so you get unlimited sync pairs and the advanced options. |
+| **Disable tracking** | Stops FolderSync's Firebase Analytics, Crashlytics and Sentry reporting, removes the advertising-ID and install-referrer permissions, and skips the Google ad-consent form and ad requests. |
+| **Unlock Premium** | Unlocks FolderSync's premium without the in-app purchase and removes the ads, enabling the webhook and automation options. |
 
 ---
 
@@ -80,11 +93,12 @@
 
 <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="48" height="48" alt="">
 
-**Supported versions:** `6.50.0`
+**Supported versions:** `6.51.0`
 
 | Patch | Details |
 |---|---|
 | **AMOLED Black** | Paints the app's own dark theme pure black (#000000) instead of dark grey, for OLED screens. Native UI only: the games themselves are WebViews with their own web CSS and stay dark grey. |
+| **Disable tracking** | Stops third-party tracking at the source: AppsFlyer install attribution, Datadog RUM/logs/tracing, Google Analytics for Firebase, Crashlytics, Firebase Performance and Sessions, and the Google Mobile Ads SDK. Removes the advertising-ID and install-referrer permissions. Feature flags, push notifications and sign-in keep working. |
 | **Unlock Subscription** | Reports the account as an active Games subscriber, unlocking subscriber-only archives and bonus puzzles. Client side only; the backend may still refuse some content. |
 
 ---
@@ -93,10 +107,11 @@
 
 <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="48" height="48" alt="">
 
-**Supported versions:** `25.3`
+**Supported versions:** `25.4`
 
 | Patch | Details |
 |---|---|
+| **Disable tracking** | Stops nzb360's Firebase Analytics event reporting and turns off Google Analytics, Crashlytics and Firebase Sessions collection. Removes the advertising-ID and Play installer-attribution permissions. Billing, shortcuts and the rest of the app keep working. |
 | **Unlock All Access** | Unlocks All Access without the in-app purchase, so every service module and the Upgrade Center behave as if the subscription is active. |
 
 ---
@@ -118,10 +133,11 @@
 
 <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="48" height="48" alt="">
 
-**Supported versions:** `20261016`
+**Supported versions:** `20261125`
 
 | Patch | Details |
 |---|---|
+| **Disable tracking** | Stops Google Analytics for Firebase and the Facebook Audience Network opt-ins, and removes the advertising-ID and Play install-referrer permissions. Ads, Sleep Cloud sync and crash-email reporting keep working. |
 | **Enable Cloud Premium** | Reports the Sleep Cloud subscription as active. Client side only; the backend may still refuse. |
 | **Enable Premium** | Unlocks Sleep as Android Premium. Tap Wait I already Paid when Prompted |
 
@@ -131,10 +147,11 @@
 
 <img src="https://publicmetadata.co.uk/com.snorelab.app" width="48" height="48" alt="">
 
-**Supported versions:** `2.33.7.7953`
+**Supported versions:** `2.34.0.8791`
 
 | Patch | Details |
 |---|---|
+| **Disable tracking** | Stops AppsFlyer attribution and events, Google Analytics for Firebase, Crashlytics, Firebase Performance and Sessions, and Customer.io's analytics pipeline. Removes the advertising-ID and install-referrer permissions. Push notifications and sign-in keep working. |
 | **Enable Premium** | Enables app features locked behind the subscription paywall. |
 
 ---
@@ -160,6 +177,7 @@
 
 | Patch | Details |
 |---|---|
+| **Disable tracking** | Stops Sparkle's Google Analytics for Firebase event reporting, keeps Crashlytics and Firebase Sessions collection off even when "Send diagnostic information" is enabled, and removes the advertising-ID and Play installer-attribution permissions. Playback, EPG, billing and the rest of the app keep working. |
 | **Enable Plus** | Unlocks the Plus subscription features, including DVR, timeshift, multiview, VOD (movies &amp; series), multi-source setup and channel/category editing. |
 
 ---
@@ -168,10 +186,11 @@
 
 <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="48" height="48" alt="">
 
-**Supported versions:** `3.28.0`
+**Supported versions:** `3.31.0`
 
 | Patch | Details |
 |---|---|
+| **Disable tracking** | Stops the app's Firebase Analytics event reporting and turns off Google Analytics, Crashlytics and Firebase Sessions collection. Removes the advertising-ID and Play installer-attribution permissions. Push notifications, Remote Config and the optional streaming-service connector keep working. |
 | **Fix sign-in** | Signs in through a regular browser tab so the OAuth callback can return to a re-signed build. If the browser offers to open Trakt, choose it. |
 | **Unlock VIP** | Reports the signed-in account as VIP to the app's own checks, unlocking the local VIP gates (the recap screens, the VIP badge and the other surfaces gated on that flag). Client side only: limits and perks the Trakt API enforces server-side still follow the real account tier. |
 

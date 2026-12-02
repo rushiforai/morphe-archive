@@ -146,7 +146,7 @@ class EviePatchesTest {
             val selection = if ("Offline mode" in offlineSelection)
                 offlineSelection + setOf("Local backup and restore", "Optional permissions") else offlineSelection
             val all = loadPatchesFromJar(setOf(bundle))
-            assertEquals(14, all.size)
+            assertEquals(18, all.size)
             val exported = all.filter { it.compatibility?.single()?.packageName == "is.shortcut" }
             assertEquals(names, exported.map { it.name }.toSet())
             for (patch in exported) {

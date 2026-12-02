@@ -476,6 +476,7 @@
       "hide_inbox_new_followers",
       "hide_inbox_activity",
       "hide_inbox_archive",
+      "hide_inbox_contacts",
       "hide_inbox_tako",
       "hide_inbox_shop",
       "hide_inbox_bulletin_boards",
@@ -548,6 +549,7 @@
       "hide_following_all_button",
       "hide_story_create",
       "hide_repost_chip",
+      "hide_quick_comment_bar",
       "hide_detail_comment_bar",
       "hide_clear_display_controls",
       "keep_clear_display_seek_bar",
@@ -744,7 +746,8 @@
       "hide_follower_notifications",
       "turn_off_push_notifications",
       "hide_message_streaks",
-      "hide_streak_popups"
+      "hide_streak_popups",
+      "swipe_in_app_alerts_away"
     ],
     "Open external links directly": [
       "open_external_links"
@@ -863,6 +866,7 @@
     "Share sheet tools": [
       "hide_share_channels",
       "hide_share_actions",
+      "hide_share_not_interested",
       "share_block_author",
       "hide_share_contacts",
       "share_tap_copies_link",
@@ -2911,6 +2915,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_inbox_contacts": {
+      "field": "HIDE_INBOX_CONTACTS",
+      "key": "hide_inbox_contacts",
+      "type": "boolean",
+      "default": false
+    },
     "hide_inbox_conversations": {
       "field": "HIDE_INBOX_CONVERSATIONS",
       "key": "hide_inbox_conversations",
@@ -3247,6 +3257,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_quick_comment_bar": {
+      "field": "HIDE_QUICK_COMMENT_BAR",
+      "key": "hide_quick_comment_bar",
+      "type": "boolean",
+      "default": false
+    },
     "hide_rail_comments": {
       "field": "HIDE_RAIL_COMMENTS",
       "key": "hide_rail_comments",
@@ -3394,6 +3410,12 @@
     "hide_share_new_group": {
       "field": "HIDE_SHARE_NEW_GROUP",
       "key": "hide_share_new_group",
+      "type": "boolean",
+      "default": false
+    },
+    "hide_share_not_interested": {
+      "field": "HIDE_SHARE_NOT_INTERESTED",
+      "key": "hide_share_not_interested",
       "type": "boolean",
       "default": false
     },
@@ -5376,6 +5398,12 @@
       "key": "subtitle_language",
       "type": "string",
       "default": "original"
+    },
+    "swipe_in_app_alerts_away": {
+      "field": "SWIPE_IN_APP_ALERTS_AWAY",
+      "key": "swipe_in_app_alerts_away",
+      "type": "boolean",
+      "default": false
     },
     "swipe_left_action": {
       "field": "SWIPE_LEFT_ACTION",

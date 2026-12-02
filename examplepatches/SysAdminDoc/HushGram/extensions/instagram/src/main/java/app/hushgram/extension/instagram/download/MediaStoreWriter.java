@@ -283,14 +283,14 @@ final class MediaStoreWriter implements Downloader.Sink {
     }
 
     /**
-     * A picked folder: the hidden work file in [picked], or in the poster's folder there with Folder
-     * per account, on the list of leftovers before a byte goes in.
+     * A picked folder: the hidden work file in [picked], or in the comment media folder and the
+     * poster's folder there when they apply, on the list of leftovers before a byte goes in.
      */
     private OutputStream openTree(Uri picked, String mime) throws IOException {
-        String account = SaveFolder.account(details);
+        String path = SaveFolder.treePath(details);
         tree = picked;
-        location = SaveTree.label(context, picked) + (account.isEmpty() ? "" : "/" + account);
-        treeParent = SaveTree.folder(context, picked, account);
+        location = SaveTree.label(context, picked) + (path.isEmpty() ? "" : "/" + path);
+        treeParent = SaveTree.folder(context, picked, path);
         treeName = name(mime, null);
         treeWork = SaveTree.createWork(context, treeParent);
         if (!SaveLeftovers.pending(context, treeWork)) {
@@ -491,7 +491,7 @@ final class MediaStoreWriter implements Downloader.Sink {
             return AUDIO_PREFIX + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(now) + suffix;
         }
         String template = FileNameTemplate.current();
-        if (video || FileNameTemplate.usesShortcode(template)) {
+        if (video || FileNameTemplate.namesPhotos(template)) {
             // The person's template, read here, per file, and cleaned where it's read. As it
             // ships it's IG_VID_ and the date and time.
             reportMissingTokens(template);
@@ -621,6 +621,7 @@ final class MediaStoreWriter implements Downloader.Sink {
         if (FileNameTemplate.usesOwner(template) && !details.hasOwner()) missing.add("the poster");
         if (FileNameTemplate.usesPosted(template) && !details.hasPosted()) missing.add("the post date");
         if (FileNameTemplate.usesShortcode(template) && !details.hasShortcode()) missing.add("the post shortcode");
+        if (FileNameTemplate.usesCaption(template) && !details.hasCaption()) missing.add("the caption");
         if (missing.isEmpty()) return;
 
         boolean apart = FileNameTemplate.keepsApart(template, details.hasVideoId(), details.hasOwner(), details.hasPosted(),

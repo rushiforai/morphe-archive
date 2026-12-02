@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 
-internal val adEdits = listOf(
+internal val legacyAdEdits = listOf(
     // Remove the article dictionary's advertisement component. renderComponent then
     // returns null before mounting its SingleColumnContainer/MultiColumnContainer.
     BbcBundleEdit(0x679989, "5a181a00", "5a180000"),
@@ -22,6 +22,14 @@ internal val adEdits = listOf(
     // The Triton memo already returns null when audio advertising is disabled.
     BbcBundleEdit(0xA340BA, "3404003b050402", "94007600000000"),
 )
+
+internal val videoReadinessEdits = listOf(
+    // Keep model/metadata readiness checks, but do not wait for a disabled ad tag.
+    BbcBundleEdit(0x8E13C5, "b2060a", "ae0300"),
+    BbcBundleEdit(0x886D25, "b20a05", "ae0a00"),
+)
+
+internal val adEdits = legacyAdEdits + videoReadinessEdits
 
 internal fun removeAds(stock: ByteArray): ByteArray = rewriteBbcBundle(stock, adEdits)
 

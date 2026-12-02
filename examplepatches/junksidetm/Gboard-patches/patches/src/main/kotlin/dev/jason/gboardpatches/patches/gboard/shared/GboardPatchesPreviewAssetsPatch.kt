@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import kotlin.text.Charsets.UTF_8
 
 internal val gboardPatchesPreviewAssetsPatch = resourcePatch(
-    description = "複製 Patches settings 預覽圖片資源到 target APK。"
+    description = "Copy Patches settings preview image assets into the target APK."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

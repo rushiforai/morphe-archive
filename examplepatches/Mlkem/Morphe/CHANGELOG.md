@@ -1,3 +1,21 @@
+## [1.0.0-dev.58](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.57...v1.0.0-dev.58) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* identify verified ARM64 inputs for eufy and PushPress ([68361c3](https://github.com/Mlkem/Morphe/commit/68361c359398528ca2d88201c05b2728d2ecabf4))
+
+## [1.0.0-dev.57](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.56...v1.0.0-dev.57) (2026-12-02)
+
+### ✨ New Features
+
+* support Niagara 1.16.40 and Gboard 18.8.2 beta and check every Canadian Play listing ([239d73e](https://github.com/Mlkem/Morphe/commit/239d73e58c1ebe618dbd0e7467a9f56aadb487af))
+
+## [1.0.0-dev.56](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.55...v1.0.0-dev.56) (2026-11-27)
+
+### 🚀 Updated App Support
+
+* support Niagara 1.16.39, Gboard 18.6.10 and PushPress 3.47.0 ([#15](https://github.com/Mlkem/Morphe/issues/15)) ([a000854](https://github.com/Mlkem/Morphe/commit/a000854b7cab9670fbe4902db05daeb070735840))
+
 ## [1.0.0-dev.55](https://github.com/Mlkem/Morphe/compare/v1.0.0-dev.54...v1.0.0-dev.55) (2026-11-23)
 
 ### ✨ New Features

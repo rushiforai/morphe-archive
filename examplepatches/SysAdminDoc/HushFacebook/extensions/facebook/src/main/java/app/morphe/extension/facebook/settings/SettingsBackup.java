@@ -207,6 +207,7 @@ public final class SettingsBackup {
             Settings.HIDE_FEED_PROFILE_PICTURES,
             Settings.HIDE_COMMENT_PROFILE_PICTURES,
             Settings.SQUARE_PROFILE_PICTURES,
+            Settings.HIDE_REEL_PROFILE_PICTURES,
             Settings.HIDE_SEEN_POSTS,
             Settings.SEEN_POSTS_COME_BACK_ONCE,
             Settings.HIDE_META_AI_QUESTIONS,
@@ -214,7 +215,9 @@ public final class SettingsBackup {
             Settings.HIDE_POST_SONGS,
             Settings.BOLD_POST_TIMES,
             Settings.SHOW_FULL_POST_TEXT,
+            Settings.PLAIN_POST_TEXT,
             Settings.SHOW_FULL_NAMES,
+            Settings.SHOW_FULL_REEL_NAMES,
             Settings.SHOW_FULL_REEL_CAPTIONS,
             Settings.DIM_OPEN_REEL_CAPTIONS,
             Settings.DIM_FOLDED_REEL_CAPTIONS,
@@ -227,6 +230,7 @@ public final class SettingsBackup {
             Settings.SEE_WHO_SHARED,
             Settings.PHOTO_CAROUSEL,
             Settings.TURN_OFF_AUTO_TRANSLATION,
+            Settings.HIDE_SEE_TRANSLATION,
             Settings.TRANSLATE_EVERY_COMMENT,
             Settings.HIDE_FEEDS_HEADER,
             Settings.HIDE_SPONSORED_STORIES,
@@ -294,6 +298,7 @@ public final class SettingsBackup {
             Settings.MARKETPLACE_ADVANCED_SEARCH,
             Settings.MARKETPLACE_FILTERS_BUTTON,
             Settings.MARKETPLACE_LISTING_DATE,
+            Settings.HIDE_MARKETPLACE_FEED,
             Settings.SHOW_SELLER_VIEW_PROFILE,
             Settings.REMOVE_LISTING_GAP,
             Settings.BLOCK_GAME_ADS,
@@ -413,6 +418,8 @@ public final class SettingsBackup {
             Settings.HIDE_HELD_COMMENT_COPY,
             Settings.HIDE_HELD_COMMENT_REPORT,
             Settings.HIDE_HELD_COMMENT_HIDE,
+            Settings.HIDE_HELD_COMMENT_SHARE,
+            Settings.HIDE_HELD_COMMENT_EDIT_HISTORY,
             Settings.KEEP_COMMENT_KEYBOARD_CLOSED,
             Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP,
             Settings.HIDE_COMMENT_BOX_LINE,
@@ -453,6 +460,7 @@ public final class SettingsBackup {
             Settings.FEED_VIDEO_SEEK_BAR_EDGE,
             Settings.FEED_VIDEO_SEEK_BAR_THIN,
             Settings.FEED_VIDEO_SEEK_BAR_FLAT_DRAG,
+            Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS,
             Settings.FEED_VIDEO_SEEK_BAR_TIMES,
             Settings.FEED_VIDEO_SEEK_BAR_LENGTH,
             Settings.FEED_VIDEO_FULL_PLAYER_BUTTON,
@@ -511,6 +519,7 @@ public final class SettingsBackup {
             Settings.POST_MENU_PHOTO_SAVE,
             Settings.POST_MENU_PHOTO_SEARCH,
             Settings.MARKETPLACE_PHOTO_SAVE,
+            Settings.COPY_FEED_PHOTOS,
             Settings.SAVE_FILES_TO_DOWNLOADS,
             Settings.OPEN_IN_ANOTHER_APP,
             Settings.POST_MENU_DOWNLOAD_FIRST,
@@ -612,6 +621,7 @@ public final class SettingsBackup {
             Settings.HIDE_AVATAR_UPSELLS,
             Settings.HIDE_META_AI_IMAGINE,
             Settings.HIDE_META_AI_POST_BUTTONS,
+            Settings.HIDE_FORUM_OFFER,
             Settings.HIDE_META_AI_IN_SEARCH,
             Settings.DONT_SAVE_SEARCH_HISTORY,
             Settings.SEARCH_DATE_RANGE,
@@ -984,12 +994,13 @@ public final class SettingsBackup {
     static final StringSetting TAB_BAR_HEIGHT = Settings.TAB_BAR_HEIGHT;
     static final StringSetting POST_PICTURE_SIZE = Settings.POST_PICTURE_SIZE;
     static final StringSetting COMMENT_PICTURE_SIZE = Settings.COMMENT_PICTURE_SIZE;
+    static final StringSetting REEL_PICTURE_SIZE = Settings.REEL_PICTURE_SIZE;
     static final StringSetting BOX_DARKNESS = Settings.TEXT_BOX_DARKNESS;
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
             Arrays.asList(TRAY_SIZE, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
-                    COMMENT_PICTURE_SIZE, BOX_DARKNESS));
+                    COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
@@ -1018,7 +1029,7 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
                     FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
                     QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));

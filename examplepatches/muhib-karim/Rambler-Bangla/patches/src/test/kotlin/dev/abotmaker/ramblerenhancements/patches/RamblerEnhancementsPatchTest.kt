@@ -207,6 +207,100 @@ class RamblerEnhancementsPatchTest {
     }
 
     @Test
+    fun dynamicConfigClinitWritesResolvedSurroundingTextMethods() {
+        fun makeConfigClass() = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                DYNAMIC_CONFIG_TYPE,
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value or
+                    com.android.tools.smali.dexlib2.AccessFlags.FINAL.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+
+        fun extractStringAssignments(
+            cls: app.morphe.patcher.util.proxy.mutableTypes.MutableClass,
+        ): Map<String, String> {
+            val insns = cls.methods.single { it.name == "<clinit>" }.implementation!!.instructions.toList()
+            val out = mutableMapOf<String, String>()
+            for (i in 1 until insns.size) {
+                if (insns[i].opcode == com.android.tools.smali.dexlib2.Opcode.SPUT_OBJECT) {
+                    val fieldRef = (insns[i] as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        ?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference
+                        ?: continue
+                    val strRef = (insns[i - 1] as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                        ?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+                        ?: continue
+                    out[fieldRef.name] = strRef.string
+                }
+            }
+            return out
+        }
+
+        val dummyClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Lfhv;",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                "Ljava/lang/Object;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                emptyList(),
+            ),
+        )
+        val dummyMethod = app.morphe.patcher.util.proxy.mutableTypes.MutableMethod(
+            com.android.tools.smali.dexlib2.immutable.ImmutableMethod(
+                "Lfhv;",
+                "commit",
+                emptyList(),
+                "V",
+                com.android.tools.smali.dexlib2.AccessFlags.PUBLIC.value,
+                emptySet(),
+                emptySet(),
+                com.android.tools.smali.dexlib2.builder.MutableMethodImplementation(1),
+            ),
+        )
+
+        val resolvedConfig = makeConfigClass()
+        val resolvedState = RamblerPatchRunState().apply {
+            selectedFeatures.add(RamblerFeature.PRODUCTIVITY_TOOLS)
+            appendSpacingTargets = AppendSpacingTargets(
+                extensionClass = dummyClass,
+                targetMethod = dummyMethod,
+                callIndex = 0,
+                pcnRegister = 1,
+                textRegister = 2,
+                pcnType = "Lpcn;",
+                commitMethodName = "h",
+                surroundingMethodName = "surrX",
+                pdxType = "Lpdx;",
+                beforeCursorMethodName = "beforeY",
+                afterCursorMethodName = "afterZ",
+            )
+        }
+        rewriteDynamicConfigClinitOnClass(resolvedConfig, resolvedState)
+        val resolvedValues = extractStringAssignments(resolvedConfig)
+        assertEquals("surrX", resolvedValues["PCN_GET_SURROUNDING_METHOD"])
+        assertEquals("beforeY", resolvedValues["PDX_BEFORE_CURSOR_METHOD"])
+        assertEquals("afterZ", resolvedValues["PDX_AFTER_CURSOR_METHOD"])
+
+        val defaultConfig = makeConfigClass()
+        val defaultState = RamblerPatchRunState().apply {
+            selectedFeatures.add(RamblerFeature.PRODUCTIVITY_TOOLS)
+        }
+        rewriteDynamicConfigClinitOnClass(defaultConfig, defaultState)
+        val defaultValues = extractStringAssignments(defaultConfig)
+        assertEquals("l", defaultValues["PCN_GET_SURROUNDING_METHOD"])
+        assertEquals("n", defaultValues["PDX_BEFORE_CURSOR_METHOD"])
+        assertEquals("m", defaultValues["PDX_AFTER_CURSOR_METHOD"])
+    }
+
+    @Test
     fun helperMethodRetainsTryCatchMetadataForMoveException() {
         val host = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
             com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(

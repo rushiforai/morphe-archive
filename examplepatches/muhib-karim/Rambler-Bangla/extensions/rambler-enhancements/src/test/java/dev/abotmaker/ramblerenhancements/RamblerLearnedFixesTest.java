@@ -3,6 +3,7 @@ package dev.abotmaker.ramblerenhancements;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -44,8 +45,13 @@ public final class RamblerLearnedFixesTest {
     @Before
     public void setUp() {
         context = RuntimeEnvironment.getApplication();
+        RamblerFlagRuntime.clearForTesting();
+        RamblerDictationStats.clearForTesting();
         RamblerLearnedFixesTracker.clearForTesting();
         RamblerLearnedFixes.clearAll(context);
+        RamblerDynamicConfig.PCN_GET_SURROUNDING_METHOD = "l";
+        RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD = "n";
+        RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD = "m";
         dictionary = new FakeDictionary();
         toast = new RecordingToast();
         RamblerLearnedFixesTracker.setDictionaryForTesting(dictionary);
@@ -57,6 +63,11 @@ public final class RamblerLearnedFixesTest {
     public void tearDown() {
         RamblerLearnedFixesTracker.clearForTesting();
         RamblerLearnedFixes.clearAll(context);
+        RamblerFlagRuntime.clearForTesting();
+        RamblerDictationStats.clearForTesting();
+        RamblerDynamicConfig.PCN_GET_SURROUNDING_METHOD = "l";
+        RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD = "n";
+        RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD = "m";
     }
 
     // ---- Rule 1: opt-in, default OFF ----
@@ -254,7 +265,164 @@ public final class RamblerLearnedFixesTest {
         assertTrue(dictionary.words.isEmpty());
     }
 
+    @Test
+    public void readsBeforeAndAfterFromGboardPdxLayoutInNonEmptyAndMidCursorFields() {
+        FakePcn pcn = new FakePcn();
+        pcn.before = "\u0986\u09ae\u09bf \u0986\u099c ";
+        pcn.selected = "";
+        pcn.after = " \u09af\u09be\u09ac";
+
+        RamblerLearnedFixesTracker.SurroundingText surrounding =
+                RamblerLearnedFixesTracker.readSurroundingFromContextObject(pcn, 32);
+        assertNotNull(surrounding);
+        assertEquals(pcn.before, surrounding.before);
+        assertEquals(pcn.after, surrounding.after);
+
+        EditorInfo editor = new EditorInfo();
+        editor.packageName = "com.example.notes";
+        editor.fieldId = 1;
+        editor.inputType = InputType.TYPE_CLASS_TEXT;
+
+        // First dictation in a non-empty, mid-cursor field -> manual fix -> mic tap settles.
+        RamblerLearnedFixesTracker.onDictationCommitted(context, pcn, editor, HEARD, HEARD);
+        pcn.before = "\u0986\u09ae\u09bf \u0986\u099c " + HEARD;
+        RamblerLearnedFixesTracker.observeOnceForTesting();
+        pcn.before = "\u0986\u09ae\u09bf \u0986\u099c " + MEANT;
+        RamblerDictationStats.onVoiceStart();
+        assertTrue("first correction must stay pending", dictionary.words.isEmpty());
+        assertEquals(1, RamblerLearnedFixes.tracking(RamblerLearnedFixes.readRecords(context)).size());
+
+        // Second identical dictation + fix in a non-empty field promotes meant word.
+        pcn.before = "\u0986\u09ae\u09bf \u0986\u099c " + MEANT + " \u09af\u09be\u09ac\u0964 ";
+        pcn.after = "";
+        RamblerLearnedFixesTracker.onDictationCommitted(context, pcn, editor, HEARD, HEARD);
+        pcn.before = pcn.before + HEARD;
+        RamblerLearnedFixesTracker.observeOnceForTesting();
+        pcn.before = "\u0986\u09ae\u09bf \u0986\u099c " + MEANT + " \u09af\u09be\u09ac\u0964 " + MEANT;
+        RamblerDictationStats.onVoiceStart();
+
+        assertEquals(1, dictionary.words.size());
+        assertEquals(MEANT, dictionary.words.get(0));
+        assertNotNull(toast.lastMessage);
+        assertTrue(toast.lastMessage.contains(MEANT));
+    }
+
+    @Test
+    public void surroundingLookupFailsClosedWhenConfiguredMethodIsMissingOrToString() {
+        FakePcn pcn = new FakePcn();
+        pcn.before = "before";
+        pcn.after = "after";
+
+        RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD = "missing";
+        assertNull(RamblerLearnedFixesTracker.readSurroundingFromContextObject(pcn, 32));
+
+        RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD = "toString";
+        assertNull(RamblerLearnedFixesTracker.readSurroundingFromContextObject(pcn, 32));
+
+        RamblerDynamicConfig.PDX_BEFORE_CURSOR_METHOD = "n";
+        RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD = "n";
+        assertNull(RamblerLearnedFixesTracker.readSurroundingFromContextObject(pcn, 32));
+
+        RamblerDynamicConfig.PDX_AFTER_CURSOR_METHOD = "m";
+        RamblerDynamicConfig.PCN_GET_SURROUNDING_METHOD = "missing";
+        assertNull(RamblerLearnedFixesTracker.readSurroundingFromContextObject(pcn, 32));
+    }
+
+    @Test
+    public void keyboardHiddenHookResetsSessionBudget() {
+        for (int i = 0; i < RamblerLearnedFixesTracker.SESSION_MAX_WORDS; i++) {
+            assertFalse(RamblerLearnedFixesTracker.handleSettledEdit(
+                    context, edit("heard" + i, "heard" + i, "meant" + i)));
+            assertTrue(RamblerLearnedFixesTracker.handleSettledEdit(
+                    context, edit("heard" + i, "heard" + i, "meant" + i)));
+        }
+        assertEquals(RamblerLearnedFixesTracker.SESSION_MAX_WORDS, dictionary.addCalls);
+
+        assertFalse(RamblerLearnedFixesTracker.handleSettledEdit(
+                context, edit("heard5", "heard5", "meant5")));
+        assertFalse(RamblerLearnedFixesTracker.handleSettledEdit(
+                context, edit("heard5", "heard5", "meant5")));
+        assertEquals(RamblerLearnedFixesTracker.SESSION_MAX_WORDS, dictionary.addCalls);
+
+        RamblerAtMentionStripRuntime.onInputWindowHidden();
+        assertEquals(0, RamblerLearnedFixesTracker.sessionPromotedWordsForTesting());
+
+        assertFalse(RamblerLearnedFixesTracker.handleSettledEdit(
+                context, edit("heard5", "heard5", "meant5")));
+        assertTrue(RamblerLearnedFixesTracker.handleSettledEdit(
+                context, edit("heard5", "heard5", "meant5")));
+        assertTrue(dictionary.words.contains("meant5"));
+    }
+
+    @Test
+    public void voiceStartDoesNotReadSurroundingOrLearnAfterSensitiveField() {
+        FakePcn pcn = new FakePcn();
+        pcn.before = "hello ";
+        EditorInfo normal = new EditorInfo();
+        normal.packageName = "com.example.notes";
+        normal.fieldId = 1;
+        normal.inputType = InputType.TYPE_CLASS_TEXT;
+
+        RamblerLearnedFixesTracker.onDictationCommitted(context, pcn, normal, HEARD, HEARD);
+        assertTrue(RamblerLearnedFixesTracker.isTrackingForTesting());
+
+        EditorInfo pin = new EditorInfo();
+        pin.packageName = "com.example.bank";
+        pin.fieldId = 2;
+        pin.inputType = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+        RamblerLearnedFixesTracker.onFieldChanged(context, pin);
+
+        int callsBeforeVoiceStart = pcn.readCalls;
+        RamblerDictationStats.onVoiceStart();
+
+        assertEquals(callsBeforeVoiceStart, pcn.readCalls);
+        assertFalse(RamblerLearnedFixesTracker.isTrackingForTesting());
+        assertTrue(dictionary.words.isEmpty());
+    }
+
     // ---- helpers ----
+
+    /** Models Gboard 18.5.4's pdx layout: l()=selected, m()=after, n()=before, toString()=full. */
+    private static final class FakePdx {
+        private final CharSequence before;
+        private final CharSequence selected;
+        private final CharSequence after;
+
+        FakePdx(CharSequence before, CharSequence selected, CharSequence after) {
+            this.before = before;
+            this.selected = selected;
+            this.after = after;
+        }
+
+        public CharSequence l() {
+            return selected;
+        }
+
+        public CharSequence m() {
+            return after;
+        }
+
+        public CharSequence n() {
+            return before;
+        }
+
+        @Override
+        public String toString() {
+            return String.valueOf(before) + selected + after;
+        }
+    }
+
+    private static final class FakePcn {
+        String before = "";
+        String selected = "";
+        String after = "";
+        int readCalls;
+
+        public FakePdx l(int beforeLen, int afterLen, int flags) {
+            readCalls++;
+            return new FakePdx(before, selected, after);
+        }
+    }
 
     private void setAutoLearnEnabled(boolean enabled) {
         RamblerEnhancementsSettings.preferencesOrNull(context)
@@ -291,6 +459,24 @@ public final class RamblerLearnedFixesTest {
             words.addAll(additions);
             return true;
         }
+    }
+
+    @Test
+    public void nfcDecomposedBengaliWithZwjTokenizesAndMatchesConsistentKeys() {
+        List<RamblerLearnedFixes.Word> words =
+                RamblerLearnedFixes.tokenizeWords("বা\u09a1\u09bc\u09c0 ও র\u200d্যা cafe\u0301");
+        assertEquals(4, words.size());
+        assertEquals(
+                java.text.Normalizer.normalize("\u09ac\u09be\u09dc\u09c0", java.text.Normalizer.Form.NFC),
+                words.get(0).text);
+        assertEquals("র\u200d্যা", words.get(2).text);
+        assertEquals("caf\u00e9", words.get(3).text);
+        assertEquals(
+                RamblerLearnedFixes.wordKey("\u09ac\u09be\u09dc\u09c0"),
+                RamblerLearnedFixes.wordKey("বা\u09a1\u09bc\u09c0"));
+        assertEquals(
+                RamblerLearnedFixes.wordKey("caf\u00e9"),
+                RamblerLearnedFixes.wordKey("cafe\u0301"));
     }
 
     private static final class RecordingToast

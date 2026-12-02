@@ -67,9 +67,9 @@ object SystemColors {
         val text = String(java.nio.file.Files.readAllBytes(file.toPath()), java.nio.charset.StandardCharsets.UTF_8)
         @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "CAST_NEVER_SUCCEEDS")
         val raw = text as java.lang.String
-        if (raw.indexOf("\"materialYou\":") < 0 && raw.indexOf("\"customThemes\":") < 0) return false
+        if (raw.indexOf("\"materialYou\":") < 0 && raw.indexOf("\"customThemes\":") < 0 && raw.indexOf("\"amoledPreset\":") < 0) return false
         val json = org.json.JSONObject(text)
-        return json.optBoolean("materialYou", false) || json.optBoolean("customThemes", false)
+        return json.optBoolean("materialYou", false) || json.optBoolean("customThemes", false) || json.optBoolean("amoledPreset", false)
     }
 
     /** Discord's color in Material You, keeping its alpha; anything not in the table is returned as it was. */
@@ -189,7 +189,7 @@ object SystemColors {
             val manager = Class.forName(managerName)
             val field = manager.getDeclaredField(themesField)
             field.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
+            @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "UNCHECKED_CAST")
             val themes = field.get(null) as? java.util.Map<Any?, Any?> ?: return
             val held = java.util.ArrayList<Any?>(themes.size() * 2)
             val entries = themes.entrySet().iterator()
@@ -271,7 +271,7 @@ object SystemColors {
                     try {
                         adapter.javaClass.getMethod("notifyDataSetChanged").invoke(adapter)
                     } catch (_: NoSuchMethodException) {
-                        // Discord 352.17 R8-minifies RecyclerView$Adapter.notifyDataSetChanged() to Lk3/m0;->e()V.
+                        // Discord R8-minifies RecyclerView$Adapter.notifyDataSetChanged() to Lk3/m0;->e()V (352.17) / current fingerprint.
                         val fallback = adapter.javaClass.getMethod("e")
                         if (fallback.returnType == Void.TYPE) fallback.invoke(adapter)
                     }

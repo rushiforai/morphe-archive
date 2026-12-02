@@ -124,7 +124,7 @@ internal val codeOptionsPatch = patch {
             val againAt = find("the slider's restart") {
                 val call = instructions[it].method
                 instructions[it].opcode == Opcode.INVOKE_DIRECT && call?.name == "<init>" &&
-                    call.types == listOf(modifier, function, "I", "I")
+                    call.types == listOf("I", "I", function, modifier)
             }
             val again = instructions[againAt] as? Instruction35c
                 ?: throw PatchException("Code options: restart registers not found")
@@ -135,8 +135,8 @@ internal val codeOptionsPatch = patch {
             val twoArguments = instructions[againAt + 1].field?.type
                 ?: throw PatchException("Code options: the restart function not found")
             val lambda = again.registerC
-            val listener = again.registerE
-            val stop = again.registerF
+            val stop = again.registerD
+            val listener = again.registerF
             val spare = again.registerG
             replaceInstruction(againAt, "const-class v$spare, $owner")
             addInstructions(

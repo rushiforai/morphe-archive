@@ -35,7 +35,7 @@ public final class MorpheSettingsPageContent implements Function3<Object, Object
 
         Object refreshState = MorpheSettingsRows.rememberBooleanState(composer, false);
         MorpheSettingsRows.booleanStateValue(refreshState);
-        MorpheComposeModeAction.captureRefreshAction(
+        MorpheSettingsRefresh.captureRefreshAction(
                 MorpheSettingsRows.booleanStateToggle(refreshState)
         );
 
@@ -153,7 +153,7 @@ public final class MorpheSettingsPageContent implements Function3<Object, Object
         public Unit invoke(Object ignoredItemScope, Object composer, Object flags) {
             if (!MorpheSettingsRows.beginComposition(composer, flags)) return Unit.INSTANCE;
             MorpheSettingsRows.collapsibleSection(
-                    composer,
+                    modifier, composer,
                     "About",
                     "Morphe Patches information and project links",
                     MorpheSettingsRows.booleanStateValue(expanded),
@@ -182,7 +182,7 @@ public final class MorpheSettingsPageContent implements Function3<Object, Object
             if (!MorpheSettingsRows.beginComposition(composer, flags)) return Unit.INSTANCE;
             MorpheSettingsCategory category = section.category;
             MorpheSettingsRows.collapsibleSection(
-                    composer,
+                    modifier, composer,
                     category.title(),
                     category.description(),
                     MorpheSettingsRows.booleanStateValue(section.expanded),

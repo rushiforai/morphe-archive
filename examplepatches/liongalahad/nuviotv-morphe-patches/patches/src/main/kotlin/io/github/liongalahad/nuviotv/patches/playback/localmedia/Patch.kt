@@ -25,6 +25,7 @@ import io.github.liongalahad.nuviotv.patches.settings.hub.settingsUiPatch
 import io.github.liongalahad.nuviotv.patches.shared.Constants.NUVIO_COMPATIBILITY
 import io.github.liongalahad.nuviotv.patches.shared.updates.patchedAppUpdatesPatch
 import io.github.liongalahad.nuviotv.patches.shared.playback.uriDataSourcePatch
+import io.github.liongalahad.nuviotv.patches.shared.playback.localSidecarSelectionPatch
 import io.github.liongalahad.nuviotv.patches.shared.registerSegmentedMediaProvider
 import io.github.liongalahad.nuviotv.patches.shared.registerSharedStorageSettings
 import org.w3c.dom.Element
@@ -129,14 +130,23 @@ private val localMediaResources = resourcePatch {
 @Suppress("unused")
 val localmediaPatch = bytecodePatch(
     name = "Local Media",
-    description = "Adds Library > Storage playback, folder selection, and same-basename sidecar subtitles for local video files.",
+    description = "Adds Library > Storage playback, folder selection, and automatic discovery of subtitle files alongside local videos.",
     default = false
 ) {
     compatibleWith(NUVIO_COMPATIBILITY)
-    dependsOn(patchedAppUpdatesPatch, settingsUiPatch, localMediaResources, uriDataSourcePatch)
+    dependsOn(patchedAppUpdatesPatch, settingsUiPatch, localMediaResources,
+        uriDataSourcePatch, localSidecarSelectionPatch)
     extendWith("extensions/nuviotv.mpe")
 
     execute {
+        LibraryScreenStorageModesFingerprint.matchAll(1..1)
+        val screenMethod = LibraryScreenStorageModesFingerprint.method
+        val enumEntriesAccessor = screenMethod.implementation!!.instructions.mapNotNull {
+            (it as? ReferenceInstruction)?.reference as? MethodReference
+        }.single { it.parameterTypes.isEmpty() && it.returnType == "Lkotlin/enums/EnumEntries;" }
+        val enumType = enumEntriesAccessor.definingClass
+        libraryModeEnumType = enumType
+
         LibraryViewModeRowFingerprint.matchAll(1..1)
         listOf(
             NuvioNavHostFingerprint,
@@ -144,19 +154,22 @@ val localmediaPatch = bytecodePatch(
             FullscreenPlaybackStateListenerFingerprint,
             MainActivityKeyEventFingerprint,
             ComposeDialogTouchEventFingerprint,
-            CloudStorageCardFingerprint,
-            CloudStorageFileRowsFingerprint,
-            NativeStorageTvButtonFingerprint
+            CloudStorageCardFingerprint
         ).forEach { it.matchAll(1..1) }
 
-        CloudStorageCardFingerprint.method.apply {
-            val buttonCallIndex = implementation!!.instructions.indexOfFirst { instruction ->
+        val nativeCardCall = CloudStorageCardFingerprint.method.implementation!!.instructions
+            .withIndex().single { (_, instruction) ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.isNativeStorageTvButtonReference() == true
+                reference?.isNativeStorageTvCardReference() == true
             }
-            check(buttonCallIndex >= 0) { "Native Storage card Button call was not found" }
+        nativeStorageCardReference = (nativeCardCall.value as ReferenceInstruction).reference as MethodReference
+        nativeCloudItemType = CloudStorageCardFingerprint.method.parameterTypes[0].toString()
+        CloudStorageFileRowsFingerprint.matchAll(1..1)
+        NativeStorageTvCardFingerprint.matchAll(1..1)
+
+        CloudStorageCardFingerprint.method.apply {
             addInstructions(
-                buttonCallIndex,
+                nativeCardCall.index,
                 "invoke-static/range { p0 .. p0 }, $LIBRARY_UI->prepareStorageKeyTarget(Ljava/lang/Object;)V"
             )
         }
@@ -178,18 +191,16 @@ val localmediaPatch = bytecodePatch(
                 ?: error("Native Storage file model cast has no register")
             check(instructions.withIndex().drop(fileCastIndex + 1).any {
                 val reference = (it.value as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.isNativeStorageTvButtonReference() == true
-            }) { "Native Storage file-row Button call was not found" }
-            // Capture the model while the cast register is still a y8.a. The composable reuses
-            // that register for an integer key before calling the native Button, so injecting at
-            // the Button call produces invalid bytecode and crashes when a folder is opened.
+                reference == nativeStorageCardReference
+            }) { "Native Storage file-row Card call was not found" }
+            // Capture the file model before Compose reuses its register for the content key.
             addInstructions(
                 fileCastIndex + 1,
                 "invoke-static/range { v$fileRegister .. v$fileRegister }, $LIBRARY_UI->prepareStorageKeyTarget(Ljava/lang/Object;)V"
             )
         }
 
-        NativeStorageTvButtonFingerprint.method.apply {
+        NativeStorageTvCardFingerprint.method.apply {
             val modifierType = parameterTypes[1].toString()
             addInstructions(
                 0,
@@ -214,20 +225,8 @@ val localmediaPatch = bytecodePatch(
                     }
             }.map { it.definingClass }.distinct().single()
             .removePrefix("L").removeSuffix(";").replace('/', '.')
-        val enumEntriesField = rowMethod.implementation!!.instructions.mapNotNull { instruction ->
-            (instruction as? ReferenceInstruction)?.reference as? FieldReference
-        }.single { it.type == "Lkotlin/enums/EnumEntries;" }
-        val enumType = enumEntriesField.definingClass
-        libraryModeEnumType = enumType
-        libraryModeLabelOwner = rowMethod.implementation!!.instructions.mapNotNull { instruction ->
-            (instruction as? ReferenceInstruction)?.reference as? MethodReference
-        }.filter { reference ->
-            reference.name == "<init>" &&
-                reference.parameterTypes.map(CharSequence::toString) ==
-                listOf("Ljava/lang/Object;", "I")
-        }.map { it.definingClass }.distinct().single { owner ->
-            "Lkotlin/jvm/functions/Function3;" in mutableClassDefBy(owner).interfaces
-        }
+        val enumClass = mutableClassDefBy(enumType)
+        val enumEntriesField = enumClass.staticFields.single { it.type == "Lkotlin/enums/EnumEntries;" }
         LibraryViewModeLabelFingerprint.matchAll(1..1)
         val libraryModeTextOwner = LibraryViewModeLabelFingerprint.method.implementation!!
             .instructions.mapNotNull { instruction ->
@@ -295,14 +294,15 @@ val localmediaPatch = bytecodePatch(
                 emptyContentInstructions.subList(maxOf(0, index - 24), index).asReversed()
                     .firstNotNullOfOrNull { preceding ->
                         ((preceding as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
-                            it.returnType == "Li2/f;" && it.parameterTypes.isEmpty()
+                            it.returnType ==
+                                NativeLibraryEmptyStateFingerprint.method.parameterTypes[2].toString() &&
+                                it.parameterTypes.isEmpty()
                         }
                     }
             }.distinctBy { "${it.definingClass}->${it.name}" }.single()
         val emptyStateIconOwnerName = javaOwner(emptyStateIconReference.definingClass)
         val cloudItemOwnerName = javaOwner(cloudItemType)
         val cloudFileOwnerName = javaOwner(cloudFileType)
-        val enumClass = mutableClassDefBy(enumType)
         val storageFieldName = "MORPHE_STORAGE"
         check(enumClass.staticFields.none { it.name == storageFieldName }) {
             "Local Media enum field already exists"
@@ -329,29 +329,43 @@ val localmediaPatch = bytecodePatch(
         check(enumClinit.implementation!!.registerCount >= 3) {
             "Library view-mode initializer has fewer than three scratch registers"
         }
-        val clinitReturn = enumClinit.implementation!!.instructions.indexOfLast {
-            it.opcode == Opcode.RETURN_VOID
+        val enumInstructions = enumClinit.implementation!!.instructions
+        val nativeValues = enumInstructions.mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.SPUT_OBJECT) return@mapNotNull null
+            ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+                ?.takeIf { it.definingClass == enumType && it.type == enumType }
         }
+        check(nativeValues.size == 3) { "Expected Saved, Cloud, and Servers in the native Library enum" }
+        val nativeConstructor = enumInstructions.mapNotNull { instruction ->
+            if (instruction.opcode != Opcode.INVOKE_DIRECT) return@mapNotNull null
+            ((instruction as? ReferenceInstruction)?.reference as? MethodReference)
+                ?.takeIf { it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Ljava/lang/String;", "I") }
+        }.distinct().single()
+        val clinitReturn = enumInstructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         check(clinitReturn >= 0) { "Library view-mode initializer return was not found" }
         enumClinit.addInstructions(
             clinitReturn,
             """
                 new-instance v0, $enumType
                 const-string v1, "Storage"
-                const/4 v2, 0x2
-                invoke-direct { v0, v1, v2 }, $enumType-><init>(Ljava/lang/String;I)V
+                const/4 v2, 0x3
+                invoke-direct { v0, v1, v2 }, $nativeConstructor
                 sput-object v0, $enumType->$storageFieldName:$enumType
 
-                const/4 v0, 0x3
+                const/4 v0, 0x4
                 new-array v0, v0, [$enumType
-                sget-object v1, ${enumClass.staticFields.first { it.type == enumType && AccessFlags.ENUM.isSet(it.accessFlags) }.let { "$enumType->${it.name}:$enumType" }}
+                sget-object v1, ${nativeValues[0]}
                 const/4 v2, 0x0
                 aput-object v1, v0, v2
-                sget-object v1, ${enumClass.staticFields.filter { it.type == enumType && AccessFlags.ENUM.isSet(it.accessFlags) }[1].let { "$enumType->${it.name}:$enumType" }}
+                sget-object v1, ${nativeValues[1]}
                 const/4 v2, 0x1
                 aput-object v1, v0, v2
-                sget-object v1, $enumType->$storageFieldName:$enumType
+                sget-object v1, ${nativeValues[2]}
                 const/4 v2, 0x2
+                aput-object v1, v0, v2
+                sget-object v1, $enumType->$storageFieldName:$enumType
+                const/4 v2, 0x3
                 aput-object v1, v0, v2
                 sput-object v0, $enumType->${enumValuesField.name}:[$enumType
                 invoke-static { v0 }, Lkotlin/enums/EnumEntriesKt;->enumEntries([Ljava/lang/Enum;)Lkotlin/enums/EnumEntries;
@@ -360,19 +374,25 @@ val localmediaPatch = bytecodePatch(
             """
         )
 
-        val enumEntriesLoadIndex = rowMethod.implementation!!.instructions.indexOfFirst { instruction ->
-            instruction.opcode == Opcode.SGET_OBJECT &&
-                ((instruction as? ReferenceInstruction)?.reference as? FieldReference) == enumEntriesField
+        // Filter Storage before the native screen validates its saved selection. Nuvio's own
+        // filtered list still controls whether Servers is present.
+        val screenInstructions = screenMethod.implementation!!.instructions
+        val filteredModesCheck = screenInstructions.withIndex().single { (index, instruction) ->
+            val methodRef = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            val previousType = (screenInstructions.getOrNull(index - 1) as? ReferenceInstruction)
+                ?.reference as? TypeReference
+            methodRef?.definingClass == "Ljava/util/ArrayList;" && methodRef.name == "contains" &&
+                previousType?.type == enumType
         }
-        check(enumEntriesLoadIndex >= 0) { "Library mode entries load was not found" }
-        val enumEntriesRegister =
-            (rowMethod.implementation!!.instructions[enumEntriesLoadIndex] as OneRegisterInstruction).registerA
-        rowMethod.addInstructions(
-            enumEntriesLoadIndex + 1,
-            """
-                invoke-static { v$enumEntriesRegister }, $RUNTIME->visibleLibraryModes(Lkotlin/enums/EnumEntries;)Lkotlin/enums/EnumEntries;
-                move-result-object v$enumEntriesRegister
-            """
+        val filteredModesRegister = when (val call = filteredModesCheck.value) {
+            is FiveRegisterInstruction -> call.registerC
+            is RegisterRangeInstruction -> call.startRegister
+            else -> error("Library mode selection check has no list register")
+        }
+        screenMethod.addInstructions(
+            filteredModesCheck.index,
+            "invoke-static/range { v$filteredModesRegister .. v$filteredModesRegister }, " +
+                "$RUNTIME->filterVisibleLibraryModes(Ljava/util/ArrayList;)V"
         )
 
         rowMethod.addInstructions(
@@ -393,11 +413,11 @@ val localmediaPatch = bytecodePatch(
                 const-string v14, "$cloudItemOwnerName"
                 const-string v15, "$cloudFileOwnerName"
                 invoke-static/range { v2 .. v15 }, $LIBRARY_UI->configureNativeUi(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-                move-object/from16 v0, p0
-                move-object/from16 v1, p3
+                move-object/from16 v0, p1
+                move-object/from16 v1, p4
                 invoke-static { v0, v1 }, $LIBRARY_UI->storageRefreshContent(Ljava/lang/Object;Lkotlin/jvm/functions/Function2;)Lkotlin/jvm/functions/Function2;
-                move-result-object p3
-                move-object/from16 v1, p2
+                move-result-object p4
+                move-object/from16 v1, p3
                 invoke-static { v0, v1 }, $RUNTIME->observeLibraryModeSelection(Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)V
             """
         )
@@ -442,7 +462,8 @@ val localmediaPatch = bytecodePatch(
             addInstructions(
                 textCallIndex,
                 """
-                    invoke-static/range { v$labelRegister .. v$labelRegister }, $LIBRARY_UI->storageSourceLabel(Ljava/lang/String;)Ljava/lang/String;
+                    move-object/from16 v0, p0
+                    invoke-static { v0, v$labelRegister }, $LIBRARY_UI->storageSourceLabel(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$labelRegister
                 """
             )
@@ -453,40 +474,41 @@ val localmediaPatch = bytecodePatch(
         val headerItemCalls = gridInstructions.mapIndexedNotNull { index, instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                 ?: return@mapIndexedNotNull null
-            index.takeIf { reference.definingClass == "Lg0/h;" && reference.name == "p" }
+            index.takeIf { reference.isLibraryGridItemReference() }
         }
         check(headerItemCalls.size >= 2) { "Library grid shared header calls were not found" }
-        // The span and content-lambda arguments created for the second shared header are dead
-        // immediately after the call, so they are verifier-safe scratch registers. Captured field
-        // registers are not safe here: Kotlin's synthetic invoke method reuses them across branches.
+        // Reuse the native shared item's full-width span callback and keep its expired
+        // content lambda register as scratch. The grid's live receiver remains untouched.
         val secondHeaderCall = gridInstructions[headerItemCalls[1]]
         val gridScopeRegister: Int
-        val scratchRegisters = when (secondHeaderCall) {
+        val spanRegister: Int
+        val scratchRegister: Int
+        when (secondHeaderCall) {
             is FiveRegisterInstruction -> {
                 gridScopeRegister = secondHeaderCall.registerC
-                listOf(secondHeaderCall.registerE, secondHeaderCall.registerF)
+                spanRegister = secondHeaderCall.registerE
+                scratchRegister = secondHeaderCall.registerF
             }
             is RegisterRangeInstruction -> {
                 gridScopeRegister = secondHeaderCall.startRegister
-                listOf(secondHeaderCall.startRegister + 2, secondHeaderCall.startRegister + 3)
+                spanRegister = secondHeaderCall.startRegister + 2
+                scratchRegister = secondHeaderCall.startRegister + 3
             }
             else -> error("Unsupported Library grid header invocation format")
         }
-        check(scratchRegisters.distinct().size == 2 && scratchRegisters.all { it < 16 }) {
-            "Library grid header temporaries are not available as scratch registers"
+        check(listOf(gridScopeRegister, spanRegister, scratchRegister).distinct().size == 3 &&
+            listOf(gridScopeRegister, spanRegister, scratchRegister).all { it < 16 }) {
+            "Library grid receiver and header temporaries are unavailable for the Storage hook"
         }
-        val firstScratch = scratchRegisters[0]
-        val secondScratch = scratchRegisters[1]
         gridMethod.addInstructionsWithLabels(
             headerItemCalls[1] + 1,
             """
-                move-object/from16 v$firstScratch, p0
-                move-object/from16 v$secondScratch, v$gridScopeRegister
-                invoke-static { v$firstScratch, v$secondScratch }, $LIBRARY_UI->populateStorageGridIfActive(Ljava/lang/Object;Ljava/lang/Object;)Z
-                move-result v$firstScratch
-                if-eqz v$firstScratch, :morphe_local_media_grid_continue
-                sget-object v$firstScratch, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                return-object v$firstScratch
+                move-object/from16 v$scratchRegister, p0
+                invoke-static { v$scratchRegister, v$gridScopeRegister, v$spanRegister }, $LIBRARY_UI->populateStorageGridIfActive(Ljava/lang/Object;Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Z
+                move-result v$scratchRegister
+                if-eqz v$scratchRegister, :morphe_local_media_grid_continue
+                sget-object v$scratchRegister, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                return-object v$scratchRegister
                 :morphe_local_media_grid_continue
                 nop
             """
@@ -495,7 +517,7 @@ val localmediaPatch = bytecodePatch(
         CloudSearchLabelFingerprint.method.apply {
             val instructions = implementation!!.instructions
             val labelResourceIndex = instructions.indexOfFirst { instruction ->
-                (instruction as? WideLiteralInstruction)?.wideLiteral == 0x7f110217L
+                (instruction as? WideLiteralInstruction)?.wideLiteral == CLOUD_SEARCH_LABEL_RESOURCE
             }
             check(labelResourceIndex >= 0) { "Cloud search label resource load was not found" }
             val labelStringCallIndex = instructions.withIndex()
@@ -504,7 +526,9 @@ val localmediaPatch = bytecodePatch(
                     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                         ?: return@firstOrNull false
                     reference.returnType == "Ljava/lang/String;" &&
-                        reference.parameterTypes.any { it.toString() == "Lf1/p;" }
+                        reference.parameterTypes.any {
+                            it.toString() == cloudSearchReference.parameterTypes[2].toString()
+                        }
                 }?.index ?: error("Cloud search label string lookup was not found")
             val labelResult = instructions.getOrNull(labelStringCallIndex + 1)
                 as? OneRegisterInstruction

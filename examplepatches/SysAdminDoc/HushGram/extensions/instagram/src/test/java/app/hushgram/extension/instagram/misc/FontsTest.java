@@ -127,6 +127,24 @@ public class FontsTest {
     }
 
     /**
+     * #962: the Messages inbox's title is Prism Sans bold asked bold again, weight 1000, which Prism Sans
+     * draws bold. The phone's font takes it at bold too, not black, and a lighter weight stays as it was.
+     */
+    @Test
+    public void boldAskedTwiceStaysBold() {
+        Settings.FONT.save(FontChoice.SYSTEM);
+        Typeface twice = Typeface.create(Typeface.SERIF, 1000, false);
+        assertEquals(1000, twice.getWeight());
+        TextView title = view(twice);
+        Fonts.textView(title);
+        assertEquals(700, title.getTypeface().getWeight());
+        TextView semibold = view(Typeface.create(Typeface.SERIF, 600, false));
+        Fonts.textView(semibold);
+        assertEquals("a lighter weight stays as it was", 600, semibold.getTypeface().getWeight());
+        assertEquals(700, Fonts.prismTypeface(Typeface.create(Typeface.SERIF, 900, false)).getWeight());
+    }
+
+    /**
      * HushGram's screen takes the chosen font on every text view in it, nested ones included, at the
      * weight and slant each has, and a second pass changes nothing. It isn't a hook, so nothing's
      * counted for it.
@@ -191,6 +209,47 @@ public class FontsTest {
         assertEquals("the file loads once", 1, loads[0]);
         assertEquals(List.of(FamilyNames.FONT + ": invoked 2, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 2"),
                 HookStatus.report());
+    }
+
+    /**
+     * The lookup by weight answering its fallback, the phone's sans, takes the picked file at that
+     * fallback's weight (#965): a comment's body and its time in the comments sheet.
+     */
+    @Test
+    public void aFallbackToThePhonesSansTakesThePickedFile() {
+        Settings.FONT.save(FontChoice.FILE);
+        keepAFont();
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), Fonts.prismAnswer(Typeface.DEFAULT, Typeface.DEFAULT));
+        assertSame(Typeface.create(Typeface.SERIF, 700, false), Fonts.prismAnswer(Typeface.DEFAULT_BOLD, Typeface.DEFAULT_BOLD));
+        assertSame(Typeface.create(Typeface.SERIF, 400, false), Fonts.prismAnswer(null, null));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 3, 0 found, 0 missing. Counted: " + Fonts.PICKED + " 3"),
+                HookStatus.report());
+    }
+
+    /**
+     * Prism Sans the lookup answers that missed the swap takes the chosen font once. What the swap
+     * answered, a fallback of another kind and the phone's sans under the phone's font go through
+     * as they are.
+     */
+    @Test
+    public void aWeightAnswerTakesTheChosenFontOnce() {
+        Settings.FONT.save(FontChoice.SYSTEM);
+        Typeface swapped = Fonts.prismAnswer(Typeface.create(Typeface.SERIF, 600, false), Typeface.DEFAULT);
+        assertSame(Typeface.create(Typeface.DEFAULT, 600, false), swapped);
+        assertSame("ours already", swapped, Fonts.prismAnswer(swapped, Typeface.DEFAULT));
+        assertSame("a monospace fallback", Typeface.MONOSPACE, Fonts.prismAnswer(Typeface.MONOSPACE, Typeface.MONOSPACE));
+        assertSame("the phone's font already", Typeface.DEFAULT, Fonts.prismAnswer(Typeface.DEFAULT, Typeface.DEFAULT));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 4, 0 found, 0 missing. Counted: " + Fonts.PHONE + " 1"),
+                HookStatus.report());
+    }
+
+    /** With Instagram's font chosen, every answer of the lookup by weight goes through as it was. */
+    @Test
+    public void instagramsFontLeavesEveryWeightAnswer() {
+        Typeface prism = Typeface.create(Typeface.SERIF, 600, false);
+        assertSame(prism, Fonts.prismAnswer(prism, Typeface.DEFAULT));
+        assertSame(Typeface.DEFAULT, Fonts.prismAnswer(Typeface.DEFAULT, Typeface.DEFAULT));
+        assertEquals(List.of(FamilyNames.FONT + ": invoked 2, 0 found, 0 missing"), HookStatus.report());
     }
 
     /** A file that's gone or won't load leaves Instagram's font, with one toast however often it's asked. */

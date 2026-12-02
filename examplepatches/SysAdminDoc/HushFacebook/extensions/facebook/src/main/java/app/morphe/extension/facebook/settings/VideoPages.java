@@ -41,6 +41,7 @@ import androidx.annotation.Nullable;
 import java.util.Set;
 
 import app.morphe.extension.facebook.feed.CaptionBackdrop;
+import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -62,6 +63,12 @@ final class VideoPages {
     static boolean captionBackdropInBuild() {
         Set<PatchFamily> forced = PatchFamily.inBuildForTests;
         return forced != null ? forced.contains(PatchFamily.FULL_POST_TEXT) : CaptionBackdrop.inBuild();
+    }
+
+    /** Whether this build reaches a reel's author picture (#633), counted in with Hide profile pictures in a test. */
+    static boolean reelPicturesInBuild() {
+        Set<PatchFamily> forced = PatchFamily.inBuildForTests;
+        return forced != null ? forced.contains(PatchFamily.PROFILE_PICTURES) : ProfilePictures.reelPicturesInBuild();
     }
 
     /** Whether this build carries the dark box behind a reel's name (#490), counted in as the caption's is. */
@@ -337,10 +344,10 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.SAVED_POSTS_IN_ROW,
                     L10n.t("A saved post in the row stays on screen instead of being skipped. Swipe up past its end "
                             + "for the next saved video, or down past its top for the one before.")));
-            // Asked as a reel opened from a Reels row in the feed ends or is swiped (#599).
+            // Asked as a reel opened from a Reels row in the feed is swiped (#599).
             reels.addPreference(toggle(context, Settings.FEED_REELS_ROW_IN_ORDER,
-                    L10n.t("A reel you open from a Reels row in your feed goes on to the next one in that row when it "
-                            + "ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.")));
+                    L10n.t("A reel you open from a Reels row in your feed goes on to the next one in that row when you "
+                            + "swipe up, instead of a suggested reel. Swipe down to go back one.")));
             // Asked before each next video, so a change shows from the next one (#427).
             reels.addPreference(toggle(context, Settings.SKIP_STILL_WATCHING,
                     L10n.t("Reels and videos keep going to the next one without pausing to ask if you're still "
@@ -364,6 +371,13 @@ final class VideoPages {
                     L10n.t("Reels in your feed show the whole picture at their own shape, instead of cut down to "
                             + "Facebook's frame. Reels drawn after a change pick it up.")));
         }
+        // Hide profile pictures' reel half, read as each reel's author line is drawn (#633).
+        if (build.contains(PatchFamily.PROFILE_PICTURES) && reelPicturesInBuild()) {
+            reels.addPreference(toggle(context, Settings.HIDE_REEL_PROFILE_PICTURES,
+                    L10n.t("Takes the profile picture off the bottom of reels, so the author's name starts where the "
+                            + "picture was. A change shows from the next reel.")));
+            reels.addPreference(HushfacebookPreferenceFragment.reelPictureSizeRow(context));
+        }
         // Show full post text's reel half, a switch of its own since #398, read as each caption starts.
         if (build.contains(PatchFamily.FULL_POST_TEXT)) {
             reels.addPreference(toggle(context, Settings.SHOW_FULL_REEL_CAPTIONS,
@@ -375,6 +389,13 @@ final class VideoPages {
             reels.addPreference(HushfacebookPreferenceFragment.foldReelCaptionsRow(context));
         }
         if (build.contains(PatchFamily.FULL_POST_TEXT)) {
+            // Read as each reel's name is laid out, through Show full names' hook, which tells a reel's
+            // header apart through the reel names' hook (#649).
+            if (reelNamesInBuild() && fullNamesInBuild()) {
+                reels.addPreference(toggle(context, Settings.SHOW_FULL_REEL_NAMES,
+                        L10n.t("A long name at the bottom of a reel wraps onto the next line instead of ending in \"...\". "
+                                + "A change shows from the next reel.")));
+            }
             // Asked as each reel caption is built, so a change shows on the next caption (#419).
             if (captionBackdropInBuild()) {
                 reels.addPreference(toggle(context, Settings.DIM_OPEN_REEL_CAPTIONS,
@@ -608,6 +629,11 @@ final class VideoPages {
                         L10n.t("While you drag the thin line, it stays on the video's bottom edge like Instagram's, "
                                 + "with the time in the middle, instead of rising into the full bar with a time bubble. "
                                 + "Needs Thin line seek bar on.")));
+                // Asked as each touch on the bar starts (#650).
+                playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR_SIDEWAYS,
+                        L10n.t("A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar "
+                                + "only rises and moves the video once you drag sideways. A tap on the bar still jumps there. "
+                                + "Needs Seek bar on feed videos on.")));
                 playback.addPreference(toggle(context, Settings.FEED_VIDEO_SEEK_BAR_TIMES,
                         L10n.t("Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. "
                                 + "Needs Seek bar on feed videos on.")));
@@ -779,6 +805,8 @@ final class VideoPages {
                         L10n.t("With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.")));
                 downloads.addPreference(toggle(context, Settings.MARKETPLACE_PHOTO_SAVE,
                         L10n.t("With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.")));
+                downloads.addPreference(toggle(context, Settings.COPY_FEED_PHOTOS,
+                        L10n.t("With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.")));
             }
             if (build.contains(PatchFamily.FILE_DOWNLOADS)) {
                 downloads.addPreference(toggle(context, Settings.SAVE_FILES_TO_DOWNLOADS,

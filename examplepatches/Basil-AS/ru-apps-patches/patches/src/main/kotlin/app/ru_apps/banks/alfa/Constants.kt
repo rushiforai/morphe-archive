@@ -12,6 +12,7 @@ object Constants {
         appIconColor = 0xEF3124,
         targets = listOf(
             AppTarget(
+                isExperimental = true,
                 version = "12.60.07",
                 versionCode = 2042600700,
             ),

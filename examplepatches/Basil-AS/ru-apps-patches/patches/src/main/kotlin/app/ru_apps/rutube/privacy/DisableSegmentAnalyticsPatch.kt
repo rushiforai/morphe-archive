@@ -42,7 +42,7 @@ private fun MutableMethod.disable() {
 val disableSegmentAnalyticsPatch = bytecodePatch(
     name = "Disable Segment analytics",
     description = "Disables Segment (segment.com) event tracking by no-opping its event-processing entry point.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUTUBE)
 

@@ -1,3 +1,25 @@
+## [2.23.0](https://github.com/amfakh/fakh-patches/compare/v2.22.0...v2.23.0) (2026-12-02)
+
+### New Features
+
+* **Goodreads:** add support for `2.78.0 Build 4` with Hide ads, Disable analytics, Fix sign-in and Hide Help button ([0de5555](https://github.com/amfakh/fakh-patches/commit/0de5555401e56a2e1faf904e461a7e17422b3138))
+* KOMPAS.com, detikcom and CNN Indonesia get Hide rating prompt ([fe1024d](https://github.com/amfakh/fakh-patches/commit/fe1024dab559b98c3213c9cc769c9d00c5813542)), closes [#24](https://github.com/amfakh/fakh-patches/issues/24)
+* **Radio Indonesia:** add Hide welcome screen and Hide rating prompt ([cc3aa20](https://github.com/amfakh/fakh-patches/commit/cc3aa20a76519b96fb0c67cbaf7df2950f2e7efd))
+
+### Bug Fixes
+
+* **Radio Indonesia:** Disable data collection SDKs now stops all 11 location and network data SDKs at launch, including Umlaut and Rootlake which started before the app ([cc3aa20](https://github.com/amfakh/fakh-patches/commit/cc3aa20a76519b96fb0c67cbaf7df2950f2e7efd))
+* **Radio Indonesia:** Premium unlock now stops all 22 ad SDKs at launch, including CloudX and Magnite which started on their own ([cc3aa20](https://github.com/amfakh/fakh-patches/commit/cc3aa20a76519b96fb0c67cbaf7df2950f2e7efd))
+
+### Updated App Support
+
+* **GitHub:** add support for `1.286.0`, drop `1.285.0` ([4037c3f](https://github.com/amfakh/fakh-patches/commit/4037c3f1622a5b58bb1c7e26c5a9d8e981b75356))
+* **Jira:** add support for `2026.23.5`, drop `2026.22.0` and `2026.22.1` ([d391ee7](https://github.com/amfakh/fakh-patches/commit/d391ee7dc8288b22ab0ac3fdce67cb5b9b60b121))
+* **LinkedIn:** add support for `4.1.1280`, next to `4.1.1278` ([9afd0ee](https://github.com/amfakh/fakh-patches/commit/9afd0ee6fa07dd919a057c5833f3d06219bb0b5f))
+* **Radio Indonesia:** add support for `4.4.0`, drop `4.2.30` ([cc3aa20](https://github.com/amfakh/fakh-patches/commit/cc3aa20a76519b96fb0c67cbaf7df2950f2e7efd))
+* **Todaii: Learn Japanese N5-N1:** add support for `5.6.1`, drop `5.6.0` ([3a1d16f](https://github.com/amfakh/fakh-patches/commit/3a1d16fce1d78c3f74915ca6878044f958242459))
+* **Todaii Super:** add support for `1.1.6`, drop `1.1.5` ([5decc0c](https://github.com/amfakh/fakh-patches/commit/5decc0c31ad591a65140641a5e686adad18f28fd))
+
 ## [2.22.0](https://github.com/amfakh/fakh-patches/compare/v2.21.0...v2.22.0) (2026-12-01)
 
 ### New Features

@@ -1103,11 +1103,11 @@
     <string name="gboard_patches_at_mention_enabled_title">個人化 \@、郵件與數字建議列</string>
     <string name="gboard_patches_at_mention_enabled_summary">輸入 \@ 顯示已學習的 \@帳號，輸入 name\@ 顯示郵件網域，輸入首位數字即建議完整郵件或數字 ID。密碼、PIN 與無痕欄位永不啟用。</string>
     <string name="gboard_patches_at_mention_add_title">新增自訂 \@帳號、郵件或 ID</string>
-    <string name="gboard_patches_at_mention_add_summary">立即加入常用的 \@帳號、完整郵件或數字 ID（例如 \@grok 11name\@gmail.com）。</string>
+    <string name="gboard_patches_at_mention_add_summary">立即加入常用的 \@帳號、完整郵件或數字 ID（例如 \@username 42alex\@example.com）。</string>
     <string name="gboard_patches_at_mention_add_dialog_title">新增個人化項目</string>
-    <string name="gboard_patches_at_mention_add_dialog_hint">\@grok 11name\@gmail.com \@gmail.com</string>
+    <string name="gboard_patches_at_mention_add_dialog_hint">\@username 42alex\@example.com \@gmail.com</string>
     <string name="gboard_patches_at_mention_added_toast">已儲存 %1$d 筆個人化項目。</string>
-    <string name="gboard_patches_at_mention_add_invalid_toast">請輸入 \@帳號、完整郵件或 ID（例如 \@grok 11name\@gmail.com）。</string>
+    <string name="gboard_patches_at_mention_add_invalid_toast">請輸入 \@帳號、完整郵件或 ID（例如 \@username 42alex\@example.com）。</string>
     <string name="gboard_patches_at_mention_learned_title">已學習的個人化項目</string>
     <string name="gboard_patches_at_mention_learned_empty">尚未學習任何項目。輸入 \@帳號、完整郵件或點選上方新增即可。</string>
     <string name="gboard_patches_at_mention_learned_preview">已儲存 %1$d 筆：%2$s — 點選全部清除。</string>
@@ -1133,11 +1133,11 @@
     <string name="gboard_patches_swiftkey_shortcuts_enabled_title">SwiftKey 文字展開捷徑</string>
     <string name="gboard_patches_swiftkey_shortcuts_enabled_summary">輸入簡短代碼（支援符號或數字，如 !email 或 \@\@）即在原生建議列顯示完整片語。</string>
     <string name="gboard_patches_swiftkey_shortcuts_add_title">新增文字捷徑</string>
-    <string name="gboard_patches_swiftkey_shortcuts_add_summary">格式為 代碼 = 完整文字（每行一筆，例如 !email = you\@gmail.com）。</string>
+    <string name="gboard_patches_swiftkey_shortcuts_add_summary">格式為 代碼 = 完整文字（每行一筆，例如 !email = you\@example.com）。</string>
     <string name="gboard_patches_swiftkey_shortcuts_add_dialog_title">新增文字捷徑</string>
-    <string name="gboard_patches_swiftkey_shortcuts_add_dialog_hint">!email = you\@gmail.com</string>
+    <string name="gboard_patches_swiftkey_shortcuts_add_dialog_hint">!email = you\@example.com</string>
     <string name="gboard_patches_swiftkey_shortcuts_added_toast">已儲存 %1$d 筆文字捷徑。</string>
-    <string name="gboard_patches_swiftkey_shortcuts_add_invalid_toast">請使用格式：代碼 = 完整文字（例如 !email = you\@gmail.com）。</string>
+    <string name="gboard_patches_swiftkey_shortcuts_add_invalid_toast">請使用格式：代碼 = 完整文字（例如 !email = you\@example.com）。</string>
     <string name="gboard_patches_swiftkey_shortcuts_saved_title">已儲存的文字捷徑</string>
     <string name="gboard_patches_swiftkey_shortcuts_saved_empty">尚未建立文字捷徑。點選上方「新增文字捷徑」即可建立。</string>
     <string name="gboard_patches_swiftkey_shortcuts_saved_preview">已儲存 %1$d 筆：%2$s — 點選全部清除。</string>

@@ -5,6 +5,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3801
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-28.
  */
 
@@ -59,6 +60,7 @@ import java.util.regex.Pattern;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.ByteTrieSearch;
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
 import app.morphe.extension.shared.utils.ResourceUtils;
@@ -157,8 +159,8 @@ import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.PlayerType;
 
 /**
- * YouTube shows the feed videos as cards (lockup.eml) to the accounts of an A/B test,
- * and with the classic layout (video_lockup_with_attachment.eml) to everyone else.
+ * YouTube shows the feed videos as cards (lockup.e) to the accounts of an A/B test,
+ * and with the classic layout (video_lockup_with_attachment.e) to everyone else.
  * Converts the feed videos to the layout chosen in the settings.
  */
 @SuppressWarnings("unused")
@@ -187,26 +189,28 @@ public class FeedCardLayoutPatch {
     private static final boolean ACTION_BUTTONS = LAYOUT == FeedCardLayout.CARDS_WITH_ACTION_BUTTONS;
 
     /**
-     * Template names, followed by "|hash" or by a suffix and "|hash" (newer app versions), such as "-fe|hash".
+     * Template names without the end of the extension, as YouTube sends the same templates with the extension
+     * ".eml", or ".e" in a newer A/B test, followed by "|hash" or by a variant and "|hash", such as ".eml-fe|hash"
+     * or ".e-w|hash". See {@link ElementTemplates}.
      */
-    private static final String CLASSIC_TEMPLATE = "video_lockup_with_attachment.eml";
-    private static final String CARD_TEMPLATE = "lockup.eml";
-    private static final String THUMBNAIL_BOTTOM_OVERLAY_TEMPLATE = "thumbnail_bottom_overlay.eml";
-    private static final String SHELF_HEADER_TEMPLATE = "shelf_header.eml";
-    private static final String HORIZONTAL_SHELF_TEMPLATE = "horizontal_shelf.eml";
-    private static final String SHORTS_VIDEO_CELL_TEMPLATE = "shorts_video_cell.eml";
-    private static final String SHORTS_SHELF_TEMPLATE = "shorts_shelf.eml";
-    private static final String GRID_VIDEO_TEMPLATE = "grid_video_wrapper.eml";
+    private static final String CLASSIC_TEMPLATE = "video_lockup_with_attachment.e";
+    private static final String CARD_TEMPLATE = "lockup.e";
+    private static final String THUMBNAIL_BOTTOM_OVERLAY_TEMPLATE = "thumbnail_bottom_overlay.e";
+    private static final String SHELF_HEADER_TEMPLATE = "shelf_header.e";
+    private static final String HORIZONTAL_SHELF_TEMPLATE = "horizontal_shelf.e";
+    private static final String SHORTS_VIDEO_CELL_TEMPLATE = "shorts_video_cell.e";
+    private static final String SHORTS_SHELF_TEMPLATE = "shorts_shelf.e";
+    private static final String GRID_VIDEO_TEMPLATE = "grid_video_wrapper.e";
     /**
      * Template of the playlists and the podcasts of the vertical shelves, such as in the channel home,
      * with the same model as {@link #GRID_VIDEO_TEMPLATE}.
      */
-    private static final String GRID_COLLECTION_TEMPLATE = "grid_video.eml";
+    private static final String GRID_COLLECTION_TEMPLATE = "grid_video.e";
     /**
      * Template of the playlists and the podcasts in a row of a list, such as in the vertical shelves
      * of the channel home, below the playlists of {@link #GRID_COLLECTION_TEMPLATE}.
      */
-    private static final String COMPACT_PLAYLIST_TEMPLATE = "compact_playlist.eml";
+    private static final String COMPACT_PLAYLIST_TEMPLATE = "compact_playlist.e";
 
     private static final int LOCKUP_CONTENT_TYPE_VIDEO = 1;
     private static final int LOCKUP_CONTENT_TYPE_PLAYLIST = 2;
@@ -240,9 +244,9 @@ public class FeedCardLayoutPatch {
     private static final VideoTemplate THUMBNAIL_BOTTOM_OVERLAY = new VideoTemplate(
             THUMBNAIL_BOTTOM_OVERLAY_TEMPLATE, 413471385, 4, 6);
     /**
-     * Suffix of the template names of newer app versions, before "|hash", such as "-fe".
+     * Start of another variant of a template, such as "-js-fe", which is never taken as the template.
      */
-    private static final Pattern TEMPLATE_SUFFIX_PATTERN = Pattern.compile("-\\w+");
+    private static final String JS_VARIANT_PREFIX = "-js-";
 
     /**
      * Title text style of the cards (regular weight).
@@ -3199,12 +3203,9 @@ public class FeedCardLayoutPatch {
     }
 
     private static boolean isTemplate(String uri, String template) {
-        if (!uri.startsWith(template)) {
-            return false;
-        }
-        final int hashStart = uri.indexOf('|', template.length());
-        return hashStart == template.length() || (hashStart > 0
-                && TEMPLATE_SUFFIX_PATTERN.matcher(uri.substring(template.length(), hashStart)).matches());
+        final int extensionEnd = ElementTemplates.endOfExtension(uri, 0, template);
+        return extensionEnd >= 0 && !uri.startsWith(JS_VARIANT_PREFIX, extensionEnd)
+                && ElementTemplates.endOfName(uri, 0, template) >= 0;
     }
 
     /**

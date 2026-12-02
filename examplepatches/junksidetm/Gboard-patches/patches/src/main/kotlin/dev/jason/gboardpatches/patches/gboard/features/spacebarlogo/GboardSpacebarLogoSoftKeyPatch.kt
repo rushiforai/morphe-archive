@@ -13,6 +13,6 @@ internal val SPACEBAR_LOGO_AFTER_BIND_DELEGATE by lazy {
 }
 
 internal val gboardSpacebarLogoSoftKeyPatch = gboardSoftKeyFamilyFeaturePatch(
-    description = "在 SoftKeyView bind 前後委派空白鍵圖示顯示。",
+    description = "Delegate spacebar icon display around SoftKeyView binding.",
     feature = GboardSoftKeyFamilyFeature.SPACEBAR_LOGO,
 )

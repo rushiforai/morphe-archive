@@ -1,0 +1,171 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "0.0.0",
+  "patches": [
+    {
+      "name": "Custom branding icon",
+      "description": "Marks the launcher icon with a badge so a patched install is easy to tell apart from a stock one.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ru.rutube.app",
+          "name": "RuTube",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7B2FF7",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.14.2-rustore",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Stops the bundled ad SDK from starting up, so banner ads and pre-roll video ads never load.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ru.rutube.app",
+          "name": "RuTube",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7B2FF7",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.14.2-rustore",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable background playback",
+      "description": "Keeps audio and video playing after the app leaves the foreground, which the app otherwise reserves for paying subscribers.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ru.rutube.app",
+          "name": "RuTube",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7B2FF7",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.14.2-rustore",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lift download restrictions",
+      "description": "Lets you download videos the app normally blocks, whether the uploader turned downloads off or the clip runs past six hours.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ru.rutube.app",
+          "name": "RuTube",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7B2FF7",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.14.2-rustore",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock subscription features",
+      "description": "Makes the app treat the account as subscribed, turning on features it keeps behind a paid plan such as background playback. Anything checked on the server stays as it was.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "ru.rutube.app",
+          "name": "RuTube",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7B2FF7",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "31.14.2-rustore",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

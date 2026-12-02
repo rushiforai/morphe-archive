@@ -1999,6 +1999,8 @@ Hide from the Menu	메뉴에서 숨기기
 Help and support: %s	도움말 및 지원: %s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	설정 및 개인정보: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	구독: %s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	릴스
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2112,7 +2114,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	피드의 릴스 줄 순서대로 재생
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	피드의 릴스 줄에서 연 릴스가 끝나거나 위로 스와이프하면 추천 릴스 대신 그 줄의 다음 릴스로 넘어가요. 이전 릴스로 돌아가려면 아래로 스와이프하세요.
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	피드의 릴스 줄에서 연 릴스를 위로 스와이프하면 추천 릴스 대신 그 줄의 다음 릴스로 넘어가요. 이전 릴스로 돌아가려면 아래로 스와이프하세요.
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	"아직 시청 중이신가요?" 건너뛰기
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3159,6 +3161,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	길게 눌러 마켓플레이스 사진 저장
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	"어떤 사진이든 저장"이 켜져 있으면 마켓플레이스 판매글에서 연 사진을 길게 눌러 저장할 수 있어요.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	사진 복사
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	길게 눌러 뉴스피드 사진 복사
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	"어떤 사진이든 저장"이 켜져 있으면 뉴스피드의 사진을 길게 눌러 사진 복사를 할 수 있어요. 사진이 클립보드에 담겨 채팅이나 다른 앱에 붙여넣을 수 있어요.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	홈에 내 단어 적용
 Your words on the Reels tab	릴스 탭에 내 단어 적용
@@ -3213,6 +3221,8 @@ Bold post times	게시 시간 굵게
 The time or date under the poster's name is bold, like the name.	게시자 이름 아래의 시간이나 날짜가 이름처럼 굵게 표시돼요.
 Show full names	전체 이름 표시
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	게시물 상단의 긴 이름이 "..."로 끝나지 않고 다음 줄로 넘어가요. 한 줄에 들어가는 이름은 그대로 한 줄을 차지해요.
+Show full reel names	릴스 전체 이름 표시
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	릴스 하단의 긴 이름이 "..."로 끝나지 않고 다음 줄로 넘어가요. 변경 사항은 다음 릴스부터 적용돼요.
 Dark box behind feed video names	피드 동영상 이름 뒤 어두운 상자
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	피드 동영상 위에 게시자 이름이 표시되면 그 이름과 아래의 날짜도 같은 어두운 상자 위에 표시돼요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 Quality settings	화질 설정
@@ -3343,3 +3353,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	댓글 사진 크기
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	댓글 옆의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 자체 크기 중 하나로 그리기 때문에 그 사이의 크기는 가장 가까운 크기로 맞춰지고, 답글의 사진도 같은 비율로 바뀌어요. %3$s로 두려면 비워 두세요.
 Pictures beside comments show at %1$s dp.	댓글 옆의 사진이 %1$s dp로 보여요.
+Picture size on reels	릴스 사진 크기
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	릴스 작성자 옆의 프로필 사진 크기예요. 단위는 dp이고 %1$s부터 %2$s까지예요. Facebook은 릴스가 재생되는 곳에 따라 %3$s~%4$s로 그려요. 비워 두면 Facebook 크기를 써요.
+Pictures on reels show at Facebook's size.	릴스의 사진이 Facebook 크기로 보여요.
+Pictures on reels show at %1$s dp.	릴스의 사진이 %1$s dp로 보여요.
+Hide profile pictures on reels	릴스의 프로필 사진 숨기기
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	릴스 하단의 프로필 사진을 없애서 사진이 있던 자리부터 작성자 이름이 시작돼요. 변경 사항은 다음 릴스부터 적용돼요.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	게시물의 "번역 보기" 숨기기
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	다른 언어로 된 게시물 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Forum 앱 제안 건너뛰기
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	그룹에 들어갈 때 나오는 Facebook의 Forum 앱 설치 제안을 닫기 버튼처럼 닫아요. 그룹은 그대로 작동해요.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	게시물 텍스트를 기본 서식으로
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	게시물 텍스트가 기본 글꼴과 크기로 표시되어, 일부 게시물에 쓰인 굵은 글씨, 큰 제목, 코드 글꼴이 빠져요. 기울임꼴은 그대로예요.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	탐색 막대 위에서도 스크롤
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	피드 동영상의 탐색 막대에서 시작한 위아래 스와이프는 피드를 스크롤하고, 막대는 옆으로 끌 때만 올라와 동영상을 옮겨요. 막대를 탭하면 여전히 그 위치로 이동해요. 피드 동영상 탐색 막대가 켜져 있어야 해요.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	댓글을 길게 누를 때 공유 숨기기
+Hide View edit history on a held comment	댓글을 길게 누를 때 수정 내역 보기 숨기기
+Holding a comment no longer offers Share comment, or sharing it to a group.	댓글을 길게 눌러도 댓글 공유나 그룹에 공유가 더 이상 나오지 않아요.
+Holding a comment that was edited no longer offers View edit history.	수정된 댓글을 길게 눌러도 수정 내역 보기가 더 이상 나오지 않아요.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Marketplace 피드 숨기기
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace가 추천 판매글 피드 없이 열려서 바로 검색할 수 있어요. 검색 결과는 그대로 나와요.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	문자 메시지(SMS)
+More (Android share menu)	더 보기(Android 공유 메뉴)

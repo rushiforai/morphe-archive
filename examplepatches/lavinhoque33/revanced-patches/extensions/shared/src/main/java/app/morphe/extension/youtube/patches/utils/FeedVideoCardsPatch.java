@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3758
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-10-29
  */
 
@@ -39,6 +40,7 @@ import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
@@ -243,7 +245,7 @@ public final class FeedVideoCardsPatch {
     private static boolean isVideoText(String text) {
         return text.length() >= MIN_TEXT_LENGTH
                 && !text.contains("/vi")
-                && !text.contains(".eml")
+                && !ElementTemplates.hasTemplate(text)
                 && !text.startsWith("http")
                 && !text.contains("://");
     }
@@ -335,7 +337,7 @@ public final class FeedVideoCardsPatch {
             String identifier = null;
             for (ProtoNode node : textNodes) {
                 String text = node.getText();
-                if (identifier == null && text.contains(".eml")) {
+                if (identifier == null && ElementTemplates.hasTemplate(text)) {
                     identifier = text;
                 }
                 if (!text.contains("/vi")) {

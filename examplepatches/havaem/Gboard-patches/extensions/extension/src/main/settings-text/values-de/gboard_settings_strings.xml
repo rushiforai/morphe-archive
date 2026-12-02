@@ -436,6 +436,8 @@
     <string name="gboard_patches_clipboard_section_extensions">Erweiterungen</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">Nur die ersten 1.000 Zeichen auf Karten der Zwischenablage anzeigen</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard legt den gesamten Text in jede Karte der Zwischenablage und rendert ihn wiederholt, was beim vertikalen Scrollen zu Rucklern führen kann. Mit diesem Schalter enthält jede Karte beim Rendern nur die ersten 1.000 Zeichen, um Scrollverzögerungen zu vermeiden.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">Tracking-Parameter aus kopierten Links entfernen</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">Entfernt reine Tracking-Parameter wie utm_*, fbclid, gclid und si bei YouTube/Spotify aus Links, bevor sie im Verlauf der Zwischenablage gespeichert werden. Andere Link-Parameter bleiben erhalten.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">Sensible Inhalte der Zwischenablage anzeigen</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">Zeigt den Originaltext statt Punkten für Einträge an, die von Passwortmanagern, dem Inkognitomodus oder anderen Apps als sensibel markiert wurden. Dadurch können Passwörter und private Daten auf dem Bildschirm sichtbar werden.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">Aktiviert: Originaltext</string>

@@ -20,6 +20,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -92,6 +93,7 @@ internal fun audioTracksPatch(
     block: BytecodePatchBuilder.() -> Unit = {},
     executeBlock: BytecodePatchContext.() -> Unit = {},
     fixUseLocalizedAudioTrackFlag: BytecodePatchContext.() -> Boolean,
+    fixVideoFormatsMaxFrameRateFlag: BytecodePatchContext.() -> Boolean = { false },
     forcedServerAdaptiveStreaming: BytecodePatchContext.() -> Boolean,
     shortsQualityMenuController: Boolean = false,
     mainActivityOnCreateFingerprint: Fingerprint,
@@ -181,6 +183,18 @@ internal fun audioTracksPatch(
                 SelectAudioStreamFingerprint.instructionMatches.first().index,
                 "$EXTENSION_CLASS->ignoreDefaultAudioStream(Z)Z"
             )
+        }
+
+        // Disable feature flag that limits video formats to a max frame rate.
+        // The frame rate can be overridden when the app returns from the background,
+        // and that limits the available video qualities to 480p.
+        if (fixVideoFormatsMaxFrameRateFlag()) {
+            VideoFormatsMaxFrameRateFlagFingerprint.let {
+                it.method.insertLiteralOverride(
+                    it.instructionMatches.first().index,
+                    "$EXTENSION_CLASS->disableVideoFormatsMaxFrameRate(Z)Z"
+                )
+            }
         }
 
         // If there is no feature flag, the SABR protocol parameter (proto buffer) must be overridden:

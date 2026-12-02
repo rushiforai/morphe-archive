@@ -2,11 +2,13 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.shared.patches.glassmenus;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -128,6 +130,15 @@ public class GlassVideoToneTest {
     }
 
     @Test
+    public void aSnapshotIsBlankOnlyWhenItIsBlackAllOver() {
+        assertTrue(GlassVideoTone.isBlank(sampleOf(Color.BLACK, 100, Color.BLACK, 0)));
+        // The dark theme's own background is not black: a frame of it is a real picture.
+        assertFalse(GlassVideoTone.isBlank(sampleOf(Color.rgb(15, 15, 15), 100, Color.BLACK, 0)));
+        // A black letterbox with a small lit picture is not blank either.
+        assertFalse(GlassVideoTone.isBlank(sampleOf(Color.BLACK, 80, GRAY, 20)));
+    }
+
+    @Test
     public void edgeLumaReadsTheBrightestAndDarkestShareFromTheHistogram() {
         int[] bins = {50, 0, 0, 50};
 
@@ -191,6 +202,15 @@ public class GlassVideoToneTest {
         found.clear();
         PlayerVideo.collectVideoViews(decor, new int[0], false, found);
         assertTrue(found.isEmpty());
+    }
+
+    private static VideoSample sampleOf(int first, int firstCount, int second, int secondCount) {
+        GlassVideoTone.Sampler sampler = new GlassVideoTone.Sampler();
+        for (int count = 0; count < firstCount; count++) sampler.add(first);
+        for (int count = 0; count < secondCount; count++) sampler.add(second);
+        VideoSample sample = sampler.result();
+        assertNotNull(sample);
+        return sample;
     }
 
     private static VideoSample flat(int color, float luma) {

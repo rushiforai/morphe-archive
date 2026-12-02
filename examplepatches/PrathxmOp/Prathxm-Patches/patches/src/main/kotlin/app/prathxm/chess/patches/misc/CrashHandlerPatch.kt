@@ -5,14 +5,17 @@
 
 package app.prathxm.chess.patches.misc
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
-import org.w3c.dom.Element
-import app.prathxm.chess.patches.shared.Constants.COMPATIBILITY_CHESS
-import app.prathxm.chess.patches.stockfish.MainApplicationOnCreateFingerprint
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 
-private val crashHandlerResourcePatch = resourcePatch {
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.prathxm.chess.patches.shared.Constants.COMPATIBILITY_CHESS
+import app.prathxm.chess.patches.shared.indexOfFirstOrThrow
+import app.prathxm.chess.patches.misc.extension.MainApplicationOnCreateFingerprint
+import com.android.tools.smali.dexlib2.Opcode
+import org.w3c.dom.Element
+
+private val crashHandlerResourcePatch = patch {
     compatibleWith(COMPATIBILITY_CHESS)
     finalize {
         document("AndroidManifest.xml").use { document ->
@@ -49,9 +52,10 @@ private val crashHandlerResourcePatch = resourcePatch {
     }
 }
 
-val crashHandlerPatch = bytecodePatch(
-    name = "Global Crash Handler",
-    description = "Catches uncaught exceptions and displays a custom crash screen with details to report issues.",
+val crashHandlerPatch = patch(
+    name = "Global crash handler",
+    description = "Catches uncaught exceptions and displays a detailed crash report screen with copy " +
+        "and GitHub issue reporting.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_CHESS)
@@ -61,12 +65,14 @@ val crashHandlerPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        MainApplicationOnCreateFingerprint.method.addInstructions(
-            0,
-            """
-                move-object v0, p0
-                invoke-static {v0}, Lapp/prathxm/chess/extension/crash/CrashHandler;->install(Landroid/content/Context;)V
-            """
-        )
+        MainApplicationOnCreateFingerprint.method.apply {
+            val superCall = indexOfFirstOrThrow(description = "super.onCreate()") {
+                it.opcode == Opcode.INVOKE_SUPER
+            }
+            addInstruction(
+                superCall + 1,
+                "invoke-static/range { p0 .. p0 }, Lapp/prathxm/chess/extension/crash/CrashHandler;->install(Landroid/content/Context;)V",
+            )
+        }
     }
 }

@@ -102,4 +102,49 @@ public final class SignedInUser {
     }
 
     private SignedInUser() {}
+
+    // Merged from Hushfeed at b05529fe9.
+    /**
+     * The signed-in account's secure uid, the id TikTok's own list requests carry, or null.
+     */
+    public static String secId() {
+        if (idForTests != null) {
+            String forTests = secIdForTests;
+            return forTests == null || forTests.isEmpty() ? null : forTests;
+        }
+        return curUserString("getSecUid");
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** The secure uid a test stands in with, read while {@link #idForTests} is set. */
+    public static volatile String secIdForTests;
+
+    private static String curUserString(String getter) {
+        Lookups found = lookups();
+        if (found == null) return null;
+        try {
+            Object service = found.getService.invoke(found.manager, found.accountClass);
+            if (service == null || !Boolean.TRUE.equals(found.isLogin.invoke(service))) return null;
+            Object user = found.accountClass.getMethod("getCurUser").invoke(service);
+            if (user == null) return null;
+            Object value = user.getClass().getMethod(getter).invoke(user);
+            return value instanceof String && !((String) value).isEmpty() ? (String) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** The signed-in account's TikTok name, the one shown above the handle, or null. */
+    public static String nickname() {
+        if (idForTests != null) {
+            String forTests = nicknameForTests;
+            return forTests == null || forTests.isEmpty() ? null : forTests;
+        }
+        return curUserString("getNickname");
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /** The TikTok name a test stands in with, read while {@link #idForTests} is set. */
+    public static volatile String nicknameForTests;
 }

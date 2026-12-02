@@ -68,13 +68,15 @@ val customizeInlineActionBarPatch = bytecodePatch(
         // viewer and DM previews all derive their bar from this state.
         // The bar's presenter copies a post's actions into the bar's state: it is the one
         // composable returning that state. (It was found through the payments flag until 12.44;
-        // 12.45 moved the flag into the payments config.)
+        // 12.45 moved the flag into the payments config.) 12.48 gave it a trailing `$changed` int.
         val state = InlineActionBarStateToStringFingerprint.classDef.type
         val presenters = mutableListOf<Pair<ClassDef, Method>>()
         classDefForEach { classDef ->
             classDef.methods.filter { method ->
+                val params = method.parameterTypes.map { it.toString() }
                 method.returnType == state && method.implementation != null &&
-                    method.parameterTypes.map { it.toString() } == listOf("Landroidx/compose/runtime/Composer;")
+                    params.firstOrNull() == "Landroidx/compose/runtime/Composer;" &&
+                    params.drop(1).all { it == "I" }
             }.forEach { presenters += classDef to it }
         }
         val (presenterClass, presenter) = presenters.singleOrNull()

@@ -44,7 +44,7 @@ private const val ANDROID = "http://schemas.android.com/apk/res/android"
 @Suppress("unused")
 val scienceNewsLocalSubscriptionPatch = resourcePatch(
     name = "Science News Daily local subscription",
-    description = "Reports the cached subscription flag as active, so ad-free reading, premium-post browsing, downloads and upsell-free screens stay enabled. Neutralizes the PairIP installation check so the app runs when installed outside Play Store. Preserves sign-in, Google Play billing callbacks, restore and the server verification request.",
+    description = "Unlocks local ad-free reading, premium-post browsing, and downloads, and bypasses PairIP install checks. Server verification is unchanged.",
 ) {
     compatibleWith(Compatibility(
         name = "Science News Daily",

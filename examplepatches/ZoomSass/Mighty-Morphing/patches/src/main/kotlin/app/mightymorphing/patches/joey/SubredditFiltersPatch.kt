@@ -9,11 +9,8 @@ import com.android.tools.smali.dexlib2.Opcode
 
 private const val FILTERS = "Lapp/mightymorphing/extension/joey/SubredditFilters;"
 
-@Suppress("unused")
-val subredditFiltersPatch = bytecodePatch(
-    name = "Subreddit filter options",
-    description = "Adds a subreddit suffix filter and lets you toggle subreddit filters on or off without deleting them. Configure in Joey - Settings - Filters, or from the feed Filter out posts menu.",
-) {
+/** No name, so it is not listed in Morphe. Pulled in by Media and tweaks. */
+internal val subredditFiltersHooksPatch = bytecodePatch {
     compatibleWith(JOEY)
 
     extendWith("extensions/extension.mpe")

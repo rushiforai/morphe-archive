@@ -5,6 +5,7 @@
 package app.morphe.patches.tiktok.misc.commenttools
 
 import app.morphe.Fixtures
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.tiktok.misc.absettings.APP_AB_INT
 import app.morphe.patches.tiktok.misc.absettings.MethodShape
 import app.morphe.takes
@@ -19,8 +20,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -35,6 +38,7 @@ private const val CONTAINER =
 private const val TUX_ICON = "Lcom/bytedance/tux/icon/TuxIconView;"
 private const val SHRINK_LISTENERS = "[setShowHeightChangeListenerForCommentDialog], scope not valid"
 private const val SHRINK_ABILITY = "Lcom/ss/android/ugc/feed/platform/cell/shrink/VideoShrinkAbility;"
+private const val SHRINK_COMPONENT = "Lcom/ss/android/ugc/feed/platform/cell/shrink/VideoShrinkComponent;"
 
 /** Two-register branches compare a value with another register; the zero tests compare with 0. */
 private val TWO_REGISTER_BRANCHES = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE)
@@ -216,6 +220,102 @@ class CommentSheetGatesAnchorsTest {
                     (set as? FiveRegisterInstruction)?.registerC == firstArgument
             },
         )
+    }
+
+    /**
+     * #556 follow-up: the feed shrinks the video by how much of the sheet shows out of its
+     * height, the two floats the ability's report takes. Every class that implements it takes
+     * them first, the feed cell hands them on unchanged to the call that scales the video, and
+     * the hook rewrites the shown height before any line reads it, leaving the rest of each body
+     * as it was.
+     */
+    @Test
+    fun `the video shrink reads the sheet's heights where the hook rewrites them`() = Fixtures.forEachDeclared { apk ->
+        val version = Fixtures.versionOf(apk)
+        val classes = classes(apk)
+        val report = classes.getValue(SHRINK_ABILITY).sheetShownReport()
+        val reports = sheetShownReports(classes.values, report)
+        val cell = reports.singleOrNull { it.definingClass == SHRINK_COMPONENT }
+        assertTrue("$version: the feed cell's own shrink is among ${reports.map { it.definingClass }}", cell != null)
+
+        // this, then the two floats and the options: the shown height is three from the end.
+        val shown = cell!!.implementation!!.registerCount - 3
+        assertTrue(
+            "$version: the feed cell no longer scales the video by the shown height and the sheet's",
+            cell.code().any { call ->
+                val reference = call.getReference<MethodReference>()
+                call is FiveRegisterInstruction && call.registerCount >= 3 && call.registerD == shown && call.registerE == shown + 1 &&
+                    reference?.parameterTypes?.take(2)?.map { it.toString() } == listOf("F", "F")
+            },
+        )
+        assertTrue(
+            "$version: the feed cell writes over the shown height",
+            cell.code().none { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == shown },
+        )
+
+        reports.forEach { found ->
+            val first = found.implementation!!.registerCount - 3
+            val hooked = MutableMethod(found)
+            hooked.resolveStretchedSheetVideo()()
+            val code = hooked.code()
+            val call = code[0] as RegisterRangeInstruction
+            assertEquals("$version ${found.definingClass}: the hook", "shrinkShown", code[0].getReference<MethodReference>()?.name)
+            assertEquals("$version ${found.definingClass}: the floats it takes", first to 2, call.startRegister to call.registerCount)
+            assertEquals(Opcode.MOVE_RESULT, code[1].opcode)
+            assertEquals("$version ${found.definingClass}: the answer goes back into", first, (code[1] as OneRegisterInstruction).registerA)
+            assertEquals("$version ${found.definingClass}: the rest of the body", found.code().kinds(), code.drop(2).kinds())
+        }
+    }
+
+    /**
+     * #558 follow-up: Remember expanded comments stretches the sheet in one step. The length the
+     * stretch takes is the 200 ms the first animation is given, and the hook sits on that call
+     * with the length in a 4-bit pair, after the height and flag hooks the patch writes first.
+     */
+    @Test
+    fun `the stretch's length can be cut where the click sets it`() = Fixtures.forEachDeclared { apk ->
+        val version = Fixtures.versionOf(apk)
+        val classes = classes(apk)
+        val (listener, click) = classes.values.flatMap { classDef ->
+            classDef.methods.filter { CommentSheetExpandClickFingerprint.takes(it, classDef) }.map { classDef to it }
+        }.single()
+        val code = click.code()
+        val (site, low) = click.stretchDurationSite()
+        val length = (lastWrite(code, site, low) as? WideLiteralInstruction)?.wideLiteral
+        assertEquals("$version: the stretch's length", 200L, length)
+        val writes = click.expandFlagWrites()
+        assertTrue(
+            "$version: the length is no longer set on the way that stretches the sheet",
+            click.expandedSheetSite().index < site && site < writes.last().first,
+        )
+
+        // The writes in the patch's order, on one copy of the click.
+        val hooked = MutableMethod(click)
+        val container = classes.getValue(CONTAINER).methods.map(::MutableMethod)
+        val height = hooked.resolveExpandedSheetHeight()
+        val remember = hooked.resolveRememberExpandedComments(container)
+        val instant = hooked.resolveInstantStretch()
+        height(); remember(); instant()
+        val after = hooked.code()
+        val hook = after.indexOfFirst { it.getReference<MethodReference>()?.name == "stretchDuration" }
+        assertTrue("$version: the stretch hook is missing", hook >= 0)
+        assertEquals("$version: only one", 1, after.count { it.getReference<MethodReference>()?.name == "stretchDuration" })
+        assertEquals("$version: the length it takes", low to low + 1, (after[hook] as FiveRegisterInstruction).let { it.registerC to it.registerD })
+        assertEquals(Opcode.MOVE_RESULT_WIDE, after[hook + 1].opcode)
+        assertEquals(low, (after[hook + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$version: the call it feeds", "setDuration", after[hook + 2].getReference<MethodReference>()?.name)
+        assertTrue(
+            "$version: the sheet's height hook no longer comes before the stretch hook",
+            after.indexOfFirst { it.getReference<MethodReference>()?.name == "expandedHeight" } in 0 until hook,
+        )
+        assertEquals("$version: ${listener.type} lost lines", code.kinds().size + 4 + 2 + 2, after.kinds().size)
+    }
+
+    private fun List<Instruction>.kinds(): List<Opcode> = filter { it.opcode != Opcode.NOP }.map {
+        when (it.opcode) {
+            Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
+            else -> it.opcode
+        }
     }
 
     /**

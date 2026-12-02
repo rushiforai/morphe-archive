@@ -42,6 +42,8 @@ import java.util.ArrayList;
  *   portrait  + swipe up   -> same action as the fullscreen button (enter landscape)
  *   landscape + swipe down -> same action as the fullscreen button (back to portrait)
  *   portrait  + swipe down -> the video shrinks away quickly and the viewer closes
+ * Exception: a long-press hold (finger still for the long-press time) followed by a slide down is
+ * left to X (2x speed lock); every normal swipe keeps priority.
  * System bars are hidden while the video is fullscreen in landscape.
  *
  * The gestures only work while the full-screen viewer is on screen (see ViewerRules): not on the
@@ -440,6 +442,7 @@ public final class SwipeFullscreenPatch {
         private boolean doubleTapGesture;
         private volatile boolean controlsHidden;
         private boolean canToggle;
+        private long firstMoveTime;   // when the finger first left the touch slop (0 = not yet)
 
         Interceptor(Activity a, Window.Callback original) {
             this.activity = new WeakReference<>(a);
@@ -496,6 +499,7 @@ public final class SwipeFullscreenPatch {
                     downY = e.getY();
                     downTime = e.getEventTime();
                     controlsHidden = false;
+                    firstMoveTime = 0;
                     doubleTapGesture = (downTime - lastUpTime) <= ViewConfiguration.getDoubleTapTimeout()
                             && Math.hypot(downX - lastUpX, downY - lastUpY)
                             <= ViewConfiguration.get(a).getScaledDoubleTapSlop();
@@ -523,6 +527,17 @@ public final class SwipeFullscreenPatch {
                     float dy = e.getY() - downY;
                     float dx = e.getX() - downX;
                     int slop = ViewConfiguration.get(a).getScaledTouchSlop();
+                    if (firstMoveTime == 0 && Math.hypot(dx, dy) > slop) {
+                        firstMoveTime = e.getEventTime();
+                        // Exception to the swipe-down: the finger rested still for a full long-press
+                        // before moving = X's "hold, then slide down to lock 2x speed". Leave it to X.
+                        // Any swipe that starts moving earlier (the normal throw) keeps priority.
+                        if (dy > 0 && firstMoveTime - downTime >= ViewConfiguration.getLongPressTimeout()) {
+                            dbg("hold-then-slide: left to X (2x speed lock)");
+                            tracking = false;
+                            return false;
+                        }
+                    }
                     if (Math.abs(dy) < slop * 2f || Math.abs(dy) < Math.abs(dx) * 1.5f) return false;
 
                     boolean landscape = a.getResources().getConfiguration().orientation

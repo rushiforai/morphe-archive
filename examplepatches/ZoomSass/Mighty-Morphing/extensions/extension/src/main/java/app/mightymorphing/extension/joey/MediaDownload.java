@@ -788,6 +788,11 @@ public final class MediaDownload {
         if (button.getColorFilter() != filter) button.setColorFilter(filter);
     }
 
+    /** The floppy the post bar uses, for the Show and hide menu and the layout editor to match it. */
+    static Bitmap floppy(Context context, int dp) {
+        return sharedFloppy(Math.round(dp * context.getResources().getDisplayMetrics().density));
+    }
+
     private static Bitmap sharedFloppy(int size) {
         int n = Math.max(24, size);
         synchronized (FLOPPIES) {

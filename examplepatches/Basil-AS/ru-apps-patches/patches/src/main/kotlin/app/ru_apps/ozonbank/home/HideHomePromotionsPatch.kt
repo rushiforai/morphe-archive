@@ -245,7 +245,7 @@ val hideOzonBankPromotionsPatch = bytecodePatch(
     description =
         "Uses the classic home design and removes promotional cards, sections, shortcuts, " +
             "and the startup installment offer from Ozon Bank pages.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_BANK_CURRENT)
 

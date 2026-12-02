@@ -16,6 +16,7 @@ import java.util.List;
 /** Shared permission-aware folder picker for every installed local-storage consumer. */
 public final class MorpheStorageFolderPickerActivity extends Activity {
     private static final int REQUEST_TREE = 7351;
+    private static final String DOCUMENTS_UI_PICKER = "com.android.documentsui.picker.PickActivity";
     public static final String EXTRA_REQUIRE_WRITE =
             "io.github.liongalahad.nuviotv.extra.MORPHE_STORAGE_REQUIRE_WRITE";
     public static final String EXTRA_FOLDER_PATH =
@@ -97,37 +98,34 @@ public final class MorpheStorageFolderPickerActivity extends Activity {
                 ? DocumentsContract.buildDocumentUri(
                         "com.android.externalstorage.documents", MorpheStoragePath.DEFAULT_DOCUMENT_ID)
                 : initialUri);
-        if (launchDocumentsUi(activity, source, "com.google.android.documentsui", requestCode) ||
-                launchDocumentsUi(activity, source, "com.android.documentsui", requestCode)) return true;
         List<ResolveInfo> candidates = activity.getPackageManager().queryIntentActivities(source, 0);
-        for (ResolveInfo candidate : candidates) {
-            if (!isUsableTreePicker(candidate)) continue;
-            try {
-                activity.startActivityForResult(new Intent(source).setComponent(new ComponentName(
-                        candidate.activityInfo.packageName, candidate.activityInfo.name)), requestCode);
-                return true;
-            } catch (ActivityNotFoundException | SecurityException ignored) { }
-        }
-        return false;
-    }
-
-    private static boolean launchDocumentsUi(
-            Activity activity,
-            Intent source,
-            String pkg,
-            int requestCode
-    ) {
+        ComponentName picker = resolveTreePicker(candidates);
+        if (picker == null) return false;
         try {
-            activity.startActivityForResult(new Intent(source).setComponent(new ComponentName(
-                    pkg, "com.android.documentsui.picker.PickActivity")), requestCode);
+            activity.startActivityForResult(source.setComponent(picker), requestCode);
             return true;
         } catch (ActivityNotFoundException | SecurityException ignored) {
             return false;
         }
     }
 
+    static ComponentName resolveTreePicker(List<ResolveInfo> candidates) {
+        ComponentName firstProvider = null;
+        ComponentName platformPicker = null;
+        for (ResolveInfo candidate : candidates) {
+            if (!isUsableTreePicker(candidate)) continue;
+            ComponentName component = new ComponentName(candidate.activityInfo.packageName, candidate.activityInfo.name);
+            if (firstProvider == null) firstProvider = component;
+            if (!DOCUMENTS_UI_PICKER.equals(component.getClassName())) continue;
+            if ("com.google.android.documentsui".equals(component.getPackageName())) return component;
+            if ("com.android.documentsui".equals(component.getPackageName())) platformPicker = component;
+        }
+        return platformPicker == null ? firstProvider : platformPicker;
+    }
+
     static boolean isUsableTreePicker(ResolveInfo candidate) {
         return candidate != null && candidate.activityInfo != null &&
+                candidate.activityInfo.exported && candidate.activityInfo.enabled &&
                 !"com.android.tv.frameworkpackagestubs".equals(candidate.activityInfo.packageName);
     }
 

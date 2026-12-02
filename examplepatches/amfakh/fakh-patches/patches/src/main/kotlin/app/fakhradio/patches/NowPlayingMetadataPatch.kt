@@ -8,25 +8,32 @@ package app.fakhradio.patches
 import app.fakhradio.patches.shared.Constants.COMPATIBILITY_RADIO_ID
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val SERVICE = "Lcom/appgeneration/ituner/media/service2/MediaService2;"
-private const val SESSION = "Landroid/support/v4/media/session/MediaSessionCompat;"
 private const val METADATA = "Landroid/support/v4/media/MediaMetadataCompat;"
 private const val EXTENSION = "Lapp/fakhradio/extension/NowPlaying;"
 
+/** The call that hands metadata to the media session: a `void` method of one `MediaMetadataCompat`. */
+private fun isSetMetadata(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction): Boolean =
+    ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(METADATA)
+    } == true
+
 /**
- * `MediaService2.Z(PlaybackStateCompat, MediaMetadataCompat)`: the one place
- * the service hands new metadata to its media session. The app puts the station
- * in DISPLAY_TITLE, the song in TITLE/ARTIST, and only http URLs for the artwork,
- * which SystemUI does not download, so the media card shows the station and no
- * picture.
+ * The service method that hands new metadata to its media session, found by the call (R8 renamed the session class
+ * and its methods). The app puts the station in DISPLAY_TITLE, the song in TITLE/ARTIST, and only http URLs for the
+ * artwork, which SystemUI does not download, so the media card shows the station and no picture.
  */
-private val setSessionStateFingerprint = Fingerprint(
+private val setSessionMetadataFingerprint = Fingerprint(
     definingClass = SERVICE,
     returnType = "V",
-    parameters = listOf("Landroid/support/v4/media/session/PlaybackStateCompat;", METADATA),
+    custom = { method, _ -> method.implementation?.instructions?.any(::isSetMetadata) == true },
 )
 
 @Suppress("unused")
@@ -40,18 +47,16 @@ val nowPlayingMetadataPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        val match = setSessionStateFingerprint.match()
-        // R8 renamed the field; it is the service's only MediaSessionCompat.
-        val session = match.classDef.fields.singleOrNull { it.type == SESSION }
-            ?: throw PatchException("MediaService2 has no single MediaSessionCompat field")
-
-        match.method.addInstructions(
-            0,
+        val method = setSessionMetadataFingerprint.method
+        val index = method.instructions.indexOfFirst(::isSetMetadata)
+        val call = method.getInstruction<FiveRegisterInstruction>(index)
+        // The call is `session.setMetadata(metadata)`: registers C and D, both low enough for invoke-static.
+        method.addInstructions(
+            index,
             """
-                iget-object v0, p0, $SERVICE->${session.name}:$SESSION
-                invoke-static { p0, v0, p2 }, $EXTENSION->decorate(Landroid/content/Context;Ljava/lang/Object;Landroid/os/Parcelable;)Landroid/os/Parcelable;
-                move-result-object p2
-                check-cast p2, $METADATA
+                invoke-static { v${call.registerC}, v${call.registerD} }, $EXTENSION->decorate(Ljava/lang/Object;Landroid/os/Parcelable;)Landroid/os/Parcelable;
+                move-result-object v${call.registerD}
+                check-cast v${call.registerD}, $METADATA
             """,
         )
     }

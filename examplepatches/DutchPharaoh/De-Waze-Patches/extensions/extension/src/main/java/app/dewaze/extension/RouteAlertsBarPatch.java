@@ -199,6 +199,29 @@ public final class RouteAlertsBarPatch {
         return AlertsSource.navigating;
     }
 
+    /** Gearslip (app.seb3thehacker.gearslip), a phone-side Android Auto replacement. */
+    static final String GEARSLIP_PACKAGE = "app.seb3thehacker.gearslip";
+
+    /** Package of the car host that last bound to Waze (null until known). */
+    static volatile String hostPackage;
+
+    /** Injected at the start of androidx.car.app.HostInfo(String packageName, int uid). */
+    public static void onHost(Object packageName) {
+        if (packageName instanceof String) {
+            hostPackage = (String) packageName;
+            Log.d(TAG, "Host " + hostPackage);
+        }
+    }
+
+    /**
+     * Whether the car host is Gearslip. Gearslip draws its buttons in other places than Android
+     * Auto and lends Waze a surface that runs on under its nav bar, so the bar is laid out apart.
+     */
+    static boolean isGearslip() {
+        String host = hostPackage;
+        return host != null && host.startsWith(GEARSLIP_PACKAGE);
+    }
+
     /** Part of the car surface not covered by Android Auto's own UI (null until known). */
     static volatile android.graphics.Rect visibleArea;
     /** Part of the car surface that stays uncovered while the UI changes (null until known). */

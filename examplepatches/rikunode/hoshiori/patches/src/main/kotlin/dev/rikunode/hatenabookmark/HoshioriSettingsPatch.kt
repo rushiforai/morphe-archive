@@ -25,6 +25,7 @@ val hoshioriSettingsManifestPatch = resourcePatch(
             val nodes = doc.getElementsByTagName("application")
             require(nodes.length == 1) { "Hatena 5.80 application manifest guard failed" }
             val application = nodes.item(0) as Element
+            setHoshioriAppLabel(doc)
             for (name in listOf(SETTINGS_ACTIVITY,
                 "dev.rikunode.settings.HoshioriDrawerSettingsActivity")) {
                 val existing = doc.getElementsByTagName("activity")

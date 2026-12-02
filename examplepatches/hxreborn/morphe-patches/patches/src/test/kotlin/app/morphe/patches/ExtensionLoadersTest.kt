@@ -69,7 +69,7 @@ internal class ExtensionLoadersTest {
             "hideHomeTabPatch",
         )
 
-        assertTrue("app/hxreborn/extension/patreon/HomeTab" in coverage.calledBy(member))
+        assertTrue("app/hxreborn/extension/patreon/navigation/HomeTab" in coverage.calledBy(member))
     }
 
     @Test
@@ -135,8 +135,8 @@ internal class ExtensionLoadersTest {
 
         val called = coverage.calledBy(member)
 
-        assertTrue("app/hxreborn/extension/netanalyzer/BonjourActivity" in called, called.toString())
-        assertTrue("app/hxreborn/extension/netanalyzer/BonjourServiceActivity" in called, called.toString())
+        assertTrue("app/hxreborn/extension/netanalyzer/bonjour/BonjourActivity" in called, called.toString())
+        assertTrue("app/hxreborn/extension/netanalyzer/bonjour/BonjourServiceActivity" in called, called.toString())
     }
 
     @Test

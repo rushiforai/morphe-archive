@@ -30,7 +30,7 @@ import java.io.ByteArrayInputStream;
 public final class WebAds {
     private static final String[] AD_HOSTS = {
             "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
-            "jixie.media", "jixie.io", "adsimg.kompas.com", "newrevive.detik.com",
+            "amazon-adsystem.com", "jixie.media", "jixie.io", "adsimg.kompas.com", "newrevive.detik.com",
     };
 
     private static final String AD_SLOTS = "[id^=\"div-gpt-ad\"],[id^=\"wrap_lazy_div-gpt-ad\"],[id^=\"google_ads_iframe\"]";

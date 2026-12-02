@@ -1,10 +1,7 @@
 package io.github.liongalahad.nuviotv.extension.subtitles.sdhmarking;
 
-import io.github.liongalahad.nuviotv.extension.settings.MorpheSettingsRuntime;
-
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -45,16 +42,10 @@ public final class SdhSubtitleMarker {
                 }
             }
     );
-    private static final ThreadLocal<Object> CURRENT_OPTION = new ThreadLocal<>();
-    private static final Map<Class<?>, Field> RENDERER_OPTION_FIELDS = new ConcurrentHashMap<>();
-    private static final Map<Class<?>, Field> OPTION_SUBTITLE_FIELDS = new ConcurrentHashMap<>();
-    private static final Set<Class<?>> UNSUPPORTED_RENDERERS = ConcurrentHashMap.newKeySet();
-    private static final Set<Class<?>> UNSUPPORTED_OPTIONS = ConcurrentHashMap.newKeySet();
-
     private SdhSubtitleMarker() {}
 
     public static String markTitle(String title, String label, String language, String id) {
-        if (!MorpheSettingsRuntime.isSdhMarkingEnabled() || title == null || title.isEmpty()) return title;
+        if (!SdhMarkingSettings.isSdhMarkingEnabled() || title == null || title.isEmpty()) return title;
         if (isExplicitSdh(title, label, language, id)) return appendSdh(title);
         if (!isEnglish(title, label, language)) return title;
         return title;
@@ -65,7 +56,7 @@ public final class SdhSubtitleMarker {
     }
 
     private static String markAddonTitle(String title, String id, String url, String language) {
-        if (!MorpheSettingsRuntime.isSdhMarkingEnabled() || title == null || title.isEmpty()) return title;
+        if (!SdhMarkingSettings.isSdhMarkingEnabled() || title == null || title.isEmpty()) return title;
         if (isExplicitSdh(title, language, id, url)) return appendSdh(title);
         if (!isEnglish(title, language, id)) return title;
         String key = key(id, url);
@@ -92,23 +83,10 @@ public final class SdhSubtitleMarker {
         }
     }
 
-    /** Registers one visible row as a Compose observer without changing its identity. */
-    public static void beginOptionRendering(Object renderer) {
+    /** Reads the current detection from the option's Compose group without changing its identity. */
+    public static String renderAddonTitle(String title, Object subtitle) {
         SdhMarkingRefreshState.observeForCompose();
-        CURRENT_OPTION.set(findCapturedOption(renderer));
-    }
-
-    /** Re-evaluates the title currently being drawn using the latest scan result. */
-    public static String markCurrentOptionTitle(String title) {
-        Object option = CURRENT_OPTION.get();
-        if (option == null) return title;
-        try {
-            Field subtitleField = findSubtitleField(option.getClass());
-            Object subtitle = subtitleField == null ? null : subtitleField.get(option);
-            return subtitle == null ? title : markAddonTitle(title, subtitle);
-        } catch (Throwable ignored) {
-            return title;
-        }
+        return markAddonTitle(title, subtitle);
     }
 
     public static boolean isExplicitSdh(String... evidence) {
@@ -141,11 +119,6 @@ public final class SdhSubtitleMarker {
     static void clearForTests() {
         DETECTIONS.clear();
         IN_FLIGHT.clear();
-        CURRENT_OPTION.remove();
-        RENDERER_OPTION_FIELDS.clear();
-        OPTION_SUBTITLE_FIELDS.clear();
-        UNSUPPORTED_RENDERERS.clear();
-        UNSUPPORTED_OPTIONS.clear();
     }
 
     static void recordDetectionForTests(String id, String url, boolean detected) {
@@ -212,49 +185,4 @@ public final class SdhSubtitleMarker {
         return String.valueOf(id) + '\n' + String.valueOf(url);
     }
 
-    private static Object findCapturedOption(Object renderer) {
-        if (renderer == null) return null;
-        Class<?> rendererClass = renderer.getClass();
-        if (UNSUPPORTED_RENDERERS.contains(rendererClass)) return null;
-        try {
-            Field cached = RENDERER_OPTION_FIELDS.get(rendererClass);
-            if (cached != null) return cached.get(renderer);
-            for (Field field : rendererClass.getDeclaredFields()) {
-                if (findSubtitleField(field.getType()) == null) continue;
-                field.setAccessible(true);
-                RENDERER_OPTION_FIELDS.put(rendererClass, field);
-                return field.get(renderer);
-            }
-        } catch (Throwable ignored) {
-            // Leave this row unchanged if an optimized app layout is unfamiliar.
-        }
-        UNSUPPORTED_RENDERERS.add(rendererClass);
-        return null;
-    }
-
-    private static Field findSubtitleField(Class<?> optionClass) {
-        if (UNSUPPORTED_OPTIONS.contains(optionClass)) return null;
-        Field cached = OPTION_SUBTITLE_FIELDS.get(optionClass);
-        if (cached != null) return cached;
-        for (Field field : optionClass.getDeclaredFields()) {
-            if (!field.getType().getName().equals("com.nuvio.tv.domain.model.Subtitle") &&
-                    !hasSubtitleShape(field.getType())) continue;
-            field.setAccessible(true);
-            OPTION_SUBTITLE_FIELDS.put(optionClass, field);
-            return field;
-        }
-        UNSUPPORTED_OPTIONS.add(optionClass);
-        return null;
-    }
-
-    private static boolean hasSubtitleShape(Class<?> type) {
-        try {
-            type.getMethod("getId");
-            type.getMethod("getUrl");
-            type.getMethod("getLang");
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
 }

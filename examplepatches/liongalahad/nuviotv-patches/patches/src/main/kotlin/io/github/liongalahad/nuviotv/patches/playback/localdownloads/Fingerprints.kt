@@ -16,7 +16,7 @@ private const val FUNCTION3 = "Lkotlin/jvm/functions/Function3;"
 private const val KOTLIN_FUNCTION = "Lkotlin/Function;"
 private const val INTEGER = "Ljava/lang/Integer;"
 private const val PLAYER_LISTENER = "Landroidx/media3/common/Player\$Listener;"
-private const val COMPOSER = "Lf1/p;"
+private const val COMPOSER = "Lg1/n;"
 private const val EPISODE_OPTIONS_STYLE =
     "Lcom/nuvio/tv/domain/model/EpisodeOptionsOverlayStyle;"
 
@@ -29,9 +29,9 @@ private fun Method.calls(predicate: (MethodReference) -> Boolean): Boolean =
     } == true
 
 private fun Method.buildsComposableLambda() = calls { reference ->
-    reference.definingClass == "Lp1/x;" && reference.name == "d" &&
+    reference.returnType.startsWith("L") &&
         reference.parameterTypes.map(CharSequence::toString).let { parameters ->
-            parameters.size == 3 && parameters[0] == "I" && parameters[1] == KOTLIN_FUNCTION
+            parameters == listOf("I", KOTLIN_FUNCTION, COMPOSER)
         }
 }
 
@@ -39,25 +39,32 @@ internal object HeroContentFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ ->
         val p = method.parameterNames()
-        p.size == 26 && p[0] == META && p[1] == VIDEO && p[2].endsWith("/NextToWatch;") &&
-            p[3] == FUNCTION0 && p[4] == FUNCTION0 && p[25] == "I" &&
+        p.size == 34 && p[0] == META && p[1] == VIDEO && p[2].endsWith("/NextToWatch;") &&
+            p[3] == FUNCTION0 && p[4] == "Z" && p[5] == FUNCTION0 &&
+            p[32] == COMPOSER && p[33] == "I" &&
             method.calls { it.definingClass == META && it.name == "getApiType" }
     }
 )
 
-/** Detail action row containing Nuvio's Add to Library and movie Watched controls. */
+internal fun MethodReference.isHeroActionButton(): Boolean {
+    val p = parameterTypes.map(CharSequence::toString)
+    return returnType == "V" && p.size == 15 && p[2] == "Ljava/lang/String;" &&
+        p.slice(3..4) == listOf(FUNCTION0, FUNCTION0) &&
+        p.slice(5..9) == listOf("Z", "Z", "Z", "J", "J") &&
+        p[10] == FUNCTION0 && p[12] == COMPOSER && p.takeLast(2) == listOf("I", "I")
+}
+
+/** The hero row renders Library, movie Watched, and series Shuffle actions with the same button. */
 internal object HeroActionRowFingerprint : Fingerprint(
-    custom = { method, _ ->
-        method.implementation?.instructions?.count { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                ?: return@count false
-            val p = reference.parameterTypes.map(CharSequence::toString)
-            reference.returnType == "V" && p.size == 13 &&
-                p[2] == "Ljava/lang/String;" && p[3] == FUNCTION0 &&
-                p[4] == FUNCTION0 && p[5] == "Z" && p[6] == "Z" &&
-                p[7] == "J" && p[8] == "J" && p[9] == FUNCTION0 &&
-                p[11] == "I" && p[12] == "I"
-        } == 2
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    strings = listOf("movie"),
+    custom = { method, classDef ->
+        FUNCTION3 in classDef.interfaces && classDef.fields.count { it.type == META } == 1 &&
+            method.implementation?.instructions?.count { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.isHeroActionButton() == true
+            } == 3
     }
 )
 
@@ -75,29 +82,43 @@ internal object EpisodeOptionsDialogFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ ->
         val p = method.parameterNames()
-        p.size == 23 && p[0] == VIDEO && p[1] == "Ljava/lang/Double;" &&
+        p.size == 29 && p[0] == VIDEO && p[1] == "Ljava/lang/Double;" &&
             p.slice(2..3) == List(2) { "Z" } && p[4] == EPISODE_OPTIONS_STYLE &&
-            p.slice(5..8) == List(4) { "Z" } && p.slice(9..12) == List(4) { FUNCTION0 } &&
-            p[13] == "Z" && p[14] == FUNCTION0 && p[15] == "Z" &&
-            p.slice(16..19) == List(4) { FUNCTION0 } && p[20] == COMPOSER &&
-            p[21] == "I" && p[22] == "I" &&
+            p.slice(5..8) == List(4) { "Z" } && p.slice(9..16) == listOf(FUNCTION0, FUNCTION0, "Z", FUNCTION0, FUNCTION0, "Z", FUNCTION0, "Z") &&
+            p.slice(17..20) == List(4) { FUNCTION0 } &&
+            p.slice(21..24) == listOf("Z", "Z", FUNCTION1, COMPOSER) &&
+            p.takeLast(4) == List(4) { "I" } &&
             method.implementation?.instructions?.any {
-                (it as? WideLiteralInstruction)?.wideLiteral == 0x7f110798L
+                (it as? WideLiteralInstruction)?.wideLiteral == 0x7f110883L
             } == true && method.buildsComposableLambda()
     }
 )
 
-/** Episode-card content lambda which draws Nuvio's watched badge over the thumbnail. */
+/** Nuvio's watched marker composable hosted inside the episode card's artwork Box. */
+internal object WatchedMarkerFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Lw1/q;", "F", "F", COMPOSER, "I", "I"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            (it as? WideLiteralInstruction)?.wideLiteral == 0x7f110566L
+        } == true &&
+            method.calls { reference ->
+                reference.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Lj2/e;", "Ljava/lang/String;", "Lw1/q;", "J", COMPOSER, "I", "I")
+            }
+    }
+)
+
 internal object EpisodeCardContentFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
-    parameters = listOf(
-        "Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"
-    ),
+    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;", "Ljava/lang/Object;"),
+    strings = listOf("\$this\$LightweightCard", "Outlined.Schedule"),
     custom = { method, classDef ->
         method.name == "invoke" && FUNCTION3 in classDef.interfaces &&
             classDef.fields.count { it.type == VIDEO } == 1 &&
             method.calls { reference ->
-                reference.returnType == "Li2/f;" && reference.parameterTypes.isEmpty()
+                reference.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Lw1/q;", "F", "F", COMPOSER, "I", "I")
             }
     }
 )
@@ -106,12 +127,12 @@ internal object ContinueOptionsDialogFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, _ ->
         method.parameterNames().let { p ->
-            p.size == 9 && p[0].startsWith("L") &&
+            p.size == 10 && p[0].startsWith("L") &&
                 p.drop(1) == listOf(
-                    FUNCTION0, FUNCTION0, FUNCTION0, FUNCTION0, "Z", FUNCTION0, COMPOSER, "I"
+                    FUNCTION0, FUNCTION0, FUNCTION0, FUNCTION0, "Z", FUNCTION0, FUNCTION0, COMPOSER, "I"
                 )
         } && method.implementation?.instructions?.any {
-            (it as? WideLiteralInstruction)?.wideLiteral == 0x7f11039aL
+            (it as? WideLiteralInstruction)?.wideLiteral == 0x7f1103e8L
         } == true && method.buildsComposableLambda()
     }
 )
@@ -142,35 +163,26 @@ internal object StreamScreenFingerprint : Fingerprint(
 /** A source row in the ordinary and explicit-download stream pickers. */
 internal object SourceCardFingerprint : Fingerprint(
     returnType = "V",
+    strings = listOf("_", "x"),
     custom = { method, _ ->
         method.parameterNames().let { p ->
-            p.size == 11 && p[0] == STREAM && p[1] == "Z" && p[2] == "Z" &&
+            p.size == 14 && p[0] == STREAM && p[1] == "Z" && p[2] == "Z" &&
                 p[3].startsWith("L") && p[4] == "Z" && p[5] == FUNCTION0 &&
                 p[6].startsWith("L") && p[7] == FUNCTION1 && p[8] == FUNCTION0 &&
-                p[9].startsWith("L") && p[10] == "I"
-        } && method.calls { reference ->
-            reference.returnType == "V" &&
-                reference.parameterTypes.map(CharSequence::toString).let { p ->
-                    p.size == 11 && p[0] == FUNCTION0 && p[1].startsWith("L") &&
-                        p.slice(2..6).all { it.startsWith("L") } &&
-                        p[7] == FUNCTION3 && p[8].startsWith("L") &&
-                        p[9] == "I" && p[10] == "I"
-                }
-        }
+                p.drop(9) == listOf("Z", "Ljava/lang/String;", COMPOSER, "I", "I")
+        } && method.calls { it.parameterTypes.map(CharSequence::toString).isSourceTvButton() }
     }
 )
 
-/** Native TV Button receiving the source row's modifier. */
+private fun List<String>.isSourceTvButton(): Boolean =
+    size == 13 && take(3) == listOf(FUNCTION0, "Lw1/q;", FUNCTION0) &&
+        slice(3..8).all { it.startsWith("L") } &&
+        drop(9) == listOf(FUNCTION3, COMPOSER, "I", "I")
+
+/** Native combined-click TV Button receiving the source row's modifier. */
 internal object NativeSourceTvButtonFingerprint : Fingerprint(
     returnType = "V",
-    custom = { method, _ ->
-        method.parameterNames().let { p ->
-            p.size == 11 && p[0] == FUNCTION0 && p[1].startsWith("L") &&
-                p.slice(2..6).all { it.startsWith("L") } &&
-                p[7] == FUNCTION3 && p[8].startsWith("L") &&
-                p[9] == "I" && p[10] == "I"
-        }
-    }
+    custom = { method, _ -> method.parameterNames().isSourceTvButton() }
 )
 
 /** Defaultable native TV Button used by the resumed-episode options dialog. */
@@ -210,8 +222,9 @@ internal object SubtitleWorkerFingerprint : Fingerprint(
         method.name == "invokeSuspend" && FUNCTION2 in classDef.interfaces &&
             classDef.methods.any { constructor ->
                 constructor.name == "<init>" && constructor.parameterNames().let { p ->
-                    p.size == 10 && p[1] == "Ljava/lang/String;" &&
-                        p[2] == "Ljava/lang/String;" && p[3] == "Ljava/lang/String;" &&
+                    p.size == 10 && p[0] == "Ljava/lang/String;" &&
+                        p[1] == "Ljava/lang/String;" && p[2].startsWith("L") &&
+                        p[3] == "Ljava/lang/String;" &&
                         p[4] == FUNCTION3 && p[5] == FUNCTION1 &&
                         p[6] == "Ljava/lang/String;" && p[7] == "Ljava/lang/Long;" &&
                         p[8] == "Ljava/lang/String;" &&
@@ -227,15 +240,8 @@ internal object NuvioNavHostFingerprint : Fingerprint(
     strings = listOf("navController"),
     custom = { method, _ ->
         val p = method.parameterNames()
-        p.size == 5 && p[1] == "Ljava/lang/String;" && p[2] == "Z" && p[4] == "I" &&
-            method.calls { reference ->
-                reference.returnType == "V" &&
-                    reference.parameterTypes.map(CharSequence::toString).let { parameters ->
-                        parameters.size == 11 && parameters[4] == FUNCTION1 &&
-                            parameters[5] == FUNCTION1 && parameters[6] == FUNCTION1 &&
-                            parameters[7] == FUNCTION1 && parameters[8] == FUNCTION1
-                    }
-            }
+        p.size == 5 && p[1] == "Ljava/lang/String;" && p[2] == "Z" &&
+            p[3] == COMPOSER && p[4] == "I" && method.buildsComposableLambda()
     }
 )
 
@@ -248,8 +254,9 @@ internal object PlayerMediaSourceFactoryFingerprint : Fingerprint(
     custom = { method, _ ->
         method.parameterNames() == listOf(
             "Landroid/content/Context;", "Ljava/lang/String;", "Ljava/util/Map;",
-            "Ljava/util/List;", "Ljava/lang/String;", "Ljava/util/Map;", "Ljava/lang/String;",
-            FUNCTION0, "Landroidx/media3/common/MediaMetadata;"
+            "Ljava/util/List;", "Ljava/util/Map;", "Ljava/lang/String;", "Ljava/util/Map;",
+            "Ljava/lang/String;", FUNCTION0, "Landroidx/media3/common/MediaMetadata;",
+            "Ljava/lang/String;"
         )
     }
 )
@@ -261,4 +268,14 @@ internal object FullscreenPlaybackStateListenerFingerprint : Fingerprint(
     custom = { method, classDef ->
         method.name == "onPlaybackStateChanged" && PLAYER_LISTENER in classDef.interfaces
     }
+)
+
+/** Native integer slider used for the patch's maximum storage percentage. */
+internal object NativeStorageSliderFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("title", "valueText", "onValueChange"),
+    parameters = listOf(
+        "Ljava/lang/String;", "I", "Ljava/lang/String;", "I", "I", "I", FUNCTION1,
+        "Ljava/lang/String;", FUNCTION0, "Z", "Lw1/q;", COMPOSER, "I", "I"
+    )
 )

@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-24
  * Written by lavinhoque33, 2026-11-23
  */
@@ -19,6 +20,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.innertube.utils.AuthUtils;
 import app.morphe.extension.shared.utils.ByteTrieSearch;
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.ComponentType;
@@ -49,14 +51,12 @@ public final class ThumbnailQueuePatch {
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
     private static final int VIDEO_ID_LENGTH = 11;
     static final int BINDING_LENGTH = 3 + VIDEO_ID_LENGTH * 3;
-    private static final String CLASSIC = "video_lockup_with_attachment.eml";
-    private static final String CLASSIC_WITHOUT_ATTACHMENT = "video_lockup.eml";
-    private static final String LOCKUP = "lockup.eml";
+    private static final String CLASSIC = "video_lockup_with_attachment.e";
+    private static final String CLASSIC_WITHOUT_ATTACHMENT = "video_lockup.e";
+    private static final String LOCKUP = "lockup.e";
     private static final String WATCH_URL = "https://www.youtube.com/watch?v=";
     private static final ByteTrieSearch VIDEO_ELEMENTS = new ByteTrieSearch(
             ByteTrieSearch.convertStringsToBytes(CLASSIC, CLASSIC_WITHOUT_ATTACHMENT, LOCKUP));
-    private static final Pattern TEMPLATE_URI = Pattern.compile(
-            "(?:video_lockup(?:_with_attachment)?|lockup)\\.eml(?:-\\w+)?\\|[0-9a-f]+\\|?");
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     private static final int VIDEO_CONTENT_TYPE = 1;
 
@@ -107,7 +107,7 @@ public final class ThumbnailQueuePatch {
             var type = element.getType();
             var component = type.getComponentType();
             String uri = component.getTemplateConfig().getUriTemplateConfig().getUri();
-            if (!TEMPLATE_URI.matcher(uri).matches()) {
+            if (!isVideoTemplateUri(uri)) {
                 return bytes;
             }
 
@@ -127,6 +127,12 @@ public final class ThumbnailQueuePatch {
             Logger.printDebug(() -> "Invalid thumbnail queue model: " + ex.getMessage());
             return bytes;
         }
+    }
+
+    private static boolean isVideoTemplateUri(String uri) {
+        return ElementTemplates.isTemplateUri(uri, CLASSIC)
+                || ElementTemplates.isTemplateUri(uri, CLASSIC_WITHOUT_ATTACHMENT)
+                || ElementTemplates.isTemplateUri(uri, LOCKUP);
     }
 
     private static ComponentType markClassic(ComponentType component, boolean queueAvailable, boolean checkStockQueue)

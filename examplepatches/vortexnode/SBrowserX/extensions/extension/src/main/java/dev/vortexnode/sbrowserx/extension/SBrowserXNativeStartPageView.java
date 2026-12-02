@@ -61,6 +61,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private final WeakReference<ViewGroup> mHostRef;
     private final ImageView mWallpaperView;
     private final View mDimView;
+    private final LinearLayout mTopSearchBar;
+    private final TextView mTopSearchHint;
     private final LinearLayout mWeatherCard;
     private final TextView mWxIcon;
     private final TextView mWxTemp;
@@ -68,6 +70,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private final TextView mWxCity;
     private final TextView mWxDesc;
     private final TextView mWxSub;
+    private final LinearLayout mWxForecastBox;
+    private String mLastWeatherJson;
     private final LinearLayout mContentWrap;
     private final LinearLayout mWxRight;
     private final LinearLayout mGridContainer;
@@ -189,7 +193,52 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         wxRight.addView(mWxSub);
         mWeatherCard.addView(wxRight);
 
+        mWxForecastBox = new LinearLayout(context);
+        mWxForecastBox.setOrientation(LinearLayout.VERTICAL);
+        mWxForecastBox.setLayoutParams(new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        mWxForecastBox.setVisibility(View.GONE);
+        mWeatherCard.addView(mWxForecastBox);
+
         contentWrap.addView(mWeatherCard);
+
+        // Search bar pill between Weather & Shortcuts (shown ONLY in Standard top-bar layout, Issue #19)
+        mTopSearchBar = new LinearLayout(context);
+        mTopSearchBar.setOrientation(LinearLayout.HORIZONTAL);
+        mTopSearchBar.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable sbBg = new GradientDrawable();
+        sbBg.setColor(0x8A12141C);
+        sbBg.setCornerRadius(dp(26));
+        sbBg.setStroke(dp(1), 0x24FFFFFF);
+        mTopSearchBar.setBackground(sbBg);
+        mTopSearchBar.setPadding(dp(18), dp(13), dp(18), dp(13));
+        LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                Math.min(getScreenWidthPx(context) - dp(36), dp(420)),
+                LayoutParams.WRAP_CONTENT);
+        sbLp.bottomMargin = dp(20);
+        mTopSearchBar.setLayoutParams(sbLp);
+        mTopSearchBar.setVisibility(View.GONE);
+        mTopSearchBar.setOnClickListener(v -> triggerNativeUrlEditMode(v));
+
+        View sbIcon = new View(context);
+        sbIcon.setBackground(createMonochromeSearchDrawable(0xD8FFFFFF));
+        int iconSz = dp(18);
+        mTopSearchBar.addView(sbIcon, new LinearLayout.LayoutParams(iconSz, iconSz));
+
+        mTopSearchHint = new TextView(context);
+        mTopSearchHint.setText(SBrowserXStrings.get(SBrowserXStrings.SP_SEARCH_HINT));
+        mTopSearchHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        mTopSearchHint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        mTopSearchHint.setTextColor(0xE6FFFFFF);
+        mTopSearchHint.setGravity(Gravity.CENTER);
+        mTopSearchHint.setSingleLine(true);
+        mTopSearchBar.addView(mTopSearchHint, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+        // Right spacer matching icon width so "Search or URL" is visually dead-center
+        View sbSpacer = new View(context);
+        mTopSearchBar.addView(sbSpacer, new LinearLayout.LayoutParams(iconSz, iconSz));
+
+        contentWrap.addView(mTopSearchBar);
 
         // Shortcuts grid container
         mGridContainer = new LinearLayout(context);
@@ -282,6 +331,29 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             if (ctx == null) return;
             View existing = qaView.findViewWithTag(VIEW_TAG);
 
+            if (!SBrowserXPrefs.isStartPageEnabled(ctx)) {
+                if (existing != null) {
+                    qaView.removeView(existing);
+                }
+                qaView.setBackground(null);
+                for (int i = 0; i < qaView.getChildCount(); i++) {
+                    View child = qaView.getChildAt(i);
+                    if (child != null) {
+                        if (child.getAlpha() != 1f) child.setAlpha(1f);
+                        if (child.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_AUTO) {
+                            child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                        }
+                        if (child instanceof ViewGroup) {
+                            ViewGroup vg = (ViewGroup) child;
+                            if (vg.getDescendantFocusability() != ViewGroup.FOCUS_AFTER_DESCENDANTS) {
+                                vg.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+                            }
+                        }
+                    }
+                }
+                return;
+            }
+
 
             // Keep stock QuickAccessMainLayout VISIBLE (alpha=0f, never INVISIBLE/GONE) so Samsung's
             // isShown()/onVisibilityChanged/MultiTab transitions never stall or lock Bottombar/Toolbar,
@@ -334,7 +406,12 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             for (SBrowserXNativeStartPageView view : snapshot) {
                 if (view == null || !view.isAttachedToWindow()) continue;
                 try {
-                    view.refreshContent(true);
+                    ViewGroup host = view.mHostRef != null ? view.mHostRef.get() : null;
+                    if (host != null && !SBrowserXPrefs.isStartPageEnabled(view.getContext())) {
+                        syncOnQuickAccessView(host);
+                    } else {
+                        view.refreshContent(true);
+                    }
                 } catch (Throwable ignored) {}
             }
         });
@@ -362,7 +439,12 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         if (ctx == null) return null;
         String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
         int ver = SBrowserXPrefs.getStartPageWallpaperVersion(ctx);
-        String key = mode + ":" + ver;
+        String extra = "";
+        if (SBrowserXStartPageServer.WALLPAPER_SAMSUNG.equals(mode)) {
+            java.io.File sf = SBrowserXStartPageServer.getSamsungWallpaperFile(ctx);
+            if (sf != null && sf.exists()) extra = ":" + sf.lastModified() + ":" + sf.length();
+        }
+        String key = mode + ":" + ver + extra;
         Bitmap cached = sCachedWpBitmap;
         if (cached != null && !cached.isRecycled() && key.equals(sCachedWpBitmapKey)) {
             return cached;
@@ -388,6 +470,33 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         return bmp;
     }
 
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus && getVisibility() == View.VISIBLE && isAttachedToWindow()) {
+            syncSystemBarsForVisibleStartPage();
+        }
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility == View.VISIBLE && isAttachedToWindow()) {
+            post(this::syncSystemBarsForVisibleStartPage);
+        }
+    }
+
+    private void syncSystemBarsForVisibleStartPage() {
+        Context ctx = getContext();
+        if (ctx != null && SBrowserXPrefs.isStartPageEnabled(ctx)) {
+            String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
+            int dim = SBrowserXPrefs.getStartPageWallpaperDim(ctx);
+            boolean isAmoled = SBrowserXStartPageServer.WALLPAPER_AMOLED.equals(mode);
+            SBrowserXHooks.syncStartPageStatusBarIconsFromBitmap(isAmoled ? null : sCachedWpBitmap, dim, isAmoled);
+            SBrowserXHooks.ensureCompactStartPageNavBar();
+        }
+    }
+
     public void refreshContent(boolean force) {
         Context ctx = getContext();
         if (ctx == null) return;
@@ -396,21 +505,28 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         String mode = SBrowserXPrefs.getStartPageWallpaperMode(ctx);
         int ver = SBrowserXPrefs.getStartPageWallpaperVersion(ctx);
         int dim = SBrowserXPrefs.getStartPageWallpaperDim(ctx);
-        String wpSig = mode + ":" + ver + ":" + dim;
+        String wpExtra = "";
+        if (SBrowserXStartPageServer.WALLPAPER_SAMSUNG.equals(mode)) {
+            java.io.File sf = SBrowserXStartPageServer.getSamsungWallpaperFile(ctx);
+            if (sf != null && sf.exists()) wpExtra = ":" + sf.lastModified() + ":" + sf.length();
+        }
+        String wpSig = mode + ":" + ver + ":" + dim + wpExtra;
         if (force || !wpSig.equals(mLastWpSig)) {
             mLastWpSig = wpSig;
             if (SBrowserXStartPageServer.WALLPAPER_AMOLED.equals(mode)) {
                 mWallpaperView.setImageDrawable(null);
                 mWallpaperView.setVisibility(View.GONE);
                 mDimView.setAlpha(0f);
+                SBrowserXHooks.syncStartPageStatusBarIconsFromBitmap(null, 0, true);
             } else {
                 float alpha = Math.max(0, Math.min(80, dim)) / 100f;
                 mDimView.setAlpha(alpha);
-                String key = mode + ":" + ver;
+                String key = mode + ":" + ver + wpExtra;
                 Bitmap ramBmp = sCachedWpBitmap;
                 if (ramBmp != null && !ramBmp.isRecycled() && key.equals(sCachedWpBitmapKey)) {
                     mWallpaperView.setImageBitmap(ramBmp);
                     mWallpaperView.setVisibility(View.VISIBLE);
+                    SBrowserXHooks.syncStartPageStatusBarIconsFromBitmap(ramBmp, dim, false);
                 } else {
                     final Context appCtx = ctx.getApplicationContext();
                     sBgExecutor.execute(() -> {
@@ -419,6 +535,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                             if (decoded != null && !decoded.isRecycled()) {
                                 mWallpaperView.setImageBitmap(decoded);
                                 mWallpaperView.setVisibility(View.VISIBLE);
+                                SBrowserXHooks.syncStartPageStatusBarIconsFromBitmap(decoded, dim, false);
                             } else {
                                 mWallpaperView.setVisibility(View.GONE);
                                 mDimView.setAlpha(0f);
@@ -438,9 +555,11 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         int topOffset = SBrowserXPrefs.getStartPageTopOffset(ctx);
         int glassOpacity = SBrowserXPrefs.getStartPageGlassOpacity(ctx);
         String wxStyle = SBrowserXPrefs.getStartPageWeatherStyle(ctx);
+        String wxForecast = SBrowserXPrefs.getStartPageWeatherForecast(ctx);
         boolean hideFabs = SBrowserXPrefs.isStartPageHideFabs(ctx);
 
-        String visualSig = topOffset + "|" + glassOpacity + "|" + wxStyle + "|" + hideFabs;
+        boolean stdTopBar = isStandardTopBarLayout(ctx);
+        String visualSig = topOffset + "|" + glassOpacity + "|" + wxStyle + "|" + wxForecast + "|" + hideFabs + "|" + stdTopBar;
         if (force || !visualSig.equals(mLastVisualSig)) {
             mLastVisualSig = visualSig;
             applyVisualStyle(ctx, topOffset, glassOpacity, wxStyle, hideFabs);
@@ -816,8 +935,162 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 sub.append(" \u2022 ").append(w.optLong("lo")).append("° / ").append(w.optLong("hi")).append("°");
             }
             mWxSub.setText(sub.toString());
+            mLastWeatherJson = json;
+            renderWeatherForecast(w);
             mWeatherCard.setVisibility(View.VISIBLE);
         } catch (Throwable ignored) {}
+    }
+
+    private void renderWeatherForecast(JSONObject w) {
+        if (mWxForecastBox == null) return;
+        Context ctx = getContext();
+        if (ctx == null || w == null) {
+            mWxForecastBox.setVisibility(View.GONE);
+            return;
+        }
+        String wxStyle = SBrowserXPrefs.getStartPageWeatherStyle(ctx);
+        String fcMode = SBrowserXPrefs.getStartPageWeatherForecast(ctx);
+        if (!"hero".equals(wxStyle) || "off".equals(fcMode)) {
+            mWxForecastBox.removeAllViews();
+            mWxForecastBox.setVisibility(View.GONE);
+            return;
+        }
+        boolean showHourly = "hourly".equals(fcMode) || "both".equals(fcMode);
+        boolean showDaily = "daily".equals(fcMode) || "both".equals(fcMode);
+        JSONArray hourly = showHourly ? w.optJSONArray("hourly") : null;
+        JSONArray daily = showDaily ? w.optJSONArray("daily") : null;
+        boolean hasH = hourly != null && hourly.length() > 0;
+        boolean hasD = daily != null && daily.length() > 0;
+        if (!hasH && !hasD) {
+            mWxForecastBox.removeAllViews();
+            mWxForecastBox.setVisibility(View.GONE);
+            return;
+        }
+
+        mWxForecastBox.removeAllViews();
+        View topDiv = new View(ctx);
+        LinearLayout.LayoutParams tdLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
+        tdLp.topMargin = dp(12);
+        tdLp.bottomMargin = dp(10);
+        topDiv.setLayoutParams(tdLp);
+        topDiv.setBackgroundColor(0x24FFFFFF);
+        mWxForecastBox.addView(topDiv);
+
+        if (hasH) {
+            LinearLayout hRow = new LinearLayout(ctx);
+            hRow.setOrientation(LinearLayout.HORIZONTAL);
+            hRow.setWeightSum(hourly.length());
+            hRow.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            for (int i = 0; i < hourly.length(); i++) {
+                JSONObject it = hourly.optJSONObject(i);
+                if (it == null) continue;
+                LinearLayout col = new LinearLayout(ctx);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.setGravity(Gravity.CENTER_HORIZONTAL);
+                col.setLayoutParams(new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView tvTime = new TextView(ctx);
+                tvTime.setText(it.optString("t", ""));
+                tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                tvTime.setTextColor(0xB3FFFFFF);
+                tvTime.setGravity(Gravity.CENTER);
+                col.addView(tvTime);
+
+                TextView tvEmoji = new TextView(ctx);
+                tvEmoji.setText(weatherEmoji(it.optInt("code", 0), it.optBoolean("isDay", true)));
+                tvEmoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+                tvEmoji.setGravity(Gravity.CENTER);
+                tvEmoji.setPadding(0, dp(3), 0, dp(3));
+                col.addView(tvEmoji);
+
+                TextView tvTemp = new TextView(ctx);
+                tvTemp.setText(it.optLong("temp", 0) + "°");
+                tvTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                tvTemp.setTypeface(Typeface.DEFAULT_BOLD);
+                tvTemp.setTextColor(0xFFFFFFFF);
+                tvTemp.setGravity(Gravity.CENTER);
+                col.addView(tvTemp);
+
+                hRow.addView(col);
+            }
+            mWxForecastBox.addView(hRow);
+        }
+
+        if (hasH && hasD) {
+            View midDiv = new View(ctx);
+            LinearLayout.LayoutParams mdLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
+            mdLp.topMargin = dp(10);
+            mdLp.bottomMargin = dp(10);
+            midDiv.setLayoutParams(mdLp);
+            midDiv.setBackgroundColor(0x1AFFFFFF);
+            mWxForecastBox.addView(midDiv);
+        }
+
+        if (hasD) {
+            LinearLayout dRow = new LinearLayout(ctx);
+            dRow.setOrientation(LinearLayout.HORIZONTAL);
+            dRow.setWeightSum(daily.length());
+            dRow.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            for (int i = 0; i < daily.length(); i++) {
+                JSONObject it = daily.optJSONObject(i);
+                if (it == null) continue;
+                LinearLayout col = new LinearLayout(ctx);
+                col.setOrientation(LinearLayout.VERTICAL);
+                col.setGravity(Gravity.CENTER_HORIZONTAL);
+                col.setLayoutParams(new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+
+                TextView tvDay = new TextView(ctx);
+                tvDay.setText(formatShortWeekday(it.optString("d", ""), i));
+                tvDay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                tvDay.setTextColor(0xB3FFFFFF);
+                tvDay.setGravity(Gravity.CENTER);
+                col.addView(tvDay);
+
+                TextView tvEmoji = new TextView(ctx);
+                tvEmoji.setText(weatherEmoji(it.optInt("code", 0), true));
+                tvEmoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+                tvEmoji.setGravity(Gravity.CENTER);
+                tvEmoji.setPadding(0, dp(3), 0, dp(3));
+                col.addView(tvEmoji);
+
+                TextView tvHi = new TextView(ctx);
+                tvHi.setText(it.optLong("hi", 0) + "°");
+                tvHi.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                tvHi.setTypeface(Typeface.DEFAULT_BOLD);
+                tvHi.setTextColor(0xFFFFFFFF);
+                tvHi.setGravity(Gravity.CENTER);
+                col.addView(tvHi);
+
+                TextView tvLo = new TextView(ctx);
+                tvLo.setText(it.optLong("lo", 0) + "°");
+                tvLo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                tvLo.setTextColor(0x99FFFFFF);
+                tvLo.setGravity(Gravity.CENTER);
+                col.addView(tvLo);
+
+                dRow.addView(col);
+            }
+            mWxForecastBox.addView(dRow);
+        }
+
+        mWxForecastBox.setVisibility(View.VISIBLE);
+    }
+
+    private static String formatShortWeekday(String isoDate, int dayIndex) {
+        try {
+            if (isoDate != null && isoDate.length() >= 10) {
+                java.text.SimpleDateFormat inFmt = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                java.util.Date dt = inFmt.parse(isoDate.substring(0, 10));
+                if (dt != null) {
+                    java.text.SimpleDateFormat outFmt = new java.text.SimpleDateFormat("EEE", Locale.getDefault());
+                    String s = outFmt.format(dt);
+                    if (s != null && !s.isEmpty()) {
+                        return s.substring(0, 1).toUpperCase(Locale.getDefault()) + s.substring(1);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return "+" + dayIndex + "d";
     }
 
     private static String weatherEmoji(int code, boolean isDay) {
@@ -951,6 +1224,11 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         }
         wxLp.bottomMargin = dp(22);
         mWeatherCard.setLayoutParams(wxLp);
+        if (mLastWeatherJson != null) {
+            try { renderWeatherForecast(new JSONObject(mLastWeatherJson)); } catch (Throwable ignored) {}
+        } else if (mWxForecastBox != null && !isHero) {
+            mWxForecastBox.setVisibility(View.GONE);
+        }
 
         // FAB buttons glass + visibility
         int fabAlpha = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.15f)));
@@ -963,6 +1241,95 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             btn.setBackground(bg);
         }
         mTopActions.setVisibility(hideFabs ? View.GONE : View.VISIBLE);
+
+        // Standard top-bar layout search pill (Issue #19)
+        if (mTopSearchBar != null) {
+            boolean showSearchPill = isStandardTopBarLayout(ctx);
+            mTopSearchBar.setVisibility(showSearchPill ? View.VISIBLE : View.GONE);
+            if (showSearchPill) {
+                GradientDrawable sbBg = new GradientDrawable();
+                sbBg.setColor(Color.argb(Math.max(48, bgAlpha), 0x12, 0x14, 0x1C));
+                sbBg.setCornerRadius(dp(24));
+                if (strokeAlpha > 0) sbBg.setStroke(dp(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF));
+                mTopSearchBar.setBackground(sbBg);
+                LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
+                        Math.min(viewW - dp(36), dp(420)), LayoutParams.WRAP_CONTENT);
+                sbLp.bottomMargin = dp(18);
+                mTopSearchBar.setLayoutParams(sbLp);
+                if (mTopSearchHint != null) {
+                    mTopSearchHint.setText(SBrowserXStrings.get(SBrowserXStrings.SP_SEARCH_HINT));
+                }
+            }
+        }
+    }
+
+    private android.graphics.drawable.Drawable createMonochromeSearchDrawable(final int color) {
+        final float strokePx = Math.max(2f, dp(2) * 0.9f);
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            {
+                p.setColor(color);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(strokePx);
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            }
+            @Override
+            public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                float w = b.width();
+                float h = b.height();
+                if (w <= 0 || h <= 0) return;
+                float r = Math.min(w, h) * 0.34f;
+                float cx = b.left + w * 0.42f;
+                float cy = b.top + h * 0.42f;
+                c.drawCircle(cx, cy, r, p);
+                float startX = cx + r * 0.72f;
+                float startY = cy + r * 0.72f;
+                float endX = b.left + w * 0.90f;
+                float endY = b.top + h * 0.90f;
+                c.drawLine(startX, startY, endX, endY, p);
+            }
+            @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+    }
+
+    private static boolean isStandardTopBarLayout(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            Class<?> dlu = Class.forName("com.sec.android.app.sbrowser.common.device.DeviceLayoutUtil");
+            Object focus = dlu.getMethod("isFocusLayoutType", Context.class).invoke(null, ctx);
+            if (Boolean.TRUE.equals(focus)) return false;
+            Object compact = dlu.getMethod("isCompactLayoutType", Context.class).invoke(null, ctx);
+            if (Boolean.TRUE.equals(compact)) return false;
+            return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private void triggerNativeUrlEditMode(View anchor) {
+        try {
+            android.view.ViewParent p = getParent();
+            while (p != null) {
+                try {
+                    Method m = p.getClass().getMethod("requestUrlEditMode", View.class);
+                    m.invoke(p, anchor);
+                    return;
+                } catch (NoSuchMethodException ignored) {}
+                p = p.getParent();
+            }
+            ViewGroup host = mHostRef != null ? mHostRef.get() : null;
+            if (host != null) {
+                int resId = host.getResources().getIdentifier("quickaccess_url_bar", "id", host.getContext().getPackageName());
+                if (resId != 0) {
+                    View dummy = host.findViewById(resId);
+                    if (dummy != null && dummy.performClick()) return;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "triggerNativeUrlEditMode failed", t);
+        }
     }
 
     private void applyFabPosition(Context ctx, String pos) {

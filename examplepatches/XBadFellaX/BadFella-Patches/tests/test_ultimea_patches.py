@@ -31,25 +31,17 @@ class UltimeaPatchesTests(unittest.TestCase):
         names = {p['name'] for p in self.ultimea_patches}
         self.assertEqual(names, {'Ultimea Black Mode', 'Ultimea Hide Explorer Tab', 'Accent color', 'Disable tracking', 'Remove distractions', 'Remove popups'})
 
-    def test_ultimea_black_mode_metadata(self):
-        patch = next(p for p in self.ultimea_patches if p['name'] == 'Ultimea Black Mode')
-        compat = next(c for c in patch['compatiblePackages'] if c['packageName'] == 'com.dynanic.ultimea')
-        self.assertEqual(compat['name'], 'Ultimea')
-        self.assertEqual(len(compat['targets']), 1)
-        target = compat['targets'][0]
-        self.assertEqual(target['version'], '1.4.4')
-        self.assertEqual(target['versionCodes'], {'ARM64_V8A': 495})
-        self.assertFalse(target['isExperimental'])
-
-    def test_ultimea_hide_explorer_metadata(self):
-        patch = next(p for p in self.ultimea_patches if p['name'] == 'Ultimea Hide Explorer Tab')
-        compat = next(c for c in patch['compatiblePackages'] if c['packageName'] == 'com.dynanic.ultimea')
-        self.assertEqual(compat['name'], 'Ultimea')
-        self.assertEqual(len(compat['targets']), 1)
-        target = compat['targets'][0]
-        self.assertEqual(target['version'], '1.4.4')
-        self.assertEqual(target['versionCodes'], {'ARM64_V8A': 495})
-        self.assertFalse(target['isExperimental'])
+    def test_all_ultimea_patches_support_reviewed_arm64_builds(self):
+        for patch in self.ultimea_patches:
+            with self.subTest(patch=patch['name']):
+                compat = next(c for c in patch['compatiblePackages'] if c['packageName'] == 'com.dynanic.ultimea')
+                self.assertEqual(compat['name'], 'Ultimea')
+                self.assertEqual(len(compat['targets']), 2)
+                self.assertEqual(
+                    {t['version']: t['versionCodes'] for t in compat['targets']},
+                    {'1.4.4': {'ARM64_V8A': 495}, '1.4.5': {'ARM64_V8A': 520}},
+                )
+                self.assertTrue(all(not t['isExperimental'] for t in compat['targets']))
 
     def test_no_engine_or_connection_hooks(self):
         source = self.root / 'patches/src/main/kotlin/app/badfella/patches/ultimea'

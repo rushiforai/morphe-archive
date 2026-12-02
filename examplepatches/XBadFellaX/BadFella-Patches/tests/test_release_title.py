@@ -49,3 +49,11 @@ class ReleaseTitleTests(unittest.TestCase):
         step = workflow.split('- name: Apply shared release title and notes template')[1].split('- name: Attest')[0]
         self.assertIn("if: steps.release.outputs.new_release_published == 'true'", step)
         self.assertIn('python3 tools/release_title.py "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"', step)
+
+    def test_release_title_caps_app_list(self):
+        self.assertEqual(release.release_text('v1.7.0', [], 'Notes.')[0], 'v1.7.0 - BadFella Patches')
+        self.assertEqual(release.release_text('v1.7.0', ['A', 'B', 'C'], 'Notes.')[0], 'v1.7.0 - A, B, C')
+        self.assertEqual(release.release_text('v1.7.0', ['A', 'B', 'C', 'D'], 'Notes.')[0],
+                         'v1.7.0 - BadFella Patches')
+        self.assertEqual(release.release_text('v1.7.1-dev.1', ['A', 'B', 'C', 'D'], 'Notes.')[0],
+                         'v1.7.1-dev.1 - BadFella Patches preview')

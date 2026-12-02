@@ -10,6 +10,8 @@ All of them are enabled by default. Morphe Manager groups them by category.
 | Category | Patch | What it does |
 |---|---|---|
 | Feature | Faster startup | Stops the splash screen from waiting up to 5 seconds on the Firebase Remote Config fetch, which happens about once a day or whenever the network is slow. The fetch still finishes in the background. |
+| Feature | Hide welcome screen | Removes the "Congratulations! You've chosen the best radio experience" dialog, which shows the data sharing notice on every launch until its button is tapped. |
+| Feature | Hide rating prompt | Removes the "Do you enjoy using this app?" screen. |
 | Feature | Song info in media notification | Shows the song title and its album art in the media notification and the system media player (lock screen, quick settings, Samsung Now Bar), instead of the station name with no picture. The station moves to the album line. |
 | Premium | Premium unlock | Unlocks the lifetime premium client-side: no visual ads, and the music equalizer (EQ button in the mini player). Also keeps every ad network from starting at all, so none of them runs in the background. |
 | Privacy | Disable data collection SDKs | Stops the SDKs that collect location, Wi-Fi and mobile network data to sell or share with third parties. |
@@ -89,9 +91,11 @@ On top of those there is **AppHarbr**, an ad quality service that inspects the a
 and reports on them.
 
 **Premium unlock** skips the ad manager's setup step, which initializes every network, and the
-AppHarbr start. Ten of these SDKs also start themselves from a content
-provider before the app's own code runs; the patch disables those providers in the manifest, and
-removes Unity's entry from `androidx.startup`. This only works together with the unlock itself:
+AppHarbr start. It also cuts the three ways the networks start without that step: AdMob's
+`MobileAds.initialize` (which starts the mediated networks), XMediator's start and the CloudX and
+Bigo init calls. Several SDKs start themselves before the app's own code runs, from a content
+provider, a boot receiver or a service; the patch disables those in the manifest, and removes the
+Unity and CloudX entries from `androidx.startup`. This only works together with the unlock itself:
 premium hides every ad slot, so nothing in the UI looks for these SDKs afterwards.
 
 ### What is left on purpose
@@ -109,7 +113,7 @@ premium hides every ad slot, so nothing in the UI looks for these SDKs afterward
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<version>.mpp -o radio-patched.apk Radio+Streaming+Indonesia_4.2.30_APKPure.xapk
+java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<version>.mpp -o radio-patched.apk Radio-Streaming-Indonesia_4.4.0_apkcube.apks
 ```
 
 ## Getting the APK

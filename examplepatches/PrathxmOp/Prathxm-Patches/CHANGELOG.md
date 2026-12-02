@@ -1,3 +1,158 @@
+## [1.20.0](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.19.1...v1.20.0) (2026-12-02)
+
+### ✨ New Features
+
+* **Chess.com:** add All-square coordinates, Keep screen on, and Morphe 2.7.0 cleanup ([eebf60e](https://github.com/PrathxmOp/Prathxm-Patches/commit/eebf60e1b2a2bd408d913566c2c8340d49fad693))
+* **Chess.com:** add Blindfold mode, Zen mode, Threat arrow, and Quick Menu actions ([cb199d2](https://github.com/PrathxmOp/Prathxm-Patches/commit/cb199d2858924192b798d815da9ae3e43629d257))
+
+## [1.20.0-dev.2](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.20.0-dev.1...v1.20.0-dev.2) (2026-12-02)
+
+### ✨ New Features
+
+* **Chess.com:** add All-square coordinates, Keep screen on, and Morphe 2.7.0 cleanup ([eebf60e](https://github.com/PrathxmOp/Prathxm-Patches/commit/eebf60e1b2a2bd408d913566c2c8340d49fad693))
+
+## [1.20.0-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.19.1...v1.20.0-dev.1) (2026-12-02)
+
+### ✨ New Features
+
+* **Chess.com:** add Blindfold mode, Zen mode, Threat arrow, and Quick Menu actions ([cb199d2](https://github.com/PrathxmOp/Prathxm-Patches/commit/cb199d2858924192b798d815da9ae3e43629d257))
+
+## [1.19.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.19.0...v1.19.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** handle missing UI state classes gracefully in Custom titles ([84f79a4](https://github.com/PrathxmOp/Prathxm-Patches/commit/84f79a4e90649f72773b5be8a5befddcdac9d90e))
+* **Chess.com:** remove Stockfish double-tap toggle toasts ([be794b5](https://github.com/PrathxmOp/Prathxm-Patches/commit/be794b52325f7bd6068ba24417d542351600b1a1))
+
+## [1.19.1-dev.2](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.19.1-dev.1...v1.19.1-dev.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** remove Stockfish double-tap toggle toasts ([be794b5](https://github.com/PrathxmOp/Prathxm-Patches/commit/be794b52325f7bd6068ba24417d542351600b1a1))
+
+## [1.19.1-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.19.0...v1.19.1-dev.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** handle missing UI state classes gracefully in Custom titles ([84f79a4](https://github.com/PrathxmOp/Prathxm-Patches/commit/84f79a4e90649f72773b5be8a5befddcdac9d90e))
+
+## [1.19.0](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.18.0...v1.19.0) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** host offline Lichess puzzle packs from PrathxmOp/Prathxm-Patches database release ([52c4807](https://github.com/PrathxmOp/Prathxm-Patches/commit/52c480742f929cf3cdc9abf89c0487f2d0d99a74))
+
+## [1.19.0-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.18.0...v1.19.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** host offline Lichess puzzle packs from PrathxmOp/Prathxm-Patches database release ([52c4807](https://github.com/PrathxmOp/Prathxm-Patches/commit/52c480742f929cf3cdc9abf89c0487f2d0d99a74))
+
+## [1.18.0](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.17.0...v1.18.0) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** default Show Mate Announcement to off ([18150d6](https://github.com/PrathxmOp/Prathxm-Patches/commit/18150d63746a832fa16bdbe75c91bee7d6e5a220))
+* **CI:** pin semantic-release ^25.0.9 and add issues/PR write permissions ([a7e40fe](https://github.com/PrathxmOp/Prathxm-Patches/commit/a7e40fe9dc187a3428408336e739cc60c1b4def2))
+
+### ✨ New Features
+
+* **Chess.com:** restore Custom Titles patch for 4.10.29-googleplay ([50f2fa0](https://github.com/PrathxmOp/Prathxm-Patches/commit/50f2fa08782e80b8d8bfe118f56a45d42857befb))
+
+## [1.18.0-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.17.1-dev.2...v1.18.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** restore Custom Titles patch for 4.10.29-googleplay ([50f2fa0](https://github.com/PrathxmOp/Prathxm-Patches/commit/50f2fa08782e80b8d8bfe118f56a45d42857befb))
+
+## [1.17.1-dev.2](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.17.1-dev.1...v1.17.1-dev.2) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **CI:** pin semantic-release ^25.0.9 and add issues/PR write permissions ([a7e40fe](https://github.com/PrathxmOp/Prathxm-Patches/commit/a7e40fe9dc187a3428408336e739cc60c1b4def2))
+
+## [1.17.1-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.17.0...v1.17.1-dev.1) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** default Show Mate Announcement to off ([18150d6](https://github.com/PrathxmOp/Prathxm-Patches/commit/18150d63746a832fa16bdbe75c91bee7d6e5a220))
+
+## [1.17.0](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0...v1.17.0) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** add Show Mate Announcement banner & scrollable quick menu ([48bf9cd](https://github.com/PrathxmOp/Prathxm-Patches/commit/48bf9cd6e8d1704749d0a4eaf8a4b882b73dfd9b))
+
+## [1.17.0-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0...v1.17.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** add Show Mate Announcement banner & scrollable quick menu ([48bf9cd](https://github.com/PrathxmOp/Prathxm-Patches/commit/48bf9cd6e8d1704749d0a4eaf8a4b882b73dfd9b))
+
+## [1.16.0](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.15.0...v1.16.0) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** fix VerifyError in MainApplication.onCreate() by using invoke-static/range after super.onCreate() ([bb86749](https://github.com/PrathxmOp/Prathxm-Patches/commit/bb8674916762a3318e9545cf5ce5064238fc02c0))
+* **Chess.com:** rename More tab settings title to Prathxm Patches ([d35cb6e](https://github.com/PrathxmOp/Prathxm-Patches/commit/d35cb6e47c7eaeeee0a4d577928d754c6e8d07f0))
+* **Chess.com:** skip R8-stripped kotlinx.serialization constructor in AppTypes.primaryCtor ([19e2bf0](https://github.com/PrathxmOp/Prathxm-Patches/commit/19e2bf036490e9df0a4f18d9ba682c0fc89284e4))
+* **Chess.com:** support (int, List) Eval constructor in LocalAnalysisFlow on 4.10.29 ([a261403](https://github.com/PrathxmOp/Prathxm-Patches/commit/a261403bbc930bb44aab9a3614e70aa4fc5ea548))
+* **Chess.com:** support 12-arg MovesTally in LocalAnalysisFlow, restore top-bar long-press menu, and refine settings UI ([941284f](https://github.com/PrathxmOp/Prathxm-Patches/commit/941284f728195a9b22b7a3e46fddce039feba332))
+
+### ✨ New Features
+
+* **Chess.com:** redesign settings & quick menu, add bot/double-tap/opponent-arrow controls, Force Crash & credits ([cc9ffd8](https://github.com/PrathxmOp/Prathxm-Patches/commit/cc9ffd8fe105f63bf29ae69c33297f55aa2ed146))
+* **Chess.com:** restore secret dev-mode long-press for live arrows and remove CustomTitlesPatch ([3c0173c](https://github.com/PrathxmOp/Prathxm-Patches/commit/3c0173c5c319ebb628644e42e995321881349b2b))
+* **Chess.com:** update to 4.10.29, port new patches, and refine CrashActivity UI ([c4d26ac](https://github.com/PrathxmOp/Prathxm-Patches/commit/c4d26acef2208b3993578f3c4a39cec27759cce3))
+
+## [1.16.0-dev.8](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.7...v1.16.0-dev.8) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** redesign settings & quick menu, add bot/double-tap/opponent-arrow controls, Force Crash & credits ([cc9ffd8](https://github.com/PrathxmOp/Prathxm-Patches/commit/cc9ffd8fe105f63bf29ae69c33297f55aa2ed146))
+
+## [1.16.0-dev.7](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.6...v1.16.0-dev.7) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** support 12-arg MovesTally in LocalAnalysisFlow, restore top-bar long-press menu, and refine settings UI ([941284f](https://github.com/PrathxmOp/Prathxm-Patches/commit/941284f728195a9b22b7a3e46fddce039feba332))
+
+## [1.16.0-dev.6](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.5...v1.16.0-dev.6) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** skip R8-stripped kotlinx.serialization constructor in AppTypes.primaryCtor ([19e2bf0](https://github.com/PrathxmOp/Prathxm-Patches/commit/19e2bf036490e9df0a4f18d9ba682c0fc89284e4))
+
+## [1.16.0-dev.5](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.4...v1.16.0-dev.5) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** support (int, List) Eval constructor in LocalAnalysisFlow on 4.10.29 ([a261403](https://github.com/PrathxmOp/Prathxm-Patches/commit/a261403bbc930bb44aab9a3614e70aa4fc5ea548))
+
+## [1.16.0-dev.4](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.3...v1.16.0-dev.4) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** rename More tab settings title to Prathxm Patches ([d35cb6e](https://github.com/PrathxmOp/Prathxm-Patches/commit/d35cb6e47c7eaeeee0a4d577928d754c6e8d07f0))
+
+## [1.16.0-dev.3](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.2...v1.16.0-dev.3) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** restore secret dev-mode long-press for live arrows and remove CustomTitlesPatch ([3c0173c](https://github.com/PrathxmOp/Prathxm-Patches/commit/3c0173c5c319ebb628644e42e995321881349b2b))
+
+## [1.16.0-dev.2](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **Chess.com:** fix VerifyError in MainApplication.onCreate() by using invoke-static/range after super.onCreate() ([bb86749](https://github.com/PrathxmOp/Prathxm-Patches/commit/bb8674916762a3318e9545cf5ce5064238fc02c0))
+
+## [1.16.0-dev.1](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.15.0...v1.16.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **Chess.com:** update to 4.10.29, port new patches, and refine CrashActivity UI ([c4d26ac](https://github.com/PrathxmOp/Prathxm-Patches/commit/c4d26acef2208b3993578f3c4a39cec27759cce3))
+
 ## [1.15.0](https://github.com/PrathxmOp/Prathxm-Patches/compare/v1.14.0...v1.15.0) (2026-09-28)
 
 ### ✨ New Features

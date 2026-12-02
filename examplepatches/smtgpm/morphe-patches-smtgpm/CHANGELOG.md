@@ -1,3 +1,44 @@
+## [1.5.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.5.0...v1.5.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Remove the connection notification left behind after closing the game ([d71cba9](https://github.com/smtgpm/morphe-patches-smtgpm/commit/d71cba9180ed954cf9c3f7da8998939fcd4e5005))
+
+## [1.5.1-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.5.0...v1.5.1-dev.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Remove the connection notification left behind after closing the game ([d71cba9](https://github.com/smtgpm/morphe-patches-smtgpm/commit/d71cba9180ed954cf9c3f7da8998939fcd4e5005))
+
+## [1.5.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.4.0...v1.5.0) (2026-12-02)
+
+### ✨ New Features
+
+* Open Spotify links in YouTube Music ([a3abe35](https://github.com/smtgpm/morphe-patches-smtgpm/commit/a3abe35c42688a02063ed71bca1cb9528b90163b))
+
+### 🐛 Bug Fixes
+
+* Make the connection notification discreet ([033bcb8](https://github.com/smtgpm/morphe-patches-smtgpm/commit/033bcb879d2773d786b617029a5842fd6119d0ca))
+* Remove "Open Spotify links", now in the official Morphe patches ([7412ffb](https://github.com/smtgpm/morphe-patches-smtgpm/commit/7412ffbb6e665d83fb8dbfc3996e9dd3058f0ecc))
+
+## [1.5.0-dev.3](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Make the connection notification discreet ([033bcb8](https://github.com/smtgpm/morphe-patches-smtgpm/commit/033bcb879d2773d786b617029a5842fd6119d0ca))
+
+## [1.5.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Remove "Open Spotify links", now in the official Morphe patches ([7412ffb](https://github.com/smtgpm/morphe-patches-smtgpm/commit/7412ffbb6e665d83fb8dbfc3996e9dd3058f0ecc))
+
+## [1.5.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.4.0...v1.5.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* Open Spotify links in YouTube Music ([a3abe35](https://github.com/smtgpm/morphe-patches-smtgpm/commit/a3abe35c42688a02063ed71bca1cb9528b90163b))
+
 ## [1.4.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.3.0...v1.4.0) (2026-11-30)
 
 ### ✨ New Features

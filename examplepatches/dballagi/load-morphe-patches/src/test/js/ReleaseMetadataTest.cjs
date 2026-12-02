@@ -20,7 +20,11 @@ test("Manager release metadata names the built bundle and describes its public p
     );
     assert.deepEqual(listing.patches.map((patch) => patch.name).sort(), [
         "64-bit compatibility",
+        "Block WebView tracking",
         "Dark live reporting",
+        "Disable advertising SDK initialization",
+        "Disable usage analytics",
+        "Disable video autoplay",
         "Fix icon search",
         "Folder icon colour",
         "Hide subscription prompts",

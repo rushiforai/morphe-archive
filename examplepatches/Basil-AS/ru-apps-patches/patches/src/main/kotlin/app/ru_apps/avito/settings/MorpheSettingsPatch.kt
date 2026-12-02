@@ -2,6 +2,9 @@
 package app.ru_apps.avito.settings
 
 import app.ru_apps.avito.Constants.COMPATIBILITY_AVITO
+import app.ru_apps.avito.isRegularInstanceMethod
+import app.ru_apps.avito.requireLocalRegisters
+import app.ru_apps.avito.requireShortParameterRegisters
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.PatchException
@@ -28,7 +31,8 @@ private fun patchBundleVersion(): String = runCatching {
     }
 }.getOrNull()?.takeIf { it.isNotBlank() } ?: "неизвестна"
 
-private fun Method.isKonveyorBind(definingClass: String, getItem: Method): Boolean = implementation != null &&
+private fun Method.isKonveyorBind(definingClass: String, getItem: Method): Boolean = isRegularInstanceMethod() &&
+    implementation != null &&
     returnType == "V" &&
     parameterTypes.map { it.toString() }.let { params ->
         params.size == 3 &&
@@ -136,6 +140,7 @@ val morpheSettingsPatch = bytecodePatch(
         getAllClassesWithString(KONVEYOR_BIND_MARKER).forEach { classDef ->
             val getItem = classDef.methods.firstOrNull { method ->
                 method.name == "getItem" &&
+                    method.isRegularInstanceMethod() &&
                     method.parameterTypes.map { it.toString() } == listOf("I") &&
                     method.returnType.startsWith("L")
             } ?: return@forEach
@@ -147,25 +152,20 @@ val morpheSettingsPatch = bytecodePatch(
                 method.isKonveyorBind(classDef.type, getItem)
             } ?: return@forEach
 
-            mutableClassDefBy(classDef).methods
+            val mutableBind = mutableClassDefBy(classDef).methods
                 .first { it.name == bind.name && it.parameterTypes == bind.parameterTypes }
-                .addInstructions(
-                    0,
-                    // Pass the params (p0/p1/p2) straight to the invokes and use only
-                    // v0 as scratch — a true local that the original code re-initialises
-                    // before use, so clobbering it at entry is safe. We can't introduce
-                    // a second scratch register: with few locals v1 aliases a parameter
-                    // register the original method relies on, which corrupts it. The
-                    // trade-off is that a non-range invoke can't encode a param register
-                    // above v15; if a future build's bind method ever has that many
-                    // locals the patch fails loudly at assembly (not a silent runtime
-                    // break), and these konveyor bind methods are small in practice.
-                    """
-                        invoke-virtual {p0, p2}, ${classDef.type}->getItem(I)${getItem.returnType}
-                        move-result-object v0
-                        invoke-static {p1, v0}, $MORPHE_SETTINGS_CLASS->onBind(Ljava/lang/Object;Ljava/lang/Object;)V
-                    """,
-                )
+            mutableBind.requireLocalRegisters(1, "Morphe settings bind hook")
+            mutableBind.requireShortParameterRegisters(2, "Morphe settings bind hook")
+            mutableBind.addInstructions(
+                0,
+                // Preconditions above prove that v0 is a local and that all
+                // parameter registers used in the short invokes are encodable.
+                """
+                    invoke-virtual {p0, p2}, ${classDef.type}->getItem(I)${getItem.returnType}
+                    move-result-object v0
+                    invoke-static {p1, v0}, $MORPHE_SETTINGS_CLASS->onBind(Ljava/lang/Object;Ljava/lang/Object;)V
+                """,
+            )
             bindHooks++
         }
         if (bindHooks == 0) {

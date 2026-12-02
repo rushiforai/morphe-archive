@@ -15,7 +15,7 @@ val skipUpdateAuthenticationPatch = bytecodePatch(
     description =
         "Skips the VK ID authorization suggestion shown during app installs " +
             "and updates.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
 

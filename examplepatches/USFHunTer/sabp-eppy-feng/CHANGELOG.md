@@ -1,5 +1,24 @@
 # Release notes
 
+## v0.20.1: the right version number
+
+- **Fixed: Settings and Diagnostics said eppy 0.18.1.** The version was a constant kept by hand, last raised in 0.18.1; it now
+  comes from the release itself.
+
+## v0.20.0: Filled passages
+
+- **Narrate skipped passages and Play narration.** Generated narration of skipped passages, published next to the
+  audio by the Narrator voice repo (Volume 8 of Shadow Slave so far), plays where the audiobook skips them: SABP
+  pauses at the end of the last sentence heard before the passage, the clip plays, and SABP picks up at the first
+  sentence after it. A switch in the Read tab's ⋮ (off at first); Play narration in the crossing bar, the paused
+  notification, the *Not in the audiobook* label and the word menu. The Read tab follows the clip's words; a
+  notification and the player's Narrating strip have Pause/Play and Stop; headset buttons reach the clip.
+- **New optional hook `exactPosition`:** SABP's own millisecond position and seek (its whole-second ones divide and
+  multiply by 1000). Narration needs it; without it the switch is greyed out.
+- **The sentence highlight shows inside a skipped passage** while its narration plays (the red tint covered it).
+- **Fixed for Android:** `FilledPassages` (shared with the PC helper) parsed JSON after `read()`, and Android's
+  org.json throws checked exceptions there.
+
 ## v0.19.4: new books show up
 
 - **Fixed: the Library kept its old list after a rebuild.** eppy reloads SABP's book list at most every 30 s, and

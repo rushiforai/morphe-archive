@@ -83,7 +83,7 @@ public final class NowPlaying {
     }
 
     /**
-     * Called by the patched {@code MediaService2.Z()} right before it hands
+     * Called by the patched media service right before it hands
      * {@code metadata} to {@code session}. Returns the metadata to publish instead.
      *
      * <p>Attaches the best artwork that is already downloaded: the song's, else
@@ -125,6 +125,24 @@ public final class NowPlaying {
                 bundle.putParcelable(ART, art);
             }
             return fromBundle(metadata, bundle);
+        } catch (Throwable t) {
+            Log.w(TAG, "decorate failed", t);
+            return metadata;
+        }
+    }
+
+    /**
+     * Same as {@link #decorate(Context, Object, Parcelable)} for a caller that has no context in a low register: the
+     * context is the application's.
+     *
+     * @param session  the service's {@code MediaSessionCompat}
+     * @param metadata the {@code MediaMetadataCompat} the app built, or null
+     * @return the rewritten metadata, or {@code metadata} unchanged on any failure
+     */
+    public static Parcelable decorate(Object session, Parcelable metadata) {
+        try {
+            Context context = (Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null);
+            return decorate(context, session, metadata);
         } catch (Throwable t) {
             Log.w(TAG, "decorate failed", t);
             return metadata;

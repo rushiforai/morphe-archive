@@ -136,7 +136,8 @@ public final class RecordingFolder extends Fragment {
     }
 
     /** Creates {@code name} in the chosen tree and copies {@code source} into it; a partial document is deleted. */
-    static void write(Context context, Uri tree, File source, String name, String mime) throws IOException {
+    /** Copies {@code source} into the chosen folder as {@code name}; returns the new document's Uri. */
+    static Uri write(Context context, Uri tree, File source, String name, String mime) throws IOException {
         ContentResolver resolver = context.getContentResolver();
         Uri document = DocumentsContract.createDocument(resolver, folderDocument(tree), mime, name);
         if (document == null) throw new IOException("createDocument failed in " + tree);
@@ -149,6 +150,7 @@ public final class RecordingFolder extends Fragment {
                 for (int read; (read = in.read(buffer)) > 0; ) out.write(buffer, 0, read);
             }
             written = true;
+            return document;
         } finally {
             if (!written) {
                 try {

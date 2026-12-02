@@ -47,7 +47,7 @@ public class ModifierSwitchReportTest {
         for (PatchFamily family : PatchFamily.values()) {
             for (BooleanSetting setting : family.switches) if (isUnderAnother(family, setting)) nested.add(family);
         }
-        assertEquals(EnumSet.of(PatchFamily.LONG_PRESS_ZOOM, PatchFamily.THREAD_SEEN, PatchFamily.FOLLOWING_FEED,
+        assertEquals(EnumSet.of(PatchFamily.LONG_PRESS_ZOOM, PatchFamily.THREAD_SEEN,
                 PatchFamily.GLASS_TAB_BAR, PatchFamily.COMMENT_COPY, PatchFamily.DOUBLE_TAP_LIKE, PatchFamily.ACCENT_COLOR,
                 PatchFamily.FULL_SCREEN_BARS, PatchFamily.LIKE_ANIMATION, PatchFamily.STORY_MENTIONS,
                 PatchFamily.CHAT_REELS, PatchFamily.FRIENDSHIP_STATUS, PatchFamily.PROFILE_PICTURE,
@@ -55,7 +55,8 @@ public class ModifierSwitchReportTest {
                 PatchFamily.REEL_DOUBLE_TAP_SKIP, PatchFamily.STORY_RING, PatchFamily.FEED_HOLD_FAST,
                 PatchFamily.FEED_HEADER_LINE, PatchFamily.FEED_SOUND, PatchFamily.FEED_TAP_PAUSE,
                 PatchFamily.STORY_VIEWERS, PatchFamily.STORY_SEEN, PatchFamily.STORY_SOUND,
-                PatchFamily.STORY_BUTTONS_ROOM),
+                PatchFamily.STORY_BUTTONS_ROOM, PatchFamily.HOME_TOP_BAR, PatchFamily.CAROUSEL_ARROWS,
+                PatchFamily.STORY_SPEED),
                 nested);
 
         for (PatchFamily family : nested) {
@@ -71,6 +72,32 @@ public class ModifierSwitchReportTest {
             line = line(family);
             assertTrue(line, line.contains(": disabled by its switch ("));
         }
+    }
+
+    /**
+     * A family is named after its first switch. With that one off and another acting, the line says
+     * the family is on through its other switches, not plain on: Swipe through a chat's reels read on
+     * with its own switch off while Stop after the chat's reels was on (#979). A switch under the
+     * first one, which does nothing while it's off, doesn't count.
+     */
+    @Test
+    public void aFamilyOnWithItsFirstSwitchOffSaysItsOnThroughItsOthers() {
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        Settings.ONLY_RECEIVED_CHAT_REELS.save(true);
+        String line = line(PatchFamily.CHAT_REELS);
+        assertTrue(line, line.startsWith("Swipe through a chat's reels: on through its other switches (hushgram_swipe_chat_reels=off, "
+                + "hushgram_stop_after_chat_reels=on, hushgram_only_received_chat_reels=on,"));
+
+        Settings.STOP_AFTER_CHAT_REELS.save(false);
+        line = line(PatchFamily.CHAT_REELS);
+        assertTrue("only a switch under the first one: " + line, line.startsWith("Swipe through a chat's reels: disabled by its switch ("));
+
+        Settings.SWIPE_CHAT_REELS.save(true);
+        line = line(PatchFamily.CHAT_REELS);
+        assertTrue(line, line.startsWith("Swipe through a chat's reels: on (hushgram_swipe_chat_reels=on, "));
+        Settings.STOP_AFTER_CHAT_REELS.save(true);
+        line = line(PatchFamily.CHAT_REELS);
+        assertTrue("the first switch on with the others: " + line, line.startsWith("Swipe through a chat's reels: on (hushgram_swipe_chat_reels=on, "));
     }
 
     private static boolean isUnderAnother(PatchFamily family, BooleanSetting setting) {

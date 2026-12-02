@@ -1,227 +1,110 @@
 #!/usr/bin/env python3
-"""
-Generates the patches section of README.md from patches-list.json
-and injects it between <!-- PATCHES_START --> / <!-- PATCHES_END --> markers.
+"""Render exact per-patch compatibility; never infer app-wide supported versions."""
 
-Spoilers are expanded (open by default) if:
-  1. Total patch count <= AUTO_EXPAND_THRESHOLD.
-  2. The README marker explicitly says: <!-- PATCHES_START EXPANDED -->
-
-python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md]
-"""
-
+import argparse
 import json
 import re
-import sys
-import os
+from collections import defaultdict
 from pathlib import Path
 
 
-if len(sys.argv) < 3:
-    print("Usage: generate_patches_readme.py <owner/repo> <branch> [json] [readme]")
-    sys.exit(1)
-
-repo_full   = sys.argv[1]
-branch      = sys.argv[2]
-json_path   = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patches-list.json")
-readme_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("README.md")
+START = r"<!-- PATCHES_START(?:\s+EXPANDED)?\s*-->"
+END = "<!-- PATCHES_END -->"
 
 
-if "/" not in repo_full:
-    raise ValueError(f"Invalid repo format: {repo_full} (expected owner/repo)")
-
-owner, repo = repo_full.split("/", 1)
+def cell(value: object) -> str:
+    return str(value).replace("|", "\\|").replace("\n", "<br>")
 
 
-with open(json_path, encoding="utf-8") as f:
-    data = json.load(f)
+def identity(patch: dict) -> str:
+    if patch.get("id"):
+        return patch["id"]
+    packages = [entry["packageName"] for entry in patch.get("compatiblePackages") or []]
+    scope = packages[0] if len(packages) == 1 else "shared" if packages else "universal"
+    slug = re.sub(r"[^a-z0-9]+", "-", patch["name"].lower()).strip("-")
+    return f"{scope}:{slug}"
 
 
-def pkg_emoji(pkg):
-    """Return a standard package emoji regardless of the package name."""
-    return "📦"
-
-# Group patches by package; patches with no compatiblePackages are universal.
-# JSON structure: compatiblePackages is a list of objects with
-# { packageName, name, targets: [{ version, isExperimental, description }] }
-by_pkg = {}   # packageName -> { name, emoji, patches, targets }
-universal = {}
-
-for patch in data["patches"]:
-    cp = patch.get("compatiblePackages")
-    if not cp:
-        # Deduplicate universal patches by name
-        if patch["name"] not in universal:
-            universal[patch["name"]] = patch
-        continue
-    for pkg_entry in cp:
-        pkg  = pkg_entry["packageName"]
-        name = pkg_entry.get("name") or pkg  # fall back to package name if no label
-        if pkg not in by_pkg:
-            by_pkg[pkg] = {
-                "name":    name,
-                "emoji":   pkg_emoji(pkg),
-                "patches": {},
-                "targets": pkg_entry.get("targets", []),
-            }
-        # Deduplicate patches that appear across multiple packages
-        if patch["name"] not in by_pkg[pkg]["patches"]:
-            by_pkg[pkg]["patches"][patch["name"]] = patch
-
-
-def anchor(name):
-    """Convert a patch name to a GitHub-compatible anchor slug."""
-    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
-
-
-def patches_table(patches):
-    """Render a sorted markdown table of patches with name, description, and options."""
-    rows = [
-        "| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |",
-        "|----------|----------------|-----------|",
-    ]
-    for p in sorted(patches, key=lambda x: x["name"]):
-        a = anchor(p["name"])
-        options = p.get("options") or []
-        if options:
-            # Show only option titles as a bullet list
-            parts = [opt.get("title") or opt.get("key") or "" for opt in options]
-            opts_cell = "<br>".join(f"• {t}" for t in parts)
-        else:
-            opts_cell = ""
-        desc = (p.get("description") or "").replace("\n", "<br>")
-        rows.append(f"| [{p['name']}](#{a}) | {desc} | {opts_cell} |")
-    return "\n".join(rows)
-
-
-def versions_table(targets):
-    """Render a markdown table of supported versions.
-    Experimental versions get a 🧪 prefix.
-    Versions with a description get it shown in a second row below.
-    """
+def compatibility(entry: dict | None) -> str:
+    if entry is None:
+        return "Без ограничений в декларации; фактическая применимость не подтверждена"
+    targets = entry.get("targets") or []
     if not targets:
-        return ""
-
-    cells = []
-    for t in targets:
-        ver   = t["version"]
-        if ver is None:
-            continue
-        label = f"🧪&nbsp;{ver}" if t.get("isExperimental") else ver
-        cells.append(label)
-
-    if not cells:
-        return ""
-
-    header = "| " + " | ".join(cells) + " |"
-    sep = "| " + " | ".join(":---:" for _ in cells) + " |"
-    rows = [header, sep]
-
-    # Optional description row — only rendered if at least one target has one
-    descs = [(t.get("description") or "").replace("\n", "<br>") for t in targets]
-    if any(descs):
-        rows.append("| " + " | ".join(descs) + " |")
-
-    return "\n".join(rows)
+        return "Версия не ограничена; runtime не подтверждён"
+    rows = []
+    for target in targets:
+        version = target.get("version") or "Версия не ограничена"
+        codes = target.get("versionCodes") or {}
+        values = ", ".join(f"{abi}: {code}" for abi, code in sorted(codes.items()))
+        details = f" `{version}`"
+        if values:
+            details += f" ({values})"
+        if target.get("isExperimental"):
+            details += " — experimental"
+        if target.get("minSdk"):
+            details += f"; Android API ≥ {target['minSdk']}"
+        rows.append(details.strip())
+    return "<br>".join(cell(row) for row in rows)
 
 
-def spoiler(label, count, targets, tbl, expanded=False):
-    """Wrap a patches table in a <details> spoiler with a versions sub-table.
-    If expanded=True, the spoiler is open by default (for repos with few patches).
-    """
-    noun = "patch" if count == 1 else "patches"
-    vtbl = versions_table(targets)
-    versions_section = f"**🎯 Supported versions:**\n\n{vtbl}\n\n" if vtbl else ""
-    tag = "<details open>" if expanded else "<details>"
-    return f"""{tag}
-<summary>{label}&nbsp;&nbsp;•&nbsp;&nbsp;{count} {noun}</summary>
-<br>
-
-{versions_section}{tbl}
-
-</details>"""
-
-
-def build_content(expanded=False):
-    """Build the full generated patches section."""
+def render(data: dict, repository: str, branch: str) -> str:
+    patches = data["patches"]
+    ids = [identity(patch) for patch in patches]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Duplicate patch identity; separate implementations need distinct names")
+    groups = defaultdict(list)
+    names = {}
+    for patch in patches:
+        entries = patch.get("compatiblePackages") or [None]
+        for entry in entries:
+            package = entry["packageName"] if entry else "universal"
+            names[package] = entry.get("name") or package if entry else "Universal"
+            groups[package].append((patch, entry))
+    memberships = sum(map(len, groups.values()))
     lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
-        f"&nbsp;&nbsp;•&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;•&nbsp;&nbsp;"
-        f"{total} patches total"
+        f"**Bundle `{cell(data['version'])}` — beta.** {len(patches)} определений патчей; "
+        f"{memberships} строк применения по пакетам. Это не число проверенных APK.",
+        "", "Версии ниже — ограничения выбора патча. Они не подтверждают установку, запуск или отсутствие рекламы.",
+        "Результаты реальных проверок: [статус beta](docs/ru/beta-status.md).", "",
     ]
-
-    # One spoiler per app, in the order they appear in the JSON
-    for pkg, entry in by_pkg.items():
-        patches = list(entry["patches"].values())
-        label   = f"{entry['emoji']} {entry['name']}"
-        lines.append(spoiler(label, len(patches), entry["targets"], patches_table(patches), expanded))
-        lines.append("")
-
-    # Universal patches (no specific app)
-    if universal:
-        uni_patches = list(universal.values())
-        noun = "patch" if len(uni_patches) == 1 else "patches"
-        tag  = "<details open>" if expanded else "<details>"
-        lines.append(f"""{tag}
-<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;{len(uni_patches)} {noun}</summary>
-<br>
-
-{patches_table(uni_patches)}
-
-</details>""")
-        lines.append("")
-
-    return "\n".join(lines)
+    for package in sorted(groups, key=lambda p: (p == "universal", names[p].lower())):
+        rows = groups[package]
+        lines += [f"<details>\n<summary>{cell(names[package])} — {cell(package)} ({len(rows)})</summary>", "",
+                  "| Патч / ID | Включён по умолчанию | Декларированные версии и versionCode | Назначение |",
+                  "|---|---|---|---|"]
+        for patch, entry in sorted(rows, key=lambda row: identity(row[0])):
+            lines.append(
+                f"| **{cell(patch['name'])}**<br>`{cell(identity(patch))}` "
+                f"| {'Да' if patch.get('default') else 'Нет (opt-in)'} "
+                f"| {compatibility(entry)} | {cell(patch.get('description') or '')} |"
+            )
+        lines += ["", "</details>", ""]
+    return "\n".join(lines).rstrip()
 
 
-# Build and inject
-raw_ver = data["version"]
-# Strip leading "v" if present
-ver   = raw_ver.lstrip("v")
-total = sum(len(e["patches"]) for e in by_pkg.values()) + len(universal)
+def generate(data: dict, readme: str, repository: str, branch: str) -> str:
+    if not re.search(START, readme) or END not in readme:
+        raise ValueError("README patch section markers are missing")
+    generated = render(data, repository, branch)
+    return re.sub(rf"{START}.*?{re.escape(END)}",
+                  lambda _: "<!-- PATCHES_START -->\n" + generated + "\n" + END,
+                  readme, flags=re.DOTALL)
 
-readme = readme_path.read_text(encoding="utf-8")
 
-# Marker pattern — matches both <!-- PATCHES_START --> and <!-- PATCHES_START EXPANDED -->
-START_PATTERN = r"<!-- PATCHES_START(?:\s+EXPANDED)?\s*-->"
-END_MARKER    = "<!-- PATCHES_END -->"
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("repository")
+    parser.add_argument("branch")
+    parser.add_argument("patch_list", nargs="?", type=Path, default=Path("patches-list.json"))
+    parser.add_argument("readme", nargs="?", type=Path, default=Path("README.md"))
+    args = parser.parse_args()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", args.repository):
+        parser.error("Repository must be owner/name")
+    data = json.loads(args.patch_list.read_text(encoding="utf-8"))
+    args.readme.write_text(generate(data, args.readme.read_text(encoding="utf-8"),
+                                   args.repository, args.branch), encoding="utf-8")
+    print(f"Rendered {len(data['patches'])} patch definitions with per-patch compatibility")
 
-marker_match = re.search(START_PATTERN, readme)
 
-if not marker_match or END_MARKER not in readme:
-    # Fallback: print to stdout so CI can catch the issue
-    print(build_content(expanded=False))
-    sys.stderr.write(
-        f"⚠️  Markers <!-- PATCHES_START [EXPANDED] --> / {END_MARKER} not found in {readme_path}. "
-        "Printed to stdout instead.\n"
-    )
-    sys.exit(1)
-
-actual_start = marker_match.group(0)
-
-# Auto-expand threshold
-AUTO_EXPAND_THRESHOLD = 20
-
-# Spoilers are expanded if:
-# 1. Total patch count is small (≤ AUTO_EXPAND_THRESHOLD)
-#    with only a few patches where collapsing adds no benefit.
-# 2. The README marker explicitly requests it: <!-- PATCHES_START EXPANDED -->
-expanded = (
-    total <= AUTO_EXPAND_THRESHOLD or
-    "EXPANDED" in actual_start
-)
-
-generated  = build_content(expanded=expanded)
-
-# Replace template links if present
-readme = readme.replace("https://morphe.software/add-source?github=xyz-user/xyz-patches", f"https://morphe.software/add-source?github={repo_full}")
-readme = readme.replace("https://github.com/xyz-user/xyz-patches", f"https://github.com/{repo_full}")
-
-new_readme = re.sub(
-    rf"{START_PATTERN}.*?{re.escape(END_MARKER)}",
-    f"{actual_start}\n{generated}\n{END_MARKER}",
-    readme,
-    flags=re.DOTALL,
-)
-readme_path.write_text(new_readme, encoding="utf-8")
-print(f"✅ Injected patches section into {readme_path} (v{ver}, branch={branch}, {total} patches, expanded={expanded})")
+if __name__ == "__main__":
+    main()

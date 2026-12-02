@@ -13,9 +13,9 @@ import kotlin.jvm.functions.Function3;
 final class MorpheSettingsRows {
     private static final int NATIVE_CATEGORY_LIST_DEFAULT_MASK = 510 & ~16;
     private static final int NATIVE_SELECTOR_EXPLICIT_ENABLED_MASK = 0x3fb0;
-    private static final String[] NATIVE_SWITCH_CLASS_NAMES = {"ya.uc"};
-    private static final String[] NATIVE_SELECTOR_CLASS_NAMES = {"ya.uc"};
-    private static final String[] NATIVE_COLLAPSIBLE_CLASS_NAMES = {"ya.q4"};
+    private static final String[] NATIVE_SWITCH_CLASS_NAMES = {"gb.hd"};
+    private static final String[] NATIVE_SELECTOR_CLASS_NAMES = {"gb.hd"};
+    private static final String[] NATIVE_COLLAPSIBLE_CLASS_NAMES = {"gb.me"};
 
     private static volatile Method nativeCardMethod;
     private static volatile Method nativeSwitchMethod;
@@ -61,12 +61,8 @@ final class MorpheSettingsRows {
                 method = findNativeMethod(composer, true);
                 nativeSwitchMethod = method;
             }
-            if (method.getParameterCount() == 7) {
-                method.invoke(null, MorpheTranslations.text(title), MorpheTranslations.text(description), selected, action, (Function0<Unit>) () -> Unit.INSTANCE,
-                        composer, 0);
-            } else {
-                method.invoke(null, MorpheTranslations.text(title), MorpheTranslations.text(description), selected, action, modifier, null, true, composer, 0, 112);
-            }
+            method.invoke(null, MorpheTranslations.text(title), MorpheTranslations.text(description),
+                    selected, action, modifier, null, true, null, 0L, false, composer, 0, 1008);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Unable to render a native Morphe switch row", error);
         }
@@ -114,10 +110,10 @@ final class MorpheSettingsRows {
             if (!isMutableState(state)) {
                 Method factory = mutableStateFactoryMethod;
                 if (factory == null) {
-                    Class<?> stateHelpers = Class.forName("f1.j", false, composer.getClass().getClassLoader());
+                    Class<?> stateHelpers = Class.forName("g1.h", false, composer.getClass().getClassLoader());
                     for (Method candidate : stateHelpers.getDeclaredMethods()) {
                         if (Modifier.isStatic(candidate.getModifiers()) &&
-                                candidate.getParameterCount() == 1 &&
+                                candidate.getName().equals("s") && candidate.getParameterCount() == 1 &&
                                 candidate.getParameterTypes()[0] == Object.class &&
                                 candidate.getReturnType() != Void.TYPE) {
                             candidate.setAccessible(true);
@@ -144,9 +140,9 @@ final class MorpheSettingsRows {
             Method readSlot = composer.getClass().getDeclaredMethod("R");
             readSlot.setAccessible(true);
             Object requester = readSlot.invoke(composer);
-            if (requester == null || !"a2.b0".equals(requester.getClass().getName())) {
+            if (requester == null || !"b2.a0".equals(requester.getClass().getName())) {
                 Class<?> requesterClass = Class.forName(
-                        "a2.b0", false, composer.getClass().getClassLoader()
+                        "b2.a0", false, composer.getClass().getClassLoader()
                 );
                 requester = requesterClass.getDeclaredConstructor().newInstance();
                 Method writeSlot = composer.getClass().getDeclaredMethod("o0", Object.class);
@@ -202,7 +198,7 @@ final class MorpheSettingsRows {
                 // k6.g and changed the obfuscated vertical-arrangement interface.
                 // Match the stable public call shape and derive that interface from
                 // parameter 3 instead of pinning another obfuscated type name.
-                for (String className : new String[]{"n6.g", "t6.a", "a.a"}) {
+                for (String className : new String[]{"d7.a"}) {
                     Class<?> lazyColumnClass;
                     try {
                         lazyColumnClass = Class.forName(
@@ -261,6 +257,7 @@ final class MorpheSettingsRows {
     }
 
     static void collapsibleSection(
+            Object modifier,
             Object composer,
             String title,
             String description,
@@ -283,14 +280,14 @@ final class MorpheSettingsRows {
                     for (Method candidate : settingsClass.getDeclaredMethods()) {
                         Class<?>[] parameters = candidate.getParameterTypes();
                         if (Modifier.isStatic(candidate.getModifiers()) &&
-                                candidate.getReturnType() == Void.TYPE && parameters.length == 9 &&
+                                candidate.getReturnType() == Void.TYPE && parameters.length == 11 &&
                                 parameters[0] == String.class && parameters[1] == String.class &&
                                 parameters[2] == Boolean.TYPE &&
                                 Function0.class.isAssignableFrom(parameters[3]) &&
-                                "a2.b0".equals(parameters[4].getName()) &&
-                                Function0.class.isAssignableFrom(parameters[5]) &&
-                                Function3.class.isAssignableFrom(parameters[6]) &&
-                                parameters[8] == Integer.TYPE) {
+                                "b2.a0".equals(parameters[6].getName()) &&
+                                Function0.class.isAssignableFrom(parameters[7]) &&
+                                Function3.class.isAssignableFrom(parameters[8]) &&
+                                parameters[10] == Integer.TYPE) {
                             candidate.setAccessible(true);
                             method = candidate;
                             break;
@@ -307,7 +304,7 @@ final class MorpheSettingsRows {
                     content
             );
             method.invoke(
-                    null, MorpheTranslations.text(title), MorpheTranslations.text(description), expanded, toggle, focusRequester,
+                    null, MorpheTranslations.text(title), MorpheTranslations.text(description), expanded, toggle, modifier, null, focusRequester,
                     onFocused, nativeContent, composer, 0
             );
         } catch (ReflectiveOperationException error) {
@@ -343,7 +340,7 @@ final class MorpheSettingsRows {
     ) throws ReflectiveOperationException {
         Method method = composableLambdaFactoryMethod;
         if (method == null) {
-            for (String className : new String[]{"p1.x", "p1.y"}) {
+            for (String className : new String[]{"q1.y"}) {
                 Class<?> factoryClass;
                 try {
                     factoryClass = Class.forName(
@@ -377,8 +374,8 @@ final class MorpheSettingsRows {
         if (cached != null) return cached;
 
         ClassLoader loader = composer.getClass().getClassLoader();
-        Class<?> spacingHolder = Class.forName("bb.l0", false, loader);
-        Class<?> spacingTokens = Class.forName("bb.m0", false, loader);
+        Class<?> spacingHolder = Class.forName("jb.l0", false, loader);
+        Class<?> spacingTokens = Class.forName("jb.m0", false, loader);
         Field tokenField = null;
         for (Field candidate : spacingHolder.getDeclaredFields()) {
             if (Modifier.isStatic(candidate.getModifiers()) && candidate.getType() == spacingTokens) {
@@ -394,7 +391,7 @@ final class MorpheSettingsRows {
         float spacing = ((Number) mediumSpacing.invoke(tokens)).floatValue();
 
         Method factory = null;
-        for (String className : new String[]{"d0.i", "d0.j"}) {
+        for (String className : new String[]{"d0.i"}) {
             Class<?> arrangementHelpers;
             try {
                 arrangementHelpers = Class.forName(className, false, loader);
@@ -446,20 +443,11 @@ final class MorpheSettingsRows {
     }
 
     private static boolean matchesNativeSwitchParameters(Class<?>[] parameters) {
-        if (parameters.length != 7 && parameters.length != 10) return false;
-        if (parameters[0] != String.class || parameters[1] != String.class ||
-                parameters[2] != Boolean.TYPE ||
-                !Function0.class.isAssignableFrom(parameters[3])) {
-            return false;
-        }
-        if (parameters.length == 7) {
-            return Function0.class.isAssignableFrom(parameters[4]) &&
-                    !parameters[5].isPrimitive() && parameters[6] == Integer.TYPE;
-        }
-        return !parameters[4].isPrimitive() &&
-                Function0.class.isAssignableFrom(parameters[5]) &&
-                parameters[6] == Boolean.TYPE && !parameters[7].isPrimitive() &&
-                parameters[8] == Integer.TYPE && parameters[9] == Integer.TYPE;
+        return parameters.length == 13 && parameters[0] == String.class && parameters[1] == String.class &&
+                parameters[2] == Boolean.TYPE && Function0.class.isAssignableFrom(parameters[3]) &&
+                Function0.class.isAssignableFrom(parameters[5]) && parameters[6] == Boolean.TYPE &&
+                parameters[8] == Long.TYPE && parameters[9] == Boolean.TYPE &&
+                parameters[11] == Integer.TYPE && parameters[12] == Integer.TYPE;
     }
 
     private static boolean matchesNativeSelectorParameters(Class<?>[] parameters) {

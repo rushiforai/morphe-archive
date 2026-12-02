@@ -11,13 +11,17 @@ import app.gboard.patches.shared.Constants
 import app.loki.patches.universal.menuFlagPatch
 import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /** Gboard's voice time-out: ends a voice session after a pause. Its log tag survives R8. */
@@ -33,9 +37,21 @@ private fun Method.isLevel() = parameterTypes == listOf("I") && returnType == "V
 
 private fun Method.isStart() = parameterTypes.isEmpty() && returnType == "V" && loads("onStartSuccess")
 
+private fun Method.isRecognizing() = parameterTypes.isEmpty() && returnType == "V" && loads("onRecognizing")
+
+private fun Method.isPaused() = parameterTypes.isEmpty() && returnType == "V" && loads("onRecognitionPaused")
+
+private const val AUDIO_RECORD = "Landroid/media/AudioRecord;"
+
+private fun MethodReference.isMicRead() = definingClass == AUDIO_RECORD && name == "read"
+
 private fun FieldReference.smali() = "$definingClass->$name:$type"
 
 /**
+ * Every engine Rambler can run on (Google's server, on-device SODA, Rambler Lite) reads the microphone through
+ * AudioRecord.read, and none of them tells the keyboard when the user stops talking. Each of those reads in the app
+ * is sent through Loki (same arguments, same result), so Loki hears the sound and decides "talking" itself.
+ *
  * The voice manager's listener gets every piece of text the recogniser hears ("onTranscriptionUpdate") and the
  * start of every session ("onStartSuccess"). The listener holds the voice manager, which holds Gboard's time-out
  * and knows whether this session is Rambler. Loki is told about each piece of text and restarts a countdown; when
@@ -99,6 +115,62 @@ val gboardRamblerAutoStopPatch = bytecodePatch(
 
         // Rambler sends no text until it stops, but its voice level arrives many times a second: that is what
         // tells talking from silence.
+        // Every engine reports "speech started": it restarts the countdown.
+        val recognizing = mutable.methods.firstOrNull { it.isRecognizing() }
+            ?: throw PatchException("Gboard: speech start not found")
+        if (recognizing.implementation!!.registerCount - 1 < 2) throw PatchException("Gboard: no free registers in speech start")
+        recognizing.addInstructions(
+            0,
+            """
+                iget-object v0, p0, ${manager.smali()}
+                iget-boolean v1, v0, ${rambler.smali()}
+                iget-object v0, v0, $timerRef
+                invoke-static {v0, v1}, Lapp/loki/extension/GboardRambler;->recognizing(Ljava/lang/Object;Z)V
+            """.trimIndent(),
+        )
+        // The server engine's end of speech arrives as a pause; logged only (the method has no spare register).
+        val paused = mutable.methods.firstOrNull { it.isPaused() } ?: throw PatchException("Gboard: speech pause not found")
+        paused.addInstructions(0, "invoke-static {}, Lapp/loki/extension/GboardRambler;->paused()V")
+
+        // The microphone: send every AudioRecord.read in the app through Loki (same registers, same result).
+        val readers = mutableListOf<Pair<String, String>>()
+        classDefForEach { def ->
+            if (def.type.startsWith("Lapp/loki/")) return@classDefForEach
+            def.methods.forEach { m ->
+                if (m.implementation?.instructions?.any { ins ->
+                        (ins as? ReferenceInstruction)?.reference.let { it is MethodReference && it.isMicRead() }
+                    } == true) readers += def.type to "${m.name}${m.parameterTypes.joinToString("")}${m.returnType}"
+            }
+        }
+        if (readers.isEmpty()) throw PatchException("Gboard: no microphone reads found")
+        var swapped = 0
+        readers.distinct().forEach { (type, key) ->
+            val method = mutableClassDefBy(type).methods.first {
+                "${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" == key
+            }
+            method.implementation!!.instructions.toList().forEachIndexed { index, ins ->
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEachIndexed
+                if (!ref.isMicRead()) return@forEachIndexed
+                val proto = "($AUDIO_RECORD${ref.parameterTypes.joinToString("")})${ref.returnType}"
+                val target = "Lapp/loki/extension/GboardRambler;->read$proto"
+                val smali = when (ins) {
+                    is Instruction35c -> {
+                        val regs = listOf(ins.registerC, ins.registerD, ins.registerE, ins.registerF, ins.registerG)
+                            .take(ins.registerCount).joinToString(", ") { "v$it" }
+                        "invoke-static {$regs}, $target"
+                    }
+                    is Instruction3rc -> {
+                        val last = ins.startRegister + ins.registerCount - 1
+                        "invoke-static/range {v${ins.startRegister} .. v$last}, $target"
+                    }
+                    else -> throw PatchException("Gboard: unexpected microphone read in $type")
+                }
+                method.replaceInstruction(index, smali)
+                swapped++
+            }
+        }
+        if (swapped == 0) throw PatchException("Gboard: microphone reads not rerouted")
+
         val level = mutable.methods.firstOrNull { it.isLevel() } ?: throw PatchException("Gboard: voice level not found")
         val levelRegs = level.implementation!!.registerCount
         if (levelRegs - 2 < 2 || levelRegs - 1 > 15) throw PatchException("Gboard: voice level registers out of range")

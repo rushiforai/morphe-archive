@@ -25,7 +25,7 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val pepTalkElitePatch = resourcePatch(
     name = "Pep Talk Elite features",
-    description = "Enables local Elite features, labels the profile status and silences unavailable-purchase warnings from background product lookup. Keeps authentication and purchase handling; does not grant server-side access or a subscription.",
+    description = "Enables local Elite features and silences unavailable-purchase warnings. Does not grant a server subscription.",
 ) {
     compatibleWith(Compatibility(
         name = "Pep Talk", packageName = "com.peptalk.app", apkFileType = ApkFileType.XAPK,

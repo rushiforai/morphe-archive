@@ -190,7 +190,7 @@ public final class RecordingLibrary {
         });
     }
 
-    private static void styleSelectionBox(android.widget.CompoundButton box, int rim, boolean checked) {
+    public static void styleSelectionBox(android.widget.CompoundButton box, int rim, boolean checked) {
         box.setButtonDrawable(null);
         box.setBackground(selectionBox(box.getContext(), rim, checked));
         box.setGravity(android.view.Gravity.CENTER);
@@ -235,7 +235,7 @@ public final class RecordingLibrary {
         return new android.graphics.drawable.InsetDrawable(circle, dp(context, 14));
     }
 
-    private static android.graphics.drawable.Drawable roundButton(Context context, int fill, int stroke) {
+    public static android.graphics.drawable.Drawable roundButton(Context context, int fill, int stroke) {
         android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
         circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         circle.setColor(fill);

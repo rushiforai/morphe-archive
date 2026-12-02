@@ -10,6 +10,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import app.czyeru.extension.shared.Logger;
+import androidx.annotation.Nullable;
+import app.czyeru.extension.shared.settings.preference.LogBufferManager;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Hook status for code ported from Hushfeed: which hook families ran, and which could not find
@@ -74,5 +77,20 @@ public final class HookStatus {
         if (!SEEN.add(key)) return;
         if (missing) MISSING.add(key);
         Logger.printDebug(() -> "Hook status " + key);
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /**
+     * Bumped whenever the row is emptied.
+     *
+     * <p>A caller that reports something once a session, rather than relying on the dedupe here,
+     * has no other way to notice that a diagnostic clear threw its report away: it would stay
+     * quiet and the exported report would call a broken build healthy.
+     */
+    private static volatile long generation;
+
+    /** Which generation of the row this is: it changes every time the row is emptied. */
+    public static long generation() {
+        return generation;
     }
 }

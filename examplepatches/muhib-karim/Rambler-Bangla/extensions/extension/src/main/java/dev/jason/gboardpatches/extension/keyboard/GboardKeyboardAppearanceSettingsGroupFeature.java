@@ -18,7 +18,7 @@ import dev.jason.gboardpatches.extension.spacebarlogo.GboardSpacebarLogoSettings
 
 /**
  * Patches → Keyboard → Appearance & Theme.
- * Groups AMOLED Dark Keyboard, Frosted Glass, Custom Theme, Rounded Keyboard, Spacebar Logo & Emoji Size.
+ * Groups Frosted Glass, Custom Theme, Rounded Keyboard, Spacebar Logo & Emoji Size.
  */
 public final class GboardKeyboardAppearanceSettingsGroupFeature
         implements GboardPatchesSettingsContract.Feature {

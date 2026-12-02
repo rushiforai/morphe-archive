@@ -9,7 +9,7 @@ import app.ru_apps.ozon_jl4ctuk.shared.Constants.COMPATIBILITY_OZON_CURRENT
 val hideSellerRatingPromptPatch = bytecodePatch(
     name = "Hide seller rating prompt",
     description = "Removes the post-purchase seller rating prompt.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

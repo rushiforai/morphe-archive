@@ -19,6 +19,8 @@ import android.net.Uri;
 import android.os.SystemClock;
 import android.text.Spannable;
 import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -338,6 +340,22 @@ public class PausedHooksTest {
     /** Stands in for Facebook's enum of share sheet items, named the same way. */
     private enum ShareItem { SHARE_NOW, SHARE_TO_HATCH, SHARE_TO_THREADS }
 
+    /** Stands in for Facebook's Forum interstitial, which hands out its activity as androidx's Fragment does. */
+    public static final class ForumScreen {
+        private final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+
+        public Activity getActivity() {
+            return activity;
+        }
+    }
+
+    /** Whether the Forum offer hook answered a view or finished a fresh screen's activity. */
+    private static boolean forumOfferSkipped() {
+        ForumScreen screen = new ForumScreen();
+        View answer = MetaUpsells.forumOfferView(screen, android.view.LayoutInflater.from(screen.getActivity()));
+        return answer != null || screen.getActivity().isFinishing();
+    }
+
     /** Stands in for Facebook's icon enum, whose constants the reel sidebar walks one button each. */
     private enum SidebarIcon { LIKE, BOOKMARK, APP_WHATSAPP }
 
@@ -610,10 +628,12 @@ public class PausedHooksTest {
                 PostPrompts::hideReactionBubbles,
                 // So is the line naming who reacted.
                 PostPrompts::hideReactorNames));
-        // A post header gets no person to draw a picture from, and a comment row no picture to add.
+        // A post header gets no person to draw a picture from, a comment row no picture to add, and a
+        // reel's author line takes Facebook's no-picture layout.
         probes.put(PatchFamily.PROFILE_PICTURES, Arrays.asList(
                 () -> ProfilePictures.feedPicture("person") == null,
-                () -> ProfilePictures.commentPicture("picture") == null));
+                () -> ProfilePictures.commentPicture("picture") == null,
+                () -> ProfilePictures.reelPictureHidden(false)));
         // A post the store remembers is dropped by the feed guard while the switch is on.
         probes.put(PatchFamily.SEEN_POSTS, Collections.singletonList(SeenPostsForTests::hidesARememberedPost));
         // The pill socket's yes for Meta AI's questions is answered as a no, so it draws no row for
@@ -633,7 +653,13 @@ public class PausedHooksTest {
                 () -> FullPostText.cut(new SpannableString("x"), "a story") == null,
                 () -> !FullPostText.allowTruncation(true),
                 () -> FullPostText.reelCaptionExpanded(false),
-                () -> app.morphe.extension.facebook.feed.CaptionBackdrop.forCaption(Integer.MAX_VALUE, "Sunset at the lake") != null));
+                () -> app.morphe.extension.facebook.feed.CaptionBackdrop.forCaption(Integer.MAX_VALUE, "Sunset at the lake") != null,
+                // A bold heading loses its bold (#639).
+                () -> {
+                    Spannable heading = new SpannableString("So Beautiful");
+                    heading.setSpan(new StyleSpan(Typeface.BOLD), 0, heading.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    return FullPostText.plain(heading) != heading;
+                }));
         probes.put(PatchFamily.TRANSLATE_POSTS, Collections.singletonList(() -> {
             PostTranslationForTests.noNetwork();
             Spannable post = new SpannableString("Una frase en otro idioma");
@@ -652,7 +678,9 @@ public class PausedHooksTest {
         // is free.
         probes.put(PatchFamily.AUTO_TRANSLATION, Arrays.asList(AutoTranslationForTests::keepsThePost,
                 AutoTranslationForTests::keepsTheCaption, AutoTranslationForTests::asksForCaptionsAsWritten,
-                AutoTranslationForTests::keepsTheComment, TranslateCommentsForTests::tapsTheLink));
+                AutoTranslationForTests::keepsTheComment, TranslateCommentsForTests::tapsTheLink,
+                // A post's See translation link is left out (#638).
+                AutoTranslationForTests::hidesTheLink));
         // The Feeds tab's yes to a title row is answered as a no, its filters go to a container
         // that's never on screen, and its posts get no room for them. The room follows what the
         // tab did with its filters, so that probe builds a tab first.
@@ -789,6 +817,10 @@ public class PausedHooksTest {
                 ReelDeclutter::hideEditsLabel,
                 // A reel's "AI info" label, left out of its attributions (#574).
                 () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))) != null,
+                // And its words on the line under the author.
+                () -> ReelDeclutter.aiLabelWords("AI content") == null,
+                // And the button on that line, built from the reel's own AI fields.
+                () -> ReelDeclutter.hideAiLabelButton(new Object()),
                 // A reel caption's runs of hashtags (#594).
                 () -> !"Drive #a #b".contentEquals(ReelDeclutter.captionText("Drive #a #b")),
                 // And from the label screen readers get for it.
@@ -1286,7 +1318,8 @@ public class PausedHooksTest {
                 () -> !MetaUpsells.imagineCapability(true),
                 () -> MetaUpsells.storyTools(Arrays.asList(StoryTool.values())).size() == 1,
                 () -> MetaUpsells.hidesImagineCta(MetaUpsells.META_AI_POST_PLUGINS.get(0)),
-                MetaUpsells::hidesDeepDiveBelowCaption));
+                MetaUpsells::hidesDeepDiveBelowCaption,
+                PausedHooksTest::forumOfferSkipped));
         // The share sheet's footer is built without Send to group, and a new-group entry answers off.
         probes.put(PatchFamily.SHARE_SHEET_ITEMS, Arrays.asList(
                 () -> ShareSheetGroups.sendToGroupButton(new Object()) == null,

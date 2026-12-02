@@ -621,6 +621,14 @@
         <item>NINE_SECONDS</item>
         <item>TEN_SECONDS</item>
     </string-array>
+    <string-array name="revanced_sb_new_segment_alignment_entries">
+        <item>@string/revanced_sb_new_segment_alignment_left</item>
+        <item>@string/revanced_sb_new_segment_alignment_right</item>
+    </string-array>
+    <string-array name="revanced_sb_new_segment_alignment_entry_values">
+        <item>LEFT</item>
+        <item>RIGHT</item>
+    </string-array>
     <string-array name="revanced_sb_toast_on_skip_duration_entries">
         <item>@string/revanced_sb_duration_1s</item>
         <item>@string/revanced_sb_duration_2s</item>

@@ -6,7 +6,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import kotlin.text.Charsets.UTF_8
 
 internal val gboardWebClipboardAssetsPatch = resourcePatch(
-    description = "複製 built Web Clipboard assets 到 target APK。"
+    description = "Copy built Web Clipboard assets into the target APK."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

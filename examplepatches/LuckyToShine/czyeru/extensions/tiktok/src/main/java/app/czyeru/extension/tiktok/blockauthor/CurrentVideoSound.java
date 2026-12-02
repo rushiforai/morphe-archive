@@ -18,6 +18,10 @@ public final class CurrentVideoSound {
 
     private static volatile CurrentVideoSound current;
 
+    static CurrentVideoSound of(String id, String name, String author) {
+        return new CurrentVideoSound(id, name, author);
+    }
+
     private CurrentVideoSound(String id, String name, String author) {
         this.id = id;
         this.name = name;

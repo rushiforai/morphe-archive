@@ -17,8 +17,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaNormalizer;
+
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Dynamic reflection bridge to Gboard's {@code UserFeatureCache} {@code MUSE_STATS} biasing word
@@ -76,11 +79,25 @@ public final class RamblerMuseStatsBridge {
         activeBackend = backend == null ? REFLECTIVE_BACKEND : backend;
     }
 
+    private static void syncNormalizerDictionaryWords(List<String> words) {
+        if (words == null) {
+            return;
+        }
+        try {
+            GboardRamblerBanglaNormalizer.setUserDictionaryWords(words);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static List<String> readWords(Context context) {
         if (context == null) {
             return null;
         }
-        return activeBackend.readWords(context);
+        List<String> words = activeBackend.readWords(context);
+        if (words != null) {
+            syncNormalizerDictionaryWords(words);
+        }
+        return words;
     }
 
     public static boolean addWords(Context context, Collection<String> words) {
@@ -110,7 +127,11 @@ public final class RamblerMuseStatsBridge {
                     + limited.size() + " of " + sanitized.size());
             sanitized = limited;
         }
-        return activeBackend.addWords(context, sanitized);
+        boolean ok = activeBackend.addWords(context, sanitized);
+        if (ok) {
+            readWords(context);
+        }
+        return ok;
     }
 
     public static boolean removeWord(Context context, String word) {
@@ -121,14 +142,22 @@ public final class RamblerMuseStatsBridge {
         if (trimmed.isEmpty()) {
             return false;
         }
-        return activeBackend.removeWord(context, trimmed);
+        boolean ok = activeBackend.removeWord(context, trimmed);
+        if (ok) {
+            readWords(context);
+        }
+        return ok;
     }
 
     public static boolean clearAllWords(Context context) {
         if (context == null) {
             return false;
         }
-        return activeBackend.clearAllWords(context);
+        boolean ok = activeBackend.clearAllWords(context);
+        if (ok) {
+            readWords(context);
+        }
+        return ok;
     }
 
     public static String readCustomInstruction(Context context) {
@@ -510,6 +539,7 @@ public final class RamblerMuseStatsBridge {
                 }
 
                 final CountDownLatch applied = new CountDownLatch(1);
+                final AtomicBoolean appliedOk = new AtomicBoolean(false);
                 final ProtoUpdater updater = currentObj -> {
                     Object base = currentObj != null ? currentObj : handles.museStatsDefault;
                     Object builder = handles.protoToBuilder.invoke(base);
@@ -541,7 +571,9 @@ public final class RamblerMuseStatsBridge {
                                             ? args[0]
                                             : null;
                                     try {
-                                        return updater.update(current);
+                                        Object updated = updater.update(current);
+                                        appliedOk.set(true);
+                                        return updated;
                                     } finally {
                                         applied.countDown();
                                     }
@@ -561,8 +593,8 @@ public final class RamblerMuseStatsBridge {
 
                 handles.ufcUpdate.invoke(
                         store, handles.museStatsEnum, handles.museStatsClass, fnProxy);
-                applied.await(UPDATE_WAIT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-                return true;
+                boolean finished = applied.await(UPDATE_WAIT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                return finished && appliedOk.get();
             } catch (Throwable error) {
                 Log.w(TAG, "Failed to update MUSE_STATS", error);
                 return false;

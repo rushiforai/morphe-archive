@@ -6,12 +6,30 @@ body:
   - type: markdown
     attributes:
       value: |
-        # Patches template bug report
+        # Patches bug report
 
         Before creating a new bug report, please keep the following in mind:
 
-        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/TEMPLATE/template-patches-template/issues?q=label%3A%22Bug+report%22).
-        - **Review the contribution guidelines**: Make sure your bug report adheres to it. You can find the guidelines [here](https://github.com/TEMPLATE/template-patches-template/blob/main/CONTRIBUTING.md).
+        - **Do not submit a duplicate bug report**: Search for existing bug reports [here](https://github.com/thebugsmith/bugsmith-morphe-patches/issues?q=is%3Aissue).
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      description: The app that has the bug
+      options:
+        - Pingo
+        - Chessbook
+        - Any app (universal patch)
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: The version of the app you patched. It must be a supported version, as listed in the [patches list](https://github.com/thebugsmith/bugsmith-morphe-patches#supported-apps).
+      placeholder: "e.g. 5.4.10"
+    validations:
+      required: true
   - type: textarea
     attributes:
       label: Bug description
@@ -26,14 +44,6 @@ body:
       label: Error logs
       description: Exceptions can be captured by running `logcat | grep AndroidRuntime` in a shell.
       render: shell
-  - type: textarea
-    attributes:
-      label: Solution
-      description: If applicable, add a possible solution to the bug.
-  - type: textarea
-    attributes:
-      label: Additional context
-      description: Add additional context here.
   - type: checkboxes
     id: acknowledgements
     attributes:

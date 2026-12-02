@@ -2,7 +2,20 @@ package app.morphe.patches.maps.promoted
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
+
+private val COMPATIBILITY_MAPS = Compatibility(
+    name = "Google Maps",
+    packageName = "com.google.android.apps.maps",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0x4285F4,
+    targets = listOf(
+        AppTarget(version = "26.44.06.1006895251")
+    )
+)
 
 /**
  * Finds the method that writes the "android.requestPromotedOngoing" extra
@@ -21,7 +34,7 @@ val noPromotedOngoingPatch = bytecodePatch(
         "notification, so the navigation notification is posted as a normal ongoing one.",
     default = false
 ) {
-    // Add compatibleWith(...) for com.google.android.apps.maps if you want to restrict it.
+    compatibleWith(COMPATIBILITY_MAPS)
 
     execute {
         val method = RequestPromotedOngoingFingerprint.method

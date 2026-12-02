@@ -1,5 +1,10 @@
 # Porting notes
 
+## 1.1.1 stable
+
+The native stream picker, options dialog, hero actions, storage slider and subtitle worker changed. Resolve the selected movie or exact episode before starting a transfer, keep the native profile context and pass content ID, video ID, subtitle repository and content type to the stable worker in that order. The downloaded badge occupies the opposite corner to the native watched badge.
+
+
 ## 0.9.0-beta port
 
 The stream route now has 21 parameters, including the trailing profile ID. Native Compose bridges, badge metrics and fingerprints were updated. The TV Button/Text owners must be registered on hero entry as well as the Continue Watching dialog; a fresh movie page otherwise renders an incomplete injected action. The generic URI data-source wrapper restores local MP4 playback without replacing Nuvio’s network loader. Subtitle-language extraction now stops at the next data-class property, because 0.9 inserts system-language flags between language settings. The native subtitle worker remains discovered structurally for each ABI. This compartment owns translations for download settings and the Downloads manager.

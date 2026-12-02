@@ -39,7 +39,11 @@ public class PriceHistoryChartView extends View {
     private PriceHistoryData data;
     private String commodityId;
     private boolean isCollapsed = false;
-    private int expandedRightEdgeWidthPx = 0;
+    private static final float COMPACT_MIN_WIDTH_DP = 150f;
+    private static final float COMPACT_HEIGHT_DP = 94f;
+    private static final float COMPACT_PRICE_GAP_DP = 12f;
+    // A chart wider than this share of the screen cannot have the price next to it
+    private static final float COMPACT_OWN_ROW_RATIO = 0.82f;
 
     // Paints
     private Paint cardBgPaint;
@@ -76,12 +80,6 @@ public class PriceHistoryChartView extends View {
 
     private float paddingPx;
     private float cornerRadiusPx;
-
-    private static final Paint sMeasurePricePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    static {
-        sMeasurePricePaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 24f, Resources.getSystem().getDisplayMetrics()));
-        sMeasurePricePaint.setTypeface(Typeface.DEFAULT_BOLD);
-    }
 
     public PriceHistoryChartView(Context context) {
         super(context);
@@ -173,9 +171,6 @@ public class PriceHistoryChartView extends View {
         if (this.commodityId != null && !this.commodityId.equals(commodityId)) {
             this.data = null;
             this.state = State.LOADING;
-        }
-        if (this.commodityId == null || !this.commodityId.equals(commodityId)) {
-            this.expandedRightEdgeWidthPx = 0;
         }
         this.commodityId = commodityId;
     }
@@ -312,52 +307,15 @@ public class PriceHistoryChartView extends View {
         if (density <= 0f) density = 1f;
 
         if (compact) {
-            // Celková dostupná šířka řádku ve FlowRow (šířka displeje mínus 32dp padding obrazovky)
-            int containerW = (widthSize > 0 && widthSize <= screenWidth) ? widthSize : (screenWidth - (int) dpToPx(32f));
-
-            String primaryText = AlzaPriceChartInjector.getActivePrimaryPriceText();
-            String safePrimary = (primaryText != null && !primaryText.isEmpty()) ? primaryText : "99 999,-";
-            sMeasurePricePaint.setTextSize(dpToPx(26f));
-            float primaryTextWidth = sMeasurePricePaint.measureText(safePrimary);
-
-            sMeasurePricePaint.setTextSize(dpToPx(13.5f));
-            float vatLineWidth = sMeasurePricePaint.measureText("bez DPH  " + safePrimary);
-
-            String headerText = AlzaPriceChartInjector.getActiveHeaderText();
-            boolean hasHeader = (headerText != null && !headerText.isEmpty());
-            float headerTextWidth = hasHeader ? sMeasurePricePaint.measureText(headerText) : 0f;
-
-            boolean hasBox = hasHeader
-                    || AlzaPriceChartInjector.hasDiscountBox()
-                    || (data != null && data.getClaimedDiscount() != null && data.getClaimedDiscount() > 0);
-
-            int priceBlockWidthPx;
-            if (hasBox) {
-                // Modrý box NOVINKA a akční boxy mají v Alze minimální šířku ~162dp!
-                priceBlockWidthPx = (int) Math.max(
-                        dpToPx(162f),
-                        Math.max(
-                                vatLineWidth + dpToPx(16f),
-                                Math.max(primaryTextWidth + dpToPx(36f), headerTextWidth + dpToPx(34f))
-                        )
-                );
+            // The chart is a weighted FlowRow item. FlowRow measures it with UNSPECIFIED width
+            // to decide whether it fits next to the price, then hands it the exact remaining width.
+            if (widthMode == MeasureSpec.UNSPECIFIED) {
+                width = (int) dpToPx(COMPACT_MIN_WIDTH_DP);
             } else {
-                priceBlockWidthPx = (int) Math.max(
-                        dpToPx(120f),
-                        Math.max(primaryTextWidth + dpToPx(20f), vatLineWidth + dpToPx(14f))
-                );
+                // EXACTLY: remaining space. AT_MOST: no weight available, take the whole row.
+                width = widthSize;
             }
-
-            // Odečteme šířku levého bloku + 24dp mezeru FlowRow:
-            int remainingWidthPx = containerW - priceBlockWidthPx - (int) dpToPx(24f);
-            // Přísný primární strop: u boxu MAX 47 % řádku (aby NOVINKA na 360-390dp displeji nikdy nepřetekla!), u prosté ceny MAX 54 % řádku
-            float safeMaxRatio = hasBox ? 0.47f : 0.54f;
-            int hardCapPx = (int) (containerW * safeMaxRatio);
-
-            int safeBaseWidthPx = Math.max((int) dpToPx(138f), Math.min(remainingWidthPx, hardCapPx));
-
-            width = Math.max(safeBaseWidthPx, this.expandedRightEdgeWidthPx);
-            targetHeight = hasBox ? (int) dpToPx(108f) : (int) dpToPx(88f);
+            targetHeight = (int) dpToPx(COMPACT_HEIGHT_DP);
 
             if (heightMode == MeasureSpec.EXACTLY && heightSize > 0) {
                 targetHeight = heightSize;
@@ -380,35 +338,6 @@ public class PriceHistoryChartView extends View {
             }
         }
         setMeasuredDimension(width, targetHeight);
-    }
-
-    @Override
-    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        super.onLayout(changed, left, top, right, bottom);
-        if (AlzaPriceChartInjector.isCompactMode()) {
-            int screenWidth;
-            try {
-                screenWidth = getResources().getDisplayMetrics().widthPixels;
-            } catch (Throwable ignored) {
-                screenWidth = 1080;
-            }
-            int[] loc = new int[2];
-            getLocationOnScreen(loc);
-            int screenX = loc[0];
-            int currentWidthPx = getWidth();
-
-            if (screenX >= dpToPx(95f) && screenX <= screenWidth * 0.60f) {
-                int targetRightEdgePx = screenWidth - (int) dpToPx(20f);
-                int availableToRightEdgePx = targetRightEdgePx - screenX;
-
-                if (availableToRightEdgePx > currentWidthPx + (int) dpToPx(4f)
-                        && availableToRightEdgePx < screenWidth * 0.72f
-                        && this.expandedRightEdgeWidthPx != availableToRightEdgePx) {
-                    this.expandedRightEdgeWidthPx = availableToRightEdgePx;
-                    post(this::requestLayout);
-                }
-            }
-        }
     }
 
     private boolean isDarkMode() {
@@ -456,7 +385,8 @@ public class PriceHistoryChartView extends View {
         // Draw card background & border
         boolean compact = AlzaPriceChartInjector.isCompactMode();
         float inset = compact ? dpToPx(1f) : (paddingPx / 2f);
-        float marginLeft = compact ? dpToPx(14f) : 0f;
+        boolean ownRow = width > getResources().getDisplayMetrics().widthPixels * COMPACT_OWN_ROW_RATIO;
+        float marginLeft = compact && !ownRow ? dpToPx(COMPACT_PRICE_GAP_DP) : 0f;
         cardRect.set(inset + marginLeft, inset, width - inset, height - inset);
         float radius = compact ? dpToPx(8f) : Math.max(dpToPx(8f), Math.min(dpToPx(14f), height * 0.10f));
         canvas.drawRoundRect(cardRect, radius, radius, cardBgPaint);
@@ -492,76 +422,54 @@ public class PriceHistoryChartView extends View {
         float headerCenterY = logoTop + (logoHeight / 2f);
 
         if (data != null && data.hasData()) {
-            PriceHistoryData.DiscountCalculation calc = data.calculateHlidacShopuDiscount();
             float rightX = cardRect.right - padH;
 
-            long roundedRealDiscount = (calc != null && calc.realDiscountPercent != null) ? Math.round(calc.realDiscountPercent) : 0;
+            long realChange = Math.round(data.getRealPriceChangePercent());
             long roundedClaimed = (data.getClaimedDiscount() != null) ? Math.round(data.getClaimedDiscount()) : 0;
             boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
 
-            if (roundedRealDiscount >= 1) {
-                // 1. Green pill badge with real discount
-                String badgeText = (sk ? "Reálna " : "Reálná ") + "-" + roundedRealDiscount + " %";
-                discountValuePaint.setTextSize(dpToPx(10f));
-                discountValuePaint.setColor(Color.parseColor("#00A651"));
-                discountValuePaint.setFakeBoldText(true);
-
-                float tw = discountValuePaint.measureText(badgeText);
-                float hPad = dpToPx(6f);
-                float vPad = dpToPx(2f);
-                float badgeW = tw + (hPad * 2f);
-                float badgeH = dpToPx(10f) + (vPad * 2f);
-                float badgeLeft = rightX - badgeW;
-                float badgeTop = headerCenterY - (badgeH / 2f);
-                float badgeBottom = headerCenterY + (badgeH / 2f);
-
-                if (badgeLeft > logoRight + dpToPx(4f)) {
-                    int badgeBg = dark ? Color.parseColor("#1A00A651") : Color.parseColor("#E6F6EE");
-                    badgeBgPaint.setColor(badgeBg);
-                    badgeRect.set(badgeLeft, badgeTop, rightX, badgeBottom);
-                    canvas.drawRoundRect(badgeRect, dpToPx(4f), dpToPx(4f), badgeBgPaint);
-
-                    float textBaseline = headerCenterY - ((discountValuePaint.descent() + discountValuePaint.ascent()) / 2f);
-                    canvas.drawText(badgeText, badgeLeft + hPad, textBaseline, discountValuePaint);
-                }
+            String badgeText;
+            int fg;
+            int bg;
+            if (realChange >= 1) {
+                badgeText = (sk ? "Reálna " : "Reálná ") + "-" + realChange + " %";
+                fg = Color.parseColor("#00A651");
+                bg = dark ? Color.parseColor("#1A00A651") : Color.parseColor("#E6F6EE");
+            } else if (realChange <= -1) {
+                badgeText = (sk ? "Zdražené " : "Zdraženo ") + "+" + (-realChange) + " %";
+                fg = Color.parseColor("#EF4444");
+                bg = dark ? Color.parseColor("#26EF4444") : Color.parseColor("#FEE2E2");
             } else if (alzaHasDiscount) {
-                // 2. Orange badge for fake discount / 0% real discount (never with minus "-0 %"!)
-                String badgeText = sk ? "Reálna: 0 %" : "Reálná: 0 %";
-                discountValuePaint.setTextSize(dpToPx(10f));
-                discountValuePaint.setColor(Color.parseColor("#F59E0B"));
-                discountValuePaint.setFakeBoldText(true);
-
-                float tw = discountValuePaint.measureText(badgeText);
-                float hPad = dpToPx(6f);
-                float vPad = dpToPx(2f);
-                float badgeW = tw + (hPad * 2f);
-                float badgeH = dpToPx(10f) + (vPad * 2f);
-                float badgeLeft = rightX - badgeW;
-                float badgeTop = headerCenterY - (badgeH / 2f);
-                float badgeBottom = headerCenterY + (badgeH / 2f);
-
-                if (badgeLeft > logoRight + dpToPx(4f)) {
-                    int badgeBg = dark ? Color.parseColor("#26F59E0B") : Color.parseColor("#FEF3C7");
-                    badgeBgPaint.setColor(badgeBg);
-                    badgeRect.set(badgeLeft, badgeTop, rightX, badgeBottom);
-                    canvas.drawRoundRect(badgeRect, dpToPx(4f), dpToPx(4f), badgeBgPaint);
-
-                    float textBaseline = headerCenterY - ((discountValuePaint.descent() + discountValuePaint.ascent()) / 2f);
-                    canvas.drawText(badgeText, badgeLeft + hPad, textBaseline, discountValuePaint);
-                }
+                // Alza claims a discount, but in reality there is none
+                badgeText = sk ? "Reálna 0 %" : "Reálná 0 %";
+                fg = Color.parseColor("#F59E0B");
+                bg = dark ? Color.parseColor("#26F59E0B") : Color.parseColor("#FEF3C7");
             } else {
-                // 3. Neutral min price
-                double minPrice = data.getMinPrice() != null ? data.getMinPrice()
-                        : (data.getCurrentPricePoints().isEmpty() ? 0.0 : data.getCurrentPricePoints().get(0).price);
-                String minText = "Min: " + formatPrice(minPrice);
-                labelPaint.setTextSize(dpToPx(9.5f));
+                badgeText = sk ? "Bez zľavy" : "Bez slevy";
+                fg = Color.parseColor("#9CA3AF");
+                bg = dark ? Color.parseColor("#269CA3AF") : Color.parseColor("#F3F4F6");
+            }
 
-                float tw = labelPaint.measureText(minText);
-                float textLeft = rightX - tw;
-                if (textLeft > logoRight + dpToPx(4f)) {
-                    float textBaseline = headerCenterY - ((labelPaint.descent() + labelPaint.ascent()) / 2f);
-                    canvas.drawText(minText, textLeft, textBaseline, labelPaint);
-                }
+            discountValuePaint.setTextSize(dpToPx(10f));
+            discountValuePaint.setColor(fg);
+            discountValuePaint.setFakeBoldText(true);
+
+            float tw = discountValuePaint.measureText(badgeText);
+            float hPad = dpToPx(6f);
+            float vPad = dpToPx(2f);
+            float badgeW = tw + (hPad * 2f);
+            float badgeH = dpToPx(10f) + (vPad * 2f);
+            float badgeLeft = rightX - badgeW;
+            float badgeTop = headerCenterY - (badgeH / 2f);
+            float badgeBottom = headerCenterY + (badgeH / 2f);
+
+            if (badgeLeft > logoRight + dpToPx(4f)) {
+                badgeBgPaint.setColor(bg);
+                badgeRect.set(badgeLeft, badgeTop, rightX, badgeBottom);
+                canvas.drawRoundRect(badgeRect, dpToPx(4f), dpToPx(4f), badgeBgPaint);
+
+                float textBaseline = headerCenterY - ((discountValuePaint.descent() + discountValuePaint.ascent()) / 2f);
+                canvas.drawText(badgeText, badgeLeft + hPad, textBaseline, discountValuePaint);
             }
         }
 
@@ -610,18 +518,19 @@ public class PriceHistoryChartView extends View {
         if (state == State.UNSUPPORTED_COUNTRY) {
             // No warning text inside app
         } else if (data != null) {
-            PriceHistoryData.DiscountCalculation calc = data.calculateHlidacShopuDiscount();
-            long roundedRealDiscount = (calc != null && calc.realDiscountPercent != null)
-                    ? Math.round(calc.realDiscountPercent) : 0;
             long roundedClaimed = (data.getClaimedDiscount() != null)
                     ? Math.round(data.getClaimedDiscount()) : 0;
             boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
 
+            long realChange = Math.round(data.getRealPriceChangePercent());
             String discountPrefix = sk ? "Skutočná zľava: " : "Skutečná sleva: ";
             String discountText;
-            if (roundedRealDiscount >= 1) {
+            if (realChange >= 1) {
                 discountValuePaint.setColor(Color.parseColor("#00A651")); // Green
-                discountText = discountPrefix + "-" + roundedRealDiscount + " %";
+                discountText = discountPrefix + "-" + realChange + " %";
+            } else if (realChange <= -1) {
+                discountValuePaint.setColor(Color.parseColor("#EF4444")); // Red
+                discountText = (sk ? "Podľa nás zdražené: +" : "Podle nás zdraženo: +") + (-realChange) + " %";
             } else if (alzaHasDiscount) {
                 discountValuePaint.setColor(Color.parseColor("#F59E0B")); // Orange
                 discountText = discountPrefix + "0 %";
@@ -657,24 +566,27 @@ public class PriceHistoryChartView extends View {
         if (state == State.UNSUPPORTED_COUNTRY) {
             discountValuePaint.setColor(Color.parseColor("#9CA3AF"));
         } else if (state == State.LOADED && data != null) {
-            PriceHistoryData.DiscountCalculation calc = data.calculateHlidacShopuDiscount();
-            long roundedRealDiscount = (calc != null && calc.realDiscountPercent != null)
-                    ? Math.round(calc.realDiscountPercent) : 0;
             long roundedClaimed = (data.getClaimedDiscount() != null)
                     ? Math.round(data.getClaimedDiscount()) : 0;
             boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
 
-            // "Skutečná sleva: " / "Skutočná zľava: "
-            String discountPrefix = sk ? "Skutočná zľava: " : "Skutečná sleva: ";
+            long realChange = Math.round(data.getRealPriceChangePercent());
+            // "Skutečná sleva: " / "Skutočná zľava: " (or "Podle nás zdraženo: " for price increases)
+            String discountPrefix = realChange <= -1
+                    ? (sk ? "Podľa nás zdražené: " : "Podle nás zdraženo: ")
+                    : (sk ? "Skutočná zľava: " : "Skutečná sleva: ");
             discountLabelPaint.setTextSize(dpToPx(compact ? 11f : 12f));
             canvas.drawText(discountPrefix, headerLeft, discountRowY, discountLabelPaint);
             float labelWidth = discountLabelPaint.measureText(discountPrefix);
 
             // Value: "-XX %" or "0 %"
             String valStr;
-            if (roundedRealDiscount >= 1) {
+            if (realChange >= 1) {
                 discountValuePaint.setColor(Color.parseColor("#00A651")); // Green
-                valStr = "-" + roundedRealDiscount + " %";
+                valStr = "-" + realChange + " %";
+            } else if (realChange <= -1) {
+                discountValuePaint.setColor(Color.parseColor("#EF4444")); // Red
+                valStr = "+" + (-realChange) + " %";
             } else if (alzaHasDiscount) {
                 discountValuePaint.setColor(Color.parseColor("#F59E0B")); // Orange
                 valStr = "0 %";
@@ -886,14 +798,22 @@ public class PriceHistoryChartView extends View {
         if (origPoints != null && origPoints.size() >= 2) {
             originalCurvePath.reset();
             float origPrevY = 0f;
-            boolean first = true;
+            boolean inSegment = false;
             for (PriceHistoryData.PricePoint op : origPoints) {
                 float ox = left + (float) ((op.timestamp - minTime) / (double) (maxTime - minTime) * (chartRight - left));
+                if (Double.isNaN(op.price)) {
+                    // Gap in original price: end the current step segment here.
+                    if (inSegment) {
+                        originalCurvePath.lineTo(ox, origPrevY);
+                        inSegment = false;
+                    }
+                    continue;
+                }
                 float oy = yBottom - (float) ((op.price - minPrice) / (maxPrice - minPrice) * yRange);
-                if (first) {
+                if (!inSegment) {
                     originalCurvePath.moveTo(ox, oy);
                     origPrevY = oy;
-                    first = false;
+                    inSegment = true;
                 } else {
                     originalCurvePath.lineTo(ox, origPrevY);
                     originalCurvePath.lineTo(ox, oy);

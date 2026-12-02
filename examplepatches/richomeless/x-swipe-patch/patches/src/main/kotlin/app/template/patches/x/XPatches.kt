@@ -12,7 +12,7 @@ private const val EXTENSION_CLASS = "Lapp/template/extension/xswipe/SwipeFullscr
 private const val AMBIENT_CLASS = "Lapp/template/extension/xswipe/AmbientGlow"
 private const val ORIENTATION_CLASS = "Lapp/template/extension/xswipe/OrientationFollow"
 
-private val COMPATIBILITY_X = Compatibility(
+internal val COMPATIBILITY_X = Compatibility(
     name = "X",
     packageName = "com.twitter.android",
     apkFileType = ApkFileType.APKM,
@@ -112,7 +112,7 @@ val ambientModePatch = patch(
 @Suppress("unused")
 val followRotationPatch = patch(
     name = "Follow device rotation",
-    description = "Swipe-up fullscreen enters the landscape that matches how the phone is held: with the right side of the phone down, the video goes into reverse landscape. Works together with \"Swipe to fullscreen\".",
+    description = "Fullscreen landscape follows how the phone is held: with the right side of the phone down the video enters reverse landscape, and flipping the phone 180 degrees in fullscreen flips the video with it, both ways. Works together with \"Swipe to fullscreen\".",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_X)

@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Minimal instruction fixtures for the signatures observed in Citizen 0.1320.0. */
+/** Minimal instruction fixtures for the signatures observed in Citizen 0.1321.1. */
 class CitizenHooksTest {
     private fun classDef(method: ImmutableMethod) = ImmutableClassDef(
         method.definingClass, AccessFlags.PUBLIC.value, "Ljava/lang/Object;",
@@ -36,11 +36,11 @@ class CitizenHooksTest {
         ) else listOf(
             "Lsp0n/citizen/data/variablesettings/VariableSettingsRepository;",
             "Lsp0n/citizen/data/store/PreferenceStorage;",
-            "Lao;", booleanType, "Ld17;",
+            "Lzn;", booleanType, "Lx17;",
             "Lsp0n/citizen/premium/purchase/ui/ProtectFabOrigin;"
         )
         return ImmutableMethod(
-            if (purchase) "Ljfd;" else "Lifd;", "a",
+            if (purchase) "Lthd;" else "Lshd;", "a",
             parameters.map { ImmutableMethodParameter(it, null, null) },
             if (purchase) "Landroid/content/Intent;" else "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
@@ -65,7 +65,7 @@ class CitizenHooksTest {
     }
 
     private fun familyCollector(
-        continuation: String = "Lhx3;",
+        continuation: String = "Lzx3;",
         fields: List<String> = listOf("a", "b", "c")
     ) = ImmutableMethod(
         "Lsp0n/citizen/social/safetynetwork/FamilyPlanBenefitActivity\$a\$a\$a;", "emit",
@@ -116,8 +116,8 @@ class CitizenHooksTest {
         } finally {
             fingerprint.clearMatch()
         }
-        for (oldContinuation in listOf("Lyx3;", "Lxx3;")) {
-            assertMatch(fingerprint, familyCollector(oldContinuation), false)
+        for (invalidContinuation in listOf("Lhx3;", "Ljava/lang/String;")) {
+            assertMatch(fingerprint, familyCollector(invalidContinuation), false)
         }
         assertMatch(fingerprint, familyCollector(fields = listOf("a", "c")), false)
     }

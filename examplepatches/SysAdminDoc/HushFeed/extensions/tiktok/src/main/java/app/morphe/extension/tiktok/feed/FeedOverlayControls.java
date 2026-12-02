@@ -149,6 +149,43 @@ public final class FeedOverlayControls {
         return hide ? "" : containerType;
     }
 
+    /**
+     * Whether the relation buttons under a feed video stay off (#439): the Not interested and
+     * Interested pills, with a Follow button beside them, that TikTok mounts in the video's bottom
+     * button container. That's a renderer the Anole factory above never builds, so kamik-hub's
+     * pills stayed. Asked where TikTok reads which kind of relation button a video gets, and
+     * where it checks a kind it kept; true answers "none" at both. Hide surveys covers them.
+     */
+    public static boolean relationButtonsHidden() {
+        boolean hide = Settings.HIDE_FEED_SURVEYS.get();
+        HookStatus.bound("relation buttons", hide ? "buttons kept off" : "buttons left");
+        return hide;
+    }
+
+    /**
+     * Whether the onboarding survey's Not interested and Interested pills stay off (#439, still on
+     * 0.86.0). TikTok's early feedback trigger mounts them in the same bottom button container;
+     * asked before it decides, and true answers the way a video with no survey does. Hide
+     * surveys covers them.
+     */
+    public static boolean feedbackButtonsHidden() {
+        boolean hide = Settings.HIDE_FEED_SURVEYS.get();
+        HookStatus.bound("early feedback buttons", hide ? "buttons kept off" : "buttons left");
+        return hide;
+    }
+
+    /**
+     * Whether the quick comment bar under a feed video stays off (#576): "Comment..." with a
+     * couple of emoji to send in one tap, which TikTok puts under friends' videos and some others.
+     * Asked by each of its triggers before TikTok mounts it; true answers the way a video with no
+     * bar does. Hide comment typing suggestions only covers the emoji row inside the bar.
+     */
+    public static boolean quickCommentBarHidden() {
+        boolean hide = Settings.HIDE_QUICK_COMMENT_BAR.get();
+        HookStatus.bound("quick comment bar", hide ? "bar kept off" : "bar left");
+        return hide;
+    }
+
     private static boolean isBrandZone(String name) {
         return name != null && name.toLowerCase(Locale.ROOT).contains("brand_zone");
     }

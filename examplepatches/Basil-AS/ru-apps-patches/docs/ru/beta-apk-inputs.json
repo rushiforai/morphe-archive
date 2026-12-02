@@ -1,0 +1,589 @@
+{
+  "schema_version": 1,
+  "beta_version": "1.5.0-beta.2",
+  "date": "2026-12-02",
+  "source_link_note": "Public original APK links returned by RuStore for these versionCodes. The original 19 user-supplied APKs retain their metadata/HEAD evidence; CDN bodies for those files were not re-downloaded. Wildberries is a separate official download verified from the downloaded bytes, manifest, ZIP and APK signature. Its previously unavailable user attachment was not read or recovered. Re-check SHA-256 after downloading.",
+  "applications": [
+    {
+      "name": "Avito",
+      "package": "com.avito.android",
+      "version_name": "238.5",
+      "version_code": "3653",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.avito.android",
+      "exact_version_download_url": "https://static.rustore.ru/2026/11/24/ad/de15847d-62ab-4ff0-972f-d81b7c07173f.apk",
+      "parts": [
+        {
+          "file": "com.avito.android-238.5.apk",
+          "size_bytes": 378758186,
+          "sha256": "2efae517a7a911736751dc0f121233c5ca86164758f2cc31ca443a34b62b14c3",
+          "split": null,
+          "native_abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ],
+          "certificate_sha256": [
+            "daacf92a79e66ecb221976ff4f0c06441608461826717dc593925c18a3268f9a"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/24/ad/de15847d-62ab-4ff0-972f-d81b7c07173f.apk",
+          "source_head_status": 200,
+          "source_content_length": 378758186,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "e324e2d8ad12dbf6",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Т-Банк",
+      "package": "com.idamob.tinkoff.android",
+      "version_name": "8.7.1",
+      "version_code": "13463",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.idamob.tinkoff.android",
+      "exact_version_download_url": "https://static.rustore.ru/2026/11/23/31/1a3fd5f8-b330-4a19-9c67-a61ea27d4fbc.apk",
+      "parts": [
+        {
+          "file": "com.idamob.tinkoff.android-8.7.1.apk",
+          "size_bytes": 268186475,
+          "sha256": "2d80d33b9cd07fa9913da45b14f1d336a4696d91c5b800d2634906d1736fc0da",
+          "split": null,
+          "native_abis": [
+            "arm64-v8a",
+            "armeabi-v7a"
+          ],
+          "certificate_sha256": [
+            "5df281c2e6e94a80d769679a32c0318df6855c90f511785676ebfe892b40d9d8"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/23/31/1a3fd5f8-b330-4a19-9c67-a61ea27d4fbc.apk",
+          "source_head_status": 200,
+          "source_content_length": 268186475,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "f1801e2b0b5b7be8",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Whoosh",
+      "package": "com.punicapp.whoosh",
+      "version_name": "4.3.0",
+      "version_code": "428360",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.punicapp.whoosh",
+      "exact_version_download_url": null,
+      "parts": [
+        {
+          "file": "com.punicapp.whoosh-4.3.0-2.apk",
+          "size_bytes": 22209528,
+          "sha256": "d1e15447dcc195a81a1c597330dce1e5583923b4699790eaa7bbec340cd922a5",
+          "split": "config.arm64_v8a",
+          "native_abis": [
+            "arm64-v8a"
+          ],
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/23/41/2749defc-74a8-49e4-8d1e-e0e342d27aa2.apk",
+          "source_head_status": 200,
+          "source_content_length": 22209528,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "623f42d040f956ef",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "com.punicapp.whoosh-4.3.0-3.apk",
+          "size_bytes": 3312006,
+          "sha256": "39f5767c07c9c6792cd2d29ca41ecdf9c09e22b7159b787d8cd96a211412ee10",
+          "split": "config.xxxhdpi",
+          "native_abis": [],
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/23/41/87fa3010-ed82-4003-9566-2273fcb35e76.apk",
+          "source_head_status": 200,
+          "source_content_length": 3312006,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "275f5d81b23273f0",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "com.punicapp.whoosh-4.3.0-4.apk",
+          "size_bytes": 155994,
+          "sha256": "2a409df018b9bb64cc161e8aff3bdc4eb2b72941568a804dc6d0b6937d4c7e1f",
+          "split": "config.ru",
+          "native_abis": [],
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/23/41/4986076d-2402-42bf-bd43-d0cccaa9dadf.apk",
+          "source_head_status": 200,
+          "source_content_length": 155994,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "1a11dbcbaba23ef3",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "com.punicapp.whoosh-4.3.0.apk",
+          "size_bytes": 55285564,
+          "sha256": "961d0202dfb82ab5cf39ce7672eb807290d973ef4541032e3c32e1d02e3495fd",
+          "split": null,
+          "native_abis": [],
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/23/41/618b79c6-3273-4bbb-a7b4-dc7e88c6e636.apk",
+          "source_head_status": 200,
+          "source_content_length": 55285564,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "3760dab8299631e1",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "VK Видео",
+      "package": "com.vk.vkvideo",
+      "version_name": "2.0",
+      "version_code": "57450",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.vk.vkvideo",
+      "exact_version_download_url": null,
+      "parts": [
+        {
+          "file": "com.vk.vkvideo-2.0-2.apk",
+          "size_bytes": 34680128,
+          "sha256": "ddd6f9acebfc44550b8825f9f904301f0230279776c0bdc7ff77f499f8ebaa26",
+          "split": "config.arm64_v8a",
+          "native_abis": [
+            "arm64-v8a"
+          ],
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/5f/20d36df5-9063-4067-b042-e4c9fa08518e.apk",
+          "source_head_status": 200,
+          "source_content_length": 34680128,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "366a0fe15702c623",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "com.vk.vkvideo-2.0-3.apk",
+          "size_bytes": 5777829,
+          "sha256": "d5545a4dd8e4bc71469f5bf56ab53066b7b2f856ca5100f565c29e2b957bc49e",
+          "split": "config.xxxhdpi",
+          "native_abis": [],
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/5f/cfd3e9de-396a-4faa-a15f-ffb848c1f334.apk",
+          "source_head_status": 200,
+          "source_content_length": 5777829,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "ee1eb465da6c6dfc",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "com.vk.vkvideo-2.0-4.apk",
+          "size_bytes": 1130842,
+          "sha256": "b54b2e2b74ec845b3c6f69a13c3bc7be983e552fd13fc4db6987876f3996c1c7",
+          "split": "config.ru",
+          "native_abis": [],
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/5f/9303d4e6-4fff-4c57-8650-09b2909276fe.apk",
+          "source_head_status": 200,
+          "source_content_length": 1130842,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "7b08ef06d2fba81a",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "com.vk.vkvideo-2.0.apk",
+          "size_bytes": 160359377,
+          "sha256": "d0a68d1c24c0fe523e4d6ff0bc7454cbeae9385586c6374847cb03118f48a985",
+          "split": null,
+          "native_abis": [],
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/5f/57225fe9-a70c-4933-ba1b-49d8dfd2e3ac.apk",
+          "source_head_status": 200,
+          "source_content_length": 160359377,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "88ccc5f8e0d53d5b",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Яндекс Пэй",
+      "package": "com.yandex.bank",
+      "version_name": "0.248.2",
+      "version_code": "12255",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.yandex.bank",
+      "exact_version_download_url": "https://static.rustore.ru/2026/11/20/a1/30fa5347-72dd-49c4-a322-bc53e0eee1a3.apk",
+      "parts": [
+        {
+          "file": "com.yandex.bank-0.248.2.apk",
+          "size_bytes": 78055387,
+          "sha256": "1460afd22fd1f6a0f161590e2b76770119ff38ae6ef72e18b1cb0e1623c9c548",
+          "split": null,
+          "native_abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ],
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/20/a1/30fa5347-72dd-49c4-a322-bc53e0eee1a3.apk",
+          "source_head_status": 200,
+          "source_content_length": 78055387,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "0200ea82c3a360b7",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Звук",
+      "package": "com.zvooq.openplay",
+      "version_name": "4.121.0rs",
+      "version_code": "512100181",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.zvooq.openplay",
+      "exact_version_download_url": "https://static.rustore.ru/2026/11/20/4c/250c498e-cbd4-4404-9ffe-fa19f0309177.apk",
+      "parts": [
+        {
+          "file": "com.zvooq.openplay-4.121.0rs.apk",
+          "size_bytes": 66384427,
+          "sha256": "d3866fd6f044084c28d47b08b6b0a1daa2af3cd6ded05fff6e483275e5b347db",
+          "split": null,
+          "native_abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ],
+          "certificate_sha256": [
+            "a17e9fed433688971fdc6837b841b32e058c5bc171df553543042393b5c0fa77"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/20/4c/250c498e-cbd4-4404-9ffe-fa19f0309177.apk",
+          "source_head_status": 200,
+          "source_content_length": 66384427,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "9ad719bba2af47c9",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Альфа-Банк",
+      "package": "ru.alfabank.mobile.android",
+      "version_name": "12.63.37",
+      "version_code": "2042633700",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/ru.alfabank.mobile.android",
+      "exact_version_download_url": "https://static.rustore.ru/2026/11/30/1e/8de925fc-463c-42ca-b300-96e997e0beda.apk",
+      "parts": [
+        {
+          "file": "ru.alfabank.mobile.android-12.63.37.apk",
+          "size_bytes": 162898640,
+          "sha256": "934e53b927b3d7268041fc74465f8b357a3f8022ead8f2c35dcb7f48d9567ea7",
+          "split": null,
+          "native_abis": [
+            "arm64-v8a",
+            "armeabi-v7a"
+          ],
+          "certificate_sha256": [
+            "58bfa7d6fa3aa0d4e8de8a3e6ca8d5a33b376fc48b2176d37bbe58ea8cbc7a23"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/30/1e/8de925fc-463c-42ca-b300-96e997e0beda.apk",
+          "source_head_status": 200,
+          "source_content_length": 162898640,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "78ccc7b9c09b14b9",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "AliExpress Россия",
+      "package": "ru.aliexpress.buyer",
+      "version_name": "8.93.5.3726643",
+      "version_code": "855",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/ru.aliexpress.buyer",
+      "exact_version_download_url": null,
+      "parts": [
+        {
+          "file": "ru.aliexpress.buyer-8.93.5.3726643-2.apk",
+          "size_bytes": 22099615,
+          "sha256": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+          "split": "config.arm64_v8a",
+          "native_abis": [
+            "arm64-v8a"
+          ],
+          "certificate_sha256": [
+            "799e365da4af55dcd2e1744ca724f3c2079ffe2324de97b4d4f2a318684bf106"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/30/47/aa0c0518-1069-4a6d-8144-66e6b3101f4c.apk",
+          "source_head_status": 200,
+          "source_content_length": 22099615,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "7c970e80d83f7791",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "ru.aliexpress.buyer-8.93.5.3726643-3.apk",
+          "size_bytes": 14583313,
+          "sha256": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+          "split": "config.xxxhdpi",
+          "native_abis": [],
+          "certificate_sha256": [
+            "799e365da4af55dcd2e1744ca724f3c2079ffe2324de97b4d4f2a318684bf106"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/30/47/28929f83-4dea-4c0b-9a59-453b71ad1146.apk",
+          "source_head_status": 200,
+          "source_content_length": 14583313,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "3f25f37beaa25db2",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "ru.aliexpress.buyer-8.93.5.3726643.apk",
+          "size_bytes": 60153847,
+          "sha256": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376",
+          "split": null,
+          "native_abis": [],
+          "certificate_sha256": [
+            "799e365da4af55dcd2e1744ca724f3c2079ffe2324de97b4d4f2a318684bf106"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/11/30/47/32301884-afaf-437a-8ceb-7cc906125555.apk",
+          "source_head_status": 200,
+          "source_content_length": 60153847,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "8a3754e83d1fa4b7",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Билайн",
+      "package": "ru.beeline.services",
+      "version_name": "5.52.5",
+      "version_code": "4419",
+      "input_source": "user-supplied APKs; distribution provenance not independently established",
+      "official_source_page": "https://www.rustore.ru/catalog/app/ru.beeline.services",
+      "exact_version_download_url": null,
+      "parts": [
+        {
+          "file": "ru.beeline.services-5.52.5-2.apk",
+          "size_bytes": 21226653,
+          "sha256": "5a040e1dce48647b8cee292431179c6fdede12beb3f0d1a7160a509aba14a7a9",
+          "split": "config.arm64_v8a",
+          "native_abis": [
+            "arm64-v8a"
+          ],
+          "certificate_sha256": [
+            "68eb7323fcffc2da329b3453b5bf59bf8443f24e1df392bd4d3f6cd681112a04"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/82/1d5f3121-5e19-41d6-9e94-117afdf80463.apk",
+          "source_head_status": 200,
+          "source_content_length": 21226653,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "e92400204fb05d96",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "ru.beeline.services-5.52.5-3.apk",
+          "size_bytes": 20759791,
+          "sha256": "1dd8c7f1c54e482548783bac696eb26410916d89915ec416d65054fd440c4541",
+          "split": "config.xxxhdpi",
+          "native_abis": [],
+          "certificate_sha256": [
+            "68eb7323fcffc2da329b3453b5bf59bf8443f24e1df392bd4d3f6cd681112a04"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/82/339bac7c-8768-4651-a4bb-c1eda3d79c72.apk",
+          "source_head_status": 200,
+          "source_content_length": 20759791,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "57764516bec43184",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        },
+        {
+          "file": "ru.beeline.services-5.52.5.apk",
+          "size_bytes": 203615217,
+          "sha256": "be22e7d1dbe35da95f2a4a9cce8ec87fae48cfbae6d66b7cfdb2073aa7d23909",
+          "split": null,
+          "native_abis": [],
+          "certificate_sha256": [
+            "68eb7323fcffc2da329b3453b5bf59bf8443f24e1df392bd4d3f6cd681112a04"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/82/1acf59ef-9b94-4a7a-a256-ff37e3ff8d4c.apk",
+          "source_head_status": 200,
+          "source_content_length": 203615217,
+          "source_sha256_verified": false,
+          "source_upstream_hash": {
+            "value": "069864462d2bccad",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          }
+        }
+      ],
+      "runtime_tested": false
+    },
+    {
+      "name": "Wildberries",
+      "package": "com.wildberries.ru",
+      "version_name": "7.9.1000-rustore",
+      "version_code": "61101",
+      "input_source": "official original downloaded from public RuStore CDN because the user attachment was unavailable; attachment byte identity is unknown",
+      "official_source_page": "https://www.rustore.ru/catalog/app/com.wildberries.ru",
+      "exact_version_download_url": "https://static.rustore.ru/2026/12/1/57/4a557c23-7f09-46b7-bee1-9f9a75091e68.apk",
+      "parts": [
+        {
+          "file": "com.wildberries.ru-7.9.1000-rustore.apk",
+          "size_bytes": 387948704,
+          "sha256": "d71eb22b122a60badef7faa188a63ed33fd667e40bf344b681af838160199948",
+          "split": null,
+          "native_abis": [
+            "arm64-v8a",
+            "armeabi-v7a",
+            "x86",
+            "x86_64"
+          ],
+          "certificate_sha256": [
+            "9588950fff4e9598e2b23eeb999bf58a033f7c54badf6a8acda22dcd79e164bc"
+          ],
+          "apk_signature_verified": true,
+          "source_url": "https://static.rustore.ru/2026/12/1/57/4a557c23-7f09-46b7-bee1-9f9a75091e68.apk",
+          "source_content_length": 387948704,
+          "source_sha256_verified": true,
+          "source_download_verified": true,
+          "source_upstream_hash": {
+            "value": "8f7e4e7801e52af9",
+            "algorithm": "not established; 16 hexadecimal characters; not SHA-256"
+          },
+          "min_sdk": "26",
+          "target_sdk": "36"
+        }
+      ],
+      "runtime_tested": false,
+      "source_verification": {
+        "checked_at_utc": "2026-12-02T17:16:48.682056+00:00",
+        "api": "https://backapi.rustore.ru/applicationData/v2/download-link",
+        "app_id": 234943,
+        "version_id": 2064994960,
+        "remote_apk_bytes_downloaded": 387948704,
+        "remote_sha256_verified": true,
+        "zip_crc_verified": true,
+        "signature_schemes_verified": [
+          "v2"
+        ],
+        "attachment_was_available": false
+      }
+    }
+  ],
+  "unavailable_uploads": [
+    "com.wildberries.ru-7.9.1000-rustore.apk"
+  ],
+  "source_link_verification": {
+    "checked_at_utc": "2026-12-02T16:38:35.379920+00:00",
+    "api": "https://backapi.rustore.ru/applicationData/v2/download-link",
+    "lookup_client_repository": "Basil-AS/rustore-downloader",
+    "lookup_client_commit": "ffb55d3a10be6e4570049a3e83bcdfa45d67f9a7",
+    "remote_apk_bytes_downloaded": 0,
+    "remote_sha256_verified": false
+  },
+  "unavailable_upload_resolutions": [
+    {
+      "file": "com.wildberries.ru-7.9.1000-rustore.apk",
+      "attachment_was_available": false,
+      "resolution": "downloaded_official_original",
+      "package": "com.wildberries.ru",
+      "version_name": "7.9.1000-rustore",
+      "version_code": "61101",
+      "downloaded_sha256": "d71eb22b122a60badef7faa188a63ed33fd667e40bf344b681af838160199948",
+      "matches_unavailable_attachment_bytes": "not established"
+    }
+  ],
+  "input_summary": {
+    "applications": 10,
+    "apk_files": 20,
+    "user_supplied_apk_files": 19,
+    "officially_downloaded_apk_files": 1,
+    "unavailable_user_attachments": 1,
+    "runtime_tested_applications": 0
+  },
+  "source_link_verification_scope": "The unchanged source_link_verification object describes only the original 19 uploaded APKs. Official download verification for Wildberries is recorded in its application.source_verification object."
+}

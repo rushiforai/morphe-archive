@@ -1,5 +1,10 @@
 # Porting notes
 
+## 1.1.1 stable
+
+All five full release APKs were patched individually. The signed output keeps Nuvio's implementation classes and gives the launcher aliases, providers and app-defined permissions the patched identity. On API 36 the two packages were both version 1.1.1 and opened via their own launcher aliases.
+
+
 ## 0.9.0-beta port
 
 Version 0.9 introduces launcher activity aliases for app-icon selection. Relabel every alias that declares LAUNCHER or LEANBACK_LAUNCHER, in addition to the application label, so all icon variants consistently identify Nuvio Morphe. Keep the package and provider authority changes unchanged. Regression coverage includes aliased launcher labels.

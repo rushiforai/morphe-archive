@@ -34,7 +34,7 @@ def main():
     mpps = sorted((ROOT / "patches/build/libs").glob("*.mpp"))
     if not mpps or not (ROOT / "patches/build/classes.jar").is_file():
         raise SystemExit("Run python scripts/build.py first")
-    mpp = mpps[0]
+    mpp = mpps[-1]
 
     patched_apk = OUT / "patched.apk"
     patch_log = OUT / "patch.log"

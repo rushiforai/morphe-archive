@@ -30,21 +30,13 @@ public final class GboardTopRowSwipeRuntimeTest {
         GboardTopRowSwipeRuntime.ORIGINAL_KEY_METADATA_BY_PATCHED.clear();
         GboardTopRowSwipeRuntime.TOP_ROW_CUSTOM_PATCHED_METADATA_MARKERS.clear();
         GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
-                GboardTopRowSwipeRuntime.TopRowPage.STOCK);
-        GboardTopRowSwipeRuntime.setCurrentPage(
                 GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.STOCK);
         GboardTopRowSwipeRuntime.clearSettingsSnapshotCache();
     }
 
     @Test
-    public void resolvesZhuyinAndEnglishQwertyTopRowSlots() {
-        assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
-                GboardTopRowSwipeRuntime.topRowLayoutKindForSlot(
-                        0,
-                        GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN,
-                        "ㄅ"));
+    public void resolvesEnglishQwertyTopRowSlots() {
         assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.topRowLayoutKindForSlot(
                         9,
@@ -69,37 +61,6 @@ public final class GboardTopRowSwipeRuntimeTest {
                         9,
                         GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ENGLISH_QWERTY,
                         "m"));
-    }
-
-    @Test
-    public void zhuyinRepeatedSlotIdsRequireExactFirstRowLabels() {
-        String[] topRow = {"ㄅ", "ㄉ", "ˇ", "ˋ", "ㄓ", "ˊ", "˙", "ㄚ", "ㄞ", "ㄢ"};
-        String[][] lowerRows = {
-                {"ㄆ", "ㄊ", "ㄍ", "ㄐ", "ㄔ", "ㄗ", "ㄧ", "ㄛ", "ㄟ", "ㄣ"},
-                {"ㄇ", "ㄋ", "ㄎ", "ㄑ", "ㄕ", "ㄘ", "ㄨ", "ㄜ", "ㄠ", "ㄤ"},
-                {"ㄈ", "ㄌ", "ㄏ", "ㄒ", "ㄖ", "ㄙ", "ㄩ", "ㄝ", "ㄡ", "ㄥ"}
-        };
-
-        for (int slot = 0; slot < topRow.length; slot++) {
-            assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
-                    GboardTopRowSwipeRuntime.topRowLayoutKindForSlot(
-                            slot,
-                            GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN,
-                            topRow[slot]));
-            for (String[] lowerRow : lowerRows) {
-                assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.NONE,
-                        GboardTopRowSwipeRuntime.topRowLayoutKindForSlot(
-                                slot,
-                                GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN,
-                                lowerRow[slot]));
-            }
-        }
-
-        assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
-                GboardTopRowSwipeRuntime.topRowLayoutKindForSlot(
-                        6,
-                        GboardTopRowSwipeRuntimeSupport.LegacyKeyboardKind.ZHUYIN,
-                        "·"));
     }
 
     @Test
@@ -171,18 +132,12 @@ public final class GboardTopRowSwipeRuntimeTest {
     }
 
     @Test
-    public void keepsZhuyinAndEnglishQwertyPageStateSeparate() {
-        GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
-                GboardTopRowSwipeRuntime.TopRowPage.CUSTOM);
+    public void tracksEnglishQwertyPageState() {
         GboardTopRowSwipeRuntime.setCurrentPage(
                 GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
-                GboardTopRowSwipeRuntime.TopRowPage.STOCK);
+                GboardTopRowSwipeRuntime.TopRowPage.CUSTOM);
 
         assertEquals(GboardTopRowSwipeRuntime.TopRowPage.CUSTOM,
-                GboardTopRowSwipeRuntime.currentPage(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
-        assertEquals(GboardTopRowSwipeRuntime.TopRowPage.STOCK,
                 GboardTopRowSwipeRuntime.currentPage(
                         GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
     }
@@ -208,14 +163,14 @@ public final class GboardTopRowSwipeRuntimeTest {
         GboardTopRowSwipeRuntime.TOP_ROW_CUSTOM_PATCHED_METADATA_MARKERS.put(
                 staleGeneration,
                 new GboardTopRowSwipeRuntime.PatchedTopRowMetadataState(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                         2,
                         new GboardTopRowSwipeRuntime.TopRowItem(
                                 "old", "", true, "return 'old';", 1_000)));
         GboardTopRowSwipeRuntime.TOP_ROW_CUSTOM_PATCHED_METADATA_MARKERS.put(
                 currentGeneration,
                 new GboardTopRowSwipeRuntime.PatchedTopRowMetadataState(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                         7,
                         new GboardTopRowSwipeRuntime.TopRowItem(
                                 "new", "", true, "return 'new';", 2_000)));
@@ -277,7 +232,6 @@ public final class GboardTopRowSwipeRuntimeTest {
                 GboardTopRowSwipeRuntime.settingsSnapshotFromProviderValues(
                         Boolean.TRUE,
                         Boolean.TRUE,
-                        Boolean.TRUE,
                         Collections.singletonList("A"),
                         defaultCommitTexts(),
                         1000L);
@@ -287,7 +241,6 @@ public final class GboardTopRowSwipeRuntimeTest {
         ArrayList<String> displays = defaultDisplayTexts();
         displays.set(0, "");
         snapshot = GboardTopRowSwipeRuntime.settingsSnapshotFromProviderValues(
-                Boolean.TRUE,
                 Boolean.TRUE,
                 Boolean.TRUE,
                 displays,
@@ -302,7 +255,6 @@ public final class GboardTopRowSwipeRuntimeTest {
         GboardTopRowSwipeRuntime.SettingsSnapshot snapshot =
                 GboardTopRowSwipeRuntime.settingsSnapshotFromProviderValues(
                         Boolean.TRUE,
-                        Boolean.TRUE,
                         Boolean.FALSE,
                         defaultDisplayTexts(),
                         defaultCommitTexts(),
@@ -310,11 +262,8 @@ public final class GboardTopRowSwipeRuntimeTest {
 
         assertTrue(snapshot.enabled);
         GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.CUSTOM);
-        assertTrue(GboardTopRowSwipeRuntime.shouldAllowTopRowCustomPatchedDispatch(
-                snapshot,
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
         assertFalse(GboardTopRowSwipeRuntime.shouldAllowTopRowCustomPatchedDispatch(
                 snapshot,
                 GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
@@ -322,21 +271,21 @@ public final class GboardTopRowSwipeRuntimeTest {
 
     @Test
     public void customTopRowPatchedDispatchRequiresCurrentCustomPage() {
-        GboardTopRowSwipeRuntime.SettingsSnapshot snapshot = customSnapshot(true, false, 1000L);
+        GboardTopRowSwipeRuntime.SettingsSnapshot snapshot = customSnapshot(true, 1000L);
         Object customTopRowMetadata = new Object();
         GboardTopRowSwipeRuntime.markTopRowCustomPatchedMetadata(
                 customTopRowMetadata,
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN);
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY);
 
         GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.STOCK);
         assertTrue(GboardTopRowSwipeRuntime.shouldConsumeDisabledTopRowCustomDispatch(
                 snapshot,
                 customTopRowMetadata));
 
         GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.CUSTOM);
         assertFalse(GboardTopRowSwipeRuntime.shouldConsumeDisabledTopRowCustomDispatch(
                 snapshot,
@@ -373,7 +322,7 @@ public final class GboardTopRowSwipeRuntimeTest {
                         new Object(),
                         0f,
                         0f,
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                         6));
         GboardTopRowSwipeRuntime.SettingsSnapshot snapshot = customJavaScriptSnapshot(
                 6,
@@ -381,14 +330,15 @@ public final class GboardTopRowSwipeRuntimeTest {
                 1_500,
                 1000L);
         GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.CUSTOM);
 
         GboardTopRowSwipeRuntime.QuickJsSlotConfig config =
                 GboardTopRowSwipeRuntime.quickJsSlotConfigFromSession(snapshot, tracker);
 
         assertEquals(6, config.rowIndex);
-        assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN, config.layoutKind);
+        assertEquals(GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
+                config.layoutKind);
         assertEquals("return 'ok';", config.scriptSource);
         assertEquals(1_500, config.timeoutMs);
     }
@@ -415,7 +365,7 @@ public final class GboardTopRowSwipeRuntimeTest {
                         new Object(),
                         0f,
                         0f,
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN);
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY);
         GboardTopRowSwipeRuntime.SESSIONS.put(tracker, session);
 
         finishMethod.invoke(null, tracker);
@@ -461,7 +411,6 @@ public final class GboardTopRowSwipeRuntimeTest {
                         + "GboardTopRowSwipeRuntime.java");
 
         assertTrue(source.contains("hydrateConfirmedEnglishQwertyRow"));
-        assertTrue(source.contains("hydrateConfirmedZhuyinRow"));
         assertTrue(source.contains("confirmedEnglishQwertyRow"));
         assertTrue(source.contains("PREVALIDATED_ENGLISH_REFRESH"));
         assertTrue(source.contains("isEnglishQwertyTopRowLabels"));
@@ -469,11 +418,9 @@ public final class GboardTopRowSwipeRuntimeTest {
         int armStart = source.indexOf("public static Object maybeArmAndResolveTopRowOwner");
         int clearStart = source.indexOf("public static void clearSwipeSession", armStart);
         String arm = source.substring(armStart, clearStart);
-        int zhuyinHydrate = arm.indexOf("hydrateConfirmedZhuyinRow(handles, candidateView)");
         int englishHydrate = arm.indexOf(
                 "hydrateConfirmedEnglishQwertyRow(handles, candidateView)");
         int store = arm.indexOf("SESSIONS.put(tracker");
-        assertTrue(zhuyinHydrate >= 0 && store > zhuyinHydrate);
         assertTrue(englishHydrate >= 0 && store > englishHydrate);
     }
 
@@ -591,10 +538,9 @@ public final class GboardTopRowSwipeRuntimeTest {
     }
 
     private static GboardTopRowSwipeRuntime.SettingsSnapshot customSnapshot(
-            boolean zhuyinEnabled, boolean englishEnabled, long loadedAtElapsedMs) {
+            boolean englishEnabled, long loadedAtElapsedMs) {
         return GboardTopRowSwipeRuntime.settingsSnapshotFromProviderValues(
                 Boolean.TRUE,
-                Boolean.valueOf(zhuyinEnabled),
                 Boolean.valueOf(englishEnabled),
                 defaultDisplayTexts(),
                 defaultCommitTexts(),
@@ -634,7 +580,6 @@ public final class GboardTopRowSwipeRuntimeTest {
         return GboardTopRowSwipeRuntime.settingsSnapshotFromProviderValues(
                 Boolean.TRUE,
                 Boolean.TRUE,
-                Boolean.FALSE,
                 defaultDisplayTexts(),
                 defaultCommitTexts(),
                 isJavaScripts,

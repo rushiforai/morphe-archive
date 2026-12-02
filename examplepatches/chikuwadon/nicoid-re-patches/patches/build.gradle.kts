@@ -6,6 +6,9 @@ import org.gradle.api.file.FileSystemOperations
 group = "app.nicoid"
 
 repositories {
+    mavenCentral()
+    maven { url = uri("https://jitpack.io") }
+    google()
     maven {
         name = "GitHubPackages"
         url = uri("https://maven.pkg.github.com/MorpheApp/registry")
@@ -14,9 +17,6 @@ repositories {
             password = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
         }
     }
-    maven { url = uri("https://jitpack.io") }
-    google()
-    mavenCentral()
 }
 
 patches {
@@ -57,6 +57,43 @@ val androidJar = providers.provider {
     platforms.firstOrNull()?.resolve("android.jar")?.takeIf { it.isFile }
         ?: error("Android SDK platform android.jar was not found")
 }
+val useCumulativePayload = true
+run {
+    tasks.named<JavaCompile>("compileJava") {
+        options.release.set(11)
+    }
+    val auditWorkspace = rootProject.file(providers.gradleProperty("nicoidAuditWorkspace").orElse("build/nicoid-v230-inputs").get())
+    val auditSources = rootProject.file(providers.gradleProperty("nicoidAuditSources").orElse("porting/revisions/v2.3.0-release").get())
+    val cumulativeResources = layout.buildDirectory.dir("nicoid/cumulative-resources")
+    val prepareCumulativeSmali = tasks.register<Exec>("prepareCumulativeSmali") {
+        inputs.file(auditSources.resolve("tools/ci-inputs.json"))
+        inputs.file(auditSources.resolve("tools/prepare_ci.py"))
+        outputs.dir(auditWorkspace.resolve("smali"))
+        commandLine("python3", auditSources.resolve("tools/prepare_ci.py"), auditWorkspace, "--smali-only")
+    }
+    val stageCumulativePayload = tasks.register<Exec>("stageCumulativePayload") {
+        dependsOn(prepareCumulativeSmali)
+        inputs.property("patchVersion", project.version.toString())
+        val script = auditSources.resolve("gradle/stage.sh")
+        inputs.files(script, auditSources.resolve("tools/stage.py"), auditSources.resolve("tools/repair_cast_entrypoints.py"),
+            auditSources.resolve("cumulative-smali.zip"), auditSources.resolve("resource-input.zip"))
+        inputs.dir(auditWorkspace.resolve("smali")); inputs.dir(auditSources.resolve("cast-payload")); inputs.dir(auditSources.resolve("cast-notices"))
+        outputs.dir(cumulativeResources)
+        commandLine("bash", script, auditSources, cumulativeResources.get().asFile, auditWorkspace, project.version.toString())
+    }
+    sourceSets["main"].resources.setSrcDirs(listOf(cumulativeResources))
+    tasks.matching { it.name == "sourcesJar" }.configureEach { dependsOn(stageCumulativePayload) }
+    tasks.named<org.gradle.language.jvm.tasks.ProcessResources>("processResources") {
+        dependsOn(stageCumulativePayload)
+        exclude("extension.mpe", "extensions/extension.mpe")
+    }
+    afterEvaluate {
+        tasks.named<Jar>("jar") {
+            manifest.attributes("Patcher-Version" to "2.5.0")
+        }
+    }
+}
+
 val verifyHelperOwnership = tasks.register<Exec>("verifyHelperOwnership") {
     dependsOn("generateNicoidVersion")
     inputs.dir(rootProject.file("extensions/extension/src/main/java/e/e/a"))
@@ -69,6 +106,7 @@ val verifyHelperOwnership = tasks.register<Exec>("verifyHelperOwnership") {
 }
 val modernShortsSource = rootProject.file("extensions/extension/src/main/java/e/e/a/ModernShorts.java")
 val generateNicoidVersion = tasks.register("generateNicoidVersion") {
+    onlyIf { !useCumulativePayload }
     val patchVersion = providers.gradleProperty("version").orElse(project.version.toString())
     inputs.property("patchVersion", patchVersion)
     outputs.file(modernShortsSource)
@@ -339,8 +377,8 @@ val dev111Smali = tasks.register<JavaExec>("dev111Smali") {
 val prepareNicoidHelpers = tasks.register<Exec>("prepareNicoidHelpers") {
     // Keep the verified v2.0.0 live payload once it is committed by the release workflow.
     // Never replace it with the earlier 1.11.1-only overlay on subsequent Gradle builds.
-    onlyIf { project.version.toString() !in setOf("2.0.0", "2.0.1", "2.0.2", "2.0.3", "2.0.4-dev.1", "2.0.4", "2.0.5-dev.1", "2.0.5-dev.2", "2.0.5-dev.3", "2.0.5-dev.4", "2.0.5-dev.5", "2.0.5-dev.6", "2.0.5-dev.7", "2.0.5-dev.8", "2.0.5-dev.9", "2.0.5-dev.10", "2.0.5-dev.11", "2.0.5-dev.12", "2.0.5-dev.13", "2.0.5-dev.14", "2.0.5-dev.15", "2.0.5-dev.16", "2.0.5-dev.17", "2.0.5") && !Regex("2\\.0\\.6(?:-dev\\.[1-9][0-9]*)?").matches(project.version.toString()) && !Regex("2\\.1\\.0(?:-dev\\.[1-9][0-9]*)?").matches(project.version.toString()) && !project.version.toString().startsWith("2.1.1-dev.") && project.version.toString() != "2.1.1" && !project.version.toString().startsWith("2.1.2-dev.") && project.version.toString() != "2.1.2" && !project.version.toString().startsWith("2.1.3-dev.") && project.version.toString() != "2.1.3" && project.version.toString() != "2.1.4" && !project.version.toString().startsWith("2.1.5-dev.") && project.version.toString() != "2.1.5" && project.version.toString() != "2.1.6-dev.1" && project.version.toString() != "2.1.6-dev.2" && project.version.toString() != "2.1.6-dev.3" && project.version.toString() != "2.1.6-dev.4" && project.version.toString() != "2.1.6-dev.5" && project.version.toString() != "2.1.6" && project.version.toString() != "2.1.7-dev.1" && project.version.toString() != "2.1.7-dev.2" && project.version.toString() != "2.1.7" && project.version.toString() != "2.1.8-dev.1" && project.version.toString() != "2.1.8-dev.2" && project.version.toString() != "2.1.8" && project.version.toString() != "2.1.9-dev.7" && project.version.toString() != "2.1.9" }
-    dependsOn(dev111Smali)
+    onlyIf { !useCumulativePayload && project.version.toString() !in setOf("2.0.0", "2.0.1", "2.0.2", "2.0.3", "2.0.4-dev.1", "2.0.4", "2.0.5-dev.1", "2.0.5-dev.2", "2.0.5-dev.3", "2.0.5-dev.4", "2.0.5-dev.5", "2.0.5-dev.6", "2.0.5-dev.7", "2.0.5-dev.8", "2.0.5-dev.9", "2.0.5-dev.10", "2.0.5-dev.11", "2.0.5-dev.12", "2.0.5-dev.13", "2.0.5-dev.14", "2.0.5-dev.15", "2.0.5-dev.16", "2.0.5-dev.17", "2.0.5") && !Regex("2\\.0\\.6(?:-dev\\.[1-9][0-9]*)?").matches(project.version.toString()) && !Regex("2\\.1\\.0(?:-dev\\.[1-9][0-9]*)?").matches(project.version.toString()) && !project.version.toString().startsWith("2.1.1-dev.") && project.version.toString() != "2.1.1" && !project.version.toString().startsWith("2.1.2-dev.") && project.version.toString() != "2.1.2" && !project.version.toString().startsWith("2.1.3-dev.") && project.version.toString() != "2.1.3" && project.version.toString() != "2.1.4" && !project.version.toString().startsWith("2.1.5-dev.") && project.version.toString() != "2.1.5" && project.version.toString() != "2.1.6-dev.1" && project.version.toString() != "2.1.6-dev.2" && project.version.toString() != "2.1.6-dev.3" && project.version.toString() != "2.1.6-dev.4" && project.version.toString() != "2.1.6-dev.5" && project.version.toString() != "2.1.6" && project.version.toString() != "2.1.7-dev.1" && project.version.toString() != "2.1.7-dev.2" && project.version.toString() != "2.1.7" && project.version.toString() != "2.1.8-dev.1" && project.version.toString() != "2.1.8-dev.2" && project.version.toString() != "2.1.8" && project.version.toString() != "2.1.9-dev.7" && project.version.toString() != "2.1.9" }
+    if (!useCumulativePayload) dependsOn(dev111Smali)
     val revision = rootProject.file("porting/revisions/v1.11.1")
     val payloads = rootProject.file("patches/src/main/resources/nicoid")
     val devSources = layout.buildDirectory.dir("nicoid/dev111/smali")

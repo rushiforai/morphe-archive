@@ -58,7 +58,7 @@ val pingoPremiumPatch = bytecodePatch(
             apkFileType = ApkFileType.APKM,
             appIconColor = 0xFFFFFF,
             targets = listOf(
-                AppTarget(version = "5.4.8")
+                AppTarget(version = "5.4.10")
             )
         )
     )

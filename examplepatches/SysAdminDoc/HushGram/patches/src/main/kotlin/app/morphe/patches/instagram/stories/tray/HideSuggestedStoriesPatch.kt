@@ -136,6 +136,8 @@ val hideSuggestedStoriesPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storiesTray")
+        requireStatusMethod(TRAY_MUTED_STATUS)
+        requireStatusMethod(TRAY_PAGES_STATUS)
         guardTray(findTrayRowBuild())
         val parse = findTrayItemParse()
         val netegoCheck = findStoryNetegoCheck()
@@ -143,12 +145,15 @@ val hideSuggestedStoriesPatch = bytecodePatch(
         val owner = findTrayOwnerOrWarn()
         val live = findTrayLiveParseOrWarn(parse.site)
         val watched = findWatchedTrayOrWarn()
+        val muted = watched?.let { findReelMutedOrWarn(it.tray) }
+        val ownerType = watched?.let { findReelOwnerTypeOrWarn(it.tray) }
         hookTrayParser(parse, findTrayRemaining(parse.site), live)
         owner?.let { fillTrayOwnerStubs(it) }
         hideMusicCard()
         hideStorySuggestions(netegoCheck)
         hideStoryMidcards(midcards)
         watched?.let { hideWatchedStories(it) }
+        hookTrayAccounts(muted, ownerType)
         enableStatus("storiesTray")
     }
 }

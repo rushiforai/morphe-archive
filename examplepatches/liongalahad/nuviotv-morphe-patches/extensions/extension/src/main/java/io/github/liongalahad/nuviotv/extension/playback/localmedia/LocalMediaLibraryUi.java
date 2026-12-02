@@ -140,9 +140,11 @@ public final class LocalMediaLibraryUi {
 
     /**
      * Adds Storage content after Nuvio has added the shared Library title and mode selector.
-     * Returning true tells the injected branch to skip the native Saved/Cloud body.
+     * Returning true tells the injected branch to skip the native Saved, Cloud, and Servers content.
      */
-    public static boolean populateStorageGridIfActive(Object libraryContentLambda, Object lazyGridScope) {
+    public static boolean populateStorageGridIfActive(
+            Object libraryContentLambda, Object lazyGridScope, Function1<?, ?> fullWidth
+    ) {
         boolean storage = capturesStorageMode(libraryContentLambda);
         boolean enteringStorage = storage && !storageModeActive;
         storageModeActive = storage;
@@ -157,23 +159,23 @@ public final class LocalMediaLibraryUi {
             LocalMediaRuntime.LibrarySnapshot snapshot =
                     (LocalMediaRuntime.LibrarySnapshot) stateValue(snapshotState);
             latestSnapshot = snapshot;
-            addItem(lazyGridScope, "morphe_storage_search", (scope, composer, flags) -> {
+            addItem(lazyGridScope, fullWidth, "morphe_storage_search", (scope, composer, flags) -> {
                 renderSearch(query, composer);
                 return Unit.INSTANCE;
             });
 
             if (snapshot == null) {
                 scheduleScan();
-                addMessage(lazyGridScope, "morphe_storage_scanning",
+                addMessage(lazyGridScope, fullWidth, "morphe_storage_scanning",
                         "Scanning local storage", LocalMediaRuntime.folderDisplayLabel());
                 return true;
             }
             if (!snapshot.hasFolderAccess) {
-                addMessage(lazyGridScope, "morphe_storage_access",
+                addMessage(lazyGridScope, fullWidth, "morphe_storage_access",
                         "Storage access required",
                         "Grant access to use " + LocalMediaRuntime.DEFAULT_FOLDER_LABEL +
                                 ", or choose a Local Storage Path in Morphe settings.");
-                addItem(lazyGridScope, "morphe_storage_access_retry",
+                addItem(lazyGridScope, fullWidth, "morphe_storage_access_retry",
                         (scope, composer, flags) -> {
                             renderActionButton("Grant storage access", () -> {
                                 LocalMediaRuntime.requestStorageAccessOnFirstUse();
@@ -184,7 +186,7 @@ public final class LocalMediaLibraryUi {
                 return true;
             }
             if (snapshot.error != null && !snapshot.error.isEmpty()) {
-                addMessage(lazyGridScope, "morphe_storage_error",
+                addMessage(lazyGridScope, fullWidth, "morphe_storage_error",
                         "Local storage is unavailable", snapshot.error);
                 return true;
             }
@@ -195,13 +197,13 @@ public final class LocalMediaLibraryUi {
                 String subtitle = query.isEmpty()
                         ? "Add videos to " + snapshot.folderLabel + " and refresh the library."
                         : "Try a different storage search.";
-                addMessage(lazyGridScope, "morphe_storage_empty", title, subtitle);
+                addMessage(lazyGridScope, fullWidth, "morphe_storage_empty", title, subtitle);
                 return true;
             }
 
             for (LocalMediaRuntime.LocalMediaEntry entry : visible) {
                 EntryPresentation presentation = new EntryPresentation(entry, nativeCloudItem(entry));
-                addItem(lazyGridScope, "morphe_storage_" + Integer.toHexString(entry.key.hashCode()),
+                addItem(lazyGridScope, fullWidth, "morphe_storage_" + Integer.toHexString(entry.key.hashCode()),
                         (scope, composer, flags) -> {
                             renderEntry(presentation, composer);
                             return Unit.INSTANCE;
@@ -210,7 +212,7 @@ public final class LocalMediaLibraryUi {
             return true;
         } catch (Throwable error) {
             Log.e(TAG, "Unable to populate the native Storage library", error);
-            addMessageSafely(lazyGridScope, "morphe_storage_failure",
+            addMessageSafely(lazyGridScope, fullWidth, "morphe_storage_failure",
                     "Local storage could not be shown", "Refresh the library or choose the folder again.");
             return true;
         }
@@ -224,8 +226,8 @@ public final class LocalMediaLibraryUi {
     }
 
     /** Uses the injected mode name in the native Library source badge. */
-    public static String storageSourceLabel(String nativeLabel) {
-        return storageModeActive ? "STORAGE" : nativeLabel;
+    public static String storageSourceLabel(Object sourceLabel, String nativeLabel) {
+        return capturesStorageMode(sourceLabel) ? "STORAGE" : nativeLabel;
     }
 
     public static void invalidate() {
@@ -255,8 +257,8 @@ public final class LocalMediaLibraryUi {
     }
 
     /**
-     * Marks the exact Storage card or file row about to enter Nuvio's native TV Button.
-     * The bytecode hook calls this immediately before the Button call, so the marker cannot
+     * Marks the exact Storage card or file row about to enter Nuvio's native TV Card.
+     * The bytecode hook calls this immediately before the Card call, so the marker cannot
      * leak from a skipped composable into another control.
      */
     public static void prepareStorageKeyTarget(Object nativeModel) {
@@ -274,8 +276,8 @@ public final class LocalMediaLibraryUi {
             Method method = previewKeyModifierMethod;
             if (method == null) {
                 ClassLoader loader = modifier.getClass().getClassLoader();
-                Class<?> modifierClass = Class.forName("v1.q", false, loader);
-                method = Class.forName("n2.d", false, loader).getDeclaredMethod(
+                Class<?> modifierClass = Class.forName("w1.q", false, loader);
+                method = Class.forName("o2.d", false, loader).getDeclaredMethod(
                         "e", modifierClass, Function1.class);
                 method.setAccessible(true);
                 previewKeyModifierMethod = method;
@@ -303,7 +305,7 @@ public final class LocalMediaLibraryUi {
         } else if (event.getAction() == KeyEvent.ACTION_UP && pressedKeyTarget == target) {
             pressedKeyTarget = null;
         }
-        // Nuvio's native Button still owns short-click behavior and focus visuals.
+        // Nuvio's native Card still owns short-click behavior and focus visuals.
         return false;
     }
 
@@ -587,7 +589,7 @@ public final class LocalMediaLibraryUi {
         if (snapshotState != null && queryState != null && selectedEntryState != null) return;
         synchronized (LocalMediaLibraryUi.class) {
             if (snapshotState != null && queryState != null && selectedEntryState != null) return;
-            Class<?> stateFactory = Class.forName("f1.j", false, loader);
+            Class<?> stateFactory = Class.forName("g1.h", false, loader);
             Method mutableState = null;
             for (Method candidate : stateFactory.getDeclaredMethods()) {
                 Class<?>[] parameters = candidate.getParameterTypes();
@@ -668,17 +670,20 @@ public final class LocalMediaLibraryUi {
         return result;
     }
 
-    private static void addMessage(Object scope, String key, String title, String subtitle)
-            throws ReflectiveOperationException {
-        addItem(scope, key, (itemScope, composer, flags) -> {
+    private static void addMessage(
+            Object scope, Function1<?, ?> fullWidth, String key, String title, String subtitle
+    ) throws ReflectiveOperationException {
+        addItem(scope, fullWidth, key, (itemScope, composer, flags) -> {
             renderEmptyState(title, subtitle, composer);
             return Unit.INSTANCE;
         });
     }
 
-    private static void addMessageSafely(Object scope, String key, String title, String subtitle) {
+    private static void addMessageSafely(
+            Object scope, Function1<?, ?> fullWidth, String key, String title, String subtitle
+    ) {
         try {
-            addMessage(scope, key, title, subtitle);
+            addMessage(scope, fullWidth, key, title, subtitle);
         } catch (Throwable nested) {
             Log.e(TAG, "Unable to render the Storage error state", nested);
         }
@@ -686,13 +691,14 @@ public final class LocalMediaLibraryUi {
 
     private static void addItem(
             Object scope,
+            Function1<?, ?> fullWidth,
             String key,
             Function3<Object, Object, Object, Unit> content
     ) throws ReflectiveOperationException {
         ClassLoader loader = scope.getClass().getClassLoader();
         Method item = lazyItemMethod;
         if (item == null) {
-            Class<?> gridScope = Class.forName("g0.h", false, loader);
+            Class<?> gridScope = Class.forName("g0.i", false, loader);
             for (Method candidate : gridScope.getDeclaredMethods()) {
                 Class<?>[] parameters = candidate.getParameterTypes();
                 if (Modifier.isStatic(candidate.getModifiers()) && candidate.getReturnType() == Void.TYPE &&
@@ -713,56 +719,8 @@ public final class LocalMediaLibraryUi {
             lambda.setAccessible(true);
             composableLambdaConstructor = lambda;
         }
-        Function1<Object, Object> fullWidth = itemScope -> fullSpan(loader);
         Object nativeContent = lambda.newInstance(key.hashCode() ^ 0x4d4f5250, content, true);
         item.invoke(null, scope, key, fullWidth, nativeContent, 4);
-    }
-
-    private static Object fullSpan(ClassLoader loader) {
-        try {
-            Class<?> itemScope = Class.forName("g0.u", false, loader);
-            Field maxSpanField = null;
-            for (Field field : itemScope.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers()) && field.getType() == Integer.TYPE) {
-                    field.setAccessible(true);
-                    maxSpanField = field;
-                    break;
-                }
-            }
-            if (maxSpanField == null) throw new NoSuchFieldException("Native grid maximum span");
-            int maxSpan = maxSpanField.getInt(null);
-            Method pack = null;
-            // Nuvio 0.9.0's optimizer separated this helper from the LazyColumn
-            // owner. The isolated APK contract checks a.a.H(int):long and its
-            // positive-span guard; a shared owner mapping is insufficient here.
-            for (String ownerName : new String[]{"a.a"}) {
-                Class<?> owner;
-                try {
-                    owner = Class.forName(ownerName, false, loader);
-                } catch (ClassNotFoundException ignored) {
-                    continue;
-                }
-                for (Method candidate : owner.getDeclaredMethods()) {
-                    if (Modifier.isStatic(candidate.getModifiers()) &&
-                            candidate.getReturnType() == Long.TYPE &&
-                            candidate.getParameterCount() == 1 &&
-                            candidate.getParameterTypes()[0] == Integer.TYPE) {
-                        candidate.setAccessible(true);
-                        pack = candidate;
-                        break;
-                    }
-                }
-                if (pack != null) break;
-            }
-            if (pack == null) throw new NoSuchMethodException("Native grid span packer");
-            long packed = ((Number) pack.invoke(null, maxSpan)).longValue();
-            Constructor<?> constructor = Class.forName("g0.c", false, loader)
-                    .getDeclaredConstructor(Long.TYPE);
-            constructor.setAccessible(true);
-            return constructor.newInstance(packed);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Unable to create full-width Storage grid span", error);
-        }
     }
 
     private static void renderSearch(String query, Object composer) {
@@ -775,7 +733,7 @@ public final class LocalMediaLibraryUi {
                 method = owner.getDeclaredMethod(
                         requiredNativeOwner(cloudSearchMethodName, "Library search method"),
                         String.class, Function1.class,
-                        Class.forName("f1.p", false, composer.getClass().getClassLoader()), Integer.TYPE);
+                        Class.forName("g1.n", false, composer.getClass().getClassLoader()), Integer.TYPE);
                 method.setAccessible(true);
                 cloudSearchMethod = method;
             }
@@ -844,7 +802,7 @@ public final class LocalMediaLibraryUi {
             ClassLoader loader = composer.getClass().getClassLoader();
             Class<?> itemClass = Class.forName(
                     requiredNativeOwner(cloudItemOwnerName, "Cloud item model"), false, loader);
-            Class<?> composerClass = Class.forName("f1.p", false, loader);
+            Class<?> composerClass = Class.forName("g1.n", false, loader);
             if (card == null) {
                 card = Class.forName(
                         requiredNativeOwner(cloudCardOwnerName, "Library card"), false, loader
@@ -968,14 +926,14 @@ public final class LocalMediaLibraryUi {
             ClassLoader loader = composer.getClass().getClassLoader();
             Method method = emptyStateMethod;
             if (method == null) {
-                Class<?> iconClass = Class.forName("i2.f", false, loader);
+                Class<?> iconClass = Class.forName("j2.e", false, loader);
                 method = Class.forName(
                         requiredNativeOwner(emptyStateOwnerName, "Library status"), false, loader
                 ).getDeclaredMethod(
                         requiredNativeOwner(emptyStateMethodName, "Library status method"),
                         String.class, String.class, iconClass,
-                        Class.forName("v1.q", false, loader), Float.TYPE,
-                        Class.forName("f1.p", false, loader), Integer.TYPE, Integer.TYPE);
+                        Class.forName("w1.q", false, loader), Float.TYPE,
+                        Class.forName("g1.n", false, loader), Integer.TYPE, Integer.TYPE);
                 method.setAccessible(true);
                 emptyStateMethod = method;
             }
@@ -1040,7 +998,7 @@ public final class LocalMediaLibraryUi {
 
     private static Object nativeButtonColors(Object composer) throws ReflectiveOperationException {
         ClassLoader loader = composer.getClass().getClassLoader();
-        Class<?> keyOwner = Class.forName("bb.z0", false, loader);
+        Class<?> keyOwner = Class.forName("jb.x0", false, loader);
         Method readLocal = null;
         for (Method candidate : composer.getClass().getMethods()) {
             if (candidate.getName().equals("j") && candidate.getParameterCount() == 1) {
@@ -1055,7 +1013,7 @@ public final class LocalMediaLibraryUi {
             if (!Modifier.isStatic(candidate.getModifiers())) continue;
             candidate.setAccessible(true);
             Object value = readLocal.invoke(composer, candidate.get(null));
-            if (value != null && "bb.e".equals(value.getClass().getName())) {
+            if (value != null && "jb.e".equals(value.getClass().getName())) {
                 colors = value;
                 break;
             }
@@ -1070,7 +1028,7 @@ public final class LocalMediaLibraryUi {
 
         Method factory = nativeButtonColorsMethod;
         if (factory == null) {
-            for (Method candidate : Class.forName("s5.f", false, loader).getDeclaredMethods()) {
+            for (Method candidate : Class.forName("y5.f", false, loader).getDeclaredMethods()) {
                 Class<?>[] parameters = candidate.getParameterTypes();
                 if (Modifier.isStatic(candidate.getModifiers()) && parameters.length == 8 &&
                         parameters[0] == Long.TYPE && parameters[1] == Long.TYPE &&

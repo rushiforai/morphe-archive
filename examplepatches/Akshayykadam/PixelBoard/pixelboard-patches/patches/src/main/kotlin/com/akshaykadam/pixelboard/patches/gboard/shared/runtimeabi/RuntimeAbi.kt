@@ -29,7 +29,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     CLIPBOARD_SYNC_RUNTIME_SYNC_ON_START_INPUT_VIEW("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardSyncRuntime;->syncOnStartInputView(Ljava/lang/Object;)V"),
     SCREENSHOT_CLIPBOARD_START_WATCHING("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->startWatching(Landroid/content/Context;Landroid/database/ContentObserver;)V"),
     SCREENSHOT_CLIPBOARD_STOP_WATCHING("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->stopWatching(Landroid/database/ContentObserver;)V"),
-    SCREENSHOT_CLIPBOARD_SHOULD_IMPORT("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->shouldImport(Landroid/net/Uri;Ljava/lang/String;)Z"),
+    SCREENSHOT_CLIPBOARD_SHOULD_IMPORT("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardScreenshotClipboardRuntime;->shouldImport(Landroid/content/Context;Landroid/net/Uri;Ljava/lang/String;)Z"),
     FEATURES_MENU_ACCESSIBILITY_ON_INFLATE("Lcom/akshaykadam/pixelboard/extension/accessibility/GboardFeaturesMenuAccessibilityRuntime;->onAccessPointsPanelInflated(Landroid/view/View;)V"),
     FEATURES_MENU_ACCESSIBILITY_ON_VISIBILITY_CHANGED("Lcom/akshaykadam/pixelboard/extension/accessibility/GboardFeaturesMenuAccessibilityRuntime;->onAccessPointsPanelVisibilityChanged(Landroid/view/View;)V"),
     CLIPBOARD_HISTORY_RUNTIME_CONFIGURE_SLIDER("Lcom/akshaykadam/pixelboard/extension/clipboard/GboardClipboardHistoryRuntime;->configureClipboardHistorySlider(Ljava/lang/Object;Landroid/content/Context;)V"),
@@ -51,6 +51,7 @@ internal enum class RuntimeCallId(internal val encodedAbi: String) {
     KEYBOARD_RUNTIME_SHOULD_SHOW_KEY_POPUP("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->shouldShowKeyPopup(ZLjava/lang/Object;ZI)Z"),
     KEYBOARD_RUNTIME_IS_PRESS_POPUP_BLOCKED("Lcom/akshaykadam/pixelboard/extension/keyboard/GboardKeyboardRuntime;->isPressPopupBlocked(ZLjava/lang/Object;)Z"),
     LANGUAGE_CYCLE_RUNTIME_NEXT_ENTRY("Lcom/akshaykadam/pixelboard/extension/language/GboardLanguageCycleRuntime;->nextEntry(Ljava/lang/Object;Ljava/lang/Object;Z)Ljava/lang/Object;"),
+    PHENOTYPE_RUNTIME_APPLY_BASELINE_FLAG_VALUE("Lcom/akshaykadam/pixelboard/extension/phenotype/GboardPhenotypeRuntime;->applyBaselineFlagValue(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"),
 }
 
 internal data class RuntimeAbi(

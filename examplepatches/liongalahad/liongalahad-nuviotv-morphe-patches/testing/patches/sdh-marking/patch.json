@@ -6,25 +6,29 @@
   "target": {
     "application": "NuvioTV",
     "package": "com.nuvio.tv",
-    "versions": ["0.9.0-beta"],
+    "versions": ["1.1.1"],
     "launchComponent": "com.nuvio.tv/.MainActivity"
   },
   "assets": {
-    "universal": {
-      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/0.9.0-beta/app-full-universal-release.apk",
-      "sha256": "e94d66ef82e3fd7924ed3888d652ee8607f650e2bc3d0c586e8bfd31c0f5d0b5"
-    },
-    "x86_64": {
-      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/0.9.0-beta/app-full-x86_64-release.apk",
-      "sha256": "e3712cfd0cf4f0a25c1268ca6799abe68248f6ee4a4980974121f00b57f06712"
-    },
     "arm64-v8a": {
-      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/0.9.0-beta/app-full-arm64-v8a-release.apk",
-      "sha256": "c4f7222e7e066f57429c54f3c2e1f52823ea666f6a9e60cc318374aa2fbe9004"
+      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/1.1.1/app-full-arm64-v8a-release.apk",
+      "sha256": "0f3418e39457c48216d9e62ca79b7c5a40501891812e6750f65a997fa3149683"
     },
     "armeabi-v7a": {
-      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/0.9.0-beta/app-full-armeabi-v7a-release.apk",
-      "sha256": "90e02ddb0793bce7d7c429a4d15cef632a3e6c058755eacce7128515195deec4"
+      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/1.1.1/app-full-armeabi-v7a-release.apk",
+      "sha256": "66692cda6435dbc84ce7ca0f7af645ef2b925aa9ebcc865d13d123a8b11e2222"
+    },
+    "universal": {
+      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/1.1.1/app-full-universal-release.apk",
+      "sha256": "1ac8aa80ad9fff7b4c21cfe4bfdfed61b4de44a120ff4b1b5743149ccb00928d"
+    },
+    "x86": {
+      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/1.1.1/app-full-x86-release.apk",
+      "sha256": "ac93f3775361aee9375a1f172199979b8f2fda5bbe5b5b04bd694575a86c9b0d"
+    },
+    "x86_64": {
+      "url": "https://github.com/NuvioMedia/NuvioTV/releases/download/1.1.1/app-full-x86_64-release.apk",
+      "sha256": "8a208caa5e6e61516ea67c24c1638cbdb045012ef23b366d65f884d10afdaeb2"
     }
   },
   "dependencies": ["settings-hub"],
@@ -38,7 +42,7 @@
       "io.github.liongalahad.nuviotv.extension.subtitles.sdhmarking.SdhSubtitleMarker",
       "io.github.liongalahad.nuviotv.extension.subtitles.sdhmarking.SdhMarkingSettingsCategory",
       "io.github.liongalahad.nuviotv.extension.subtitles.sdhmarking.SdhMarkingSettingsContent",
-      "io.github.liongalahad.nuviotv.extension.settings.MorpheSdhMarkingToggleAction"
+      "io.github.liongalahad.nuviotv.extension.subtitles.sdhmarking.MorpheSdhMarkingToggleAction"
     ],
     "needles": ["subtitles.mark_sdh", "Mark SDH subtitles"],
     "forbiddenNeedles": []

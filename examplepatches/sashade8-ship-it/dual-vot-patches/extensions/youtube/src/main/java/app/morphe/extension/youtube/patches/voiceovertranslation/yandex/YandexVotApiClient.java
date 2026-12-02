@@ -814,14 +814,19 @@ public class YandexVotApiClient {
      * Sends a fail-audio request (JSON, PUT) to abort the currently queued audio
      * so that a fresh empty-audio request can trigger regeneration.
      */
-    public static void sendFailedAudio(String videoUrl) {
+    public static boolean sendFailedAudio(String videoUrl) {
         try {
             String path = "/video-translation/fail-audio-js";
             String jsonBody = "{\"video_url\":\"" + videoUrl + "\"}";
-            sendJsonRequest(path, jsonBody, "PUT");
+            int responseCode = sendJsonRequest(path, jsonBody, "PUT");
+            if (responseCode >= 200 && responseCode < 300) {
+                return true;
+            }
+            YandexVotDiagnostics.failure("upload", "abort-http-" + responseCode);
         } catch (Exception e) {
             YandexVotDiagnostics.failure("upload", "abort-request-failed");
         }
+        return false;
     }
 
     public static boolean sendAudio(
@@ -880,7 +885,7 @@ public class YandexVotApiClient {
     /**
      * Sends a JSON request to the Yandex VOT API (for fail-audio-js endpoint).
      */
-    private static void sendJsonRequest(String path, String jsonBody, String method) throws IOException {
+    private static int sendJsonRequest(String path, String jsonBody, String method) throws IOException {
         Map<String, String> yandexHeaders = new LinkedHashMap<>();
         yandexHeaders.put("Content-Type", "application/json");
         yandexHeaders.put("Accept", "application/json");
@@ -913,11 +918,7 @@ public class YandexVotApiClient {
             try (OutputStream os = connection.getOutputStream()) {
                 os.write(payloadBytes);
             }
-            int responseCode = connection.getResponseCode();
-            if (responseCode < 200 || responseCode >= 300) {
-                Logger.printDebug(() -> "VOT sendJsonRequest: endpoint=" + path
-                        + " status=" + responseCode);
-            }
+            return connection.getResponseCode();
         } finally {
             connection.disconnect();
         }

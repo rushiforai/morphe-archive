@@ -1,3 +1,27 @@
+## Unreleased
+
+### ✨ New Features
+
+* **Gboard / Clipboard Enhancements:** new **Remove tracking parameters from copied links** switch, off by default. Links lose tracking-only parameters such as `utm_*`, `fbclid`, `gclid` and YouTube/Spotify `si` before they are saved to the clipboard history. Other parameters stay.
+
+### ✨ Tính năng mới
+
+* **Gboard / Clipboard Enhancements:** công tắc mới **Xóa tham số theo dõi khỏi liên kết đã sao chép**, tắt mặc định. Liên kết được gỡ các tham số chỉ để theo dõi như `utm_*`, `fbclid`, `gclid` và `si` của YouTube/Spotify trước khi lưu vào lịch sử bảng nhớ tạm. Các tham số khác giữ nguyên.
+
+## [4.6.0-dev.5](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.4...v4.6.0-dev.5) (2026-12-02)
+
+### ✨ New Features
+
+* **Gboard / Custom Stickers:** **Export all packs** saves every sticker pack in one .zip file. Import that file to restore them all, for example after reinstalling or on a new phone.
+* **Gboard / Custom Stickers:** **Import pack** now also accepts WhatsApp **.wastickers** files and plain .zip files of images. Each folder becomes one pack, named by its `title.txt` when it has one. Animated WebP stickers up to 1 MB keep their animation.
+* **Gboard / Clipboard Enhancements:** add `#link`, `#image` or `#text` to a clipboard search to show only that kind of clip. They combine with words, so `#link github` finds GitHub links.
+
+### ✨ Tính năng mới
+
+* **Gboard / Custom Stickers:** **Xuất tất cả gói** lưu mọi gói sticker vào một file .zip. Nhập lại file đó để khôi phục tất cả, ví dụ sau khi cài lại hoặc khi đổi máy.
+* **Gboard / Custom Stickers:** **Nhập gói** giờ nhận cả file **.wastickers** của WhatsApp và file .zip chứa ảnh. Mỗi thư mục thành một gói, đặt tên theo `title.txt` nếu có. Sticker WebP động tối đa 1 MB giữ nguyên chuyển động.
+* **Gboard / Clipboard Enhancements:** thêm `#link`, `#image` hoặc `#text` khi tìm trong bảng nhớ tạm để chỉ hiện loại đó. Dùng chung được với từ khóa, ví dụ `#link github` tìm các link GitHub.
+
 ## [4.6.0-dev.4](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.3...v4.6.0-dev.4) (2026-12-01)
 
 ### ✨ New Features

@@ -24,10 +24,6 @@ final class GboardTopRowSwipeRuntimeSupport {
             "q", "w", "e", "r", "t",
             "y", "u", "i", "o", "p"
     };
-    static final String[] ZHUYIN_TOP_ROW_LABELS = {
-            "ㄅ", "ㄉ", "ˇ", "ˋ", "ㄓ",
-            "ˊ", "˙", "ㄚ", "ㄞ", "ㄢ"
-    };
 
     private static final String SOFT_KEY_VIEW_CLASS =
             "com.google.android.libraries.inputmethod.widgets.SoftKeyView";
@@ -59,7 +55,6 @@ final class GboardTopRowSwipeRuntimeSupport {
 
     enum LegacyKeyboardKind {
         NONE,
-        ZHUYIN,
         ENGLISH_QWERTY
     }
 
@@ -121,10 +116,8 @@ final class GboardTopRowSwipeRuntimeSupport {
             return new KeyBehavior(primaryLabel, pressText, tokens, hasSlideUpAction,
                     hasSlideDownAction, LegacyKeyboardKind.ENGLISH_QWERTY);
         }
-        boolean legacyZhuyinCandidate = isLegacyZhuyinSlideCandidate(primaryLabel, tokens);
         return new KeyBehavior(primaryLabel, pressText, tokens, hasSlideUpAction,
-                hasSlideDownAction,
-                legacyZhuyinCandidate ? LegacyKeyboardKind.ZHUYIN : LegacyKeyboardKind.NONE);
+                hasSlideDownAction, LegacyKeyboardKind.NONE);
     }
 
     static LabelSet appendOrReplaceTextLabelIds(int[] existingIds,
@@ -205,31 +198,6 @@ final class GboardTopRowSwipeRuntimeSupport {
         return true;
     }
 
-    static boolean matchesZhuyinTopRowLabel(int rowIndex, String label) {
-        if (rowIndex < 0 || rowIndex >= ZHUYIN_TOP_ROW_LABELS.length) {
-            return false;
-        }
-        String expected = ZHUYIN_TOP_ROW_LABELS[rowIndex];
-        return expected.equals(label)
-                || ("˙".equals(expected) && "·".equals(label));
-    }
-
-    static boolean isLegacyZhuyinSlideCandidate(String primaryLabel, String[] tokens) {
-        if (primaryLabel != null && isZhuyinSymbolToken(primaryLabel)) {
-            return resolveLegacySlideText(tokens, false) != null
-                    || resolveLegacySlideText(tokens, true) != null;
-        }
-        if (tokens == null || tokens.length < 2) {
-            return false;
-        }
-        String primaryToken = firstNonBlankToken(tokens);
-        if (primaryToken == null || !isZhuyinSymbolToken(primaryToken)) {
-            return false;
-        }
-        return resolveLegacySlideText(tokens, false) != null
-                || resolveLegacySlideText(tokens, true) != null;
-    }
-
     private static boolean resolveEnglishQwertyKeyboardKind(String primaryLabel,
             String pressText) {
         String baseLabel = primaryLabel;
@@ -306,19 +274,6 @@ final class GboardTopRowSwipeRuntimeSupport {
             }
         }
         return null;
-    }
-
-    static boolean isZhuyinSymbolToken(String token) {
-        if (token == null || token.length() != 1) {
-            return false;
-        }
-        char value = token.charAt(0);
-        return (value >= '\u3105' && value <= '\u3129')
-                || value == '\u00B7'
-                || value == '\u02CA'
-                || value == '\u02C7'
-                || value == '\u02CB'
-                || value == '\u02D9';
     }
 
     static String resolveLegacySlideText(String[] tokens, boolean slideUp) {

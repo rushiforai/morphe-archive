@@ -41,7 +41,7 @@ public final class GboardTopRowSwipeTransitionTest {
     public void resetRuntimeState() {
         GboardTopRowSwipeRuntime.VISIBLE_TOP_ROW_KEYS.clear();
         GboardTopRowSwipeRuntime.setCurrentPage(
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.STOCK);
     }
 
@@ -159,18 +159,18 @@ public final class GboardTopRowSwipeTransitionTest {
                 };
         Consumer<GboardTopRowSwipeRuntime.TopRowPage> pageSetter = page ->
                 GboardTopRowSwipeRuntime.setCurrentPage(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN, page);
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY, page);
         Consumer<Map<View, GboardTopRowSwipeRuntime.VisibleTopRowKey>> rebinder = visible -> {
             assertEquals(1, visible.size());
             rebindCount.incrementAndGet();
             metadataPage.set(GboardTopRowSwipeRuntime.currentPage(
-                    GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
+                    GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
         };
 
         boolean applied = (Boolean) applyTransitionMethod().invoke(
                 null,
                 attached.row,
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.STOCK,
                 GboardTopRowSwipeRuntime.TopRowPage.CUSTOM,
                 -1,
@@ -184,7 +184,7 @@ public final class GboardTopRowSwipeTransitionTest {
         assertEquals(1, rebindCount.get());
         assertEquals(GboardTopRowSwipeRuntime.TopRowPage.CUSTOM,
                 GboardTopRowSwipeRuntime.currentPage(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
         assertEquals(GboardTopRowSwipeRuntime.TopRowPage.CUSTOM, metadataPage.get());
         assertTrue(GboardTopRowSwipeRuntime.VISIBLE_TOP_ROW_KEYS.containsKey(attached.row));
         assertEquals(0f, attached.row.getAlpha(), 0f);
@@ -218,14 +218,14 @@ public final class GboardTopRowSwipeTransitionTest {
                 };
         Consumer<GboardTopRowSwipeRuntime.TopRowPage> pageSetter = page ->
                 GboardTopRowSwipeRuntime.setCurrentPage(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN, page);
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY, page);
         AtomicInteger rebindCount = new AtomicInteger(0);
         AtomicReference<GboardTopRowSwipeRuntime.TopRowPage> metadataPage =
                 new AtomicReference<GboardTopRowSwipeRuntime.TopRowPage>(
                         GboardTopRowSwipeRuntime.TopRowPage.STOCK);
         Consumer<Map<View, GboardTopRowSwipeRuntime.VisibleTopRowKey>> rebinder = visible -> {
             metadataPage.set(GboardTopRowSwipeRuntime.currentPage(
-                    GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
+                    GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
             if (rebindCount.incrementAndGet() == 1) {
                 FrameLayout partialOverlay = new FrameLayout(attached.activity);
                 partialOverlay.setTag(GboardTopRowSwipeRuntime.ROW_TRANSITION_OVERLAY_TAG);
@@ -238,7 +238,7 @@ public final class GboardTopRowSwipeTransitionTest {
         boolean applied = (Boolean) applyTransitionMethod().invoke(
                 null,
                 attached.row,
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN,
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY,
                 GboardTopRowSwipeRuntime.TopRowPage.STOCK,
                 GboardTopRowSwipeRuntime.TopRowPage.CUSTOM,
                 1,
@@ -252,7 +252,7 @@ public final class GboardTopRowSwipeTransitionTest {
         assertTrue(snapshots.get(0).bitmap.isRecycled());
         assertEquals(GboardTopRowSwipeRuntime.TopRowPage.STOCK,
                 GboardTopRowSwipeRuntime.currentPage(
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
         assertEquals(GboardTopRowSwipeRuntime.TopRowPage.STOCK, metadataPage.get());
         assertEquals(1f, attached.row.getAlpha(), 0f);
         assertNull(attached.host.findViewWithTag(
@@ -333,7 +333,7 @@ public final class GboardTopRowSwipeTransitionTest {
         visible.put(row, new GboardTopRowSwipeRuntime.VisibleTopRowKey(
                 new Object(),
                 0,
-                GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN));
+                GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY));
         return new TransitionFixture(
                 host,
                 row,
@@ -388,7 +388,7 @@ public final class GboardTopRowSwipeTransitionTest {
                 new GboardTopRowSwipeRuntime.VisibleTopRowKey(
                         new Object(),
                         0,
-                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ZHUYIN);
+                        GboardTopRowSwipeRuntime.TopRowLayoutKind.ENGLISH_QWERTY);
         visible.put(row, state);
         GboardTopRowSwipeRuntime.VISIBLE_TOP_ROW_KEYS.put(row, state);
         return visible;

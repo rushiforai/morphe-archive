@@ -2001,6 +2001,8 @@ Hide from the Menu	從選單隱藏
 Help and support: %s	使用說明和支援：%s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	設定和隱私：%s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	訂閱：%s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	Reels
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2114,7 +2116,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	依序播放動態消息中的 Reels 列
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	從動態消息中的 Reels 列開啟的影片播完或向上滑動時，會接著播放這一列中的下一部，而不是推薦的影片。向下滑動可回到上一部。
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	從動態消息中的 Reels 列開啟影片後向上滑動，會接著播放這一列中的下一部，而不是推薦的影片。向下滑動可回到上一部。
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	略過「你還在看嗎？」
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3163,6 +3165,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	長按儲存 Marketplace 相片
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	開啟「儲存任何相片」後，長按從 Marketplace 商品開啟的相片即可儲存.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	複製相片
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	長按複製動態消息中的相片
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	開啟「儲存任何相片」後，長按動態消息中的相片會顯示「複製相片」，將相片放入剪貼簿，以便貼到聊天或其他應用程式中.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	在首頁使用你的字詞
 Your words on the Reels tab	在 Reels 分頁使用你的字詞
@@ -3217,6 +3225,8 @@ Bold post times	貼文時間加粗
 The time or date under the poster's name is bold, like the name.	發布者名稱下方的時間或日期會像名稱一樣以粗體顯示。
 Show full names	顯示完整名稱
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	貼文頂端的長名稱會換到下一行，而不是以「...」結尾。放得下的名稱仍只佔一行。
+Show full reel names	顯示完整連續短片名稱
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	連續短片底部的長名稱會換到下一行，而不是以「...」結尾。變更從下一部連續短片開始生效。
 Dark box behind feed video names	動態消息影片名稱的深色底框
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	當動態消息中的影片把發布者名稱顯示在影片上時，這個名稱和下方的日期也會顯示在同樣的深色底框上。變更會在之後載入的貼文上生效。
 Quality settings	畫質設定
@@ -3347,3 +3357,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	留言大頭貼大小
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	留言旁邊的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 只按自己的幾種尺寸繪製，所以介於中間的大小會取最接近的一種，回覆中的大頭貼也會按比例變化。留空則使用 %3$s.
 Pictures beside comments show at %1$s dp.	留言旁邊的大頭貼顯示為 %1$s dp.
+Picture size on reels	Reels 大頭貼大小
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Reels 作者旁邊的大頭貼大小，單位為 dp，範圍 %1$s 到 %2$s。Facebook 會依 Reels 播放的位置以 %3$s 到 %4$s 繪製。留空則使用 Facebook 的大小。
+Pictures on reels show at Facebook's size.	Reels 上的大頭貼以 Facebook 的大小顯示。
+Pictures on reels show at %1$s dp.	Reels 上的大頭貼顯示為 %1$s dp.
+Hide profile pictures on reels	隱藏 Reels 中的大頭貼照
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	移除 Reels 底部的大頭貼照，作者名字從大頭貼照原本的位置開始。從下一則 Reels 起生效。
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	隱藏貼文下方的查看翻譯
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	移除其他語言貼文下方 Facebook 的「查看翻譯」連結，以免誤觸。同時開啟停用自動翻譯後，每則貼文都以原文顯示，沒有連結.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	略過 Forum 應用程式推薦
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	進入社團時，像按下關閉按鈕一樣關掉 Facebook 安裝 Forum 應用程式的推薦。社團照常運作.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	貼文文字用一般格式
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	貼文以一般字型和大小顯示文字，去掉部分貼文使用的粗體、較大的標題和程式碼字型。斜體會保留。
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	可在進度列上捲動
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	從動態影片進度列上開始的上下滑動會捲動動態，只有橫向拖曳時進度列才會升起並調整影片進度。輕觸進度列仍會跳到該處。需要開啟動態影片上的進度列。
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	長按留言時隱藏分享
+Hide View edit history on a held comment	長按留言時隱藏查看編輯紀錄
+Holding a comment no longer offers Share comment, or sharing it to a group.	長按留言時不再提供分享留言或分享到社團。
+Holding a comment that was edited no longer offers View edit history.	長按編輯過的留言時不再提供查看編輯紀錄。
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	隱藏 Marketplace 動態
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace 開啟時不再顯示為你挑選的商品動態，你可以直接搜尋。搜尋結果照常顯示。
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	簡訊 (SMS)
+More (Android share menu)	更多（Android 分享選單）

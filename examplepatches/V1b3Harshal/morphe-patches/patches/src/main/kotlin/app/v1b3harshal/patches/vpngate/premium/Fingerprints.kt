@@ -31,7 +31,6 @@ object InitializeAdMobSdkFingerprint : Fingerprint(
     name = "initializeAdMobSdk",
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;", "Lcom/giamping/sevpn/viewMain;"),
-    strings = listOf("Initializing..."),
 )
 
 /**

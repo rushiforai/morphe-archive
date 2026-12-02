@@ -10,6 +10,36 @@
 
 > ⭐ If this bundle is useful, please **star the repo** — it helps others find it.
 
+## Chrome additions
+
+All Android app patches remain in this single repository. It is registered as
+the workspace submodule `repos/own/public/morphe-patches`.
+
+- [Chrome DNS-ad whitespace cleanup](chrome/README.md): an additional cosmetic
+  userscript for a compatible runtime, alongside your existing DNS filtering.
+- [Chrome patch research](docs/chrome-research.md): reviewed upstream projects,
+  side-by-side installation, MicroG sign-in, password/autofill evidence, and
+  remaining native-integration requirements.
+
+The native source includes four patches reused from the MIT-licensed
+`matthewclso/chrome-morphe` revision `c927ce7593f3c80eabe8d58067feab7d02e7c0d8`:
+
+| Patch | Default | Purpose |
+| --- | --- | --- |
+| Chrome customization | Enabled | Settings, Incognito switch, remembered mode, black theme and bottom controls |
+| Android autofill | Disabled | System-provider autofill in regular tabs only |
+| MicroG sign-in | Disabled | Optional Morphe MicroG account integration |
+| Separate Chrome Morphe installation | Disabled | Side-by-side package identity; also a customization dependency |
+
+All four target **Chrome 153.0.8010.53 / 801005304 / ARM64** only.
+Customization includes separate installation as a dependency. Use Morphe MicroG
+7.1.1 or newer for sign-in and follow the linked upstream setup instructions.
+The cosmetic companion still requires a userscript host. The exact APK was
+patched, signed and installed alongside stock Chrome on Android emulators.
+Selected native controls passed smoke checks, but both stock and patched Chrome
+encountered emulator native crashes. Full device acceptance and sync parity
+remain blocked; see the [Android test report](docs/chrome-android-acceptance.md).
+
 ## What this is
 
 Unofficial Morphe/ReVanced-lineage patch bundle for ~30 Android apps, targeting Poco F7 (HyperOS 3 / Android 15) but device-agnostic across Android 12+. GPL-3.0-or-later.
@@ -123,15 +153,20 @@ The Truecaller stack is the most-tested surface in this bundle. All 21 patches a
 | Google News | `com.google.android.apps.magazines` | Ad-strip | Removes home-feed sponsored cards + article-body inline ads | STUB — fingerprints pending upstream |
 | GitHub Android | `com.github.android` | AMOLED palette override, comment-surface theme | Palette works; comment-surface fingerprint still drifting per version | WORKING (palette) / STUB (comment surface) |
 
-### YouTube on-top (Piko/Morphe base)
+### YouTube proposals (not implemented)
 
-These patches layer ON TOP of the existing YouTube patches from Piko or the Morphe base bundle. Do not enable them standalone — enable Piko's YouTube patches first, then these.
+These are unimplemented proposals, not working additions to a YouTube bundle.
+The like/dislike patches have empty execution bodies and are disabled by default.
+No upstream approval was verified for these three proposals. The previously
+linked [Rushi request #182](https://github.com/rushiforai/morphe-patches/issues/182)
+was withdrawn by its author and closed as not planned, with no maintainer comments.
+That closure does not establish that the author was blocked.
 
 | App | Package | Patches available | Notes | Status |
 |---|---|---|---|---|
-| YouTube | `com.google.android.youtube` | Like/dislike → auto-next | Long-press either to skip to next video | STUB — requesting upstream at Piko / Morphe / Rushi / Hoodle |
-| YouTube | `com.google.android.youtube` | Playlist download | Bulk-download a whole playlist via YT's own offline API | STUB — requesting upstream |
-| YouTube | `com.google.android.youtube` | Playlist total time | Sum of video durations in playlist header | STUB — requesting upstream |
+| YouTube | `com.google.android.youtube` | Like/dislike → auto-next | Proposed long-press action | STUB — no verified upstream approval |
+| YouTube | `com.google.android.youtube` | Playlist download | Proposed bulk offline download | NOT IMPLEMENTED — no verified upstream approval |
+| YouTube | `com.google.android.youtube` | Playlist total time | Proposed duration sum in playlist header | NOT IMPLEMENTED — no verified upstream approval |
 
 ### Social
 
@@ -217,6 +252,309 @@ This bundle subtrees 10 active upstream bundles under `upstream/` and layers our
 
 ---
 
+## Generated patch catalog
+
+Generated from the compiled bundle during release; inclusion is not device acceptance.
+
+<!-- PATCHES_START -->
+> **[v1.7.0](https://github.com/chirag127/morphe-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;65 patches total
+<details>
+<summary>📦 com.reddit.frontpage&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [AdoboColorizeCommentIndentLines (STUB)](#adobocolorizecommentindentlines-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.reddit.frontpage. |  |
+
+</details>
+
+<details>
+<summary>📦 in.amazon.mShop.android.shopping&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [AmazonShoppingRemoveSponsoredProducts (STUB)](#amazonshoppingremovesponsoredproducts-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on in.amazon.mShop.android.shopping. |  |
+
+</details>
+
+<details>
+<summary>📦 Chrome&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 153.0.8010.53 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Android autofill](#android-autofill) | Allows Google's system autofill service in regular tabs only. Enable Autofill using another service in Chrome settings. Android autofill is disabled in Incognito. |  |
+| [Chrome customization](#chrome-customization) | Morphe settings, Incognito toolbar switch, remembered browsing mode, black theme and true bottom controls. |  |
+| [MicroG sign-in](#microg-sign-in) | Routes Chrome account sign-in through Morphe MicroG. Requires separate account setup in Morphe settings. |  |
+| [Separate Chrome Morphe installation](#separate-chrome-morphe-installation) | Installs as Chrome Morphe alongside stock Chrome. Exact-build only. |  |
+
+</details>
+
+<details>
+<summary>📦 com.duolingo&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [DuolingoStreakShieldSpoof (STUB)](#duolingostreakshieldspoof-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.duolingo. |  |
+| [DuolingoSuperMaxUnlock (STUB)](#duolingosupermaxunlock-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.duolingo. |  |
+
+</details>
+
+<details>
+<summary>📦 com.facebook.katana&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [FacebookRemoveSponsoredPosts (STUB)](#facebookremovesponsoredposts-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.facebook.katana. |  |
+
+</details>
+
+<details>
+<summary>📦 com.github.android&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [GitHub — AMOLED comment surface (STUB)](#github-amoled-comment-surface-stub) | STUB: extend AMOLED theme to comment-card backgrounds. Depends on base AMOLED patch; ViewHolder fingerprints pending. |  |
+| [GitHub — AMOLED dark theme (STUB)](#github-amoled-dark-theme-stub) | STUB: rewrite dark-theme backgrounds to true-black #000000. Resource-XML overrides pending; see file-level TODO. |  |
+| [GitHub — all patches](#github-all-patches) | Enables AMOLED theme + comment surface + telemetry strip. Water-only; no behavior or network changes. |  |
+| [GitHub — extended comment UX (STUB)](#github-extended-comment-ux-stub) | STUB placeholder for opt-in comment-UX enhancements (reactions summary, author-association badge, etc.). No behavior/network changes. |  |
+| [GitHub — telemetry strip (STUB)](#github-telemetry-strip-stub) | STUB: no-op Firebase Analytics logEvent/setUserProperty/setUserId. No network interception; water-only. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.apps.magazines&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Google News — all patches](#google-news-all-patches) | Enables every atomic Google News patch above. Toggle individual patches to opt out. |  |
+| [Google News — hide sponsored article cards (STUB)](#google-news-hide-sponsored-article-cards-stub) | STUB: hide SPONSORED_ARTICLE_AD feed cards. Fingerprints not yet authored. |  |
+| [Google News — remove ads (STUB)](#google-news-remove-ads-stub) | STUB: no-op ad-loader init methods for the news feed. Fingerprints not yet authored. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.apps.maps&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [GoogleMapsAdStripDirections (STUB)](#googlemapsadstripdirections-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.google.android.apps.maps. |  |
+| [GoogleMapsHideSponsoredPOIs (STUB)](#googlemapshidesponsoredpois-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.google.android.apps.maps. |  |
+
+</details>
+
+<details>
+<summary>📦 com.instagram.android&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [InstagramHideReelsCompletely (STUB)](#instagramhidereelscompletely-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.instagram.android. |  |
+
+</details>
+
+<details>
+<summary>📦 com.linkedin.android&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [LinkedInRemovePromotedPosts (STUB)](#linkedinremovepromotedposts-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.linkedin.android. |  |
+
+</details>
+
+<details>
+<summary>📦 com.flyersoft.moonreaderp&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [MoonReaderObsidianExport (STUB)](#moonreaderobsidianexport-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.flyersoft.moonreaderp. |  |
+| [MoonReaderReadingTimeTracker (STUB)](#moonreaderreadingtimetracker-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.flyersoft.moonreaderp. |  |
+
+</details>
+
+<details>
+<summary>📦 com.twitter.android&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [PikoInlineThreadExpansion (STUB)](#pikoinlinethreadexpansion-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.twitter.android. |  |
+| [PikoQuoteTweetWithoutRetweet (STUB)](#pikoquotetweetwithoutretweet-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.twitter.android. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.apps.recorder&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Pixel Recorder unlock (Poco F7)](#pixel-recorder-unlock-poco-f7) | Bypass in-APK Pixel-only gates on Pixel Recorder for non-Pixel devices. Server-side Gemini transcription NOT covered. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.apps.pixel.agent&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Pixel Screenshots unlock (Poco F7) — EXPERIMENTAL](#pixel-screenshots-unlock-poco-f7-experimental) | Bypass in-APK Pixel-only gates on Pixel Screenshots. AI indexing (on-device Gemini Nano) requires Tensor G3+ and will not work on Snapdragon. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.apps.pixel.creativeassistant&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Pixel Studio unlock (Poco F7)](#pixel-studio-unlock-poco-f7) | Bypass in-APK Pixel-only gates on Poco F7. Uses narrowed fingerprints to avoid lifecycle-callback match. Server-side Play Integrity NOT bypassed. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.apps.weather&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Pixel Weather unlock (Poco F7)](#pixel-weather-unlock-poco-f7) | Bypass in-APK Pixel-only gates on Pixel Weather for non-Pixel devices. |  |
+
+</details>
+
+<details>
+<summary>📦 com.amazon.avod.thirdpartyclient&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [PrimeVideoRegionUnlock (STUB)](#primevideoregionunlock-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.amazon.avod.thirdpartyclient. |  |
+| [PrimeVideoRemoveFreeTierAds (STUB)](#primevideoremovefreetierads-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.amazon.avod.thirdpartyclient. |  |
+
+</details>
+
+<details>
+<summary>📦 com.snapchat.android&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [SnapchatRemoveAds (STUB)](#snapchatremoveads-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.snapchat.android. |  |
+| [SnapchatSaveWithoutNotif (STUB)](#snapchatsavewithoutnotif-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.snapchat.android. |  |
+
+</details>
+
+<details>
+<summary>📦 com.spotify.music&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [SpotifyNoAds (STUB)](#spotifynoads-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.spotify.music. |  |
+| [SpotifyPremiumUnlock (STUB)](#spotifypremiumunlock-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.spotify.music. |  |
+
+</details>
+
+<details>
+<summary>📦 com.instagram.barcelona&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [ThreadsDistractionFree (STUB)](#threadsdistractionfree-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.instagram.barcelona. |  |
+| [ThreadsNoAds (STUB)](#threadsnoads-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.instagram.barcelona. |  |
+
+</details>
+
+<details>
+<summary>📦 com.zhiliaoapp.musically&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [TikTokIndiaRegionUnlock (STUB)](#tiktokindiaregionunlock-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.zhiliaoapp.musically. |  |
+
+</details>
+
+<details>
+<summary>📦 com.truecaller&nbsp;&nbsp;•&nbsp;&nbsp;20 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Truecaller — GMS sign-in bypass](#truecaller-gms-sign-in-bypass) | Forces SMS-based OTP verification instead of GMS SmsRetriever, fixing sign-in on re-signed APKs. |  |
+| [Truecaller — Google Drive sync fix (STUB)](#truecaller-google-drive-sync-fix-stub) | STUB (requires MicroG-RE): restore Google Drive backup / sync on re-signed APKs. Fingerprints not yet discovered. |  |
+| [Truecaller — Premium unlock](#truecaller-premium-unlock) | Unlocks premium features (GOLD tier + all features + block server revocation + block expired-notification worker). |  |
+| [Truecaller — all patches](#truecaller-all-patches) | Enables every atomic Truecaller patch above. Toggle individual patches to opt out. |  |
+| [Truecaller — disable contact upload (STUB)](#truecaller-disable-contact-upload-stub) | STUB: prevent local contact book from being uploaded to Truecaller servers. Fingerprints not yet discovered. |  |
+| [Truecaller — disable telemetry](#truecaller-disable-telemetry) | Disables AppStartTracker and other telemetry points. |  |
+| [Truecaller — disable update check](#truecaller-disable-update-check) | Disables the in-app update check / update nag. |  |
+| [Truecaller — hide Assistant tab](#truecaller-hide-assistant-tab) | Hides the Assistant tab from the bottom navigation bar. |  |
+| [Truecaller — hide Family Protection button](#truecaller-hide-family-protection-button) | Hides the Family Protection button from the bottom navigation bar. |  |
+| [Truecaller — hide Get Premium banners](#truecaller-hide-get-premium-banners) | Immediately finishes the full-screen paywall activity so promotional banners never render. |  |
+| [Truecaller — hide Premium from settings](#truecaller-hide-premium-from-settings) | Hides the Premium options from the settings and user details pages. |  |
+| [Truecaller — hide Premium tab](#truecaller-hide-premium-tab) | Hides the Premium tab from the bottom navigation bar. |  |
+| [Truecaller — hide Premium upgrade UI](#truecaller-hide-premium-upgrade-ui) | Kills paywall activity onCreate as a safety-net when Premium unlock is enabled. |  |
+| [Truecaller — hide Scams tab](#truecaller-hide-scams-tab) | Hides the Scams tab from the bottom navigation bar. |  |
+| [Truecaller — mock Premium badge only](#truecaller-mock-premium-badge-only) | Paints the Premium badge in UI without unlocking features (cosmetic-only variant of Premium unlock). |  |
+| [Truecaller — region unlock (STUB)](#truecaller-region-unlock-stub) | STUB: unlock region-locked features. Fingerprints not yet discovered. |  |
+| [Truecaller — remove Premium UI (nav drawer + tab)](#truecaller-remove-premium-ui-nav-drawer-tab) | Hides bottom-nav Premium tab + PremiumNavDrawerItemView (sets GONE in onAttachedToWindow). |  |
+| [Truecaller — remove ads](#truecaller-remove-ads) | No-ops after-call ad update sites (Lcom/truecaller/acs/ui/baz;->Rh and Ltw1/f;->Th). |  |
+| [Truecaller — strip outbound SMS watermark (STUB)](#truecaller-strip-outbound-sms-watermark-stub) | STUB: remove the "Sent via Truecaller" trailer from outbound SMS. Fingerprints not yet discovered. |  |
+| [Truecaller — strip third-party analytics + ad SDKs](#truecaller-strip-third-party-analytics-ad-sdks) | No-ops third-party telemetry, ad-network, and tracking SDK init calls (Clarity, CleverTap, AppsFlyer, Moloco, HMS, Freshchat, InMobi, Appnext, Vungle, Fyber, Mintegral, IronSource, HyBid, MLKit, Presence stream). |  |
+
+</details>
+
+<details>
+<summary>📦 com.whatsapp&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [WhatsAppDualAccount (STUB)](#whatsappdualaccount-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.whatsapp. |  |
+| [WhatsAppReadReceiptSpoof (STUB)](#whatsappreadreceiptspoof-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.whatsapp. |  |
+
+</details>
+
+<details>
+<summary>📦 com.google.android.youtube&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [YouTubeDislikeAutoNext (STUB)](#youtubedislikeautonext-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.google.android.youtube. |  |
+| [YouTubeLikeAutoNext (STUB)](#youtubelikeautonext-stub) | STUB placeholder. Real behavior authored after disassemble.yml runs on com.google.android.youtube. |  |
+
+</details>
+
+<details>
+<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Force hasSystemFeature true (narrow)](#force-hassystemfeature-true-narrow) | Return true from public static boolean methods calling PackageManager.hasSystemFeature with a String arg. Narrow-scoped to avoid lifecycle callbacks. |  |
+| [Spoof Pixel model check (narrow)](#spoof-pixel-model-check-narrow) | In-APK utility methods checking Pixel model return true. Narrow-scoped to avoid lifecycle callbacks. |  |
+| [Strip root detection (narrow)](#strip-root-detection-narrow) | Force public static boolean methods referencing "Magisk" to return false. Narrow-scoped. |  |
+
+</details>
+
+<!-- PATCHES_END -->
+
 ## Building from source
 
 **Prerequisites**
@@ -277,7 +615,7 @@ val myFeaturePatch = bytecodePatch(
 
 **Fingerprints.** Prefer opcode-list fingerprints over string-literal fingerprints when possible — string literals get obfuscated across versions and break your patch on every app update; opcode lists are more stable.
 
-**Feature requests.** Parity FRs (features requested identically across multiple upstream bundles) are filed cross-bundle. The canonical body lives at [rushiranpise/morphe-patches#182](https://github.com/rushiranpise/morphe-patches/issues/182). If you want a new feature, file it upstream first — this repo prefers to consume upstream patches rather than fork them.
+**Feature requests.** Check the upstream's scope and existing issues before filing a focused request. The old cross-bundle request [#182](https://github.com/rushiforai/morphe-patches/issues/182) was withdrawn; it is not an active request or an approval.
 
 **Pull requests.** Prefixed conventional commits: `feat(<app>): add <patch>`, `fix(<app>): repair <patch> against <version>`, `chore(subtree): sync <upstream>`. One patch per PR. Include the target APK version + a before/after screenshot when the patch has visible UI effect.
 
@@ -307,7 +645,7 @@ Every upstream bundle we subtree, in reverse-dependency order:
 - **[bufferk/morphe-patches](https://github.com/bufferk/morphe-patches)** — 7 apps, Duolingo lineage. Super Max unlock originates here.
 - **[jkennethcarino/adobo](https://github.com/jkennethcarino/adobo)** — 7 apps, Reddit UX polish specialist. Old-Reddit-style patches for the modern Reddit app.
 - **[brosssh/morphe-patches](https://github.com/brosssh/morphe-patches)** — 6 apps, Instagram distraction-free specialist. Hide-reels, hide-stories, ghost-mode.
-- **[crimera/piko](https://github.com/crimera/piko)** — 4 apps, Twitter/X specialist. The gold-standard reference for Twitter patches; our YouTube on-top patches use Piko's plugin architecture.
+- **[crimera/piko](https://github.com/crimera/piko)** — 4 apps, Twitter/X specialist. Reference for Twitter patches; no YouTube base integration is established here.
 - **[binarymend/morphe-patches](https://github.com/binarymend/morphe-patches)** — generalist maintainer, wide but shallow coverage. Fingerprint-diversity source.
 - **[andronedev/morphe-patches](https://github.com/andronedev/morphe-patches)** — experimental patches, high-churn. Watched but not subtreed by default.
 - **[anddea/revanced-patches](https://github.com/anddea/revanced-patches)** — RVX active fork. Alternative lineage; watched for patches that ReVanced-mainline drops.
@@ -321,3 +659,18 @@ Thanks to every maintainer above for the work they do in the open. Every patch i
 Issues, feature requests, or a request for access to the private releases repo: file a [GitHub issue](https://github.com/chirag127/morphe-patches/issues). Please include your Android version, device model, target app + version, and (for bug reports) a Morphe Manager log or `logcat` output around the crash.
 
 No email / no Telegram / no Discord — issues on this repo are the only support surface.
+
+<footer class="hire-me">
+  <h3>Hire me</h3>
+  <p>Chirag Singhal — building free, open APIs and tools.</p>
+  <p class="hire-me__links">
+    <a href="mailto:chirag@oriz.in" class="hire-me__primary">chirag@oriz.in</a> ·
+    <a href="https://github.com/chirag127">GitHub</a> ·
+    <a href="https://www.linkedin.com/in/chirag127/">LinkedIn</a> ·
+    <a href="https://x.com/singhal127">X</a> ·
+    <a href="https://www.youtube.com/@ChiragSinghal127">YouTube</a> ·
+    <a href="https://www.instagram.com/chiragsinghal127/">Instagram</a> ·
+    <a href="https://www.reddit.com/user/Far_Macaron_9910/">Reddit</a> ·
+    <a href="https://buymeacoffee.com/chirag127">Buy me a coffee</a>
+  </p>
+</footer>

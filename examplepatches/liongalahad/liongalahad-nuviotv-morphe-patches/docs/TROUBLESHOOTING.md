@@ -10,7 +10,7 @@ Stop. Confirm the APK version and SHA-256, inspect the target again, and refine 
 
 ## Morphe full verification fails on the official APK
 
-NuvioTV `0.9.0-beta` contains optional references whose classes are not packaged. Morphe `FULL` SDK verification therefore reports pre-existing missing-class errors. `STRIP_SAFE` also triggers a Morphe 1.12.0 concurrent-modification defect on Nuvio's primary DEX. The automated application path pins `STRIP_FAST`, then verifies the manifest and injected DEX descriptors and requires a successful Android install/launch with no `VerifyError` or fatal log entry.
+The official full NuvioTV APK contains optional class references that can trigger missing-class errors in Morphe `FULL` SDK verification. `STRIP_SAFE` can trigger a Morphe 1.12.0 concurrent-modification defect on Nuvio's primary DEX. The automated application path pins `STRIP_FAST`, then verifies the manifest and injected DEX descriptors and requires a successful Android install and launch.
 
 ## Signature/install failure
 
@@ -23,7 +23,3 @@ Run `bootstrap.ps1`, then verify `adb devices`, `emulator -list-avds`, and `emul
 ## Patch source failure
 
 Confirm the public repository is reachable, the release contains a compatible `.mpp` and patch list, and Manager is using the intended prerelease/stable channel. A PAT is not required for this source.
-
-## SDH mode does not update playback
-
-Confirm playback uses Media3/ExoPlayer, not MPV/libass. Check manifest metadata, the `morphe_patches` preference key, cue-hook inspection, and logcat. Each new `CueGroup` reads the current cached state; a restart should not be required.

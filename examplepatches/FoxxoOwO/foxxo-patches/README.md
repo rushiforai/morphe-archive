@@ -15,7 +15,7 @@ Or add manually in Morphe Manager:
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.10.1](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
+> **[v1.11.1](https://github.com/FoxxoOwO/foxxo-patches/releases/tag/v1.11.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
 <details open>
 <summary>Instagram&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
@@ -30,6 +30,21 @@ Or add manually in Morphe Manager:
 | [Chat only](#chat-only) | Turns Instagram into a chat-only messenger: opens Direct instead of the feed and removes the home feed, Reels, Explore, ads and suggestions, while the Stories tray stays visible. Long-press any bottom tab (or the Direct title) to open the Feurstagram settings. |  |
 | [Clone](#clone) | Renames the package and app label so the patched build installs alongside a stock Instagram instead of replacing it. | • Package name<br>• App name |
 | [Debug bridge](#debug-bridge) | Development only: exposes the Feurstagram settings over ADB broadcasts so they can be driven from a shell instead of the on-screen panel. |  |
+
+</details>
+
+<details open>
+<summary>Expert RAW&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**Supported versions:**
+
+| 6.0.02.8 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| [Unlock 200 MP and high resolution](#unlock-200-mp-and-high-resolution) | Unlocks the 200 MP and high resolution picture sizes. The feature lookups always answer "supported" and the resolutions are forced, so the picture size menu offers them; the 24 MP mode stays limited to the devices that support it. The build also starts as a normal installed app, without the signature permissions of the store build. |  |
 
 </details>
 
@@ -105,6 +120,19 @@ Unlocks every expansion by rewriting a single function in the IL2CPP binary:
 Only the arm64 `libil2cpp.so` is patched; 32-bit devices keep the stock behaviour. The offsets are absolute file offsets in the 1.16.111 binary, so the patch is declared compatible with that build only and has to be re-verified for newer releases.
 
 The patch does not bundle expansion content: if a DLC asset pack is not already on the device, the game still has to fetch it from the store, which may fail on a re-signed build.
+
+---
+
+## Expert RAW 200 MP (`com.samsung.android.app.galaxyraw`)
+
+### What the patch does
+Unlocks the 200 MP and high resolution picture sizes:
+- **Feature lookups:** `Ly4/e.e(String, boolean)` and `Ly4/e.c(String, String)` always report the 200 MP / high resolution features as supported and return the matching resolutions (`16320x12240`, `8160x6120`).
+- **Device gating:** 200 MP is only reported on the S23/S24/S25 Ultra (`Build.MODEL` starts with `SM-S918`, `SM-S928` or `SM-S938`), and the 24 MP mode only on the S24/S25 Ultra, where the S23 Ultra would break its picture size state.
+
+The values normally come from Samsung's feature extension package, so the patch supplies them itself. Class names are obfuscated per build, so the patch is declared compatible with 6.0.02.8 only and has to be re-verified for newer releases.
+
+The build also starts as a normally installed app: `CameraApplication.onCreate` asks the window manager for the camera cutout policy, which needs `MANAGE_ACTIVITY_TASKS` and crashes the app on a re-signed install, so that lookup is replaced by `0`.
 
 ---
 

@@ -19,7 +19,7 @@ private const val BLACK = 0xFF000000L
 private const val BLACK_HEX = "#ff000000"
 
 /**
- * The dark-theme greys used by the games design system in 6.50.0.
+ * The dark-theme greys used by the games design system in 6.51.0.
  *
  * `#2A2A2A` is the page / sheet background, `#121212` one of the darker card backgrounds.
  */

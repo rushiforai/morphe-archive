@@ -10,7 +10,7 @@ import java.util.Date;
 
 /**
  * What a save knows about the post its media comes from, for the file name: the media's id, who
- * posted it, when it went up and, for a carousel, which page it is. Each is missing when the route
+ * posted it, when it went up, its caption and, for a carousel, which page it is. Each is missing when the route
  * to the save doesn't reach it, and {@link FileNameTemplate} then leaves its token out of the name.
  *
  * <p>Only the value is here. Hushfacebook read these off Facebook's GraphQL trees; the Instagram
@@ -46,6 +46,22 @@ public final class PostDetails {
      */
     public final boolean profile;
 
+    /**
+     * The post's caption, cleaned the way a folder name is (one line, nothing invisible, no
+     * separator) and bounded at {@link #MAX_CAPTION_LENGTH}, or null when the post has none or
+     * the route doesn't know it. {@link FileNameTemplate} cuts it again to what the name has room for.
+     */
+    public final String caption;
+
+    /** The longest caption Instagram takes, in characters. A name only ever uses the start of one. */
+    static final int MAX_CAPTION_LENGTH = 2200;
+
+    /**
+     * Whether the media was saved from a comment (#959): Comment media folder sends it to a folder
+     * of its own ({@link SaveFolder#leaf(PostDetails)}).
+     */
+    public final boolean comment;
+
     PostDetails(String videoId, String owner, Date posted) {
         this(videoId, owner, posted, 0);
     }
@@ -59,6 +75,12 @@ public final class PostDetails {
     }
 
     private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode) {
+        this(videoId, owner, posted, page, profile, shortcode, null, false);
+    }
+
+    /** Every field. [caption] is taken as it is: only {@link #withCaption} cleans one. */
+    private PostDetails(String videoId, String owner, Date posted, int page, boolean profile, String shortcode,
+            String caption, boolean comment) {
         this.videoId = videoId;
         this.shortcode = shortcode;
         String clean = owner == null ? "" : SaveFolder.clean(owner, FileNameTemplate.MAX_OWNER_CODE_POINTS);
@@ -66,6 +88,8 @@ public final class PostDetails {
         this.posted = posted;
         this.page = page > 0 && page <= MAX_PAGE ? page : 0;
         this.profile = profile;
+        this.caption = caption;
+        this.comment = comment;
     }
 
     /**
@@ -75,7 +99,31 @@ public final class PostDetails {
     public PostDetails onPage(int page) {
         int known = page > 0 && page <= MAX_PAGE ? page : 0;
         if (known == this.page) return this;
-        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), known, profile, shortcode);
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), known, profile, shortcode,
+                caption, comment);
+    }
+
+    /** These details for media saved from a comment, which Comment media folder can keep apart (#959). */
+    public PostDetails fromComment() {
+        if (comment) return this;
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
+                caption, true);
+    }
+
+    /**
+     * These details with [text], the post's caption as its poster wrote it, cleaned for a file name
+     * and bounded. Null, blank or a profile picture's is no caption.
+     */
+    public PostDetails withCaption(String text) {
+        String clean = profile || text == null ? "" : SaveFolder.clean(text, MAX_CAPTION_LENGTH);
+        String known = clean.isEmpty() ? null : clean;
+        if (known == null ? caption == null : known.equals(caption)) return this;
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, shortcode,
+                known, comment);
+    }
+
+    public boolean hasCaption() {
+        return caption != null;
     }
 
     /**
@@ -91,15 +139,16 @@ public final class PostDetails {
         }
         String code = positive ? PostMetadata.shortcode(id) : null;
         if (code == null ? shortcode == null : code.equals(shortcode)) return this;
-        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, code);
+        return new PostDetails(videoId, owner, posted == null ? null : new Date(posted.getTime()), page, profile, code, caption,
+                comment);
     }
 
     /** A worker-owned snapshot of the mutable date and all known post identity. */
     PostDetails snapshot() {
         if (this == NONE) return this;
         PostDetails copy = of(videoId, owner, posted == null ? null : new Date(posted.getTime())).onPage(page);
-        if (shortcode == null && !profile) return copy;
-        return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode);
+        if (shortcode == null && !profile && caption == null && !comment) return copy;
+        return new PostDetails(copy.videoId, copy.owner, copy.posted, copy.page, profile, shortcode, caption, comment);
     }
 
     public boolean hasShortcode() {

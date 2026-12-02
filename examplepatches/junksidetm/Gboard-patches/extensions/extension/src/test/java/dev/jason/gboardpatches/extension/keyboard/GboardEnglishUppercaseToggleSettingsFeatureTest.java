@@ -57,7 +57,7 @@ public final class GboardEnglishUppercaseToggleSettingsFeatureTest {
     }
 
     @Test
-    public void screenUsesStableTraditionalChineseCopyLikeOtherKeyboardFeatures() {
+    public void screenUsesEnglishCopyAcrossDeviceLocales() {
         Locale originalLocale = Locale.getDefault();
         Locale.setDefault(Locale.forLanguageTag("zh-Hant-TW"));
         try {
@@ -69,14 +69,14 @@ public final class GboardEnglishUppercaseToggleSettingsFeatureTest {
                     new GboardEnglishUppercaseToggleSettingsFeature(host.getContext())
                             .buildScreen(host);
 
-            Assert.assertEquals("英文鍵盤上滑大小寫", screen.getToolbarTitle());
-            Assert.assertEquals("英文鍵盤上滑大小寫", screen.getHeaderTitle());
+            Assert.assertEquals("English Up-Flick Uppercase", screen.getToolbarTitle());
+            Assert.assertEquals("English Up-Flick Uppercase", screen.getHeaderTitle());
 
             GboardPatchesSettingsContract.ToggleRow enabledRow =
-                    findToggleRow(screen.getRows(), "啟用英文鍵盤上滑大小寫");
+                    findToggleRow(screen.getRows(), "Enable English Up-Flick Uppercase");
             Assert.assertNotNull(enabledRow);
             Assert.assertEquals(
-                    "小寫字母上滑會輸出大寫，大寫字母上滑會輸出小寫。",
+                    "Flicking up on lowercase letters outputs uppercase, and flicking up on uppercase letters outputs lowercase.",
                     enabledRow.getSummary());
         } finally {
             Locale.setDefault(originalLocale);

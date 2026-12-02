@@ -25,7 +25,7 @@ internal object SettingsResourceLabels {
             val element = strings.item(index) as? Element ?: continue
             when (element.getAttribute("name")) {
                 "settings_experience" -> element.textContent = "Morphe"
-                "settings_experience_subtitle" -> element.textContent = "$description  •  $version"
+                "experience_mode_switch_to_advanced_header_subtitle" -> element.textContent = "$description  •  $version"
             }
         }
     }

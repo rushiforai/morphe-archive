@@ -125,7 +125,7 @@ private fun Iterable<Instruction>.antiTamperTargets(): AntiTamperTargets {
 val bypassAntiTamperPatch = bytecodePatch(
     name = "Bypass anti-tamper",
     description = "Stubs TBank's native RASP executor calls and neutralizes tamper flag reporting.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_TBANK)
 

@@ -18,14 +18,14 @@ record of how Original and Advanced differed.
 
 | Part | Behaviour |
 |---|---|
-| Loop mix | Same planner (`planLoopMix`), same sung-part check (synced lyrics, else the vocal mask), same schedule and curves (`loopCurves`). The loop on Vaina Loca → SI NO ES CONTIGO comes from here. It plays as the user's baseline (d26dc16): rules under "The loop mix's baseline" below. |
+| Loop mix | Same planner (`planLoopMix`), same sung-part check (synced lyrics, else the vocal mask), same schedule and curves (`loopCurves`). The loop on Vaina Loca → SI NO ES CONTIGO comes from here. It plays as the user's baseline (d26dc16): rules under "The loop mix's baseline" below. A music video loops too (since 2026-12-01; before, never): its analysis is of its own audio, so its loops sit on the beat model's own downbeats only (no constant grid over a spoken intro) and its vocal mask stands in for the song's synced lyrics, which aren't timed on the video. |
 | Which style | Loop mix when the pair has one, else blend, else filter mix, else a plain crossfade of the user's crossfade length (1–12 s; 12 s where the platform has no such setting). |
 | Tempo | Only ever speeds up (the slower song is brought up), at most +25% (−10% for the folded case), the playing song ramps 0.75% per beat before the mix-out; half/double time folded. |
 | Blend length | Auto (phone rules: usually 4 bars, 8 when both songs are calm, never over 12–16 s) or "up to N bars"; shortened on a weak grid (`effectiveBlendBars`). |
 | Fallbacks | Filter mix when a grid is missing or tempos are too far apart; a plain crossfade of the user's crossfade length (12 s without such a setting) without analysis. |
 | After the mix | The incoming deck glides back to ×1.0 at 0.25% per 0.25 s; the stream deck (Phase 2) takes over. |
 | Where a song is sung | From its synced lyrics, each line only as long as it is sung, with the vocal mask's gaps cut out; else the vocal mask. Rules under "Where a song is sung" below. |
-| Analysis length | A song over 8 minutes (480 s) isn't analysed: "too long", its own outcome, not a failure, never retried. It mixes as a song without an analysis does. Rules under "Analysis length" below. |
+| Analysis length | A song over 15 minutes (900 s; 8 minutes, 480 s, until 2026-12-01) isn't analysed: "too long", its own outcome, not a failure, never retried. It mixes as a song without an analysis does. Rules under "Analysis length" below. |
 
 ## Planning: Advanced only
 
@@ -62,15 +62,15 @@ what v2 adds checks `version === 3`, so Original and Advanced plan as before.
 
 | Piece | Rule | Where |
 |---|---|---|
-| Tempo | Up to 4% apart: a constant stretch as before. 4-8%: a beat-locked geometric glide on both decks, one rate per beat; the playing song starts at x1.0, the next ends at x1.0 (`glideSteps`). Over 8%: no beatmatch | `planFor`, `planLoopMix`; crossfade.js `glideOutgoing`, `deckGlideIn` |
+| Tempo | Up to 4% apart: a constant stretch as before. 4-12% (8% until 2026-12-01): a beat-locked geometric glide on both decks, one rate per beat; the playing song starts at x1.0, the next ends at x1.0 (`glideSteps`); Classic's own limits (+25%, -10%) don't apply to v2, whose glide slows a song only at its quiet end. Over 12%: no beatmatch. A loop mix keeps 8% (`V2_LOOP_MAX_STRETCH`): both loops are heard at the ramped tempo, and Stereo Love → Midnight Sun (11%) is never a loop | `planFor`, `planLoopMix`; crossfade.js `glideOutgoing`, `deckGlideIn` |
 | Sub-bass veto | `subBassRatio` (log10 of 25-60 Hz over 60-250 Hz energy, the song's middle 60%) 0.9 or more apart: no blend or loop | host.js `lowEnd`; `subBassContrast` |
-| Beatmatch or do nothing | A pair that can't be beatmatched is never overlapped: a beatless bridge if both songs have 4+ s of beatless edge (`bassCurve`), else a straight hand-over at the playing song's music end (1.5 s fade) | `handoff`, `beatlessBridge` |
+| Beatmatch or do nothing | A pair that can't be beatmatched is never overlapped: a beatless bridge if both songs have 4+ s of beatless edge (`bassCurve`), else a straight hand-over at the playing song's music end (1.5 s fade). Since 2026-12-01 an effect comes first where one fits: the next song with no beat grid takes the "Tempo too far apart" ladder; a sub-bass or key clash, no room for a blend, or no drop-in or muffle takes an echo out (12 s, then 24 s back) before the hand-over. The playing song with no beat grid still hands over | `handoff`, `beatlessBridge`, `unmatchedMix`, `echoOrHandoff` |
 | Bass swap | Moved off the middle bar when the playing song is mid-line there, to the nearest clear bar (a quarter to three quarters in) | `vocalSafeSwap`, `djShape` |
-| Fallback ladder | A blend both songs would sing over (over 30% after the re-route), or with no intro to sit on: a drop-in (next song at full level on its first downbeat, two bars, exit off a sung line), else a muffle (the playing song closes behind a low-pass, the next fades in before the swap), else the hand-over | `planFor`, `ladderShape` |
+| Fallback ladder | A blend both songs would sing over (over 30% after the re-route), or with no intro to sit on: a drop-in (next song at full level on its first downbeat, two bars, exit off a sung line, at most 12 s back), else a muffle (the playing song closes behind a low-pass, the next fades in before the swap), else a drop-in up to 24 s back, else an echo out, else the hand-over. The re-route itself looks up to 24 s back when nothing within 12 s brings the two under 30% (`V2_LAST_REACH_SEC`, 2026-12-01: Spotify's mixes leave the playing song a median 28 s before its music ends) | `planFor`, `rerouteForVocals`, `ladderShape` |
 | Keys | Orchard's key table (same 1, fifth 0.85, relative 0.95, whole tone 0.65, semitone 0.3, tritone 0, ...) 0.7 of the score, the whole-song pitch profiles' cosine 0.3. Both keys trusted (`keyConfidence` 0.65): under 0.2 no blend or loop (the hand-over), under 0.55 a short blend (2-4 bars). The bridge checks where the songs meet: pitch profiles over 24 s correlated -0.3 or under with both sides tonal | host.js `chromaEvidence`; `harmonicEvidence`, `overlapHarmony` |
 | Loudness | Each overlap region's EBU R128 gated loudness against its whole song's (YouTube plays every song at its own normalised level). Over 1 dB apart the louder side is trimmed, at most 6 dB: the playing song down to it by the blend's end, or the next song up from it, on a smoothstep. Blends, drop-ins, muffles and bridges | host.js `loudnessCurve`; `loudnessTrim`, `trimmed` |
 | Kick lock | Over the blend and 8 beats either side, both songs' kick onsets (35-140 Hz, every 1 ms) folded into 256 bins of a beat; the next song's cue moves by the shift that lines them up (under an eighth of a beat), when they match 0.5 and 0.2 better than planned. In the engine, from the decoded songs, on the incoming deck only | `kickLock`, `kickSource`; crossfade.js `kickLockFor` |
-| Tempo too far apart | Over 8% apart (no beatmatch): the beatless bridge, else a filter mix placed at an anchor, else (both would sing over 30% of the filter mix) an echo out at one, else the hand-over. Rules under the table | `unmatchedMix`, `filterMix`, `echoOut` |
+| Tempo too far apart | Over 12% apart (no beatmatch): the beatless bridge, else a filter mix placed at an anchor, else (both would sing over 30% of the filter mix) an echo out at one, else a shorter or earlier filter mix, else an echo out up to 24 s back, else the hand-over. Rules under the table | `unmatchedMix`, `filterMix`, `quieterFilter`, `echoOut` |
 | Adlib outro | A drop-in's exit may cut a voice that sings out: the beat gone over the playing song's last 4 s of music and the voice never pausing 2 s from the exit to there. Rules under the table | `singsOut` |
 | No effect three times in a row | An effect move (filter mix, echo out, drop-in, muffle) heard on both of the last two mixes isn't picked for the next one; the next rung is. Rules under the table | `heard`, `avoidedMove` |
 | Where the blend sits | From the playing song's own shape, not a fixed bar before its end: candidates over its last min(60 s, 40%) of music, the best by Orchard's score; the rules are under the table | `anchoredMixOut` |
@@ -135,7 +135,7 @@ Orchard `pairTransitionEvidence.js` and `earmark/analysis/track.rs`, Prism
 
 ### Tempo too far apart
 
-A pair over 8% apart can't be beatmatched (`V2_MAX_STRETCH`; songs at a playlist speed: their
+A pair over 12% apart (8% until 2026-12-01, raised on the user's word after a 51-mix shuffle session where 8% left most pairs unmatched) can't be beatmatched (`V2_MAX_STRETCH`; songs at a playlist speed: their
 played tempos, spotify-mixes.md rule 10). Until now
 Automix v2 handed it over in 1.5 s at the music's end; on the phone 4 of 5
 mixes in one listening were that. Now, Automix v2's own plan (not a pick from
@@ -161,9 +161,17 @@ the editor, not a length picked), in this order:
      last 40 s have an unsung catch beat (the breath before a new line), and
      the echo takes 230.04 s. A catch on a line's last word would add one bar
      line there (203.82 s), which the mask hears as sung, so it isn't allowed.
-4. **The hand-over**, when none of these fits.
+4. **A shorter filter mix** (2026-12-01), when no echo out fits: the same
+   exit with 4 bars, then 2, then each length with its exit up to 12 s of
+   music earlier, longest first; the first that both sing over 30% of or less
+   (`quieterFilter`). It comes after the echo out, which lays no voices over
+   each other.
+5. **An echo out up to 24 s back** (`V2_LAST_REACH_SEC`, 2026-12-01), for a
+   song sung to its end: no unsung catch beat within 12 s.
+6. **The hand-over**, when none of these fits.
 
-Fixture rules: Stereo Love → Midnight Sun (11% apart) plays a filter mix;
+Fixture rules: Stereo Love → Midnight Sun (11% apart) played a filter mix under
+the 8% cap; under 12% it is a beat-matched glide (and still never a loop).
 Unethical → Escapism (24%) and Poker Face → Let Me Love You (19%) play an echo
 out (both would sing about half of a filter mix).
 
@@ -344,14 +352,18 @@ Prism `MixMoves.pick`. The same effect three mixes running sounds like a trick.
 Laya 1a1f324b. Analysing a long mix or an hour-long set takes minutes of work
 and memory for a song that mixes at its very end, if at all.
 
-1. **[all]** A song over 8 minutes (480 s, `ANALYSIS_MAX_SEC`) isn't analysed:
+1. **[all]** A song over 15 minutes (900 s, `ANALYSIS_MAX_SEC`) isn't analysed:
    the outcome is "too long". It is not a failure: it is never retried, isn't
    saved as an analysis, and isn't logged as an error.
 2. **[all]** The length is the queue's length when that is known, else the
    decoded file's (checked right after decoding, before any model runs).
 3. **[all]** A "too long" song mixes as a song without an analysis: the plain
    crossfade of the user's crossfade length.
-4. Case: analysis-cases.json `too-long-481` (check `tooLong`, not rendered).
+4. Case: analysis-cases.json `too-long-901` (check `tooLong`, not rendered).
+5. **PC, 2026-12-01:** the cap was 8 minutes (Laya's), which left extended versions
+   (Lr48rmYQLNI, 493 s, two transitions in one session) without a mix. 15 minutes keeps
+   them and still stops hour-long sets: the whole file is decoded (44.1 kHz stereo floats,
+   about 1 GB an hour), while the models only run on its opening and its end.
 
 Fixture rule: Vaina Loca → SI NO ES CONTIGO's blend under Automix v2 starts at
 158.4 s and ends where its outro begins (163.5 s, where the bass drops out); Classic
@@ -383,9 +395,10 @@ Found on the phone (7ea1005, 2026-11-25): it muted YouTube's player 12 ms ahead 
 1. **[all]** Any change of level on YouTube's player at a hand-over (the deck takes A over) or a take-over (the player takes B back) is sent one output latency ahead of the time the deck is heard, so both are heard at the same moment. The player and the deck are never both heard at full level on the same song.
 2. **PC:** nothing to add. YouTube's `<video>` plays through the same audio context as the decks (`equalizer.js` `createMediaElementSource`, then the crossfade gate `__viviAudioGraph.gate`). `crossfade.js` sets every level change at a hand-over or take-over on that gate, on the context's clock, so the gate and the decks reach the speakers through the same output latency. `v.volume` is only read, never set.
 3. **Phone:** YouTube's player and the deck are separate outputs, so the player's volume change is sent one output latency ahead of the deck's heard clock (7ea1005).
+4. **PC, 2026-12-01:** the incoming deck's level is read against the player's over 0.25 s (`matchInLevel`). YouTube's volume and normalisation only lower the player, so a reading that plays the deck louder than its copy can be (x1 for YouTube's copy, the addon fit's level for an addon's, each +1 dB) compares two different moments and is dropped: the deck keeps its level. Found on gmN6PdloyGQ (a music video), where the deck went x1.00 -> x2.22 (+7 dB) at the take-over. `scripts/automix_engine_audit_tests.mjs` "Level match". Since 2026-12-02 both bounds scale with the listener's volume (YouTube's `getVolume`, before its levelling), where the player's output carries it (the mix's measured `base` is at most that volume; else 1): the ceiling, and the floor of 0.05. At volume 3 the floor alone raised the deck 0.03 -> 0.05 (+4.4 dB) and the song fell 6 dB at the take-over (Talking Body -> Heartbeat).
 
 ## The outgoing level after the player moves on [all]
 
 Found on the phone (2026-11-24): about 0.67 s after YouTube moves to the next song, YouTube fades its old player to 0 within about 0.3 s. A deck that copied that volume lost the echo tail, or a blend's outgoing half, about 1 s after the catch.
 
-1. **[all]** The outgoing song's level follows the player's volume only while the player still plays that song. After it moves on, the outgoing deck keeps its own level. **PC:** a mute is still followed (`crossfade.js` `driveLive`); the tail is our own decoded copy, and the web player has one element, which YouTube doesn't fade. **Phone:** nothing is followed (55cf8b5): YouTube fades its old player to 0, which looks the same as a mute.
+1. **[all]** The outgoing song's level follows the player's volume only while the player still plays that song. After it moves on, the outgoing deck keeps its own level. **PC:** a mute is still followed (`crossfade.js` `driveLive`); the tail is our own decoded copy, and the web player has one element, which YouTube doesn't fade. Since 2026-12-02 the volume is followed too, from YouTube Music's own slider value (`getVolume()`, sent with the page's state, with no loudness levelling in it), for the whole mix (`mixLevel`): a volume lowered after Next used to come only when the mix ended. **Phone:** nothing is followed (55cf8b5): YouTube fades its old player to 0, which looks the same as a mute.

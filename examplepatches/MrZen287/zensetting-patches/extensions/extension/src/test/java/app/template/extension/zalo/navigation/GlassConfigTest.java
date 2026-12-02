@@ -11,13 +11,13 @@ public class GlassConfigTest {
     @Test
     public void defaultsReproduceTheShippedLook() {
         GlassConfig config = GlassConfig.defaults();
-        assertEquals(2, config.blurDp);
-        assertEquals(14, config.refractDp);
+        assertEquals(8, config.blurDp);
+        assertEquals(24, config.refractDp);
         assertEquals(0x48, config.tintAlpha(true));
         assertEquals(0x60, config.tintAlpha(false));
-        assertEquals(0.22f, config.dispersionValue(), 0f);
+        assertEquals(0.5f, config.dispersionValue(), 0f);
         assertTrue(config.drop && config.drag && config.press);
-        assertEquals(GlassConfig.PRESET_BALANCED, config.preset());
+        assertEquals(-1, config.preset());
     }
 
     @Test

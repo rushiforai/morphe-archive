@@ -27,10 +27,12 @@ internal val patchedAppUpdatesPatch = bytecodePatch {
         listOf(
             UpdateViewModelConstructorFingerprint,
             CheckForUpdatesFingerprint,
+            SyncUpdateJobsFingerprint,
             AboutUpdateControlsFingerprint
         ).forEach { it.matchAll(1..1) }
 
         // Covers the automatic constructor check and the About page's forced manual check.
+        SyncUpdateJobsFingerprint.method.addInstructions(0, "return-void")
         CheckForUpdatesFingerprint.method.addInstructions(0, "return-void")
 
         // Return before this dedicated Composable opens a group. Its caller still owns the

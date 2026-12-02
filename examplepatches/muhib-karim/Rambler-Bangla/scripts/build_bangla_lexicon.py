@@ -15,10 +15,12 @@ import sys
 import unicodedata
 
 BUILD_DIR = "/tmp/bn_lexicon_build"
-OUT_JAVA = (
-    "/root/workspace/rambler-work/Rambler-Bangla/"
-    "extensions/rambler-enhancements/src/main/java/com/akshaykadam/pixelboard/extension/rambler/"
-    "GboardRamblerBanglaLexiconData.java"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_JAVA = os.path.join(
+    REPO_ROOT,
+    "extensions", "rambler-enhancements", "src", "main", "java",
+    "com", "akshaykadam", "pixelboard", "extension", "rambler",
+    "GboardRamblerBanglaLexiconData.java",
 )
 BN_RE = re.compile(r"^[\u0980-\u09ff\u200c\u200d]+$")
 CHUNK_SIZE = 48000  # Safely under Java's 65,535-byte constant-pool UTF-8 limit

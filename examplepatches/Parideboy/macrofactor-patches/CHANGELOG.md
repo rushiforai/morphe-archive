@@ -1,3 +1,15 @@
+## [1.4.0](https://github.com/Parideboy/macrofactor-patches/compare/v1.3.2...v1.4.0) (2026-12-02)
+
+### ✨ New Features
+
+* **radarbot:** remove the Radarbot patch ([8e87728](https://github.com/Parideboy/macrofactor-patches/commit/8e877283167af9637e2f5b63b8b85f2b5de1fd78))
+
+## [1.3.2](https://github.com/Parideboy/macrofactor-patches/compare/v1.3.1...v1.3.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **radarbot:** match premium getters on both 9.35.9 builds ([07068b4](https://github.com/Parideboy/macrofactor-patches/commit/07068b494b15a78e0ba1a3b406a6a8c464a80fd3))
+
 ## [1.3.1](https://github.com/Parideboy/macrofactor-patches/compare/v1.3.0...v1.3.1) (2026-11-30)
 
 ### 🐛 Bug Fixes

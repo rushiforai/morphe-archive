@@ -347,7 +347,7 @@ public final class PostLayout {
         int selected = "FULL_HEIGHT".equals(current) || "_16_IS_TO_9".equals(current) ? 0
                 : "THUMBNAIL".equals(current) ? 1 : -1;
         boolean sameNow = joeySubmission(activity).getBoolean(KEY_SAME_STYLE, false);
-        View[] thumbOnly = new View[2];
+        View[] thumbOnly = new View[3];
         // Both choices wait for Save, so a style and the opened-post box can be set in one go.
         int[] pick = {selected};
         float density = activity.getResources().getDisplayMetrics().density;
@@ -399,6 +399,12 @@ public final class PostLayout {
         page.addView(sameNote);
         thumbOnly[0] = same;
         thumbOnly[1] = sameNote;
+        CheckBox leftBox = MorpheDialog.check(activity, "Thumbnail on the left", thumbnailLeft(), null);
+        LinearLayout.LayoutParams leftLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        leftLp.topMargin = Math.round(12 * density);
+        page.addView(leftBox, leftLp);
+        thumbOnly[2] = leftBox;
         for (View view : thumbOnly) view.setVisibility(pick[0] == 1 ? View.VISIBLE : View.GONE);
         TextView cancel = MorpheDialog.action(activity, "Cancel", MorpheDialog.SUB);
         cancel.setOnClickListener(v -> {
@@ -415,8 +421,10 @@ public final class PostLayout {
                 if (subtitle != null) subtitle.setText(imageBlurb());
             }
             if (sameChanged) joeySubmission(activity).edit().putBoolean(KEY_SAME_STYLE, !same.isChecked()).apply();
+            boolean sideChanged = pick[0] == 1 && leftBox.isChecked() != thumbnailLeft();
+            if (sideChanged) prefs(activity).edit().putBoolean(KEY_THUMB_LEFT, leftBox.isChecked()).apply();
             if (shown[0] != null) shown[0].dismiss();
-            if (styleChanged || sameChanged) changed(activity);
+            if (styleChanged || sameChanged || sideChanged) changed(activity);
         });
         page.addView(MorpheDialog.actions(activity, cancel, save));
         shown[0] = MorpheDialog.show(activity, page, 520);
@@ -920,7 +928,8 @@ public final class PostLayout {
             }
             text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, (Float) first * 0.96f);
         }
-        if (title instanceof TextView && android.os.Build.VERSION.SDK_INT >= 28) {
+        if (title instanceof TextView && android.os.Build.VERSION.SDK_INT >= 28
+                && ModernFonts.titleTakesMedium(title.getContext())) {
             TextView text = (TextView) title;
             // Runs on every bind. Making a typeface and setting it lays the title out again, so the
             // medium weight is built once and only rebuilt when Joey or a font choice replaced it.
@@ -967,14 +976,21 @@ public final class PostLayout {
         changed |= setConstraint(lp, "topToBottom", -1);
         changed |= setConstraint(lp, "bottomToBottom", -1);
         changed |= setConstraint(lp, "bottomToTop", -1);
-        changed |= setConstraint(lp, "rightToRight", 0);
+        boolean left = thumbnailLeft();
+        // Left: Joey's own layout puts the square on the left and the text beside it, so only
+        // the size, the top and the margin are Modern's. Right is anchored here as before.
+        if (!left) changed |= setConstraint(lp, "rightToRight", 0);
+        else changed |= setConstraint(lp, "leftToLeft", 0);
         if (lp instanceof ViewGroup.MarginLayoutParams) {
             ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
-            int right = Math.round((roomy ? 12 : 10) * density);
+            int right = left ? 0 : Math.round((roomy ? 12 : 10) * density);
+            int leftGap = left ? Math.round((roomy ? 12 : 10) * density) : 0;
             int top = title.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                     ? ((ViewGroup.MarginLayoutParams) title.getLayoutParams()).topMargin + Math.round(2 * density) : 0;
-            if (mlp.rightMargin != right || mlp.topMargin != top || mlp.bottomMargin != 0) {
+            if (mlp.rightMargin != right || mlp.leftMargin != leftGap
+                    || mlp.topMargin != top || mlp.bottomMargin != 0) {
                 mlp.rightMargin = right;
+                mlp.leftMargin = leftGap;
                 mlp.topMargin = top;
                 mlp.bottomMargin = 0;
                 changed = true;
@@ -982,6 +998,11 @@ public final class PostLayout {
         }
         if (changed) thumb.setLayoutParams(lp);
         roundThumbnail(thumb, 10f * density);
+        if (left) {
+            // Joey's left layout owns the body and the bar. Put back anything the right side moved.
+            unseat(item, bar);
+            return;
+        }
         seatBody(item, thumb);
         if (bar == null) return;
         ViewGroup.LayoutParams barLp = bar.getLayoutParams();
@@ -1184,7 +1205,15 @@ public final class PostLayout {
      * so with the switch off Joey's left-side constraints fought Modern's and centred it.
      */
     public static boolean joeyRightThumbnail(boolean joey) {
-        return joey || modern();
+        if (!modern()) return joey;
+        // "Thumbnail on the left" in Image style hands the side back to Joey's own left layout.
+        return !thumbnailLeft();
+    }
+
+    /** Modern's "Thumbnail on the left" choice, off by default. */
+    private static boolean thumbnailLeft() {
+        Context context = ModernUi.getContext();
+        return context != null && prefs(context).getBoolean(KEY_THUMB_LEFT, false);
     }
 
     public static boolean joeyBar(boolean joey) {
@@ -1462,6 +1491,7 @@ public final class PostLayout {
 
     // ---- Joey's ⋮ menu ----
 
+    private static final String KEY_THUMB_LEFT = "post_thumbnail_left";
     private static final String KEY_MENU_ORDER = "post_menu_order_v1";
     private static final String KEY_MENU_HIDDEN = "post_menu_hidden_v1";
     private static final String KEY_MENU_COLUMNS = "post_menu_columns";
@@ -1730,6 +1760,7 @@ public final class PostLayout {
         Object cellView = sSheetCell.invoke(null, new TableRow(context), icon, labelOf(id));
         if (!(cellView instanceof View)) return null;
         View cell = (View) cellView;
+        if ("download".equals(id)) floppyInto(cell);
         if (cell.getParent() instanceof ViewGroup) ((ViewGroup) cell.getParent()).removeView(cell);
         cell.setOnClickListener(v -> {
             if (dialog instanceof Dialog) ((Dialog) dialog).dismiss();
@@ -1788,6 +1819,26 @@ public final class PostLayout {
                 grid.postDelayed(apply, 250);
             }
         });
+    }
+
+    /** Swaps the first icon in a menu cell for the floppy the post bar shows, keeping its tint. */
+    private static void floppyInto(View cell) {
+        ImageView image = firstImage(cell);
+        if (image == null) return;
+        android.content.res.ColorStateList tint = image.getImageTintList();
+        image.setImageBitmap(MediaDownload.floppy(image.getContext(), 24));
+        if (tint != null) image.setImageTintList(tint);
+    }
+
+    private static ImageView firstImage(View view) {
+        if (view instanceof ImageView) return (ImageView) view;
+        if (!(view instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            ImageView found = firstImage(group.getChildAt(i));
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private static String sheetIcon(String id) {
@@ -2195,6 +2246,12 @@ public final class PostLayout {
         private ImageView icon(String drawable, int color, int size) {
             ImageView view = new ImageView(activity);
             view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            if ("download".equals(drawable)) {
+                view.setImageBitmap(MediaDownload.floppy(activity, 24));
+                view.setColorFilter(color);
+                view.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+                return view;
+            }
             int id = drawable == null ? 0
                     : activity.getResources().getIdentifier(drawable, "drawable", activity.getPackageName());
             if (id != 0) {

@@ -72,6 +72,14 @@ function settingsMenu(id = 'tt-settings') { return api.modal('Einstellungen', ''
 test('Alle 22 Sport-Kanäle starten mit 1,0×', () => {
     for (const channel of [SPORT, 'UCRFsyeKu07-LnHDG44O6uCA', 'UCAvNr5DMVncoJnJAotXOjOQ', 'UCuOwl-VgqBHOzR8hWnonBcA', 'UC5dCegXiWjE57wKrhWnCo0g', 'UC_VsQmcsFWUhGn3DTwiO8bg', 'UCdi3n18zcIZeTk_x9qvSgZw', 'UC-XArLCeEw91r9gmaDi-Ajw', 'UClBFnQJMlinWDCvfSXj60CA', RTL, 'UCK2izXoHvraUFaPMU5B7vMQ', 'UCk452F_ypT9Q8b1S38-Ok8A', 'UCPj_Vtw0hKnhJapQuATBUrA', 'UCiMAc_TN1kSO3ErMtxUXfMA', 'UCQEHrmmI8kKJ6kAiQdQUjgg', 'UChr7ZXDFiPOEl543HM4Aj8g', NFL, 'UCWJ2lWNubArHWmf3FIHbfcQ', 'UC8pYaQzbBBXg9GIOHRvTmDQ', 'UCB_qr75-ydFVKSF9Dmo6izg', 'UC6UL29enLNe4mqwTfAyeNuw', 'UCfMo0xj-sbdzHuzxvKdu1hw', 'UCyGa1YEx9ST66rYrJTGIKOw']) assert.equal(fixture({ channel }).video.playbackRate, 1);
 });
+test('@sportstudiofussball und @seriea starten mit 1,0×', () => {
+    for (const [handle, id] of [['@sportstudiofussball', 'UClCIWcZNvq15p0Y-E4ToGOw'], ['@seriea', 'UCBJeMCIeLQos7wacox4hmLQ']]) {
+        const rule = api.defaultChannels.find(r => r.handle === handle);
+        assert.equal(rule.id, id);
+        assert.equal(rule.speed, 1);
+        assert.equal(fixture({ channel: id }).video.playbackRate, 1);
+    }
+});
 test('D/S/R überschreiben sportstudio temporär, neue Video-ID setzt zurück', () => {
     const env = fixture(); env.key('d'); assert.equal(env.video.playbackRate, 1.1); env.key('s'); assert.equal(env.video.playbackRate, 1);
     env.key('d'); env.key('r'); assert.equal(env.video.playbackRate, 1); env.key('r'); assert.equal(env.video.playbackRate, 1.1);
@@ -236,7 +244,7 @@ test('Alte Installation übernimmt zuletzt gewähltes natives Tempo und RTL gena
     const env = fixture({ channel: NORMAL, speed: 1.75, saved });
     assert.equal(env.video.playbackRate, 1.75);
     const migrated = JSON.parse(env.storage.getItem(api.key));
-    assert.equal(migrated.version, 4);
+    assert.equal(migrated.version, 7);
     assert.equal(migrated.channels.filter(r => r.id === RTL).length, 1);
     env.action('YSAMJO_SPEED_REMOVE', { channelId: RTL });
     const restart = fixture({ channel: NORMAL, speed: 1.25, saved: JSON.parse(env.storage.getItem(api.key)) });
@@ -263,8 +271,8 @@ test('Unveränderte Altinstallation erhält den neuen Sport-Kanalsatz', () => {
     const env = fixture({ channel: 'UCWJ2lWNubArHWmf3FIHbfcQ', saved });
     assert.equal(env.video.playbackRate, 1);
     const migrated = JSON.parse(env.storage.getItem(api.key));
-    assert.equal(migrated.version, 4);
-    assert.deepEqual(migrated.channels.map(r => r.id), [SPORT, 'UCRFsyeKu07-LnHDG44O6uCA', 'UCAvNr5DMVncoJnJAotXOjOQ', 'UCuOwl-VgqBHOzR8hWnonBcA', 'UC5dCegXiWjE57wKrhWnCo0g', 'UC_VsQmcsFWUhGn3DTwiO8bg', 'UCdi3n18zcIZeTk_x9qvSgZw', 'UC-XArLCeEw91r9gmaDi-Ajw', 'UClBFnQJMlinWDCvfSXj60CA', RTL, 'UCK2izXoHvraUFaPMU5B7vMQ', 'UCk452F_ypT9Q8b1S38-Ok8A', 'UCPj_Vtw0hKnhJapQuATBUrA', 'UCiMAc_TN1kSO3ErMtxUXfMA', 'UCQEHrmmI8kKJ6kAiQdQUjgg', 'UChr7ZXDFiPOEl543HM4Aj8g', NFL, 'UCWJ2lWNubArHWmf3FIHbfcQ', 'UC8pYaQzbBBXg9GIOHRvTmDQ', 'UCB_qr75-ydFVKSF9Dmo6izg', 'UC6UL29enLNe4mqwTfAyeNuw', 'UCfMo0xj-sbdzHuzxvKdu1hw', 'UCyGa1YEx9ST66rYrJTGIKOw']);
+    assert.equal(migrated.version, 7);
+    assert.deepEqual(migrated.channels.map(r => r.id), api.defaultChannels.map(r => r.id));
 });
 
 test('Version-3-Installation übernimmt die zusätzlichen Sport-Kanäle', () => {
@@ -280,7 +288,20 @@ test('Version-3-Installation übernimmt die zusätzlichen Sport-Kanäle', () => 
     ] };
     const env = fixture({ channel: 'UCk452F_ypT9Q8b1S38-Ok8A', saved });
     assert.equal(env.video.playbackRate, 1);
-    assert.equal(env.control.getSettings().channels.length, 23);
+    assert.equal(env.control.getSettings().channels.length, api.defaultChannels.length);
+});
+
+test('Unveränderte Version-6-Installation migriert auf 55 Kanäle mit sportstudio fußball', () => {
+    const FOOTBALL = 'UClCIWcZNvq15p0Y-E4ToGOw';
+    const channels = api.defaultChannels.filter(r => r.id !== FOOTBALL);
+    assert.equal(channels.length, 54);
+    const env = fixture({ channel: FOOTBALL, saved: { version: 6, globalSpeed: 1.75, kidsNormalSpeed: true, channels } });
+    assert.equal(env.video.playbackRate, 1);
+    const migrated = JSON.parse(env.storage.getItem(api.key));
+    assert.equal(migrated.version, 7);
+    assert.equal(migrated.channels.length, 55);
+    assert.deepEqual(migrated.channels.map(r => r.id), api.defaultChannels.map(r => r.id));
+    assert.ok(migrated.channels.some(r => r.id === FOOTBALL));
 });
 
 test('Fehlende Kanalidentität speichert keine irrtümliche Standardänderung', () => {

@@ -1,5 +1,6 @@
 package dev.jason.gboardpatches.extension.lanftp.settings;
 
+import dev.jason.gboardpatches.extension.settings.GboardSettingsTextFiles;
 import android.content.Context;
 
 import org.junit.Assert;
@@ -84,18 +85,11 @@ public final class GboardLanFtpSettingsFeatureTest {
     }
 
     @Test
-    public void traditionalChineseCopyOmitsRemovedRows()
+    public void englishCopyContainsFtpServerTitle()
             throws Exception {
-        String traditionalChinese = new String(Files.readAllBytes(Path.of(
-                "src/main/settings-text/gboard_settings_text.xml")),
-                StandardCharsets.UTF_8);
+        String english = GboardSettingsTextFiles.english();
 
-        Assert.assertTrue(traditionalChinese.contains(
-                "<translation locale=\"zh-Hant\">FTP 伺服器</translation>"));
-        Assert.assertFalse(traditionalChinese.contains("下載續傳"));
-        Assert.assertFalse(traditionalChinese.contains("保留的未完成上傳"));
-        Assert.assertFalse(traditionalChinese.contains("純 FTP 未加密"));
-        Assert.assertFalse(traditionalChinese.contains("登入與傳輸速度"));
+        Assert.assertTrue(english.contains(">FTP Server</string>"));
     }
 
     @Test
@@ -252,14 +246,9 @@ public final class GboardLanFtpSettingsFeatureTest {
         screenOffRow.getAction().run();
         Assert.assertTrue(host.openedBatteryOptimizationSettings);
 
-        String traditionalChinese = new String(Files.readAllBytes(Path.of(
-                "src/main/settings-text/gboard_settings_text.xml")),
-                StandardCharsets.UTF_8);
-        Assert.assertTrue(traditionalChinese.contains("關螢幕時保持連線"));
-        Assert.assertTrue(traditionalChinese.contains("無限制"));
-        Assert.assertTrue(traditionalChinese.contains("上傳至手機"));
-        Assert.assertTrue(traditionalChinese.contains("從手機下載"));
-        Assert.assertTrue(traditionalChinese.contains("閒置"));
+        String english = GboardSettingsTextFiles.english();
+        Assert.assertTrue(english.contains("Keep connection when screen is off"));
+        Assert.assertTrue(english.contains("No restrictions"));
     }
 
     @Test

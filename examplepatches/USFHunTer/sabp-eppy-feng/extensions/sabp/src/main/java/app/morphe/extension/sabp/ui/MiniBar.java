@@ -80,7 +80,8 @@ public final class MiniBar {
             Ui.setCover(cover, t, c);
             lastCover = c;
         }
-        play.setPlaying(player.isPlaying(), true);
+        app.morphe.extension.sabp.read.Narration nar = app.morphe.extension.sabp.read.Narration.get(play.getContext());
+        play.setPlaying(nar.active() ? nar.clipPlaying() : player.isPlaying(), true);
         tick(player);
     }
 

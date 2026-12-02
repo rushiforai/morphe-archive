@@ -1,70 +1,37 @@
-# Rambler Bangla side-by-side build (com.aidev2024.ramblerbangla)
+# Side-by-side installation (`com.aidev2024.ramblerbangla`)
 
-The experimental APK is rebuilt under its own package identity so it
-installs **alongside** stock PixelBoard - no uninstall, no update-in-place
-signer conflict.
+Rambler Bangla uses its own package identifier (`com.aidev2024.ramblerbangla`) and app label (**Rambler Bangla**) so it installs **alongside** stock Gboard without replacing it or colliding on signing certificates.
 
-- App display name: **Rambler Bangla**
-- Package / application ID: **com.aidev2024.ramblerbangla**
-- Intended public repo: **muhib-karim/Rambler-Bangla**
-- Base: PixelBoard 18.3.1 experimental Bengali-Unicode build
-  (input APK SHA-256 61e771bd92d62ca9415e05aa5a1d7a542add0d2806c1fa81acdd9c81831c8d36)
+## Morphe `Package Rename` (Gboard 18.5.4)
 
-## What the rename touches
+When patching with Morphe Manager or Morphe CLI (`patches-*.mpp`), the **Package Rename** patch is enabled by default with:
 
-Driver: `rename/rename_apk.py` (helpers in `rename/axml_pool.py`).
+- App label: **Rambler Bangla**
+- Package ID: **`com.aidev2024.ramblerbangla`**
 
-| Layer | Rewrite |
-|---|---|
-| `AndroidManifest.xml` (binary AXML) | package attribute, 11 provider authorities, 2 declared permissions, 2 phenotype meta-data, deeplink host `deeplink.*`, feature meta-data values, app label. String-pool **content** rewrite only - indices, offsets and chunk sizes preserved. |
-| `res/B_o.xml`, `res/IeH.xml` (binary AXML) | package references (same pool-safe rewrite). |
-| `resources.arsc` | ResTable_package name field (fixed 256-byte UTF-16LE slot at chunk+12). |
-| `classes.dex` | baksmali -> exact whole-string literal replace -> smali round-trip. 14 lines change, verified by full-tree diff: bare package (6 sites), 2 feature keys (2 sites each), the Gboard-whitelist sentence, `RENAMED_GBOARD_PACKAGE` / `GBOARD_PACKAGE_REVERSED_DEV` constants, 2 log `TAG`s. |
-| ZIP | manual writer: stored entries 4-byte aligned (proper 0xFFFF extra TLV), `.so` page-aligned to 4096 (`android:extractNativeLibs="false"` requires this or install fails), stale JAR signature files dropped. |
-| Signature | re-signed v2-only with a fresh dedicated key (`CN=Rambler Bangla (ai-dev-2024 experimental)`). v1 dropped deliberately - minSdk 32 makes JAR signing unnecessary. |
+Official GitHub Release APKs use this exact package ID and are signed with the persistent maintainer certificate (`679cfdec6cef6ab17a9778cde4d3bbf3b8ccfe6ae2380d3da11679aae01e2e78`) so future updates install cleanly in-place without losing your dictionary, rules, or settings.
 
-## Deliberately NOT renamed
+> **Important:** If you switch between an official Release APK and a self-patched Morphe build signed with your own key, Android requires uninstalling first (or backing up via **Settings → Voice typing → Rambler Enhancements → Backup & restore (.json)** before reinstalling).
 
-- Extension class names `...extension.GboardPatchesSettingsActivity` /
-  `...SettingsProvider` and the internal keys `...extension`,
-  `...extension.extra.PATCHES_NAVIGATION_PATH`, `...tile.NAVIGATION_PATH`
-  in `classes.dex`. These are in-app class identifiers and private
-  SharedPreferences/extra keys; they are namespaced per installed app and
-  cannot collide across packages. Renaming them would desynchronize the
-  dex references for zero collision benefit.
-- versionCode 176004238 / versionName 18.3.1.977415014-beta-arm64-v8a -
-  kept identical so lineage to the base build is obvious.
+## Legacy `rename/` APK tool (Gboard 18.3.1 standalone track)
 
-## Verification results (final artifact)
+The standalone Python rename tool in `rename/rename_apk.py` (with `rename/axml_pool.py`) rewrites package identity across legacy 18.3.1 standalone builds:
 
-- androguard parse: valid; package `com.aidev2024.ramblerbangla`;
-  label `Rambler Bangla`; minSdk 32 / targetSdk 37.
-- Provider-authority uniqueness vs the original APK: **zero collisions**
-  (11/11 renamed).
-- Component counts identical to base: 31 activities, 22 services,
-  12 receivers, 11 providers, 19 uses-permission, 64 meta-data.
-- Residual old-package scan: only the 3 intentional extension-key strings.
-- classes.dex baksmali diff vs base: exactly the 14 intended string lines.
-- ZIP: `unzip -t` clean; all stored entries 4-byte aligned and all `.so`
-  page-aligned (checked against raw local headers).
-- Signature: apksig `verified=true`, v2, signer
-  `CN=Rambler Bangla (ai-dev-2024 experimental)`, cert SHA-256
-  `5a59f77bbf88a2e6ef7344594837bb44b9bf4da98aa1f4c846bb65dc1de6c37b`.
-- aapt2 badging matches: package, label, targetSdk 37, arm64-v8a.
+- `AndroidManifest.xml` and binary resource XMLs (`res/*.xml`): string-pool-safe rewrites of package attributes, provider authorities, permissions, deeplink hosts, and app label (including astral UTF-16 length safety).
+- `resources.arsc`: `ResTable_package` name rewrite.
+- `classes.dex`: exact whole-string literal package updates.
+- ZIP alignment: 4-byte aligned stored entries and 4096-byte page-aligned `.so` libraries for `extractNativeLibs="false"`.
 
-## Reproduce
+Reproduce for a self-supplied legacy base APK:
 
-```
+```bash
 python3 rename/rename_apk.py \
-  --in-apk  PixelBoard-18.3.1-Bengali-Unicode-experimental.apk \
-  --out-apk rambler-bangla-unsigned.apk \
+  --in-apk  /path/to/base-18.3.1.apk \
+  --out-apk /path/to/rambler-bangla-unsigned.apk \
   --new-package com.aidev2024.ramblerbangla \
   --new-label "Rambler Bangla" \
   --workdir /tmp/rename-work --smali-cp "$SMALI_CP" \
   --report rename-report.json
-# then sign with your own key (v2; see tools-src/MiniApkSigner.java)
 ```
 
-Never distribute the stock Google/PixelBoard APK or upstream signing
-keys; the public project ships this tooling, and each builder supplies
-their own base APK and key.
+See [`docs/USER_GUIDE.md`](USER_GUIDE.md) for signing and installation steps.

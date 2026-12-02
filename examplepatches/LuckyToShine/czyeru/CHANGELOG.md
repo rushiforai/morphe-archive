@@ -1,3 +1,22 @@
+## [1.10.0](https://github.com/LuckyToShine/czyeru/compare/v1.9.6...v1.10.0) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** save comment stickers in Downloads ([f067893](https://github.com/LuckyToShine/czyeru/commit/f067893c59df23405bbe386bf291950d87df2ad0))
+
+### ✨ New Features
+
+* **tiktok:** port Hushfeed additions, part 1 (gestures, feed, comments, inbox) ([b6dabae](https://github.com/LuckyToShine/czyeru/commit/b6dabaec35f19f13ee7decc423f8b2a07afdbf40))
+* **tiktok:** port Hushfeed additions, part 2 (downloads, subtitles, stickers) ([62e352c](https://github.com/LuckyToShine/czyeru/commit/62e352cfd384ec26a6296852d3705547db794b63))
+* **tiktok:** port Hushfeed inbox and profile patches (Wave 4, part 5) ([107426e](https://github.com/LuckyToShine/czyeru/commit/107426ed1b9271b78ba19e721cd6439ea520afad))
+* **tiktok:** port Hushfeed LIVE controls, PiP and Ghost mode (Wave 4, part 3) ([688685e](https://github.com/LuckyToShine/czyeru/commit/688685e9672e7e08c19e69c4cb439b8b543aebd9))
+* **tiktok:** port Hushfeed overlay, font and popup patches (Wave 4, part 4) ([89ee8d4](https://github.com/LuckyToShine/czyeru/commit/89ee8d4e39d7e73db70b74ab5bc9ef633b7367c0))
+* **tiktok:** port Hushfeed playback patches (Wave 4, part 2) ([c2cb46d](https://github.com/LuckyToShine/czyeru/commit/c2cb46d9bb64b980bb29301a6c3256e644fa9d2e))
+* **tiktok:** port Hushfeed privacy and size patches (Wave 4, part 1) ([b4a104b](https://github.com/LuckyToShine/czyeru/commit/b4a104bce324ef1ce17b7d33c9d84b39757bc708))
+* **tiktok:** port Hushfeed resource and theme patches for 48.0.2 ([2c94ab0](https://github.com/LuckyToShine/czyeru/commit/2c94ab05176f57021aad65067800667729aea4ae))
+* **tiktok:** port Hushfeed switches, part 1 (privacy, inbox, playback, app) ([477ae86](https://github.com/LuckyToShine/czyeru/commit/477ae86c60e7682490bd4480e40ad60f6bf823eb))
+* **tiktok:** port Hushfeed switches, part 2 (feed, profiles, comments, search) ([36f8483](https://github.com/LuckyToShine/czyeru/commit/36f848384e596a302abdd9636177f532a57a8b48))
+
 ## [1.9.6](https://github.com/LuckyToShine/czyeru/compare/v1.9.5...v1.9.6) (2026-11-27)
 
 ### 🐛 Bug Fixes

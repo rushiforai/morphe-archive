@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-26.
@@ -28,6 +29,7 @@ import android.view.ViewTreeObserver;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.ResourceUtils;
 
 /** Foreground roles for the stock dark scrim, not the light surface underneath the track list. */
@@ -35,13 +37,13 @@ public final class MusicLightDetailHeader {
     static final int PRIMARY = 0xFFF1F1F1;
     private static final int SECONDARY = 0xFFAAAAAA;
     static final String COVER_HEADER_TAG = "morphe_light_cover_header";
-    private static final String HEADER = "music_page_header.eml";
+    private static final String HEADER = "music_page_header.e";
 
     private MusicLightDetailHeader() {
     }
 
     static boolean isCoverHeader(StringBuilder path) {
-        return path != null && (path.indexOf(HEADER) == 0 || path.indexOf("|" + HEADER) >= 0)
+        return path != null && ElementTemplates.indexOfTemplate(path, HEADER) >= 0
                 && path.indexOf("|play_button.") < 0;
     }
 

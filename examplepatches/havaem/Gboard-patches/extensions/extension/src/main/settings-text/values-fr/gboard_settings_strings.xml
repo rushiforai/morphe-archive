@@ -436,6 +436,8 @@
     <string name="gboard_patches_clipboard_section_extensions">Extensions</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">Afficher uniquement les 1 000 premiers caractères sur les cartes du presse-papiers</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard place l\'intégralité du texte dans chaque carte de la page Presse-papiers et le redessine sans cesse, ce qui peut saccader le défilement vertical. Cette option limite chaque carte aux 1 000 premiers caractères lors du rendu pour éviter les ralentissements.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">Supprimer les paramètres de suivi des liens copiés</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">Retire les paramètres servant uniquement au suivi, comme utm_*, fbclid, gclid et si de YouTube/Spotify, avant l'enregistrement des liens dans l'historique du presse-papiers. Les autres paramètres sont conservés.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">Afficher le contenu sensible du presse-papiers</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">Affiche le texte original au lieu de points pour les éléments marqués comme sensibles par les gestionnaires de mots de passe, la navigation privée ou d\'autres applications. Cela peut exposer des mots de passe et des données privées à l\'écran.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">Activé : texte original</string>

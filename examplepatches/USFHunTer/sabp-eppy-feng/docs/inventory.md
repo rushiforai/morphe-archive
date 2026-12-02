@@ -76,6 +76,7 @@ listed in eppy → Settings → Diagnostics → Patch hooks with the feature tha
 | `covers`, `coverLoader` | optional | the other two calls in that same method | covers | grey placeholders |
 | `seekTracking`, `seek` | optional | `PlayerService` calls in `PlayerActivity.onStartTrackingTouch` / `onProgressChanged` | seek bar | seek bar read-only |
 | `filePosition` | optional | first `()I` `PlayerService` getter called by the method that puts `android.media.metadata.DURATION` | live position | media-session position |
+| `exactPosition` | optional | the `PlayerService` field read by `seek`'s method whose class has the only `()I` calling `MediaPlayer.getCurrentPosition` (ms position) and the only `(I)V` calling `MediaPlayer.seekTo` (ms seek); field made public; 11.7.8: `G`, `x7.j`, `x7.w` (`filePosition`'s getter reads `BookData`'s saved seconds, not the player) | Filled passages cut and pick up to the ms | Narrate skipped passages and Play narration hidden |
 | `jump` | optional | the only `PlayerService (String, int, boolean) → void` | chapters, bookmarks, read-along taps | those jumps hidden |
 | `bookmarksLoad/Save` | optional | the static `(Context, String) → ArrayList` and `(Context, ArrayList, String) → void` on `Bookmark` | bookmarks | classic bookmarks screen |
 | `charactersLoad/Save` | optional | same shapes on `CharacterDescription` | characters | classic characters screen |

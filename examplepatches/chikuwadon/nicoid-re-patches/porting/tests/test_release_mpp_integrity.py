@@ -83,7 +83,14 @@ class ReleaseMppIntegrityTest(unittest.TestCase):
     def test_jvm_jar_is_isolated_from_android_mpp(self):
         gradle = (ROOT / "patches/build.gradle.kts").read_text()
         self.assertIn('val jvmPatchJar = tasks.register<Jar>("jvmPatchJar")', gradle)
-        self.assertNotIn('tasks.named<Jar>("jar") {', gradle)
+        # The compatibility manifest setting must not relocate the Android archive.
+        manifest_only = 'tasks.named<Jar>("jar") {\n            manifest.attributes("Patcher-Version" to "2.5.0")\n        }'
+        self.assertLessEqual(gradle.count(manifest_only), 1)
+        self.assertNotIn('tasks.named<Jar>("jar") {', gradle.replace(manifest_only, ''))
+        if manifest_only in gradle:
+            prepare = (ROOT / ".github/scripts/prepare-v2.3.0-mpp.sh").read_text()
+            self.assertIn('generatePatchesList changed the compiled Android MPP', prepare)
+            self.assertIn('compare_reviewed.py" independent', prepare)
         self.assertIn('destinationDirectory.set(layout.buildDirectory.dir("jvm-libs"))', gradle)
         self.assertIn('from(sourceSets["main"].output)', gradle)
         self.assertIn('attributes["Version"] = project.version.toString()', gradle)
@@ -118,6 +125,18 @@ class ReleaseMppIntegrityTest(unittest.TestCase):
         with ZipFile(self.bundle, "a") as output:
             output.writestr("post-stage-change", b"regression")
         self.assertNotEqual(run("check").returncode, 0)
+
+    def test_unreviewed_v231_mpp_is_rejected(self):
+        self.create_bundle()
+        candidate = self.folder / "patches-2.3.1.mpp"
+        with ZipFile(self.bundle) as original, ZipFile(candidate, "w") as out:
+            for name in original.namelist():
+                payload = original.read(name)
+                if name == "META-INF/MANIFEST.MF":
+                    payload = payload.replace(b"Version: 2.1.1", b"Version: 2.3.1")
+                out.writestr(name, payload)
+        with self.assertRaisesRegex(ValueError, "Unreviewed v2.3.1 MPP"):
+            validator.inspect(candidate, "2.3.1")
 
     def test_release_configuration_never_runs_gradle_publish(self):
         cfg = json.loads((ROOT / ".releaserc").read_text(encoding="utf-8"))

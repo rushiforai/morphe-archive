@@ -15,7 +15,7 @@
             <!-- SETTINGS: CUSTOM_BRANDING
             <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/revanced_app_name_title" android:key="morphe_custom_branding_name" android:entries="@array/morphe_custom_branding_name_entries" android:entryValues="@array/morphe_custom_branding_name_entry_values" />
             <app.morphe.extension.shared.settings.preference.IconListPreference android:title="@string/morphe_custom_branding_icon_title" android:key="morphe_custom_branding_icon" android:entries="@array/morphe_custom_branding_icon_entries" android:entryValues="@array/morphe_custom_branding_icon_entry_values" />
-            <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_custom_branding_splash_icon_title" android:key="morphe_custom_branding_splash_icon" android:entries="@array/morphe_custom_branding_splash_icon_entries" android:entryValues="@array/morphe_custom_branding_splash_icon_entry_values" />
+            <app.morphe.extension.shared.settings.preference.SplashIconListPreference android:title="@string/morphe_custom_branding_splash_icon_title" android:key="morphe_custom_branding_splash_icon" android:entries="@array/morphe_custom_branding_splash_icon_entries" android:entryValues="@array/morphe_custom_branding_splash_icon_entry_values" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_custom_branding_splash_animation_size_title" android:key="morphe_custom_branding_splash_animation_size" android:summary="@string/morphe_custom_branding_splash_animation_size_summary" android:inputType="number" />
             <SwitchPreference android:title="@string/morphe_custom_branding_use_as_system_splash_title" android:key="morphe_custom_branding_use_as_system_splash" android:summary="@string/morphe_custom_branding_use_as_system_splash_summary" />
             <SwitchPreference android:title="@string/morphe_custom_branding_apply_to_rvx_settings_title" android:key="morphe_custom_branding_apply_to_rvx_settings" android:summary="@string/morphe_custom_branding_apply_to_rvx_settings_summary" />SETTINGS: CUSTOM_BRANDING -->
@@ -62,6 +62,12 @@
             <app.morphe.extension.shared.settings.preference.SeekBarPreference
                 android:key="morphe_glass_menus_dim"
                 android:title="@string/morphe_glass_menus_dim_title"
+                android:dependency="morphe_glass_menus" />
+            <SwitchPreference
+                android:key="morphe_glass_snackbars"
+                android:title="@string/morphe_glass_snackbars_title"
+                android:summary="@string/morphe_glass_snackbars_summary"
+                android:defaultValue="true"
                 android:dependency="morphe_glass_menus" />
             <SwitchPreference
                 android:key="morphe_glass_menus_video_tint"
@@ -1326,6 +1332,11 @@
         <SwitchPreference android:title="@string/revanced_shorts_immersive_status_bar_title"
             android:key="revanced_shorts_immersive_status_bar"
             android:summary="@string/revanced_shorts_immersive_status_bar_summary" />SETTINGS: SHORTS_IMMERSIVE_STATUS_BAR -->
+
+        <!-- SETTINGS: SHORTS_AMBIENT_MODE
+        <SwitchPreference android:title="@string/revanced_shorts_ambient_mode_title"
+            android:key="revanced_shorts_ambient_mode"
+            android:summary="@string/revanced_shorts_ambient_mode_summary" />SETTINGS: SHORTS_AMBIENT_MODE -->
 
         <!-- SETTINGS: SHORTS_COMPONENTS
         <PreferenceScreen android:title="@string/revanced_preference_screen_shorts_player_title" android:key="revanced_preference_screen_shorts_player" android:summary="@string/revanced_preference_screen_shorts_player_summary">

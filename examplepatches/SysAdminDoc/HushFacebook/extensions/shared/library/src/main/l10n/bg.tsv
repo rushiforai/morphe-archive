@@ -1999,6 +1999,8 @@ Hide from the Menu	Скриване от „Меню“
 Help and support: %s	Помощ и поддръжка: %s
 # context: a row's name in the list of Menu tiles to hide; "Settings and privacy" is Facebook's own Menu heading, use Facebook's wording; %s is the row's name, such as Orders and payments
 Settings and privacy: %s	Настройки и поверителност: %s
+# context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
+Subscriptions: %s	Абонаменти: %s
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; Facebook's short videos
 Reels	Reels
 # context: a Menu tile's name in the list of tiles to hide; Facebook's own name for it; the games section
@@ -2112,7 +2114,7 @@ A saved post in the row stays on screen instead of being skipped. Swipe up past 
 # context: switch title under Reels and Watch; on, a reel opened from a Reels row in the news feed (the strip of reels you scroll sideways) goes on to the next reel in that row instead of a suggested reel
 Play the feed's Reels row in order	Пускане на реда с Reels в новините по ред
 # context: summary of that switch; the feed is Facebook's News Feed, so use Facebook's name for it in your language if you know it
-A reel you open from a Reels row in your feed goes on to the next one in that row when it ends or when you swipe up, instead of a suggested reel. Swipe down to go back one.	Клип, който отвориш от ред с Reels в новините си, преминава към следващия в този ред, когато свърши или когато плъзнеш нагоре, вместо към предложен клип. Плъзни надолу, за да се върнеш едно назад.
+A reel you open from a Reels row in your feed goes on to the next one in that row when you swipe up, instead of a suggested reel. Swipe down to go back one.	Клип, който отвориш от ред с Reels в новините си, преминава към следващия в този ред, когато плъзнеш нагоре, вместо към предложен клип. Плъзни надолу, за да се върнеш едно назад.
 # context: switch title under Reels and Watch; on, Facebook stops pausing reels and videos to ask "Are you still watching?", which is Facebook's own prompt, so use the wording Facebook shows in this language
 Skip "Are you still watching?"	Прескачане на „Още ли гледаш?“
 # context: summary of that switch; reels and videos go on to the next one by themselves
@@ -3159,6 +3161,12 @@ Comments in another language show Facebook's translation as they load, as if you
 Long press to save Marketplace photos	Запазване на снимки от Marketplace с дълго натискане
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Marketplace is Facebook's buy-and-sell section
 With Save any photo on, a long press on a photo you open from a Marketplace listing saves it.	При включено „Запазване на всяка снимка“ дълго натискане върху снимка, която отвориш от обява в Marketplace, я запазва.
+# context: the one item of the small menu a long press on a feed photo opens; a tap puts the photo on the clipboard as an image
+Copy photo	Копирай снимката
+# context: switch title under Downloads; holding a finger on a photo in the news feed offers to copy that photo to the clipboard
+Long press to copy feed photos	Копиране на снимки от Новини с дълго натискане
+# context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
+With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	При включено „Запазване на всяка снимка“ дълго натискане върху снимка в Новини предлага „Копирай снимката“, което поставя снимката в клипборда, за да я поставиш в чат или друго приложение.
 # context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
 Your words on Home	Твоите думи в „Начало“
 Your words on the Reels tab	Твоите думи в раздела Reels
@@ -3213,6 +3221,8 @@ Bold post times	Удебелено време на публикациите
 The time or date under the poster's name is bold, like the name.	Часът или датата под името на автора са удебелени като името.
 Show full names	Показване на пълните имена
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	Дълго име в горната част на публикация продължава на следващия ред, вместо да завършва с „...“. Име, което се събира, пак заема един ред.
+Show full reel names	Показване на пълните имена в клиповете
+A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	Дълго име в долната част на клипа продължава на следващия ред, вместо да завършва с „...“. Промяната се вижда от следващия клип.
 Dark box behind feed video names	Тъмен фон зад имената във видеата в новините
 When a video in your feed has the poster's name on top of the video, that name and the date under it sit on the same dark box. A change shows on the posts drawn after it.	Когато видео в новините ти има името на публикувалия върху самото видео, това име и датата под него стоят на един и същ тъмен фон. Промяната се вижда в публикациите, показани след нея.
 Quality settings	Настройки за качество
@@ -3343,3 +3353,32 @@ Draws the profile pictures on posts and comments as rounded squares, the shape F
 Picture size on comments	Размер на снимката в коментарите
 The profile picture beside comments, in dp, from %1$s to %2$s. Facebook draws it at one of its own sizes, so a size in between goes to the nearest one, and replies' pictures follow in proportion. Leave it blank for %3$s.	Профилната снимка до коментарите, в dp, от %1$s до %2$s. Facebook я рисува в един от своите размери, така че размер между тях отива към най-близкия, а снимките в отговорите се променят пропорционално. Оставете празно за %3$s.
 Pictures beside comments show at %1$s dp.	Снимките до коментарите се показват с %1$s dp.
+Picture size on reels	Размер на снимката в клиповете
+The profile picture next to a reel's author, in dp, from %1$s to %2$s. Facebook draws it at %3$s to %4$s depending on where the reel plays. Leave it blank for Facebook's size.	Профилната снимка до автора на клипа, в dp, от %1$s до %2$s. Facebook я рисува с %3$s до %4$s според това къде се пуска клипът. Оставете празно за размера на Facebook.
+Pictures on reels show at Facebook's size.	Снимките в клиповете се показват с размера на Facebook.
+Pictures on reels show at %1$s dp.	Снимките в клиповете се показват с %1$s dp.
+Hide profile pictures on reels	Скриване на профилните снимки в клиповете
+Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Маха профилната снимка от долната част на клиповете, така че името на автора започва там, където беше снимката. Промяната се вижда от следващия клип.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
+Hide See translation on posts	Скриване на „Виж превода“ в публикациите
+Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Премахва връзката „Виж превода“ на Facebook от публикациите на друг език, за да не я докоснете по погрешка. Когато и „Изключване на автоматичния превод“ е включено, всяка публикация се показва така, както е написана, без връзка.
+# context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
+Skip the Forum app offer	Пропускане на предложението за приложението Forum
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Затваря предложението на Facebook да инсталирате приложението Forum, когато влизате в група, както би го затворил бутонът за затваряне. Групите работят както преди.
+# context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
+Plain post text	Обикновен текст на публикациите
+Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Публикациите показват текста си с обикновения шрифт и размер, без удебеляването, по-големите заглавия и шрифта за код, които някои публикации използват. Курсивът остава.
+# context: switch under Videos, below Drag along the bottom edge; a swipe that starts on a feed video's seek bar scrolls the feed instead of grabbing the bar; 'Seek bar on feed videos' is our row title, use its translation
+Scroll past the seek bar	Превъртане през лентата за превъртане
+A swipe up or down that starts on a feed video's seek bar scrolls the feed, and the bar only rises and moves the video once you drag sideways. A tap on the bar still jumps there. Needs Seek bar on feed videos on.	Плъзгане нагоре или надолу, което започва върху лентата за превъртане на видео в новините, превърта новините, а лентата се вдига и мести видеото само когато плъзнете настрани. Докосване на лентата пак прескача там. Изисква включена Лента за превъртане на видеата в новините.
+# context: two switches under Comments and writing, after Hide the Hide comment option; holding a comment opens a menu, and these take its Share comment row (and sharing to a group) and its View edit history row away; use Facebook's own wording for those rows
+Hide Share on a held comment	Скриване на „Споделяне“ при задържане на коментар
+Hide View edit history on a held comment	Скриване на „Преглед на историята на редакциите“ при задържане на коментар
+Holding a comment no longer offers Share comment, or sharing it to a group.	При задържане на коментар вече не се предлагат „Споделяне на коментара“ и споделяне в група.
+Holding a comment that was edited no longer offers View edit history.	При задържане на редактиран коментар вече не се предлага „Преглед на историята на редакциите“.
+# context: switch under Marketplace, after Show when listings went up; Marketplace's home page loses its feed of suggested listings (Facebook calls the tab Marketplace), search still works
+Hide the Marketplace feed	Скриване на емисията на Marketplace
+Marketplace opens without the feed of listings it picks for you, so you go straight to searching. Search results still show.	Marketplace се отваря без емисията с обяви, която избира за теб, и минаваш направо към търсенето. Резултатите от търсене остават.
+# context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
+Text (SMS)	Текстово съобщение (SMS)
+More (Android share menu)	Още (менюто за споделяне на Android)

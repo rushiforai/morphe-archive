@@ -60,9 +60,12 @@ public final class GboardRamblerLiteScriptRuntime {
         + " and English loanwords spoken inside Bengali — in standard, natural"
         + " modern Bangla Academy Bengali Unicode script with accurate spelling"
         + " (e.g., সবকিছু, সবকিছুই, বুঝে, ভালো, সুন্দরভাবে, দেওয়া, ইংলিশ,"
-        + " আন্ডারস্ট্যান্ড, ক্লিয়ারলি, হোয়াটেভার, ফোনেটিকস, কম্পিউটার, অফিস —"
-        + " never misspelled forms like শবকিছু, বুযে, ভালে, শবকিছু-আই, ইংগলিশ,"
-        + " ওয়টেভার, or অন্দারস্ট্যান্ডজ). Use Bengali dari (।) to end Bengali"
+        + " আন্ডারস্ট্যান্ড, ক্লিয়ারলি, হোয়াটেভার, ফোনেটিকস, কম্পিউটার, অফিস, কিবোর্ড,"
+        + " ক্লিন — never misspelled forms like শবকিছু, বুযে, ভালে, শবকিছু-আই, ইংগলিশ,"
+        + " ওয়টেভার, কিবরদে, কলিন, কিছু খন, or অন্দারস্ট্যান্ডজ). Distinguish spoken"
+        + " homophones by context (জোরে not জর্জ, বাড়ি not বারি, আস্তে not আসতে,"
+        + " দিন not ডিন, অনেক not অনেকের unless possessive, -ছি/-ছে not -সি/-সে,"
+        + " attached -টা/-টাও not তা/তাও). Use Bengali dari (।) to end Bengali"
         + " sentences. Restore any Romanized Bengali into natural Bengali Unicode."
         + " Keep URLs, emails, #hashtags, and @handles verbatim. Never translate semantic meaning.";
 
@@ -70,8 +73,9 @@ public final class GboardRamblerLiteScriptRuntime {
     public static final String MIXED_BN_EN_SCRIPT_RULE =
         "3. Natural Mixed Bangla + English Policy: The user's active keyboard is"
         + " Bengali-English transliteration (abc -> বাংলা). Write spoken Bengali"
-        + " words and clauses in native Bengali Unicode script (বাংলা) and keep"
-        + " spoken English words and clauses in English Latin script, naturally"
+        + " words and clauses in native Bengali Unicode script (বাংলা — including"
+        + " মতো, বলছি, করছি, জোরে, বাড়ি, আস্তে, দিন, কিছুক্ষণ, and attached -টা/-টাও)"
+        + " and keep spoken English words and clauses in English Latin script, naturally"
         + " mixing both scripts within the same sentence when the speaker"
         + " switches languages. Restore Romanized Bengali words to Bengali"
         + " Unicode while keeping English words in Latin. Never translate"
@@ -326,8 +330,8 @@ public final class GboardRamblerLiteScriptRuntime {
      * set only if the set exists and lacks them. Element type is preserved
      * (String or java.util.Locale). Returns the input unchanged when the set
      * is null, empty, already admits Bengali, or uses an unknown element type.
-     * Ship disabled until a device decode confirms Bengali is actually
-     * filtered at this gate on 18.3.1; see docs/VALIDATION.md.
+     * Ship disabled until device testing confirms Bengali is actually
+     * filtered at this gate on 18.3.1.
      */
     public static Set<Object> admitExactBengaliLocales(Set<?> supported) {
         if (supported == null) {

@@ -68,7 +68,10 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.io.BufferedInputStream;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.text.NumberFormat;
 import java.lang.ref.WeakReference;
 import java.text.Normalizer;
@@ -94,8 +97,10 @@ import java.util.regex.Pattern;
 
 import app.hushgram.extension.instagram.direct.CallBlockMode;
 import app.hushgram.extension.instagram.direct.ChatAccounts;
+import app.hushgram.extension.instagram.direct.ChatBackground;
 import app.hushgram.extension.instagram.direct.ChatLocks;
 import app.hushgram.extension.instagram.direct.CollectionLocks;
+import app.hushgram.extension.instagram.direct.HeaderMenu;
 import app.hushgram.extension.instagram.direct.HiddenChats;
 import app.hushgram.extension.instagram.direct.PinnedChats;
 import app.hushgram.extension.instagram.direct.LockDelay;
@@ -132,6 +137,7 @@ import app.hushgram.extension.instagram.share.SharingDomain;
 import app.hushgram.extension.instagram.stories.StoryBarThickness;
 import app.hushgram.extension.instagram.stories.StorySeekBarPosition;
 import app.hushgram.extension.instagram.stories.StoryCommentLine;
+import app.hushgram.extension.instagram.stories.StoryControlsSpacing;
 import app.hushgram.extension.instagram.stories.StoryPriority;
 import app.hushgram.extension.instagram.stories.StoryEmoji;
 import app.hushgram.extension.instagram.stories.StoryFonts;
@@ -158,6 +164,7 @@ import app.hushgram.extension.instagram.misc.AccentHue;
 import app.hushgram.extension.instagram.misc.AppProxy;
 import app.hushgram.extension.instagram.misc.CustomAccent;
 import app.hushgram.extension.instagram.misc.MaterialYou;
+import app.hushgram.extension.instagram.misc.AppIcon;
 import app.hushgram.extension.instagram.misc.AppIconChoice;
 import app.hushgram.extension.instagram.misc.EmojiChoice;
 import app.hushgram.extension.instagram.misc.EmojiFonts;
@@ -171,6 +178,7 @@ import app.hushgram.extension.instagram.reels.CaptionWordReels;
 import app.hushgram.extension.instagram.reels.CaptionWordStats;
 import app.hushgram.extension.instagram.reels.HiddenBars;
 import app.hushgram.extension.instagram.reels.HiddenSounds;
+import app.hushgram.extension.instagram.reels.HomeButtonsSide;
 import app.hushgram.extension.instagram.reels.ReelTapChoice;
 import app.hushgram.extension.instagram.reels.ScrollBreakTime;
 import app.hushgram.extension.instagram.feed.HomeSwipe;
@@ -193,6 +201,7 @@ import app.hushgram.extension.instagram.download.ProfileHistory;
 import app.hushgram.extension.instagram.download.SavedProfiles;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.shared.L10n;
+import app.hushgram.extension.shared.L10nLanguages;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.settings.BaseSettings;
@@ -235,6 +244,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
     /** The Before you sign in notice's key, which finds it on the screen. */
     static final String SIGN_IN_NOTICE_KEY = "hushgram_sign_in_notice";
+    /**
+     * Export and Import HushGram settings, which the Settings backup category builds. On the home
+     * page they sit right under the notice (#984); a search or the category's own page shows them
+     * in the category, as before.
+     */
+    static final String EXPORT_ROW_KEY = "hushgram_export_configuration";
+    static final String IMPORT_ROW_KEY = "hushgram_import_configuration";
+    /**
+     * Their orders, which put them after the notice and ahead of the grid switch on the home page,
+     * and the Date and Undo rows' around them in the category, so its own page keeps its order.
+     */
+    static final int EXPORT_ORDER = -28;
+    static final int DATE_IN_NAME_ORDER = -27;
+    static final int IMPORT_ORDER = -26;
+    static final int UNDO_ORDER = -25;
+    private static final int GRID_TOGGLE_ORDER = -24;
     static final String CLEAR_MEDIA_CACHE_NOW = "hushgram_clear_media_cache_now";
     static final String CLEAR_DOWNLOAD_HISTORY = "hushgram_clear_download_history";
     /** The row listing who left your Followers list, and the row that forgets them. */
@@ -295,6 +320,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     private static final int PICK_HEADER_PICTURE = 0x4853;
     private static final int PICK_SETTINGS_LOGO = 0x4854;
     private static final int PICK_LIKE_PICTURE = 0x4855;
+    private static final int PICK_CHAT_BACKGROUND = 0x4856;
     /** Framework fragment callbacks run on the main thread. Never reuse a code across pages. */
     private static int documentSequence = PICK_FONT;
     private int documentRequest;
@@ -394,6 +420,12 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Nullable Row removeHeaderPicture;
     @Nullable Row likePicture;
     @Nullable Row removeLikePicture;
+    /** Chat background's rows (#949), and the chat and account a picture being picked is for: null for every chat. */
+    @Nullable Row chatBackground;
+    @Nullable Row chatBackgroundHere;
+    @Nullable Row removeChatBackground;
+    @Nullable private ChatLocks.Chat pickingChat;
+    @Nullable private String pickingAccount;
     @Nullable PreferenceCategory recovery;
     @Nullable private Row interruptedSaves;
     @Nullable private Row lastCarouselSave;
@@ -715,7 +747,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
         viewToggle.setOrder(-45);
         screen.addPreference(viewToggle);
-        gridToggle.setOrder(-29);
+        gridToggle.setOrder(GRID_TOGGLE_ORDER);
         search = new SearchRow(context);
         search.setOrder(-50);
         search.setKey("hushgram_settings_search");
@@ -758,6 +790,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         CategoryGroups.claim(screen, CategoryGroups.CONTENT);
         LayoutCategory.add(this, screen, context, build);
         TabBarCategory.add(this, screen, context, build);
+        LiquidGlassCategory.add(screen, context, build);
         CategoryGroups.claim(screen, CategoryGroups.LOOK);
         NotificationsCategory.add(this, screen, context, build);
         CategoryGroups.claim(screen, CategoryGroups.CONTENT);
@@ -842,8 +875,19 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 if (Settings.SETTINGS_INSTAGRAM_LOOK.key.equals(key)) aliases.append(" native stock official plain flat theme layout");
                 if (Settings.SETTINGS_MATERIAL_SWITCHES.key.equals(key)) aliases.append(" material you m3 toggle android style theme");
                 if (NotificationsCategory.movedFromProfiles(key)) aliases.append(' ').append(L10n.t("Profiles"));
+                // Liquid glass gathered these from other categories (#912), whose names still find them.
+                String glassFrom = LiquidGlassCategory.movedFrom(key);
+                if (glassFrom != null) aliases.append(' ').append(L10n.t(glassFrom)).append(" glass blur");
                 if (Settings.HIDE_REELS_TAB.key.equals(key) || Settings.SHOW_REELS_TAB.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Reels"));
+                }
+                if (Settings.TAB_ORDER.key.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Show and reorder tabs")).append(" reorder rearrange move");
+                }
+                // A build without Hide the Reels tab says where Tab order and Activity on the bar come from (#971).
+                if (TabBarCategory.TABS_HINT_ROW.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Tab order")).append(' ').append(L10n.t("Show the Activity tab"))
+                            .append(" tab order activity reorder");
                 }
                 if (Settings.VIEW_DM_MEDIA_ANONYMOUSLY.key.equals(key)) aliases.append(' ').append(L10n.t("Ads and privacy"));
                 // These sat under Ads and privacy until they got a category of their own (#228).
@@ -852,6 +896,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     aliases.append(' ').append(L10n.t("Ads and privacy"));
                 }
                 if (Settings.REMOVE_BUILD_EXPIRED_POPUP.key.equals(key)) aliases.append(' ').append(L10n.t("Updates"));
+                if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) aliases.append(" haptic haptics feedback");
                 // Instagram's menu calls clear mode Full screen (#480).
                 if (Settings.KEEP_REEL_CLEAR_MODE.key.equals(key) || Settings.START_REEL_CLEAR_MODE.key.equals(key)
                         || Settings.QUIET_REEL_CLEAR_MODE.key.equals(key) || Settings.CLEAR_MODE_SEEK_BAR.key.equals(key)
@@ -874,7 +919,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.REEL_DECLUTTER && (Settings.BURN_IN_GUARD.key.equals(key)
                             || Settings.BURN_IN_WAIT.key.equals(key) || Settings.BURN_IN_STAY_DIM.key.equals(key)
                             || Settings.BURN_IN_LIGHT_WHEN_PAUSED.key.equals(key)
-                            || Settings.BURN_IN_STORIES.key.equals(key)
+                            || Settings.BURN_IN_STORIES.key.equals(key) || Settings.BURN_IN_DIM_HEART.key.equals(key)
                             || Settings.START_REEL_CLEAR_MODE.key.equals(key));
                     belongs |= family == PatchFamily.REEL_SCROLLING && (Settings.SCROLL_BREAK.key.equals(key)
                             || Settings.SCROLL_BREAK_LENGTH.key.equals(key)
@@ -893,9 +938,11 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.FEED_DOUBLE_TAP_SKIP_SECONDS.key.equals(key)
                             || Settings.FEED_SEEK_TIME.key.equals(key) || Settings.FEED_SEEK_TIME_LEFT.key.equals(key)
                             || Settings.FEED_SEEK_TIME_UNDER_TAGS.key.equals(key)
-                            || Settings.FEED_SEEK_TIME_TOP.key.equals(key));
+                            || Settings.FEED_SEEK_TIME_TOP.key.equals(key)
+                            || Settings.FEED_HIDE_COUNTDOWN.key.equals(key));
                     belongs |= family == PatchFamily.REEL_DOUBLE_TAP_SKIP
                             && Settings.DOUBLE_TAP_SKIP_REELS_SECONDS.key.equals(key);
+                    belongs |= family == PatchFamily.REEL_SEEK_BAR && Settings.REEL_SEEK_GESTURE_GAP.key.equals(key);
                     belongs |= family == PatchFamily.FEED_AUTO_SCROLL && Settings.FEED_AUTO_SCROLL_SECONDS.key.equals(key);
                     belongs |= family == PatchFamily.EXPAND_CAPTIONS && Settings.CAPTION_LINES.key.equals(key);
                     belongs |= family == PatchFamily.MEDIA_CACHE && (Settings.MEDIA_CACHE_LIMIT_MB.key.equals(key)
@@ -910,6 +957,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.FRIENDSHIP_STATUS && Settings.FOLLOW_LABEL_PLACE.key.equals(key);
                     belongs |= family == PatchFamily.FULL_SCREEN_BARS && Settings.FULL_SCREEN_HIDES.key.equals(key);
                     belongs |= family == PatchFamily.STORY_REPLY_BOX && Settings.STORY_COMMENT_LINE.key.equals(key);
+                    belongs |= family == PatchFamily.STORY_BUTTONS_ROOM && Settings.STORY_CONTROLS_SPACING.key.equals(key);
                     belongs |= family == PatchFamily.GLASS_TAB_BAR && (Settings.GLASS_TAB_BAR_HAPTIC_STYLE.key.equals(key)
                             || Settings.GLASS_TAB_BAR_HAPTIC_STRENGTH.key.equals(key)
                             || Settings.GLASS_TAB_BAR_TAP_SOUND_VOLUME.key.equals(key));
@@ -917,13 +965,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             || Settings.GLASS_TAB_BAR_BLUR_RADIUS.key.equals(key)
                             || Settings.GLASS_TAB_BAR_HEIGHT.key.equals(key) || Settings.GLASS_TAB_BAR_LIFT.key.equals(key)
                             || Settings.GLASS_TAB_BAR_CORNERS.key.equals(key) || Settings.GLASS_TAB_BAR_REELS_HIDE.key.equals(key)
-                            || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key));
+                            || Settings.GLASS_TAB_BAR_TINT.key.equals(key) || Settings.GLASS_TAB_BAR_TINT_CUSTOM.key.equals(key)
+                            || Settings.GLASS_TAB_BAR_SIDE_MARGIN.key.equals(key)
+                            || Settings.GLASS_TAB_BAR_SATURATION.key.equals(key));
                     belongs |= family == PatchFamily.GLASS_CHAT && (Settings.GLASS_CHAT_TOP_BAR_OPACITY.key.equals(key)
                             || Settings.GLASS_CHAT_BOX_OPACITY.key.equals(key));
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && (Settings.HOLD_TO_DOWNLOAD.key.equals(key)
                             || Settings.HOLD_FINGERS.key.equals(key) || Settings.HOLD_TIME.key.equals(key)
                             || Settings.FEED_DOWNLOAD_BUTTON.key.equals(key) || Settings.FEED_DOWNLOAD_ALL_PAGES.key.equals(key)
-                            || Settings.DOWNLOAD_CHOOSE_PAGES.key.equals(key));
+                            || Settings.DOWNLOAD_CHOOSE_PAGES.key.equals(key) || Settings.MUSIC_PHOTOS_AS_PHOTOS.key.equals(key));
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_DOWNLOAD_BUTTON.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.FEED_DOWNLOAD_ALL_PAGES.key.equals(key);
                     belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.REEL_DOWNLOAD_BUTTON_ASKS.key.equals(key);
@@ -959,11 +1009,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     belongs |= family == PatchFamily.PROFILE_TABS && (Settings.HIDDEN_PROFILE_TABS.key.equals(key)
                             || Settings.HIDDEN_OWN_PROFILE_TABS.key.equals(key));
                     belongs |= family == PatchFamily.MESSAGE_BOX && Settings.HIDDEN_MESSAGE_BOX_BUTTONS.key.equals(key);
+                    belongs |= family == PatchFamily.ASK_BEFORE_CALL && Settings.CHAT_HEADER_MENU.key.equals(key);
                     belongs |= family == PatchFamily.MENU_ITEMS && Settings.HIDDEN_MENU_ITEMS.key.equals(key);
                     belongs |= family == PatchFamily.COMMENT_TRANSLATE && Settings.AUTO_TRANSLATE_SKIP_LANGUAGES.key.equals(key);
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
-                            || Settings.TAB_ICON_SIZE.key.equals(key));
+                            || Settings.TAB_ICON_SIZE.key.equals(key)
+                            || Settings.HOME_HEADER_BUTTONS_SIDE.key.equals(key));
                     belongs |= family == PatchFamily.TAB_BAR_LAYOUT && Settings.TAB_BAR_LAYOUT.key.equals(key);
                     belongs |= family == PatchFamily.SWIPE_TO_CREATE && Settings.HOME_SWIPE_OPENS.key.equals(key);
                     belongs |= family == PatchFamily.LIKE_ANIMATION && Settings.LIKE_ANIMATION.key.equals(key);
@@ -1002,14 +1054,19 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                             && (Settings.DOWNLOAD_QUALITY.key.equals(key)
                             || Settings.SAVE_FOLDER.key.equals(key) || Settings.FILENAME_TEMPLATE.key.equals(key)
                             || Settings.DOWNLOAD_COMPATIBLE.key.equals(key) || Settings.DOWNLOAD_CONVERT.key.equals(key));
+                    belongs |= family == PatchFamily.COMMENT_PHOTO && Settings.COMMENT_SAVE_FOLDER.key.equals(key);
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)
                             && (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key) || CLEAR_DOWNLOAD_HISTORY.equals(key));
+                    belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
+                            || family == PatchFamily.VIDEO_DOWNLOAD) && Settings.DOWNLOAD_BUTTON_TICK.key.equals(key);
+                    belongs |= family == PatchFamily.REEL_DOWNLOAD && Settings.DOWNLOAD_SAVED_MARK.key.equals(key);
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && CLEAR_DOWNLOAD_HISTORY.equals(key);
                     belongs |= family == PatchFamily.VIDEO_DOWNLOAD && (Settings.VIEWING_HISTORY.key.equals(key)
                             || Settings.VIEWING_HISTORY_DAYS.key.equals(key)
                             || VIEWING_HISTORY_ROW.equals(key) || CLEAR_VIEWING_HISTORY.equals(key));
                     belongs |= family == PatchFamily.PROFILE_PICTURE
                             && (PROFILE_HISTORY_ROW.equals(key) || CLEAR_PROFILE_HISTORY.equals(key)
+                            || Settings.PROFILE_HISTORY_ACCOUNTS.key.equals(key)
                             || SAVED_PROFILES_ROW.equals(key) || Settings.SAVED_PROFILES_TAB_TARGET.key.equals(key));
                     belongs |= family == PatchFamily.ONLINE_HISTORY
                             && (ONLINE_HISTORY_ROW.equals(key) || CLEAR_ONLINE_HISTORY.equals(key));
@@ -1034,6 +1091,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     if (Settings.RESUME_FEED_VIDEOS.key.equals(key)) aliases.append(" resume continue position scroll back");
                     if (Settings.SOUND_BUTTON_ON_REEL.key.equals(key)) aliases.append(" mute audio volume");
                     if (Settings.COMMENTS_UNDER_REEL.key.equals(key)) aliases.append(" gap space sheet wide horizontal");
+                    if (Settings.HIDE_EXPLORE_WIDE_VIDEOS.key.equals(key)) aliases.append(" horizontal landscape long videos");
+                    if (Settings.HOLD_STORY_FAST_SIDES.key.equals(key)) aliases.append(" sides edges left right middle");
+                    if (Settings.REEL_ABOVE_SHEETS.key.equals(key)) aliases.append(" options three dots send half");
                     if (Settings.KEEP_PLAYING_IN_BACKGROUND.key.equals(key)) {
                         aliases.append(" background audio minimized screen off notification music");
                     }
@@ -1410,8 +1470,25 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         for (Map.Entry<PreferenceCategory, List<Preference>> section : searchableRows.entrySet()) {
             PreferenceCategory group = section.getKey();
             if (group.getParent() != screen) screen.addPreference(group);
-            for (Preference row : section.getValue()) if (row.getParent() != group) group.addPreference(row);
+            for (Preference row : section.getValue()) if (row.getParent() != group) moveInto(group, row);
         }
+    }
+
+    /**
+     * Puts [row] in [group], taking it out of the group it was in first. A group only checks its
+     * own list, so a row added to a second one would stay listed in the first.
+     */
+    private static void moveInto(PreferenceGroup group, Preference row) {
+        PreferenceGroup from = row.getParent();
+        if (from == group) return;
+        if (from != null) from.removePreference(row);
+        group.addPreference(row);
+    }
+
+    /** Export and Import, which lead the home page (#984). */
+    private static boolean leadsHome(Preference row) {
+        String key = row.getKey();
+        return EXPORT_ROW_KEY.equals(key) || IMPORT_ROW_KEY.equals(key);
     }
 
     @Override protected void updateUIToSettingValues() {
@@ -1425,7 +1502,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     @Override protected void updateUIAvailability() {
         availabilityRefreshesForTests++;
         restoreSearchRows();
-        try { super.updateUIAvailability(); } finally { showGhostMode(); showLikePicture(); filterSettings(); }
+        try { super.updateUIAvailability(); } finally { showGhostMode(); showLikePicture(); showChatBackground(); filterSettings(); }
     }
 
     /**
@@ -1988,6 +2065,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         PreferenceCategory under = pages ? shownPage() : null;
         PreferenceCategory page = listing ? under : null;
         boolean own = listing && ownPages();
+        // The home page with no search: Export and Import sit on it under the notice (#984).
+        boolean home = under == null && terms.length == 0;
         // Each look puts HushGram's name at the top (#455, #762, #797).
         boolean named = Settings.SETTINGS_BLACK_LOOK.savedValue() || Settings.SETTINGS_LIGHT_LOOK.savedValue()
                 || Settings.SETTINGS_FOLLOW_DARK_MODE.savedValue() || Settings.SETTINGS_INSTAGRAM_LOOK.savedValue();
@@ -2053,6 +2132,15 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                     : !listing || held || !own && expandedCategories.contains(group.getKey());
             boolean filled = false;
             for (Preference row : section.getValue()) {
+                // Export and Import lead the home page, one row each: moved there, never copied.
+                // Anywhere else they're back in their category like its other rows.
+                if (leadsHome(row)) {
+                    if (home) {
+                        if (row.getParent() != screen) moveInto(screen, row);
+                        continue;
+                    }
+                    if (row.getParent() == screen) screen.removePreference(row);
+                }
                 String text = searchText(group.getTitle()) + " " + searchText(row.getTitle()) + " "
                         + searchText(row.getSummary()) + " " + searchText(searchAliases.get(row));
                 boolean match = SearchWords.holdsAll(text, needs);
@@ -2613,6 +2701,17 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             if (result == Activity.RESULT_OK) keepLikePicture(data == null ? null : data.getData());
             return;
         }
+        if (request == PICK_CHAT_BACKGROUND) {
+            documentRequest = 0;
+            documentCode = 0;
+            ChatLocks.Chat chat = pickingChat;
+            String account = pickingAccount;
+            pickingChat = null;
+            pickingAccount = null;
+            // Canceled: nothing to do and nothing to say.
+            if (result == Activity.RESULT_OK) keepChatBackground(data == null ? null : data.getData(), chat, account);
+            return;
+        }
         if (request == PICK_SETTINGS_LOGO) {
             documentRequest = 0;
             documentCode = 0;
@@ -2794,6 +2893,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         documentRequest = request;
         documentCode = ++documentSequence;
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        // A chat background may be a short video too (#949).
+        if (request == PICK_CHAT_BACKGROUND) {
+            picker.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+        }
         try {
             startActivityForResult(picker, documentCode);
         } catch (ActivityNotFoundException | SecurityException failure) {
@@ -2987,6 +3090,270 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return headerPictureRefusal(reason);
     }
 
+    static final String CHAT_BACKGROUND_KEY = "hushgram_chat_background_row";
+    static final String CHAT_BACKGROUND_HERE_KEY = "hushgram_chat_background_here_row";
+    static final String REMOVE_CHAT_BACKGROUND_KEY = "hushgram_remove_chat_background";
+
+    /**
+     * The picture behind every chat (#949): Android's file picker for a picture or a short video, then the file
+     * kept as it came in Instagram's files, so a GIF keeps its frames. It waits for Chat background, as its
+     * other rows do.
+     */
+    Row chatBackgroundRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CHAT_BACKGROUND_KEY);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Picture for every chat"));
+        row.setOnPreferenceClickListener(p -> {
+            pickingChat = null;
+            pickingAccount = null;
+            pickPicture(PICK_CHAT_BACKGROUND);
+            return true;
+        });
+        chatBackground = row;
+        return row;
+    }
+
+    /**
+     * The picture for one chat: the chat you opened last on the account in front, as Locked chats offers
+     * it. Its picture shows there in place of the one for every chat.
+     */
+    Row chatBackgroundHereRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CHAT_BACKGROUND_HERE_KEY);
+        row.setPersistent(false);
+        row.actsAtOnce = true;
+        row.setTitle(L10n.t("Picture for the chat you opened last"));
+        row.setOnPreferenceClickListener(p -> {
+            String account = ChatAccounts.active();
+            ChatLocks.Chat chat = ChatBackground.lastChat(account);
+            if (chat == null) return true;
+            pickingChat = chat;
+            pickingAccount = account;
+            pickPicture(PICK_CHAT_BACKGROUND);
+            return true;
+        });
+        chatBackgroundHere = row;
+        return row;
+    }
+
+    /** Takes a chat background off: a list of them, and a tap takes that one off at once. */
+    Row removeChatBackgroundRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(REMOVE_CHAT_BACKGROUND_KEY);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Remove a chat background"));
+        row.setSummary(L10n.t("Pick the one to take off. A chat with its own picture goes back to the one for every chat."));
+        row.setOnPreferenceClickListener(p -> {
+            showChatBackgrounds();
+            return true;
+        });
+        removeChatBackground = row;
+        showChatBackground();
+        return row;
+    }
+
+    /**
+     * What the chat background rows say and allow now. None is keyed to a setting, so the page's own
+     * availability pass leaves them to this, run with it.
+     */
+    void showChatBackground() {
+        boolean available = Settings.CHAT_BACKGROUND_PICTURE.isAvailable();
+        String name = Settings.CHAT_BACKGROUND_PICTURE.savedValue();
+        String waits = L10n.t("Turn on Chat background to use this choice.");
+        Row every = chatBackground;
+        if (every != null) {
+            every.setEnabled(available);
+            if (!available) {
+                every.setSummary(waits);
+            } else if (name.isEmpty()) {
+                every.setSummary(L10n.t("Pick a picture, GIF or short video from your phone to show behind the messages in every chat."));
+            } else {
+                every.setSummary(L10n.f("%1$s shows behind the messages in every chat. Tap to pick another.",
+                        L10n.isolate(name)));
+            }
+        }
+        String account = ChatAccounts.active();
+        Row here = chatBackgroundHere;
+        if (here != null) {
+            ChatLocks.Chat last = ChatBackground.lastChat(account);
+            here.setEnabled(available && last != null);
+            if (!available) {
+                here.setSummary(waits);
+            } else if (last == null) {
+                here.setSummary(L10n.t("Open a chat in Instagram, then come back here to give it a picture of its own."));
+            } else if (ChatBackground.hasOwn(account, last.id)) {
+                here.setSummary(L10n.f("%1$s has a picture of its own. Tap to pick another.", L10n.isolate(last.name)));
+            } else {
+                here.setSummary(L10n.f("Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.",
+                        L10n.isolate(last.name)));
+            }
+        }
+        if (removeChatBackground != null) {
+            removeChatBackground.setEnabled(available && (!name.isEmpty() || !ChatBackground.chats(account).isEmpty()));
+        }
+    }
+
+    /**
+     * Copies the picked picture or video into Instagram's files off the main thread, for every chat or for
+     * [chat] of [account]. Its first bytes say which it is. The name is saved before the copy moves in and
+     * put back if it can't, so the rows and the copy never disagree.
+     */
+    private void keepChatBackground(@Nullable Uri uri, @Nullable ChatLocks.Chat chat, @Nullable String account) {
+        Activity activity = getActivity();
+        if (uri == null || activity == null || (chat != null && account == null)) return;
+        Context context = activity.getApplicationContext();
+        Utils.runOnBackgroundThread(() -> {
+            String said;
+            boolean[] video = {false};
+            try {
+                if (chat == null) {
+                    String name = pictureName(context, uri);
+                    String before = Settings.CHAT_BACKGROUND_PICTURE.savedValue();
+                    keepChatBackgroundFile(context.getContentResolver().openInputStream(uri),
+                            ChatBackground.everyChatFile(context), video, new HeaderPicture.Choice() {
+                                @Override
+                                public boolean save() {
+                                    return Settings.CHAT_BACKGROUND_PICTURE.save(name);
+                                }
+
+                                @Override
+                                public void undo() {
+                                    Settings.CHAT_BACKGROUND_PICTURE.save(before);
+                                }
+                            });
+                    said = L10n.t("Chat background set.");
+                } else {
+                    boolean had = ChatBackground.hasOwn(account, chat.id);
+                    keepChatBackgroundFile(context.getContentResolver().openInputStream(uri),
+                            ChatBackground.chatFile(context, account, chat.id), video, new HeaderPicture.Choice() {
+                                @Override
+                                public boolean save() {
+                                    return ChatBackground.give(account, chat.id, chat.name);
+                                }
+
+                                @Override
+                                public void undo() {
+                                    if (!had) ChatBackground.takeBack(account, chat.id);
+                                }
+                            });
+                    said = L10n.f("%1$s has its own background now.", L10n.isolate(chat.name));
+                }
+                ChatBackground.changed();
+            } catch (HeaderPicture.Refused refused) {
+                Logger.printInfo(() -> "Chat background refused: " + refused.reason + (video[0] ? " (video)" : ""));
+                said = chatBackgroundRefusal(refused.reason, video[0]);
+            } catch (Exception failure) {
+                // The class only: a provider's message can carry the document's name or address.
+                Logger.printInfo(() -> "Chat background unreadable: " + failure.getClass().getSimpleName());
+                said = chatBackgroundRefusal(HeaderPicture.Refusal.UNREADABLE, video[0]);
+            }
+            String result = said;
+            Utils.runOnMainThread(() -> {
+                showChatBackground();
+                Utils.showToastShort(result);
+            });
+        });
+    }
+
+    /**
+     * Keeps the picked file from [input] as [target]: a video, by its first bytes, in chunks under the video
+     * limit, anything else as a picture. [video] says afterwards which it was taken for.
+     */
+    private static void keepChatBackgroundFile(@Nullable InputStream input, File target, boolean[] video,
+            HeaderPicture.Choice choice) throws HeaderPicture.Refused {
+        if (input == null) throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, "No stream to read");
+        BufferedInputStream buffered = new BufferedInputStream(input);
+        byte[] head = new byte[12];
+        int count = 0;
+        try {
+            buffered.mark(head.length);
+            while (count < head.length) {
+                int read = buffered.read(head, count, head.length - count);
+                if (read < 0) break;
+                count += read;
+            }
+            buffered.reset();
+        } catch (IOException | RuntimeException failure) {
+            try {
+                buffered.close();
+            } catch (IOException ignored) {
+                // Turned down already.
+            }
+            throw new HeaderPicture.Refused(HeaderPicture.Refusal.UNREADABLE, failure.getClass().getSimpleName());
+        }
+        video[0] = ChatBackground.looksLikeVideo(head, count);
+        if (video[0]) {
+            ChatBackground.keepVideo(buffered, target, choice);
+        } else {
+            LikePicture.keepAsItCame(buffered, target, choice);
+        }
+    }
+
+    /** One short sentence per refusal of a chat background, each fitting a toast: a video's own, or a picture's. */
+    static String chatBackgroundRefusal(HeaderPicture.Refusal reason, boolean video) {
+        if (!video) {
+            return reason == HeaderPicture.Refusal.NOT_A_PICTURE
+                    ? L10n.t("That isn't a picture or video.")
+                    : likePictureRefusal(reason);
+        }
+        switch (reason) {
+            case NOT_A_PICTURE:
+                return L10n.t("Android can't play that video.");
+            case TOO_LARGE:
+                return L10n.f("That video is over %1$d MB.", ChatBackground.MAX_VIDEO_MEGABYTES);
+            case NOT_SAVED:
+                return L10n.t("Couldn't save the video.");
+            default:
+                return L10n.t("Couldn't read that video.");
+        }
+    }
+
+    /**
+     * The chat backgrounds set on the account in front: the one for every chat first, then each chat's own.
+     * A tap takes that one off at once.
+     */
+    private void showChatBackgrounds() {
+        Context context = getActivity();
+        if (context == null) return;
+        String account = ChatAccounts.active();
+        List<ChatLocks.Chat> chats = ChatBackground.chats(account);
+        boolean every = !Settings.CHAT_BACKGROUND_PICTURE.savedValue().isEmpty();
+        List<CharSequence> names = new ArrayList<>();
+        if (every) names.add(L10n.t("Every chat"));
+        for (ChatLocks.Chat chat : chats) names.add(chat.name);
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(L10n.t("Remove a chat background"));
+        if (names.isEmpty()) {
+            builder.setMessage(L10n.t("No chat has a background picture."));
+        } else {
+            builder.setItems(names.toArray(new CharSequence[0]), (dialog, which) -> {
+                if (!allowMutation()) return;
+                ChatLocks.Chat chat = every && which == 0 ? null : chats.get(which - (every ? 1 : 0));
+                removeChatBackground(context.getApplicationContext(), chat, account);
+            });
+        }
+        show(builder.setNegativeButton(L10n.t("Close"), null));
+    }
+
+    /** Takes the picture for every chat, or [chat]'s own, off, then its copy away, off the main thread. */
+    private void removeChatBackground(Context context, @Nullable ChatLocks.Chat chat, @Nullable String account) {
+        Utils.runOnBackgroundThread(() -> {
+            boolean saved = chat == null ? Settings.CHAT_BACKGROUND_PICTURE.save("")
+                    : account != null && ChatBackground.takeBack(account, chat.id);
+            if (saved) {
+                ChatBackground.changed();
+                File copy = chat == null ? ChatBackground.everyChatFile(context)
+                        : ChatBackground.chatFile(context, account, chat.id);
+                if (copy.exists() && !copy.delete()) Logger.printInfo(() -> "A chat background copy couldn't be removed");
+            }
+            Utils.runOnMainThread(() -> {
+                showChatBackground();
+                Utils.showToastShort(saved ? L10n.t("Chat background removed.") : L10n.t("Couldn't start that. Try again."));
+            });
+        });
+    }
+
     static final String RESET_SETTINGS_HEADER_KEY = "hushgram_reset_settings_header";
 
     /**
@@ -3026,8 +3393,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         row.setKey(Settings.SETTINGS_HEADER_NAME.key);
         row.setTitle(L10n.t("Settings page name"));
         row.setDialogTitle(L10n.t("Settings page name"));
-        row.setDialogMessage(L10n.f("A name of your own at the top of this page, in place of HushGram. Up to %1$d "
-                + "characters. Leave it blank for HushGram.", SettingsHeader.MAX_NAME));
+        // The main page, by name: in category view this row sits on Settings entry's own page, whose
+        // top says Settings entry, so "this page" read as a name that never showed (#951).
+        row.setDialogMessage(L10n.f("A name of your own at the top of HushGram's main page, in place of HushGram. "
+                + "Up to %1$d characters. Leave it blank for HushGram.", SettingsHeader.MAX_NAME));
         row.setPositiveButtonText(L10n.t("Save"));
         row.setNegativeButtonText(L10n.t("Cancel"));
         EditText field = row.getEditText();
@@ -3102,8 +3471,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static String settingsNameSummary(String text) {
         String name = SettingsHeader.cleanName(text);
         return name.isEmpty()
-                ? L10n.t("HushGram shows at the top of this page.")
-                : L10n.f("The top of this page says %1$s.", L10n.isolate(name));
+                ? L10n.t("The top of HushGram's main page says HushGram.")
+                : L10n.f("The top of HushGram's main page says %1$s.", L10n.isolate(name));
     }
 
     /** One short sentence per refusal, each fitting a toast. */
@@ -3208,6 +3577,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         if (galleryFolders != null) galleryFolders.setEnabled(!busy && SaveTree.picked());
         Preference folder = findPreference(Settings.SAVE_FOLDER.key);
         if (folder instanceof FolderRow) ((FolderRow) folder).showWhere();
+        Preference comments = findPreference(Settings.COMMENT_SAVE_FOLDER.key);
+        if (comments instanceof FolderRow) ((FolderRow) comments).showWhere();
     }
 
     private static boolean isFontRequest(int request) {
@@ -6167,6 +6538,32 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /**
+     * Settings language (#947): the language Instagram runs in first, then English and every table,
+     * each named in itself, so the way back reads whatever was picked. A pick owes a restart.
+     */
+    static SettingsLanguageRow settingsLanguageRow(Context context) {
+        SettingsLanguageRow row = new SettingsLanguageRow(context);
+        row.setKey(BaseSettings.SETTINGS_LANGUAGE.key);
+        row.setTitle(L10n.t("Settings language"));
+        row.setDialogTitle(L10n.t("Settings language"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        List<String> tags = L10nLanguages.tags();
+        CharSequence[] entries = new CharSequence[tags.size() + 1];
+        CharSequence[] values = new CharSequence[tags.size() + 1];
+        entries[0] = L10n.t("Same as Instagram");
+        values[0] = "";
+        for (int i = 0; i < tags.size(); i++) {
+            // Each language's own name, never translated, so it reads the same way round in any layout.
+            entries[i + 1] = L10n.isolate(L10nLanguages.name(tags.get(i)));
+            values[i + 1] = tags.get(i);
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(BaseSettings.SETTINGS_LANGUAGE.savedValue());
+        return row;
+    }
+
     /** What the list calls [icon]. HushGram's own name isn't translated. */
     static String appIconLabel(AppIconChoice icon) {
         switch (icon) {
@@ -6302,6 +6699,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /** How far the seek bar keeps above the gesture line, from a slider in dp under Seek bar right above the gesture line (#956). */
+    static SliderRow reelSeekGapRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.REEL_SEEK_GESTURE_GAP, 2, L10n.t("%1$d dp"));
+        row.setTitle(L10n.t("Gap above the gesture line"));
+        row.setText(String.valueOf(Settings.REEL_SEEK_GESTURE_GAP.savedValue()));
+        return row;
+    }
+
     /** How far a double tap moves a video story, from a slider in seconds under Double tap to skip on stories (#887). */
     static SliderRow storySkipLengthRow(Context context) {
         SliderRow row = new SliderRow(context, Settings.STORY_DOUBLE_TAP_SKIP_SECONDS, 1, L10n.t("%1$d seconds"));
@@ -6391,6 +6796,22 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_REFRACT_STRENGTH, 10, L10n.t("%1$d%%"));
         row.setTitle(L10n.t("Refraction intensity"));
         row.setText(String.valueOf(Settings.GLASS_TAB_BAR_REFRACT_STRENGTH.savedValue()));
+        return row;
+    }
+
+    /** How strong the colors behind the glass come through, from a slider in percent (#875). */
+    static SliderRow glassSaturationRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_SATURATION, 10, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Color saturation"));
+        row.setText(String.valueOf(Settings.GLASS_TAB_BAR_SATURATION.savedValue()));
+        return row;
+    }
+
+    /** How much room the pill leaves at the screen's sides, from a slider in percent of the room it always had (#875). */
+    static SliderRow glassSideMarginRow(Context context) {
+        SliderRow row = new SliderRow(context, Settings.GLASS_TAB_BAR_SIDE_MARGIN, 10, L10n.t("%1$d%%"));
+        row.setTitle(L10n.t("Side margin"));
+        row.setText(String.valueOf(Settings.GLASS_TAB_BAR_SIDE_MARGIN.savedValue()));
         return row;
     }
 
@@ -6501,19 +6922,32 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
-    /** The sentence under the emoji row for [choice]. */
-    static String emojiSummary(EmojiChoice choice) {
+    /**
+     * The sentence under the emoji row for [choice], told the truth when [hindrance] keeps it off
+     * Instagram's text: no font kept (a settings backup leaves it out), or no system app to give
+     * Instagram's EmojiCompat its font (#946).
+     */
+    static String emojiSummary(EmojiChoice choice, EmojiFonts.Hindrance hindrance) {
+        if (hindrance == EmojiFonts.Hindrance.NOT_KEPT) {
+            return L10n.t("The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, "
+                    + "so choose it again here.");
+        }
+        String chosen;
         switch (choice) {
             case PHONE:
                 return L10n.t("Your phone's emoji, or Google's with the switch above on. You can also download a free "
                         + "emoji pack or pick a color emoji font file.");
             case FILE:
-                return L10n.t("Emoji draw from the emoji font file you picked. Pick it again to change the file. "
+                chosen = L10n.t("Emoji draw from the emoji font file you picked. Pick it again to change the file. "
                         + "Restart Instagram to see a change.");
+                break;
             default:
-                return L10n.f("Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.",
+                chosen = L10n.f("Emoji draw as %1$s, downloaded from its maker. Restart Instagram to see a change.",
                         L10n.isolate(emojiLabel(choice)));
         }
+        if (hindrance != EmojiFonts.Hindrance.NO_FONT_PROVIDER) return chosen;
+        return chosen + " " + L10n.t("No system app on this phone gives Instagram its emoji font, so text keeps your "
+                + "phone's emoji. On most phones that app is Google Play services.");
     }
 
     /**
@@ -6779,7 +7213,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static SwitchPreference reelDownloadButtonRow(Context context) {
         return toggle(context, Settings.REEL_DOWNLOAD_BUTTON, L10n.t("Download button on reels"),
                 L10n.t("Puts a download icon under Save beside a reel, so one tap saves it the way Download in its "
-                        + "menu does. Needs Download on reels."));
+                        + "menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on "
+                        + "reels."));
     }
 
     /** Whether a tap on that icon asks what to save first (#524), right under it. */
@@ -7305,7 +7740,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
     /** What the tab order [saved] does, for its row's summary. */
     static String tabOrderSummary(String saved) {
-        if (TabOrder.parse(saved).isEmpty()) return L10n.t("The tab bar keeps Instagram's order.");
+        if (TabOrder.parse(saved).isEmpty()) {
+            return L10n.t("Pick which tabs the bar shows, Activity included, and drag them into your own order. "
+                    + "Right now it keeps Instagram's order.");
+        }
         List<String> labels = new ArrayList<>();
         for (String name : TabOrder.choices(saved)) labels.add(L10n.isolate(tabLabel(name)));
         String order = String.join(", ", labels);
@@ -7372,6 +7810,80 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             TabPicker.fill(list, instagrams, defaults);
             reset[0] = true;
         });
+    }
+
+    /** What the chat menu's list calls each button; any box can change. */
+    static final TabPicker.Names CHAT_MENU_BUTTONS = new TabPicker.Names() {
+        @Override public String label(String name) {
+            return HeaderMenu.label(name);
+        }
+
+        @Override public boolean fixed(String name) {
+            return false;
+        }
+    };
+
+    /** The row that opens the list of a chat's top bar buttons for its three-dot menu (#966). Its summary names them. */
+    Row chatHeaderMenuRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(Settings.CHAT_HEADER_MENU.key);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Chat menu buttons"));
+        row.setSummary(chatHeaderMenuSummary(Settings.CHAT_HEADER_MENU.savedValue()));
+        row.setOnPreferenceClickListener(tapped -> {
+            showChatHeaderMenu(row);
+            return true;
+        });
+        return row;
+    }
+
+    /** What the chat menu [saved] holds, for its row's summary. */
+    static String chatHeaderMenuSummary(String saved) {
+        List<String> picked = HeaderMenu.parse(saved);
+        if (picked.isEmpty()) {
+            return L10n.t("Pick buttons at the top of a chat to put in one three-dot menu, in your own order. "
+                    + "Right now they all stay on the bar.");
+        }
+        List<String> labels = new ArrayList<>();
+        for (String action : picked) labels.add(L10n.isolate(HeaderMenu.label(action)));
+        String moved = String.join(", ", labels);
+        return L10n.f("In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.", moved);
+    }
+
+    /**
+     * The chat's top bar buttons, each with a box for whether it goes in the three-dot menu and a handle to drag it
+     * into the menu's order, built like the tab list ({@link TabPicker}). OK saves the ticked ones in the list's order,
+     * Reset unticks all of them without saving, and Cancel leaves everything as it was (#966).
+     */
+    void showChatHeaderMenu(Row row) {
+        Context context = getActivity();
+        if (context == null) return;
+        String saved = Settings.CHAT_HEADER_MENU.savedValue();
+        LinearLayout list = TabPicker.list(context, HeaderMenu.rows(saved), new LinkedHashSet<>(HeaderMenu.parse(saved)),
+                CHAT_MENU_BUTTONS);
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(list);
+        AlertDialog dialog = show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Chat menu buttons"))
+                .setMessage(L10n.t("Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar."))
+                .setView(scroll)
+                .setNeutralButton(L10n.t("Reset"), null)
+                .setNegativeButton(L10n.t("Cancel"), null)
+                .setPositiveButton(L10n.t("OK"), (shown, which) -> {
+                    if (!allowMutation(row, true)) return;
+                    Set<String> ticked = TabPicker.tickedOf(list);
+                    List<String> picked = new ArrayList<>();
+                    for (String action : TabPicker.orderOf(list)) {
+                        if (ticked.contains(action)) picked.add(action);
+                    }
+                    String chosen = HeaderMenu.join(picked);
+                    if (!chosen.equals(Settings.CHAT_HEADER_MENU.savedValue())) Settings.CHAT_HEADER_MENU.save(chosen);
+                    row.setSummary(chatHeaderMenuSummary(Settings.CHAT_HEADER_MENU.savedValue()));
+                }));
+        if (dialog == null) return;
+        // A click listener of its own, so Reset changes the list without closing it.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(
+                tapped -> TabPicker.fill(list, HeaderMenu.ACTIONS, new LinkedHashSet<>(), CHAT_MENU_BUTTONS));
     }
 
     /** What a swipe right on Home opens (#589). Its summary says what the choice does. */
@@ -7573,10 +8085,14 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     /** What the list calls [step]. */
     static String glassHeightLabel(GlassHeight step) {
         switch (step) {
+            case SLIM:
+                return L10n.t("Slim");
             case COMPACT:
                 return L10n.t("Compact");
             case TALL:
                 return L10n.t("Tall");
+            case EXTRA_TALL:
+                return L10n.t("Extra tall");
             default:
                 return L10n.t("Standard");
         }
@@ -7710,6 +8226,44 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.t("A little higher"),
                 L10n.t("Higher"),
         }, L10n.t("Comment line height on stories"));
+        return row;
+    }
+
+    /** Which side of the centered logo Home's header buttons sit on (#912). Its values are the sides' own names. */
+    static ChoiceRow<HomeButtonsSide> homeButtonsSideRow(Context context) {
+        ChoiceRow<HomeButtonsSide> row = new ChoiceRow<>(context, Settings.HOME_HEADER_BUTTONS_SIDE,
+                HomeButtonsSide.values(), new String[] {
+                        L10n.t("The buttons stay on both sides of the logo, as Instagram has them."),
+                        L10n.t("Every button sits together on the left of the logo. Restart Instagram to see the change."),
+                        L10n.t("Every button sits together on the right of the logo. Restart Instagram to see the change."),
+                }, L10n.t("Turn on Center the logo on Home's header to use this choice."));
+        fill(row, Settings.HOME_HEADER_BUTTONS_SIDE, HomeButtonsSide.values(), new String[] {
+                L10n.t("Both sides"),
+                L10n.t("Left"),
+                L10n.t("Right"),
+        }, L10n.t("Home header buttons"));
+        return row;
+    }
+
+    /** How Move story controls off the story spaces what it moves (#948, #957). Its values are the spacings' own names. */
+    static ChoiceRow<StoryControlsSpacing> storyControlsSpacingRow(Context context) {
+        ChoiceRow<StoryControlsSpacing> row = new ChoiceRow<>(context, Settings.STORY_CONTROLS_SPACING,
+                StoryControlsSpacing.values(), new String[] {
+                        L10n.t("The name and progress bar keep Instagram's spacing and move up as far as there's room."),
+                        L10n.t("The name and progress bar sit in the middle of the black space above the story."),
+                        L10n.t("The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                        L10n.t("The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                        L10n.t("A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                        L10n.t("The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room."),
+                }, L10n.t("Turn on Move story controls off the story to use this choice."));
+        fill(row, Settings.STORY_CONTROLS_SPACING, StoryControlsSpacing.values(), new String[] {
+                L10n.t("Instagram's spacing"),
+                L10n.t("Centered above the story"),
+                L10n.t("4 dp gaps"),
+                L10n.t("6 dp gaps"),
+                L10n.t("8 dp gaps"),
+                L10n.t("12 dp gaps"),
+        }, L10n.t("Story controls spacing"));
         return row;
     }
 
@@ -8136,11 +8690,6 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             boolean last = SettingsEntry.isLastWayIn(setting);
             if (last) preference.setEnabled(false);
             preference.setSummary(last ? L10n.t("The last way into these settings stays on.") : wayInSummary(setting));
-        } else if (setting == Settings.ONLY_FOLLOWING) {
-            preference.setSummary(setting.isAvailable()
-                    ? L10n.t("Removes For you from the choices at the top of Home, so it stays on Following or "
-                            + "Favorites. Needs Start Home on Following. Restart Instagram to see the change.")
-                    : L10n.t("Turn on Start Home on Following to use this choice."));
         } else if (setting == Settings.FILL_REEL_SCREEN) {
             // Show the whole reel wins over it, and with descriptions behind the info button nothing said so (#755).
             preference.setSummary(Settings.FIT_REEL_SCREEN.savedValue()
@@ -8218,6 +8767,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             ((GlassReelsHideRow) preference).showSummary();
         } else if (preference instanceof AppIconRow) {
             ((AppIconRow) preference).showSummary();
+        } else if (preference instanceof SettingsLanguageRow) {
+            ((SettingsLanguageRow) preference).showSummary();
         }
         holdLocked(preference);
     }
@@ -8275,6 +8826,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             ((GlassReelsHideRow) listPreference).showSummary();
         } else if (listPreference instanceof AppIconRow) {
             ((AppIconRow) listPreference).showSummary();
+        } else if (listPreference instanceof SettingsLanguageRow) {
+            ((SettingsLanguageRow) listPreference).showSummary();
         } else {
             super.updateListPreferenceSummary(listPreference, setting);
         }
@@ -8314,6 +8867,39 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             // page reads the setting from the row as it does for any change.
             ((FolderRow) preference).setText(clean);
             Utils.showToastShort(L10n.f("Folder set to %1$s.", L10n.isolate(clean)));
+            return false;
+        });
+        return row;
+    }
+
+    /**
+     * The folder media saved from a comment goes to in place of the save folder (#959), cleaned
+     * the way the save folder is. Blank, the default, keeps it with every other save.
+     */
+    static FolderRow commentFolderRow(Context context) {
+        FolderRow row = new CommentFolderRow(context);
+        row.setKey(Settings.COMMENT_SAVE_FOLDER.key);
+        row.setTitle(L10n.t("Comment media folder"));
+        row.setDialogTitle(L10n.t("Comment media folder"));
+        row.setDialogMessage(L10n.t("Photos, GIFs and videos you save from comments go to this folder, under Movies "
+                + "and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it "
+                + "blank to keep them with your other saves."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setSingleLine(true);
+        field.setHint(L10n.t("Folder name"));
+        row.setText(Settings.COMMENT_SAVE_FOLDER.savedValue());
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            if (raw.indexOf('/') >= 0 || raw.indexOf('\\') >= 0) {
+                Utils.showToastShort(L10n.t("Use Choose a folder for a path or an SD card."));
+                return false;
+            }
+            String clean = SaveFolder.cleanName(raw);
+            if (clean.equals(raw)) return true;
+            ((FolderRow) preference).setText(clean);
+            if (!clean.isEmpty()) Utils.showToastShort(L10n.f("Folder set to %1$s.", L10n.isolate(clean)));
             return false;
         });
         return row;
@@ -8555,7 +9141,10 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
                 L10n.isolate(FileNameTemplate.OWNER), L10n.isolate(FileNameTemplate.POSTED),
                 L10n.isolate(FileNameTemplate.DEFAULT)) + " "
                 + L10n.f("%1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.",
-                L10n.isolate(FileNameTemplate.SHORTCODE)));
+                L10n.isolate(FileNameTemplate.SHORTCODE)) + " "
+                + L10n.f("%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without "
+                        + "hashtags. Using either also names photos.",
+                L10n.isolate(FileNameTemplate.CAPTION), L10n.isolate(FileNameTemplate.CAPTION_NO_HASHTAGS)));
         row.setPositiveButtonText(L10n.t("Save"));
         // Android's own Cancel follows the activity's language, as the folder row's did.
         row.setNegativeButtonText(L10n.t("Cancel"));
@@ -8584,6 +9173,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
     static String fileNameSummary(String template, boolean byPost) {
         String names = FileNameTemplate.usesShortcode(template)
                 ? L10n.f("Videos and photos use %1$s. Unknown codes are left out.", L10n.isolate(template))
+                : FileNameTemplate.usesCaption(template)
+                ? L10n.f("Videos and photos use %1$s. A post without a caption leaves it out.", L10n.isolate(template))
                 : L10n.f("Videos are named %1$s. Photos are named %2$s followed by the date and time.",
                         L10n.isolate(template), L10n.isolate(FileNameTemplate.PHOTO_PREFIX));
         return byPost ? names + " " + L10n.t("With Name saves by account and post time on, only a save that "
@@ -9075,6 +9666,25 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         return row;
     }
 
+    /** The only profiles Keep profile history keeps, one to a line, or none for every profile you open (#966). */
+    static AccountsRow profileHistoryAccountsRow(Context context) {
+        AccountsRow row = new AccountsRow(context);
+        row.whenEmpty = L10n.t("Every profile you open");
+        row.setKey(Settings.PROFILE_HISTORY_ACCOUNTS.key);
+        row.setTitle(L10n.t("Only these profiles"));
+        row.setDialogTitle(L10n.t("Only these profiles"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. Leave it empty to keep every profile you open. "
+                + "A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.PROFILE_HISTORY_ACCOUNTS.savedValue());
+        return row;
+    }
+
     /** Who can ring your phone with a call (#578). Its summary says what the choice does. */
     static CallBlockModeRow callBlockModeRow(Context context) {
         CallBlockModeRow row = new CallBlockModeRow(context);
@@ -9171,6 +9781,9 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * whoever sets it: the person, the shared page syncing it from the setting, or an import.
      */
     static final class AccountsRow extends EditTextPreference {
+        /** What the summary says while the list holds no one, when that isn't No accounts yet. */
+        @Nullable String whenEmpty;
+
         AccountsRow(Context context) {
             super(context);
         }
@@ -9184,7 +9797,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         @Override
         public void setText(String text) {
             super.setText(text);
-            setSummary(priorityAccountsSummary(text));
+            setSummary(whenEmpty != null && StoryPriority.accounts(text).isEmpty() ? whenEmpty : priorityAccountsSummary(text));
         }
 
         @Override
@@ -9427,7 +10040,7 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
      * The save folder's row. Its summary follows its text, whoever sets it: the person, the shared
      * page syncing it from the setting, or an import.
      */
-    static final class FolderRow extends EditTextPreference {
+    static class FolderRow extends EditTextPreference {
         FolderRow(Context context) {
             super(context);
         }
@@ -9466,6 +10079,29 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             super.showDialog(state);
             if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
             fitAboveKeyboard(getDialog());
+        }
+    }
+
+    /**
+     * The comment media folder's row (#959): blank keeps comment media with the other saves, and a
+     * name is a folder of its own next to the save folder, or inside the folder that's picked.
+     */
+    static final class CommentFolderRow extends FolderRow {
+        CommentFolderRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        void showWhere() {
+            String name = SaveFolder.cleanName(getText());
+            if (name.isEmpty()) {
+                setSummary(L10n.t("Photos, GIFs and videos you save from comments go with your other saves."));
+            } else if (SaveTree.reachable(getContext())) {
+                setSummary(L10n.f("Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.",
+                        L10n.isolate(name)));
+            } else {
+                setSummary(folderSummary(name));
+            }
         }
     }
 
@@ -10298,6 +10934,39 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
         }
     }
 
+    /** Settings language (#947), with the picked language's name under the title. */
+    static final class SettingsLanguageRow extends ListPreference {
+        SettingsLanguageRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setValue(String value) {
+            super.setValue(value);
+            showSummary();
+        }
+
+        void showSummary() {
+            CharSequence chosen = getEntry();
+            setSummary(chosen == null ? L10n.t("Same as Instagram") : chosen);
+        }
+
+        @Override
+        protected void onBindView(View view) {
+            super.onBindView(view);
+            showAllText(view);
+            ScreenColors.row(view, this);
+            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+        }
+
+        /** Its list takes the screen's colours, as the other rows' dialogs do. */
+        @Override
+        protected void showDialog(Bundle state) {
+            super.showDialog(state);
+            if (getDialog() instanceof AlertDialog) ScreenColors.dialog((AlertDialog) getDialog());
+        }
+    }
+
     /** The home screen icon (#284). Its summary says the choice, as Scroll break's does. */
     static final class AppIconRow extends ListPreference {
         AppIconRow(Context context) {
@@ -10315,7 +10984,13 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
             for (AppIconChoice candidate : AppIconChoice.values()) {
                 if (candidate.name().equals(getValue())) icon = candidate;
             }
-            setSummary(appIconSummary(icon));
+            String summary = appIconSummary(icon);
+            // An icon theme keeps its own icon on the home screen whatever is picked (#951).
+            if (AppIcon.iconThemed(getContext())) {
+                summary += " " + L10n.t("Your phone's icon theme draws its own icon for Instagram, so the home "
+                        + "screen keeps showing that one. Custom app icon still works.");
+            }
+            setSummary(summary);
         }
 
         @Override
@@ -11197,7 +11872,8 @@ public final class HushgramPreferenceFragment extends AbstractPreferenceFragment
 
         /** The summary is the sentence for the emoji chosen, not the entry. */
         void showSummary() {
-            setSummary(emojiSummary(emojiChoice(getValue())));
+            EmojiChoice choice = emojiChoice(getValue());
+            setSummary(emojiSummary(choice, EmojiFonts.hindrance(getContext(), choice)));
         }
 
         @Override

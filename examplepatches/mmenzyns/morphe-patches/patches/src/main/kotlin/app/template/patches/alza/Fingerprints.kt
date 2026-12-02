@@ -120,3 +120,21 @@ object ShareCommandShareFingerprint : Fingerprint(
     returnType = "V"
 )
 
+
+/**
+ * Lazy initializer lambda of Alza's Alzee (chatbot "magic button") settings holder.
+ * One switch branch reads SharedPreferences "button_visibility_key", another reads
+ * the remote flag "isMagicButtonHideEnabled". The bubble is visible when
+ * !flag || visibilityPref.
+ */
+object AlzeeButtonSettingsFingerprint : Fingerprint(
+    name = "invoke",
+    returnType = "Ljava/lang/Object;",
+    parameters = emptyList(),
+    custom = { method, _ ->
+        val strings = method.implementation?.instructions?.mapNotNull { inst ->
+            (inst as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+        }?.map { it.string } ?: emptyList()
+        "button_visibility_key" in strings && "isMagicButtonHideEnabled" in strings
+    }
+)

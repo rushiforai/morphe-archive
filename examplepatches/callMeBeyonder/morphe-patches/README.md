@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.22.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.22.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;34 patches total
+> **[v1.23.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;36 patches total
 
 **Apps at a glance:**
 
@@ -42,6 +42,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [RP Hypertrophy](#app-rp-hypertrophy) | 1.11.0 | XAPK |  | 1 |
 | [Runna](#app-runna) | 8.61.0 | APKS |  | 1 |
 | [StrongLifts](#app-stronglifts) | 4.4.1 | APKM | 🔒 | 1 |
+| [Zombies, Run!](#app-zombies-run) | 12.5.4 | XAPK |  | 2 |
 
 > **Input:** APK = single APK · APKM/XAPK/APKS = split containers — patch the whole container, not the base APK. **Root:** must be mounted over the Play-signed install.
 
@@ -376,6 +377,23 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | **Unlock Pro (Root)** | Unlocks all Pro and PowerPack features. Requires root: the patched build must be mounted over the genuine Play-signed install — a normal sideload will not run. |  |
+
+</details>
+
+<a id="app-zombies-run"></a>
+<details>
+<summary>Zombies, Run!&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;XAPK</summary>
+<br>
+
+**Supported versions:**
+
+| 12.5.4 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Remove pre-roll adverts** | Stops the first-party pre-roll audio advert from being attached to the next runnable episode, so runs start without the promo clip. Post-run advert cards and the in-app promotional banners are not touched. Unlocking the membership already suppresses pre-rolls for members; this patch also works on its own. |  |
+| **Unlock Membership** | Reports the top Zombies, Run! membership tier (Vip) and the top Marvel Move tier (Founder) to every tier check in the app, and grants the memberships content check unconditionally. Episodes, virtual races, supply-drop rarity, the upsell state and the pre-roll advert gate then behave as for a full member. The Play purchase flow is left untouched (purchases and restore still fail on a re-signed build) and the server keeps its own entitlement data. |  |
 
 </details>
 

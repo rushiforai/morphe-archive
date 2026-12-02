@@ -53,11 +53,8 @@ private const val VIEWER_WINDOW = """
     return-void
 """
 
-@Suppress("unused")
-val dismissWithoutTearingPatch = bytecodePatch(
-    name = "Dismiss without tearing",
-    description = "Swiping a photo away to close it looks smooth instead of tearing.",
-) {
+/** No name, so it is not listed in Morphe. Pulled in by Media and tweaks and Modern UI. */
+internal val dismissWithoutTearingPatch = bytecodePatch {
     compatibleWith(JOEY)
 
     execute {

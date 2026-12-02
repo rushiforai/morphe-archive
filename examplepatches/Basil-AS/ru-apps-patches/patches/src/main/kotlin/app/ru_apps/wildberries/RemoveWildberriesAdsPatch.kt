@@ -240,7 +240,7 @@ private val removeWildberriesAdIdPatch = resourcePatch {
 val removeWildberriesAdsPatch = bytecodePatch(
     name = "Remove Wildberries ads",
     description = "Removes Wildberries home banners, grid banners, profile banners, promo headers, product recommendations, and lottery popups.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_WILDBERRIES)
 

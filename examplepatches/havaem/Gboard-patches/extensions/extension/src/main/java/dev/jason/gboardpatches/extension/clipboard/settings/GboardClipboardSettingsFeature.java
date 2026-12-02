@@ -166,6 +166,19 @@ public final class GboardClipboardSettingsFeature
                                                 .PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED,
                                         value)
                                 .apply()));
+                generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                        GboardSettingsText.get(context,
+                                R.string.gboard_patches_clipboard_strip_url_tracking_title),
+                        GboardSettingsText.get(context,
+                                R.string.gboard_patches_clipboard_strip_url_tracking_summary),
+                        clipboardEnabled,
+                        GboardClipboardSettings.readClipboardStripUrlTracking(preferences),
+                        value -> preferences.edit()
+                                .putBoolean(
+                                        GboardClipboardSettings
+                                                .PREF_KEY_CLIPBOARD_STRIP_URL_TRACKING,
+                                        value)
+                                .apply()));
 
                 appendSelectAllRows(generalRows, host, context, preferences, clipboardEnabled);
 

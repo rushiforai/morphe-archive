@@ -51,8 +51,8 @@ final class Analyzer {
     static final double VOCAL_WINDOW_SEC = (958 * 1024) / 44100.0;
     /** The decoded opening and end kept for the decks. */
     static final double HEAD_SEC = 150, TAIL_SEC = 120;
-    /** Longer songs (DJ sets, albums in one) are not analysed: a plain crossfade (versions.md, 8 minutes). */
-    static final double MAX_SONG_SEC = 480;
+    /** Longer songs (DJ sets, albums in one) are not analysed: a plain crossfade (versions.md, 15 minutes; 8 until 2026-12-01). */
+    static final double MAX_SONG_SEC = 900;
 
     /** A song over MAX_SONG_SEC: not analysed, never retried, and not a failure (status "tooLong"). */
     static final class TooLong extends IOException {

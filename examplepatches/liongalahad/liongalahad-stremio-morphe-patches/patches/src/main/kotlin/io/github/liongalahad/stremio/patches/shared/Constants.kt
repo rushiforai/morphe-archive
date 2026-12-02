@@ -7,7 +7,6 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal object Constants {
     const val PACKAGE_NAME = "com.stremio.one"
-    const val TARGET_VERSION = "1.10.4"
 
     val STREMIO_COMPATIBILITY = Compatibility(
         name = "Stremio Android TV",
@@ -19,7 +18,7 @@ internal object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = TARGET_VERSION,
+                version = "1.10.4",
                 versionCodes = mapOf(
                     SupportedAbi.ARMEABI_V7A to 31048580,
                     SupportedAbi.X86 to 32097156,
@@ -28,6 +27,18 @@ internal object Constants {
                 ),
                 minSdk = 24,
                 description = "Official Stremio Android TV 1.10.4 APK"
+            ),
+            AppTarget(
+                version = "1.13.1",
+                versionCodes = mapOf(
+                    SupportedAbi.ARMEABI_V7A to 102348577,
+                    SupportedAbi.X86 to 103397153,
+                    SupportedAbi.ARM64_V8A to 104445729,
+                    SupportedAbi.X86_64 to 105494305
+                ),
+                isExperimental = true,
+                minSdk = 24,
+                description = "Stremio Android TV 1.13.1 test build"
             )
         )
     )

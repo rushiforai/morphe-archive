@@ -8,7 +8,7 @@ import app.template.patches.zalo.attachNezumiSettings
 import app.template.patches.zalo.installChatAvatarComet
 import app.zeldrisho.patches.shared.Constants.COMPATIBILITY_ZALO_261002_AND_EXPERIMENTAL
 
-/** Registers the Zeldris controls in the shared Pro Setting screen. */
+/** Registers the Zeldris controls in the shared Zen Setting screen. */
 internal val zeldrisSettingsPatch = bytecodePatch {
     compatibleWith(COMPATIBILITY_ZALO_261002_AND_EXPERIMENTAL)
     extendWith("extensions/extension.mpe")

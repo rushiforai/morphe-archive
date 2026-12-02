@@ -18,6 +18,9 @@ val clientIdPatch = bytecodePatch(
 ) {
     compatibleWith(JOEY)
 
+    // Brings in the extension class that the problem report uses to show which client ID is in use.
+    dependsOn(problemReportPatch)
+
     val clientId by stringOption(
         "client-id",
         null,
@@ -56,6 +59,7 @@ val clientIdPatch = bytecodePatch(
             ClientIdFingerprint.method,
             1,
             """
+            invoke-static {}, Lapp/mightymorphing/extension/joey/ApiTrace;->spoofedClient()V
             const-string v0, "$id"
             return-object v0
             """,

@@ -11,11 +11,14 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -28,7 +31,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowPopupMenu;
 import org.robolectric.shadows.ShadowToast;
 
 import java.util.HashMap;
@@ -103,6 +108,7 @@ public class SeenChoiceButtonTest {
         Settings.READ_WITHOUT_SEEN_RECEIPT.resetToDefault();
         Settings.MARK_READ_IN_CHAT.resetToDefault();
         Settings.SEEN_PER_CHAT.resetToDefault();
+        Settings.GLASS_MENUS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         ThreadSeen.forgetMarks();
@@ -202,8 +208,8 @@ public class SeenChoiceButtonTest {
         Menu menu = popup.getMenu();
         assertEquals(3, menu.size());
         assertEquals("Use the HushGram setting", String.valueOf(menu.getItem(0).getTitle()));
-        assertEquals("Hold Seen in this chat", String.valueOf(menu.getItem(1).getTitle()));
-        assertEquals("Send Seen in this chat", String.valueOf(menu.getItem(2).getTitle()));
+        assertEquals("Always hold Seen in this chat", String.valueOf(menu.getItem(1).getTitle()));
+        assertEquals("Always send Seen in this chat", String.valueOf(menu.getItem(2).getTitle()));
         assertTrue(menu.getItem(0).isChecked());
         assertFalse(menu.getItem(1).isChecked());
         assertFalse(menu.getItem(2).isChecked());
@@ -215,6 +221,90 @@ public class SeenChoiceButtonTest {
         assertFalse(menu.getItem(0).isChecked());
         assertTrue(menu.getItem(2).isChecked());
         assertNothingReported();
+    }
+
+    /** #924: a held Seen puts Mark as read first in the eye's menu, and it goes once with the chat's choice kept. */
+    @Test
+    public void markAsReadComesFirstAndLeavesTheChatsChoice() {
+        open();
+        held("t1");
+        assertTrue(eye().performClick());
+        Menu menu = SeenChoiceButton.shownForTests().getMenu();
+        assertEquals(4, menu.size());
+        assertEquals("Mark as read", String.valueOf(menu.getItem(0).getTitle()));
+        assertFalse("a one-time action, never checked like a choice", menu.getItem(0).isChecked());
+        assertEquals("Always send Seen in this chat", String.valueOf(menu.getItem(3).getTitle()));
+        assertTrue("the chat's own choice is still the checked one", menu.getItem(1).isChecked());
+
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        assertEquals("Marked as read", toast());
+        assertFalse(ThreadSeen.hasHeld("a1", "t1", 0));
+        assertEquals("the chat still follows the setting", Choice.SWITCH, ThreadSeen.choiceOf("a1", "t1"));
+        assertTrue("so its next Seen is held again", ThreadSeen.holdsHere("a1", "t1"));
+
+        assertTrue(eye().performClick());
+        assertEquals("nothing held, only the choices", 3, SeenChoiceButton.shownForTests().getMenu().size());
+        assertNothingReported();
+    }
+
+    /** #924: with the check mark's switch off, a held Seen is still kept for the eye's Mark as read. */
+    @Test
+    public void withTheCheckMarkOffTheEyesMenuStillMarksRead() {
+        Settings.MARK_READ_IN_CHAT.save(false);
+        open();
+        assertTrue(ThreadSeen.hold(new ThreadSeenTest.Receipt("t1", "m1"), new ThreadSeenTest.Session("a1"),
+                () -> true, () -> false, () -> false, chats, () -> 5_000L));
+        ShadowLooper.idleMainLooper();
+        assertNull("no check mark of its own", checkMark());
+
+        assertTrue(eye().performClick());
+        Menu menu = SeenChoiceButton.shownForTests().getMenu();
+        assertEquals("Mark as read", String.valueOf(menu.getItem(0).getTitle()));
+        assertTrue(menu.performIdentifierAction(menu.getItem(0).getItemId(), 0));
+        assertEquals("Marked as read", toast());
+        assertEquals(Choice.SWITCH, ThreadSeen.choiceOf("a1", "t1"));
+        assertNothingReported();
+    }
+
+    /** With Glass menus on (#966) the eye's menu opens as glass: a line still picks, and leaving the chat closes it. */
+    @Test
+    public void withGlassMenusTheEyesMenuOpensAsGlass() {
+        Settings.GLASS_MENUS.save(true);
+        Settings.READ_WITHOUT_SEEN_RECEIPT.save(false);
+        open();
+        assertTrue(eye().performClick());
+        Dialog glass = ShadowDialog.getLatestDialog();
+        assertNotNull("shown as glass", glass);
+        assertTrue(glass.isShowing());
+        assertNull("the plain menu never opened", ShadowPopupMenu.getLatestPopupMenu());
+        View hold = line(glass.getWindow().getDecorView(), "Always hold Seen in this chat");
+        assertNotNull(hold);
+        assertTrue(hold.performClick());
+        assertEquals("Seen held in this chat", toast());
+        assertEquals(Choice.HOLD, ThreadSeen.choiceOf("a1", "t1"));
+        assertFalse("a tap closes it", glass.isShowing());
+        assertNull("and lets go of the menu", SeenChoiceButton.shownForTests());
+
+        assertTrue(eye().performClick());
+        Dialog again = ShadowDialog.getLatestDialog();
+        assertTrue(again.isShowing());
+        MarkReadButton.closed(fragment);
+        ShadowLooper.idleMainLooper();
+        assertFalse("leaving the chat closes it", again.isShowing());
+        assertNothingReported();
+    }
+
+    /** The line in [root] whose menu item is titled [title], or null. */
+    private static View line(View root, String title) {
+        if (root.getTag() instanceof MenuItem && title.equals(String.valueOf(((MenuItem) root.getTag()).getTitle()))) {
+            return root;
+        }
+        if (!(root instanceof ViewGroup)) return null;
+        for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) {
+            View found = line(((ViewGroup) root).getChildAt(i), title);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     @Test

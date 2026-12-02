@@ -81,6 +81,7 @@ public class DownloadSettingsTest {
         Settings.SAVE_FOLDER.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
         Settings.FILENAME_TEMPLATE.resetToDefault();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
         Settings.SAVE_FOLDER_PER_ACCOUNT.resetToDefault();
         Settings.SAVE_NAME_BY_POST.resetToDefault();
         Settings.SAVE_POST_DATE.resetToDefault();
@@ -114,6 +115,7 @@ public class DownloadSettingsTest {
         Settings.HOLD_FINGERS.resetToDefault();
         Settings.HOLD_TIME.resetToDefault();
         Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         DownloadHistory.clear(RuntimeEnvironment.getApplication());
         SavesForTests.forgetHistoryForTests();
     }
@@ -133,6 +135,7 @@ public class DownloadSettingsTest {
             assertTrue("the reel button isn't under Downloads", row instanceof SwitchPreference);
             assertEquals("Download button on reels", String.valueOf(row.getTitle()));
             assertTrue(String.valueOf(row.getSummary()).contains("Needs Download on reels"));
+            assertTrue("it says a press and hold asks (#792)", String.valueOf(row.getSummary()).contains("Press and hold it"));
             assertFalse("it starts off", ((SwitchPreference) row).isChecked());
             assertTrue(row.isEnabled());
             ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_REELS.key)).setChecked(false);
@@ -770,8 +773,9 @@ public class DownloadSettingsTest {
     }
 
     /**
-     * Details in a post's menu is under Downloads right below Download feed photos, with the feed
-     * video download in the build, starts off, belongs to that patch and goes in a settings file.
+     * Details in a post's menu is under Downloads right below Download feed photos and Save photos
+     * with music as photos, with the feed video download in the build, starts off, belongs to that
+     * patch and goes in a settings file.
      * A build with only reel downloads has no feed menu for it, so no row.
      */
     @Test
@@ -780,7 +784,7 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             List<Preference> rows = rowsOf(pageIn(controller));
             int details = indexOfKey(rows, Settings.POST_DETAILS.key);
-            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 1, details);
+            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 2, details);
             Preference row = rows.get(details);
             assertEquals("Details in a post's menu", String.valueOf(row.getTitle()));
             assertFalse(((SwitchPreference) row).isChecked());
@@ -791,6 +795,41 @@ public class DownloadSettingsTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             assertEquals(-1, indexOfKey(rowsOf(pageIn(controller)), Settings.POST_DETAILS.key));
             assertFalse(ConfigurationBackup.eligible().containsKey(Settings.POST_DETAILS.key));
+        }
+    }
+
+    /**
+     * Save photos with music as photos (D#980) sits right under Download feed photos with the feed
+     * video download in the build, starts off, waits for Download feed photos and goes in a settings
+     * file. A build with only reel downloads has no row.
+     */
+    @Test
+    public void savePhotosWithMusicAsPhotosSitsUnderDownloadFeedPhotos() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VIDEO_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushgramPreferenceFragment page = pageIn(controller);
+            List<Preference> rows = rowsOf(page);
+            int music = indexOfKey(rows, Settings.MUSIC_PHOTOS_AS_PHOTOS.key);
+            assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 1, music);
+            SwitchPreference row = (SwitchPreference) rows.get(music);
+            assertEquals("Save photos with music as photos", String.valueOf(row.getTitle()));
+            assertFalse("it starts off", row.isChecked());
+            assertFalse("it waits for Download feed photos", row.isEnabled());
+            ((SwitchPreference) page.findPreference(Settings.DOWNLOAD_PHOTOS.key)).setChecked(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(row.isEnabled());
+            assertEquals("Download on a photo post with a song saves the photo right away, without asking photo or "
+                    + "video. Press and hold the Download icon beside a reel to still get the choice.",
+                    String.valueOf(row.getSummary()));
+            assertTrue(Settings.MUSIC_PHOTOS_AS_PHOTOS.getParentSettings().contains(Settings.DOWNLOAD_PHOTOS));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
+        } finally {
+            Settings.DOWNLOAD_PHOTOS.resetToDefault();
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals(-1, indexOfKey(rowsOf(pageIn(controller)), Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
         }
     }
 
@@ -837,7 +876,8 @@ public class DownloadSettingsTest {
             List<Preference> rows = rowsOf(page);
             int full = indexOfKey(rows, Settings.SAVE_PHOTOS_AT_FULL_SIZE.key);
             assertEquals(indexOfKey(rows, Settings.DOWNLOAD_PHOTOS.key) + 1, full);
-            assertEquals(full + 1, indexOfKey(rows, Settings.POST_DETAILS.key));
+            assertEquals(full + 1, indexOfKey(rows, Settings.MUSIC_PHOTOS_AS_PHOTOS.key));
+            assertEquals(full + 2, indexOfKey(rows, Settings.POST_DETAILS.key));
             SwitchPreference row = (SwitchPreference) rows.get(full);
             assertEquals("Save photos at full size", String.valueOf(row.getTitle()));
             assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).endsWith("Restart Instagram to see the change."));
@@ -1285,6 +1325,23 @@ public class DownloadSettingsTest {
             assertNotNull(page.findPreference(Settings.DOWNLOAD_SKIP_SAVED.key));
             assertNotNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
             assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SKIP_SAVED.key));
+
+            // Mark what you've saved (#792) sits right under Skip, off at first, and only with reels' icon.
+            PreferenceGroup downloads = section(page.getPreferenceScreen(), "Downloads");
+            int skip = -1;
+            int mark = -1;
+            for (int i = 0; i < downloads.getPreferenceCount(); i++) {
+                String key = downloads.getPreference(i).getKey();
+                if (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key)) skip = i;
+                if (Settings.DOWNLOAD_SAVED_MARK.key.equals(key)) mark = i;
+            }
+            assertEquals(skip + 1, mark);
+            Preference markRow = downloads.getPreference(mark);
+            assertTrue(markRow instanceof SwitchPreference);
+            assertEquals("Mark what you've saved", String.valueOf(markRow.getTitle()));
+            assertTrue(String.valueOf(markRow.getSummary()), String.valueOf(markRow.getSummary()).contains("green dot"));
+            assertFalse(((SwitchPreference) markRow).isChecked());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_SAVED_MARK.key));
         }
 
         // Voice messages and profile pictures are never remembered, so alone they don't offer it.
@@ -1294,6 +1351,44 @@ public class DownloadSettingsTest {
             assertNotNull(section(page.getPreferenceScreen(), "Downloads"));
             assertNull(page.findPreference(Settings.DOWNLOAD_SKIP_SAVED.key));
             assertNull(page.findPreference(HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY));
+            assertNull(page.findPreference(Settings.DOWNLOAD_SAVED_MARK.key));
+        }
+    }
+
+    /**
+     * Vibrate when you tap Download (#792) sits right under Clear download history in any build with
+     * one of HushGram's Download icons, starts off and goes in a settings file. Voice messages and
+     * profile pictures alone have no such icon, so no row.
+     */
+    @Test
+    public void vibrateOnDownloadSitsUnderClearDownloadHistoryWithAnyDownloadIcon() {
+        for (PatchFamily family : EnumSet.of(PatchFamily.VIDEO_DOWNLOAD, PatchFamily.REEL_DOWNLOAD,
+                PatchFamily.STORY_DOWNLOAD)) {
+            PatchFamily.inBuildForTests = EnumSet.of(family);
+            try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+                PreferenceGroup downloads = section(pageIn(controller).getPreferenceScreen(), "Downloads");
+                int clear = -1;
+                int tick = -1;
+                for (int i = 0; i < downloads.getPreferenceCount(); i++) {
+                    String key = downloads.getPreference(i).getKey();
+                    if (HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY.equals(key)) clear = i;
+                    if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) tick = i;
+                }
+                assertTrue(family + " has no row", tick > 0);
+                assertEquals(family.name(), clear + 1, tick);
+                Preference row = downloads.getPreference(tick);
+                assertTrue(row instanceof SwitchPreference);
+                assertEquals("Vibrate when you tap Download", String.valueOf(row.getTitle()));
+                assertTrue(String.valueOf(row.getSummary()), String.valueOf(row.getSummary()).contains("touch feedback"));
+                assertFalse("it starts off", ((SwitchPreference) row).isChecked());
+                assertFalse("no restart needed", Settings.DOWNLOAD_BUTTON_TICK.rebootApp);
+                assertTrue(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_BUTTON_TICK.key));
+            }
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.VOICE_MESSAGE, PatchFamily.PROFILE_PICTURE);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertNull(pageIn(controller).findPreference(Settings.DOWNLOAD_BUTTON_TICK.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.DOWNLOAD_BUTTON_TICK.key));
         }
     }
 
@@ -1353,6 +1448,71 @@ public class DownloadSettingsTest {
 
             assertTrue("the dialog doesn't say where a card goes",
                     String.valueOf(folder.getDialogMessage()).endsWith("use Choose a folder."));
+        }
+    }
+
+    /**
+     * #959: Comment media folder sits under the file name row with Save comment photo in the build,
+     * starts blank, keeps one clean name, refuses a path, says where comment media goes and goes in
+     * a settings file. Without the comment photo patch there's no row.
+     */
+    @Test
+    public void theCommentMediaFolderRowKeepsOneCleanNameUnderTheFileName() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertNull("a comment media folder without Save comment photo",
+                    pageIn(controller).findPreference(Settings.COMMENT_SAVE_FOLDER.key));
+            assertFalse(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+        }
+        String blank = "Photos, GIFs and videos you save from comments go with your other saves.";
+        Context context = RuntimeEnvironment.getApplication();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.COMMENT_PHOTO);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(pageIn(controller));
+            int at = indexOfKey(rows, Settings.COMMENT_SAVE_FOLDER.key);
+            assertEquals("the row isn't under the file name", indexOfKey(rows, Settings.FILENAME_TEMPLATE.key) + 1, at);
+            assertEquals("Folder per account isn't under it", at + 1, indexOfKey(rows, Settings.SAVE_FOLDER_PER_ACCOUNT.key));
+            HushgramPreferenceFragment.FolderRow folder = (HushgramPreferenceFragment.FolderRow) rows.get(at);
+            assertEquals("Comment media folder", String.valueOf(folder.getTitle()));
+            assertEquals("Folder name", String.valueOf(folder.getEditText().getHint()));
+            assertEquals(blank, String.valueOf(folder.getSummary()));
+            assertTrue(String.valueOf(folder.getDialogMessage()).endsWith("Leave it blank to keep them with your other saves."));
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+
+            Preference.OnPreferenceChangeListener ok = folder.getOnPreferenceChangeListener();
+            assertFalse("a bad character was kept as typed", ok.onPreferenceChange(folder, " From:comments "));
+            ShadowLooper.idleMainLooper();
+            assertEquals("From_comments", folder.getText());
+            assertEquals("From_comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+            assertEquals(HushgramPreferenceFragment.folderSummary("From_comments"), String.valueOf(folder.getSummary()));
+            assertEquals("Folder set to " + L10n.isolate("From_comments") + ".", ShadowToast.getTextOfLatestToast());
+
+            assertFalse("a path was kept", ok.onPreferenceChange(folder, "Instagram/Comments"));
+            ShadowLooper.idleMainLooper();
+            assertEquals("From_comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+            assertEquals("Use Choose a folder for a path or an SD card.", ShadowToast.getTextOfLatestToast());
+
+            assertFalse("blank text was kept as typed", ok.onPreferenceChange(folder, "   "));
+            ShadowLooper.idleMainLooper();
+            assertEquals("", folder.getText());
+            assertEquals("", Settings.COMMENT_SAVE_FOLDER.savedValue());
+            assertEquals(blank, String.valueOf(folder.getSummary()));
+
+            assertTrue("a clean name was changed", ok.onPreferenceChange(folder, "Comments"));
+            folder.setText("Comments");
+            ShadowLooper.idleMainLooper();
+            assertEquals("Comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+        }
+
+        // With a folder picked, the comment media folder is a folder inside it.
+        SaveTreeTest.install();
+        assertTrue(SaveTree.keep(context, SaveTreeTest.TREE));
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Preference row = pageIn(controller).findPreference(Settings.COMMENT_SAVE_FOLDER.key);
+            assertEquals(L10n.f("Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.",
+                    L10n.isolate("Comments")), String.valueOf(row.getSummary()));
+        } finally {
+            SaveTree.forget(context);
         }
     }
 
@@ -1420,6 +1580,19 @@ public class DownloadSettingsTest {
             assertEquals("{shortcode}", Settings.FILENAME_TEMPLATE.savedValue());
             assertEquals("Videos and photos use " + L10n.isolate("{shortcode}")
                     + ". Unknown codes are left out.", name.getSummary().toString());
+
+            // #961: the dialog names both caption tokens, a template with one is kept as typed, and
+            // the summary says it names photos too.
+            assertTrue(message, message.contains(L10n.isolate("{caption}"))
+                    && message.contains(L10n.isolate("{caption_no_hashtags}")) && message.contains("without hashtags"));
+            ShadowToast.reset();
+            assertTrue("a caption template was changed", ok.onPreferenceChange(name, "{owner} {caption_no_hashtags}"));
+            name.setText("{owner} {caption_no_hashtags}");
+            ShadowLooper.idleMainLooper();
+            assertEquals("{owner} {caption_no_hashtags}", Settings.FILENAME_TEMPLATE.savedValue());
+            assertNull("a clean caption template raised a toast", ShadowToast.getLatestToast());
+            assertEquals("Videos and photos use " + L10n.isolate("{owner} {caption_no_hashtags}")
+                    + ". A post without a caption leaves it out.", name.getSummary().toString());
         }
     }
 
@@ -1498,6 +1671,7 @@ public class DownloadSettingsTest {
     public void bothEditDialogsResizeAboveTheKeyboardInTheScreensColours() {
         assertResizes(Settings.SAVE_FOLDER.key);
         assertResizes(Settings.FILENAME_TEMPLATE.key);
+        assertResizes(Settings.COMMENT_SAVE_FOLDER.key);
         HushgramPreferenceFragment.fitAboveKeyboard(null);
     }
 
@@ -1524,7 +1698,7 @@ public class DownloadSettingsTest {
     }
 
     private static void assertResizes(String key) {
-        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD, PatchFamily.COMMENT_PHOTO);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             EditTextPreference row = (EditTextPreference) pageInDialog(controller).findPreference(key);
             assertNotNull("no row for " + key, row);

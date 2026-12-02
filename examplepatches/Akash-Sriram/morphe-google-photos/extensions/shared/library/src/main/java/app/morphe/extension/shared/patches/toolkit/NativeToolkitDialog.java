@@ -3,7 +3,19 @@ package app.morphe.extension.shared.patches.toolkit;
 import android.app.Activity;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.TimePickerDialog;
+import android.os.PowerManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.os.StatFs;
+import java.util.Collections;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.Calendar;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -24,6 +36,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.app.KeyguardManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
+import android.net.wifi.WifiManager;
+import android.provider.Settings;
 import android.os.Build;
 import android.os.CancellationSignal;
 import android.os.Environment;
@@ -38,6 +52,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.BaseAdapter;
 import android.widget.CheckBox;
@@ -59,11 +74,15 @@ import android.util.TypedValue;
 import android.util.Size;
 import android.media.ThumbnailUtils;
 import android.provider.MediaStore;
+import app.morphe.extension.shared.requests.ExportSafety;
+import app.morphe.extension.shared.requests.MediaExport;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -84,6 +103,8 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.diagnostics.DiagnosticRedactor;
+import app.morphe.extension.shared.requests.TrustedGoogleMedia;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager.MaterialVectorDrawable;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager.Theme;
@@ -180,23 +201,64 @@ public class NativeToolkitDialog {
         allQueriedItems.clear();
         availableAlbums.clear();
 
-        Dialog dialog = new Dialog(activity);
+        boolean isLarge = PhenotypeFlagManager.isLargeScreen(activity);
+
+        Dialog dialog = isLarge ? new Dialog(activity) : new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        int statusBarHeight = 0;
+        int sbResId = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (sbResId > 0) {
+            statusBarHeight = activity.getResources().getDimensionPixelSize(sbResId);
+        }
+        if (statusBarHeight <= 0) {
+            statusBarHeight = (int) (28 * density);
+        }
+
+        Window window = dialog.getWindow();
+        if (window != null && !isLarge) {
+            window.setBackgroundDrawable(new ColorDrawable(theme.surface));
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                window.setStatusBarColor(theme.surface);
+                window.setNavigationBarColor(theme.surface);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                View decor = window.getDecorView();
+                int flags = decor.getSystemUiVisibility();
+                if (!theme.isDark) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                } else {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                    }
+                }
+                decor.setSystemUiVisibility(flags);
+            }
+        }
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
-        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            root.setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
-                }
-            });
-            root.setClipToOutline(true);
+        if (isLarge) {
+            root.setBackground(createRoundedDrawable(theme.surface, 28 * density));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                root.setOutlineProvider(new ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), 28 * density);
+                    }
+                });
+                root.setClipToOutline(true);
+            }
+        } else {
+            root.setBackgroundColor(theme.surface);
         }
+        root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.setTag("no_avatar");
 
         // State holder references
@@ -209,25 +271,52 @@ public class NativeToolkitDialog {
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         int tbPad = (int) (16 * density);
-        topBar.setPadding(tbPad, (int) (12 * density), (int) (10 * density), (int) (8 * density));
+        int tbPadV = (int) (10 * density);
+        int initialTopPadding = isLarge ? tbPadV : (statusBarHeight + tbPadV);
+        topBar.setPadding(tbPad, initialTopPadding, (int) (12 * density), tbPadV);
 
-        FrameLayout iconContainer = new FrameLayout(activity);
-        int icBox = (int) (34 * density);
-        LinearLayout.LayoutParams icBoxLp = new LinearLayout.LayoutParams(icBox, icBox);
-        icBoxLp.setMargins(0, 0, (int) (10 * density), 0);
-        iconContainer.setLayoutParams(icBoxLp);
-        GradientDrawable icBg = new GradientDrawable();
-        icBg.setCornerRadius(10 * density);
-        icBg.setColor(theme.surfaceContainer);
-        iconContainer.setBackground(icBg);
+        if (!isLarge) {
+            FrameLayout btnBack = new FrameLayout(activity);
+            int btnBackSize = (int) (40 * density);
+            LinearLayout.LayoutParams btnBackLp = new LinearLayout.LayoutParams(btnBackSize, btnBackSize);
+            btnBackLp.setMargins(0, 0, (int) (8 * density), 0);
+            btnBack.setLayoutParams(btnBackLp);
+            btnBack.setClickable(true);
+            btnBack.setFocusable(true);
+            btnBack.setBackground(createActionPillDrawable(theme.surfaceContainer, 20 * density));
+            btnBack.setTag("no_avatar");
 
-        ImageView ivLead = new ImageView(activity);
-        ivLead.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_TOOLKIT, theme.primary));
-        int ivLeadSize = (int) (20 * density);
-        FrameLayout.LayoutParams ivLeadLp = new FrameLayout.LayoutParams(ivLeadSize, ivLeadSize, Gravity.CENTER);
-        ivLead.setLayoutParams(ivLeadLp);
-        iconContainer.addView(ivLead);
-        topBar.addView(iconContainer);
+            ImageView ivBack = new ImageView(activity);
+            Drawable backDrawable = PhenotypeFlagManager.getStockDrawable(activity, "quantum_gm_ic_arrow_back_vd_theme_24", theme.textPrimary);
+            if (backDrawable == null) {
+                backDrawable = new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_ARROW_BACK, theme.textPrimary);
+            }
+            ivBack.setImageDrawable(backDrawable);
+            int icBackSize = (int) (22 * density);
+            FrameLayout.LayoutParams ivBackLp = new FrameLayout.LayoutParams(icBackSize, icBackSize, Gravity.CENTER);
+            ivBack.setLayoutParams(ivBackLp);
+            btnBack.addView(ivBack);
+            btnBack.setOnClickListener(v -> dialog.dismiss());
+            topBar.addView(btnBack);
+        } else {
+            FrameLayout iconContainer = new FrameLayout(activity);
+            int icBox = (int) (34 * density);
+            LinearLayout.LayoutParams icBoxLp = new LinearLayout.LayoutParams(icBox, icBox);
+            icBoxLp.setMargins(0, 0, (int) (10 * density), 0);
+            iconContainer.setLayoutParams(icBoxLp);
+            GradientDrawable icBg = new GradientDrawable();
+            icBg.setCornerRadius(10 * density);
+            icBg.setColor(theme.surfaceContainer);
+            iconContainer.setBackground(icBg);
+
+            ImageView ivLead = new ImageView(activity);
+            ivLead.setImageDrawable(new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_TOOLKIT, theme.primary));
+            int ivLeadSize = (int) (20 * density);
+            FrameLayout.LayoutParams ivLeadLp = new FrameLayout.LayoutParams(ivLeadSize, ivLeadSize, Gravity.CENTER);
+            ivLead.setLayoutParams(ivLeadLp);
+            iconContainer.addView(ivLead);
+            topBar.addView(iconContainer);
+        }
 
         LinearLayout titleCol = new LinearLayout(activity);
         titleCol.setOrientation(LinearLayout.VERTICAL);
@@ -235,9 +324,9 @@ public class NativeToolkitDialog {
 
         TextView tvTitle = new TextView(activity);
         tvTitle.setText("Google Photos Toolkit");
-        tvTitle.setTextSize(17.5f);
+        tvTitle.setTextSize(18f);
         tvTitle.setTextColor(theme.textPrimary);
-        tvTitle.setTypeface(null, Typeface.BOLD);
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         titleCol.addView(tvTitle);
 
         if (currentAccount == null) {
@@ -269,10 +358,13 @@ public class NativeToolkitDialog {
         btnRefresh.setContentDescription("refresh");
         topBar.addView(btnRefresh);
 
-        View btnClose = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
-        btnClose.setTag("no_avatar");
-        btnClose.setContentDescription("close");
-        topBar.addView(btnClose);
+        View btnClose = null;
+        if (isLarge) {
+            btnClose = createHeaderIconButton(activity, new MaterialVectorDrawable(MaterialVectorDrawable.TYPE_CLOSE, theme.textSecondary), (int) (40 * density), (int) (20 * density));
+            btnClose.setTag("no_avatar");
+            btnClose.setContentDescription("close");
+            topBar.addView(btnClose);
+        }
         root.addView(topBar);
 
         // Divider
@@ -284,8 +376,38 @@ public class NativeToolkitDialog {
         // ─────────────────────────────────────────────────────────────────────
         // Main Container (Adaptive Dual-Pane for Tablets, Single-Pane for Phones)
         // ─────────────────────────────────────────────────────────────────────
-        boolean isLarge = PhenotypeFlagManager.isLargeScreen(activity);
         boolean isLandscape = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+
+        final View[] dockedBottomBarRef = new View[1];
+        final View[] dockedBottomDividerRef = new View[1];
+        final int finalSbHeight = statusBarHeight;
+        if (!isLarge) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
+                root.setOnApplyWindowInsetsListener((v, insets) -> {
+                    int top = finalSbHeight;
+                    int bottom = (int) (14 * density);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        int sbTop = insets.getInsets(WindowInsets.Type.statusBars()).top;
+                        int cutoutTop = insets.getInsets(WindowInsets.Type.displayCutout()).top;
+                        top = Math.max(top, Math.max(sbTop, cutoutTop));
+                        int navBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+                        int cutoutBottom = insets.getInsets(WindowInsets.Type.displayCutout()).bottom;
+                        bottom = Math.max(bottom, Math.max(navBottom, cutoutBottom));
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && insets.getDisplayCutout() != null) {
+                        top = Math.max(top, insets.getDisplayCutout().getSafeInsetTop());
+                        bottom = Math.max(bottom, Math.max(insets.getSystemWindowInsetBottom(), insets.getDisplayCutout().getSafeInsetBottom()));
+                    } else {
+                        top = Math.max(top, insets.getSystemWindowInsetTop());
+                        bottom = Math.max(bottom, insets.getSystemWindowInsetBottom());
+                    }
+                    topBar.setPadding(tbPad, top + (int) (8 * density), (int) (12 * density), (int) (8 * density));
+                    if (dockedBottomBarRef[0] != null) {
+                        dockedBottomBarRef[0].setPadding((int) (14 * density), (int) (10 * density), (int) (14 * density), bottom + (int) (10 * density));
+                    }
+                    return insets;
+                });
+            }
+        }
 
         TextView tvScanButtonLabel = new TextView(activity);
         TextView tvResultsStatus = new TextView(activity);
@@ -299,6 +421,8 @@ public class NativeToolkitDialog {
         Runnable[] updateSelectionSummaryRef = new Runnable[1];
         Runnable[] updateChipsAndBadgeRef = new Runnable[1];
         Runnable[] onRefreshRef = new Runnable[1];
+        final TextView[] btnSelectDuplicatesRef = new TextView[1];
+        final TextView tvDockedSummary = new TextView(activity);
 
         // ─────────────────────────────────────────────────────────────────────
         // Query Execution Engine
@@ -394,8 +518,16 @@ public class NativeToolkitDialog {
 
                     final List<StorageScanner.MediaItem> finalResults = resultItems;
                     final Set<String> newSelectedKeys = new HashSet<>();
-                    for (StorageScanner.MediaItem it : finalResults) {
-                        newSelectedKeys.add(getItemKey(it));
+                    if (currentCriteria.similarityThreshold > 0) {
+                        for (StorageScanner.MediaItem it : finalResults) {
+                            if (it.isDuplicate) {
+                                newSelectedKeys.add(getItemKey(it));
+                            }
+                        }
+                    } else {
+                        for (StorageScanner.MediaItem it : finalResults) {
+                            newSelectedKeys.add(getItemKey(it));
+                        }
                     }
 
                     MAIN_HANDLER.post(() -> {
@@ -405,16 +537,38 @@ public class NativeToolkitDialog {
                         selectedMediaKeys.clear();
                         selectedMediaKeys.addAll(newSelectedKeys);
 
+                        if (btnSelectDuplicatesRef[0] != null) {
+                            btnSelectDuplicatesRef[0].setVisibility(currentCriteria.similarityThreshold > 0 ? View.VISIBLE : View.GONE);
+                        }
+
                         tvScanButtonLabel.setText("Scan & Filter (" + allQueriedItems.size() + ")");
                         int consuming = 0;
+                        int freeCount = 0;
                         long totalQuotaBytes = 0;
+                        long totalFreeBytes = 0;
+                        long totalActualBytes = 0;
                         for (StorageScanner.MediaItem it : allQueriedItems) {
+                            long itemBytes = it.sizeBytes > 0 ? it.sizeBytes : it.quotaBytes;
+                            totalActualBytes += itemBytes;
                             if (it.quotaBytes > 0) {
                                 consuming++;
                                 totalQuotaBytes += it.quotaBytes;
+                            } else {
+                                freeCount++;
+                                totalFreeBytes += itemBytes;
                             }
                         }
-                        tvResultsStatus.setText(allQueriedItems.size() + " matched • " + consuming + " consuming (" + StorageScanner.formatBytes(totalQuotaBytes) + ")");
+                        if (currentCriteria.similarityThreshold > 0) {
+                            int dupCount = 0;
+                            int clusterCount = 0;
+                            for (StorageScanner.MediaItem it : allQueriedItems) {
+                                if (it.isDuplicate) dupCount++;
+                                if (it.clusterId > clusterCount) clusterCount = it.clusterId;
+                            }
+                            tvResultsStatus.setText(clusterCount + " duplicate sets (" + dupCount + " duplicates selected, " + (allQueriedItems.size() - dupCount) + " kept) • Total " + StorageScanner.formatBytes(totalActualBytes) + " (Consumed " + StorageScanner.formatBytes(totalQuotaBytes) + ")");
+                        } else {
+                            tvResultsStatus.setText(allQueriedItems.size() + " matched (" + StorageScanner.formatBytes(totalActualBytes) + ") • " + consuming + " consumed (" + StorageScanner.formatBytes(totalQuotaBytes) + ") • " + freeCount + " free (" + StorageScanner.formatBytes(totalFreeBytes) + ")");
+                        }
                         currentPageRef[0] = 0;
                         if (updateSelectionSummaryRef[0] != null) updateSelectionSummaryRef[0].run();
                         renderResults(activity, resultsListContainer, allQueriedItems, selectedMediaKeys, isGridViewRef[0], updateSelectionSummaryRef[0], density, theme, currentPageRef);
@@ -476,7 +630,7 @@ public class NativeToolkitDialog {
             } else {
                 ScrollView mainScrollView = new ScrollView(activity);
                 mainScrollView.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-                mainScrollView.setPadding(tbPad, (int) (8 * density), tbPad, (int) (76 * density));
+                mainScrollView.setPadding(tbPad, (int) (8 * density), tbPad, (int) (16 * density));
                 mainScrollView.setClipToPadding(false);
 
                 LinearLayout workflowLayout = new LinearLayout(activity);
@@ -488,6 +642,36 @@ public class NativeToolkitDialog {
                 leftPane = workflowLayout;
                 rightPane = workflowLayout;
             }
+
+        // Preset selector callback
+        CriteriaConsumer applyPreset = presetCriteria -> {
+            currentCriteria = presetCriteria;
+            selectedMediaKeys.clear();
+            if (dockedBottomBarRef[0] != null) dockedBottomBarRef[0].setVisibility(View.GONE);
+            if (dockedBottomDividerRef[0] != null) dockedBottomDividerRef[0].setVisibility(View.GONE);
+            if (updateChipsAndBadgeRef[0] != null) updateChipsAndBadgeRef[0].run();
+            if (runScanRef[0] != null) runScanRef[0].run();
+        };
+
+        // One-Tap Quick Clean Presets
+        View presetsView = buildQuickCleanPresets(activity, density, theme, applyPreset);
+        leftPane.addView(presetsView);
+
+        // Async load storage breakdown
+        final LinearLayout storageContainer = new LinearLayout(activity);
+        storageContainer.setOrientation(LinearLayout.VERTICAL);
+        leftPane.addView(storageContainer);
+
+        THREAD_POOL.execute(() -> {
+            if (currentAccount != null) {
+                StorageScanner.StorageBreakdown breakdown = StorageScanner.getStorageSummary(currentAccount);
+                MAIN_HANDLER.post(() -> {
+                    View barView = buildStorageBreakdownBar(activity, density, theme, breakdown, applyPreset);
+                    storageContainer.removeAllViews();
+                    storageContainer.addView(barView);
+                });
+            }
+        });
 
         // ─────────────────────────────────────────────────────────────────────
         // STEP 1: CHOOSE SOURCE (Collapsible)
@@ -1039,6 +1223,22 @@ public class NativeToolkitDialog {
         controlsRow.setGravity(Gravity.CENTER_VERTICAL);
         controlsRow.setPadding((int) (28 * density), 0, 0, 0);
 
+        TextView btnSelectDuplicates = new TextView(activity);
+        btnSelectDuplicatesRef[0] = btnSelectDuplicates;
+        btnSelectDuplicates.setText("Duplicates (Keep Best)");
+        btnSelectDuplicates.setTextSize(11f);
+        btnSelectDuplicates.setTypeface(null, Typeface.BOLD);
+        btnSelectDuplicates.setTextColor(theme.primary);
+        btnSelectDuplicates.setBackground(createActionPillDrawable(theme.surfaceContainer, 10 * density));
+        btnSelectDuplicates.setPadding((int) (8 * density), (int) (3 * density), (int) (8 * density), (int) (3 * density));
+        LinearLayout.LayoutParams dupLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dupLp.rightMargin = (int) (5 * density);
+        btnSelectDuplicates.setLayoutParams(dupLp);
+        btnSelectDuplicates.setClickable(true);
+        btnSelectDuplicates.setFocusable(true);
+        btnSelectDuplicates.setVisibility(View.GONE);
+        controlsRow.addView(btnSelectDuplicates);
+
         TextView btnSelectAll = new TextView(activity);
         btnSelectAll.setText("All");
         btnSelectAll.setTextSize(11f);
@@ -1109,6 +1309,28 @@ public class NativeToolkitDialog {
         updateSelectionSummaryRef[0] = () -> {
             int selCount = selectedMediaKeys.size();
             tvActionsActiveBadge.setText(selCount + " selected");
+            if (dockedBottomBarRef[0] != null) {
+                if (selCount > 0) {
+                    long selTotalBytes = 0;
+                    long selQuotaBytes = 0;
+                    for (StorageScanner.MediaItem it : allQueriedItems) {
+                        if (selectedMediaKeys.contains(getItemKey(it))) {
+                            selTotalBytes += (it.sizeBytes > 0 ? it.sizeBytes : it.quotaBytes);
+                            if (it.quotaBytes > 0) selQuotaBytes += it.quotaBytes;
+                        }
+                    }
+                    String selLabel = selCount + " sel • " + StorageScanner.formatBytes(selTotalBytes);
+                    if (selQuotaBytes > 0 && selQuotaBytes < selTotalBytes) {
+                        selLabel += " (" + StorageScanner.formatBytes(selQuotaBytes) + " quota)";
+                    }
+                    tvDockedSummary.setText(selLabel);
+                    dockedBottomBarRef[0].setVisibility(View.VISIBLE);
+                    if (dockedBottomDividerRef[0] != null) dockedBottomDividerRef[0].setVisibility(View.VISIBLE);
+                } else {
+                    dockedBottomBarRef[0].setVisibility(View.GONE);
+                    if (dockedBottomDividerRef[0] != null) dockedBottomDividerRef[0].setVisibility(View.GONE);
+                }
+            }
         };
 
         btnSort.setOnClickListener(v -> {
@@ -1118,6 +1340,17 @@ public class NativeToolkitDialog {
                 currentPageRef[0] = 0;
                 renderResults(activity, resultsListContainer, allQueriedItems, selectedMediaKeys, isGridViewRef[0], updateSelectionSummaryRef[0], density, theme, currentPageRef);
             }, density, theme);
+        });
+
+        btnSelectDuplicates.setOnClickListener(v -> {
+            selectedMediaKeys.clear();
+            for (StorageScanner.MediaItem it : allQueriedItems) {
+                if (it.isDuplicate) {
+                    selectedMediaKeys.add(getItemKey(it));
+                }
+            }
+            updateSelectionSummaryRef[0].run();
+            renderResults(activity, resultsListContainer, allQueriedItems, selectedMediaKeys, isGridViewRef[0], updateSelectionSummaryRef[0], density, theme, currentPageRef);
         });
 
         btnSelectAll.setOnClickListener(v -> {
@@ -1130,6 +1363,8 @@ public class NativeToolkitDialog {
 
         btnClearSelect.setOnClickListener(v -> {
             selectedMediaKeys.clear();
+            if (dockedBottomBarRef[0] != null) dockedBottomBarRef[0].setVisibility(View.GONE);
+            if (dockedBottomDividerRef[0] != null) dockedBottomDividerRef[0].setVisibility(View.GONE);
             updateSelectionSummaryRef[0].run();
             renderResults(activity, resultsListContainer, allQueriedItems, selectedMediaKeys, isGridViewRef[0], updateSelectionSummaryRef[0], density, theme, currentPageRef);
         });
@@ -1144,6 +1379,15 @@ public class NativeToolkitDialog {
             currentCriteria = new StorageScanner.FilterCriteria();
             currentSortOrder = SortOrder.DATE_DESC;
             selectedMediaKeys.clear();
+            if (btnSelectDuplicatesRef[0] != null) {
+                btnSelectDuplicatesRef[0].setVisibility(View.GONE);
+            }
+            if (dockedBottomBarRef[0] != null) {
+                dockedBottomBarRef[0].setVisibility(View.GONE);
+            }
+            if (dockedBottomDividerRef[0] != null) {
+                dockedBottomDividerRef[0].setVisibility(View.GONE);
+            }
             if (updateSelectionSummaryRef[0] != null) updateSelectionSummaryRef[0].run();
 
             tvSourceActiveBadge.setText(currentCriteria.source.displayName);
@@ -1176,9 +1420,30 @@ public class NativeToolkitDialog {
         Toast.makeText(activity, "Toolkit refreshed", Toast.LENGTH_SHORT).show();
     });
 
-        btnClose.setOnClickListener(v -> dialog.dismiss());
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+        }
 
-        // Window size - popup-friendly (94% width, 88% height)
+        // Docked bottom action bar
+        View divBottom = new View(activity);
+        divBottom.setBackgroundColor(theme.outline);
+        divBottom.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (1 * density)));
+        divBottom.setVisibility(View.GONE);
+        dockedBottomDividerRef[0] = divBottom;
+
+        View dockedBottomBar = buildDockedBottomBar(activity, density, theme, tvDockedSummary, actionButtonsMap, () -> {
+            selectedMediaKeys.clear();
+            if (dockedBottomBarRef[0] != null) dockedBottomBarRef[0].setVisibility(View.GONE);
+            if (dockedBottomDividerRef[0] != null) dockedBottomDividerRef[0].setVisibility(View.GONE);
+            updateSelectionSummaryRef[0].run();
+            renderResults(activity, resultsListContainer, allQueriedItems, selectedMediaKeys, isGridViewRef[0], updateSelectionSummaryRef[0], density, theme, currentPageRef);
+        });
+        dockedBottomBarRef[0] = dockedBottomBar;
+
+        root.addView(divBottom);
+        root.addView(dockedBottomBar);
+
+        // Window size - Full-screen for phone, adaptive for tablet
         dialog.setContentView(root);
         dialog.setOnDismissListener(d -> {
             if (PhenotypeFlagManager.getCurrentOpenDialog() == dialog) {
@@ -1197,8 +1462,15 @@ public class NativeToolkitDialog {
         PhenotypeFlagManager.setCurrentOpenDialog(dialog);
         PhenotypeFlagManager.updateDockTabState(activity, PhenotypeFlagManager.DOCK_TAB_TOOLKIT);
 
-        // Responsive popup window sizing with clean rounded geometry (adaptive up to 920dp on tablet)
-        PhenotypeFlagManager.applyAdaptiveDialogBounds(dialog, activity);
+        if (isLarge) {
+            PhenotypeFlagManager.applyAdaptiveDialogBounds(dialog, activity);
+        } else {
+            Window win = dialog.getWindow();
+            if (win != null) {
+                win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                win.setGravity(Gravity.CENTER);
+            }
+        }
 
         // Run initial scan
         runScanRef[0].run();
@@ -2216,14 +2488,31 @@ public class NativeToolkitDialog {
             int selCount = selectedMediaKeys.size();
             int total = allQueriedItems.size();
             int consuming = 0;
+            int freeCount = 0;
+            long totalActualBytes = 0;
             long totalQuotaBytes = 0;
+            long totalFreeBytes = 0;
+            long selActualBytes = 0;
             for (StorageScanner.MediaItem it : allQueriedItems) {
+                long itemBytes = it.sizeBytes > 0 ? it.sizeBytes : it.quotaBytes;
+                totalActualBytes += itemBytes;
                 if (it.quotaBytes > 0) {
                     consuming++;
                     totalQuotaBytes += it.quotaBytes;
+                } else {
+                    freeCount++;
+                    totalFreeBytes += itemBytes;
+                }
+                if (selCount > 0 && selectedMediaKeys.contains(getItemKey(it))) {
+                    selActualBytes += itemBytes;
                 }
             }
-            tvResultsStatus.setText(total + " matched • " + selCount + " selected • " + consuming + " consuming (" + StorageScanner.formatBytes(totalQuotaBytes) + ")");
+            String selPart = selCount > 0
+                    ? (selCount + " sel (" + StorageScanner.formatBytes(selActualBytes) + ") • ")
+                    : "";
+            tvResultsStatus.setText(total + " matched (" + StorageScanner.formatBytes(totalActualBytes) + ") • " + selPart
+                    + consuming + " consumed (" + StorageScanner.formatBytes(totalQuotaBytes) + ") • "
+                    + freeCount + " free (" + StorageScanner.formatBytes(totalFreeBytes) + ")");
         };
 
         LinearLayout actionsGrid = new LinearLayout(activity);
@@ -2247,6 +2536,7 @@ public class NativeToolkitDialog {
                 {"toTrash", "Trash", String.valueOf(MaterialVectorDrawable.TYPE_DELETE)},
                 {"restoreTrash", "Restore", String.valueOf(MaterialVectorDrawable.TYPE_REFRESH)},
                 {"exportDcim", "Export DCIM", String.valueOf(MaterialVectorDrawable.TYPE_DOWNLOAD)},
+                {"safeOffload", "Safe Offload", String.valueOf(MaterialVectorDrawable.TYPE_SHIELD)},
                 {"exportMetadata", "Export CSV", String.valueOf(MaterialVectorDrawable.TYPE_EXPORT)}
         };
 
@@ -3076,9 +3366,35 @@ public class NativeToolkitDialog {
         }
 
         if ("exportDcim".equals(actionId)) {
+            File latestFailures = getLatestFailureFile();
+            if (latestFailures != null) {
+                List<StorageScanner.MediaItem> failedItems = loadFailedItemsFromJson(latestFailures);
+                if (!failedItems.isEmpty()) {
+                    new android.app.AlertDialog.Builder(activity)
+                            .setTitle("Retry Previous Failures?")
+                            .setMessage("Found " + failedItems.size() + " item(s) that failed in a previous export.\n\nWould you like to retry those failed items now, or proceed with exporting the " + items.size() + " selected items?")
+                            .setPositiveButton("Retry Failed (" + failedItems.size() + ")", (d, w) -> {
+                                latestFailures.delete();
+                                exportItemsToDcim(activity, failedItems, density, theme);
+                            })
+                            .setNegativeButton("Export Selected (" + items.size() + ")", (d, w) -> {
+                                exportItemsToDcim(activity, items, density, theme);
+                            })
+                            .setNeutralButton("Cancel", null)
+                            .show();
+                    return;
+                }
+            }
             exportItemsToDcim(activity, items, density, theme);
+        } else if ("safeOffload".equals(actionId)) {
+            showSafeOffloadConfirmDialog(activity, items, density, theme);
         } else if ("exportMetadata".equals(actionId)) {
-            exportCsvFile(activity, items);
+            new android.app.AlertDialog.Builder(activity).setTitle("Export CSV")
+                .setItems(new String[]{"Basic CSV", "Full CSV (includes locations, descriptions and private links)"}, (d, which) -> {
+                    if (which == 0) exportCsvFile(activity, items, false);
+                    else new android.app.AlertDialog.Builder(activity).setMessage("Full CSV contains personal metadata and private media links. Save it?")
+                        .setPositiveButton("Save", (dialog, button) -> exportCsvFile(activity, items, true)).setNegativeButton("Cancel", null).show();
+                }).show();
         } else if ("toNewAlbum".equals(actionId)) {
             showNewAlbumDialog(activity, items, refreshRunner, density, theme);
         } else if ("toExistingAlbum".equals(actionId)) {
@@ -3098,7 +3414,20 @@ public class NativeToolkitDialog {
                     ? "These photos & videos will be hidden and won’t show up as you scroll through Google Photos or in other apps."
                     : "These photos & videos will be hidden and won’t show up as you scroll through Google Photos or in other apps, and won’t be backed up.";
             showActionConfirmDialog(activity, title, msg, "Move", () -> {
-                executeDbActionAsync(activity, actionId, items, null, refreshRunner);
+                StorageScanner.AccountInfo capturedAccount = currentAccount;
+                List<StorageScanner.MediaItem> capturedItems = new ArrayList<>(items);
+                THREAD_POOL.execute(() -> {
+                    boolean local = capturedAccount != null && capturedItems.stream().anyMatch(it -> StorageScanner.resolveLocalFilePath(capturedAccount, it.dedupKey) != null);
+                    MAIN_HANDLER.post(() -> {
+                        Runnable move = () -> {
+                            if (currentAccount == capturedAccount && !activity.isFinishing() && !activity.isDestroyed())
+                                executeDbActionAsync(activity, actionId, capturedItems, null, refreshRunner);
+                        };
+                        if (local && Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager())
+                            app.morphe.extension.shared.requests.AllFilesPermission.request(activity, move);
+                        else move.run();
+                    });
+                });
             }, density, theme);
         } else if ("unLock".equals(actionId)) {
             int count = items.size();
@@ -3169,6 +3498,7 @@ public class NativeToolkitDialog {
                 {"toTrash", "Trash"},
                 {"restoreTrash", "Restore"},
                 {"exportDcim", "Export to DCIM"},
+                {"safeOffload", "Safe Offload (Free Cloud Space)"},
                 {"exportMetadata", "Export Metadata (CSV)"}
         };
 
@@ -3480,13 +3810,70 @@ public class NativeToolkitDialog {
     }
 
     private static void executeDbActionAsync(Activity activity, String actionId, List<StorageScanner.MediaItem> items, String param, Runnable[] refreshRunner) {
+        final int itemCount = (items != null) ? items.size() : 0;
+        final boolean isBulk = itemCount >= 25;
+
+        final String actionTitle;
+        if ("toTrash".equals(actionId)) actionTitle = "Moving to Trash";
+        else if ("restoreTrash".equals(actionId)) actionTitle = "Restoring from Trash";
+        else if ("lock".equals(actionId)) actionTitle = "Moving to Locked Folder";
+        else if ("unLock".equals(actionId)) actionTitle = "Moving out of Locked Folder";
+        else if ("setDateFromFilename".equals(actionId)) actionTitle = "Updating Dates from Filename";
+        else if ("toArchive".equals(actionId)) actionTitle = "Archiving Media";
+        else if ("unArchive".equals(actionId)) actionTitle = "Un-Archiving Media";
+        else if ("toFavorite".equals(actionId)) actionTitle = "Adding to Favorites";
+        else if ("unFavorite".equals(actionId)) actionTitle = "Removing from Favorites";
+        else if ("toNewAlbum".equals(actionId) || "toExistingAlbum".equals(actionId)) actionTitle = "Adding to Album";
+        else if ("safeOffload".equals(actionId)) actionTitle = "Safe Offload";
+        else actionTitle = "Processing Media";
+
         MAIN_HANDLER.post(() -> {
             if (sProgressBar != null) sProgressBar.setVisibility(View.VISIBLE);
             if (sTvProgressInfo != null) {
-                sTvProgressInfo.setText("Processing " + (items != null ? items.size() : 0) + " items...");
+                sTvProgressInfo.setText("Processing " + itemCount + " items...");
                 sTvProgressInfo.setVisibility(View.VISIBLE);
             }
+            if (isBulk && activity != null) {
+                Toast.makeText(activity, actionTitle + " for " + itemCount + " items running in background.", Toast.LENGTH_SHORT).show();
+            }
         });
+
+        final int ACTION_NOTIF_ID = 0x4D5041; // "MPA"
+        final NotificationManager nm = (activity != null) ? (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE) : null;
+        final String channelId = "morphe_actions";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
+            try {
+                NotificationChannel channel = new NotificationChannel(channelId, "Toolkit Batch Actions", NotificationManager.IMPORTANCE_LOW);
+                channel.setDescription("Shows progress when running batch actions in Morphe Toolkit");
+                channel.enableVibration(false);
+                channel.setSound(null, null);
+                nm.createNotificationChannel(channel);
+            } catch (Throwable ignored) {}
+        }
+
+        final Notification.Builder actionNotifBuilder;
+        if (isBulk && nm != null) {
+            Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? new Notification.Builder(activity, channelId)
+                    : new Notification.Builder(activity);
+            nb.setContentTitle(actionTitle)
+              .setContentText("Processing " + itemCount + " items...")
+              .setSmallIcon(android.R.drawable.stat_notify_sync)
+              .setOngoing(true);
+            try {
+                Intent openIntent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+                if (openIntent != null) {
+                    PendingIntent openPi = PendingIntent.getActivity(activity, 0, openIntent,
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
+                    nb.setContentIntent(openPi);
+                }
+            } catch (Throwable ignored) {}
+            actionNotifBuilder = nb;
+            try { nm.notify(ACTION_NOTIF_ID, actionNotifBuilder.build()); } catch (Throwable ignored) {}
+        } else {
+            actionNotifBuilder = null;
+        }
+
         StorageScanner.sActionProgressCallback = msg -> {
             MAIN_HANDLER.post(() -> {
                 if (sTvProgressInfo != null) {
@@ -3494,45 +3881,80 @@ public class NativeToolkitDialog {
                     sTvProgressInfo.setVisibility(View.VISIBLE);
                 }
             });
+            if (actionNotifBuilder != null && nm != null) {
+                try {
+                    actionNotifBuilder.setContentText(msg);
+                    nm.notify(ACTION_NOTIF_ID, actionNotifBuilder.build());
+                } catch (Throwable ignored) {}
+            }
         };
+
         THREAD_POOL.execute(() -> {
-            StorageScanner.ActionResult res = StorageScanner.executeDatabaseAction(activity, currentAccount, actionId, items, param);
-            StorageScanner.sActionProgressCallback = null;
-            MAIN_HANDLER.post(() -> {
-                if (sProgressBar != null) sProgressBar.setVisibility(View.GONE);
-                if (sTvProgressInfo != null) {
-                    sTvProgressInfo.setText("");
-                    sTvProgressInfo.setVisibility(View.GONE);
-                }
-                Toast.makeText(activity, res.message, Toast.LENGTH_SHORT).show();
-                if (res.success) {
-                    if ("toTrash".equals(actionId) && currentCriteria.source == StorageScanner.SourceType.ALBUMS) {
-                        currentCriteria.albumsInclude.clear();
+            PowerManager.WakeLock wakeLock = null;
+            if (isBulk && activity != null) {
+                try {
+                    PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                    if (pm != null) {
+                        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Morphe:ToolkitActionWakeLock");
+                        wakeLock.acquire(30 * 60 * 1000L); // 30-min timeout
                     }
-                    if (currentAccount != null) {
-                        availableAlbums = StorageScanner.getAvailableAlbums(currentAccount);
-                        if (sRepopulateAlbumCardsRunnable != null) {
-                            sRepopulateAlbumCardsRunnable.run();
+                } catch (Throwable ignored) {}
+            }
+
+            try {
+                StorageScanner.ActionResult res = StorageScanner.executeDatabaseAction(activity, currentAccount, actionId, items, param);
+                StorageScanner.sActionProgressCallback = null;
+
+                if (actionNotifBuilder != null && nm != null) {
+                    try {
+                        actionNotifBuilder.setContentText(res.message)
+                                .setOngoing(false);
+                        nm.notify(ACTION_NOTIF_ID, actionNotifBuilder.build());
+                        MAIN_HANDLER.postDelayed(() -> {
+                            try { nm.cancel(ACTION_NOTIF_ID); } catch (Throwable ignored) {}
+                        }, 5000L);
+                    } catch (Throwable ignored) {}
+                }
+
+                MAIN_HANDLER.post(() -> {
+                    if (sProgressBar != null) sProgressBar.setVisibility(View.GONE);
+                    if (sTvProgressInfo != null) {
+                        sTvProgressInfo.setText("");
+                        sTvProgressInfo.setVisibility(View.GONE);
+                    }
+                    Toast.makeText(activity, res.message, Toast.LENGTH_SHORT).show();
+                    if (res.success) {
+                        if ("toTrash".equals(actionId) && currentCriteria.source == StorageScanner.SourceType.ALBUMS) {
+                            currentCriteria.albumsInclude.clear();
+                        }
+                        if (currentAccount != null) {
+                            availableAlbums = StorageScanner.getAvailableAlbums(currentAccount);
+                            if (sRepopulateAlbumCardsRunnable != null) {
+                                sRepopulateAlbumCardsRunnable.run();
+                            }
+                        }
+                        if (refreshRunner != null && refreshRunner[0] != null) {
+                            refreshRunner[0].run();
                         }
                     }
-                    if (refreshRunner != null && refreshRunner[0] != null) {
-                        refreshRunner[0].run();
-                    }
+                });
+            } finally {
+                if (wakeLock != null && wakeLock.isHeld()) {
+                    try { wakeLock.release(); } catch (Throwable ignored) {}
                 }
-            });
+            }
         });
     }
 
-    private static void exportCsvFile(Activity activity, List<StorageScanner.MediaItem> items) {
+    private static void exportCsvFile(Activity activity, List<StorageScanner.MediaItem> items, boolean full) {
         THREAD_POOL.execute(() -> {
             try {
                 File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
                 if (!dir.exists()) dir.mkdirs();
                 String name = "Google_Photos_Toolkit_" + FILE_DATE_FORMAT.format(new Date()) + ".csv";
                 File file = new File(dir, name);
-                String csv = StorageScanner.exportToCsv(items);
-                try (FileOutputStream fos = new FileOutputStream(file)) {
-                    fos.write(csv.getBytes(StandardCharsets.UTF_8));
+                try (java.io.BufferedWriter bw = new java.io.BufferedWriter(new java.io.OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8), 65536)) {
+                    StorageScanner.exportToCsv(items, full, bw);
                 }
                 MAIN_HANDLER.post(() -> {
                     Toast.makeText(activity, "Saved CSV with " + items.size() + " items to Download/" + name, Toast.LENGTH_LONG).show();
@@ -3644,12 +4066,17 @@ public class NativeToolkitDialog {
     }
 
     private static void copyFile(File src, File dst) throws Exception {
+        copyFile(src, dst, null);
+    }
+
+    private static void copyFile(File src, File dst, java.util.function.LongConsumer progressCallback) throws Exception {
         try (InputStream in = new FileInputStream(src);
              FileOutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
+            byte[] buf = new byte[262144];
             int len;
             while ((len = in.read(buf)) > 0) {
                 out.write(buf, 0, len);
+                if (progressCallback != null) progressCallback.accept(len);
             }
             out.flush();
         }
@@ -3687,7 +4114,10 @@ public class NativeToolkitDialog {
             // 2. Build RemoteMediaModel if http/https
             Object model = null;
             if (urlStr.startsWith("http://") || urlStr.startsWith("https://")) {
-                String[][] modelPairs = ToolkitMappings.REMOTE_MEDIA_MODEL_PAIRS;
+                List<String[]> modelPairs = ToolkitBindings.pairCandidates(
+                        ToolkitBindings.getRemoteMediaModelClass(),
+                        ToolkitBindings.getRemoteMediaOptionsClass(),
+                        ToolkitMappings.REMOTE_MEDIA_MODEL_PAIRS);
                 for (String[] pair : modelPairs) {
                     try {
                         Class<?> mClass = Class.forName(pair[0]);
@@ -3762,40 +4192,234 @@ public class NativeToolkitDialog {
         return null;
     }
 
-    private static void downloadRemoteFile(String urlStr, File dst, String authToken) throws Exception {
-        URL u = new URL(urlStr);
-        HttpURLConnection conn = (HttpURLConnection) u.openConnection();
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(60000);
-        conn.setInstanceFollowRedirects(true);
-        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android)");
-        if (authToken != null && !authToken.isEmpty()) {
-            conn.setRequestProperty("Authorization", "Bearer " + authToken);
-        }
-        int code = conn.getResponseCode();
-        // If authorized request failed with 401/403/404, retry once anonymously in case URL is public CDN
-        if ((code == 401 || code == 403 || code == 404) && authToken != null) {
-            conn.disconnect();
-            conn = (HttpURLConnection) u.openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(60000);
-            conn.setInstanceFollowRedirects(true);
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android)");
-            code = conn.getResponseCode();
-        }
-        if (code >= 400) {
-            throw new IOException("HTTP " + code + " (" + conn.getResponseMessage() + ")");
-        }
-        try (InputStream in = conn.getInputStream();
-             FileOutputStream out = new FileOutputStream(dst)) {
-            byte[] buf = new byte[65536];
-            int len;
-            while ((len = in.read(buf)) > 0) {
-                out.write(buf, 0, len);
+    private static long downloadRemoteStream(String urlStr, OutputStream out, String authToken) throws Exception {
+        return downloadRemoteStream(urlStr, out, authToken, null);
+    }
+
+    /**
+     * Downloads a remote stream, calling {@code chunkCallback} with each chunk's byte count after every write.
+     * Pass {@code null} for chunkCallback to skip per-chunk progress (identical to the no-callback overload).
+     */
+    private static long downloadRemoteStream(String urlStr, OutputStream out, String authToken,
+                                             java.util.function.LongConsumer chunkCallback) throws Exception {
+        return downloadRemoteStream(urlStr, out, authToken, chunkCallback, null);
+    }
+
+    private static long downloadRemoteStream(String urlStr, OutputStream out, String authToken,
+                                             java.util.function.LongConsumer chunkCallback,
+                                             java.util.function.LongConsumer lengthCallback) throws Exception {
+        long totalWritten = 0L;
+        long expectedTotal = -1L;
+        final byte[] buf = new byte[262144];
+        final int maxRangeResumes = 5;
+        int resumeAttempts = 0;
+
+        while (true) {
+            HttpURLConnection conn = TrustedGoogleMedia.open(urlStr, authToken, totalWritten);
+            try {
+                int code = conn.getResponseCode();
+                // Public Google CDN media can still be downloaded without credentials.
+                if ((code == 401 || code == 403 || code == 404) && authToken != null) {
+                    conn.disconnect();
+                    conn = TrustedGoogleMedia.open(urlStr, null, totalWritten);
+                    code = conn.getResponseCode();
+                }
+                if (totalWritten > 0L && code == 416 && expectedTotal > 0L && totalWritten >= expectedTotal) {
+                    out.flush();
+                    return totalWritten;
+                }
+                if (code >= 400) {
+                    throw new TrustedGoogleMedia.DownloadException(
+                            code == 401 || code == 403 ? TrustedGoogleMedia.Reason.AUTH_FAILED : TrustedGoogleMedia.Reason.HTTP_ERROR,
+                            "HTTP " + code);
+                }
+                if (totalWritten > 0L && code != 206) {
+                    // Server ignored Range header; abort cleanly so caller starts fresh without corrupting stream.
+                    throw new IOException("Server does not support HTTP Range resume (HTTP " + code + ")");
+                }
+                if (expectedTotal <= 0L) {
+                    long cl = conn.getContentLengthLong();
+                    if (cl > 0L) {
+                        expectedTotal = (code == 206) ? (totalWritten + cl) : cl;
+                        if (lengthCallback != null) lengthCallback.accept(expectedTotal);
+                    }
+                }
+
+                long passBytes = 0L;
+                try (InputStream in = conn.getInputStream()) {
+                    int len;
+                    while ((len = in.read(buf)) > 0) {
+                        out.write(buf, 0, len);
+                        totalWritten += len;
+                        passBytes += len;
+                        if (chunkCallback != null) chunkCallback.accept(len);
+                    }
+                    out.flush();
+                }
+
+                if (expectedTotal <= 0L || totalWritten >= expectedTotal) {
+                    return totalWritten;
+                }
+
+                // Short read before Content-Length reached — resume seamlessly via HTTP Range
+                if (passBytes > 0L) {
+                    resumeAttempts = 0;
+                }
+                if (resumeAttempts >= maxRangeResumes) {
+                    throw new IOException("Truncated download at " + totalWritten + " / " + expectedTotal + " bytes");
+                }
+                resumeAttempts++;
+                try { Thread.sleep(Math.min(4000L, 1000L * resumeAttempts)); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Download interrupted during resume", ie);
+                }
+            } catch (IOException ioe) {
+                if (ioe instanceof TrustedGoogleMedia.DownloadException
+                        || totalWritten <= 0L
+                        || isNetworkOutageError(ioe)
+                        || resumeAttempts >= maxRangeResumes) {
+                    throw ioe;
+                }
+                // Mid-stream socket reset/timeout after progress — resume from totalWritten via HTTP Range
+                resumeAttempts++;
+                try { Thread.sleep(Math.min(4000L, 1000L * resumeAttempts)); } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Download interrupted during resume", ie);
+                }
+            } finally {
+                conn.disconnect();
             }
-            out.flush();
-        } finally {
-            conn.disconnect();
+        }
+    }
+
+    private static void downloadRemoteFile(String urlStr, File dst, String authToken) throws Exception {
+        downloadRemoteFile(urlStr, dst, authToken, null, null);
+    }
+
+    private static void downloadRemoteFile(String urlStr, File dst, String authToken,
+                                           java.util.function.LongConsumer chunkCallback) throws Exception {
+        downloadRemoteFile(urlStr, dst, authToken, chunkCallback, null);
+    }
+
+    private static void downloadRemoteFile(String urlStr, File dst, String authToken,
+                                           java.util.function.LongConsumer chunkCallback,
+                                           java.util.function.LongConsumer lengthCallback) throws Exception {
+        try (FileOutputStream out = new FileOutputStream(dst)) {
+            downloadRemoteStream(urlStr, out, authToken, chunkCallback, lengthCallback);
+        }
+    }
+
+    private static boolean isNetworkOutageError(Throwable t) {
+        if (t == null) return false;
+        Throwable cur = t;
+        while (cur != null) {
+            if (cur instanceof java.net.UnknownHostException
+                    || cur instanceof java.net.ConnectException
+                    || cur instanceof java.net.NoRouteToHostException) {
+                return true;
+            }
+            String msg = cur.getMessage();
+            if (msg != null && (msg.contains("No address associated with hostname")
+                    || msg.contains("Connection refused")
+                    || msg.contains("Network unreachable")
+                    || msg.contains("Software caused connection abort")
+                    || msg.contains("Failed to connect to"))) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    public static class NetworkCircuitBreaker {
+        private final java.util.concurrent.atomic.AtomicBoolean isTripped = new java.util.concurrent.atomic.AtomicBoolean(false);
+        private final Object pauseLock = new Object();
+        private final Context context;
+        private final NotificationManager nm;
+        private final Notification.Builder notifBuilder;
+        private final int notifId;
+        private final TextView tvStatus;
+
+        public NetworkCircuitBreaker(Context context, NotificationManager nm, Notification.Builder notifBuilder, int notifId, TextView tvStatus) {
+            this.context = context;
+            this.nm = nm;
+            this.notifBuilder = notifBuilder;
+            this.notifId = notifId;
+            this.tvStatus = tvStatus;
+        }
+
+        public void tripAndBlockUntilRestored(String failedHost, boolean[] isCancelled) {
+            if (isCancelled[0]) return;
+            if (isTripped.compareAndSet(false, true)) {
+                Logger.printInfo(() -> "NetworkCircuitBreaker tripped due to network outage on " + failedHost);
+                boolean isBgRestricted = false;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && context != null) {
+                    try {
+                        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                        if (pm != null && !pm.isIgnoringBatteryOptimizations(context.getPackageName())) {
+                            isBgRestricted = true;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                int attempts = 0;
+                final int maxAttempts = 48; // 48 * 2.5s = 120s max wait
+                while (!isCancelled[0] && attempts < maxAttempts) {
+                    attempts++;
+                    final int elapsedSec = (int) (attempts * 2.5f);
+                    String statusMsg = isBgRestricted
+                            ? "Export paused (Background network restricted) • Open Google Photos to resume (" + elapsedSec + "s / 120s)..."
+                            : "Network disconnected • Waiting for internet (" + elapsedSec + "s / 120s)...";
+                    updateOutageStatus(statusMsg);
+                    try {
+                        Thread.sleep(2500);
+                    } catch (InterruptedException ignored) {}
+                    if (isCancelled[0]) break;
+                    if (probeConnectivity()) {
+                        Logger.printInfo(() -> "Network connectivity restored after " + elapsedSec + "s! Resetting circuit breaker.");
+                        break;
+                    }
+                }
+                synchronized (pauseLock) {
+                    isTripped.set(false);
+                    pauseLock.notifyAll();
+                }
+            } else {
+                synchronized (pauseLock) {
+                    while (isTripped.get() && !isCancelled[0]) {
+                        try {
+                            pauseLock.wait(1000);
+                        } catch (InterruptedException ignored) {}
+                    }
+                }
+            }
+        }
+
+        private boolean probeConnectivity() {
+            try {
+                java.net.InetAddress addr = java.net.InetAddress.getByName("lh3.googleusercontent.com");
+                return addr != null;
+            } catch (Throwable t) {
+                try {
+                    java.net.InetAddress addr2 = java.net.InetAddress.getByName("clients3.google.com");
+                    return addr2 != null;
+                } catch (Throwable ignored) {}
+                return false;
+            }
+        }
+
+        private void updateOutageStatus(String statusText) {
+            MAIN_HANDLER.post(() -> {
+                if (tvStatus != null) {
+                    tvStatus.setText(statusText);
+                }
+            });
+            if (nm != null && notifBuilder != null) {
+                try {
+                    notifBuilder.setContentText(statusText);
+                    nm.notify(notifId, notifBuilder.build());
+                } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -3909,7 +4533,7 @@ public class NativeToolkitDialog {
             }
             ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("Toolkit Export Errors", sb.toString()));
+                cm.setPrimaryClip(ClipData.newPlainText("Toolkit Export Errors", DiagnosticRedactor.sanitize(sb.toString())));
                 Toast.makeText(activity, "Error report copied to clipboard", Toast.LENGTH_SHORT).show();
             }
         });
@@ -3970,9 +4594,155 @@ public class NativeToolkitDialog {
         }
     }
 
+    private static void showSafeOffloadConfirmDialog(Activity activity, List<StorageScanner.MediaItem> items, float density, Theme theme) {
+        if (activity == null || items == null || items.isEmpty()) return;
+        long totalBytes = 0;
+        int quotaCount = 0;
+        for (StorageScanner.MediaItem it : items) {
+            totalBytes += Math.max(0, it.sizeBytes);
+            if (it.quotaBytes > 0) quotaCount++;
+        }
+        String sizeStr = StorageScanner.formatBytes(totalBytes);
+        String msg = "Safe Offload guarantees zero data loss:\n\n"
+                + "1. Original photos/videos will be exported to Pictures/GooglePhotos_Export.\n"
+                + "2. Download integrity is verified byte-by-byte.\n"
+                + "3. Dedup links are broken so future backups won't consume storage.\n"
+                + "4. Only successfully verified items are moved to Google Cloud Trash to free your storage quota.\n\n"
+                + "Items: " + items.size() + " (" + sizeStr + ")\n"
+                + (quotaCount > 0 ? "Quota-consuming items: " + quotaCount + "\n\n" : "\n")
+                + "Would you like to start Safe Offload?";
+
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle("Safe Offload to Device")
+                .setMessage(msg)
+                .setPositiveButton("Start Safe Offload", (d, w) -> exportItemsToDcim(activity, items, density, theme, true))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static File getLatestFailureFile() {
+        try {
+            File exportDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "GooglePhotos_Export");
+            if (!exportDir.exists()) return null;
+            File[] files = exportDir.listFiles((dir, name) -> name.startsWith("export_failures_") && name.endsWith(".json"));
+            if (files == null || files.length == 0) return null;
+            File latest = files[0];
+            for (File f : files) {
+                if (f.lastModified() > latest.lastModified()) latest = f;
+            }
+            return latest;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static List<StorageScanner.MediaItem> loadFailedItemsFromJson(File jsonFile) {
+        List<StorageScanner.MediaItem> result = new ArrayList<>();
+        if (jsonFile == null || !jsonFile.exists()) return result;
+        try (FileInputStream fis = new FileInputStream(jsonFile)) {
+            byte[] data = new byte[(int) jsonFile.length()];
+            int read = 0;
+            while (read < data.length) {
+                int r = fis.read(data, read, data.length - read);
+                if (r < 0) break;
+                read += r;
+            }
+            String content = new String(data, StandardCharsets.UTF_8);
+            org.json.JSONArray arr = new org.json.JSONArray(content);
+            for (int i = 0; i < arr.length(); i++) {
+                org.json.JSONObject obj = arr.getJSONObject(i);
+                StorageScanner.MediaItem item = new StorageScanner.MediaItem(
+                        obj.optString("dedupKey", ""),
+                        obj.optString("mediaKey", ""),
+                        obj.optString("filename", "Unknown"),
+                        obj.optLong("sizeBytes", 0),
+                        0, // quotaBytes
+                        obj.optLong("captureTimestamp", 0),
+                        obj.optString("remoteUrl", ""),
+                        0, // trashTimestamp
+                        0, 0, // width, height
+                        obj.optLong("duration", 0),
+                        false, false, false,
+                        obj.optString("mimeType", null),
+                        0.0, 0.0, ""
+                );
+                result.add(item);
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "Error parsing failure JSON: " + jsonFile.getName(), t);
+        }
+        return result;
+    }
+
     private static void exportItemsToDcim(Activity activity, List<StorageScanner.MediaItem> items, float density, Theme theme) {
+        exportItemsToDcim(activity, items, density, theme, false);
+    }
+
+    private static void exportItemsToDcim(Activity activity, List<StorageScanner.MediaItem> items, float density, Theme theme, boolean deleteFromCloudAfter) {
         if (items == null || items.isEmpty()) return;
 
+        // Pre-Flight Storage Check with StatFs
+        long totalEstimatedBytes = 0;
+        for (StorageScanner.MediaItem it : items) {
+            totalEstimatedBytes += Math.max(0, it.sizeBytes);
+        }
+        if (totalEstimatedBytes > 0) {
+            try {
+                StatFs stat = new StatFs(Environment.getExternalStorageDirectory().getPath());
+                long available = stat.getAvailableBytes();
+                long required = (long) (totalEstimatedBytes * 1.05); // 5% safety margin
+                if (available < required + (500L * 1024 * 1024)) { // 500MB safety buffer
+                    String reqStr = StorageScanner.formatBytes(required);
+                    String availStr = StorageScanner.formatBytes(available);
+                    final long finalEstBytes = totalEstimatedBytes;
+                    new android.app.AlertDialog.Builder(activity)
+                            .setTitle("Low Device Storage Warning")
+                            .setMessage("Exporting requires approx " + reqStr + ", but only " + availStr + " is free on device. Continuing may fail due to insufficient storage space.\n\nDo you want to proceed anyway?")
+                            .setPositiveButton("Proceed Anyway", (d, w) -> checkBatteryOptimizationAndStart(activity, items, density, theme, deleteFromCloudAfter, finalEstBytes))
+                            .setNegativeButton("Cancel", null)
+                            .show();
+                    return;
+                }
+            } catch (Throwable t) {
+                Logger.printDebug(() -> "StatFs check error: " + t.getMessage());
+            }
+        }
+        checkBatteryOptimizationAndStart(activity, items, density, theme, deleteFromCloudAfter, totalEstimatedBytes);
+    }
+
+    private static void checkBatteryOptimizationAndStart(Activity activity, List<StorageScanner.MediaItem> items, float density, Theme theme, boolean deleteFromCloudAfter, long totalEstimatedBytes) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && activity != null && !activity.isFinishing()) {
+            try {
+                PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                if (pm != null && !pm.isIgnoringBatteryOptimizations(activity.getPackageName())) {
+                    new android.app.AlertDialog.Builder(activity)
+                            .setTitle("Unrestricted Background Export")
+                            .setMessage("To allow exporting photos in the background or with the screen turned off, Android requires battery optimization to be unrestricted for Google Photos.\n\nWithout this, Android automatically suspends network access after 15 seconds when the app is minimized or screen is locked.\n\nWould you like to allow unrestricted background activity?")
+                            .setPositiveButton("Allow", (d, w) -> {
+                                try {
+                                    Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                                    intent.setData(Uri.parse("package:" + activity.getPackageName()));
+                                    activity.startActivity(intent);
+                                } catch (Throwable t) {
+                                    try {
+                                        Intent intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                                        activity.startActivity(intent);
+                                    } catch (Throwable ignored) {}
+                                }
+                                startExportExecution(activity, items, density, theme, deleteFromCloudAfter, totalEstimatedBytes);
+                            })
+                            .setNegativeButton("Skip (Keep Screen On)", (d, w) -> startExportExecution(activity, items, density, theme, deleteFromCloudAfter, totalEstimatedBytes))
+                            .show();
+                    return;
+                }
+            } catch (Throwable t) {
+                Logger.printDebug(() -> "Battery optimization check error: " + t.getMessage());
+            }
+        }
+        startExportExecution(activity, items, density, theme, deleteFromCloudAfter, totalEstimatedBytes);
+    }
+
+    private static void startExportExecution(Activity activity, List<StorageScanner.MediaItem> items, float density, Theme theme, boolean deleteFromCloudAfter, long totalEstimatedBytes) {
         Dialog progressDialog = new Dialog(activity);
         progressDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         progressDialog.setCancelable(false);
@@ -3983,7 +4753,7 @@ public class NativeToolkitDialog {
         pRoot.setBackground(createRoundedDrawable(theme.surface, 20 * density));
 
         TextView tvTitle = new TextView(activity);
-        tvTitle.setText("Exporting to DCIM");
+        tvTitle.setText(deleteFromCloudAfter ? "Safe Offload (Export & Free Cloud)" : "Exporting to DCIM");
         tvTitle.setTextSize(16f);
         tvTitle.setTypeface(null, Typeface.BOLD);
         tvTitle.setTextColor(theme.textPrimary);
@@ -3993,8 +4763,15 @@ public class NativeToolkitDialog {
         tvStatus.setText("Preparing 0 / " + items.size() + "...");
         tvStatus.setTextSize(12f);
         tvStatus.setTextColor(theme.textSecondary);
-        tvStatus.setPadding(0, (int) (6 * density), 0, (int) (12 * density));
+        tvStatus.setPadding(0, (int) (6 * density), 0, (int) (6 * density));
         pRoot.addView(tvStatus);
+
+        final TextView tvActiveDetail = new TextView(activity);
+        tvActiveDetail.setTextSize(11f);
+        tvActiveDetail.setTextColor(theme.textSecondary);
+        tvActiveDetail.setPadding(0, (int) (1 * density), 0, (int) (4 * density));
+        tvActiveDetail.setVisibility(View.GONE);
+        pRoot.addView(tvActiveDetail);
 
         ProgressBar pBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
         pBar.setMax(items.size());
@@ -4005,19 +4782,52 @@ public class NativeToolkitDialog {
         LinearLayout.LayoutParams pLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * density));
         pRoot.addView(pBar, pLp);
 
+        TextView tvBgHint = new TextView(activity);
+        tvBgHint.setText("Export runs in background with multi-worker pipeline. You can turn off the screen or leave the app.");
+        tvBgHint.setTextSize(11f);
+        tvBgHint.setTextColor(theme.textSecondary);
+        tvBgHint.setPadding(0, (int) (8 * density), 0, (int) (12 * density));
+        pRoot.addView(tvBgHint);
+
+        LinearLayout btnRow = new LinearLayout(activity);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+
+        final boolean[] isCancelled = new boolean[]{false};
+
+        TextView btnBackground = new TextView(activity);
+        btnBackground.setText("Run in Background");
+        btnBackground.setTextSize(12f);
+        btnBackground.setTypeface(null, Typeface.BOLD);
+        btnBackground.setTextColor(theme.primary);
+        btnBackground.setPadding((int) (12 * density), (int) (6 * density), (int) (12 * density), (int) (6 * density));
+        btnBackground.setBackground(createRoundedDrawable(theme.surfaceContainer, 12 * density));
+        btnBackground.setClickable(true);
+        btnBackground.setFocusable(true);
+        btnBackground.setOnClickListener(v -> {
+            try { progressDialog.dismiss(); } catch (Throwable ignored) {}
+            Toast.makeText(activity, "Export continuing in background. Check notifications.", Toast.LENGTH_SHORT).show();
+        });
+        btnRow.addView(btnBackground);
+
+        View spacer = new View(activity);
+        btnRow.addView(spacer, new LinearLayout.LayoutParams((int) (10 * density), 0));
+
         TextView btnCancel = new TextView(activity);
         btnCancel.setText("Cancel");
         btnCancel.setTextSize(12f);
         btnCancel.setTypeface(null, Typeface.BOLD);
-        btnCancel.setTextColor(theme.primary);
-        btnCancel.setGravity(Gravity.END);
-        btnCancel.setPadding(0, (int) (12 * density), 0, 0);
-        final boolean[] isCancelled = new boolean[]{false};
+        btnCancel.setTextColor(theme.textSecondary);
+        btnCancel.setPadding((int) (8 * density), (int) (6 * density), (int) (8 * density), (int) (6 * density));
+        btnCancel.setClickable(true);
+        btnCancel.setFocusable(true);
         btnCancel.setOnClickListener(v -> {
             isCancelled[0] = true;
             btnCancel.setText("Cancelling...");
         });
-        pRoot.addView(btnCancel);
+        btnRow.addView(btnCancel);
+
+        pRoot.addView(btnRow);
 
         progressDialog.setContentView(pRoot);
         progressDialog.show();
@@ -4028,211 +4838,930 @@ public class NativeToolkitDialog {
             pw.setLayout(Math.min((int) (sw * 0.88f), (int) (400 * density)), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
 
+        // Default to background: auto-minimize dialog after starting so screen/user isn't blocked
+        MAIN_HANDLER.postDelayed(() -> {
+            try {
+                if (progressDialog.isShowing()) {
+                    progressDialog.dismiss();
+                    Toast.makeText(activity, "Export continuing in background. Check notifications.", Toast.LENGTH_SHORT).show();
+                }
+            } catch (Throwable ignored) {}
+        }, 1500L);
+
+        // Notification setup
+        final int NOTIF_ID = 0x4D5058; // "MPX"
+        NotificationManager nm = null;
+        try {
+            nm = (NotificationManager) activity.getSystemService(Context.NOTIFICATION_SERVICE);
+        } catch (Throwable ignored) {}
+
+        final String channelId = "morphe_export";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
+            try {
+                NotificationChannel channel = new NotificationChannel(channelId, "Media Export", NotificationManager.IMPORTANCE_LOW);
+                channel.setDescription("Shows progress when exporting media to device storage");
+                channel.enableVibration(false);
+                channel.setSound(null, null);
+                nm.createNotificationChannel(channel);
+            } catch (Throwable t) {
+                Logger.printDebug(() -> "Could not create notification channel: " + t.getMessage());
+            }
+        }
+
+        // Register dynamic cancel receiver
+        final String cancelAction = "app.morphe.android.apps.photos.ACTION_CANCEL_EXPORT_" + System.currentTimeMillis();
+        final BroadcastReceiver cancelReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                isCancelled[0] = true;
+                MAIN_HANDLER.post(() -> {
+                    try { btnCancel.setText("Cancelling..."); } catch (Throwable ignored) {}
+                });
+            }
+        };
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                activity.registerReceiver(cancelReceiver, new IntentFilter(cancelAction), Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                activity.registerReceiver(cancelReceiver, new IntentFilter(cancelAction));
+            }
+        } catch (Throwable ignored) {}
+
+        Notification.Builder notifBuilder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(activity, channelId)
+                : new Notification.Builder(activity);
+        notifBuilder.setContentTitle(deleteFromCloudAfter ? "Safe Offload to Device" : "Exporting to DCIM")
+                .setContentText("Preparing 0 of " + items.size() + "...")
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setProgress(items.size(), 0, false);
+
+        // Tap-to-Open Content Intent
+        try {
+            Intent openIntent = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+            if (openIntent != null) {
+                openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent openPi = PendingIntent.getActivity(activity, 0, openIntent,
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
+                notifBuilder.setContentIntent(openPi);
+            }
+        } catch (Throwable ignored) {}
+
+        // In-Tray Cancel Action Button
+        try {
+            Intent cancelIntent = new Intent(cancelAction);
+            cancelIntent.setPackage(activity.getPackageName());
+            PendingIntent cancelPi = PendingIntent.getBroadcast(activity, 1, cancelIntent,
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Action cancelActionBtn = new Notification.Action.Builder(
+                    android.R.drawable.ic_menu_close_clear_cancel, "Cancel", cancelPi).build();
+            notifBuilder.addAction(cancelActionBtn);
+        } catch (Throwable ignored) {}
+
+        if (nm != null) {
+            try { nm.notify(NOTIF_ID, notifBuilder.build()); } catch (Throwable ignored) {}
+        }
+
+        final NotificationManager finalNm = nm;
+
         THREAD_POOL.execute(() -> {
-            int successCount = 0;
-            List<ExportFailure> failures = new ArrayList<>();
-            List<String> exportedPaths = new ArrayList<>();
-            List<String> unchangedPaths = new ArrayList<>();
+            PowerManager pm = null;
+            PowerManager.WakeLock wakeLock = null;
+            WifiManager wm = null;
+            WifiManager.WifiLock wifiLock = null;
+            try {
+                pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                if (pm != null) {
+                    wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Morphe:ToolkitExportWakeLock");
+                    wakeLock.acquire(4 * 60 * 60 * 1000L); // 4-hour safety timeout
+                }
+            } catch (Throwable t) {
+                Logger.printDebug(() -> "Could not acquire WakeLock: " + t.getMessage());
+            }
+            try {
+                wm = (WifiManager) activity.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                if (wm != null) {
+                    wifiLock = wm.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Morphe:ToolkitExportWifiLock");
+                    wifiLock.acquire();
+                }
+            } catch (Throwable t) {
+                Logger.printDebug(() -> "Could not acquire WifiLock: " + t.getMessage());
+            }
+
+            try {
+            final List<ExportFailure> failures = Collections.synchronizedList(new ArrayList<>());
+            final List<String> exportedPaths = Collections.synchronizedList(new ArrayList<>());
+            final List<String> unchangedPaths = Collections.synchronizedList(new ArrayList<>());
+            final List<StorageScanner.MediaItem> itemsToTrash = Collections.synchronizedList(new ArrayList<>());
             File exportDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "GooglePhotos_Export");
             if (!exportDir.exists()) exportDir.mkdirs();
 
             // Pre-fetch auth token for active Google Photos account
+            final String preferredAcc = currentAccount != null ? currentAccount.accountName : null;
             String authToken = null;
+            final long[] lastTokenFetch = new long[]{System.currentTimeMillis()};
             try {
-                String preferredAcc = currentAccount != null ? currentAccount.accountName : null;
                 authToken = app.morphe.extension.shared.patches.LocalCreationDownloader.getAuthToken(activity, preferredAcc);
             } catch (Throwable t) {
                 Logger.printInfo(() -> "Could not obtain auth token for export: " + t.getMessage());
             }
+            final String[] tokenRef = new String[]{authToken};
+            final long startTime = System.currentTimeMillis();
 
-            for (int i = 0; i < items.size(); i++) {
-                if (isCancelled[0]) {
-                    for (int j = i; j < items.size(); j++) {
-                        StorageScanner.MediaItem skippedItem = items.get(j);
-                        failures.add(new ExportFailure(skippedItem, skippedItem.filename, "Export cancelled by user"));
-                    }
-                    break;
+            // ── Live progress infrastructure ─────────────────────────────────────────
+            // Per-worker progress state: keyed by thread-ID assigned at worker start
+            final class WorkerProgress {
+                volatile String name = "";          // active file display name
+                final AtomicLong itemBytes = new AtomicLong(0);   // bytes received for current file
+                volatile long itemTotal = 0;        // expected bytes (0 = unknown)
+                volatile boolean isLarge = false;   // true if video or >= 20 MB
+                volatile boolean paused = false;    // true when circuit-breaker is active
+            }
+            final ConcurrentHashMap<Long, WorkerProgress> workerMap = new ConcurrentHashMap<>();
+
+            // 8-second rolling speed window: ArrayDeque of [timestampMs, cumulativeBytes] pairs
+            final java.util.ArrayDeque<long[]> speedWindow = new java.util.ArrayDeque<>();
+            final Object speedLock = new Object();
+
+            // Total bytes counters
+            final AtomicLong totalBytesDownloaded = new AtomicLong(0);
+            // Pre-sum estimated bytes; use 5 MB per photo, 200 MB per video as fallback if sizeBytes == 0
+            long estTotal = 0;
+            for (StorageScanner.MediaItem mi : items) {
+                if (mi.sizeBytes > 0) {
+                    estTotal += mi.sizeBytes;
+                } else {
+                    boolean looksLikeVideo = ExportSafety.isVideo(
+                            mi.filename != null ? mi.filename : "", mi.mimeType, mi.duration);
+                    estTotal += looksLikeVideo ? 200L * 1024 * 1024 : 5L * 1024 * 1024;
                 }
-                StorageScanner.MediaItem item = items.get(i);
-                final int currentIdx = i + 1;
-                MAIN_HANDLER.post(() -> {
-                    tvStatus.setText("Exporting " + currentIdx + " of " + items.size() + "\n" + (item.filename != null ? item.filename : "item"));
-                    pBar.setProgress(currentIdx);
-                });
+            }
+            final long totalEstimatedBytesForProgress = Math.max(1, estTotal);
 
-                String lastError = null;
+            // Per-item retry counter: dedupKey → retryCount
+            final ConcurrentHashMap<String, Integer> retryCountMap = new ConcurrentHashMap<>();
+            // Items queued for retry (pushed back after transient failure)
+            final java.util.concurrent.LinkedBlockingQueue<StorageScanner.MediaItem> retryQueue =
+                    new java.util.concurrent.LinkedBlockingQueue<>();
+
+            // Helper: truncate filename to maxLen chars with middle ellipsis
+            java.util.function.BiFunction<String, Integer, String> truncName = (name, maxLen) -> {
+                if (name == null || name.length() <= maxLen) return name != null ? name : "";
+                int half = (maxLen - 1) / 2;
+                return name.substring(0, half) + "…" + name.substring(name.length() - (maxLen - half - 1));
+            };
+
+            // Helper: format bytes as "1.2 GB", "345 MB", "12 KB"
+            java.util.function.Function<Long, String> fmtB = (b) -> {
+                if (b >= 1024L * 1024 * 1024) return String.format(Locale.US, "%.1f GB", b / (1024.0 * 1024 * 1024));
+                if (b >= 1024L * 1024)        return String.format(Locale.US, "%.1f MB", b / (1024.0 * 1024));
+                if (b >= 1024L)               return String.format(Locale.US, "%d KB", b / 1024);
+                return b + " B";
+            };
+
+            // ── Dynamic concurrency & worker infrastructure ────────────────────────
+            // Schedule largest files first so multi-GB videos start at t=0 alongside smaller items
+            // instead of becoming single-worker stragglers at the end of a large export.
+            final List<StorageScanner.MediaItem> orderedItems = new ArrayList<>(items);
+            orderedItems.sort((a, b) -> {
+                long sa = a.sizeBytes > 0 ? a.sizeBytes
+                        : (ExportSafety.isVideo(a.filename != null ? a.filename : "", a.mimeType, a.duration) ? 200L * 1024 * 1024 : 5L * 1024 * 1024);
+                long sb = b.sizeBytes > 0 ? b.sizeBytes
+                        : (ExportSafety.isVideo(b.filename != null ? b.filename : "", b.mimeType, b.duration) ? 200L * 1024 * 1024 : 5L * 1024 * 1024);
+                return Long.compare(sb, sa);
+            });
+            final int numWorkers = Math.min(6, Math.max(1, orderedItems.size()));
+            final ThermalGovernor thermalGovernor = new ThermalGovernor(numWorkers);
+            final ExecutorService workerPool = Executors.newFixedThreadPool(numWorkers);
+            final AtomicInteger itemIndex = new AtomicInteger(0);
+            final NetworkCircuitBreaker circuitBreaker = new NetworkCircuitBreaker(activity, finalNm, notifBuilder, NOTIF_ID, tvStatus);
+
+            // ── 750ms ticker thread ───────────────────────────────────────────────────
+            final java.util.concurrent.ScheduledExecutorService ticker =
+                    java.util.concurrent.Executors.newSingleThreadScheduledExecutor();
+            final AtomicInteger completedCount = new AtomicInteger(0);
+            final AtomicInteger successCount = new AtomicInteger(0);
+
+            ticker.scheduleAtFixedRate(() -> {
                 try {
-                    String baseName = (item.filename != null && !item.filename.trim().isEmpty())
-                            ? item.filename.trim()
-                            : ("photo_" + item.captureTimestamp + (item.mimeType != null && item.mimeType.contains("video") ? ".mp4" : ".jpg"));
-                    if (!baseName.contains(".")) {
-                        baseName += (item.mimeType != null && item.mimeType.contains("video")) ? ".mp4" : ".jpg";
-                    }
+                    thermalGovernor.update(activity);
+                    int activeGovWorkers = thermalGovernor.getActiveRunningCount();
+                    float devTemp = thermalGovernor.getCurrentTempC();
+                    String thermalStr = (devTemp > 0 ? String.format(Locale.US, " • %.0f°C", devTemp) : "");
 
-                    File destFile = new File(exportDir, baseName);
-                    int count = 1;
-                    while (destFile.exists()) {
-                        int dot = baseName.lastIndexOf('.');
-                        if (dot > 0) {
-                            destFile = new File(exportDir, baseName.substring(0, dot) + "_" + count + baseName.substring(dot));
-                        } else {
-                            destFile = new File(exportDir, baseName + "_" + count);
+                    int done = completedCount.get();
+                    int remaining = items.size() - done;
+                    int failCount = failures.size();
+                    long nowMs = System.currentTimeMillis();
+                    long totalBytes = totalBytesDownloaded.get();
+
+                    // 8-second rolling speed
+                    double speedMBs = 0;
+                    synchronized (speedLock) {
+                        speedWindow.addLast(new long[]{nowMs, totalBytes});
+                        while (!speedWindow.isEmpty() && nowMs - speedWindow.peekFirst()[0] > 8000) {
+                            speedWindow.pollFirst();
                         }
-                        count++;
+                        if (speedWindow.size() >= 2) {
+                            long[] oldest = speedWindow.peekFirst();
+                            long[] newest = speedWindow.peekLast();
+                            long deltaBytes = newest[1] - oldest[1];
+                            long deltaMs = newest[0] - oldest[0];
+                            if (deltaMs > 0) speedMBs = (deltaBytes / (1024.0 * 1024.0)) / (deltaMs / 1000.0);
+                        }
                     }
 
-                    boolean copied = false;
-                    // 1. Direct file path from remoteUrl
-                    if (item.remoteUrl != null && (item.remoteUrl.startsWith("/") || item.remoteUrl.startsWith("file://"))) {
-                        String localP = item.remoteUrl.startsWith("file://") ? item.remoteUrl.substring(7) : item.remoteUrl;
-                        File localFile = new File(localP);
-                        if (localFile.exists() && localFile.canRead()) {
-                            try {
-                                copyFile(localFile, destFile);
-                                copied = destFile.exists() && destFile.length() > 0;
-                            } catch (Throwable t) {
-                                lastError = "Local copy error: " + t.getMessage();
+                    // ETA by bytes remaining
+                    long bytesLeft = Math.max(0, totalEstimatedBytesForProgress - totalBytes);
+                    long etaSec = (speedMBs > 0.01) ? (long) (bytesLeft / (1024.0 * 1024.0 * speedMBs)) : 0;
+                    String etaStr = etaSec > 0 ? (etaSec > 60 ? "~" + (etaSec / 60) + "m left" : "~" + etaSec + "s left") : "";
+                    String speedStr = speedMBs >= 0.1 ? String.format(Locale.US, "%.1f MB/s", speedMBs) : "";
+
+                    // Byte-weighted progress bar fill
+                    int byteBarMax = 1000;
+                    int byteBarProgress = (int) Math.min(byteBarMax, (totalBytes * byteBarMax) / totalEstimatedBytesForProgress);
+
+                    // Collect active workers and identify large files (videos or files >= 20 MB)
+                    WorkerProgress[] activeWorkers = workerMap.values().toArray(new WorkerProgress[0]);
+                    int activeCount = 0;
+                    List<String> largeFileDetails = new ArrayList<>();
+                    for (WorkerProgress wp : activeWorkers) {
+                        if (wp.name != null && !wp.name.isEmpty()) {
+                            activeCount++;
+                            long ib = wp.itemBytes.get();
+                            long it = wp.itemTotal;
+                            if (wp.isLarge || it >= 20L * 1024 * 1024 || ib >= 10L * 1024 * 1024) {
+                                String pct = it > 0 ? " (" + Math.min(100, (int) ((ib * 100) / it)) + "%)" : "";
+                                String tot = it > 0 ? " / " + fmtB.apply(it) : "";
+                                largeFileDetails.add(truncName.apply(wp.name, 26) + " • " + fmtB.apply(ib) + tot + pct);
                             }
                         }
                     }
 
-                    // 2. Query local_media SQLite path via dedupKey
-                    if (!copied && currentAccount != null) {
+                    int displayWorkers = activeGovWorkers > 0 ? activeGovWorkers : activeCount;
+                    String govStatus = displayWorkers + " workers" + thermalStr;
+
+                    // Build collapsed + title lines
+                    String failLabel = failCount > 0 ? " • " + failCount + " ✗" : "";
+                    String collapsedTitle = remaining + " remaining" + failLabel + (speedStr.isEmpty() ? "" : " • " + speedStr) + " • " + govStatus;
+                    String collapsedText = done + " of " + items.size() + " (" + fmtB.apply(totalBytes) + " / " + fmtB.apply(totalEstimatedBytesForProgress) + ")"
+                            + (etaStr.isEmpty() ? "" : " • " + etaStr);
+
+                    // Build expanded BigTextStyle
+                    StringBuilder expandedText = new StringBuilder();
+                    expandedText.append("Overall: ").append(done).append(" / ").append(items.size())
+                            .append(" items (").append(fmtB.apply(totalBytes)).append(" / ").append(fmtB.apply(totalEstimatedBytesForProgress)).append(")");
+                    if (!speedStr.isEmpty() || !etaStr.isEmpty()) {
+                        expandedText.append("\nSpeed: ").append(speedStr.isEmpty() ? "Calculating..." : speedStr);
+                        if (!etaStr.isEmpty()) expandedText.append(" • ").append(etaStr);
+                    }
+                    expandedText.append("\nActive: ").append(displayWorkers).append(" downloads in parallel");
+                    expandedText.append("\nThermals: ").append(thermalGovernor.getStateLabel());
+                    expandedText.append("\nTarget Concurrency: ").append(thermalGovernor.getTargetConcurrency()).append(" workers");
+                    if (!largeFileDetails.isEmpty()) {
+                        for (int li = 0; li < Math.min(3, largeFileDetails.size()); li++) {
+                            expandedText.append("\n📹 ").append(largeFileDetails.get(li));
+                        }
+                    }
+
+                    // Dialog detail row text
+                    final String dialogDetailText;
+                    if (!largeFileDetails.isEmpty()) {
+                        dialogDetailText = "📹 " + largeFileDetails.get(0);
+                    } else if (displayWorkers > 0) {
+                        dialogDetailText = "⚡ " + displayWorkers + " active workers" + thermalStr;
+                    } else {
+                        dialogDetailText = "";
+                    }
+
+                    // Update dialog counter row
+                    MAIN_HANDLER.post(() -> {
                         try {
-                            String localDbPath = StorageScanner.resolveLocalFilePath(currentAccount, item.dedupKey);
-                            if (localDbPath != null) {
-                                if (localDbPath.startsWith("content://")) {
-                                    try (InputStream is = activity.getContentResolver().openInputStream(Uri.parse(localDbPath));
-                                         FileOutputStream fos = new FileOutputStream(destFile)) {
-                                        if (is != null) {
-                                            byte[] buf = new byte[65536];
-                                            int r;
-                                            while ((r = is.read(buf)) != -1) {
-                                                fos.write(buf, 0, r);
+                            if (progressDialog.isShowing()) {
+                                tvStatus.setText(done + " / " + items.size() + " • " + fmtB.apply(totalBytes) + " / " + fmtB.apply(totalEstimatedBytesForProgress)
+                                        + (speedStr.isEmpty() ? "" : " • " + speedStr) + (etaStr.isEmpty() ? "" : " (" + etaStr + ")"));
+                                pBar.setMax(byteBarMax);
+                                pBar.setProgress(byteBarProgress);
+                                if (!dialogDetailText.isEmpty()) {
+                                    tvActiveDetail.setText(dialogDetailText);
+                                    tvActiveDetail.setVisibility(View.VISIBLE);
+                                } else {
+                                    tvActiveDetail.setVisibility(View.GONE);
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                    });
+
+                    // Post notification with BigTextStyle
+                    if (finalNm != null) {
+                        try {
+                            Notification.BigTextStyle bigStyle = new Notification.BigTextStyle()
+                                    .bigText(expandedText.toString());
+                            notifBuilder.setContentTitle(collapsedTitle)
+                                    .setContentText(collapsedText)
+                                    .setStyle(bigStyle)
+                                    .setProgress(byteBarMax, byteBarProgress, false);
+                            finalNm.notify(NOTIF_ID, notifBuilder.build());
+                        } catch (Throwable ignored) {}
+                    }
+                } catch (Throwable ignored) {}
+            }, 750, 750, TimeUnit.MILLISECONDS);
+
+
+            try {
+                for (int w = 0; w < numWorkers; w++) {
+                    workerPool.execute(() -> {
+                        // Register this worker thread in the live progress map
+                        long threadId = Thread.currentThread().getId();
+                        WorkerProgress wp = new WorkerProgress();
+                        workerMap.put(threadId, wp);
+                        try {
+                        while (!isCancelled[0]) {
+                            // Thermal governor slot acquisition
+                            if (!thermalGovernor.acquireSlot(isCancelled)) {
+                                break;
+                            }
+                            try {
+                                if (thermalGovernor.getPacingDelayMs() > 0) {
+                                    try { Thread.sleep(thermalGovernor.getPacingDelayMs()); } catch (InterruptedException ignored) {}
+                                }
+                                // Drain retry queue first, then advance main index
+                                StorageScanner.MediaItem nextItem = retryQueue.poll();
+                            if (nextItem == null) {
+                                int idx = itemIndex.getAndIncrement();
+                                if (idx >= orderedItems.size()) break;
+                                nextItem = orderedItems.get(idx);
+                            }
+                            final StorageScanner.MediaItem item = nextItem;
+
+                            // Auto-refresh token if older than 45 minutes
+                            long now = System.currentTimeMillis();
+                            if (now - lastTokenFetch[0] > 45 * 60 * 1000L) {
+                                synchronized (tokenRef) {
+                                    if (System.currentTimeMillis() - lastTokenFetch[0] > 45 * 60 * 1000L) {
+                                        try {
+                                            tokenRef[0] = app.morphe.extension.shared.patches.LocalCreationDownloader.getAuthToken(activity, preferredAcc);
+                                            lastTokenFetch[0] = System.currentTimeMillis();
+                                        } catch (Throwable ignored) {}
+                                    }
+                                }
+                            }
+
+                            String lastError = null;
+                            boolean itemSucceeded = false;
+                            String itemError = null;
+                            try {
+                                String rawName = (item.filename != null && !item.filename.trim().isEmpty())
+                                        ? item.filename.trim()
+                                        : ("photo_" + item.captureTimestamp);
+                                boolean initialIsVideo = ExportSafety.isVideo(rawName, item.mimeType, item.duration);
+                                String baseName = rawName;
+                                if (!baseName.contains(".")) {
+                                    baseName += initialIsVideo ? ".mp4" : ".jpg";
+                                }
+
+                                baseName = ExportSafety.filename(baseName);
+                                final boolean isVideo = initialIsVideo || ExportSafety.isVideo(baseName, item.mimeType, item.duration);
+                                String resolvedMime = ExportSafety.resolveMimeType(baseName, item.mimeType);
+
+                                // Set worker progress metadata for this item
+                                wp.name = baseName;
+                                wp.itemTotal = item.sizeBytes > 0 ? item.sizeBytes : 0;
+                                wp.itemBytes.set(0);
+                                wp.isLarge = isVideo || item.sizeBytes >= 20L * 1024 * 1024;
+                                wp.paused = false;
+
+                                // Fast-skip checkpoint guard: skip items already exported to disk with valid size
+                                File existingExported = new File(exportDir, baseName);
+                                if (existingExported.exists() && existingExported.length() > 0 && (item.sizeBytes <= 0 || existingExported.length() >= item.sizeBytes * 0.9)) {
+                                    exportedPaths.add(existingExported.getAbsolutePath());
+                                    successCount.incrementAndGet();
+                                    if (deleteFromCloudAfter) {
+                                        itemsToTrash.add(item);
+                                    }
+                                    completedCount.incrementAndGet();
+                                    wp.name = "";
+                                    wp.itemBytes.set(0);
+                                    wp.isLarge = false;
+                                    continue;
+                                }
+
+                                if (item.quotaBytes > 0 && !isVideo) {
+                                    // Quota photos (JPEG/PNG): modify EXIF/chunks via DedupBreaker to prevent deduplication
+                                    File destFile = File.createTempFile("morphe_export_", ".tmp", activity.getCacheDir());
+                                    final AtomicLong chunkBytesAccum = new AtomicLong(0);
+                                    java.util.function.LongConsumer chunkCb = (len) -> {
+                                        totalBytesDownloaded.addAndGet(len);
+                                        wp.itemBytes.addAndGet(len);
+                                        chunkBytesAccum.addAndGet(len);
+                                    };
+                                    java.util.function.LongConsumer lengthCb = (cl) -> {
+                                        if (wp.itemTotal <= 0) wp.itemTotal = cl;
+                                    };
+                                    try {
+                                        boolean copied = false;
+                                        // 1. Direct file path
+                                        if (item.remoteUrl != null && (item.remoteUrl.startsWith("/") || item.remoteUrl.startsWith("file://"))) {
+                                            String localP = item.remoteUrl.startsWith("file://") ? item.remoteUrl.substring(7) : item.remoteUrl;
+                                            File localFile = new File(localP);
+                                            if (localFile.exists() && localFile.canRead()) {
+                                                try {
+                                                    copyFile(localFile, destFile, chunkCb);
+                                                    copied = destFile.exists() && destFile.length() > 0;
+                                                } catch (Throwable t) {
+                                                    lastError = "Local copy error: " + t.getMessage();
+                                                }
                                             }
-                                            fos.flush();
-                                            copied = destFile.exists() && destFile.length() > 0;
                                         }
-                                    } catch (Throwable t) {
-                                        lastError = "Content resolver stream error: " + t.getMessage();
+
+                                        // 2. Query local_media SQLite path via dedupKey
+                                        if (!copied && currentAccount != null) {
+                                            try {
+                                                String localDbPath = StorageScanner.resolveLocalFilePath(currentAccount, item.dedupKey);
+                                                if (localDbPath != null) {
+                                                    if (localDbPath.startsWith("content://")) {
+                                                        try (InputStream is = activity.getContentResolver().openInputStream(Uri.parse(localDbPath));
+                                                             FileOutputStream fos = new FileOutputStream(destFile)) {
+                                                            if (is != null) {
+                                                                byte[] buf = new byte[262144];
+                                                                int r;
+                                                                while ((r = is.read(buf)) != -1) {
+                                                                    fos.write(buf, 0, r);
+                                                                    chunkCb.accept(r);
+                                                                }
+                                                                fos.flush();
+                                                                copied = destFile.exists() && destFile.length() > 0;
+                                                            }
+                                                        }
+                                                    } else {
+                                                        File lf = new File(localDbPath);
+                                                        if (lf.exists() && lf.canRead()) {
+                                                            copyFile(lf, destFile, chunkCb);
+                                                            copied = destFile.exists() && destFile.length() > 0;
+                                                        }
+                                                    }
+                                                }
+                                            } catch (Throwable t) {
+                                                lastError = "Local DB path resolution error: " + t.getMessage();
+                                            }
+                                        }
+
+                                        // 3. Remote authenticated download
+                                        if (!copied && item.remoteUrl != null && TrustedGoogleMedia.isMediaUrl(item.remoteUrl)) {
+                                            String dlUrl = item.remoteUrl;
+                                            if (dlUrl.contains("=")) {
+                                                dlUrl = dlUrl.replaceAll("=.*$", isVideo ? "=dv" : "=d");
+                                            } else {
+                                                dlUrl = dlUrl + (isVideo ? "=dv" : "=d");
+                                            }
+
+                                            int retries = 0;
+                                            while (!copied && retries < 4 && !isCancelled[0]) {
+                                                try {
+                                                    downloadRemoteFile(dlUrl, destFile, tokenRef[0], chunkCb, lengthCb);
+                                                    copied = destFile.exists() && destFile.length() > 0;
+                                                } catch (Throwable t) {
+                                                    long failDelta = chunkBytesAccum.getAndSet(0);
+                                                    if (failDelta > 0) {
+                                                        totalBytesDownloaded.addAndGet(-failDelta);
+                                                        wp.itemBytes.set(0);
+                                                    }
+                                                    lastError = t.getMessage();
+                                                    if (isNetworkOutageError(t)) {
+                                                        wp.paused = true;
+                                                        circuitBreaker.tripAndBlockUntilRestored(dlUrl, isCancelled);
+                                                        wp.paused = false;
+                                                        continue;
+                                                    }
+                                                    boolean isAuthError = t instanceof TrustedGoogleMedia.DownloadException
+                                                            && ((TrustedGoogleMedia.DownloadException) t).reason == TrustedGoogleMedia.Reason.AUTH_FAILED;
+                                                    if (isAuthError) {
+                                                        try {
+                                                            synchronized (tokenRef) {
+                                                                app.morphe.extension.shared.patches.LocalCreationDownloader.invalidateAuthToken(activity, tokenRef[0]);
+                                                                tokenRef[0] = app.morphe.extension.shared.patches.LocalCreationDownloader.getAuthToken(activity, preferredAcc);
+                                                                lastTokenFetch[0] = System.currentTimeMillis();
+                                                            }
+                                                            downloadRemoteFile(dlUrl, destFile, tokenRef[0], chunkCb, lengthCb);
+                                                            copied = destFile.exists() && destFile.length() > 0;
+                                                            if (copied) break;
+                                                        } catch (Throwable tAuthRetry) {
+                                                            long failDeltaAuth = chunkBytesAccum.getAndSet(0);
+                                                            if (failDeltaAuth > 0) {
+                                                                totalBytesDownloaded.addAndGet(-failDeltaAuth);
+                                                                wp.itemBytes.set(0);
+                                                            }
+                                                            lastError = tAuthRetry.getMessage();
+                                                        }
+                                                    }
+
+                                                    retries++;
+                                                    try { Thread.sleep(Math.min(4000, 1000L * retries)); } catch (InterruptedException ignored) {}
+                                                }
+                                            }
+                                        }
+
+                                        if (copied) {
+                                            try {
+                                                if (!DedupBreaker.tag(destFile, "morphe-reupload:" + item.dedupKey)) {
+                                                    unchangedPaths.add(destFile.getAbsolutePath());
+                                                }
+                                            } catch (Throwable t) {
+                                                unchangedPaths.add(destFile.getAbsolutePath());
+                                                Logger.printException(() -> "Could not tag exported quota item " + "[MEDIA]", t);
+                                            }
+                                            long fileLen = destFile.length();
+                                            long streamAdded = chunkBytesAccum.get();
+                                            if (fileLen > streamAdded) {
+                                                long diff = fileLen - streamAdded;
+                                                totalBytesDownloaded.addAndGet(diff);
+                                                wp.itemBytes.addAndGet(diff);
+                                            }
+                                            String pubPath = MediaExport.publish(activity, destFile, baseName, resolvedMime);
+                                            exportedPaths.add(pubPath);
+                                            successCount.incrementAndGet();
+                                            if (deleteFromCloudAfter && fileLen > 0 && (item.sizeBytes <= 0 || fileLen >= item.sizeBytes * 0.9)) {
+                                                itemsToTrash.add(item);
+                                            }
+                                            itemSucceeded = true;
+                                        } else {
+                                            itemError = (lastError != null ? lastError : "Source media not found or inaccessible")
+                                                    + " (preview fallback is disabled for quota items)";
+                                            final String errLog = lastError;
+                                            Logger.printInfo(() -> "Export failed for " + "[MEDIA]" + ": " + errLog);
+                                        }
+                                    } finally {
+                                        destFile.delete();
                                     }
                                 } else {
-                                    File lf = new File(localDbPath);
-                                    if (lf.exists() && lf.canRead()) {
-                                        copyFile(lf, destFile);
-                                        copied = destFile.exists() && destFile.length() > 0;
-                                    }
-                                }
-                            }
-                        } catch (Throwable t) {
-                            lastError = "Local DB path resolution error: " + t.getMessage();
-                        }
-                    }
-
-                    // 3. Authenticated Google Photos Glide download
-                    if (!copied && item.remoteUrl != null && (item.remoteUrl.startsWith("http://") || item.remoteUrl.startsWith("https://"))) {
-                        int accountId = currentAccount != null ? currentAccount.accountId : -1;
-                        try {
-                            File remoteCachedFile = downloadRemoteFileGlide(activity, item.remoteUrl, accountId);
-                            if (remoteCachedFile != null && remoteCachedFile.exists() && remoteCachedFile.length() > 0) {
-                                copyFile(remoteCachedFile, destFile);
-                                copied = destFile.exists() && destFile.length() > 0;
-                            }
-                        } catch (Throwable t) {
-                            lastError = "Glide download error: " + t.getMessage();
-                        }
-
-                        // 3b. Authenticated direct HTTP stream with bearer token
-                        if (!copied) {
-                            boolean isVideo = (item.mimeType != null && item.mimeType.contains("video")) || item.duration > 0;
-                            String dlUrl = item.remoteUrl;
-                            if (dlUrl.contains("=")) {
-                                dlUrl = dlUrl.replaceAll("=.*$", isVideo ? "=dv" : "=d");
-                            } else {
-                                dlUrl = dlUrl + (isVideo ? "=dv" : "=d");
-                            }
-
-                            try {
-                                downloadRemoteFile(dlUrl, destFile, authToken);
-                                copied = destFile.exists() && destFile.length() > 0;
-                            } catch (Throwable t) {
-                                lastError = t.getMessage();
-                                // Try fallback to item.remoteUrl directly without suffix
-                                if (!copied && !dlUrl.equals(item.remoteUrl)) {
+                                    // Non-quota items AND all videos (including quota videos via streaming ISO-BMFF DedupBreaker):
+                                    // Zero-Copy streaming directly to MediaStore (eliminates 2x disk writes for multi-GB videos)
+                                    final boolean needsIsoBmffDedupTag = (item.quotaBytes > 0 && isVideo);
+                                    final AtomicLong itemStreamBytes = new AtomicLong(0);
+                                    final boolean[] usedThumbnailFallback = {false};
+                                    final boolean[] dedupTagApplied = {false};
                                     try {
-                                        downloadRemoteFile(item.remoteUrl, destFile, authToken);
-                                        copied = destFile.exists() && destFile.length() > 0;
-                                    } catch (Throwable t2) {
-                                        lastError = t2.getMessage();
-                                    }
-                                }
-                            }
-                        }
+                                        String pubUri = MediaExport.publishStream(activity, baseName, resolvedMime, rawOut -> {
+                                            final DedupBreaker.IsoBmffTaggingStream taggingOut = needsIsoBmffDedupTag
+                                                    ? new DedupBreaker.IsoBmffTaggingStream(rawOut) : null;
+                                            final OutputStream out = taggingOut != null ? taggingOut : rawOut;
+                                            boolean streamed = false;
+                                            // 1. Direct file path
+                                            if (item.remoteUrl != null && (item.remoteUrl.startsWith("/") || item.remoteUrl.startsWith("file://"))) {
+                                                String localP = item.remoteUrl.startsWith("file://") ? item.remoteUrl.substring(7) : item.remoteUrl;
+                                                File localFile = new File(localP);
+                                                if (localFile.exists() && localFile.canRead()) {
+                                                    try (InputStream fis = new FileInputStream(localFile)) {
+                                                        byte[] buf = new byte[262144];
+                                                        int r;
+                                                        while ((r = fis.read(buf)) != -1) {
+                                                            out.write(buf, 0, r);
+                                                            totalBytesDownloaded.addAndGet(r);
+                                                            wp.itemBytes.addAndGet(r);
+                                                            itemStreamBytes.addAndGet(r);
+                                                        }
+                                                        streamed = true;
+                                                    }
+                                                }
+                                            }
 
-                        // 3c. Fallback to cached bitmap from fetchThumbSync as last resort (images only)
-                        if (!copied && item.quotaBytes <= 0 && (item.mimeType == null || !item.mimeType.contains("video")) && item.duration <= 0) {
-                            try {
-                                Bitmap bm = fetchThumbSync(activity, item.remoteUrl, accountId);
-                                if (bm != null) {
-                                    try (FileOutputStream fos = new FileOutputStream(destFile)) {
-                                        bm.compress(Bitmap.CompressFormat.JPEG, 95, fos);
-                                        fos.flush();
-                                        copied = destFile.exists() && destFile.length() > 0;
+                                            // 2. Query local_media SQLite path via dedupKey
+                                            if (!streamed && currentAccount != null) {
+                                                String localDbPath = StorageScanner.resolveLocalFilePath(currentAccount, item.dedupKey);
+                                                if (localDbPath != null) {
+                                                    if (localDbPath.startsWith("content://")) {
+                                                        try (InputStream is = activity.getContentResolver().openInputStream(Uri.parse(localDbPath))) {
+                                                            if (is != null) {
+                                                                byte[] buf = new byte[262144];
+                                                                int r;
+                                                                while ((r = is.read(buf)) != -1) {
+                                                                    out.write(buf, 0, r);
+                                                                    totalBytesDownloaded.addAndGet(r);
+                                                                    wp.itemBytes.addAndGet(r);
+                                                                    itemStreamBytes.addAndGet(r);
+                                                                }
+                                                                streamed = true;
+                                                            }
+                                                        }
+                                                    } else {
+                                                         File lf = new File(localDbPath);
+                                                        if (lf.exists() && lf.canRead()) {
+                                                            try (InputStream fis = new FileInputStream(lf)) {
+                                                                byte[] buf = new byte[262144];
+                                                                int r;
+                                                                while ((r = fis.read(buf)) != -1) {
+                                                                    out.write(buf, 0, r);
+                                                                    long added = r;
+                                                                    totalBytesDownloaded.addAndGet(added);
+                                                                    wp.itemBytes.addAndGet(added);
+                                                                    itemStreamBytes.addAndGet(added);
+                                                                }
+                                                                streamed = true;
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            // 3. Authenticated remote streaming with live per-chunk progress & in-stream Range resume
+                                            if (!streamed && item.remoteUrl != null && TrustedGoogleMedia.isMediaUrl(item.remoteUrl)) {
+                                                String dlUrl = item.remoteUrl;
+                                                if (dlUrl.contains("=")) {
+                                                    dlUrl = dlUrl.replaceAll("=.*$", isVideo ? "=dv" : "=d");
+                                                } else {
+                                                    dlUrl = dlUrl + (isVideo ? "=dv" : "=d");
+                                                }
+
+                                                int sRetries = 0;
+                                                while (!streamed && sRetries < 4 && !isCancelled[0]) {
+                                                    try {
+                                                        // Chunk callback: update totalBytesDownloaded + wp.itemBytes live
+                                                        java.util.function.LongConsumer chunkCb = (len) -> {
+                                                            totalBytesDownloaded.addAndGet(len);
+                                                            wp.itemBytes.addAndGet(len);
+                                                            itemStreamBytes.addAndGet(len);
+                                                        };
+                                                        java.util.function.LongConsumer lengthCb = (cl) -> {
+                                                            if (wp.itemTotal <= 0) wp.itemTotal = cl;
+                                                        };
+                                                        long written = downloadRemoteStream(dlUrl, out, tokenRef[0], chunkCb, lengthCb);
+                                                        streamed = written > 0;
+                                                    } catch (Throwable t) {
+                                                        if (itemStreamBytes.get() > 0L) {
+                                                            // Partial bytes already written to MediaStore stream — abort this URI cleanly
+                                                            // so MediaExport deletes the partial entry and retryQueue retries on a fresh URI.
+                                                            if (isNetworkOutageError(t)) {
+                                                                wp.paused = true;
+                                                                circuitBreaker.tripAndBlockUntilRestored(dlUrl, isCancelled);
+                                                                wp.paused = false;
+                                                            }
+                                                            if (t instanceof Exception) throw (Exception) t;
+                                                            throw new IOException(t.getMessage(), t);
+                                                        }
+                                                        if (isNetworkOutageError(t)) {
+                                                            wp.paused = true;
+                                                            circuitBreaker.tripAndBlockUntilRestored(dlUrl, isCancelled);
+                                                            wp.paused = false;
+                                                            continue;
+                                                        }
+                                                        boolean isAuthError = t instanceof TrustedGoogleMedia.DownloadException
+                                                                && ((TrustedGoogleMedia.DownloadException) t).reason == TrustedGoogleMedia.Reason.AUTH_FAILED;
+                                                        if (isAuthError) {
+                                                            try {
+                                                                synchronized (tokenRef) {
+                                                                    app.morphe.extension.shared.patches.LocalCreationDownloader.invalidateAuthToken(activity, tokenRef[0]);
+                                                                    tokenRef[0] = app.morphe.extension.shared.patches.LocalCreationDownloader.getAuthToken(activity, preferredAcc);
+                                                                    lastTokenFetch[0] = System.currentTimeMillis();
+                                                                }
+                                                                java.util.function.LongConsumer chunkCb2 = (len) -> {
+                                                                    totalBytesDownloaded.addAndGet(len);
+                                                                    wp.itemBytes.addAndGet(len);
+                                                                    itemStreamBytes.addAndGet(len);
+                                                                };
+                                                                java.util.function.LongConsumer lengthCb2 = (cl) -> {
+                                                                    if (wp.itemTotal <= 0) wp.itemTotal = cl;
+                                                                };
+                                                                long written = downloadRemoteStream(dlUrl, out, tokenRef[0], chunkCb2, lengthCb2);
+                                                                streamed = written > 0;
+                                                                if (streamed) break;
+                                                            } catch (Throwable tAuthRetry) {
+                                                                if (itemStreamBytes.get() > 0L) {
+                                                                    if (tAuthRetry instanceof Exception) throw (Exception) tAuthRetry;
+                                                                    throw new IOException(tAuthRetry.getMessage(), tAuthRetry);
+                                                                }
+                                                            }
+                                                        }
+
+                                                        sRetries++;
+                                                        try { Thread.sleep(Math.min(4000, 1000L * sRetries)); } catch (InterruptedException ignored) {}
+                                                    }
+                                                }
+                                            }
+
+                                            // 3c. Fallback to cached bitmap for images only (never during Safe Offload)
+                                            if (!streamed && !isVideo && !deleteFromCloudAfter) {
+                                                try {
+                                                    int accountId = currentAccount != null ? currentAccount.accountId : -1;
+                                                    Bitmap bm = fetchThumbSync(activity, item.remoteUrl, accountId);
+                                                    if (bm != null) {
+                                                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                                        bm.compress(Bitmap.CompressFormat.JPEG, 95, baos);
+                                                        byte[] bmBytes = baos.toByteArray();
+                                                        out.write(bmBytes);
+                                                        totalBytesDownloaded.addAndGet(bmBytes.length);
+                                                        wp.itemBytes.addAndGet(bmBytes.length);
+                                                        itemStreamBytes.addAndGet(bmBytes.length);
+                                                        usedThumbnailFallback[0] = true;
+                                                        streamed = true;
+                                                    }
+                                                } catch (Throwable ignored) {}
+                                            }
+
+                                            if (!streamed) {
+                                                throw new IOException("Failed to retrieve or stream media content");
+                                            }
+                                            if (taggingOut != null) {
+                                                dedupTagApplied[0] = taggingOut.appendTagIfValid("morphe-reupload:" + item.dedupKey);
+                                            }
+                                        });
+
+                                        if (needsIsoBmffDedupTag && !dedupTagApplied[0]) {
+                                            unchangedPaths.add(pubUri);
+                                        }
+                                        long writtenBytes = itemStreamBytes.get();
+                                        // totalBytesDownloaded already updated per-chunk; don't double-add
+                                        exportedPaths.add(pubUri);
+                                        successCount.incrementAndGet();
+                                        if (deleteFromCloudAfter && !usedThumbnailFallback[0] && writtenBytes > 0 && (item.sizeBytes <= 0 || writtenBytes >= item.sizeBytes * 0.9)) {
+                                            itemsToTrash.add(item);
+                                        }
+                                        itemSucceeded = true;
+                                    } catch (Throwable t) {
+                                        long partialWritten = itemStreamBytes.getAndSet(0L);
+                                        if (partialWritten > 0L) {
+                                            totalBytesDownloaded.addAndGet(-partialWritten);
+                                            wp.itemBytes.set(0L);
+                                        }
+                                        itemError = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
                                     }
                                 }
                             } catch (Throwable t) {
-                                lastError = "Thumbnail fallback error: " + t.getMessage();
+                                Logger.printException(() -> "Error exporting item " + "[MEDIA]", t);
+                                itemError = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
                             }
-                        }
-                    }
 
-                    if (copied) {
-                        // A byte-identical backup would re-link to the quota-using original.
-                        if (item.quotaBytes > 0) {
-                            try {
-                                if (!DedupBreaker.tag(destFile, "morphe-reupload:" + item.dedupKey)) {
-                                    unchangedPaths.add(destFile.getAbsolutePath());
+                            if (itemSucceeded) {
+                                completedCount.incrementAndGet();
+                            } else {
+                                String key = item.dedupKey != null ? item.dedupKey : (item.filename != null ? item.filename : item.remoteUrl);
+                                int retries = retryCountMap.getOrDefault(key != null ? key : "", 0);
+                                if (!isCancelled[0] && retries < 3 && key != null) {
+                                    retryCountMap.put(key, retries + 1);
+                                    retryQueue.offer(item);
+                                    Logger.printInfo(() -> "Re-queuing failed item (attempt " + (retries + 1) + "/3): " + item.filename);
+                                } else {
+                                    failures.add(new ExportFailure(item, item.filename, itemError != null ? itemError : "Export failed"));
+                                    completedCount.incrementAndGet();
                                 }
-                            } catch (Throwable t) {
-                                unchangedPaths.add(destFile.getAbsolutePath());
-                                Logger.printException(() -> "Could not tag exported quota item " + item.filename, t);
+                            }
+                            wp.name = "";
+                            wp.itemBytes.set(0);
+                            wp.paused = false;
+                            } finally {
+                                thermalGovernor.releaseSlot();
                             }
                         }
-                        successCount++;
-                        exportedPaths.add(destFile.getAbsolutePath());
-                    } else {
-                        String err = (lastError != null ? lastError : "Source media not found or inaccessible")
-                                + (item.quotaBytes > 0 ? " (preview fallback is disabled for quota items)" : "");
-                        failures.add(new ExportFailure(item, item.filename, err));
-                        Logger.printInfo(() -> "Export failed for " + item.filename + ": " + err);
+                        } finally {
+                            workerMap.remove(threadId);
+                        }
+                    });
+                }
+
+                workerPool.shutdown();
+                try {
+                    workerPool.awaitTermination(6, TimeUnit.HOURS);
+                } catch (InterruptedException ignored) {}
+
+                if (isCancelled[0]) {
+                    int nextIdx = itemIndex.get();
+                    for (int j = nextIdx; j < orderedItems.size(); j++) {
+                        StorageScanner.MediaItem skippedItem = orderedItems.get(j);
+                        failures.add(new ExportFailure(skippedItem, skippedItem.filename, "Export cancelled by user"));
                     }
+                }
+            } finally {
+                ticker.shutdownNow();
+            }
+
+            // Persist failures to JSON if any items permanently failed
+            if (!failures.isEmpty()) {
+                try {
+                    SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US);
+                    File jsonFile = new File(exportDir, "export_failures_" + sdf.format(new Date()) + ".json");
+                    org.json.JSONArray arr = new org.json.JSONArray();
+                    for (ExportFailure ef : failures) {
+                        org.json.JSONObject obj = new org.json.JSONObject();
+                        obj.put("filename", ef.filename);
+                        obj.put("reason", ef.reason);
+                        if (ef.item != null) {
+                            obj.put("dedupKey", ef.item.dedupKey != null ? ef.item.dedupKey : "");
+                            obj.put("mediaKey", ef.item.mediaKey != null ? ef.item.mediaKey : "");
+                            obj.put("remoteUrl", ef.item.remoteUrl != null ? ef.item.remoteUrl : "");
+                            obj.put("mimeType", ef.item.mimeType != null ? ef.item.mimeType : "");
+                            obj.put("sizeBytes", ef.item.sizeBytes);
+                            obj.put("captureTimestamp", ef.item.captureTimestamp);
+                            obj.put("duration", ef.item.duration);
+                        }
+                        arr.put(obj);
+                    }
+                    try (FileOutputStream fos = new FileOutputStream(jsonFile)) {
+                        fos.write(arr.toString(2).getBytes(StandardCharsets.UTF_8));
+                    }
+                    Logger.printInfo(() -> "Saved " + failures.size() + " export failures to " + jsonFile.getAbsolutePath());
                 } catch (Throwable t) {
-                    Logger.printException(() -> "Error exporting item " + item.filename, t);
-                    failures.add(new ExportFailure(item, item.filename, t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName()));
+                    Logger.printException(() -> "Failed to save export failures JSON", t);
                 }
             }
 
-            final int finalSuccess = successCount;
+            final int finalSuccess = successCount.get();
             if (!exportedPaths.isEmpty()) {
-                String[] pathsArray = exportedPaths.toArray(new String[0]);
-                try {
-                    MediaScannerConnection.scanFile(activity, pathsArray, null, (path, uri) -> {
-                        Logger.printInfo(() -> "Exported & indexed in Pictures: " + path);
-                    });
-                } catch (Throwable t) {
-                    Logger.printException(() -> "Error calling MediaScannerConnection", t);
+                String[] pathsArray = exportedPaths.stream().filter(path -> !path.startsWith("content:")).toArray(String[]::new);
+                if (pathsArray.length > 0) {
+                    try {
+                        MediaScannerConnection.scanFile(activity, pathsArray, null, (path, uri) -> {
+                            Logger.printInfo(() -> "Exported & indexed in Pictures: " + path);
+                        });
+                    } catch (Throwable t) {
+                        Logger.printException(() -> "Error calling MediaScannerConnection", t);
+                    }
+                }
+            }
+
+            // Safe Offload: Free Cloud Space for verified exported items
+            int trashedCount = 0;
+            if (deleteFromCloudAfter && !itemsToTrash.isEmpty() && !isCancelled[0]) {
+                if (finalNm != null) {
+                    try {
+                        notifBuilder.setContentTitle("Freeing Cloud Storage")
+                                .setContentText("Moving " + itemsToTrash.size() + " item(s) to Cloud Trash...")
+                                .setProgress(0, 0, true);
+                        finalNm.notify(NOTIF_ID, notifBuilder.build());
+                    } catch (Throwable ignored) {}
+                }
+                MAIN_HANDLER.post(() -> {
+                    if (progressDialog.isShowing()) {
+                        tvTitle.setText("Freeing Cloud Storage");
+                        tvStatus.setText("Moving " + itemsToTrash.size() + " items to Cloud Trash...");
+                        pBar.setIndeterminate(true);
+                    }
+                });
+
+                StorageScanner.ActionResult trashResult =
+                        StorageScanner.executeDatabaseAction(activity, currentAccount, "toTrash", itemsToTrash, null);
+                if (trashResult != null && trashResult.success) {
+                    trashedCount = itemsToTrash.size();
+                } else {
+                    String err = (trashResult != null && trashResult.message != null)
+                            ? trashResult.message
+                            : "Cloud trash action failed";
+                    Logger.printInfo(() -> "Safe Offload cloud trash failed: " + err);
+                }
+            }
+
+            final int finalTrashedCount = trashedCount;
+
+            // Update or cancel notification
+            if (finalNm != null) {
+                if (isCancelled[0]) {
+                    try { finalNm.cancel(NOTIF_ID); } catch (Throwable ignored) {}
+                } else {
+                    try {
+                        String title = deleteFromCloudAfter
+                                ? (failures.isEmpty() ? "Safe Offload Complete" : "Safe Offload Finished with Errors")
+                                : (failures.isEmpty() ? "Export Complete" : "Export Completed with Errors");
+                        String desc = deleteFromCloudAfter
+                                ? (finalSuccess + " exported, " + finalTrashedCount + " freed in cloud" + (failures.isEmpty() ? "" : ", " + failures.size() + " failed"))
+                                : (finalSuccess + " exported" + (failures.isEmpty() ? "" : ", " + failures.size() + " failed"));
+                        notifBuilder.setOngoing(false)
+                                .setContentTitle(title)
+                                .setContentText(desc)
+                                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                                .setProgress(0, 0, false);
+                        finalNm.notify(NOTIF_ID, notifBuilder.build());
+                    } catch (Throwable ignored) {}
                 }
             }
 
             MAIN_HANDLER.post(() -> {
-                if (progressDialog.isShowing()) progressDialog.dismiss();
-                if (failures.isEmpty() && unchangedPaths.isEmpty()) {
-                    String msg = "Exported " + finalSuccess + " item(s) to Pictures/GooglePhotos_Export";
-                    Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
-                } else {
-                    showExportResultsDialog(activity, finalSuccess, unchangedPaths.size(), failures, density, theme);
+                if (progressDialog.isShowing()) {
+                    try { progressDialog.dismiss(); } catch (Throwable ignored) {}
+                }
+                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                    if (failures.isEmpty() && unchangedPaths.isEmpty()) {
+                        String msg = deleteFromCloudAfter
+                                ? "Safe Offload complete: Exported " + finalSuccess + " item(s) & freed cloud storage."
+                                : "Exported " + finalSuccess + " item(s) to Pictures/GooglePhotos_Export";
+                        Toast.makeText(activity, msg, Toast.LENGTH_LONG).show();
+                    } else {
+                        showExportResultsDialog(activity, finalSuccess, unchangedPaths.size(), failures, density, theme);
+                    }
                 }
             });
+            } finally {
+                if (wakeLock != null && wakeLock.isHeld()) {
+                    try { wakeLock.release(); } catch (Throwable ignored) {}
+                }
+                if (wifiLock != null && wifiLock.isHeld()) {
+                    try { wifiLock.release(); } catch (Throwable ignored) {}
+                }
+                try {
+                    activity.unregisterReceiver(cancelReceiver);
+                } catch (Throwable ignored) {}
+                MAIN_HANDLER.post(() -> {
+                    try { activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } catch (Throwable ignored) {}
+                });
+            }
         });
     }
 
@@ -4945,6 +6474,26 @@ public class NativeToolkitDialog {
                 bLp.setMargins(0, 0, (int) (4 * density), (int) (4 * density));
                 tile.addView(badge, bLp);
 
+                // Keep vs Duplicate badge overlay for similarity clusters
+                if (item.clusterId > 0) {
+                    TextView simBadge = new TextView(activity);
+                    simBadge.setTextSize(8f);
+                    simBadge.setTypeface(null, Typeface.BOLD);
+                    simBadge.setPadding((int) (5 * density), (int) (1.5f * density), (int) (5 * density), (int) (1.5f * density));
+                    if (item.isDuplicate) {
+                        simBadge.setText("Duplicate #" + item.clusterId);
+                        simBadge.setTextColor(0xFFFFD8E4);
+                        simBadge.setBackground(createRoundedDrawable(0xDD7D2938, 4 * density));
+                    } else {
+                        simBadge.setText("★ Keep #" + item.clusterId);
+                        simBadge.setTextColor(0xFFD0E8FF);
+                        simBadge.setBackground(createRoundedDrawable(0xDD004A77, 4 * density));
+                    }
+                    FrameLayout.LayoutParams sLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+                    sLp.setMargins(0, (int) (4 * density), (int) (4 * density), 0);
+                    tile.addView(simBadge, sLp);
+                }
+
                 // Checkbox touch target container
                 FrameLayout checkContainer = new FrameLayout(activity);
                 int ccSize = (int) (38 * density);
@@ -5091,7 +6640,9 @@ public class NativeToolkitDialog {
 
                 String sub = item.getFormattedSize();
                 if (item.captureTimestamp > 0) sub += " • " + DATE_FORMAT.format(new Date(item.captureTimestamp));
-                if (item.clusterId > 0) sub += " • Similar #" + item.clusterId;
+                if (item.clusterId > 0) {
+                    sub += item.isDuplicate ? " • [Duplicate #" + item.clusterId + "]" : " • [★ Keep #" + item.clusterId + "]";
+                }
                 if (item.caption != null && !item.caption.trim().isEmpty()) {
                     sub += "\n💬 " + item.caption.trim();
                 }
@@ -5154,7 +6705,9 @@ public class NativeToolkitDialog {
         if (!sGlideResolved) {
             synchronized (NativeToolkitDialog.class) {
                 if (!sGlideResolved) {
-                    String[] knownGlideClasses = ToolkitMappings.GLIDE_SINGLETON_CLASSES;
+                    List<String> knownGlideClasses = ToolkitBindings.candidates(
+                            ToolkitBindings.getGlideSingletonClass(),
+                            ToolkitMappings.GLIDE_SINGLETON_CLASSES);
                     for (String name : knownGlideClasses) {
                         try {
                             Class<?> clazz = Class.forName(name);
@@ -5181,13 +6734,17 @@ public class NativeToolkitDialog {
 
     private static Object loadGlideRequestBuilder(Object requestManager, String urlStr, int accountId) {
         if (requestManager == null || urlStr == null) return null;
+        if (urlStr.startsWith("http://") || urlStr.startsWith("https://")) return null;
         try {
             Class<?> rmClass = requestManager.getClass();
 
             // 1. Try RemoteMediaModel for HTTP/HTTPS
             Object model = null;
             if (urlStr.startsWith("http://") || urlStr.startsWith("https://")) {
-                String[][] modelPairs = ToolkitMappings.REMOTE_MEDIA_MODEL_PAIRS;
+                List<String[]> modelPairs = ToolkitBindings.pairCandidates(
+                        ToolkitBindings.getRemoteMediaModelClass(),
+                        ToolkitBindings.getRemoteMediaOptionsClass(),
+                        ToolkitMappings.REMOTE_MEDIA_MODEL_PAIRS);
                 for (String[] pair : modelPairs) {
                     try {
                         Class<?> mClass = Class.forName(pair[0]);
@@ -5547,15 +7104,19 @@ public class NativeToolkitDialog {
         // 3. Secondary fallback: raw HTTP connection (works for unauthenticated public URLs)
         try {
             String thumbUrl = urlStr.replace("=s0-d", "=s140-c");
-            URL u = new URL(thumbUrl);
-            HttpURLConnection conn = (HttpURLConnection) u.openConnection();
-            conn.setConnectTimeout(2500);
-            conn.setReadTimeout(2500);
+            HttpURLConnection conn = TrustedGoogleMedia.open(thumbUrl, null);
+            int status = conn.getResponseCode();
+            StorageScanner.AccountInfo thumbnailAccount = currentAccount;
+            if ((status == 401 || status == 403) && thumbnailAccount != null && thumbnailAccount.accountId == accountId) {
+                conn.disconnect();
+                String token = app.morphe.extension.shared.patches.LocalCreationDownloader.getAuthToken(context, thumbnailAccount.accountName);
+                conn = TrustedGoogleMedia.open(thumbUrl, token);
+            }
             try (InputStream is = conn.getInputStream()) {
                 BitmapFactory.Options opts = new BitmapFactory.Options();
                 opts.inPreferredConfig = Bitmap.Config.RGB_565;
                 return BitmapFactory.decodeStream(is, null, opts);
-            }
+            } finally { conn.disconnect(); }
         } catch (Throwable ignored) {
             return null;
         }
@@ -6434,5 +7995,371 @@ public class NativeToolkitDialog {
         }
 
         if (onSuccess != null) onSuccess.run();
+    }
+
+    public interface CriteriaConsumer {
+        void accept(StorageScanner.FilterCriteria criteria);
+    }
+
+    private static View buildQuickCleanPresets(Activity activity, float density, Theme theme,
+                                               CriteriaConsumer onPresetSelected) {
+        HorizontalScrollView hScroll = new HorizontalScrollView(activity);
+        hScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hLp.topMargin = (int) (4 * density);
+        hLp.bottomMargin = (int) (6 * density);
+        hScroll.setLayoutParams(hLp);
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding((int) (2 * density), (int) (2 * density), (int) (2 * density), (int) (2 * density));
+
+        // Preset 1: Burst & Duplicates
+        row.addView(createPresetCard(activity, MaterialVectorDrawable.TYPE_REFRESH, "Burst Duplicates", "0.80", density, theme, () -> {
+            StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+            c.source = StorageScanner.SourceType.LIBRARY;
+            c.similarityThreshold = 0.80f;
+            onPresetSelected.accept(c);
+        }));
+
+        // Preset 2: Old Screenshots
+        row.addView(createPresetCard(activity, MaterialVectorDrawable.TYPE_PHOTO, "Old Screenshots", "> 90d", density, theme, () -> {
+            StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+            c.source = StorageScanner.SourceType.LIBRARY;
+            c.mediaType = "image";
+            c.fileNameRegex = "(?i).*screenshot.*";
+            c.higherBoundaryDate = System.currentTimeMillis() - (90L * 24 * 3600 * 1000);
+            onPresetSelected.accept(c);
+        }));
+
+        // Preset 3: Heavy Videos
+        row.addView(createPresetCard(activity, MaterialVectorDrawable.TYPE_VIDEO, "Heavy Videos", "> 500 MB", density, theme, () -> {
+            StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+            c.source = StorageScanner.SourceType.LIBRARY;
+            c.mediaType = "video";
+            c.lowerBoundarySize = 500L * 1024 * 1024;
+            onPresetSelected.accept(c);
+        }));
+
+        // Preset 4: Quota Hogs
+        row.addView(createPresetCard(activity, MaterialVectorDrawable.TYPE_SHIELD, "Quota Hogs", "Cloud", density, theme, () -> {
+            StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+            c.source = StorageScanner.SourceType.LIBRARY;
+            c.space = StorageScanner.SpaceFilter.CONSUMING;
+            c.quality = "original";
+            onPresetSelected.accept(c);
+        }));
+
+        // Preset 5: Chat Media
+        row.addView(createPresetCard(activity, MaterialVectorDrawable.TYPE_FOLDER, "Chat Media", "WhatsApp", density, theme, () -> {
+            StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+            c.source = StorageScanner.SourceType.LIBRARY;
+            c.fileNameRegex = "(?i).*(IMG-WA|VID-WA|WhatsApp|Telegram).*";
+            onPresetSelected.accept(c);
+        }));
+
+        hScroll.addView(row);
+        return hScroll;
+    }
+
+    private static View createPresetCard(Activity activity, int iconType, String title, String subtitle,
+                                         float density, Theme theme, Runnable onClick) {
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        int padH = (int) (10 * density);
+        int padV = (int) (6 * density);
+        card.setPadding(padH, padV, padH, padV);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(theme.surface);
+        bg.setCornerRadius(16 * density);
+        bg.setStroke((int) (1 * density), theme.outline);
+        card.setBackground(bg);
+
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cLp.rightMargin = (int) (6 * density);
+        card.setLayoutParams(cLp);
+
+        ImageView ivIcon = new ImageView(activity);
+        ivIcon.setImageDrawable(new MaterialVectorDrawable(iconType, theme.textSecondary));
+        int icSize = (int) (14 * density);
+        LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(icSize, icSize);
+        icLp.rightMargin = (int) (5 * density);
+        ivIcon.setLayoutParams(icLp);
+        card.addView(ivIcon);
+
+        TextView tvTitle = new TextView(activity);
+        tvTitle.setText(title);
+        tvTitle.setTextSize(11f);
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tvTitle.setTextColor(theme.textPrimary);
+        card.addView(tvTitle);
+
+        TextView tvDot = new TextView(activity);
+        tvDot.setText(" • ");
+        tvDot.setTextSize(10f);
+        tvDot.setTextColor(theme.textSecondary);
+        card.addView(tvDot);
+
+        TextView tvSub = new TextView(activity);
+        tvSub.setText(subtitle);
+        tvSub.setTextSize(10f);
+        tvSub.setTextColor(theme.textSecondary);
+        card.addView(tvSub);
+
+        card.setClickable(true);
+        card.setFocusable(true);
+        card.setOnClickListener(v -> onClick.run());
+        return card;
+    }
+
+    private static View buildStorageBreakdownBar(Activity activity, float density, Theme theme,
+                                                 StorageScanner.StorageBreakdown b,
+                                                 CriteriaConsumer onFilterTrigger) {
+        LinearLayout container = new LinearLayout(activity);
+        container.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cLp.topMargin = (int) (2 * density);
+        cLp.bottomMargin = (int) (8 * density);
+        container.setLayoutParams(cLp);
+
+        // Multi-segment proportional bar
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackground(createRoundedDrawable(theme.surfaceContainer, 4 * density));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            bar.setClipToOutline(true);
+        }
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (6 * density));
+        bLp.bottomMargin = (int) (6 * density);
+        bar.setLayoutParams(bLp);
+
+        long total = Math.max(1, b.totalBytes);
+
+        int colPhoto = 0xFF4C8DF6;      // Material Blue
+        int colVideo = 0xFFA87FFB;      // Material Purple
+        int colScreenshot = 0xFFFFB74D; // Material Orange
+        int colOther = 0xFF26A69A;      // Material Teal
+
+        if (b.photoBytes > 0) {
+            View vPhoto = new View(activity);
+            vPhoto.setBackgroundColor(colPhoto);
+            bar.addView(vPhoto, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, (float) b.photoBytes / total));
+        }
+
+        if (b.videoBytes > 0) {
+            View vVideo = new View(activity);
+            vVideo.setBackgroundColor(colVideo);
+            bar.addView(vVideo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, (float) b.videoBytes / total));
+        }
+
+        if (b.screenshotBytes > 0) {
+            View vScreen = new View(activity);
+            vScreen.setBackgroundColor(colScreenshot);
+            bar.addView(vScreen, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, (float) b.screenshotBytes / total));
+        }
+
+        long otherBytes = Math.max(0, b.totalBytes - (b.photoBytes + b.videoBytes + b.screenshotBytes));
+        if (otherBytes > 0) {
+            View vOther = new View(activity);
+            vOther.setBackgroundColor(colOther);
+            bar.addView(vOther, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, (float) otherBytes / total));
+        }
+
+        container.addView(bar);
+
+        // Actual cloud footprint headline: Total vs Consumed (Quota) vs Free (Non-Consuming)
+        TextView tvCloudTotals = new TextView(activity);
+        tvCloudTotals.setText("Cloud Total: " + StorageScanner.formatBytes(b.totalBytes)
+                + "  •  Consumed: " + StorageScanner.formatBytes(b.quotaBytes)
+                + "  •  Free: " + StorageScanner.formatBytes(b.freeBytes));
+        tvCloudTotals.setTextSize(10.5f);
+        tvCloudTotals.setTypeface(null, Typeface.BOLD);
+        tvCloudTotals.setTextColor(theme.textSecondary);
+        LinearLayout.LayoutParams ctLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ctLp.bottomMargin = (int) (5 * density);
+        tvCloudTotals.setLayoutParams(ctLp);
+        container.addView(tvCloudTotals);
+
+        // Legend row with tap to filter
+        HorizontalScrollView hLegend = new HorizontalScrollView(activity);
+        hLegend.setHorizontalScrollBarEnabled(false);
+        LinearLayout legendRow = new LinearLayout(activity);
+        legendRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        if (b.totalBytes > 0) {
+            legendRow.addView(createLegendItem(activity, "● Total: " + StorageScanner.formatBytes(b.totalBytes), theme.textPrimary, density, theme, () -> {
+                StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+                c.space = StorageScanner.SpaceFilter.ANY;
+                onFilterTrigger.accept(c);
+            }));
+        }
+
+        if (b.quotaBytes > 0) {
+            legendRow.addView(createLegendItem(activity, "● Consumed: " + StorageScanner.formatBytes(b.quotaBytes), 0xFFFF7043, density, theme, () -> {
+                StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+                c.space = StorageScanner.SpaceFilter.CONSUMING;
+                onFilterTrigger.accept(c);
+            }));
+        }
+
+        if (b.freeBytes > 0) {
+            legendRow.addView(createLegendItem(activity, "● Free: " + StorageScanner.formatBytes(b.freeBytes), 0xFF4CAF50, density, theme, () -> {
+                StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+                c.space = StorageScanner.SpaceFilter.NON_CONSUMING;
+                onFilterTrigger.accept(c);
+            }));
+        }
+
+        if (b.photoBytes > 0) {
+            legendRow.addView(createLegendItem(activity, "● Photos: " + StorageScanner.formatBytes(b.photoBytes), colPhoto, density, theme, () -> {
+                StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+                c.mediaType = "image";
+                onFilterTrigger.accept(c);
+            }));
+        }
+
+        if (b.videoBytes > 0) {
+            legendRow.addView(createLegendItem(activity, "● Videos: " + StorageScanner.formatBytes(b.videoBytes), colVideo, density, theme, () -> {
+                StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+                c.mediaType = "video";
+                onFilterTrigger.accept(c);
+            }));
+        }
+
+        if (b.screenshotBytes > 0) {
+            legendRow.addView(createLegendItem(activity, "● Screenshots: " + StorageScanner.formatBytes(b.screenshotBytes), colScreenshot, density, theme, () -> {
+                StorageScanner.FilterCriteria c = new StorageScanner.FilterCriteria();
+                c.mediaType = "image";
+                c.fileNameRegex = "(?i).*screenshot.*";
+                onFilterTrigger.accept(c);
+            }));
+        }
+
+        hLegend.addView(legendRow);
+        container.addView(hLegend);
+        return container;
+    }
+
+    private static View createLegendItem(Activity activity, String label, int dotColor, float density, Theme theme, Runnable onClick) {
+        TextView tv = new TextView(activity);
+        tv.setText(label);
+        tv.setTextSize(10f);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setTextColor(dotColor);
+        tv.setPadding((int) (6 * density), (int) (3 * density), (int) (6 * density), (int) (3 * density));
+        tv.setBackground(createActionPillDrawable(theme.surfaceContainer, 8 * density));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = (int) (6 * density);
+        tv.setLayoutParams(lp);
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        tv.setOnClickListener(v -> onClick.run());
+        return tv;
+    }
+
+    private static View buildDockedBottomBar(Activity activity, float density, Theme theme,
+                                             TextView tvBottomSummary,
+                                             Map<String, TextView> actionButtonsMap,
+                                             Runnable onClearSelect) {
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int padH = (int) (12 * density);
+        int padV = (int) (8 * density);
+        bar.setPadding(padH, padV, padH, (int) (14 * density));
+        bar.setBackgroundColor(theme.surfaceContainer);
+
+        // Selection Summary Column (Left)
+        LinearLayout sumCol = new LinearLayout(activity);
+        sumCol.setOrientation(LinearLayout.HORIZONTAL);
+        sumCol.setGravity(Gravity.CENTER_VERTICAL);
+        sumCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        tvBottomSummary.setTextSize(11f);
+        tvBottomSummary.setTypeface(null, Typeface.BOLD);
+        tvBottomSummary.setTextColor(theme.textPrimary);
+        tvBottomSummary.setSingleLine(true);
+        tvBottomSummary.setEllipsize(TextUtils.TruncateAt.END);
+        sumCol.addView(tvBottomSummary);
+
+        if (onClearSelect != null) {
+            TextView btnClear = new TextView(activity);
+            btnClear.setText(" ✕");
+            btnClear.setTextSize(12f);
+            btnClear.setTextColor(theme.textSecondary);
+            btnClear.setPadding((int) (4 * density), (int) (4 * density), (int) (4 * density), (int) (4 * density));
+            btnClear.setClickable(true);
+            btnClear.setFocusable(true);
+            btnClear.setOnClickListener(v -> onClearSelect.run());
+            sumCol.addView(btnClear);
+        }
+        bar.addView(sumCol);
+
+        // Action Buttons Row (Right)
+        LinearLayout actionsRow = new LinearLayout(activity);
+        actionsRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionsRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        // Minimal, Unified Material 3 Action Pills
+        // Action 1: Trash (subtle danger tint)
+        int trashText = theme.isDark ? 0xFFFFB4AB : 0xFFBA1A1A;
+        int trashBg   = theme.isDark ? 0x22FFB4AB : 0x1AE53935;
+        TextView btnTrash = createDockedActionButton(activity, "Trash", MaterialVectorDrawable.TYPE_DELETE, trashText, trashBg, density, theme, () -> {
+            TextView target = actionButtonsMap.get("toTrash");
+            if (target != null) target.performClick();
+        });
+        actionsRow.addView(btnTrash);
+
+        // Action 2: Export (clean neutral tonal pill)
+        int actionText = theme.textPrimary;
+        int actionBg = theme.surface;
+        TextView btnExport = createDockedActionButton(activity, "Export", MaterialVectorDrawable.TYPE_DOWNLOAD, actionText, actionBg, density, theme, () -> {
+            TextView target = actionButtonsMap.get("exportDcim");
+            if (target != null) target.performClick();
+        });
+        actionsRow.addView(btnExport);
+
+        // Action 3: Offload (clean neutral tonal pill)
+        TextView btnOffload = createDockedActionButton(activity, "Offload", MaterialVectorDrawable.TYPE_SHIELD, actionText, actionBg, density, theme, () -> {
+            TextView target = actionButtonsMap.get("safeOffload");
+            if (target != null) target.performClick();
+        });
+        actionsRow.addView(btnOffload);
+
+        bar.addView(actionsRow);
+        bar.setVisibility(View.GONE);
+        return bar;
+    }
+
+    private static TextView createDockedActionButton(Activity activity, String label, int iconType, int textColor, int bgColor, float density, Theme theme, Runnable onClick) {
+        TextView btn = new TextView(activity);
+        btn.setText(label);
+        btn.setTextSize(11f);
+        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        btn.setTextColor(textColor);
+        btn.setGravity(Gravity.CENTER);
+
+        MaterialVectorDrawable icon = new MaterialVectorDrawable(iconType, textColor);
+        icon.setBounds(0, 0, (int) (13 * density), (int) (13 * density));
+        btn.setCompoundDrawables(icon, null, null, null);
+        btn.setCompoundDrawablePadding((int) (4 * density));
+
+        btn.setPadding((int) (9 * density), (int) (6 * density), (int) (9 * density), (int) (6 * density));
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(bgColor);
+        bg.setCornerRadius(14 * density);
+        bg.setStroke((int) (1 * density), theme.outline);
+        btn.setBackground(bg);
+
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = (int) (5 * density);
+        btn.setLayoutParams(lp);
+        btn.setClickable(true);
+        btn.setFocusable(true);
+        btn.setOnClickListener(v -> onClick.run());
+        return btn;
     }
 }

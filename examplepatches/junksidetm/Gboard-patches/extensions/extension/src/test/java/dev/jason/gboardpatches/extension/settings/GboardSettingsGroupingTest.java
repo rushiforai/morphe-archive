@@ -180,16 +180,11 @@ public final class GboardSettingsGroupingTest {
         Assert.assertTrue(availabilitySource.contains("FEATURE_AI_WRITING_TOOLS"));
         Assert.assertTrue(availabilitySource.contains(
                 "dev.jason.gboardpatches.feature.ai_writing_tools"));
-        Assert.assertTrue(availabilitySource.contains("FEATURE_ZHUYIN_BOTTOM_ROW_WEIGHT"));
-        Assert.assertTrue(availabilitySource.contains(
-                "dev.jason.gboardpatches.feature.zhuyin_bottom_row_weight"));
         Assert.assertTrue(patchSource.contains(
                 "gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch"));
         Assert.assertTrue(patchSource.contains(
                 "gboardEnglishUppercaseToggleFeatureMarkerPatch"));
         Assert.assertTrue(patchSource.contains("gboardAiWritingToolsFeatureMarkerPatch"));
-        Assert.assertTrue(patchSource.contains(
-                "gboardZhuyinBottomRowWeightFeatureMarkerPatch"));
     }
 
     @Test

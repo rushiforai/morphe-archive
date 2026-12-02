@@ -90,8 +90,12 @@ public final class GboardFlagGetterFastPathTest {
 
     @Test public void writingToolsKeepsBooleanStringAndLongOverridesAndCanBeDisabled() {
         assertSame(Boolean.TRUE, GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier("writing_tools"), Boolean.FALSE));
-        assertEquals("*", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
-                new FlagCarrier("writing_helper_supported_language_tags"), "en"));
+        Object writingHelperTags = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
+                new FlagCarrier("writing_helper_supported_language_tags"), "en");
+        assertTrue(writingHelperTags instanceof String
+                && ((String) writingHelperTags).startsWith("*,")
+                && ((String) writingHelperTags).contains("en-US")
+                && ((String) writingHelperTags).contains("hi-IN"));
         assertEquals(Long.valueOf(1), GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new FlagCarrier("writing_tools_v2_backend_type"), 0L));
         assertEquals("202504090000_writing_tools_config", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
@@ -120,7 +124,11 @@ public final class GboardFlagGetterFastPathTest {
                     GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "stock"));
         }
         for (String name : new String[] {"writing_helper_supported_language_tags", "llm_pc_supported_language_tags"}) {
-            assertEquals(name, "*", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "en"));
+            Object resolved = GboardAiWritingToolsRuntime.applyOverriddenFlagValue(new FlagCarrier(name), "en");
+            assertTrue(name, resolved instanceof String
+                    && ((String) resolved).startsWith("*,")
+                    && ((String) resolved).contains("en-US")
+                    && ((String) resolved).contains("hi-IN"));
         }
         assertEquals("v3", GboardAiWritingToolsRuntime.applyOverriddenFlagValue(
                 new FlagCarrier("nga_lab_modeless_smartedit_regex_version"), ""));

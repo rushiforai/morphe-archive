@@ -41,11 +41,8 @@ final class MorpheStrings {
         String device = Locale.getDefault().toLanguageTag();
         String locale = normalize(stored == null || stored.trim().isEmpty() ? device : stored);
         Map<?, ?> catalogue = catalogue();
-        Object translated = catalogue.get(locale);
-        if (translated == null) {
-            locale = "en-US";
-            translated = catalogue.get(locale);
-        }
+        Object translated = translationSet(catalogue.get(locale));
+        if (translated == null) translated = translationSet(catalogue.get("en-US"));
         return new MorpheStrings(locale, translated);
     }
 
@@ -87,7 +84,7 @@ final class MorpheStrings {
         for (String locale : SUPPORTED_LOCALES) {
             if (!MorphePickerCopy.hasCompleteLocale(locale)) return false;
             if (!MorphePickerActions.hasCompleteLocale(locale)) return false;
-            Object value = catalogue.get(locale);
+            Object value = translationSet(catalogue.get(locale));
             if (value == null) return false;
             for (String getter : criticalGetters) {
                 if (invoke(value, getter) == null) return false;
@@ -265,13 +262,18 @@ final class MorpheStrings {
         return "en-US";
     }
 
-    @SuppressWarnings("unchecked")
     private static Map<?, ?> catalogue() {
         Map<?, ?> cached = translations;
         if (cached != null) return cached;
         try {
-            Class<?> owner = Class.forName("com.stremio.translations.TranslationsKt");
-            Object value = owner.getMethod("getStremioTranslations").invoke(null);
+            Object value;
+            try {
+                Class<?> owner = Class.forName("com.stremio.translations.TranslationsKt");
+                value = owner.getMethod("getStremioTranslations").invoke(null);
+            } catch (ClassNotFoundException legacyOwnerMissing) {
+                // Stremio 1.13.1 exposes the same locale keys through its R8-renamed map.
+                value = Class.forName("di7").getField("a").get(null);
+            }
             if (value instanceof Map) {
                 translations = (Map<?, ?>) value;
                 return translations;
@@ -283,11 +285,27 @@ final class MorpheStrings {
         return translations;
     }
 
+    private static Object translationSet(Object value) {
+        if (value == null) return null;
+        try {
+            Object entries = value.getClass().getField("a").get(null);
+            if (entries instanceof Map) return entries;
+        } catch (ReflectiveOperationException legacyGetters) {
+            // Stremio 1.10.4 exposes named methods instead of a public map field.
+        }
+        return value;
+    }
+
     private static String invoke(Object target, String getter) {
         if (target == null) return null;
         try {
-            Method method = target.getClass().getMethod(getter);
-            Object value = method.invoke(target);
+            Object value;
+            if (target instanceof Map) {
+                value = ((Map<?, ?>) target).get("label" + getter.substring("getLabel".length()));
+            } else {
+                Method method = target.getClass().getMethod(getter);
+                value = method.invoke(target);
+            }
             if (value instanceof String && !((String) value).trim().isEmpty()) return (String) value;
         } catch (Exception error) {
             Log.e(TAG, "Missing Stremio translation getter " + getter, error);

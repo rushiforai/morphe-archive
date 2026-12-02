@@ -99,3 +99,43 @@ internal object NavigationTabsFingerprint : Fingerprint(
             )
     }
 )
+
+// Stremio 1.13.1 merges both providers into one R8 synthetic lambda.
+internal object LatestPreferencesFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("core", "_preferences"),
+    custom = { method, classDef ->
+        classDef.type == "Lhu0;" && method.name == "invoke" &&
+            method.parameters() == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
+            method.calls("Landroid/content/Context;", "getSharedPreferences")
+    }
+)
+
+internal object LatestDestinationChangedFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, classDef ->
+        classDef.type == "Lcu4;" && method.name == "a" &&
+            method.parameters() == listOf("Ljt4;", "Let4;") &&
+            method.calls("Lfr4;", "setValue")
+    }
+)
+
+internal object LatestMenuFocusChangedFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    custom = { method, classDef ->
+        classDef.type == "Le9;" && method.name == "invoke" &&
+            method.parameters() == listOf("Ljava/lang/Object;") &&
+            method.calls("Lpi2;", "a") && method.calls("Lfr4;", "setValue")
+    }
+)
+
+internal object LatestNavigationTabsFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, classDef ->
+        classDef.type == "Lku4;" && method.name == "e" &&
+            method.parameters() == listOf(
+                "Z", "Ljava/lang/Integer;", "Ljava/lang/Integer;", "Lcom/stremio/core/models/UserProfile;",
+                "Lnn2;", "Lnn2;", "Lrp2;", "I"
+            ) && method.calls("Lcs2;", "O")
+    }
+)

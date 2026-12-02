@@ -129,7 +129,10 @@ internal val backgroundPlayServicePatch = resourcePatch {
  * [addReelsPipStills]. The window binds a picture's reel to no player and lays the picture over it,
  * with a carousel's dots: see [addReelsPipBind]. Its Previous and Next turn a carousel's pages before
  * going to another reel: see [addReelsPipTurns]. Picture in picture for stories makes a window Instagram has none of for stories: see
- * [keepStoriesInPip].
+ * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
+ * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
+ * Each account's feed caption builders, which break the text at the width they were made at, are
+ * made again then at the screen's width: see [keepCaptionBuilders].
  */
 @Suppress("unused")
 val backgroundPlayPatch = bytecodePatch(
@@ -155,6 +158,8 @@ val backgroundPlayPatch = bytecodePatch(
         val stillBridges = listOf(mediaTypeBridge(PATCH), carouselBridge(PATCH), imageBridges(PATCH))
         val stories = findStoriesPip(PATCH)
         val springs = findSpringActivate(PATCH)
+        val widths = findWindowWidths(PATCH)
+        val captions = findCaptionBuilders(PATCH)
         keepPlayingInBackground(sites)
         keepSpringsMoving(PATCH, springs)
         allowReelsPip(PATCH, pip)
@@ -165,6 +170,8 @@ val backgroundPlayPatch = bytecodePatch(
         addReelsPipTurns(PATCH, pipTurns)
         stillBridges.forEach { it() }
         keepStoriesInPip(PATCH, stories)
+        forgetWindowWidths(widths)
+        keepCaptionBuilders(captions)
         enableStatus("backgroundPlay")
     }
 }

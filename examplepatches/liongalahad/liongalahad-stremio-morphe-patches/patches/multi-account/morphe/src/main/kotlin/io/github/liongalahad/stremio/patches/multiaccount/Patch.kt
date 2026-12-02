@@ -2,12 +2,19 @@ package io.github.liongalahad.stremio.patches.multiaccount
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import io.github.liongalahad.stremio.patches.shared.Constants.STREMIO_COMPATIBILITY
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -35,6 +42,15 @@ val multiAccountPatch = bytecodePatch(
     extendWith("extensions/stremio.mpe")
 
     execute {
+        when (packageMetadata.versionName) {
+            "1.10.4" -> patchLegacyMultiAccount()
+            "1.13.1" -> patchLatestMultiAccount()
+            else -> error("Unsupported Stremio multi-account version: ${packageMetadata.versionName}")
+        }
+    }
+}
+
+private fun BytecodePatchContext.patchLegacyMultiAccount() {
         listOf(
             CoreErrorResetFingerprint,
             CorePreferencesFingerprint,
@@ -144,7 +160,100 @@ val multiAccountPatch = bytecodePatch(
                 """
             )
         }
+}
+
+private fun BytecodePatchContext.patchLatestMultiAccount() {
+    // The 1.10.4 CoreError full reset was removed in 1.13.1.
+    listOf(
+        LatestPreferencesFingerprint,
+        LatestDestinationChangedFingerprint,
+        LatestMenuFocusChangedFingerprint,
+        LatestNavigationTabsFingerprint
+    ).forEach { it.matchAll(1..1) }
+
+    LatestPreferencesFingerprint.method.apply {
+        val instructions = implementation!!.instructions
+        val calls = instructions.indices.filter { index ->
+            instructions[index].calls("Landroid/content/Context;", "getSharedPreferences")
+        }
+        val preferences = mapOf("_preferences" to "profilePreferences", "core" to "corePreferences")
+        check(calls.size == preferences.size) { "Unexpected Stremio preference provider call count" }
+        for ((literal, provider) in preferences) {
+            val literalIndex = instructions.indices.single { index ->
+                val reference = (instructions[index] as? ReferenceInstruction)?.reference as? StringReference
+                reference?.string == literal
+            }
+            val index = calls.first { it > literalIndex }
+            val call = instructions[index] as? FiveRegisterInstruction
+                ?: error("Stremio preference provider has unexpected registers")
+            check(call.opcode == Opcode.INVOKE_VIRTUAL && call.registerCount == 3) {
+                "Unexpected Stremio preference provider instruction"
+            }
+            replaceInstruction(
+                index,
+                "invoke-static { v${call.registerC} }, $ISOLATION->$provider(Landroid/content/Context;)Landroid/content/SharedPreferences;"
+            )
+        }
     }
+
+    LatestDestinationChangedFingerprint.method.apply {
+        val instructions = implementation!!.instructions
+        val idIndex = instructions.indices.first { index ->
+            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
+            reference?.definingClass == "Li7;" && reference.name == "a" && reference.type == "I"
+        }
+        val destination = instructions[idIndex] as? TwoRegisterInstruction
+            ?: error("Stremio destination ID has no result register")
+        check(destination.opcode == Opcode.IGET) { "Unexpected Stremio destination ID instruction" }
+        addInstructions(
+            idIndex + 1,
+            "invoke-static { v${destination.registerA} }, $NAV_BRIDGE->onDestinationChanged(I)V"
+        )
+    }
+
+    LatestMenuFocusChangedFingerprint.method.apply {
+        val instructions = implementation!!.instructions
+        val focusReads = instructions.indices.filter { index -> instructions[index].calls("Lpi2;", "a") }
+        // R8 merged six focus-state reads. The rail's whole-container listener is the third.
+        check(focusReads.size == 6) { "Unexpected Stremio focus-state read count" }
+        val index = focusReads[2]
+        val result = instructions[index + 1] as? OneRegisterInstruction
+            ?: error("Stremio focus state has no result register")
+        val setter = instructions[index + 4] as? FiveRegisterInstruction
+            ?: error("Stremio focus-state callback has no state setter")
+        check(result.opcode == Opcode.MOVE_RESULT && result.registerA <= 15 &&
+            instructions[index + 2].calls("Ljava/lang/Boolean;", "valueOf") &&
+            setter.calls("Lfr4;", "setValue") && setter.registerCount == 2 &&
+            setter.registerD == result.registerA) {
+            "Unexpected Stremio focus-state callback instructions"
+        }
+        addInstructions(
+            index + 2,
+            "invoke-static { v${setter.registerC}, v${result.registerA} }, $NAV_BRIDGE->onMenuFocusChanged(Ljava/lang/Object;Z)V"
+        )
+    }
+
+    LatestNavigationTabsFingerprint.method.apply {
+        val instructions = implementation!!.instructions
+        val padding = instructions.indices.single { index -> instructions[index].calls("Lcs2;", "O") }
+        val topAndBottom = instructions[padding - 3] as? NarrowLiteralInstruction
+            ?: error("Stremio tab padding is no longer a literal")
+        val call = instructions[padding] as FiveRegisterInstruction
+        check(topAndBottom.opcode == Opcode.CONST_HIGH16 && topAndBottom.narrowLiteral == 15f.toRawBits() &&
+            (topAndBottom as OneRegisterInstruction).registerA == 3 &&
+            call.registerCount == 3 && call.registerC == 13 && call.registerD == 9 && call.registerE == 3) {
+            "Unexpected Stremio tab padding instructions"
+        }
+        // Stremio centers the native tab column. A 116 dp inset difference
+        // moves it down 58 dp, leaving 7 dp between the account row and Search.
+        replaceInstruction(padding, "invoke-static {v13, v9, v14, v9, v3}, Lcs2;->Q(Lgm4;FFFF)Lgm4;")
+        addInstructions(padding, "const/high16 v14, 0x43030000") // 131 dp top inset, 15 dp bottom
+    }
+}
+
+private fun Instruction.calls(owner: String, name: String): Boolean {
+    val method = (this as? ReferenceInstruction)?.reference as? MethodReference
+    return method?.definingClass == owner && method.name == name
 }
 
 private fun transformManifest(document: Document) {

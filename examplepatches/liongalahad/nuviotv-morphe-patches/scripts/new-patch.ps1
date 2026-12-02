@@ -46,9 +46,10 @@ public final class Extension {
   "id": "$Id",
   "name": "$Name",
   "category": "$Category",
-  "target": {"application":"NuvioTV","package":"com.nuvio.tv","versions":["0.8.4-beta"],"launchComponent":"com.nuvio.tv/.MainActivity"},
+  "target": {"application":"NuvioTV","package":"com.nuvio.tv","versions":["1.1.1"],"launchComponent":"com.nuvio.tv/.MainActivity"},
   "assets": {
     "universal": {"url":"TODO","sha256":"TODO"},
+    "x86": {"url":"TODO","sha256":"TODO"},
     "x86_64": {"url":"TODO","sha256":"TODO"},
     "arm64-v8a": {"url":"TODO","sha256":"TODO"},
     "armeabi-v7a": {"url":"TODO","sha256":"TODO"}

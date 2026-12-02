@@ -607,6 +607,20 @@ public final class CommentMedia {
     }
 
     private static String oauthGet(String access, String url) throws Exception {
+        long started = android.os.SystemClock.elapsedRealtime();
+        int[] status = {-1};
+        String problem = "";
+        try {
+            return oauthGetInner(access, url, status);
+        } catch (Throwable t) {
+            problem = t.getClass().getSimpleName();
+            throw t;
+        } finally {
+            ApiTrace.external("media", url, status[0], android.os.SystemClock.elapsedRealtime() - started, problem);
+        }
+    }
+
+    private static String oauthGetInner(String access, String url, int[] status) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
         conn.setConnectTimeout(5000);
         conn.setReadTimeout(5000);
@@ -614,6 +628,7 @@ public final class CommentMedia {
         conn.setRequestProperty("User-Agent", "Joey:o.o.joey:2.1.6.5");
         conn.setRequestProperty("Accept", "application/json");
         int code = conn.getResponseCode();
+        status[0] = code;
         if (code / 100 != 2) {
             conn.disconnect();
             throw new IllegalStateException("http " + code);

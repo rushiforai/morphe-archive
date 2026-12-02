@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-12.
+ * Modified by lavinhoque33, 2026-12-02.
  *
  * modified by lavinhoque33, 2026-10-17: ported to the RVX fork (fork settings helpers, fork
  * extension/video information patches, 9.00+ gate because 8.x has no matching queue manager).
@@ -17,6 +18,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.music.interaction.jam.installQueueConstructorCapture
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
+import app.morphe.patches.music.utils.mediasession.musicMediaSessionPatch
 import app.morphe.patches.music.utils.playservice.is_9_00_or_greater
 import app.morphe.patches.music.utils.playservice.versionCheckPatch
 import app.morphe.patches.music.utils.settings.CategoryType
@@ -47,6 +49,7 @@ val enableAudioVideoSwitchPatch = bytecodePatch(
         resourceMappingPatch,
         versionCheckPatch,
         videoInformationPatch,
+        musicMediaSessionPatch,
         playerResponseMethodHookPatch,
     )
 

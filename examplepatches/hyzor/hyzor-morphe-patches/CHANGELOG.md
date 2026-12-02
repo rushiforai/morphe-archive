@@ -1,3 +1,129 @@
+## [1.16.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-02)
+
+### ✨ New Features
+
+* **calm:** add Unlock Premium for Calm 7.6.1 ([ce78636](https://github.com/hyzor/hyzor-morphe-patches/commit/ce786362bb30cc238f9c5a8ce6c9952816e0d809))
+* **sparkle:** add Disable tracking patch ([388ef60](https://github.com/hyzor/hyzor-morphe-patches/commit/388ef605d74a9db3b178bc4e0c2b549a27a574f2))
+
+## [1.16.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2026-12-02)
+
+### ✨ New Features
+
+* **calm:** add Unlock Premium for Calm 7.6.1 ([ce78636](https://github.com/hyzor/hyzor-morphe-patches/commit/ce786362bb30cc238f9c5a8ce6c9952816e0d809))
+
+## [1.16.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.15.0...v1.16.0-dev.1) (2026-12-02)
+
+### ✨ New Features
+
+* **sparkle:** add Disable tracking patch ([388ef60](https://github.com/hyzor/hyzor-morphe-patches/commit/388ef605d74a9db3b178bc4e0c2b549a27a574f2))
+
+## [1.15.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-02)
+
+### ✨ New Features
+
+* **sleep:** support 20261125 and add Disable tracking ([62ae408](https://github.com/hyzor/hyzor-morphe-patches/commit/62ae4080e8890ca2ceec27846e35c20b6d6e24c9))
+* **snorelab:** disable tracking and telemetry ([1ab2d53](https://github.com/hyzor/hyzor-morphe-patches/commit/1ab2d53302c7bedacdfe3fc1a1f3135e6ee5ac2b))
+
+### 🐛 Bug Fixes
+
+* **snorelab:** force the Third Party Tracking consent off ([6f5831c](https://github.com/hyzor/hyzor-morphe-patches/commit/6f5831c55a3211e44f2e9b9e0c66bdac2ec92fec))
+
+### 🚀 Updated App Support
+
+* **snorelab:** support 2.34.0.8791 ([0582cac](https://github.com/hyzor/hyzor-morphe-patches/commit/0582cac69271fd5e9c60dd97ae69a0609426b3d7))
+
+## [1.15.0-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **snorelab:** force the Third Party Tracking consent off ([6f5831c](https://github.com/hyzor/hyzor-morphe-patches/commit/6f5831c55a3211e44f2e9b9e0c66bdac2ec92fec))
+
+## [1.15.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-01)
+
+### ✨ New Features
+
+* **sleep:** support 20261125 and add Disable tracking ([62ae408](https://github.com/hyzor/hyzor-morphe-patches/commit/62ae4080e8890ca2ceec27846e35c20b6d6e24c9))
+
+## [1.15.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.14.0...v1.15.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **snorelab:** disable tracking and telemetry ([1ab2d53](https://github.com/hyzor/hyzor-morphe-patches/commit/1ab2d53302c7bedacdfe3fc1a1f3135e6ee5ac2b))
+
+### 🚀 Updated App Support
+
+* **snorelab:** support 2.34.0.8791 ([0582cac](https://github.com/hyzor/hyzor-morphe-patches/commit/0582cac69271fd5e9c60dd97ae69a0609426b3d7))
+
+## [1.14.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-01)
+
+### ✨ New Features
+
+* **nytgames:** add disable tracking patch ([fcc4623](https://github.com/hyzor/hyzor-morphe-patches/commit/fcc4623494972186f06742295f1a25669f381dc6))
+
+### 🚀 Updated App Support
+
+* **nytgames:** support 6.51.0 ([be7cd26](https://github.com/hyzor/hyzor-morphe-patches/commit/be7cd2616c4f4f440c6a6da4cedae6b7350fba0a))
+
+## [1.14.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.13.0...v1.14.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **nytgames:** add disable tracking patch ([fcc4623](https://github.com/hyzor/hyzor-morphe-patches/commit/fcc4623494972186f06742295f1a25669f381dc6))
+
+### 🚀 Updated App Support
+
+* **nytgames:** support 6.51.0 ([be7cd26](https://github.com/hyzor/hyzor-morphe-patches/commit/be7cd2616c4f4f440c6a6da4cedae6b7350fba0a))
+
+## [1.13.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.1...v1.13.0) (2026-12-01)
+
+### ✨ New Features
+
+* **foldersync:** add disable tracking patch ([694acc4](https://github.com/hyzor/hyzor-morphe-patches/commit/694acc4550584b1641a7c8e08929bb6a3404e7da))
+* **nzb360:** add disable tracking patch ([46b882b](https://github.com/hyzor/hyzor-morphe-patches/commit/46b882b434caeb4ddc6f5af0fec4d85f0826785d))
+* **trakt:** add disable tracking patch ([7d8205b](https://github.com/hyzor/hyzor-morphe-patches/commit/7d8205b6c3a971ce0ced32869c89140019c756e8))
+
+### 🚀 Updated App Support
+
+* **foldersync:** support 4.17.0 ([12f0036](https://github.com/hyzor/hyzor-morphe-patches/commit/12f003698773b0633bcb8079555c073836848134))
+* **nzb360:** support 25.4 ([72e911b](https://github.com/hyzor/hyzor-morphe-patches/commit/72e911baea546be12a81373a7705cf160b285861))
+* **trakt:** support 3.31.0 ([ee594a4](https://github.com/hyzor/hyzor-morphe-patches/commit/ee594a4dbba9a04ccdb228c3beecfda9266af7b1))
+
+## [1.13.0-dev.5](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.13.0-dev.4...v1.13.0-dev.5) (2026-12-01)
+
+### ✨ New Features
+
+* **nzb360:** add disable tracking patch ([46b882b](https://github.com/hyzor/hyzor-morphe-patches/commit/46b882b434caeb4ddc6f5af0fec4d85f0826785d))
+
+## [1.13.0-dev.4](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.13.0-dev.3...v1.13.0-dev.4) (2026-12-01)
+
+### 🚀 Updated App Support
+
+* **nzb360:** support 25.4 ([72e911b](https://github.com/hyzor/hyzor-morphe-patches/commit/72e911baea546be12a81373a7705cf160b285861))
+
+## [1.13.0-dev.3](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.13.0-dev.2...v1.13.0-dev.3) (2026-12-01)
+
+### ✨ New Features
+
+* **trakt:** add disable tracking patch ([7d8205b](https://github.com/hyzor/hyzor-morphe-patches/commit/7d8205b6c3a971ce0ced32869c89140019c756e8))
+
+## [1.13.0-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.13.0-dev.1...v1.13.0-dev.2) (2026-12-01)
+
+### 🚀 Updated App Support
+
+* **trakt:** support 3.31.0 ([ee594a4](https://github.com/hyzor/hyzor-morphe-patches/commit/ee594a4dbba9a04ccdb228c3beecfda9266af7b1))
+
+## [1.13.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.2-dev.1...v1.13.0-dev.1) (2026-12-01)
+
+### ✨ New Features
+
+* **foldersync:** add disable tracking patch ([694acc4](https://github.com/hyzor/hyzor-morphe-patches/commit/694acc4550584b1641a7c8e08929bb6a3404e7da))
+
+## [1.12.2-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.1...v1.12.2-dev.1) (2026-12-01)
+
+### 🚀 Updated App Support
+
+* **foldersync:** support 4.17.0 ([12f0036](https://github.com/hyzor/hyzor-morphe-patches/commit/12f003698773b0633bcb8079555c073836848134))
+
 ## [1.12.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.12.0...v1.12.1) (2026-11-29)
 
 ### 🐛 Bug Fixes

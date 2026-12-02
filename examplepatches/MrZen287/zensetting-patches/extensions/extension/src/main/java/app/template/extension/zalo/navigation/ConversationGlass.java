@@ -13,7 +13,7 @@ public final class ConversationGlass {
     private ConversationGlass() {}
 
     public static void attach(View popup) {
-        if (!NezumiPrefs.bool(popup.getContext(), NezumiPrefs.LIQUID_GLASS_NAV, true)) return;
+        if (!NezumiPrefs.glassEnabled(popup.getContext(), NezumiPrefs.LIQUID_GLASS_MESSAGES)) return;
         try {
             View content = (View) popup.getClass().getMethod("getMainPopupView").invoke(popup);
             if (content == null || !(content.getParent() instanceof FrameLayout)) return;

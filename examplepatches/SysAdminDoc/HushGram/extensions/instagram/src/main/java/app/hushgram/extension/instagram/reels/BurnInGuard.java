@@ -291,6 +291,11 @@ public final class BurnInGuard {
         return Settings.BURN_IN_STORIES.get();
     }
 
+    /** Dim the like animation too (#937): a double tap's heart plays as dim as the controls around it. */
+    static boolean dimHeart() {
+        return Settings.BURN_IN_DIM_HEART.get();
+    }
+
     /**
      * The Reels tap just paused the reel on screen (#457). With Light when paused on and the guard
      * watching Reels, the controls come back now and stay until a tap on the reel plays it again or a
@@ -529,7 +534,8 @@ public final class BurnInGuard {
         int seen = 0;
         while (!pending.isEmpty() && seen++ < MAX_VIEWS) {
             View view = pending.poll();
-            if (view.getVisibility() != View.VISIBLE || beside.contains(view)) continue;
+            // A column Reel buttons in a row hid still dims: its stand-ins take their fade from it (#954, #955).
+            if (view.getVisibility() != View.VISIBLE && !ReelButtonRow.hid(view) || beside.contains(view)) continue;
             if (dims(view, ids)) {
                 dim(view, count);
                 if (column != 0 && view.getId() == column) dimBeside(view, beside);
@@ -580,7 +586,7 @@ public final class BurnInGuard {
             held[0] = alpha;
             held[1] = alpha * IDLE_LEVEL;
         }
-        if (alpha != held[1]) view.setAlpha(held[1]);
+        if (alpha != held[1]) write(view, held[1]);
         return first;
     }
 
@@ -590,9 +596,19 @@ public final class BurnInGuard {
         for (Map.Entry<View, float[]> entry : kept.entrySet()) {
             View view = entry.getKey();
             float[] held = entry.getValue();
-            if (view != null && view.getAlpha() == held[1]) view.setAlpha(held[0]);
+            if (view != null && view.getAlpha() == held[1]) write(view, held[0]);
         }
         kept.clear();
+    }
+
+    /**
+     * Gives [view] [alpha]. A view that doesn't show asks for no frame when its alpha changes, so its
+     * parent asks: Reel buttons in a row's stand-ins read their fade from the column it hid as each
+     * frame starts, and otherwise kept the old one until something else drew (#954).
+     */
+    private static void write(View view, float alpha) {
+        view.setAlpha(alpha);
+        if (view.getVisibility() != View.VISIBLE && view.getParent() instanceof View) ((View) view.getParent()).invalidate();
     }
 
     /**
@@ -601,11 +617,12 @@ public final class BurnInGuard {
      * alpha for {@link #HEART_MS}, and what's beside the heart dims in its place: each view beside its
      * way down from that one, and the views inside the one it's drawn on, since the heart is that
      * view's own drawing. A heart drawn outside the dimmed views is bright already and changes nothing.
+     * With Dim the like animation too on ({@link #dimHeart}), the heart stays as dim as the controls.
      * Never throws.
      */
     public static void heartPlayed(@Nullable Object heart) {
         try {
-            if (!dimming || !(heart instanceof Drawable)) return;
+            if (!dimming || !(heart instanceof Drawable) || dimHeart()) return;
             View host = hostOf((Drawable) heart);
             if (host != null) lift(host);
         } catch (Throwable failure) {
@@ -947,6 +964,10 @@ public final class BurnInGuard {
         View[] topmost = new View[1];
         View hit = landsOn(decor, x, y, new int[1], new int[2], topmost);
         View from = hit != null ? hit : topmost[0];
+        // A stand-in of Reel buttons in a row counts as its button in the column it hid (#955).
+        if (from instanceof ReelButtonRow.Button && ((ReelButtonRow.Button) from).original != null) {
+            from = ((ReelButtonRow.Button) from).original;
+        }
         int column = id(context, COLUMN_ID);
         int[] waking = ids(context, WAKING_IDS);
         int[] quietIds = ids(context, QUIET_IDS);

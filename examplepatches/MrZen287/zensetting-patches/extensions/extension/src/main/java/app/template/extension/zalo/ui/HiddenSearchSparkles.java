@@ -13,6 +13,10 @@ public final class HiddenSearchSparkles {
     private HiddenSearchSparkles() {}
 
     public static void show(ImageView view, int unusedOriginalColor) {
+        if (view != null && app.template.extension.zalo.settings.NezumiPrefs.stockAppearance(view.getContext())) {
+            view.setColorFilter(unusedOriginalColor);
+            return;
+        }
         updateNavigation(view);
         if (view.getDrawable() instanceof SparkleDrawable) return;
         float density = view.getResources().getDisplayMetrics().density;

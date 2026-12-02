@@ -1,7 +1,14 @@
 package io.github.liongalahad.nuviotv.extension.playback.localmedia
 
 import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.view.KeyEvent
 import androidx.test.core.app.ApplicationProvider
 import androidx.media3.common.Player
@@ -20,6 +27,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.FileOutputStream
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -53,6 +61,24 @@ class LocalMediaRuntimeTest {
         LocalMediaRuntime.setEnabled(false)
 
         assertFalse(LocalMediaRuntime.isEnabled())
+    }
+
+    @Test
+    fun `storage visibility preserves native modes and conditional Servers`() {
+        for (nativeModes in listOf(
+            listOf(TestLibraryMode.Saved, TestLibraryMode.Cloud),
+            listOf(TestLibraryMode.Saved, TestLibraryMode.Cloud, TestLibraryMode.Servers)
+        )) {
+            val modes = ArrayList(nativeModes + TestLibraryMode.Storage)
+
+            LocalMediaRuntime.setEnabled(true)
+            LocalMediaRuntime.filterVisibleLibraryModes(modes)
+            assertEquals(nativeModes + TestLibraryMode.Storage, modes)
+
+            LocalMediaRuntime.setEnabled(false)
+            LocalMediaRuntime.filterVisibleLibraryModes(modes)
+            assertEquals(nativeModes, modes)
+        }
     }
 
     @Test
@@ -96,6 +122,7 @@ class LocalMediaRuntimeTest {
         assertFalse(LocalMediaRuntime.isSupportedVideoName("README"))
         assertTrue(LocalMediaRuntime.isSupportedSubtitleName("Movie.SRT"))
         assertTrue(LocalMediaRuntime.isSupportedSubtitleName("Movie.ass"))
+        assertTrue(LocalMediaRuntime.isSupportedSubtitleName("Movie.webvtt"))
     }
 
     @Test
@@ -120,6 +147,78 @@ class LocalMediaRuntimeTest {
         assertTrue(matched[1].subtitles.isEmpty())
         assertTrue(LocalMediaRuntime.isVideoSidecar("Movie", "Movie.en.2"))
         assertFalse(LocalMediaRuntime.isVideoSidecar("Movie", "Movie director cut"))
+    }
+
+    @Test
+    fun `ordinary punctuation regional languages and accessibility suffixes match by name`() {
+        for (name in listOf(
+            "The Movie.en-GB.forced.2",
+            "The_Movie - Portuguese (SDH)",
+            "The-Movie.zh-Hant-TW.cc",
+            "The Movie [forced]",
+            "The.Movie.hearing-impaired"
+        )) {
+            assertTrue(name, LocalMediaRuntime.isVideoSidecar("The.Movie", name))
+        }
+        assertFalse(LocalMediaRuntime.isVideoSidecar("The.Movie", "The.Movie.S01E08"))
+    }
+
+    @Test
+    fun `exact matches win and ambiguous siblings never share a subtitle`() {
+        val videos = listOf(
+            raw("content://test/cut", "Movie.mkv"),
+            raw("content://test/alternate", "Movie.en.mp4"),
+            raw("content://test/episode-one", "Show.S01E01.mkv"),
+            raw("content://test/episode-two", "Show.S01E02.mkv"),
+            raw("content://test/first-film", "The Film.mkv"),
+            raw("content://test/second-film", "The.Film.mp4")
+        )
+        val subtitles = listOf(
+            raw("content://test/english-cut", "Movie.en.srt"),
+            raw("content://test/episode-two-eng", "Show S01E02.en.srt"),
+            raw("content://test/ambiguous-film", "The_Film.en.srt"),
+            raw("content://test/ambiguous-language", "English.srt")
+        )
+
+        val matches = LocalMediaRuntime.matchSidecars(videos, subtitles)
+        assertEquals(listOf(emptyList(), listOf("Movie.en.srt"), emptyList(),
+            listOf("Show S01E02.en.srt"), emptyList(), emptyList()),
+            matches.map { file -> file.subtitles.map { it.name } })
+    }
+
+    @Test
+    fun `single video accepts differently named subtitles except explicit sibling episodes`() {
+        val video = raw("content://test/video", "Show.S01E02.mkv")
+        val subtitles = listOf(
+            raw("content://test/english", "English.srt"),
+            raw("content://test/other-release", "Alternate Title - 1x02.en.webvtt"),
+            raw("content://test/different-episode", "Show.Episode.3.en.srt"),
+            raw("content://test/different-season", "Another.Release.S02E02.ass")
+        )
+
+        val matches = LocalMediaRuntime.matchSidecars(listOf(video), subtitles).single().subtitles
+        assertEquals(listOf("Alternate Title - 1x02.en.webvtt", "English.srt"), matches.map { it.name })
+        assertTrue(matches.none { it.matchedVideoName })
+    }
+
+    @Test
+    fun `SAF sidecars stay in their own physical folder when display paths coincide`() {
+        Robolectric.buildContentProvider(LocalMediaDocuments::class.java)
+            .create(ProviderInfo().apply { authority = LocalMediaDocuments.AUTHORITY; exported = true })
+        val tree = DocumentsContract.buildTreeDocumentUri(LocalMediaDocuments.AUTHORITY, "root")
+        val buckets = mutableListOf<Any>()
+        LocalMediaRuntime::class.java.getDeclaredMethod(
+            "scanSafChildren", Context::class.java, Uri::class.java, String::class.java,
+            String::class.java, String::class.java, Uri::class.java, List::class.java, Set::class.java
+        ).apply { isAccessible = true }.invoke(
+            null, application, tree, "root", "", null, null, buckets, mutableSetOf<String>()
+        )
+
+        val matches = snapshot(buckets).files.associate { file ->
+            file.name to file.subtitles.map { DocumentsContract.getDocumentId(it.uri) }
+        }
+        assertEquals(mapOf("First.mkv" to listOf("first-caption"),
+            "Second.mp4" to listOf("second-caption")), matches)
     }
 
     @Test
@@ -300,21 +399,25 @@ class LocalMediaRuntimeTest {
     }
 
     @Test
-    fun `file deletion removes folder when no playable files remain`() {
+    fun `file deletion preserves inferred sidecars and unrelated folder contents`() {
         val root = temporaryFolder.newFolder("storage-keep")
         val folder = root.resolve("Movie").apply { mkdirs() }
         val media = folder.resolve("movie.mp4").apply { writeText("video") }
         val notes = folder.resolve("notes.txt").apply { writeText("keep") }
+        val named = folder.resolve("Movie - English [forced].webvtt").apply { writeText("subtitle") }
+        val inferred = folder.resolve("English.srt").apply { writeText("subtitle from another release") }
         application.getSharedPreferences(MorpheSettingsRuntime.PREFERENCES_NAME, 0)
             .edit().putString(LocalMediaRuntime.TREE_URI_KEY, root.toURI().toString()).commit()
-        val file = LocalMediaRuntime.LocalMediaFile(
-            Uri.parse(media.toURI().toString()), media.name, "Movie/${media.name}",
-            media.length(), media.lastModified(), emptyList()
-        )
+        val file = fileSnapshot(root).files.single()
+        assertEquals(listOf("English.srt", named.name), file.subtitles.map { it.name })
 
-        assertTrue(LocalMediaRuntime.deleteFile(application, file).complete)
-        assertFalse(folder.exists())
-        assertFalse(notes.exists())
+        val result = LocalMediaRuntime.deleteFile(application, file)
+        assertTrue(result.complete)
+        assertFalse(media.exists())
+        assertFalse(named.exists())
+        assertTrue(inferred.exists())
+        assertTrue(folder.exists())
+        assertTrue(notes.exists())
     }
 
     @Test
@@ -468,6 +571,7 @@ class LocalMediaRuntimeTest {
             val bundle = seasonStore.resolve("$label [12345678]").apply { mkdirs() }
             val part = bundle.resolve("$label - part 0001.bin").apply { writeText(bundleId) }
             bundle.resolve(filename.removeSuffix(".mkv") + ".en.srt").writeText("subtitle")
+            bundle.resolve("English.srt").writeText("bundle-specific subtitle")
             FileOutputStream(bundle.resolve("$label - playback manifest.json")).use {
                 SegmentedMedia.write(it, SegmentedMedia.Manifest(
                     bundleId, filename, "video/x-matroska", "Silo - Season 1",
@@ -499,7 +603,11 @@ class LocalMediaRuntimeTest {
         assertEquals(listOf("Silo.S01E01.mkv", "Silo.S01E02.mkv", "Silo.S01E03.mkv"),
             before.files.map { it.name }.sorted())
         assertTrue(before.files.all { it.relativePath.startsWith("Silo - Season 1/") })
-        assertTrue(before.files.all { it.subtitles.size == 1 })
+        assertEquals(listOf(2, 2, 1), before.files.map { it.subtitles.size })
+        for ((file, bundleLabel) in before.files.take(2).zip(listOf("S01E01", "S01E02"))) {
+            val caption = file.subtitles.single { it.name == "English.srt" }
+            assertTrue(caption.uri.path!!.contains(bundleLabel))
+        }
         val season = before.entries.single()
         assertTrue(season.folder)
         assertEquals("Silo - Season 1", season.name)
@@ -561,9 +669,68 @@ class LocalMediaRuntimeTest {
         LocalMediaLibraryUi.pressStorageEntryForTesting(null)
     }
 
+    private fun fileSnapshot(root: File): LocalMediaRuntime.LibrarySnapshot {
+        val buckets = mutableListOf<Any>()
+        LocalMediaRuntime::class.java.getDeclaredMethod(
+            "scanFileChildren", Context::class.java, File::class.java, String::class.java,
+            String::class.java, Uri::class.java, List::class.java
+        ).apply { isAccessible = true }.invoke(null, application, root, "", null, null, buckets)
+        return snapshot(buckets)
+    }
+
+    private fun snapshot(buckets: List<Any>): LocalMediaRuntime.LibrarySnapshot =
+        LocalMediaRuntime::class.java.getDeclaredMethod(
+            "buildSnapshot", Boolean::class.javaPrimitiveType, String::class.java,
+            List::class.java, String::class.java
+        ).apply { isAccessible = true }.invoke(null, true, "Test", buckets, null)
+                as LocalMediaRuntime.LibrarySnapshot
+
     private fun raw(uri: String, name: String) = LocalMediaRuntime.RawDocument(
         Uri.parse(uri), name, 100L, 200L
     )
 
-    private enum class TestLibraryMode { Saved, Storage }
+    private enum class TestLibraryMode { Saved, Cloud, Servers, Storage }
+
+    class LocalMediaDocuments : ContentProvider() {
+        private data class Document(val id: String, val name: String, val mime: String)
+
+        private val directory = DocumentsContract.Document.MIME_TYPE_DIR
+        private val documents = mapOf(
+            "root" to listOf(Document("first", "Same folder name", directory),
+                Document("second", "Same folder name", directory)),
+            "first" to listOf(Document("first-video", "First.mkv", "video/x-matroska"),
+                Document("first-caption", "English.srt", "application/x-subrip")),
+            "second" to listOf(Document("second-video", "Second.mp4", "video/mp4"),
+                Document("second-caption", "English.webvtt", "text/vtt"))
+        )
+
+        override fun onCreate() = true
+
+        override fun query(uri: Uri, projection: Array<out String>?, selection: String?,
+                           selectionArgs: Array<out String>?, sortOrder: String?): Cursor {
+            val columns = requireNotNull(projection)
+            return MatrixCursor(columns).apply {
+                for (document in documents[DocumentsContract.getDocumentId(uri)].orEmpty()) {
+                    addRow(columns.map { column ->
+                        when (column) {
+                            DocumentsContract.Document.COLUMN_DOCUMENT_ID -> document.id
+                            DocumentsContract.Document.COLUMN_DISPLAY_NAME -> document.name
+                            DocumentsContract.Document.COLUMN_MIME_TYPE -> document.mime
+                            else -> 0L
+                        }
+                    })
+                }
+            }
+        }
+
+        override fun getType(uri: Uri): String? = null
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun update(uri: Uri, values: ContentValues?, selection: String?,
+                            selectionArgs: Array<out String>?) = 0
+
+        companion object {
+            const val AUTHORITY = "io.github.liongalahad.nuviotv.test.localmedia"
+        }
+    }
 }

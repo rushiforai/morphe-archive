@@ -2,15 +2,19 @@ package io.github.liongalahad.nuviotv.patches.subtitles.localstoragesubtitles
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import io.github.liongalahad.nuviotv.patches.shared.Constants.NUVIO_COMPATIBILITY
 import io.github.liongalahad.nuviotv.patches.shared.updates.patchedAppUpdatesPatch
 import io.github.liongalahad.nuviotv.patches.settings.hub.settingsUiPatch
@@ -18,6 +22,8 @@ import org.w3c.dom.Element
 
 private const val RUNTIME =
     "Lio/github/liongalahad/nuviotv/extension/subtitles/localstoragesubtitles/LocalSubtitleRuntime;"
+private const val REFRESH_STATE =
+    "Lio/github/liongalahad/nuviotv/extension/subtitles/localstoragesubtitles/LocalSubtitleRefreshState;"
 private const val INIT_PROVIDER =
     "io.github.liongalahad.nuviotv.extension.subtitles.localstoragesubtitles.LocalSubtitleInitProvider"
 private const val PICKER_ACTIVITY =
@@ -31,7 +37,19 @@ private val localSubtitleResources = resourcePatch {
     compatibleWith(NUVIO_COMPATIBILITY)
     execute {
         document("AndroidManifest.xml").use { document ->
+            val manifest = document.documentElement
             val application = document.getElementsByTagName("application").item(0) as Element
+            val queries = document.getElementsByTagName("queries").item(0) as? Element
+                ?: document.createElement("queries").also { manifest.insertBefore(it, application) }
+            listOf("android.intent.action.OPEN_DOCUMENT", "android.intent.action.GET_CONTENT").forEach { action ->
+                queries.appendChild(document.createElement("intent").apply {
+                    appendChild(document.createElement("action").apply { setAttribute("android:name", action) })
+                    appendChild(document.createElement("category").apply {
+                        setAttribute("android:name", "android.intent.category.OPENABLE")
+                    })
+                    appendChild(document.createElement("data").apply { setAttribute("android:mimeType", "*/*") })
+                })
+            }
 
             application.appendChild(document.createElement("provider").apply {
                 setAttribute("android:name", INIT_PROVIDER)
@@ -89,6 +107,7 @@ val localstoragesubtitlesPatch = bytecodePatch(
 
     execute {
         listOf(
+            SubtitleControlRowFingerprint,
             SubtitleOverlayFingerprint,
             SubtitleMediaSourceFingerprint,
             SubtitleLanguageRailFingerprint,
@@ -99,8 +118,9 @@ val localstoragesubtitlesPatch = bytecodePatch(
             RememberInternalSubtitleFingerprint,
             RememberDisabledSubtitleFingerprint,
             SelectAddonSubtitleFingerprint,
-            DisableSubtitlesFingerprint,
             SelectInternalSubtitleFingerprint,
+            PreferredSubtitleSelectionFingerprint,
+            SidecarEligibilityFingerprint,
             RestoreTrackPreferencesFingerprint,
             PersistTrackPreferencesFingerprint,
             LoadTrackPreferencesFingerprint,
@@ -183,8 +203,35 @@ val localstoragesubtitlesPatch = bytecodePatch(
             "invoke-static/range { p2 .. p2 }, $RUNTIME->observeMediaUri(Ljava/lang/String;)V"
         )
 
+        SubtitleControlRowFingerprint.method.apply {
+            val instructions = implementation!!.instructions
+            val subtitleLabel = instructions.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == SUBTITLE_CONTROL_LABEL }
+            val audioLabel = instructions.indexOfFirst { (it as? WideLiteralInstruction)?.wideLiteral == AUDIO_CONTROL_LABEL }
+            val captionIcon = instructions.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Filled.ClosedCaption"
+            }
+            check(captionIcon in 0 until subtitleLabel && subtitleLabel < audioLabel) { "Unexpected subtitle controls layout" }
+            val subtitleVisibility = instructions.withIndex().take(captionIcon).single { (_, instruction) ->
+                instruction.opcode == Opcode.IF_EQZ &&
+                    (instruction as BuilderOffsetInstruction).target.location.index in (subtitleLabel + 1) until audioLabel
+            }
+            val visibilityRegister = (subtitleVisibility.value as OneRegisterInstruction).registerA
+            addInstructions(
+                subtitleVisibility.index,
+                """
+                    invoke-static/range { v$visibilityRegister .. v$visibilityRegister }, $RUNTIME->shouldShowSubtitleControl(Z)Z
+                    move-result v$visibilityRegister
+                """
+            )
+        }
+
         SubtitleOverlayFingerprint.method.apply {
             val instructions = implementation!!.instructions
+            val composer = parameterTypes[18].toString()
+            val restartGroupCall = instructions.withIndex().first { (_, instruction) ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.returnType == composer && reference.parameterTypes.map(CharSequence::toString) == listOf("I")
+            }
             val addonSessionCopy = instructions.withIndex().first { (_, instruction) ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                     ?: return@first false
@@ -204,35 +251,22 @@ val localstoragesubtitlesPatch = bytecodePatch(
                     move-result v$addonSessionChangedRegister
                 """
             )
+            addInstructions(restartGroupCall.index + 1, "invoke-static {}, $REFRESH_STATE->observeForCompose()V")
             addInstructions(
                 0,
                 """
+                    invoke-static/range { p11 .. p11 }, $RUNTIME->setMpvActive(Z)V
                     invoke-static/range { p3 .. p3 }, $RUNTIME->mergeSubtitles(Ljava/util/List;)Ljava/util/List;
                     move-result-object p3
-                    invoke-static/range { p12 .. p15 }, $RUNTIME->wrapSelection(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function1;
-                    move-result-object p12
+                    invoke-static/range { p13 .. p16 }, $RUNTIME->wrapSelection(Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function0;)Lkotlin/jvm/functions/Function1;
+                    move-result-object p13
                 """
             )
         }
 
         SubtitleLanguageRailFingerprint.method.apply {
             val instructions = implementation!!.instructions
-            val languageCall = instructions.withIndex().last { (_, instruction) ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@last false
-                reference.definingClass == SUBTITLE_COMPANION &&
-                    reference.name == "languageCodeToName" &&
-                    reference.returnType == "Ljava/lang/String;"
-            }
-            val languageResult = (instructions[languageCall.index + 1] as? OneRegisterInstruction)?.registerA
-                ?: error("Subtitle language label call has no object result")
-            val languageKey = argumentRegister(languageCall.value, 1)
-            check(languageResult <= 15 && languageKey <= 15) {
-                "Subtitle language label registers cannot be encoded safely"
-            }
-
             val languageItemConstructor = instructions.withIndex()
-                .drop(languageCall.index + 2)
                 .first { (_, instruction) ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                         ?: return@first false
@@ -243,8 +277,9 @@ val localstoragesubtitlesPatch = bytecodePatch(
                         )
                 }
             val itemKey = argumentRegister(languageItemConstructor.value, 1)
+            val itemLabel = argumentRegister(languageItemConstructor.value, 2)
             val itemCount = argumentRegister(languageItemConstructor.value, 3)
-            check(itemKey <= 15 && itemCount <= 15) {
+            check(listOf(itemKey, itemLabel, itemCount).all { it <= 15 }) {
                 "Subtitle language item registers cannot be encoded safely"
             }
 
@@ -279,64 +314,43 @@ val localstoragesubtitlesPatch = bytecodePatch(
             addInstructions(
                 languageItemConstructor.index,
                 """
+                    invoke-static { v$itemLabel, v$itemKey }, $RUNTIME->rewriteLanguageLabel(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object v$itemLabel
                     invoke-static { v$itemKey, v$itemCount }, $RUNTIME->adjustLanguageCount(Ljava/lang/String;I)I
                     move-result v$itemCount
                 """
             )
-            addInstructions(
-                languageCall.index + 2,
-                """
-                    invoke-static { v$languageResult, v$languageKey }, $RUNTIME->rewriteLanguageLabel(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-                    move-result-object v$languageResult
-                """
+            val preferredLanguageCheck = instructions.withIndex().single { (_, instruction) ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.definingClass == "Ljava/util/Set;" && reference.name == "contains"
+            }
+            val preferredSet = argumentRegister(preferredLanguageCheck.value, 0)
+            val candidateKey = argumentRegister(preferredLanguageCheck.value, 1)
+            replaceInstruction(preferredLanguageCheck.index,
+                "invoke-static { v$preferredSet, v$candidateKey }, $RUNTIME->isPreferredOrLocalLanguage(Ljava/util/Set;Ljava/lang/Object;)Z"
             )
         }
 
         SubtitleOptionBuilderFingerprint.method.apply {
             val instructions = implementation!!.instructions
-            val languageCall = instructions.withIndex().single { (_, instruction) ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@single false
-                reference.definingClass == SUBTITLE_COMPANION &&
-                    reference.name == "languageCodeToName" &&
-                    reference.returnType == "Ljava/lang/String;"
-            }
-            val titleRegister = (instructions[languageCall.index + 1] as? OneRegisterInstruction)?.registerA
-                ?: error("Subtitle option language call has no object result")
-            val getLangCall = instructions.take(languageCall.index).withIndex().last { (_, instruction) ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@last false
-                reference.definingClass == SUBTITLE && reference.name == "getLang"
-            }
-            val subtitleRegister = receiverRegister(getLangCall.value)
-
-            val getIdCall = instructions.withIndex().single { (_, instruction) ->
-                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    ?: return@single false
-                reference.definingClass == SUBTITLE && reference.name == "getId"
-            }
-            val idRegister = (instructions[getIdCall.index + 1] as? OneRegisterInstruction)?.registerA
-                ?: error("Subtitle option ID call has no object result")
-            val idSubtitleRegister = receiverRegister(getIdCall.value)
             val optionConstructor = instructions.withIndex()
-                .drop(getIdCall.index + 1)
-                .first { (_, instruction) ->
+                .single { (_, instruction) ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                        ?: return@first false
+                        ?: return@single false
                     reference.name == "<init>" &&
                         reference.returnType == "V" &&
                         reference.parameterTypes.size == 9 &&
                         reference.parameterTypes[5].toString() == "Z" &&
                         reference.parameterTypes[7].toString() == SUBTITLE
                 }
+            val titleRegister = argumentRegister(optionConstructor.value, 3)
+            val metaRegister = argumentRegister(optionConstructor.value, 5)
             val selectedRegister = argumentRegister(optionConstructor.value, 6)
             val optionSubtitleRegister = argumentRegister(optionConstructor.value, 8)
             check(
                 listOf(
                     titleRegister,
-                    subtitleRegister,
-                    idRegister,
-                    idSubtitleRegister,
+                    metaRegister,
                     selectedRegister,
                     optionSubtitleRegister
                 ).all { it <= 15 }
@@ -347,23 +361,12 @@ val localstoragesubtitlesPatch = bytecodePatch(
             addInstructions(
                 optionConstructor.index,
                 """
+                    invoke-static { v$titleRegister, v$optionSubtitleRegister }, $RUNTIME->rewriteOptionTitle(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
+                    move-result-object v$titleRegister
+                    invoke-static { v$metaRegister, v$optionSubtitleRegister }, $RUNTIME->rewriteOptionMeta(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
+                    move-result-object v$metaRegister
                     invoke-static { v$selectedRegister, v$optionSubtitleRegister }, $RUNTIME->selectableOptionState(ZLjava/lang/Object;)Z
                     move-result v$selectedRegister
-                """
-            )
-
-            addInstructions(
-                getIdCall.index + 2,
-                """
-                    invoke-static { v$idRegister, v$idSubtitleRegister }, $RUNTIME->rewriteOptionMeta(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
-                    move-result-object v$idRegister
-                """
-            )
-            addInstructions(
-                languageCall.index + 2,
-                """
-                    invoke-static { v$titleRegister, v$subtitleRegister }, $RUNTIME->rewriteOptionTitle(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
-                    move-result-object v$titleRegister
                 """
             )
         }
@@ -479,39 +482,61 @@ val localstoragesubtitlesPatch = bytecodePatch(
         }
 
         RestoreTrackPreferencesFingerprint.method.apply {
+            val instructions = implementation!!.instructions
+            val disabledTrace = instructions.withIndex().single { (_, instruction) ->
+                ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string ==
+                    "restore-subtitle-disabled"
+            }.index
+            val subtitleRead = (0 until disabledTrace).last { index ->
+                val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+                reference != null && reference.parameterTypes.isEmpty() && reference.returnType.startsWith("L") &&
+                    instructions[index + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    instructions[index + 2].opcode == Opcode.IF_NEZ &&
+                    ((instructions[index + 3] as? ReferenceInstruction)?.reference as? FieldReference)
+                        ?.definingClass == "Lkotlin/Unit;"
+            }
+            val subtitleType = ((instructions[subtitleRead] as ReferenceInstruction).reference as MethodReference).returnType
+            val subtitleRegister = (instructions[subtitleRead + 1] as OneRegisterInstruction).registerA
+            check(subtitleRegister <= 15) { "Persisted subtitle register cannot be encoded safely" }
+            addInstructions(
+                subtitleRead + 2,
+                """
+                    invoke-static { v$subtitleRegister }, $RUNTIME->skipNativeSubtitlePreference(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v$subtitleRegister
+                    check-cast v$subtitleRegister, $subtitleType
+                """
+            )
+
             check(implementation!!.registerCount - parameterTypes.size >= 5) {
                 "Track-preference restore has fewer than five safe local scratch registers"
             }
             addInstructionsWithLabels(
                 0,
                 """
+                    invoke-static/range { p0 .. p0 }, ${isUsingMpvReference.descriptor()}
+                    move-result v0
+                    invoke-static { v0 }, $RUNTIME->setMpvActive(Z)V
                     move-object/from16 v4, p0
                     iget-object v0, v4, ${contentIdField.descriptor()}
                     iget-object v1, v4, ${seasonField.descriptor()}
                     iget-object v2, v4, ${episodeField.descriptor()}
                     invoke-static { v4, v0, v1, v2 }, $RUNTIME->restoredSubtitle(Ljava/lang/Object;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Object;
                     move-result-object v3
-                    if-nez v3, :morphe_local_restore_select
-                    invoke-static {}, $RUNTIME->shouldBlockNuvioSubtitleSelection()Z
-                    move-result v0
-                    if-eqz v0, :morphe_local_restore_continue
-                    return-void
-                    :morphe_local_restore_select
+                    if-eqz v3, :morphe_local_restore_continue
                     check-cast v3, $SUBTITLE
                     move-object/from16 v0, p0
                     invoke-static { v0, v3 }, ${selectMethod.descriptor()}
-                    return-void
                     :morphe_local_restore_continue
                     nop
                 """
             )
         }
 
-        // Nuvio's reconciliation may try to restore a stale internal/disabled choice while the
-        // selected local sidecar is settling. Explicit user choices clear this guard first.
+        // Explicit choices release the guard in the remember hooks. Reconciliation and
+        // automatic selection cannot replace a local track while its sidecar is settling.
         listOf(
-            DisableSubtitlesFingerprint.method,
-            SelectInternalSubtitleFingerprint.method
+            SelectInternalSubtitleFingerprint.method,
+            PreferredSubtitleSelectionFingerprint.method
         ).forEach { method ->
             check(method.implementation!!.registerCount > method.parameterTypes.size) {
                 "Subtitle selection method has no safe local scratch register"
@@ -528,6 +553,21 @@ val localstoragesubtitlesPatch = bytecodePatch(
                 """
             )
         }
+
+        // Imported formats use the Media3 sidecar. Native ASS/SSA add-ons still use libass
+        // when requested, but a local ASS/SSA file can attach without reloading the video.
+        SidecarEligibilityFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $RUNTIME->isImportedSubtitle(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :morphe_local_sidecar_continue
+                const/4 v0, 0x1
+                return v0
+                :morphe_local_sidecar_continue
+                nop
+            """
+        )
 
         selectMethod.apply {
             check(implementation!!.registerCount > parameterTypes.size) {

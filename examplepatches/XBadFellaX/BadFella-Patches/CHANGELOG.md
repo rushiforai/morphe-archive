@@ -1,3 +1,48 @@
+## 1.7.1 (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **linkedin:** open patch settings under root mount 403c0db
+* **tvbrowser:** allow patches on mobile phones as well as Android TV e0f6709
+* **tvbrowser:** hide Customize Home Screen Ads Pro upsell toggle d202d61
+
+## 1.7.1-dev.3 (2026-12-01)
+
+- **Browser:** Hide the hardcoded `Ads [Pro]` upsell toggle in Customize Home Screen so tapping it no longer opens the Pro paywall.
+
+## 1.7.1-dev.2 (2026-12-01)
+
+- **Browser:** Remove the TV-only form-factor restriction so the same `com.internet.tvbrowser` patches apply on mobile phones as well as Android TV.
+
+## 1.7.1-dev.1 (2026-12-01)
+
+- **LinkedIn:** Fix a crash when opening BadFella Patches settings from a root-mounted install. The same settings open inside LinkedIn when Android cannot launch the separate settings screen.
+
+## 1.7.0 (2026-12-01)
+
+### 🐛 Bug Fixes
+
+* **boldvoice:** continue startup after skipping the update prompt b360fae
+* **boldvoice:** use the Hermes 99 jump opcode 410d318
+* **boldvoice:** withdraw 5.3.6 and ship upgrade-nudge bypass a7c8fb3
+* exclude prerelease app listings from update checks [skip ci] 7b3c9ff
+* link each source version to its listing [skip ci] 886d56a
+* **linkedin:** rewrite c2dm REGISTRATION intent in GmsCore support 20de690
+* **ultimea:** support 1.4.5 build 520 on ARM64 eaec9e8
+* **wanderlog:** support 2.230 build 2026112404 44c659d
+
+### ✨ New Features
+
+* **linkedin:** add 4.1.1278 support, More-page games guard, Expand posts hook, sidebar pill, and Patch status filters eefdbe8
+* **quinn:** add local premium, listening, download and screen-record patches 6986979
+* **tvbrowser:** add premium, ads and tracking patches cbe66d2
+* **youcaster:** add unlock Pro patch for 1.10.1 7be578c
+
+### 🚀 Updated App Support
+
+* **emby:** verify compatibility with Android 3.5.79 e871ffb
+* **ticktick:** support Android 8.3.1.1 c27c8a8
+
 ## 1.6.0 (2026-11-20)
 
 - **LinkedIn:** Support 4.1.1275 and 4.1.1276 beta, including the newer divider colors. Reduce repeated feed parsing while scrolling and hide video carousels. Normal feed reload on reopening is now the default; an explicitly enabled Keep feed on reopen setting is retained.

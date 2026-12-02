@@ -19,6 +19,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-29
  * Modified by lavinhoque33, 2026-11-25
  *
@@ -130,6 +131,7 @@ public final class CustomBrandingPatch {
     private static final String ALIAS_KEY_PREFIX_RESOURCE = "morphe_custom_branding_alias_key_prefix";
     private static final String NOTIFICATION_ICON_PREFIX = "morphe_notification_icon_";
     private static final String HEADER_RESOURCE_PREFIX = "morphe_custom_branding_header_";
+    private static final String SPLASH_PREVIEW_RESOURCE_PREFIX = "morphe_custom_branding_splash_preview_";
     private static final String SPLASH_RESOURCE_PREFIX = "morphe_custom_branding_splash_";
     private static final String SPLASH_FALLBACK_RESOURCE_PREFIX = "morphe_custom_branding_splash_fallback_";
     private static final String SPLASH_ICON_VALUES_RESOURCE = "morphe_custom_branding_splash_icon_entry_values";
@@ -551,15 +553,44 @@ public final class CustomBrandingPatch {
      */
     @NonNull
     public static String getSplashIconKey(@Nullable Context context) {
+        return resolveSplashKey(context, SharedYouTubeSettings.CUSTOM_BRANDING_SPLASH_ICON.get());
+    }
+
+    /**
+     * Resolves the splash artwork a value of the splash picker shows with the current launcher icon.
+     *
+     * @param choice a value of the splash picker, such as {@link CustomBrandingSplashSelection#SAME_AS_APP_ICON}.
+     * @return {@link CustomBrandingSplashSelection#STOCK} for the app's own splash, otherwise the
+     * key of the pack whose splash artwork is used.
+     */
+    @NonNull
+    public static String resolveSplashKey(@Nullable Context context, @NonNull String choice) {
         Context resourceContext = context != null ? context : Utils.getContext();
         String[] selectableValues = resourceContext == null
                 ? new String[0]
                 : getStringArray(resourceContext, SPLASH_ICON_VALUES_RESOURCE);
 
         return CustomBrandingSplashSelection.resolveSplashKey(
-                SharedYouTubeSettings.CUSTOM_BRANDING_SPLASH_ICON.get(),
+                choice,
                 SharedYouTubeSettings.CUSTOM_BRANDING_ICON.get(),
                 selectableValues);
+    }
+
+    /**
+     * Loads the artwork the splash settings preview shows for a pack, in the light or dark variant the splash
+     * itself uses. This is the pack's still preview frame when it has one, for an animation that ends without
+     * a visible logo, otherwise the splash drawable, which is returned at the start of its animation.
+     *
+     * @param splashKey a key of {@link #resolveSplashKey}.
+     * @return null when the key is the app's own splash, or the pack has no splash artwork.
+     */
+    @Nullable
+    public static Drawable getSplashArtwork(@NonNull Context context, @NonNull String splashKey) {
+        if (CustomBrandingSplashSelection.isStock(splashKey)) return null;
+
+        int previewIdentifier = getThemedDrawableIdentifier(context, SPLASH_PREVIEW_RESOURCE_PREFIX, splashKey);
+        int identifier = previewIdentifier != 0 ? previewIdentifier : getSplashResourceIdentifier(context, splashKey);
+        return identifier == 0 ? null : context.getDrawable(identifier);
     }
 
     /** Returns whether custom artwork replaces the app's own splash screen and animation. */
@@ -1107,25 +1138,29 @@ public final class CustomBrandingPatch {
 
     /**
      * Resolves a generated theme-specific splash when one exists, falling back to the base splash.
-     * The lookup uses YouTube's resolved appearance rather than Android's night qualifier because
-     * YouTube can force light or dark mode independently of the device configuration.
      */
     private static int getSplashResourceIdentifier(Context context, String selectedIcon) {
-        String theme = BaseThemeUtils.isDarkModeEnabled() ? "dark" : "light";
-        int themedIdentifier = ResourceUtils.getIdentifier(
-                SPLASH_RESOURCE_PREFIX + selectedIcon + "_" + theme,
-                ResourceType.DRAWABLE,
-                context);
-        if (themedIdentifier != 0) return themedIdentifier;
-
-        int identifier = ResourceUtils.getIdentifier(
-                SPLASH_RESOURCE_PREFIX + selectedIcon,
-                ResourceType.DRAWABLE,
-                context);
+        int identifier = getThemedDrawableIdentifier(context, SPLASH_RESOURCE_PREFIX, selectedIcon);
         if (identifier != 0) return identifier;
 
         String fallback = getString(context, SPLASH_FALLBACK_RESOURCE_PREFIX + selectedIcon, "");
         return fallback.isEmpty() ? 0 : ResourceUtils.getIdentifier(fallback, ResourceType.DRAWABLE, context);
+    }
+
+    /**
+     * Resolves a generated theme-specific drawable when one exists, falling back to the base drawable.
+     * The lookup uses YouTube's resolved appearance rather than Android's night qualifier because
+     * YouTube can force light or dark mode independently of the device configuration.
+     */
+    private static int getThemedDrawableIdentifier(Context context, String prefix, String selectedIcon) {
+        String theme = BaseThemeUtils.isDarkModeEnabled() ? "dark" : "light";
+        int themedIdentifier = ResourceUtils.getIdentifier(
+                prefix + selectedIcon + "_" + theme,
+                ResourceType.DRAWABLE,
+                context);
+        if (themedIdentifier != 0) return themedIdentifier;
+
+        return ResourceUtils.getIdentifier(prefix + selectedIcon, ResourceType.DRAWABLE, context);
     }
 
     private static void showSplashOverlay(

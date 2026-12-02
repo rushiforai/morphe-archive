@@ -20,7 +20,7 @@ import android.view.ViewConfiguration;
 import android.widget.Toast;
 
 import androidx.media3.common.MediaItem;
-import androidx.media3.common.MimeTypes;
+import io.github.liongalahad.nuviotv.extension.shared.playback.SidecarSubtitleTrack;
 import androidx.media3.common.Player;
 
 import org.json.JSONArray;
@@ -69,17 +69,17 @@ import kotlin.coroutines.EmptyCoroutineContext;
 @SuppressWarnings({"unused", "rawtypes", "unchecked", "JavaReflectionMemberAccess"})
 public final class LocalDownloadsRuntime {
     private static final String TAG = "MorpheDownloads";
-    /** Exact NuvioTV 0.8.11-beta EpisodeCardMetrics owner. */
-    private static final String EPISODE_CARD_METRICS_CLASS = "ra.v0";
+    /** Nuvio 1.1.1 EpisodeCardMetrics capture type. */
+    private static final String EPISODE_CARD_METRICS_CLASS = "xa.q0";
     static final String DOWNLOAD_IN_PROGRESS_LABEL = "Download in progress...";
     private static final String ENTRIES_KEY = "playback.local_downloads.entries.v1";
     private static final long ACTION_TIMEOUT_MS = 10L * 60L * 1000L;
-    private static final String[] SUBTITLE_WORKER_CLASS_NAMES = {"ba.z4"};
     private static final ThreadLocal<OptionContext> OPTION_CONTEXT = new ThreadLocal<>();
     private static final Object LOCK = new Object();
 
     private static volatile Object activeHeroMeta;
     private static volatile Object activeHeroVideo;
+    private static volatile Object activeHeroNextToWatch;
     private static final ThreadLocal<HeroContext> HERO_CONTEXT = new ThreadLocal<>();
     private static volatile Class<?> heroActionOwner;
     private static volatile HeroContext pendingMovieAction;
@@ -149,13 +149,16 @@ public final class LocalDownloadsRuntime {
     public static void observeHero(Object meta, Object video) {
         activeHeroMeta = meta;
         activeHeroVideo = video;
+        activeHeroNextToWatch = null;
     }
 
     /** Captures the movie detail action context used by the patch-owned download control. */
     public static void enterHero(
-            Object meta, Object video, Function0<?> onPlayLongPress, Object composer
+            Object meta, Object video, Object nextToWatch,
+            Function0<?> onPlayLongPress, Object composer
     ) {
         observeHero(meta, video);
+        activeHeroNextToWatch = nextToWatch;
         if (heroActionOwner == null && composer != null) {
             try { heroActionOwner = findHeroActionOwner(composer); }
             catch (ReflectiveOperationException error) {
@@ -189,7 +192,6 @@ public final class LocalDownloadsRuntime {
     public static void appendEpisodeOptions(List<Object> actions) {
         OptionContext context = OPTION_CONTEXT.get();
         if (actions == null || actions.isEmpty() || context == null ||
-                !context.showManual || context.manualPlay == null ||
                 !LocalDownloadsSettings.isEnabled()) return;
         try {
             LocalDownloadsRefreshState.observeForCompose();
@@ -210,7 +212,7 @@ public final class LocalDownloadsRuntime {
                         downloadActionLabel(context.target), true, (Function0<Unit>) () -> {
                             reopenActiveProgress(); return Unit.INSTANCE;
                         }));
-            } else {
+            } else if (context.canStartDownload()) {
                 actions.add(constructor.newInstance("Download to storage", true, (Function0<Unit>) () -> {
                     begin(PendingAction.DOWNLOAD, context.manualPlay); return Unit.INSTANCE;
                 }));
@@ -245,6 +247,10 @@ public final class LocalDownloadsRuntime {
         if (owner != null) nativeTextClass = owner;
     }
 
+    public static void observeNativeStorageSliderClass(Class<?> owner) {
+        LocalDownloadsSettingsContent.observeNativeSliderClass(owner);
+    }
+
     /** Wraps a source row click without changing its ordinary short-click behavior. */
     public static Function0<Unit> wrapSourceClick(Object stream, Function0<?> original) {
         if (original == null) return null;
@@ -269,8 +275,8 @@ public final class LocalDownloadsRuntime {
             Method method = previewKeyModifierMethod;
             if (method == null) {
                 ClassLoader loader = modifier.getClass().getClassLoader();
-                Class<?> modifierClass = Class.forName("v1.q", false, loader);
-                method = Class.forName("n2.d", false, loader).getDeclaredMethod(
+                Class<?> modifierClass = Class.forName("w1.q", false, loader);
+                method = Class.forName("o2.d", false, loader).getDeclaredMethod(
                         "e", modifierClass, Function1.class);
                 method.setAccessible(true);
                 previewKeyModifierMethod = method;
@@ -348,7 +354,8 @@ public final class LocalDownloadsRuntime {
     public static String rewriteStreamRoute(String route) {
         if (route == null || !route.startsWith("stream/")) return route;
         RouteIdentity identity = RouteIdentity.fromRoute(route);
-        if (identity != null) currentPickerRoute = identity;
+        if (identity == null) return route;
+        currentPickerRoute = identity;
         PendingAction action = pendingAction;
         if (action != null && SystemClock.elapsedRealtime() - pendingAtMs > ACTION_TIMEOUT_MS) {
             clearPendingAction();
@@ -368,7 +375,7 @@ public final class LocalDownloadsRuntime {
                         application(), "Automatic local playback", entry.mediaUri,
                         null, navController);
                 try {
-                    String localRoute = entry.playerRoute();
+                    String localRoute = entry.playerRoute(identity);
                     LocalDownloadsPlaybackDiagnosticActivity.arm(
                             application(), "Automatic local playback", entry.mediaUri,
                             localRoute, navController);
@@ -453,12 +460,9 @@ public final class LocalDownloadsRuntime {
             String raw = match.subtitleUris.get(index);
             if (!attached.add(raw)) continue;
             Uri uri = Uri.parse(raw);
-            String extension = extensionOf(uri.getLastPathSegment());
-            MediaItem.SubtitleConfiguration.Builder builder =
-                    new MediaItem.SubtitleConfiguration.Builder(uri)
-                            .setMimeType(subtitleMimeType(extension))
-                            .setSelectionFlags(0);
-            result.add(builder.build());
+            String name = downloadedSubtitleName(context, uri);
+            result.add(SidecarSubtitleTrack.configuration(uri, match.filename, name,
+                    match.subtitleUris.size() == 1 && (existing == null || existing.isEmpty())));
         }
         Log.i(TAG, "Attached " + match.subtitleUris.size() +
                 " downloaded subtitle sidecars to local playback");
@@ -642,43 +646,34 @@ public final class LocalDownloadsRuntime {
         return null;
     }
 
-    /** Supports Nuvio's split-APK (10 parameters) and universal (9 parameters) workers. */
+    private static int subtitleRepositoryParameter(Constructor<?> constructor) {
+        Class<?>[] parameters = constructor.getParameterTypes();
+        if (parameters.length != 10 || parameters[0] != String.class ||
+                parameters[1] != String.class || parameters[2].isPrimitive() ||
+                parameters[2] == String.class || parameters[3] != String.class ||
+                !Function3.class.isAssignableFrom(parameters[4]) ||
+                !Function1.class.isAssignableFrom(parameters[5]) ||
+                parameters[6] != String.class || parameters[7] != Long.class ||
+                parameters[8] != String.class ||
+                !Continuation.class.isAssignableFrom(parameters[9])) return -1;
+        return 2;
+    }
+
     static Object[] subtitleWorkerArguments(
             Constructor<?> constructor, Object repository, DownloadRequest request,
             long actualVideoSize
     ) {
         if (constructor == null || repository == null || request == null) return null;
-        Class<?>[] parameters = constructor.getParameterTypes();
-        boolean commonShape = (parameters.length == 9 || parameters.length == 10) &&
-                parameters[0].isInstance(repository) &&
-                parameters[1] == String.class && parameters[2] == String.class &&
-                parameters[3] == String.class &&
-                Function3.class.isAssignableFrom(parameters[4]) &&
-                Continuation.class.isAssignableFrom(parameters[parameters.length - 1]);
-        if (!commonShape) return null;
-
+        int repositoryParameter = subtitleRepositoryParameter(constructor);
+        if (repositoryParameter < 0 ||
+                !constructor.getParameterTypes()[repositoryParameter].isInstance(repository)) {
+            return null;
+        }
         Long subtitleSize = request.sourceVideoSize != null && request.sourceVideoSize > 0
                 ? request.sourceVideoSize : actualVideoSize > 0 ? actualVideoSize : null;
-        Object[] common = {
-                repository,
-                request.identity.contentType,
-                request.identity.contentId,
-                emptyToNull(request.identity.videoId),
-                null
-        };
-        if (parameters.length == 10) {
-            if (!Function1.class.isAssignableFrom(parameters[5]) ||
-                    parameters[6] != String.class || parameters[7] != Long.class ||
-                    parameters[8] != String.class) return null;
-            return new Object[] {
-                    common[0], common[1], common[2], common[3], common[4], null,
-                    emptyToNull(request.videoHash), subtitleSize, request.filename, null
-            };
-        }
-        if (parameters[5] != String.class || parameters[6] != Long.class ||
-                parameters[7] != String.class) return null;
         return new Object[] {
-                common[0], common[1], common[2], common[3], common[4],
+                request.identity.contentId, emptyToNull(request.identity.videoId), repository,
+                request.identity.contentType, null, null,
                 emptyToNull(request.videoHash), subtitleSize, request.filename, null
         };
     }
@@ -927,9 +922,9 @@ public final class LocalDownloadsRuntime {
         if (viewModel == null || workerClass == null) return null;
         LinkedHashSet<Class<?>> repositoryClasses = new LinkedHashSet<>();
         for (Constructor<?> constructor : workerClass.getDeclaredConstructors()) {
-            Class<?>[] parameters = constructor.getParameterTypes();
-            if (parameters.length == 9 || parameters.length == 10) {
-                repositoryClasses.add(parameters[0]);
+            int repositoryParameter = subtitleRepositoryParameter(constructor);
+            if (repositoryParameter >= 0) {
+                repositoryClasses.add(constructor.getParameterTypes()[repositoryParameter]);
             }
         }
         for (Class<?> repositoryClass : repositoryClasses) {
@@ -954,13 +949,8 @@ public final class LocalDownloadsRuntime {
     }
 
     private static List<Class<?>> subtitleWorkerClasses() {
-        LinkedHashSet<Class<?>> result = new LinkedHashSet<>();
-        if (subtitleWorkerClass != null) result.add(subtitleWorkerClass);
-        for (String className : SUBTITLE_WORKER_CLASS_NAMES) {
-            try { result.add(Class.forName(className)); }
-            catch (ClassNotFoundException ignored) { }
-        }
-        return new ArrayList<>(result);
+        Class<?> worker = subtitleWorkerClass;
+        return worker == null ? Collections.emptyList() : Collections.singletonList(worker);
     }
 
     private static String emptyToNull(String value) {
@@ -1211,6 +1201,8 @@ public final class LocalDownloadsRuntime {
     }
 
     private static DownloadedEntry entryForTarget(Object target, boolean logLookup) {
+        RouteIdentity continueIdentity = continueItemIdentity(target);
+        if (continueIdentity != null) return findEntry(continueIdentity);
         List<DownloadedEntry> entries = entries();
         if (entries.isEmpty()) {
             if (logLookup) Log.i(TAG, "Local menu lookup: download index is empty");
@@ -1230,6 +1222,17 @@ public final class LocalDownloadsRuntime {
             if (nestedVideo != null) videoId = nestedVideo;
         }
         if (contentId == null) contentId = stringProperty(activeHeroMeta, "getId");
+        if (target == null && activeHeroNextToWatch != null) {
+            String heroVideoId = stringProperty(activeHeroNextToWatch, "getNextVideoId");
+            Integer heroSeason = integerProperty(activeHeroNextToWatch, "getNextSeason");
+            Integer heroEpisode = integerProperty(activeHeroNextToWatch, "getNextEpisode");
+            if (heroVideoId != null && heroSeason != null && heroEpisode != null) {
+                videoId = heroVideoId;
+                season = heroSeason;
+                episode = heroEpisode;
+                episodeTitle = null;
+            }
+        }
         if (logLookup) {
             Log.i(TAG, "Local menu lookup: entries=" + entries.size() + " target=" +
                     (candidate == null ? "null" : candidate.getClass().getName()) +
@@ -1242,6 +1245,8 @@ public final class LocalDownloadsRuntime {
                         entry.videoId + " season=" + entry.season + " episode=" + entry.episode +
                         " title=" + entry.episodeTitle);
             }
+            if (contentId != null && !entry.contentId.isEmpty() &&
+                    !contentId.equals(entry.contentId)) continue;
             if (videoId != null && videoId.equals(entry.videoId)) return entry;
             // Movie Video ids may describe a catalogue item while the indexed id came from its
             // selected source route. The Meta content id is the stable identity shared by detail
@@ -1249,8 +1254,6 @@ public final class LocalDownloadsRuntime {
             if (contentId != null && contentId.equals(entry.contentId) && entry.isMovie() &&
                     (target == null || "movie".equalsIgnoreCase(contentType))) return entry;
             if (contentId != null && contentId.equals(entry.contentId) &&
-                    entry.matchesEpisode(season, episode)) return entry;
-            if (episodeTitle != null && episodeTitle.equalsIgnoreCase(entry.episodeTitle) &&
                     entry.matchesEpisode(season, episode)) return entry;
             if (contentId != null && contentId.equals(entry.contentId) && entry.videoId.isEmpty()) return entry;
         }
@@ -1274,13 +1277,13 @@ public final class LocalDownloadsRuntime {
     public static void renderMovieDownloadAction(Object composer) {
         HeroContext context = HERO_CONTEXT.get();
         if (context == null || composer == null || !LocalDownloadsSettings.isEnabled() ||
-                context.onPlayLongPress == null ||
                 !"movie".equalsIgnoreCase(stringProperty(context.meta, "getApiType"))) return;
         try {
             LocalDownloadsRefreshState.observeForCompose();
             DownloadedEntry entry = entryForTarget(null, false);
             boolean downloaded = entry != null && entry.isReadable(application());
             boolean downloading = !downloaded && isHeroDownloadRunning(context);
+            if (!downloaded && !downloading && context.onPlayLongPress == null) return;
             Class<?> owner = heroActionOwner;
             if (owner == null) {
                 owner = findHeroActionOwner(composer);
@@ -1301,9 +1304,11 @@ public final class LocalDownloadsRuntime {
                     null,
                     true,
                     downloaded,
-                    longStaticField("c2.y", "d"),
-                    longStaticField("c2.y", "b"),
+                    true,
+                    longStaticField("d2.z", "d"),
+                    longStaticField("d2.z", "b"),
                     NoOpAction.INSTANCE,
+                    null,
                     composer,
                     0,
                     0
@@ -1334,14 +1339,15 @@ public final class LocalDownloadsRuntime {
         for (Method method : owner.getDeclaredMethods()) {
             Class<?>[] parameters = method.getParameterTypes();
             if (!Modifier.isStatic(method.getModifiers()) || method.getReturnType() != Void.TYPE ||
-                    parameters.length != 13 || parameters[2] != String.class ||
+                    parameters.length != 15 || parameters[2] != String.class ||
                     !Function0.class.isAssignableFrom(parameters[3]) ||
                     !Function0.class.isAssignableFrom(parameters[4]) ||
                     parameters[5] != Boolean.TYPE || parameters[6] != Boolean.TYPE ||
-                    parameters[7] != Long.TYPE || parameters[8] != Long.TYPE ||
-                    !Function0.class.isAssignableFrom(parameters[9]) ||
-                    !parameters[10].isInstance(composer) ||
-                    parameters[11] != Integer.TYPE || parameters[12] != Integer.TYPE) continue;
+                    parameters[7] != Boolean.TYPE ||
+                    parameters[8] != Long.TYPE || parameters[9] != Long.TYPE ||
+                    !Function0.class.isAssignableFrom(parameters[10]) ||
+                    !parameters[12].isInstance(composer) ||
+                    parameters[13] != Integer.TYPE || parameters[14] != Integer.TYPE) continue;
             method.setAccessible(true);
             return method;
         }
@@ -1428,7 +1434,7 @@ public final class LocalDownloadsRuntime {
                     episodeCardContent, EPISODE_CARD_METRICS_CLASS);
             if (cardLayout == null) {
                 throw new NoSuchFieldException(
-                        "Nuvio 0.8.11 EpisodeCardMetrics capture " +
+                        "Nuvio EpisodeCardMetrics capture " +
                                 EPISODE_CARD_METRICS_CLASS);
             }
             float badgeSize = requiredFloatField(cardLayout, "t");
@@ -1439,52 +1445,47 @@ public final class LocalDownloadsRuntime {
                         "Invalid Nuvio episode badge metrics: size=" + badgeSize +
                                 ", icon=" + iconSize + ", inset=" + margin);
             }
-            // Nuvio's watched marker uses the top-left corner. Mirror its edge inset
-            // directly on the top-right; the two badges never need to displace each other.
-            float rightMargin = margin;
-
-            Class<?> modifierClass = Class.forName("v1.q");
-            Class<?> alignmentClass = Class.forName("v1.d");
-            Class<?> shapeClass = Class.forName("c2.v0");
-            Class<?> composerClass = Class.forName("f1.p");
-            Object modifier = staticField("v1.n", "b");
-            // c0.t is the BoxScope interface and therefore has no singleton field.
-            // Nuvio's episode-card bytecode uses the c0.u implementation singleton.
+            // Nuvio 1.1.1 places the watched marker at TopEnd. Mirror it at TopStart.
+            Class<?> modifierClass = Class.forName("w1.q");
+            Class<?> alignmentClass = Class.forName("w1.d");
+            Class<?> shapeClass = Class.forName("d2.y0");
+            Class<?> composerClass = Class.forName("g1.n");
+            Object modifier = staticField("w1.n", "b");
             Object boxScope = staticField("d0.v", "a");
-            Object topEnd = staticField("v1.b", "c");
+            Object topStart = staticField("w1.b", "a");
             modifier = declaredMethod(boxScope.getClass(), "a", modifierClass, alignmentClass)
-                    .invoke(boxScope, modifier, topEnd);
-            modifier = declaredMethod(Class.forName("d0.b"), "w", modifierClass,
+                    .invoke(boxScope, modifier, topStart);
+            modifier = declaredMethod(Class.forName("d0.b"), "x", modifierClass,
                     Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE)
-                    .invoke(null, modifier, 0f, margin, rightMargin, 0f);
+                    .invoke(null, modifier, margin, margin, 0f, 0f);
             modifier = declaredMethod(Class.forName("androidx.compose.foundation.layout.b"),
-                    "l", modifierClass, Float.TYPE).invoke(null, modifier, badgeSize);
+                    "n", modifierClass, Float.TYPE).invoke(null, modifier, badgeSize);
 
             Object circle = staticField("k0.g", "a");
-            long shadowColor = longStaticField("c2.y", "k");
-            modifier = declaredMethod(Class.forName("z1.g"), "g", modifierClass,
+            long shadowColor = longStaticField("d2.z", "k");
+            modifier = declaredMethod(Class.forName("a2.j"), "g", modifierClass,
                     Float.TYPE, shapeClass, Long.TYPE, Integer.TYPE)
                     .invoke(null, modifier, 10f, circle, shadowColor, 12);
 
-            Object themeKey = staticField("bb.z0", "a");
+            Object themeKey = staticField("jb.x0", "e");
             Method readCompositionLocal = composer.getClass().getMethod(
-                    "j", Class.forName("f1.f2"));
+                    "j", Class.forName("g1.a2"));
             Object theme = readCompositionLocal.invoke(composer, themeKey);
-            long badgeColor = longField(theme, "h");
+            long badgeColor = longField(theme, "a");
             modifier = declaredMethod(Class.forName("x.m"), "g", modifierClass,
                     Long.TYPE, shapeClass).invoke(null, modifier, badgeColor, circle);
 
             float innerPadding = Math.max(0f, (badgeSize - iconSize) / 2f);
             if (innerPadding > 0f) {
-                modifier = declaredMethod(Class.forName("v1.a"), "d", modifierClass,
+                modifier = declaredMethod(Class.forName("w1.a"), "d", modifierClass,
                         Float.TYPE).invoke(null, modifier, innerPadding);
             }
 
-            Object palette = staticField("bb.w0", "g");
+            Object palette = staticField("jb.w0", "g");
             long selectedBackground = longField(palette, "a");
             long iconColor = badgeColor == selectedBackground
-                    ? longStaticField("c2.y", "b") : longStaticField("c2.y", "d");
-            declaredMethod(Class.forName("s5.m0"), "b", Class.forName("i2.f"),
+                    ? longStaticField("d2.z", "b") : longStaticField("d2.z", "d");
+            declaredMethod(Class.forName("y5.m0"), "b", Class.forName("j2.e"),
                     String.class, modifierClass, Long.TYPE, composerClass,
                     Integer.TYPE, Integer.TYPE).invoke(
                     null, downloadedBadgeIcon(), "Downloaded", modifier, iconColor,
@@ -1508,7 +1509,7 @@ public final class LocalDownloadsRuntime {
             cached = downloadedBadgeIcon;
             if (cached != null) return cached;
 
-            Class<?> builderClass = Class.forName("i2.e");
+            Class<?> builderClass = Class.forName("j2.d");
             Constructor<?> constructor = builderClass.getDeclaredConstructor(
                     String.class, Float.TYPE, Float.TYPE, Float.TYPE, Float.TYPE,
                     Long.TYPE, Integer.TYPE, Boolean.TYPE, Integer.TYPE);
@@ -1517,26 +1518,26 @@ public final class LocalDownloadsRuntime {
                     "Filled.Download", 24f, 24f, 24f, 24f, 0L, 0, false, 96);
 
             ArrayList<Object> path = new ArrayList<>(16);
-            addVectorPoint(path, "i2.n", 11f, 4f);
-            addVectorPoint(path, "i2.m", 13f, 4f);
-            addVectorPoint(path, "i2.m", 13f, 12.5f);
-            addVectorPoint(path, "i2.m", 16.5f, 9f);
-            addVectorPoint(path, "i2.m", 18f, 10.5f);
-            addVectorPoint(path, "i2.m", 12f, 16.5f);
-            addVectorPoint(path, "i2.m", 6f, 10.5f);
-            addVectorPoint(path, "i2.m", 7.5f, 9f);
-            addVectorPoint(path, "i2.m", 11f, 12.5f);
-            path.add(staticField("i2.j", "c"));
-            addVectorPoint(path, "i2.n", 6f, 18f);
-            addVectorPoint(path, "i2.m", 18f, 18f);
-            addVectorPoint(path, "i2.m", 18f, 20f);
-            addVectorPoint(path, "i2.m", 6f, 20f);
-            path.add(staticField("i2.j", "c"));
+            addVectorPoint(path, "j2.m", 11f, 4f);
+            addVectorPoint(path, "j2.l", 13f, 4f);
+            addVectorPoint(path, "j2.l", 13f, 12.5f);
+            addVectorPoint(path, "j2.l", 16.5f, 9f);
+            addVectorPoint(path, "j2.l", 18f, 10.5f);
+            addVectorPoint(path, "j2.l", 12f, 16.5f);
+            addVectorPoint(path, "j2.l", 6f, 10.5f);
+            addVectorPoint(path, "j2.l", 7.5f, 9f);
+            addVectorPoint(path, "j2.l", 11f, 12.5f);
+            path.add(staticField("j2.i", "c"));
+            addVectorPoint(path, "j2.m", 6f, 18f);
+            addVectorPoint(path, "j2.l", 18f, 18f);
+            addVectorPoint(path, "j2.l", 18f, 20f);
+            addVectorPoint(path, "j2.l", 6f, 20f);
+            path.add(staticField("j2.i", "c"));
 
-            Class<?> brushClass = Class.forName("c2.x0");
+            Class<?> brushClass = Class.forName("d2.a1");
             Constructor<?> brushConstructor = brushClass.getDeclaredConstructor(Long.TYPE);
             brushConstructor.setAccessible(true);
-            Object brush = brushConstructor.newInstance(longStaticField("c2.y", "b"));
+            Object brush = brushConstructor.newInstance(longStaticField("d2.z", "b"));
             declaredMethod(builderClass, "a", builderClass, ArrayList.class,
                     Integer.TYPE, brushClass).invoke(null, builder, path, 0, brush);
             cached = declaredMethod(builderClass, "b").invoke(builder);
@@ -1860,13 +1861,13 @@ public final class LocalDownloadsRuntime {
                         !Function3.class.isAssignableFrom(p[8])) continue;
                 Object[] args = new Object[13];
                 args[0] = action;
-                Class<?> modifierClass = Class.forName("v1.q", false, owner.getClassLoader());
+                Class<?> modifierClass = Class.forName("w1.q", false, owner.getClassLoader());
                 Object modifier = suppliedModifier;
                 if (modifier == null) {
                     modifier = declaredMethod(Class.forName(
                             "androidx.compose.foundation.layout.b", false, owner.getClassLoader()),
-                            "d", modifierClass, Float.TYPE).invoke(
-                            null, staticField("v1.n", "b", owner.getClassLoader()), 1f);
+                            "f", modifierClass, Float.TYPE).invoke(
+                            null, staticField("w1.n", "b", owner.getClassLoader()), 1f);
                 }
                 args[1] = modifier;
                 args[2] = false;
@@ -1896,29 +1897,29 @@ public final class LocalDownloadsRuntime {
         boolean groupStarted = false;
         boolean nodeStarted = false;
         try {
-            Class<?> composerClass = Class.forName("f1.p");
-            Class<?> modifierClass = Class.forName("v1.q");
+            Class<?> composerClass = Class.forName("g1.n");
+            Class<?> modifierClass = Class.forName("w1.q");
             Class<?> arrangementClass = Class.forName("d0.e");
-            Class<?> verticalAlignmentClass = Class.forName("v1.h");
+            Class<?> verticalAlignmentClass = Class.forName("w1.h");
 
             declaredMethod(composer.getClass(), "d0", Integer.TYPE)
                     .invoke(composer, 0x4d6f7252);
             groupStarted = true;
 
             Object modifier = declaredMethod(Class.forName("androidx.compose.foundation.layout.b"),
-                    "d", modifierClass, Float.TYPE).invoke(
-                    null, staticField("v1.n", "b"), 1f);
+                    "f", modifierClass, Float.TYPE).invoke(
+                    null, staticField("w1.n", "b"), 1f);
             Object spacedArrangement = declaredMethod(Class.forName("d0.i"),
                     "g", Float.TYPE).invoke(null, 8f);
-            Object measurePolicy = declaredMethod(Class.forName("d0.u1"), "a",
+            Object measurePolicy = declaredMethod(Class.forName("d0.v1"), "a",
                     arrangementClass, verticalAlignmentClass, composerClass, Integer.TYPE)
-                    .invoke(null, spacedArrangement, staticField("v1.b", "k"),
+                    .invoke(null, spacedArrangement, staticField("w1.b", "k"),
                             composer, 54);
             Object compositionLocals = declaredMethod(composer.getClass(), "l").invoke(composer);
-            Object materializedModifier = declaredMethod(Class.forName("v1.a"), "c",
+            Object materializedModifier = declaredMethod(Class.forName("w1.a"), "c",
                     composerClass, modifierClass).invoke(null, composer, modifier);
 
-            Object nodeFactory = staticField("v2.i", "b");
+            Object nodeFactory = staticField("w2.i", "b");
             declaredMethod(composer.getClass(), "h0").invoke(composer);
             nodeStarted = true;
             if (booleanField(composer, "S")) {
@@ -1928,7 +1929,7 @@ public final class LocalDownloadsRuntime {
                 declaredMethod(composer.getClass(), "r0").invoke(composer);
             }
 
-            Class<?> updater = Class.forName("f1.j");
+            Class<?> updater = Class.forName("g1.h");
             Method update = null;
             Method applyModifier = null;
             for (Method candidate : updater.getDeclaredMethods()) {
@@ -1950,14 +1951,14 @@ public final class LocalDownloadsRuntime {
             }
             update.setAccessible(true);
             applyModifier.setAccessible(true);
-            update.invoke(null, composer, measurePolicy, staticField("v2.i", "f"));
-            update.invoke(null, composer, compositionLocals, staticField("v2.i", "e"));
+            update.invoke(null, composer, measurePolicy, staticField("w2.i", "f"));
+            update.invoke(null, composer, compositionLocals, staticField("w2.i", "e"));
             update.invoke(null, composer, Integer.valueOf(Long.hashCode(longField(composer, "T"))),
-                    staticField("v2.i", "g"));
-            applyModifier.invoke(null, composer, staticField("v2.i", "h"));
-            update.invoke(null, composer, materializedModifier, staticField("v2.i", "d"));
+                    staticField("w2.i", "g"));
+            applyModifier.invoke(null, composer, staticField("w2.i", "h"));
+            update.invoke(null, composer, materializedModifier, staticField("w2.i", "d"));
 
-            Constructor<?> weightConstructor = Class.forName("d0.a1")
+            Constructor<?> weightConstructor = Class.forName("d0.c1")
                     .getDeclaredConstructor(Float.TYPE, Boolean.TYPE);
             weightConstructor.setAccessible(true);
             Object playModifier = weightConstructor.newInstance(1f, true);
@@ -2034,6 +2035,12 @@ public final class LocalDownloadsRuntime {
             Object target, Object heroMeta, Object heroVideo, RouteIdentity identity
     ) {
         if (identity == null) return false;
+        RouteIdentity continueIdentity = continueItemIdentity(target);
+        if (continueIdentity != null) {
+            return continueIdentity.contentId.equals(identity.contentId) &&
+                    (continueIdentity.videoId.equals(identity.videoId) ||
+                            sameEpisode(identity, continueIdentity.season, continueIdentity.episode));
+        }
         Object candidate = target != null ? target : heroVideo;
         String videoId = stringProperty(candidate, "getId");
         String contentId = target == null ? stringProperty(heroMeta, "getId") :
@@ -2042,20 +2049,29 @@ public final class LocalDownloadsRuntime {
         String contentType = target == null ? stringProperty(heroMeta, "getApiType") : null;
         Integer season = integerProperty(candidate, "getSeason");
         Integer episode = integerProperty(candidate, "getEpisode");
-        String episodeTitle = stringProperty(candidate, "getTitle");
         if (target != null) {
             String nestedVideo = deepStringProperty(target, "getVideoId", 2);
             if (nestedVideo != null) videoId = nestedVideo;
         }
         if (contentId == null) contentId = stringProperty(heroMeta, "getId");
+        if (target == null && heroMeta == activeHeroMeta && activeHeroNextToWatch != null) {
+            String heroVideoId = stringProperty(activeHeroNextToWatch, "getNextVideoId");
+            Integer heroSeason = integerProperty(activeHeroNextToWatch, "getNextSeason");
+            Integer heroEpisode = integerProperty(activeHeroNextToWatch, "getNextEpisode");
+            if (heroVideoId != null && heroSeason != null && heroEpisode != null) {
+                videoId = heroVideoId;
+                season = heroSeason;
+                episode = heroEpisode;
+            }
+        }
+        if (contentId != null && !identity.contentId.isEmpty() &&
+                !contentId.equals(identity.contentId)) return false;
 
         if (videoId != null && videoId.equals(identity.videoId)) return true;
         if (contentId != null && contentId.equals(identity.contentId) &&
                 identity.season == null && identity.episode == null &&
                 (target == null || "movie".equalsIgnoreCase(contentType))) return true;
         if (contentId != null && contentId.equals(identity.contentId) &&
-                sameEpisode(identity, season, episode)) return true;
-        if (episodeTitle != null && episodeTitle.equalsIgnoreCase(identity.episodeTitle) &&
                 sameEpisode(identity, season, episode)) return true;
         if (contentId != null && contentId.equals(identity.contentId) &&
                 identity.videoId.isEmpty()) return true;
@@ -2065,6 +2081,40 @@ public final class LocalDownloadsRuntime {
             return contentTitle.equalsIgnoreCase(routeTitle);
         }
         return false;
+    }
+
+    /** Continue Watching exposes either stable domain progress or an optimized NextUpInfo. */
+    private static RouteIdentity continueItemIdentity(Object item) {
+        Object progress = findTypedField(item, "com.nuvio.tv.domain.model.WatchProgress");
+        Object nextUp = findTypedField(item, "ya.j9");
+        if (progress == null && nextUp == null) return null;
+        try {
+            String id = progress != null ? stringProperty(progress, "getContentId") :
+                    (String) field(nextUp, "a");
+            String type = progress != null ? stringProperty(progress, "getContentType") :
+                    (String) field(nextUp, "b");
+            String videoId = progress != null ? stringProperty(progress, "getVideoId") :
+                    (String) field(nextUp, "g");
+            Integer season = progress != null ? integerProperty(progress, "getSeason") :
+                    (Integer) field(nextUp, "h");
+            Integer episode = progress != null ? integerProperty(progress, "getEpisode") :
+                    (Integer) field(nextUp, "i");
+            if (id == null || type == null || videoId == null) return null;
+            Map<String, String> query = new LinkedHashMap<>();
+            query.put("contentId", id);
+            if (season != null) query.put("season", season.toString());
+            if (episode != null) query.put("episode", episode.toString());
+            return new RouteIdentity(videoId, type, "", query);
+        } catch (ReflectiveOperationException | ClassCastException error) {
+            Log.w(TAG, "Unable to identify the Continue Watching episode", error);
+            return null;
+        }
+    }
+
+    private static Object field(Object target, String name) throws ReflectiveOperationException {
+        Field field = target.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(target);
     }
 
     private static boolean sameEpisode(
@@ -2158,18 +2208,17 @@ public final class LocalDownloadsRuntime {
         try { return URLDecoder.decode(value == null ? "" : value, "UTF-8"); }
         catch (Exception ignored) { return value == null ? "" : value; }
     }
-    private static String extensionOf(String value) {
-        if (value == null) return "";
-        int dot = value.lastIndexOf('.');
-        return dot < 0 ? "" : value.substring(dot + 1).toLowerCase(Locale.ROOT);
-    }
-    @androidx.media3.common.util.UnstableApi
-    private static String subtitleMimeType(String extension) {
-        if ("srt".equals(extension)) return MimeTypes.APPLICATION_SUBRIP;
-        if ("vtt".equals(extension)) return MimeTypes.TEXT_VTT;
-        if ("ass".equals(extension) || "ssa".equals(extension)) return MimeTypes.TEXT_SSA;
-        if ("ttml".equals(extension) || "dfxp".equals(extension)) return MimeTypes.APPLICATION_TTML;
-        return MimeTypes.TEXT_UNKNOWN;
+    private static String downloadedSubtitleName(Context context, Uri uri) {
+        if ("content".equals(uri.getScheme()) && context != null) {
+            try (Cursor cursor = context.getContentResolver().query(uri,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst() && !cursor.isNull(0)) return cursor.getString(0);
+            } catch (RuntimeException error) {
+                Log.w(TAG, "Unable to read downloaded subtitle filename", error);
+            }
+        }
+        String segment = uri.getLastPathSegment();
+        return segment == null ? "" : segment.substring(segment.lastIndexOf('/') + 1);
     }
     private static void toast(String message) {
         Activity activity = MorpheSettingsUi.resumedActivity();
@@ -2295,6 +2344,10 @@ public final class LocalDownloadsRuntime {
         OptionContext(Object target, Function0<?> manualPlay, boolean showManual) {
             this.target = target; this.manualPlay = manualPlay; this.showManual = showManual;
         }
+
+        boolean canStartDownload() {
+            return showManual && manualPlay != null;
+        }
     }
 
     private static final class HeroContext {
@@ -2321,9 +2374,7 @@ public final class LocalDownloadsRuntime {
         @Override public Unit invoke(Object scope, Object composer, Object flags) {
             LocalDownloadsRefreshState.observeForCompose();
             original.invoke(scope, composer, flags);
-            if (!context.showManual || context.manualPlay == null || !LocalDownloadsSettings.isEnabled()) {
-                return Unit.INSTANCE;
-            }
+            if (!LocalDownloadsSettings.isEnabled()) return Unit.INSTANCE;
             DownloadedEntry localEntry = entryForTarget(context.target);
             if (localEntry != null && localEntry.isReadable(application())) {
                 renderLocalActionsRow(composer, () -> {
@@ -2335,7 +2386,7 @@ public final class LocalDownloadsRuntime {
                 renderButton(composer, downloadActionLabel(context.target), () -> {
                     reopenActiveProgress(); return Unit.INSTANCE;
                 });
-            } else {
+            } else if (context.canStartDownload()) {
                 renderButton(composer, "Download to storage", () -> {
                     begin(PendingAction.DOWNLOAD, context.manualPlay); return Unit.INSTANCE;
                 });
@@ -2362,8 +2413,8 @@ public final class LocalDownloadsRuntime {
     static final class RouteIdentity {
         final String videoId, contentType, title, contentId, contentName, poster, backdrop, logo,
                 episodeTitle, contentLanguage;
-        final Integer season, episode;
-        final boolean manualSelection;
+        final Integer season, episode, profileId;
+        final boolean manualSelection, returnToDetailOnBack, returnToHomeOnBack, startFromBeginning;
 
         RouteIdentity(String videoId, String contentType, String title, Map<String, String> q) {
             this.videoId = videoId; this.contentType = contentType; this.title = title;
@@ -2376,6 +2427,10 @@ public final class LocalDownloadsRuntime {
             this.contentLanguage = q.getOrDefault("contentLanguage", "");
             this.season = integer(q.get("season")); this.episode = integer(q.get("episode"));
             this.manualSelection = Boolean.parseBoolean(q.getOrDefault("manualSelection", "false"));
+            this.returnToDetailOnBack = Boolean.parseBoolean(q.getOrDefault("returnToDetailOnBack", "true"));
+            this.returnToHomeOnBack = Boolean.parseBoolean(q.getOrDefault("returnToHomeOnBack", "false"));
+            this.startFromBeginning = Boolean.parseBoolean(q.getOrDefault("startFromBeginning", "false"));
+            this.profileId = integer(q.get("profileId"));
         }
 
         static RouteIdentity fromRoute(String route) {
@@ -2436,10 +2491,8 @@ public final class LocalDownloadsRuntime {
         static DownloadRequest from(Object info, RouteIdentity identity, String sourceKey) {
             if (info == null || identity == null) return null;
             Object[] values = fieldsInDeclarationOrder(info);
-            // Kotlin's source declaration order is not preserved by DEX reflection: fields are
-            // returned in field-id order (A, B, C, a, b, ...). Prefer Nuvio 0.8.4's compact
-            // field names, while retaining named-getter and declaration-order fallbacks for tests
-            // and future unobfuscated builds.
+            // DEX lists fields by name. Read the verified compact fields before using the
+            // source declaration order fallback for unobfuscated payloads.
             String url = stringValue(info, "getUrl", "a", values, 0);
             boolean torrent = booleanValue(info, "isTorrent", "f", values, 5);
             String yt = stringValue(info, "getYtId", "h", values, 7);
@@ -2448,7 +2501,7 @@ public final class LocalDownloadsRuntime {
             if (!(lower.startsWith("http://") || lower.startsWith("https://")) ||
                     lower.contains(".m3u8") || lower.contains(".mpd")) return null;
             String title = stringValue(info, "getTitle", "b", values, 1);
-            String filename = stringValue(info, "getFilename", "u", values, 20);
+            String filename = stringValue(info, "getFilename", "v", values, 21);
             if (filename == null || filename.trim().isEmpty()) {
                 String path = Uri.parse(url).getLastPathSegment();
                 filename = path == null || path.isEmpty() ? "video.mp4" : path;
@@ -2462,16 +2515,16 @@ public final class LocalDownloadsRuntime {
                         headers.put(String.valueOf(e.getKey()), String.valueOf(e.getValue()));
                 }
             }
-            Object size = objectValue(info, "getVideoSize", "w", values, 22);
+            Object size = objectValue(info, "getVideoSize", "x", values, 23);
             Long sourceVideoSize = size instanceof Number ? ((Number) size).longValue() : null;
             Long declaredSize = sourceVideoSize;
             if (declaredSize == null || declaredSize <= 0) {
                 String description = stringValue(
-                        info, "getStreamDescription", "z", values, 25
+                        info, "getStreamDescription", "A", values, 26
                 );
                 declaredSize = sizeFromText(description);
             }
-            String videoHash = stringValue(info, "getVideoHash", "v", values, 21);
+            String videoHash = stringValue(info, "getVideoHash", "w", values, 22);
             return new DownloadRequest(identity, url, title == null ? identity.title : title,
                     filename, headers, declaredSize, sourceVideoSize, videoHash, sourceKey);
         }
@@ -2644,6 +2697,10 @@ public final class LocalDownloadsRuntime {
             } catch (Exception ignored) { return false; }
         }
         String playerRoute() {
+            return playerRoute(null);
+        }
+
+        String playerRoute(RouteIdentity launch) {
             String title = episodeTitle.isEmpty() ? displayTitle : episodeTitle;
             return "player/" + encode(mediaUri) + "/" + encode(title) +
                     "?streamName=" + encode("Local Download") + "&year=&headers=" +
@@ -2653,11 +2710,15 @@ public final class LocalDownloadsRuntime {
                     "&videoId=" + encode(videoId) + "&season=" + (season == null ? "" : season) +
                     "&episode=" + (episode == null ? "" : episode) +
                     "&episodeTitle=" + encode(episodeTitle) + "&bingeGroup=&autoPlayNav=false" +
-                    "&returnToDetailOnBack=true&returnToHomeOnBack=false&filename=" + encode(filename) +
-                    "&videoHash=&videoSize=" + Math.max(0L, size) + "&startFromBeginning=false" +
+                    "&returnToDetailOnBack=" + (launch == null || launch.returnToDetailOnBack) +
+                    "&returnToHomeOnBack=" + (launch != null && launch.returnToHomeOnBack) +
+                    "&filename=" + encode(filename) + "&videoHash=&videoSize=" + Math.max(0L, size) +
+                    "&startFromBeginning=" + (launch != null && launch.startFromBeginning) +
                     "&addonName=&addonLogo=&streamDescription=&infoHash=&fileIdx=&sources=" +
-                    "&contentLanguage=" + encode(contentLanguage) + "&launchStartedAtMs=" +
-                    SystemClock.elapsedRealtime();
+                    "&contentLanguage=" + encode(contentLanguage) + "&cloudSessionToken=" +
+                    "&launchStartedAtMs=" + SystemClock.elapsedRealtime() + "&profileId=" +
+                    (launch == null || launch.profileId == null ? "" : launch.profileId) +
+                    "&audioDelayMs=&audioDelayLanguage=";
         }
         JSONObject toJson() {
             JSONObject value = new JSONObject();

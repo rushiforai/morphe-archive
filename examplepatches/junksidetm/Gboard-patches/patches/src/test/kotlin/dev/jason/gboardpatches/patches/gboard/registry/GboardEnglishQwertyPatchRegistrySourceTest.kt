@@ -17,8 +17,7 @@ class GboardEnglishQwertyPatchRegistrySourceTest {
         assertTrue(source.contains("name = \"English QWERTY Up-Flick Uppercase\""))
         assertTrue(
             source.contains(
-                "description = \"英文 QWERTY 鍵盤上滑大小寫\\n" +
-                    "Flick up on the English QWERTY keyboard to toggle uppercase and lowercase.\""
+                "description = \"Flick up on the English QWERTY keyboard to toggle uppercase and lowercase.\""
             )
         )
         assertFalse(source.contains("name = \"English QWERTY Slide Uppercase Toggle\""))

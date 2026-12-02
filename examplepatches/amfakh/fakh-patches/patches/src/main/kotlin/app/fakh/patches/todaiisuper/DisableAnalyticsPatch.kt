@@ -16,18 +16,16 @@ import app.morphe.patcher.patch.patch
 
 /** Logs a FirebaseAnalytics event from a Bundle. */
 private object AnalyticsLogBundleFingerprint : Fingerprint(
-    definingClass = "Lxs0;",
-    name = "K",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Landroid/os/Bundle;"),
+    strings = listOf("TrackingEvent"),
 )
 
 /** Logs a FirebaseAnalytics string parameter event. */
 private object AnalyticsLogStringFingerprint : Fingerprint(
-    definingClass = "Lxs0;",
-    name = "T",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    strings = listOf("TrackingEvent"),
 )
 
 @Suppress("unused")

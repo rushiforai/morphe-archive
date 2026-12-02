@@ -91,6 +91,32 @@ internal object SetTrackParametersFingerprint : Fingerprint(
     parameters = listOf("I", "I", "I")
 )
 
+internal object BetterPlayerSetDataSourceFingerprint : Fingerprint(
+    definingClass = "Luz/shs/better_player_plus/BetterPlayer;",
+    name = "setDataSource",
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Lio/flutter/plugin/common/MethodChannel\$Result;",
+        "Ljava/util/Map;",
+        "Z",
+        "J",
+        "J",
+        "J",
+        "Ljava/lang/String;",
+        "Ljava/util/Map;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Luz/shs/better_player_plus/drm/DrmConfiguration;",
+        "Ljava/lang/String;",
+        "Z"
+    )
+)
+
 internal object BetterPlayerConstructorFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
     parameters = listOf(

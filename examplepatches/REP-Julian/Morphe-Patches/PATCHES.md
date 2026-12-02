@@ -8,7 +8,7 @@
 
 ## <img src=".github/icons/patches-icon.svg" width="28" align="absmiddle" alt=""/> Full Patch Catalog
 
-> [v1.3.3](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **27 patches** · [Back to README](README.md)
+> [v1.5.2](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **36 patches** · [Back to README](README.md)
 
 <br/>
 
@@ -88,6 +88,41 @@
 | **10x EXP Boost** | Multiplies combat EXP gained via `Cha_Control.GainExp` by `10x`. | `ON` |
 | **Always 6-Star Hero Search** | Forces `UI_map.GetGeneral` to always summon a 6-star hero (`g_grade = 5`, Lv `120` cap) on both Gold and Jade searches. | `ON` |
 | **Unlock All Menus & Search** | Unlocks `SKILL`, `RECORD`, `TRAINING`, `FORGE`, `PET`, and `SEARCH` in Story Mode from Stage 1. | `ON` |
+
+<br/>
+
+<img src=".github/divider.svg" width="100%" alt=""/>
+
+<a id="they-are-coming"></a>
+
+### <img src=".github/icons/they-are-coming.svg" width="32" align="absmiddle" alt=""/> They Are Coming
+
+> **Package:** `dev.onhit.theyarecoming` · **Target:** `1.30.1` · **Type:** `APKS (ARM64)` · **5 patches** · [Download APKS](https://apkcube.com/they-are-coming/dev.onhit.theyarecoming)
+
+| Patch | Description | Default |
+| :--- | :--- | :---: |
+| **Free Campaign Shop** | Bypasses `CampaignModel.balance` checks and skips subtracting balance when buying non-gold items in `CampaignShop.Choose`. | `ON` |
+| **No Ads & Instant Rewards** | Enables `PlayerModel.adFree`, disables AdMob/Unity interstitial ads, and auto-grants rewarded ad bonuses without watching ads. | `ON` |
+| **Free Gold Shop (Experimental)** | Experimental: bypasses `PlayerModel.gold` checks and skips subtracting gold when buying gold items in `CampaignShop.Choose`. | `OFF` |
+| **Force Unlock Campaign Shop (Experimental)** | Experimental: unlocks day-locked (`buyableAfterDay` / `unbuyableAfterDay`), prerequisite-locked (`requireItem`), and gold-locked items in `CampaignShop.Start`. | `OFF` |
+| **Day Adder (Experimental)** | Experimental (bannable on leaderboards): adds a configurable number of days (`1–9999`) when finishing the shop in `CampaignShop.Finish`. | `OFF` |
+
+<br/>
+
+<img src=".github/divider.svg" width="100%" alt=""/>
+
+<a id="mini-militia"></a>
+
+### <img src=".github/icons/mini-militia.svg" width="32" align="absmiddle" alt=""/> Mini Militia
+
+> **Package:** `com.appsomniacs.da2` · **Target:** `5.6.0` · **Type:** `APKS (ARM64)` · **4 patches** · [Download APKS](https://apkcube.com/mini-militia-war-io/com.appsomniacs.da2)
+
+| Patch | Description | Default |
+| :--- | :--- | :---: |
+| **Level 1 Unlocks** | Unlocks Avatar, Armory, Store, Custom Games, Rewards, and Friends at level 1. | `ON` |
+| **Remove Ads** | Blocks forced interstitial ads while keeping rewarded video callbacks safe. | `ON` |
+| **Overlay Mod Menu (Experimental)** | Experimental: injects the interactive Mini Militia overlay mod menu (combat, movement, speed presets, and drone zoom). | `OFF` |
+| **Fix Facebook Login & MicroG Support (Experimental)** | Experimental: forces CustomTab/WebView OAuth for Facebook login and bypasses Google Play Services signature checks for MicroG/GmsCore. | `OFF` |
 
 <br/>
 

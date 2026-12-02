@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 
 /**
- * The subscription fetch (byd/mf.i0 in 1.0.2796, see docs/entitlement-check.md):
+ * The subscription fetch (byd/Hm.n0 in 1.0.2811, see docs/entitlement-check.md):
  * `i0(VehicleIdentity, String token, boolean force): EntitlementRecord`. It GETs
  * `.../vehicles/<id>/entitlement.json`, stores the parsed record in a static field, saves it and
  * tells Dart. Both strings below sit only in this method.
@@ -27,7 +27,7 @@ private object EntitlementFetchFingerprint : Fingerprint(
 /**
  * The answer every check stores instead of asking the server. It has the same shape as the
  * server's `vehicles/<id>/entitlement.json` record, and is read by the app's own parser
- * (byd/Ze.d in 1.0.2796). **Keep it a free plan**: this patch only exists to stop the server
+ * (byd/Uj.l in 1.0.2811). **Keep it a free plan**: this patch only exists to stop the server
  * check, not to grant a plan.
  *
  * ## Fields (the parser reads these four; any other key is ignored)
@@ -112,11 +112,11 @@ val alwaysFreePlanPatch = bytecodePatch(
             .map { ReferenceUtil.getFieldDescriptor(it) }
             .distinct()
 
-        // parse(vehicleId, json, nowMs): the server JSON -> record (plan, status, expiresAt/paidUntil).
+        // parse(nowMs, vehicleId, json): the server JSON -> record (plan, status, expiresAt/paidUntil).
         val parse = methods(Opcode.INVOKE_STATIC) {
             it.returnType == record &&
                 it.parameterTypes.map(CharSequence::toString) ==
-                listOf("Ljava/lang/String;", "Lorg/json/JSONObject;", "J")
+                listOf("J", "Ljava/lang/String;", "Lorg/json/JSONObject;")
         }.singleOrNull() ?: fail("missing unique record parser")
 
         // The in-memory current record, saved-to-preferences call and Dart notification.
@@ -139,7 +139,7 @@ val alwaysFreePlanPatch = bytecodePatch(
         // Same ending as the original success path (store, save, notify, return), minus the
         // request: v0/v1 = now, v2 = vehicle id, v3 = the fixed free-plan JSON object (v4 holds
         // its text). it has 11+ locals, so v0..v4 are free. p0 is copied with move-object/from16
-        // first: in 1.0.2796 i0 has 17 locals, so p0 is v17 and iget-object can't address it.
+        // first: in 1.0.2811 n0 has 17 locals, so p0 is v17 and iget-object can't address it.
         val freePlanJson = FREE_PLAN_JSON.replace("\"", "\\\"")
         fetch.addInstructions(
             0,
@@ -151,7 +151,7 @@ val alwaysFreePlanPatch = bytecodePatch(
                 new-instance v3, Lorg/json/JSONObject;
                 const-string v4, "$freePlanJson"
                 invoke-direct {v3, v4}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
-                invoke-static {v2, v3, v0, v1}, $parse
+                invoke-static {v0, v1, v2, v3}, $parse
                 move-result-object v0
                 sput-object v0, $currentRecord
                 invoke-static {v0}, $save

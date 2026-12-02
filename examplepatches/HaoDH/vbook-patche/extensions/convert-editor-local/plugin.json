@@ -2,9 +2,9 @@
   "metadata": {
     "name": "Local AI – Biên tập truyện convert",
     "author": "HaoDH",
-    "version": 9,
+    "version": 11,
     "source": "https://lmstudio.ai",
-    "description": "Biên tập nguyên chương Việt convert bằng model AI chạy trên máy bạn (Ollama, llama.cpp, LM Studio) qua wifi LAN. Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí; bộ nhớ tên theo truyện, phong cách theo thể loại, tự chia nhỏ chương dài.",
+    "description": "Biên tập nguyên chương Việt convert bằng model AI chạy trên máy bạn (Ollama, llama.cpp, LM Studio) qua wifi LAN. Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí; bộ nhớ tên theo truyện, phong cách theo thể loại, tự chia nhỏ chương dài; chế độ dễ nghe TTS, giữ mạch giữa các chương.",
     "locale": "vi_VN",
     "regexp": "",
     "type": "translate",

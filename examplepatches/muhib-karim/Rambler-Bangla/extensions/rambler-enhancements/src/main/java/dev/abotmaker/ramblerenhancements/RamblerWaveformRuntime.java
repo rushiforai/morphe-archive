@@ -158,12 +158,12 @@ public final class RamblerWaveformRuntime {
                 int stockLevel = (lastSpeechMs > 0L && (stockNow - lastSpeechMs) <= SPEECH_STALE_MS)
                         ? speechLevel
                         : 0;
-                DrawableState stockState = readDrawableState(drawable);
+                DrawableState stockState = readDrawableState(drawable, session.drawableState);
                 boolean stockPainted = session.stockBarRenderer.draw(
                         canvas,
                         stockBounds,
                         stockDensity,
-                        resolveThemeAccent(context),
+                        resolveThemeAccentCached(context, stockNow),
                         stockLevel / 100.0f,
                         stockState.externalOpacity,
                         stockState.processing,
@@ -180,10 +180,11 @@ public final class RamblerWaveformRuntime {
                     ? context.getResources().getDisplayMetrics().density
                     : 3.0f;
             boolean isDark = context == null || isDarkMode(context);
-            boolean reduceMotion = context != null && isReduceMotion(context);
-            int themeAccent = resolveThemeAccent(context);
+            long metaNow = SystemClock.uptimeMillis();
+            boolean reduceMotion = context != null && isReduceMotionCached(context, metaNow);
+            int themeAccent = resolveThemeAccentCached(context, metaNow);
 
-            DrawableState state = readDrawableState(drawable);
+            DrawableState state = readDrawableState(drawable, session.drawableState);
 
             long nowNanos = SystemClock.elapsedRealtimeNanos();
             float dt;
@@ -330,8 +331,8 @@ public final class RamblerWaveformRuntime {
                 : (widthDp >= 220.0f ? 16.0f : defaultTrail);
     }
 
-    private static DrawableState readDrawableState(Drawable drawable) {
-        DrawableState state = new DrawableState();
+    private static DrawableState readDrawableState(Drawable drawable, DrawableState state) {
+        state.reset();
         if (drawable instanceof RamblerLegacyWaveformDrawable) {
             // Android 12 and below: no Gboard shader exists; the legacy host carries the stage.
             state.processing = ((RamblerLegacyWaveformDrawable) drawable).isProcessing();
@@ -411,6 +412,47 @@ public final class RamblerWaveformRuntime {
         }
     }
 
+    private static final long CONTEXT_META_TTL_MS = 2_000L;
+    private static final Object CONTEXT_META_LOCK = new Object();
+    private static volatile long contextMetaUpdatedMs = Long.MIN_VALUE;
+    private static volatile boolean cachedReduceMotion;
+    private static volatile int cachedThemeAccent = Color.parseColor("#4285F4");
+
+    private static void refreshContextMetaIfNeeded(Context context, long nowMs) {
+        if (context == null) {
+            return;
+        }
+        long age = nowMs - contextMetaUpdatedMs;
+        if (contextMetaUpdatedMs != Long.MIN_VALUE && age >= 0L && age < CONTEXT_META_TTL_MS) {
+            return;
+        }
+        synchronized (CONTEXT_META_LOCK) {
+            long lockedAge = nowMs - contextMetaUpdatedMs;
+            if (contextMetaUpdatedMs != Long.MIN_VALUE && lockedAge >= 0L && lockedAge < CONTEXT_META_TTL_MS) {
+                return;
+            }
+            cachedReduceMotion = isReduceMotion(context);
+            cachedThemeAccent = resolveThemeAccent(context);
+            contextMetaUpdatedMs = nowMs;
+        }
+    }
+
+    private static boolean isReduceMotionCached(Context context, long nowMs) {
+        if (context == null) {
+            return false;
+        }
+        refreshContextMetaIfNeeded(context, nowMs);
+        return cachedReduceMotion;
+    }
+
+    private static int resolveThemeAccentCached(Context context, long nowMs) {
+        if (context == null) {
+            return Color.parseColor("#4285F4");
+        }
+        refreshContextMetaIfNeeded(context, nowMs);
+        return cachedThemeAccent;
+    }
+
     private static boolean isReduceMotion(Context context) {
         try {
             float scale = Settings.Global.getFloat(
@@ -460,6 +502,7 @@ public final class RamblerWaveformRuntime {
         final HexAndroidWaveSimulation androidWaveSimulation = new HexAndroidWaveSimulation();
         final HexAndroidWaveRenderer androidWaveRenderer = new HexAndroidWaveRenderer();
         final GboardDefaultBarRenderer stockBarRenderer = new GboardDefaultBarRenderer();
+        final DrawableState drawableState = new DrawableState();
         final float[] edgeInsets = new float[2];
         WeakReference<View> hostView;
         int speechLevel;
@@ -472,6 +515,13 @@ public final class RamblerWaveformRuntime {
         boolean processing = false;
         boolean collapsing = false;
         float externalOpacity = 1.0f;
+
+        void reset() {
+            cornerRadiusPx = 0.0f;
+            processing = false;
+            collapsing = false;
+            externalOpacity = 1.0f;
+        }
     }
 
     private static final class ReflectionHandles {

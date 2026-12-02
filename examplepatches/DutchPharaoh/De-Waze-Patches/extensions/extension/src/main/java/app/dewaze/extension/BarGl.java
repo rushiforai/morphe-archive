@@ -59,6 +59,19 @@ final class BarGl {
     /** Bottom of the pill from the bottom of the map: just above the speedometer and speed limit. */
     static final float ZONE_BOTTOM_FROM_BOTTOM_DP = 140f;
 
+    // Gearslip: its top-right button row leaves the right corner free (with the "Waze hide sound
+    // button" Gearslip patch), its zoom button sits bottom right, and the surface it lends runs on
+    // under its nav bar, so the bottom is measured from the bottom of the visible area.
+
+    /** Centre of the bar from the right edge: the centre of Gearslip's button column. */
+    static final float GEARSLIP_BAR_CENTER_FROM_RIGHT_DP = 39f;
+    /** Top of the bar: level with Gearslip's top button row, in its free right corner. */
+    static final float GEARSLIP_BAR_TOP_DP = 14f;
+    /** Bottom of the bar from the bottom of the visible map: above the speedometer and speed limit. */
+    static final float GEARSLIP_BAR_BOTTOM_FROM_MAP_BOTTOM_DP = 140f;
+    /** Bottom of the average speed pill from the bottom of the visible map. */
+    static final float GEARSLIP_ZONE_BOTTOM_FROM_MAP_BOTTOM_DP = 140f;
+
     // endregion
 
     /** Size of the bar in pixels on the current car surface (0 until a surface is set up). */
@@ -125,10 +138,10 @@ final class BarGl {
         private final int width;
         private final int height;
         private final float px;
-        private final float barTop;
+        private float barTop;
         private final float barWidth;
         private final float canvasWidth;
-        private final float barHeight;
+        private float barHeight;
         private final HandlerThread thread;
         private final Handler handler;
         private final float[] texMatrix = new float[16];
@@ -157,8 +170,7 @@ final class BarGl {
             px = (dpi > 0 ? dpi : 160) / 160f;
             barWidth = BAR_WIDTH_DP * px;
             canvasWidth = BAR_CANVAS_WIDTH_DP * px;
-            barTop = BAR_TOP_DP * px;
-            barHeight = Math.max(barWidth * 2, height - BAR_BOTTOM_FROM_BOTTOM_DP * px - barTop);
+            updateLayout();
             thread = new HandlerThread(RouteAlertsBarPatch.TAG + "-gl");
             thread.start();
             handler = new Handler(thread.getLooper());
@@ -296,6 +308,11 @@ final class BarGl {
 
             // The bar on top.
             RouteAlertsBarPatch.onCarFrame();
+            if (updateLayout()) {
+                // The bar changed height: repaint it at the new size.
+                barHeightPx = Math.round(barHeight);
+                RouteAlertsBarPatch.AlertsSource.invalidate();
+            }
             Bitmap bitmap = RouteAlertsBarPatch.shouldShowBar()
                     ? RouteAlertsBarPatch.AlertsSource.bitmapOrEmpty()
                     : null;
@@ -332,7 +349,9 @@ final class BarGl {
                     uploadedZone = zone;
                 }
                 float right = zoneRight();
-                float bottom = height - ZONE_BOTTOM_FROM_BOTTOM_DP * px;
+                float bottom = RouteAlertsBarPatch.isGearslip()
+                        ? mapBottom() - GEARSLIP_ZONE_BOTTOM_FROM_MAP_BOTTOM_DP * px
+                        : height - ZONE_BOTTOM_FROM_BOTTOM_DP * px;
                 drawQuad(barProgram, toNdcX(right - zone.getWidth()), toNdcY(bottom),
                         toNdcX(right), toNdcY(bottom - zone.getHeight()), FLIP_Y);
             }
@@ -352,8 +371,38 @@ final class BarGl {
             GLES20.glDisableVertexAttribArray(pos);
         }
 
+        /**
+         * Sets the bar's top and height for the current host.
+         *
+         * @return Whether the height changed.
+         */
+        private boolean updateLayout() {
+            float oldHeight = barHeight;
+            if (RouteAlertsBarPatch.isGearslip()) {
+                barTop = GEARSLIP_BAR_TOP_DP * px;
+                barHeight = Math.max(barWidth * 2,
+                        mapBottom() - GEARSLIP_BAR_BOTTOM_FROM_MAP_BOTTOM_DP * px - barTop);
+            } else {
+                barTop = BAR_TOP_DP * px;
+                barHeight = Math.max(barWidth * 2, height - BAR_BOTTOM_FROM_BOTTOM_DP * px - barTop);
+            }
+            return Math.round(barHeight) != Math.round(oldHeight);
+        }
+
+        /** Bottom of the map the driver sees: Gearslip's nav bar covers the rest of the surface. */
+        private float mapBottom() {
+            android.graphics.Rect visible = RouteAlertsBarPatch.visibleArea;
+            if (visible != null && visible.bottom > visible.top && visible.bottom <= height) {
+                return visible.bottom;
+            }
+            return height;
+        }
+
         /** Follows the button column, also when split screen moves it left. */
         private float barCenterX() {
+            if (RouteAlertsBarPatch.isGearslip()) {
+                return width - GEARSLIP_BAR_CENTER_FROM_RIGHT_DP * px;
+            }
             android.graphics.Rect visible = RouteAlertsBarPatch.visibleArea;
             if (visible != null && visible.right > visible.left && visible.right < width) {
                 return Math.min(width - barWidth / 2f, visible.right + BAR_CENTER_FROM_VISIBLE_RIGHT_DP * px);

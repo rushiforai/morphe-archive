@@ -4,6 +4,7 @@ import app.czyeru.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 
 import java.lang.reflect.Field;
+import app.czyeru.extension.tiktok.blockauthor.Reflect;
 
 public class LiveFilter implements IFilter {
     private static final int AWEME_TYPE_LIVE = 101;
@@ -132,6 +133,15 @@ public class LiveFilter implements IFilter {
         if (value == null) return;
         if (builder.length() > 0) builder.append(',');
         builder.append(name).append('=').append(value);
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    public static boolean isLive(Aweme item) {
+        return item.getLiveId() > 0
+            || item.isLiveReplay()
+            || hasText(item.getLiveType())
+            || getIntField(item, "awemeType") == AWEME_TYPE_LIVE
+            || hasValidLiveRoom(item);
     }
 }
 

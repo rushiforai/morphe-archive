@@ -322,17 +322,80 @@ public class PlannerTest {
     }
 
     @Test
-    public void loopMixSkipsSungBarsAndMusicVideos() {
+    public void loopMixSkipsSungBars() {
         Planner.Sung sung = new Planner.Sung();
         sung.out = new double[][]{{186, 199}}; // the last loops are sung
         sung.in = new double[0][];
         Planner.LoopPlan lp = Planner.planLoopMix(song("a", 120, 200, 0.9), flat(200), song("b", 120, 180, 0.9), flat(180), 100, sung);
         assertNotNull(lp);
         assertTrue(lp.out.loopEnd <= 186);
+    }
 
+    /** The vocal mask: one window over [from, to) at 10 fps, sung (0.9) over [sungFrom, sungTo). */
+    static Analysis.VocalWindow mask(double from, double to, double sungFrom, double sungTo) {
+        Analysis.VocalWindow w = new Analysis.VocalWindow();
+        w.startSec = from;
+        w.fps = 10;
+        w.curve = new float[(int) Math.round((to - from) * 10)];
+        for (int i = 0; i < w.curve.length; i++) {
+            double t = from + i / 10.0;
+            w.curve[i] = t >= sungFrom && t < sungTo ? 0.9f : 0f;
+        }
+        return w;
+    }
+
+    /** Model downbeats every bar (120 BPM: 2 s) over [from, to]. */
+    static Analysis.BeatSide downbeats(double from, double to) {
+        Analysis.BeatSide b = new Analysis.BeatSide();
+        b.bpm = 120;
+        int n = (int) Math.floor((to - from) / 2) + 1;
+        b.downbeats = new double[n];
+        for (int i = 0; i < n; i++) b.downbeats[i] = from + 2 * i;
+        b.beats = new double[0];
+        return b;
+    }
+
+    // versions.md "Loop mix", the extension's ff58096: a music video loops on the beat model's own
+    // downbeats only (no constant grid), and its vocal mask stands in for the song's synced lyrics
+    @Test
+    public void musicVideoLoopsOnItsOwnDownbeatsAndMask() {
+        Planner.Sung sung = new Planner.Sung();
+        sung.out = new double[][]{{100, 199}}; // the song's lyrics: sung to its end (not timed on the video's audio)
+        sung.in = new double[0][];
         Analysis video = song("a", 120, 200, 0.9);
         video.musicVideo = true;
-        assertNull(Planner.planLoopMix(video, flat(200), song("b", 120, 180, 0.9), flat(180), 100, sung));
+        // no model downbeats: no constant grid to loop on
+        Planner.LoopPlan none = Planner.planLoopMix(video, flat(200), song("b", 120, 180, 0.9), flat(180), 100, sung);
+        assertNotNull(none);
+        assertEquals("no instrumental bars near the end of the playing song (a music video: on its own downbeats only)", none.none);
+
+        // its own downbeats (off the constant grid by 0.25 s) and its own mask (sung until 185 s): the loop
+        // sits on those downbeats after the voice, the song's lyrics left out
+        video.tailBeats = downbeats(150.25, 198.25);
+        video.vocals.add(mask(140, 200, 140, 185));
+        Planner.LoopPlan lp = Planner.planLoopMix(video, flat(200), song("b", 120, 180, 0.9), flat(180), 100, sung);
+        assertNotNull(lp);
+        assertNull(lp.none);
+        assertEquals("mask", lp.out.checkedBy);
+        assertEquals(0, (lp.out.loopStart - 150.25) % 2, 1e-9);   // a model downbeat, not the grid's (0.5 + 2n)
+        assertTrue(lp.out.loopStart >= 185);
+
+        // the same song as a song: its lyrics count, and it has no clean bars at its end
+        Planner.LoopPlan sungOut = Planner.planLoopMix(song("a", 120, 200, 0.9), flat(200), song("b", 120, 180, 0.9), flat(180), 100, sung);
+        assertEquals("no instrumental bars near the end of the playing song", sungOut.none);
+    }
+
+    // versions.md "Tempo": the loop mix keeps 8% (V2_LOOP_MAX_STRETCH) while the blend glides to 12%
+    @Test
+    public void v2LoopMixKeepsEightPercent() {
+        Planner.Sung sung = new Planner.Sung();
+        sung.out = new double[0][];
+        sung.in = new double[0][];
+        Planner.LoopPlan lp = Planner.planLoopMix(3, song("a", 120, 200, 0.9), flat(200), song("b", 132, 180, 0.9), flat(180), 100, sung);
+        assertNotNull(lp);
+        assertEquals("tempos 10% apart (a v2 loop mix stretches at most 8%)", lp.none);
+        assertEquals(0.12, Planner.V2_MAX_STRETCH, 0);
+        assertEquals(0.08, Planner.V2_LOOP_MAX_STRETCH, 0);
     }
 
     @Test

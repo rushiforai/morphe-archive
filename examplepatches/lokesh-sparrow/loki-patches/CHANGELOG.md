@@ -1,3 +1,12 @@
+## 3.7.2 (2026-12-02)
+
+### Fixes
+- **ChatGPT:** Loki Patches row in Settings opens again, and every ChatGPT patch now works on the newer 1.2026.328 build.
+- **Gboard:** The Loki Patches app-drawer icon is now off by default — turn it on in Loki Patches → General if you want it.
+- **Gboard:** Rambler auto-stop now works with every voice engine.
+
+**78 patches for 13 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.7.1 (2026-12-01)
 
 ### Fixes

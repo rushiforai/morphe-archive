@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-11.
  * Written by lavinhoque33, 2026-11-10.
  */
@@ -209,6 +210,20 @@ public class FlyoutMenuScanTest {
     }
 
     @Test
+    public void downloadRowsOfEveryTemplateExtensionAndVariantAreReplacedAndOtherNamesAreNot() {
+        byte[] queue = queueAdd(66441155, SONG);
+        for (String template : new String[] {"list_item.eml|413c0648d97023c8", "list_item.eml-fe|413c0648d97023c8",
+                "list_item.e|413c0648d97023c8", "list_item.e-fe|413c0648d97023c8", "list_item.e-w|413c0648d97023c8"}) {
+            assertTrue(template, scan(queue, sheetRow(template, "PApremium_upsell", "igkCCA4%3D")).hasDownload());
+        }
+        for (String template : new String[] {"list_item.element|413c0648d97023c8", "list_item.eml_x|413c0648d97023c8",
+                "list_item.e_x|413c0648d97023c8", "music_list_item.e|413c0648d97023c8", "carousel.e|413c0648d97023c8",
+                "list_item.e", "list_item.e-fe"}) {
+            assertFalse(template, scan(queue, sheetRow(template, "PApremium_upsell", "igkCCA4%3D")).hasDownload());
+        }
+    }
+
+    @Test
     public void duplicateDownloadActionsBecomeOneAndRemoveCancelActionsStayIntact() {
         byte[] queue = queueAdd(66441155, SONG);
         byte[] download = item(66441108, message(73080600, string(7, SONG), number(2, 1)));
@@ -241,6 +256,21 @@ public class FlyoutMenuScanTest {
 
         assertEquals(rowId, FlyoutMenuScan.playlistForDownload(DownloadMethod.STREAM, command, menu));
         assertEquals(rowId, FlyoutMenuScan.playlistForDownload(DownloadMethod.DEVICE_FILES, command, menu));
+    }
+
+    @Test
+    public void libraryDownloadOfTheNewerTemplateNamesUsesThatRowsPlaylist() {
+        String rowId = "PL16FEhKJOy-Ymx5_29RV8sCv6MwBSsicE";
+        byte[] command = sheetCommand("PApremium_upsell", "igkCCA4%3D");
+        byte[] queue = item(77258115, message(163162354, message(1, string(2, rowId))));
+
+        for (String template : new String[] {"list_item.e|library-download", "list_item.e-fe|library-download"}) {
+            byte[] menu = message(66439850, message(1, queue), message(1, sheetRowWithCommand(template, command)));
+            assertEquals(template, rowId, FlyoutMenuScan.playlistForDownload(DownloadMethod.STREAM, command, menu));
+        }
+        byte[] other = message(66439850, message(1, queue),
+                message(1, sheetRowWithCommand("list_item.element|library-download", command)));
+        assertNull(FlyoutMenuScan.playlistForDownload(DownloadMethod.STREAM, command, other));
     }
 
     @Test

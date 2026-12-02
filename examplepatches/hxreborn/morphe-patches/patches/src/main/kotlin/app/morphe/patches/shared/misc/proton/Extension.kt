@@ -27,20 +27,19 @@ import app.morphe.patches.shared.misc.extension.sharedNightModeExtensionPatch
 import app.morphe.patches.shared.misc.extension.sharedProxyHandlerExtensionPatch
 
 internal const val PROTON_EXTENSION_PACKAGE = "Lapp/hxreborn/extension/proton/"
-internal const val ACCENT_COLOR_CLASS = "${PROTON_EXTENSION_PACKAGE}AccentColor;"
-internal const val AMOLED_THEME_CLASS = "${PROTON_EXTENSION_PACKAGE}AmoledTheme;"
-internal const val MATERIAL_SWITCHES_CLASS = "${PROTON_EXTENSION_PACKAGE}MaterialSwitches;"
-internal const val UPSELLING_VISIBILITY_CLASS = "${PROTON_EXTENSION_PACKAGE}UpsellingVisibility;"
-internal const val PATCHES_MENU_CLASS = "${PROTON_EXTENSION_PACKAGE}PatchesMenu;"
-internal const val MAIL_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonmail/MailSettings;"
-internal const val PASS_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonpass/PassSettings;"
-internal const val VPN_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonvpn/VpnSettings;"
-internal const val AUTHENTICATOR_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonauthenticator/AuthenticatorSettings;"
-private const val APP_SETTINGS_BINDING_CLASS = "${PROTON_EXTENSION_PACKAGE}AppSettingsBinding;"
+internal const val ACCENT_COLOR_CLASS = "${PROTON_EXTENSION_PACKAGE}accent/AccentColor;"
+internal const val AMOLED_THEME_CLASS = "${PROTON_EXTENSION_PACKAGE}theme/AmoledTheme;"
+internal const val MATERIAL_SWITCHES_CLASS = "${PROTON_EXTENSION_PACKAGE}materialswitch/MaterialSwitches;"
+internal const val UPSELLING_VISIBILITY_CLASS = "${PROTON_EXTENSION_PACKAGE}upselling/UpsellingVisibility;"
+internal const val PATCHES_MENU_CLASS = "${PROTON_EXTENSION_PACKAGE}settings/PatchesMenu;"
+internal const val MAIL_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonmail/settings/MailSettings;"
+internal const val PASS_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonpass/settings/PassSettings;"
+internal const val VPN_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonvpn/settings/VpnSettings;"
+internal const val AUTHENTICATOR_SETTINGS_CLASS = "Lapp/hxreborn/extension/protonauthenticator/settings/AuthenticatorSettings;"
+private const val APP_SETTINGS_BINDING_CLASS = "${PROTON_EXTENSION_PACKAGE}settings/AppSettingsBinding;"
 private const val PATCH_CONTEXT_CLASS = "${PROTON_EXTENSION_PACKAGE}PatchContext;"
-private const val APPLIED_PATCHES_CLASS = "${PROTON_EXTENSION_PACKAGE}AppliedPatches;"
-private const val PATCHES_SETTINGS_ACTIVITY_CLASS = "${PROTON_EXTENSION_PACKAGE}PatchesSettingsActivity;"
-private const val HOSTED_COMPONENT_FACTORY_CLASS = "Lapp/hxreborn/extension/shared/HostedComponentFactory;"
+private const val APPLIED_PATCHES_CLASS = "${PROTON_EXTENSION_PACKAGE}settings/AppliedPatches;"
+private const val PATCHES_SETTINGS_ACTIVITY_CLASS = "${PROTON_EXTENSION_PACKAGE}settings/PatchesSettingsActivity;"
 
 internal fun attachPatchContext(applicationClass: String) =
     mutableClassDefBy(applicationClass).methods
@@ -52,7 +51,7 @@ internal fun attachPatchContext(applicationClass: String) =
 
 internal fun markFeaturePatched(featureClass: String) = returnTrueFrom(featureClass, "isPatched")
 
-internal fun forwardStub(stubClass: String, stubName: String, targetClass: String, targetName: String = "add") {
+internal fun forwardStub(stubClass: String, stubName: String, targetClass: String) {
     val stubs = mutableClassDefBy(stubClass)
     val parameterTypes = stubs.methods.single { it.name == stubName }.parameterTypes
     val registers = parameterTypes.indices.joinToString { "p$it" }
@@ -60,7 +59,7 @@ internal fun forwardStub(stubClass: String, stubName: String, targetClass: Strin
         stubName,
         parameterTypes.size,
         """
-            invoke-static { $registers }, $targetClass->$targetName(${parameterTypes.joinToString("")})V
+            invoke-static { $registers }, $targetClass->add(${parameterTypes.joinToString("")})V
             return-void
         """,
     )
@@ -72,24 +71,19 @@ internal fun showSettingsRows(stubName: String, rowsClass: String) =
 internal fun markUpgradePromotionsPatched() {
     markFeaturePatched(UPSELLING_VISIBILITY_CLASS)
     returnTrueFrom(APPLIED_PATCHES_CLASS, "hideUpgradePromotions")
-    showSettingsRows("addUpgradePromotionRows", "${PROTON_EXTENSION_PACKAGE}UpgradePromotionRows;")
+    showSettingsRows("addUpgradePromotionRows", "${PROTON_EXTENSION_PACKAGE}upselling/UpgradePromotionRows;")
 }
 
 internal fun markLoadingIndicatorPatched() {
     markFeaturePatched(LOADING_INDICATOR_CLASS)
     returnTrueFrom(APPLIED_PATCHES_CLASS, "loadingIndicator")
-    showSettingsRows("addLoadingIndicatorRows", "${PROTON_EXTENSION_PACKAGE}LoadingIndicatorRows;")
+    showSettingsRows("addLoadingIndicatorRows", "${PROTON_EXTENSION_PACKAGE}loading/LoadingIndicatorRows;")
 }
 
-internal fun markFloatingNavigationBarPatched() {
-    markFeaturePatched(FLOATING_NAVIGATION_BAR_CLASS)
+internal fun markFloatingNavigationBarRows(rowsClass: String) {
     returnTrueFrom(APPLIED_PATCHES_CLASS, "floatingNavigationBar")
-    showSettingsRows("addNavigationRows", "${PROTON_EXTENSION_PACKAGE}navigationbar/NavigationBarRows;")
-    watchActivities("${PROTON_EXTENSION_PACKAGE}navigationbar/NavigationBarBackdrop;")
+    showSettingsRows("addNavigationRows", rowsClass)
 }
-
-internal fun watchActivities(targetClass: String) =
-    forwardStub(HOSTED_COMPONENT_FACTORY_CLASS, "watchActivity", targetClass, "watch")
 
 internal fun MutableMethod.returnVoidWhenUpsellingHidden() = returnVoidWhen("$UPSELLING_VISIBILITY_CLASS->isHidden()Z")
 

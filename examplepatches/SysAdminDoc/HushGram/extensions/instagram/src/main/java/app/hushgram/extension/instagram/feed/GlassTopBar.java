@@ -90,6 +90,65 @@ public final class GlassTopBar {
     private static final int CLEAR_DEPTH = 3;
     /** How far the strip behind the status bar fades out below it, with no edge or hairline, in dp (#450). */
     static final float STRIP_FADE = 24;
+    /** How far the glass fades out below a bar with Soft fade on, in dp (#912). */
+    static final float SOFT_FADE = 56;
+    /** With Soft fade on, Home's glass starts thinning this share of the header's height above its bottom edge (#912). */
+    static final float SOFT_FADE_INTO_HEADER = 0.5f;
+    /** Where along a soft fade its {@link #softFadeAlphas()} sit, from its top to its bottom (#912). */
+    static final float[] SOFT_STOPS = {0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f};
+
+    /** Whether Soft fade is on now (#912): the switch on, with Home's see-through top bar or Glass in chats on. */
+    static boolean softFade() {
+        return Utils.settingsReady() && Settings.GLASS_SOFT_FADE.isAvailable() && Settings.GLASS_SOFT_FADE.get();
+    }
+
+    /**
+     * How much of the glass a soft fade keeps at each of {@link #SOFT_STOPS}, 0 to 255: an ease in and out, whole at
+     * the top and gone at the bottom, so neither end of the fade reads as a line (#912).
+     */
+    public static int[] softFadeAlphas() {
+        int[] alphas = new int[SOFT_STOPS.length];
+        for (int i = 0; i < alphas.length; i++) {
+            float t = SOFT_STOPS[i];
+            float eased = t * t * (3f - 2f * t);
+            alphas[i] = Math.round(255 * (1f - eased));
+        }
+        return alphas;
+    }
+
+    /** A copy of {@link #SOFT_STOPS}, for the frosted edges elsewhere to fade the same way (#912). */
+    public static float[] softStops() {
+        return SOFT_STOPS.clone();
+    }
+
+    /** The mask that thins the glass from whole at [from] to nothing at [to]: straight, or eased with [soft] (#912). */
+    public static Shader fadeShader(float from, float to, boolean soft) {
+        if (!soft) return new LinearGradient(0, from, 0, to, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP);
+        int[] alphas = softFadeAlphas();
+        int[] colors = new int[alphas.length];
+        for (int i = 0; i < alphas.length; i++) colors[i] = Color.argb(alphas[i], 0, 0, 0);
+        return new LinearGradient(0, from, 0, to, colors, SOFT_STOPS, Shader.TileMode.CLAMP);
+    }
+
+    /** How far a chat's soft edge over its messages fades out, in pixels at [density]: longer with [soft] (#912). */
+    static int edgeFadePx(boolean soft, float density) {
+        return Math.round((soft ? SOFT_FADE : STRIP_FADE) * density);
+    }
+
+    /**
+     * How far Home's glass runs on below a header still showing, and how far its fade reaches up from the bottom of
+     * that, in pixels: {@link #STRIP_FADE} for both, or with [soft] {@link #SOFT_FADE} below and the fade starting
+     * {@link #SOFT_FADE_INTO_HEADER} of the header's [headerHeight] above its bottom edge, so the glass thins
+     * across the header's lower half and on past it with no line where the bar ends (#912).
+     */
+    static int[] homeFade(boolean soft, int headerHeight, float density) {
+        if (!soft) {
+            int fade = Math.round(STRIP_FADE * density);
+            return new int[] {fade, fade};
+        }
+        int below = Math.round(SOFT_FADE * density);
+        return new int[] {below, below + Math.round(Math.max(0, headerHeight) * SOFT_FADE_INTO_HEADER)};
+    }
     /**
      * How much of a header slid up behind the status bar may still show below it and count as slid away, in dp,
      * at least a pixel: Instagram 456 stops the slide with the header's one pixel divider still below the clock (#450).
@@ -362,6 +421,21 @@ public final class GlassTopBar {
         return background instanceof Frost && ((Frost) background).glass.recorded;
     }
 
+    /** How many times [view]'s glass recorded its backdrop, a message box's included. */
+    static int recordings(View view) {
+        Drawable frost = view.getBackground() instanceof Frost ? view.getBackground() : view.getForeground();
+        return frost instanceof Frost ? ((Frost) frost).glass.recordings : 0;
+    }
+
+    /**
+     * Draws what [view]'s glass last recorded under it into [canvas], full size and unblurred, with [view]'s top
+     * left at the canvas's, and says whether it had a recording.
+     */
+    static boolean replayBackdrop(View view, Canvas canvas) {
+        Drawable frost = view.getBackground() instanceof Frost ? view.getBackground() : view.getForeground();
+        return frost instanceof Frost && ((Frost) frost).glass.replay(canvas);
+    }
+
     /** How many times [header]'s glass recorded a chat's messages into its backdrop (#684). */
     static int messagesRecorded(View header) {
         Drawable background = header.getBackground();
@@ -423,6 +497,37 @@ public final class GlassTopBar {
         if (background instanceof ColorDrawable) return Color.alpha(((ColorDrawable) background).getColor()) != 0;
         return background.getOpacity() == PixelFormat.OPAQUE;
     }
+
+    /** How many views the glass looks through in a view behind a chat's messages before leaving it out (#966). */
+    static final int BEHIND_SCAN = 64;
+
+    /**
+     * Whether [view] or a view in it has a drawable of HushGram's own on it, glass that may record what's under it,
+     * looking through at most {@link #BEHIND_SCAN} views and saying yes past that (#966). Glass drawn into the
+     * recording of glass it records would draw the two into each other without end.
+     */
+    static boolean holdsGlass(View view) {
+        int[] left = {BEHIND_SCAN};
+        return holdsGlass(view, left);
+    }
+
+    private static boolean holdsGlass(View view, int[] left) {
+        if (--left[0] < 0) return true;
+        if (ours(view.getBackground()) || ours(view.getForeground())) return true;
+        if (!(view instanceof ViewGroup)) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0, n = group.getChildCount(); i < n; i++) {
+            if (holdsGlass(group.getChildAt(i), left)) return true;
+        }
+        return false;
+    }
+
+    private static boolean ours(@Nullable Drawable drawable) {
+        return drawable != null && drawable.getClass().getName().startsWith(OUR_PACKAGES);
+    }
+
+    /** Where HushGram's own classes live. */
+    private static final String OUR_PACKAGES = "app.hushgram.";
 
     /** The colour the glass is tinted from: Instagram's own fill when it had a solid one, else the theme's. */
     static int base(@Nullable Drawable original, Iterable<Drawable> cleared, boolean night) {
@@ -528,6 +633,14 @@ public final class GlassTopBar {
         private final int[] cornerAt = new int[2];
         /** Whether a message box's glass stays dark whatever the theme. */
         private final boolean dark;
+        /**
+         * Whether a chat's message bar also records what the chat draws beside the view holding its messages, the
+         * chat's theme picture (#966).
+         */
+        private final boolean behind;
+        private final Set<View> leftOutBehind = new HashSet<>();
+        private float lastSourceX = Float.NaN;
+        private float lastSourceY = Float.NaN;
         /** Whether a message box takes the glass over itself, as a foreground, and not as its background. */
         final boolean over;
         /** Whether a message box's glass takes the place of its fill, which isn't drawn over it (#759). */
@@ -567,6 +680,12 @@ public final class GlassTopBar {
         private int nodeAbove;
         private int nodeBelow;
         boolean recorded;
+        /** How many times the backdrop was recorded. Read by tests. */
+        int recordings;
+        private float recordedLeft;
+        private float recordedTop;
+        private float recordedWide;
+        private float recordedTall;
         private long recordedAt;
         private float lastX = Float.NaN;
         private float lastY = Float.NaN;
@@ -581,6 +700,7 @@ public final class GlassTopBar {
             this.tintSlider = tintSlider;
             this.sourceId = sourceId;
             this.dark = dark;
+            this.behind = sourceId != 0 && !dark && FamilyNames.GLASS_CHAT.equals(family);
             this.replaces = sourceId != 0 && replaces;
             this.over = sourceId != 0 && !this.replaces && !(header instanceof ViewGroup);
             boolean home = sourceId == 0 && FamilyNames.HOME_TOP_BAR.equals(family);
@@ -699,6 +819,7 @@ public final class GlassTopBar {
             int wasBelow = below;
             boolean wasHollow = hollow;
             int wasSoftEdge = softEdge;
+            int wasFade = fade;
             int wasSheenTo = sheenTo;
             reachUnder(host);
             // While the glass reaches over Home, slid away to the strip or not, with the glass tab bar's look on it.
@@ -706,7 +827,7 @@ public final class GlassTopBar {
                     ? traySheen.end(header, reach.home()) : 0;
             // A header sliding only moves its node, and how far the glass reaches is drawn into that node.
             if (above != wasAbove || below != wasBelow || hollow != wasHollow || softEdge != wasSoftEdge
-                    || sheenTo != wasSheenTo) {
+                    || fade != wasFade || sheenTo != wasSheenTo) {
                 frost.invalidateSelf();
                 if (edge != null) edge.invalidateSelf();
             }
@@ -753,10 +874,16 @@ public final class GlassTopBar {
             hollow = showsNothing(header) || top + header.getHeight() - gap <= slack;
             stripTop = -top;
             stripBottom = gap - top;
-            fade = Math.round(STRIP_FADE * density);
+            // Soft fade (#912) draws the fade out longer and starts it inside the header, eased at both ends.
+            int[] reachAndFade = homeFade(softFade(), header.getHeight(), density);
             // The backdrop is recorded down to where the strip's fade ends, past a header slid away above it.
-            if (hollow) below = Math.max(below, stripBottom + fade - header.getHeight());
-            else softEdge = fade;
+            if (hollow) {
+                fade = reachAndFade[0];
+                below = Math.max(below, stripBottom + fade - header.getHeight());
+            } else {
+                softEdge = reachAndFade[0];
+                fade = reachAndFade[1];
+            }
             if (hollow && !describedHollow) {
                 describedHollow = true;
                 Logger.printDebug(() -> "Top bar glass: only the strip behind the status bar, header at " + top + ", holding " + children(header));
@@ -778,9 +905,9 @@ public final class GlassTopBar {
             banded = messages;
         }
 
-        /** How far the soft edge under a chat's header fades out, in pixels. */
+        /** How far the soft edge under a chat's header fades out, in pixels: longer with Soft fade on (#912). */
         int edgeFade() {
-            return Math.round(STRIP_FADE * header.getResources().getDisplayMetrics().density);
+            return edgeFadePx(softFade(), header.getResources().getDisplayMetrics().density);
         }
 
         /**
@@ -875,6 +1002,7 @@ public final class GlassTopBar {
         private void forgetBackdrop() {
             recorded = false;
             lastX = Float.NaN;
+            lastSourceX = Float.NaN;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && node != null) node.discardDisplayList();
             GlassLens lens = rim;
             rim = null;
@@ -918,8 +1046,12 @@ public final class GlassTopBar {
             View messages = banded instanceof ViewGroup && banded.getParent() == source ? banded : null;
             // A chat's messages are recorded down to where the soft edge over them fades out.
             int down = messages == null ? below + softEdge : below + Math.max(0, Math.round(messages.getY() - y - height)) + edgeFade();
+            // A chat's bar records again at once when the view holding the messages moves over the theme picture.
+            float sourceX = behind ? source.getX() - source.getScrollX() : 0f;
+            float sourceY = behind ? source.getY() - source.getScrollY() : 0f;
             boolean same = recorded && x == lastX && y == lastY && width == lastWidth && height == lastHeight
-                    && blurDp == nodeBlurDp && up == nodeAbove && down == nodeBelow;
+                    && blurDp == nodeBlurDp && up == nodeAbove && down == nodeBelow
+                    && sourceX == lastSourceX && sourceY == lastSourceY;
             if (same && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
             if (tries.resting(now)) return;
             try {
@@ -952,18 +1084,7 @@ public final class GlassTopBar {
                 Canvas recording = backdrop.beginRecording(nodeWidth, nodeHeight);
                 try {
                     recording.scale(scale, scale);
-                    recording.translate(-left, -top);
-                    recording.clipRect(left, top, left + wide, top + tall);
-                    // Where nothing draws, the glass shows the bar's own colour and not the sharp feed under it.
-                    recording.drawColor(base);
-                    GlassTabBar.surfacePaths(source, index, leftOut);
-                    for (int i = 0; i < index; i++) {
-                        View sibling = source.getChildAt(i);
-                        if (sibling.getWidth() <= 0 || sibling.getBottom() <= top || sibling.getTop() >= top + tall) continue;
-                        Throwable leftOutDraw = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOut, 0);
-                        if (leftOutDraw != null) HookStatus.threw(family, HOOK + " view", leftOutDraw);
-                    }
-                    if (messages != null) recordMessages(recording, (ViewGroup) messages);
+                    drawUnder(recording, source, index, messages, left, top, wide, tall);
                 } finally {
                     backdrop.endRecording();
                 }
@@ -971,18 +1092,96 @@ public final class GlassTopBar {
                 nodePad = pad;
                 nodeAbove = up;
                 nodeBelow = down;
+                recordedLeft = left;
+                recordedTop = top;
+                recordedWide = wide;
+                recordedTall = tall;
+                recordings++;
                 recorded = true;
                 recordedAt = now;
                 lastX = x;
                 lastY = y;
                 lastWidth = width;
                 lastHeight = height;
+                lastSourceX = sourceX;
+                lastSourceY = sourceY;
                 tries.worked();
             } catch (Throwable failure) {
                 // A recording cut short isn't shown: the bar draws its plain tint until one works.
                 recorded = false;
                 if (tries.failed(now)) HookStatus.threw(family, HOOK, failure);
             }
+        }
+
+        /**
+         * Draws what's under the glass into [recording]: from [source]'s point at [left], [top], a box [wide] by
+         * [tall], the bar's colour and over it the views before [index] in [source], then a chat's [messages].
+         */
+        private void drawUnder(Canvas recording, ViewGroup source, int index, @Nullable View messages, float left,
+                               float top, float wide, float tall) {
+            recording.translate(-left, -top);
+            recording.clipRect(left, top, left + wide, top + tall);
+            // Where nothing draws, the glass shows the bar's own colour and not the sharp feed under it.
+            recording.drawColor(base);
+            if (behind) recordBehind(recording, source, top, tall);
+            GlassTabBar.surfacePaths(source, index, leftOut);
+            for (int i = 0; i < index; i++) {
+                View sibling = source.getChildAt(i);
+                if (sibling.getWidth() <= 0 || sibling.getBottom() <= top || sibling.getTop() >= top + tall) continue;
+                Throwable leftOutDraw = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOut, 0);
+                if (leftOutDraw != null) HookStatus.threw(family, HOOK + " view", leftOutDraw);
+            }
+            if (messages != null) recordMessages(recording, (ViewGroup) messages);
+        }
+
+        /**
+         * Draws into [recording], at [source]'s place, the views before [source] in its parent from [top] down
+         * [tall]: a chat draws its theme picture beside the view holding the messages, not in it, so without them the
+         * bar's glass showed the theme's colour in its place, the same wherever the keyboard moved the bar (#966).
+         * Skipped while [source] fills itself. A view holding HushGram's own glass is left out, as that glass records
+         * the messages, this bar with them, and the two would draw each other without end.
+         */
+        private void recordBehind(Canvas recording, ViewGroup source, float top, float tall) {
+            if (fills(source.getBackground()) || !(source.getParent() instanceof ViewGroup)) return;
+            ViewGroup parent = (ViewGroup) source.getParent();
+            int index = parent.indexOfChild(source);
+            float dx = source.getX() - source.getScrollX();
+            float dy = source.getY() - source.getScrollY();
+            float from = top + dy;
+            GlassTabBar.surfacePaths(parent, index, leftOutBehind);
+            int saved = recording.save();
+            try {
+                recording.translate(-dx, -dy);
+                for (int i = 0; i < index; i++) {
+                    View sibling = parent.getChildAt(i);
+                    if (sibling.getVisibility() != View.VISIBLE || sibling.getWidth() <= 0 || sibling.getBottom() <= from
+                            || sibling.getTop() >= from + tall || holdsGlass(sibling)) continue;
+                    Throwable failed = GlassTabBar.drawLeavingOutSurfaces(recording, sibling, leftOutBehind, 0);
+                    if (failed != null) HookStatus.threw(family, HOOK + " view", failed);
+                }
+            } finally {
+                recording.restoreToCount(saved);
+            }
+        }
+
+        /**
+         * Draws what the glass last recorded under it into [canvas], full size and unblurred, with the header's top
+         * left at the canvas's, and says whether there was a recording. Read by tests.
+         */
+        boolean replay(Canvas canvas) {
+            View host = host();
+            if (!recorded || host == null || !(host.getParent() instanceof ViewGroup)) return false;
+            ViewGroup source = (ViewGroup) host.getParent();
+            View messages = banded instanceof ViewGroup && banded.getParent() == source ? banded : null;
+            int saved = canvas.save();
+            try {
+                canvas.translate(-nodePad, -nodePad - nodeAbove);
+                drawUnder(canvas, source, source.indexOfChild(host), messages, recordedLeft, recordedTop, recordedWide,
+                        recordedTall);
+            } finally {
+                canvas.restoreToCount(saved);
+            }
+            return true;
         }
 
         /**
@@ -1119,10 +1318,12 @@ public final class GlassTopBar {
         private int sheenTop = Integer.MIN_VALUE;
         private int sheenBottom;
         private boolean sheenDark;
+        private float sheenScale = Float.NaN;
         /** Keeps what's under it as much as its gradient is opaque: the strip's fade (#450). */
         private final Paint fader = new Paint();
         private int fadeFrom = Integer.MIN_VALUE;
         private int fadeTo;
+        private boolean fadeSoft;
         /** Whether the last draw put the sheen on. Read by tests. */
         boolean sheened;
 
@@ -1169,7 +1370,8 @@ public final class GlassTopBar {
                 keepSheen(GlassTabBar.isDark(base), area.top, sheenTo);
                 canvas.drawRect(area.left, area.top, area.right, sheenTo, sheen);
             }
-            if (!glass.lined || fades) return;
+            // Soft fade leaves the hairline off too, so nothing marks where the bar ends (#912).
+            if (!glass.lined || fades || softFade()) return;
             paint.setColor(hairline(base));
             canvas.drawRect(area.left, area.bottom - hairline, area.right, area.bottom, paint);
         }
@@ -1193,10 +1395,12 @@ public final class GlassTopBar {
 
         /** Thins what's drawn in [area] from whole at [from] to nothing at its bottom. */
         private void fadeOut(Canvas canvas, int from) {
-            if (fadeFrom != from || fadeTo != area.bottom) {
+            boolean soft = softFade();
+            if (fadeFrom != from || fadeTo != area.bottom || fadeSoft != soft) {
                 fadeFrom = from;
                 fadeTo = area.bottom;
-                fader.setShader(new LinearGradient(0, from, 0, area.bottom, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                fadeSoft = soft;
+                fader.setShader(fadeShader(from, area.bottom, soft));
             }
             canvas.drawRect(area.left, from, area.right, area.bottom, fader);
         }
@@ -1237,14 +1441,19 @@ public final class GlassTopBar {
             kept.draw(canvas);
         }
 
-        /** Makes the sheen's gradient again when its [top], [bottom] or shade changed. */
+        /**
+         * Makes the sheen's gradient again when its [top], [bottom], shade or tint changed. It thins with the tint, as
+         * the tab bar's does, so glass with the tint taken to 0 is even from top to bottom (#875).
+         */
         private void keepSheen(boolean dark, int top, int bottom) {
-            if (sheenTop == top && sheenBottom == bottom && sheenDark == dark) return;
+            float scale = glass.tintScale();
+            if (sheenTop == top && sheenBottom == bottom && sheenDark == dark && sheenScale == scale) return;
             sheenTop = top;
             sheenBottom = bottom;
             sheenDark = dark;
+            sheenScale = scale;
             sheen.setShader(new LinearGradient(0, top, 0, bottom,
-                    GlassTabBar.sheenTop(dark), 0x00ffffff, Shader.TileMode.CLAMP));
+                    GlassTabBar.sheenTop(dark, scale), 0x00ffffff, Shader.TileMode.CLAMP));
         }
 
         @Override public void setAlpha(int alpha) { }
@@ -1266,6 +1475,7 @@ public final class GlassTopBar {
         private final Paint fader = new Paint();
         private final Rect strip = new Rect();
         private int fadeFor = -1;
+        private boolean fadeSoft;
         /** How many times the edge drew. Read by tests. */
         int draws;
 
@@ -1298,9 +1508,11 @@ public final class GlassTopBar {
                 } finally {
                     canvas.restoreToCount(saved);
                 }
-                if (fadeFor != fade) {
+                boolean soft = softFade();
+                if (fadeFor != fade || fadeSoft != soft) {
                     fadeFor = fade;
-                    fader.setShader(new LinearGradient(0, 0, 0, fade, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP));
+                    fadeSoft = soft;
+                    fader.setShader(fadeShader(0, fade, soft));
                 }
                 canvas.translate(bounds.left, bounds.top);
                 canvas.drawRect(0, 0, bounds.width(), fade, fader);

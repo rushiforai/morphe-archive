@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 val showFinalPricesOnlyPatch = bytecodePatch(
     name = "Show final prices only",
     description = "Hides crossed-out prices, discount percentages, and redundant price rows in the cart total.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

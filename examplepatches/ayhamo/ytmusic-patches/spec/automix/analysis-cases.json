@@ -82,9 +82,9 @@
       "knownMiss": { "vocals": "2026-11-19: Open-Unmix (vocals_umxhq_int8) reads the held sine chord as voice too: 92% of frames sung, IoU 54%. Kept as found; both sides run the same model." }
     },
     {
-      "name": "too-long-481",
-      "what": "a song over 8 minutes (481 s): not analysed, reported as too long and not as a failure (versions.md \"Analysis length\"). Not rendered: the check is the length alone",
-      "song": { "sec": 481, "kit": "click", "parts": [{ "from": 0, "bpm": 120 }] },
+      "name": "too-long-901",
+      "what": "a song over 15 minutes (901 s): not analysed, reported as too long and not as a failure (versions.md \"Analysis length\"; 8 minutes until 2026-12-01). Not rendered: the check is the length alone",
+      "song": { "sec": 901, "kit": "click", "parts": [{ "from": 0, "bpm": 120 }] },
       "check": ["tooLong"]
     }
   ],

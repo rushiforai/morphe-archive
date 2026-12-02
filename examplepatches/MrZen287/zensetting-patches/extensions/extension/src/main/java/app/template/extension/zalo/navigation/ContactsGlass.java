@@ -20,7 +20,7 @@ public final class ContactsGlass {
     private static final java.util.Map<View, android.graphics.RenderNode> STICKY_NODES = new java.util.WeakHashMap<>();
 
     private static boolean enabled(View view) {
-        return view != null && NezumiPrefs.bool(view.getContext(), NezumiPrefs.LIQUID_GLASS_NAV, true);
+        return view != null && NezumiPrefs.glassEnabled(view.getContext(), NezumiPrefs.LIQUID_GLASS_NAV);
     }
 
     private static View find(View root, String name) {

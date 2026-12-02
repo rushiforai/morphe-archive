@@ -1,4 +1,6 @@
-# RUStore apps: patched APK artifact report (2026-10-13)
+# RUStore apps: patched APK artifact report (2026-10-13) — ARCHIVED / runtime unverified
+
+> Archived static artifact report. This does not verify the current beta. See [current beta status](ru/beta-status.md).
 
 ## Result and limits
 
@@ -6,9 +8,9 @@ Morphe completed the patch/rebuild/signing pipeline for all 24 matrix targets. E
 
 This is **not** a claim that all apps install or launch without errors. No Android emulator/AVD was available, and no app was installed on a physical device. Eight RuStore downloads are split APK sets: only their base APK was patched; those eight outputs are not complete installable packages. All patched APKs have a Morphe signing certificate rather than the original RuStore developer certificate, so they cannot update an official installation in place. Installing one as a fresh app may require uninstalling the official version and can lose its local data; this was not attempted.
 
-Artifact directory on the workstation: `/var/mnt/data/ru-apps-patched-20261012/`. The APKs and detailed Morphe JSON/logs are local binary artifacts and are **not committed to GitHub**. Per-app reports and `manifest_draft.json` in that directory are the source of truth for individual patch steps and hashes.
+Historical private artifact location: `private artifact directory`. The APKs and detailed Morphe JSON/logs are local binary artifacts and are **not committed to GitHub**. Per-app reports and `manifest_draft.json` in that directory are the source of truth for individual patch steps and hashes.
 
-Convenience archive with all 24 APK outputs, per-app JSON/logs, manifest, batch report, and this table: `/var/mnt/data/ru-apps-patched-20261012/ru-apps-patched-20261012.zip` (ZIP integrity test passed; 24 APK entries). It contains the eight patched split bases as clearly named above; it does not turn them into complete split installation bundles.
+Convenience archive with all 24 APK outputs, per-app JSON/logs, manifest, batch report, and this table: `private artifact directory` (ZIP integrity test passed; 24 APK entries). It contains the eight patched split bases as clearly named above; it does not turn them into complete split installation bundles.
 
 ## Patches selected
 
@@ -55,7 +57,7 @@ No root-detection or anti-tamper bypass, device/network spoofing, ad-removal, or
 
 ## Verification evidence
 
-- Source matrix: `research/ru_apps_expansion.tsv`; original APKs downloaded via `Basil-AS/rustore-downloader` to `/var/home/basil/ru-apps-downloads-20261012`.
+- Source matrix: `research/ru_apps_expansion.tsv`; original APKs downloaded via `Basil-AS/rustore-downloader` to `private artifact directory`.
 - Morphe JSON for each target records matching package/version and successful `PATCHING`, `REBUILDING`, and `SIGNING`; `failedPatches` is empty.
 - Independently rechecked all 24 outputs against manifest SHA-256, `apksigner verify`, `aapt dump badging` package/version/versionCode, and ZIP integrity.
 - Signature comparison example (Yandex Music): original RuStore signer SHA-256 `aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba`; patched Morphe signer SHA-256 `41387dda63f1be405308a2d95e0f6ee6894c623e2d5859aa3f4525f686e9606c`.

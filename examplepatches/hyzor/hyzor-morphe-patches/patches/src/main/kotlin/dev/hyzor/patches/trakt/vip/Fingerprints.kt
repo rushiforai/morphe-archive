@@ -3,7 +3,7 @@
  * https://github.com/ineednotitle/Proteus-Patches
  *
  * Ported from the Trakt "Unlock VIP" patch in Proteus-Patches (GPLv3),
- * re-resolved for 3.28.0.
+ * re-resolved for 3.31.0.
  */
 
 package dev.hyzor.patches.trakt.vip
@@ -16,17 +16,23 @@ import dev.hyzor.patches.trakt.shared.Constants.USER_IS_VIP
 
 /**
  * `User.<init>` — the public primary constructor, and the only place app code builds a `User`
- * from parsed data (`UserKt.a(User.Companion, i86)` maps the API model through it).
+ * from parsed data (`User.Companion.a(am6)` maps the API model through it; 3.28.0 called it
+ * `UserKt.a(User.Companion, i86)`).
  *
- * 3.28.0 keeps the 3.26.1 field layout exactly:
+ * 3.31.0 keeps the 3.26.1 field layout for `a`…`n`:
  *
  *   `a=Ids`, `b..f=Strings`, `g=isPrivate(Z)`, `h=isVip(Z)`, `i=isVipEp(Z)`,
- *   `j=isVipOg(Z)`, `k=isDirector(Z)`, `l=Images`, `m=Streamings`, `n=Settings`
+ *   `j=isVipOg(Z)`, `k=isDirector(Z)`, `l=Images`, `m=Streamings`, `n=Settings`,
+ *   `o=VipVeteran`
  *
  * The parameter list is the anchor (the class name is kept by `@Serializable`), so a model
  * reshuffle fails the fingerprint rather than forcing the wrong boolean. `isVip` is the 8th
  * parameter, `p8`; the patch overwrites the register immediately before the `iput-boolean`
  * into `h`, so it never touches the `isVipEp`/`isVipOg`/`isDirector` flags.
+ *
+ * 3.31.0 appended `o` (`VipVeteran`, the Pro/Veteran/Elite/Legend badge model and its
+ * validity window), which added one trailing parameter to both constructors. It does not move
+ * `h`: the store the patch rewrites is unchanged, only the argument list grew.
  */
 object UserConstructorFingerprint : Fingerprint(
     definingClass = USER,
@@ -43,6 +49,7 @@ object UserConstructorFingerprint : Fingerprint(
         "Ltv/trakt/trakt/common/model/User\$Images;",
         "Ltv/trakt/trakt/common/model/User\$Streamings;",
         "Ltv/trakt/trakt/common/model/User\$Settings;",
+        "Ltv/trakt/trakt/common/model/VipVeteran;",
     ),
     filters = listOf(
         // iput-boolean p8, p0, Ltv/trakt/trakt/common/model/User;->h:Z
@@ -59,7 +66,7 @@ object UserConstructorFingerprint : Fingerprint(
  * `User` (the leading `I` is the `seen` mask).
  *
  * Upstream patched only the primary constructor because, in 3.26.1, the synthetic constructor
- * delegated to it. In 3.28.0 R8 emits the synthetic body with its own field stores, so decoded
+ * delegated to it. Since 3.28.0 R8 emits the synthetic body with its own field stores, so decoded
  * `User`s (cached sessions, `CustomList` members) bypass the primary constructor. Forcing the
  * same field here as well is what makes *every* `User` the app holds report VIP.
  *
@@ -82,6 +89,7 @@ object UserSerializerConstructorFingerprint : Fingerprint(
         "Ltv/trakt/trakt/common/model/User\$Images;",
         "Ltv/trakt/trakt/common/model/User\$Streamings;",
         "Ltv/trakt/trakt/common/model/User\$Settings;",
+        "Ltv/trakt/trakt/common/model/VipVeteran;",
     ),
     filters = listOf(
         // iput-boolean p9, p0, Ltv/trakt/trakt/common/model/User;->h:Z

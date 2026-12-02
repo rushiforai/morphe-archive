@@ -6,6 +6,16 @@ package app.czyeru.extension.tiktok.settings;
 import android.content.Context;
 
 import java.util.Locale;
+import android.content.res.Configuration;
+import android.content.res.Resources;
+import android.os.Build;
+import android.os.LocaleList;
+import app.czyeru.extension.shared.Utils;
+import app.czyeru.extension.shared.settings.Setting;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 /**
  * English-only stand-in for Hushfeed's translation table, so code ported from Hushfeed keeps its
@@ -49,5 +59,19 @@ public final class L10n {
         } catch (Throwable ignored) {
             return String.format(Locale.ROOT, text, args);
         }
+    }
+
+    // Merged from Hushfeed at b05529fe9.
+    /**
+     * Text the reader wrote (a handle, a name, a caption word) set inside a sentence of ours.
+     *
+     * <p>Wrapped in Unicode's first-strong isolate so that a right-to-left name does not bend
+     * the words around it, and so that a sentence in a right-to-left language keeps a Latin
+     * handle where it was put. The same pair {@code VideoAuthor.label()} uses; a screen reader
+     * does not voice the marks.
+     */
+    public static String isolate(CharSequence text) {
+        if (text == null || text.length() == 0) return "";
+        return "⁨" + text + "⁩";
     }
 }

@@ -30,6 +30,13 @@ public class InputTextPreference extends EditTextPreference {
         setText(setting.get());
     }
 
+    /** Masks what is typed, for a password. The summary never shows the value. */
+    public InputTextPreference withSecret() {
+        getEditText().setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        return this;
+    }
+
     @Override
     protected void onBindView(View view) {
         super.onBindView(view);

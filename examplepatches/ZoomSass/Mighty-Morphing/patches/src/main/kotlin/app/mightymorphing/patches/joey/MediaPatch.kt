@@ -10,8 +10,8 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 
 /*
- * Media features shared by Modern UI and Media enhancements: downloads, full screen media,
- * hide controls on open, the album viewer and swipe albums closed. Both patches depend on
+ * Media features shared by Modern UI and Media and tweaks: downloads, full screen media,
+ * hide controls on open, the album viewer and swipe albums closed. Both depend on
  * mediaHooksPatch, so the hooks below are added once whichever is picked. The features run in
  * Modern and in Classic; each has its own switch in Morphe Settings (Media).
  */
@@ -46,7 +46,7 @@ private val mediaResources = resourcePatch {
     }
 }
 
-/** No name, so it is not listed in Morphe. Pulled in by Modern UI and Media enhancements. */
+/** No name, so it is not listed in Morphe. Pulled in by Modern UI and Media and tweaks. */
 internal val mediaHooksPatch = bytecodePatch {
     compatibleWith(JOEY)
 
@@ -212,12 +212,21 @@ internal val mediaHooksPatch = bytecodePatch {
 }
 
 @Suppress("unused")
-val mediaEnhancementsPatch = bytecodePatch(
-    name = "Media enhancements",
-    description = "Downloads with your own file names and folder, full screen media, an album viewer with thumbnails, grid and captions, and swiping albums closed. Works with Classic Joey. Includes Dismiss without tearing. Each can be turned off in Joey Settings - Morphe Settings.",
-    default = false,
+val mediaAndTweaksPatch = bytecodePatch(
+    name = "Media and tweaks",
+    description = "Your own download names and folder, full screen media, an album viewer with thumbnails, grid and captions, " +
+        "swiping albums closed, and smooth swipe-to-dismiss on photos. Also turns off Joey's first-run tips, opens the keyboard " +
+        "automatically for homepage and comment search, and adds subreddit suffix filters with filters you can switch on or off " +
+        "without deleting them. Works with Classic Joey or Modern UI. Media options can be switched off in Joey Settings - Morphe Settings.",
+    default = true,
 ) {
     compatibleWith(JOEY)
 
-    dependsOn(problemReportPatch, mediaHooksPatch)
+    dependsOn(
+        problemReportPatch,
+        mediaHooksPatch,
+        disableTooltipsHooksPatch,
+        searchKeyboardHooksPatch,
+        subredditFiltersHooksPatch,
+    )
 }

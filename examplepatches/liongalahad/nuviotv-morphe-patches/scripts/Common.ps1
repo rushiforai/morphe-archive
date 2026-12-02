@@ -35,7 +35,11 @@ function Initialize-NuvioEnvironment {
 function Get-PatchManifest([Parameter(Mandatory)][string]$Patch) {
     $path = Join-Path $script:RepoRoot "testing\patches\$Patch\patch.json"
     if (-not (Test-Path $path)) { throw "Unknown patch '$Patch'. Expected $path" }
-    Get-Content $path -Raw | ConvertFrom-Json
+    $manifest = Get-Content $path -Raw | ConvertFrom-Json
+    foreach ($targetVersion in $manifest.target.versions) {
+        if ($targetVersion -notmatch '^\d+\.\d+\.\d+$') { throw "Only exact stable NuvioTV versions are supported: $targetVersion" }
+    }
+    $manifest
 }
 
 function Get-PatchManifestPath([Parameter(Mandatory)][string]$Patch) {
@@ -50,11 +54,21 @@ function Get-MorpheJar {
 }
 
 function Get-PatchBundle {
-    $bundle = Get-ChildItem (Join-Path $script:RepoRoot 'patches\build\libs') -Filter '*.mpp' -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notmatch '-(?:sources|javadoc)\.mpp$' } |
-        Sort-Object LastWriteTime -Descending | Select-Object -First 1
-    if (-not $bundle) { throw 'No .mpp bundle exists. Run scripts\build.ps1 first.' }
-    $bundle.FullName
+    $versionLine = Select-String -LiteralPath (Join-Path $script:RepoRoot 'gradle.properties') -Pattern '^version\s*=\s*(\S+)\s*$'
+    if (@($versionLine).Count -ne 1) { throw 'Expected one Gradle bundle version.' }
+    $version = $versionLine.Matches[0].Groups[1].Value
+    $path = Join-Path $script:RepoRoot "patches\build\libs\patches-$version.mpp"
+    if (-not (Test-Path -LiteralPath $path)) { throw "Build the Android bundle for version $version first." }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead($path)
+    try {
+        if (-not ($archive.Entries | Where-Object { $_.FullName -match '^classes\d*\.dex$' -and $_.Length -gt 0 })) {
+            throw "Android DEX missing from $path. Run the buildAndroid task."
+        }
+    } finally {
+        $archive.Dispose()
+    }
+    $path
 }
 
 function New-PatchRunDirectory(

@@ -52,15 +52,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.1.0824",
+              "version": "7.6.11.1125",
               "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -120,12 +120,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.29.0",
+              "version": "4.30.0",
               "versionCodes": {
-                "ARM64_V8A": 710,
-                "ARMEABI_V7A": 710,
-                "X86_64": 710,
-                "X86": 710
+                "ARM64_V8A": 712,
+                "ARMEABI_V7A": 712,
+                "X86_64": 712,
+                "X86": 712
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -152,15 +152,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.1.0824",
+              "version": "7.6.11.1125",
               "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -184,15 +184,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.38.11",
+              "version": "6.38.12",
               "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -216,15 +216,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.38.11",
+              "version": "6.38.12",
               "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -418,15 +418,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.6.1.0824",
+              "version": "7.6.11.1125",
               "versionCodes": {
-                "ARM64_V8A": 1961,
-                "ARMEABI_V7A": 1961,
-                "X86_64": 1961,
-                "X86": 1961
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -562,15 +562,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "6.38.11",
+              "version": "6.38.12",
               "versionCodes": {
-                "ARM64_V8A": 5703,
-                "ARMEABI_V7A": 5703,
-                "X86_64": 5703,
-                "X86": 5703
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -582,6 +582,40 @@
       "name": "Trust user certificates",
       "description": "Adds user-installed CA certificates to the network security config so native traffic can be inspected with a debugging proxy. Flutter's Dart HTTP stack keeps its own trust store.",
       "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "vn.vtv.vtvgo",
+          "name": "VTVGo",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#DC0000",
+          "signatures": [
+            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.12.01",
+              "versionCodes": {
+                "ARM64_V8A": 260941,
+                "ARMEABI_V7A": 260941,
+                "X86_64": 260941,
+                "X86": 260941
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock 1080p quality",
+      "description": "Makes the app's own FullHD (1080p) entry selectable on accounts without the premium quality package. VTV live channels use the paid master playlist (1080p, 720p, 480p and 360p) while keeping 720p as the default. Picking FullHD pins playback to the 1080p rendition. The button and menu stay Flutter-rendered; only the quality and premium sheet are handled natively.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -664,15 +698,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.2.0",
+              "version": "7.2.3",
               "versionCodes": {
-                "ARM64_V8A": 106,
-                "ARMEABI_V7A": 106,
-                "X86_64": 106,
-                "X86": 106
+                "ARM64_V8A": 111,
+                "ARMEABI_V7A": 111,
+                "X86_64": 111,
+                "X86": 111
               },
               "isExperimental": false,
-              "minSdk": 26,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -690,27 +724,37 @@
           "packageName": "cz.mroczis.netmonster",
           "name": "NetMonster",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "XAPK",
           "appIconColor": "#0A995B",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.0.5",
+              "version": "5.4.0",
               "versionCodes": {
-                "ARM64_V8A": 277,
-                "ARMEABI_V7A": 277,
-                "X86_64": 277,
-                "X86": 277
+                "ARM64_V8A": 287,
+                "ARMEABI_V7A": 287,
+                "X86_64": 287,
+                "X86": 287
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "mapsApiKey",
+          "title": "Google Maps API key",
+          "description": "Optional. Google Maps API key for the map view. Repackaging changes the APK signature, so the bundled key stops working. Leave empty to keep the app's own key.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Unlock Pro",
@@ -804,40 +848,6 @@
               "isExperimental": false,
               "minSdk": 33,
               "description": "Requires Android 13+."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Video quality control",
-      "description": "Adds an on-screen settings menu for the player's video quality. Auto follows the app's own selection; the other presets override the player's quality caps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "vn.vtv.vtvgo",
-          "name": "VTVGo",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#DC0000",
-          "signatures": [
-            "651a068b47d26e1a79ba6fcdae64eab8b512bde27d1ca60e20686cf06c94f227"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.12.01",
-              "versionCodes": {
-                "ARM64_V8A": 260941,
-                "ARMEABI_V7A": 260941,
-                "X86_64": 260941,
-                "X86": 260941
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
             }
           ]
         }

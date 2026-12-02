@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.util.Log;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -24,8 +25,15 @@ import kotlin.jvm.functions.Function2;
 public final class NavigationShortcuts {
 
     static final String FAVOURITE_ID = "ShortcutFavourite";
+    static final String CUSTOM_FEED_ID = "ShortcutCustomFeed";
     private static final String MODS_ID = "ShortcutMods";
     private static final String KEY_FAVOURITE_SUBREDDIT = "nav_bar_favourite_subreddit";
+    private static final String FAVOURITE_SCREEN_CLASS =
+            "com.reddit.screens.pager.v2.SubredditPagerV2Screen";
+    private static final String CUSTOM_FEED_SCREEN_CLASS =
+            "com.reddit.screen.customfeed.customfeed.CustomFeedScreen";
+    private static final String CUSTOM_FEED_POSTS_SCREEN_CLASS =
+            "com.reddit.feeds.custom.impl.screen.CustomFeedPostsScreen";
     private static final String TAG = "bin0culars";
     private static final int COMPOSABLE_KEY_BASE = 0x62300000;
     private static final Pattern SUBREDDIT_PATTERN = Pattern.compile("[A-Za-z0-9_]{2,21}");
@@ -111,6 +119,13 @@ public final class NavigationShortcuts {
                 "discover",
                 "reddit://reddit/explore",
                 8),
+        new ShortcutDef(
+                CUSTOM_FEED_ID,
+                "bin0culars_nav_shortcut_custom_feed",
+                "bin0culars_nav_shortcut_custom_feed_editor",
+                "customfeed",
+                null,
+                9),
     };
 
     private static final class IconContent implements Function2<Object, Object, Object> {
@@ -133,6 +148,16 @@ public final class NavigationShortcuts {
     private static volatile List<Object> cachedModels;
     private static volatile Map<Object, String> modelToId = Collections.emptyMap();
     private static volatile int favouriteLabelResId;
+    private static volatile int customFeedLabelResId;
+    private static volatile String pendingId;
+    private static volatile String activeId;
+    private static volatile int activeResId;
+    private static volatile String activeRawLabel;
+    private static volatile WeakReference<Object> boundScreen = new WeakReference<>(null);
+    private static volatile Object highlightState;
+    private static volatile Method highlightStateGetValue;
+    private static volatile Method highlightStateSetValue;
+    private static volatile boolean highlightStateInitialized;
 
     private NavigationShortcuts() {}
 
@@ -161,6 +186,10 @@ public final class NavigationShortcuts {
 
     private static Object newComposableBridge(int key, boolean tracked, Object block, Object scratch) {
         return null;
+    }
+
+    static Object createHighlightState(Object initial) {
+        return null; // Modified during patching.
     }
 
     static List<Object> createModels(Object homeModel) {
@@ -224,6 +253,8 @@ public final class NavigationShortcuts {
                 if (model != null) {
                     if (FAVOURITE_ID.equals(def.id)) {
                         favouriteLabelResId = labelResId;
+                    } else if (CUSTOM_FEED_ID.equals(def.id)) {
+                        customFeedLabelResId = labelResId;
                     }
                     models.add(model);
                     ids.put(model, def.id);
@@ -307,6 +338,13 @@ public final class NavigationShortcuts {
         if (def == null) {
             return false;
         }
+        boolean highlightable = isHighlightable(id);
+        if (highlightable) {
+            if (id.equals(activeId) && getActiveLabel() != null) {
+                return true;
+            }
+            clearHighlight();
+        }
         Activity activity = getCurrentActivity();
         if (MODS_ID.equals(id)) {
             if (activity != null) {
@@ -325,11 +363,16 @@ public final class NavigationShortcuts {
                 return true;
             }
             link = "reddit://reddit/r/" + Uri.encode(subreddit);
+        } else if (CUSTOM_FEED_ID.equals(id)) {
+            link = CustomFeedShortcut.getLink();
         } else {
             link = def.deepLink;
         }
         if (link == null) {
             return true;
+        }
+        if (highlightable) {
+            pendingId = id;
         }
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link));
@@ -339,20 +382,193 @@ public final class NavigationShortcuts {
             }
             launchContext.startActivity(intent);
         } catch (ActivityNotFoundException ex) {
+            if (highlightable) {
+                pendingId = null;
+            }
             Log.e(TAG, "Shortcut activity not found: " + id, ex);
         } catch (Throwable ex) {
+            if (highlightable) {
+                pendingId = null;
+            }
             Log.e(TAG, "Failed to open shortcut: " + id, ex);
         }
         return true;
     }
 
+    public static void onScreenAttached(Object screen) {
+        try {
+            if (screen == null) {
+                return;
+            }
+            String pending = pendingId;
+            if (pending != null && matchesShortcutScreen(pending, screen.getClass().getName())) {
+                int resId = getShortcutLabelResId(pending);
+                String label = resId != 0 ? barLabel(null, resId) : null;
+                if (label != null) {
+                    boundScreen = new WeakReference<>(screen);
+                    activeId = pending;
+                    activeResId = resId;
+                    activeRawLabel = resolveRawLabel(resId);
+                    setActiveLabel(label);
+                }
+                pendingId = null;
+                return;
+            }
+            if (screen == boundScreen.get()) {
+                int resId = activeResId;
+                String label = resId != 0 ? barLabel(null, resId) : null;
+                if (label != null) {
+                    setActiveLabel(label);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void onScreenDetached(Object screen) {
+        try {
+            if (screen == null) {
+                return;
+            }
+            if (screen == boundScreen.get()) {
+                setActiveLabel(null);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean isTabSelected(String label, boolean original) {
+        try {
+            // Always read state so Compose subscribes to highlight changes.
+            String activeLabel = getActiveLabel();
+            if (activeLabel == null) {
+                return original;
+            }
+            if (label == null) {
+                return false;
+            }
+            return label.equals(activeLabel) || label.equals(activeRawLabel);
+        } catch (Throwable ignored) {
+            return original;
+        }
+    }
+
+    static void clearHighlight() {
+        pendingId = null;
+        activeId = null;
+        activeResId = 0;
+        activeRawLabel = null;
+        boundScreen = new WeakReference<>(null);
+        setActiveLabel(null);
+    }
+
+    private static boolean isHighlightable(String id) {
+        return FAVOURITE_ID.equals(id) || CUSTOM_FEED_ID.equals(id);
+    }
+
+    private static boolean matchesShortcutScreen(String id, String className) {
+        if (FAVOURITE_ID.equals(id)) {
+            return FAVOURITE_SCREEN_CLASS.equals(className);
+        }
+        if (CUSTOM_FEED_ID.equals(id)) {
+            return CUSTOM_FEED_SCREEN_CLASS.equals(className)
+                    || CUSTOM_FEED_POSTS_SCREEN_CLASS.equals(className);
+        }
+        return false;
+    }
+
+    private static int getShortcutLabelResId(String id) {
+        if (FAVOURITE_ID.equals(id)) {
+            return favouriteLabelResId;
+        }
+        if (CUSTOM_FEED_ID.equals(id)) {
+            return customFeedLabelResId;
+        }
+        return 0;
+    }
+
+    private static String resolveRawLabel(int resId) {
+        if (resId == 0) {
+            return null;
+        }
+        Context context = GlassNavPatch.getApplicationContext();
+        if (context == null) {
+            return null;
+        }
+        try {
+            return context.getString(resId);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object ensureHighlightState() {
+        if (highlightStateInitialized) {
+            return highlightState;
+        }
+        synchronized (NavigationShortcuts.class) {
+            if (!highlightStateInitialized) {
+                try {
+                    Object state = createHighlightState(null);
+                    if (state != null) {
+                        Class<?> cls = state.getClass();
+                        Method getter = cls.getMethod("getValue");
+                        Method setter = cls.getMethod("setValue", Object.class);
+                        getter.setAccessible(true);
+                        setter.setAccessible(true);
+                        highlightStateGetValue = getter;
+                        highlightStateSetValue = setter;
+                        highlightState = state;
+                    }
+                } catch (Throwable ignored) {
+                    highlightState = null;
+                    highlightStateGetValue = null;
+                    highlightStateSetValue = null;
+                } finally {
+                    highlightStateInitialized = true;
+                }
+            }
+            return highlightState;
+        }
+    }
+
+    private static String getActiveLabel() {
+        try {
+            Object state = ensureHighlightState();
+            Method getter = highlightStateGetValue;
+            if (state != null && getter != null) {
+                Object val = getter.invoke(state);
+                return val instanceof String ? (String) val : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static void setActiveLabel(String label) {
+        try {
+            Object state = ensureHighlightState();
+            Method setter = highlightStateSetValue;
+            if (state != null && setter != null) {
+                setter.invoke(state, label);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static String barLabel(String original, int resId) {
         try {
-            int favId = favouriteLabelResId;
-            if (resId != 0 && resId == favId) {
-                String subreddit = getFavouriteSubreddit();
-                if (subreddit != null) {
-                    return subreddit;
+            if (resId != 0) {
+                if (resId == favouriteLabelResId) {
+                    String subreddit = getFavouriteSubreddit();
+                    if (subreddit != null) {
+                        return subreddit;
+                    }
+                } else if (resId == customFeedLabelResId) {
+                    String name = CustomFeedShortcut.getChosenName();
+                    if (name != null) {
+                        return name;
+                    }
                 }
             }
         } catch (Throwable ignored) {
@@ -370,6 +586,11 @@ public final class NavigationShortcuts {
             String saved = getFavouriteSubreddit();
             if (saved != null) {
                 return "r/" + saved;
+            }
+        } else if (CUSTOM_FEED_ID.equals(id)) {
+            String saved = CustomFeedShortcut.getChosenName();
+            if (saved != null) {
+                return saved;
             }
         }
         return getDefaultEditorLabel(context, id);

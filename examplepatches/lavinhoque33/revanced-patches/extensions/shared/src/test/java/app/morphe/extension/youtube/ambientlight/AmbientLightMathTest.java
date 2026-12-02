@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Copyright (C) 2026 lavinhoque33.
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-17.
  * Written by lavinhoque33, 2026-11-17 (adapted port).
  */
@@ -228,14 +229,14 @@ public class AmbientLightMathTest {
 
     @Test
     public void pageColorsBecomeTransparent() {
-        assertEquals(0, AmbientLightMath.seeThroughColor(DARK_PAGE, DARK_PAGE));
-        assertEquals(0, AmbientLightMath.seeThroughColor(0xFF000000, DARK_PAGE));
-        assertEquals(0, AmbientLightMath.seeThroughColor(LIGHT_PAGE, LIGHT_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(DARK_PAGE, DARK_PAGE, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(0xFF000000, DARK_PAGE, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(LIGHT_PAGE, LIGHT_PAGE, LIGHT_PAGE));
     }
 
     @Test
     public void raisedSurfacesBecomeATranslucentVeil() {
-        int veil = AmbientLightMath.seeThroughColor(0xFF272727, DARK_PAGE);
+        int veil = AmbientLightMath.seeThroughColor(0xFF272727, DARK_PAGE, DARK_PAGE);
         assertEquals(0xFFFFFF, veil & 0xFFFFFF);
         assertTrue(veil >>> 24 > 0 && veil >>> 24 < 0xFF);
     }
@@ -422,9 +423,64 @@ public class AmbientLightMathTest {
     }
 
     @Test
+    public void colorsOfAThemePageBecomeTransparent() {
+        final int darkBlue = 0xFF001029;
+        final int lightBlue = 0xFFD1E0FF;
+        // The theme color, and the page colors of the app that the theme replaces later.
+        assertEquals(0, AmbientLightMath.seeThroughColor(darkBlue, darkBlue, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(DARK_PAGE, darkBlue, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(0xFF000000, darkBlue, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(lightBlue, lightBlue, LIGHT_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(LIGHT_PAGE, lightBlue, LIGHT_PAGE));
+        // A lighter blue is a raised surface of the theme.
+        int veil = AmbientLightMath.seeThroughColor(0xFF081838, darkBlue, DARK_PAGE);
+        assertEquals(0xFFFFFF, veil & 0xFFFFFF);
+        assertTrue(veil >>> 24 > 0 && veil >>> 24 < 0xFF);
+        assertEquals(RED, AmbientLightMath.seeThroughColor(RED, darkBlue, DARK_PAGE));
+        assertEquals(0xFF290000, AmbientLightMath.seeThroughColor(0xFF290000, darkBlue, DARK_PAGE));
+        // A bright color of the dark theme still has the dark page colors of the app under it.
+        final int brightBlue = 0xFFA0C0FF;
+        assertEquals(0, AmbientLightMath.seeThroughColor(brightBlue, brightBlue, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(DARK_PAGE, brightBlue, DARK_PAGE));
+    }
+
+    @Test
+    public void aBlackThemeJudgesColorsAsTheAppPageDoes() {
+        final int black = 0xFF000000;
+        assertEquals(0, AmbientLightMath.seeThroughColor(black, black, DARK_PAGE));
+        assertEquals(0, AmbientLightMath.seeThroughColor(DARK_PAGE, black, DARK_PAGE));
+        assertEquals(AmbientLightMath.seeThroughColor(0xFF272727, DARK_PAGE, DARK_PAGE),
+                AmbientLightMath.seeThroughColor(0xFF272727, black, DARK_PAGE));
+        assertEquals(RED, AmbientLightMath.seeThroughColor(RED, black, DARK_PAGE));
+    }
+
+    @Test
+    public void aTransparentPageColorIsNeverTheColorZero() {
+        // A drawable keeps its color when it is given 0, and a black page is 0 without its alpha.
+        assertEquals(1, AmbientLightMath.transparentPageColor(0xFF000000));
+        for (int pageColor : new int[]{0xFF000000, DARK_PAGE, LIGHT_PAGE, 0xFF001029, 0xFFD1E0FF}) {
+            int transparent = AmbientLightMath.transparentPageColor(pageColor);
+            assertTrue(transparent != 0);
+            assertEquals(0, transparent >>> 24);
+            assertEquals(pageColor & 0xFFFFFE, transparent & 0xFFFFFE);
+        }
+    }
+
+    @Test
+    public void aBarAcrossANarrowPanelIsNoButton() {
+        final float panelRatio = 0.5f;
+        // Outside a panel, a button is as wide as the screen allows.
+        assertEquals(486, AmbientLightMath.buttonMaxWidth(486, 0, panelRatio));
+        // A column of a wide screen is narrower than that, and so is a button in it.
+        assertEquals(250, AmbientLightMath.buttonMaxWidth(486, 500, panelRatio));
+        // A wide panel does not make buttons wider than the screen allows.
+        assertEquals(486, AmbientLightMath.buttonMaxWidth(486, 2000, panelRatio));
+    }
+
+    @Test
     public void otherColorsAreKept() {
-        assertEquals(RED, AmbientLightMath.seeThroughColor(RED, DARK_PAGE));
-        assertEquals(LIGHT_PAGE, AmbientLightMath.seeThroughColor(LIGHT_PAGE, DARK_PAGE));
-        assertEquals(0x80000000, AmbientLightMath.seeThroughColor(0x80000000, DARK_PAGE));
+        assertEquals(RED, AmbientLightMath.seeThroughColor(RED, DARK_PAGE, DARK_PAGE));
+        assertEquals(LIGHT_PAGE, AmbientLightMath.seeThroughColor(LIGHT_PAGE, DARK_PAGE, DARK_PAGE));
+        assertEquals(0x80000000, AmbientLightMath.seeThroughColor(0x80000000, DARK_PAGE, DARK_PAGE));
     }
 }

@@ -15,7 +15,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
 
 internal val gboardLanFtpManifestPatch = resourcePatch(
-    description = "注入 LAN FTP Server 所需 permissions、components 與 Tile drawable。",
+    description = "Inject permissions, components, and Quick Settings Tile drawables for LAN FTP Server.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

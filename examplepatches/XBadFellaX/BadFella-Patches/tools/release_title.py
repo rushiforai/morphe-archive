@@ -68,7 +68,8 @@ def release_apps(root, tag):
 
 
 def release_text(tag, apps, notes):
-    title = tag + ' - ' + (', '.join(apps) or 'BadFella Patches')
+    summary = ', '.join(apps) if 0 < len(apps) <= 3 else 'BadFella Patches'
+    title = f'{tag} - {summary}'
     if '-' in tag:
         title += ' preview'
     # Retain historical details while replacing version and preview headings.

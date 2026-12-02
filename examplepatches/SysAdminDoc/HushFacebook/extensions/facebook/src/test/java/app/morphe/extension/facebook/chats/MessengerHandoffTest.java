@@ -467,6 +467,84 @@ public class MessengerHandoffTest {
     }
 
     /**
+     * #614: Messenger under Meta's package name that Facebook doesn't count, because it isn't
+     * signed with Facebook's key (Meta's own next to a re-signed Facebook, or HushMessenger patched
+     * with another key). Facebook's launch then goes to the Play Store page, so the chat opens in
+     * that Messenger here, without Facebook's extras. A launch Facebook does aim at Messenger stays
+     * Facebook's.
+     */
+    @Test
+    public void aMessengerFacebookDoesntCountStillGetsTheChat() {
+        Context app = RuntimeEnvironment.getApplication();
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        ComponentName links = new ComponentName(MessengerCard.MESSENGER, "com.facebook.messenger.intents.IntentHandlerActivity");
+        ShadowPackageManager packages = Shadows.shadowOf(app.getPackageManager());
+        packages.addActivityIfNotPresent(links);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_VIEW);
+        filter.addCategory(Intent.CATEGORY_DEFAULT);
+        filter.addDataScheme("fb-messenger");
+        packages.addIntentFilterForActivity(links, filter);
+
+        assertFalse("Facebook's own launch to Messenger was taken over",
+                MessengerHandoff.openInCopy(app, facebooksChatIntent(), null));
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+
+        Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + MessengerCard.MESSENGER))
+                .putExtra("session", "Facebook's own");
+        assertTrue("the Play Store route didn't open Messenger",
+                MessengerHandoff.openInCopy(app, store, "fb-messenger://user/4"));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerCard.MESSENGER, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue("Messenger got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(MessengerHandoff.openInCopy(app, store, null));
+        assertEquals("with no link Messenger's home didn't open", MessengerIconForTests.HOME,
+                MessengerIconForTests.nextStarted().getComponent());
+        assertEquals(PREFIX + "invoked 3, 0 found, 0 missing. Counted: "
+                + MessengerHandoff.OPENED_PAST_KEY_CHECK + " 2", statusLine());
+    }
+
+    /** A context answering [packageName] as the running app's package, the rest from the test app. */
+    private static Context running(String packageName) {
+        return new ContextWrapper(RuntimeEnvironment.getApplication()) {
+            @Override
+            public String getPackageName() {
+                return packageName;
+            }
+        };
+    }
+
+    /**
+     * #595: a copy of Facebook (Clone install) opens a chat in the copy of Messenger beside it, even
+     * with Meta's Messenger installed and Facebook's own launch aimed at Meta's. Facebook under its
+     * own name keeps that launch.
+     */
+    @Test
+    public void aCopyOfFacebookOpensChatsInTheMessengerCopy() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        installCopyWithLinks();
+        assertFalse("Facebook under its own name lost its launch to Meta's Messenger",
+                MessengerHandoff.openInCopy(running(MessengerIcon.FACEBOOK), facebooksChatIntent(), null));
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+
+        Context copy = running("com.facebook.katana.hush");
+        assertTrue("the copy of Facebook opened Meta's Messenger",
+                MessengerHandoff.openInCopy(copy, facebooksChatIntent(), "fb-messenger://user/4"));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerIconForTests.CLONE_PACKAGE, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue("the copy got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+
+        Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + MessengerCard.MESSENGER));
+        assertTrue(MessengerHandoff.openInCopy(copy, store, null));
+        assertEquals("the Play Store route opened Meta's Messenger", MessengerIconForTests.CLONE_HOME,
+                MessengerIconForTests.nextStarted().getComponent());
+        assertTrue(statusLine().contains(MessengerHandoff.OPENED_IN_COPY + " 2"));
+    }
+
+    /**
      * A Messenger route the copy has no link handler for (Facebook's Play Store page for Messenger,
      * a launch with no link at all) opens the copy's home screen, and the link Facebook passes along
      * counts when the intent has none of its own.
@@ -498,7 +576,7 @@ public class MessengerHandoffTest {
      */
     @Test
     public void facebooksMessengerLaunchStaysItsOwnUnlessOnlyACopyIsThere() {
-        Context app = RuntimeEnvironment.getApplication();
+        Context app = running(MessengerIcon.FACEBOOK);
         installCopyWithLinks();
         assertFalse("an off switch opened the copy", MessengerHandoff.openInCopy(app, facebooksChatIntent(), null));
         Settings.OPEN_CHATS_IN_MESSENGER.save(true);
@@ -514,6 +592,76 @@ public class MessengerHandoffTest {
         MessengerIconForTests.uninstall();
         assertFalse("no copy, yet something opened", MessengerHandoff.openInCopy(app, facebooksChatIntent(), null));
         assertEquals("something started", null, MessengerIconForTests.nextStarted());
+    }
+
+    /**
+     * Facebook's Get Messenger screen as fb://messaging links, notifications and its chat routes
+     * start it, with the chat's link in Facebook's launch extra when there's one.
+     */
+    private static Activity getMessengerScreen(String link) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("fb://messaging"))
+                .setClassName(MessengerIcon.FACEBOOK, "com.facebook.katana.orca.diode.DiodeMessengerActivity")
+                .putExtra("diode_trigger", "notification")
+                .putExtra("session", "Facebook's own");
+        if (link != null) intent.putExtra(MessengerHandoff.LAUNCH_LINK, link);
+        return Robolectric.buildActivity(Activity.class, intent).create().get();
+    }
+
+    /**
+     * #614: Facebook starts its Get Messenger screen straight from fb://messaging links and
+     * notifications, never through its two Messenger launches, and next to a re-signed Facebook it
+     * counts no Messenger, so the screen said "Install Messenger" with Messenger right there. With
+     * Open chats in Messenger on, the screen gives way to that Messenger and finishes, without
+     * Facebook's extras.
+     */
+    @Test
+    public void theGetMessengerScreenGivesWayToAMessengerFacebookDidntCount() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        MessengerIconForTests.install();
+        Activity screen = getMessengerScreen(null);
+        assertTrue("the Get Messenger screen stayed with Messenger installed", MessengerHandoff.leaveDiode(screen));
+        assertTrue("the screen stayed open behind Messenger", screen.isFinishing());
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals("Messenger's home didn't open", MessengerIconForTests.HOME, started.getComponent());
+        assertTrue("Messenger got Facebook's own extras", started.getExtras() == null || started.getExtras().isEmpty());
+        assertTrue(statusLine(), statusLine().contains(MessengerHandoff.DIODE_LEFT + " 1"));
+    }
+
+    /** #614: with only a copy of Messenger, the screen opens the chat's link there. */
+    @Test
+    public void theGetMessengerScreenOpensTheChatInACopy() {
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        installCopyWithLinks();
+        Activity screen = getMessengerScreen("fb-messenger://user/4");
+        assertTrue("the Get Messenger screen stayed with a copy installed", MessengerHandoff.leaveDiode(screen));
+        Intent started = MessengerIconForTests.nextStarted();
+        assertEquals(MessengerIconForTests.CLONE_PACKAGE, started.getPackage());
+        assertEquals("fb-messenger://user/4", String.valueOf(started.getData()));
+        assertTrue(screen.isFinishing());
+    }
+
+    /**
+     * Off, paused, with no screen, a screen Facebook already finished on its own, or no Messenger
+     * at all, the Get Messenger screen is Facebook's and nothing starts from here.
+     */
+    @Test
+    public void theGetMessengerScreenStaysFacebooksOtherwise() {
+        MessengerIconForTests.install();
+        Activity screen = getMessengerScreen(null);
+        assertFalse("an off switch skipped the screen", MessengerHandoff.leaveDiode(screen));
+        Settings.OPEN_CHATS_IN_MESSENGER.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("a pause skipped the screen", MessengerHandoff.leaveDiode(screen));
+        PauseForTests.resume();
+        assertFalse("no screen", MessengerHandoff.leaveDiode(null));
+        Activity finished = getMessengerScreen(null);
+        finished.finish();
+        assertFalse("a screen Facebook finished opened Messenger as well", MessengerHandoff.leaveDiode(finished));
+        MessengerIconForTests.uninstall();
+        assertFalse("no Messenger, yet the screen gave way", MessengerHandoff.leaveDiode(screen));
+        assertFalse(screen.isFinishing());
+        assertEquals("something started", null, MessengerIconForTests.nextStarted());
+        assertFalse(String.valueOf(statusLine()).contains(MessengerHandoff.DIODE_LEFT));
     }
 
     /**

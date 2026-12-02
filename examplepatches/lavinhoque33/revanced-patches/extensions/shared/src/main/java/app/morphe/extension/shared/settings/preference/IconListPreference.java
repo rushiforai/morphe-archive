@@ -3,6 +3,7 @@
  * https://github.com/anddea/revanced-patches
  *
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -56,8 +57,8 @@ public class IconListPreference extends CustomDialogListPreference {
             "morphe_icon_list_item");
     public static final int ID_MORPHE_ITEM_ICON = ResourceUtils.getIdIdentifier("morphe_item_icon");
 
-    private static final float ICON_SIZE_DP = 48f;
-    private static final float ICON_CORNER_RADIUS_FRACTION = 0.22f;
+    static final float ICON_SIZE_DP = 48f;
+    static final float ICON_CORNER_RADIUS_FRACTION = 0.22f;
 
     @Nullable
     private static String originalLauncherIconName;
@@ -91,15 +92,20 @@ public class IconListPreference extends CustomDialogListPreference {
         super(context);
     }
 
+    /** Returns the edge in pixels of the square every icon of a picker is rendered at. */
+    static int iconSizePx(Context context) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, ICON_SIZE_DP, metrics));
+    }
+
     @NonNull
     protected Drawable[] resolveIconDrawables() {
         CharSequence[] values = getEntryValues();
         if (values == null) return new Drawable[0];
 
         Context context = getContext();
-        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        int sizePx = Math.round(TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP, ICON_SIZE_DP, metrics));
+        int sizePx = iconSizePx(context);
         float cornerRadius = sizePx * ICON_CORNER_RADIUS_FRACTION;
 
         Drawable[] drawables = new Drawable[values.length];
@@ -138,7 +144,7 @@ public class IconListPreference extends CustomDialogListPreference {
         }
     }
 
-    private static Drawable resolveOriginalIconDrawable(Context context) {
+    static Drawable resolveOriginalIconDrawable(Context context) {
         try {
             if (originalLauncherIconName != null && !originalLauncherIconName.isEmpty()) {
                 int resourceId = ResourceUtils.getIdentifier(

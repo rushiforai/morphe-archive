@@ -92,8 +92,8 @@ public final class ChatGPTExport {
             if (label == 0) return;
 
             java.lang.reflect.Method add = null;
-            for (java.lang.reflect.Method m : Class.forName("cgn1", true, loader).getDeclaredMethods()) {
-                if (m.getName().equals("m") && m.getParameterTypes().length == 12
+            for (java.lang.reflect.Method m : ChatGPTNames.cls("menuItem", true, loader).getDeclaredMethods()) {
+                if (m.getName().equals(ChatGPTNames.get("menuItemMethod")) && m.getParameterTypes().length == 12
                         && m.getParameterTypes()[0].isInstance(builder) && m.getParameterTypes()[1] == int.class) {
                     add = m;
                 }
@@ -120,15 +120,15 @@ public final class ChatGPTExport {
         if (menuIcon != null) return menuIcon;
         final Object icon = ChatGPTExtras.icon(loader, "drawable:ds_arrow_down_line_horizontal_regular_24", ICON_FILE);
         java.lang.reflect.Method draw = null;
-        Class<?> iconType = Class.forName("k7e0", true, loader);
-        for (java.lang.reflect.Method m : Class.forName("gah0", true, loader).getDeclaredMethods()) {
+        Class<?> iconType = ChatGPTNames.cls("icon", true, loader);
+        for (java.lang.reflect.Method m : ChatGPTNames.cls("iconDraw", true, loader).getDeclaredMethods()) {
             Class<?>[] p = m.getParameterTypes();
-            if (m.getName().equals("j") && p.length == 7 && p[1] == iconType && p[3] == long.class) draw = m;
+            if (m.getName().equals(ChatGPTNames.get("iconDrawMethod")) && p.length == 7 && p[1] == iconType && p[3] == long.class) draw = m;
         }
         if (draw == null) throw new IllegalStateException("icon painter not found");
         draw.setAccessible(true);
         final java.lang.reflect.Method paint = draw;
-        java.lang.reflect.Field empty = Class.forName("cep0", true, loader).getDeclaredField("a");
+        java.lang.reflect.Field empty = ChatGPTNames.cls("modifier", true, loader).getDeclaredField(ChatGPTNames.get("modifierField"));
         empty.setAccessible(true);
         final Object modifier = empty.get(null);
         Class<?> function3 = Class.forName("kotlin.jvm.functions.Function3", true, loader);
@@ -140,7 +140,7 @@ public final class ChatGPTExport {
             }
             return defaultObjectMethod(proxy, method, args);
         });
-        Class<?> holder = Class.forName("kur", true, loader);
+        Class<?> holder = ChatGPTNames.cls("composable", true, loader);
         java.lang.reflect.Constructor<?> make = null;
         for (java.lang.reflect.Constructor<?> c : holder.getDeclaredConstructors()) {
             Class<?>[] p = c.getParameterTypes();
@@ -154,7 +154,7 @@ public final class ChatGPTExport {
 
     private static Object unit(ClassLoader loader) {
         try {
-            java.lang.reflect.Field f = Class.forName("jbe1", true, loader).getDeclaredField("a");
+            java.lang.reflect.Field f = ChatGPTNames.cls("unit", true, loader).getDeclaredField(ChatGPTNames.get("unitField"));
             f.setAccessible(true);
             return f.get(null);
         } catch (Throwable t) {

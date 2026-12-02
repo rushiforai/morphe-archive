@@ -15,13 +15,17 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.MethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction31c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
@@ -35,9 +39,7 @@ import java.util.Base64
 
 private const val ANDROID = "http://schemas.android.com/apk/res/android"
 
-private val VOID_TARGETS = setOf(
-    "Lcom/pairip/StartupLauncher;->launch()V",
-    "Lcom/pairip/VMRunner;-><clinit>()V",
+private val VOID_TARGETS_LICENSE = setOf(
     "Lcom/pairip/SignatureCheck;->verifyIntegrity(Landroid/content/Context;)V",
     "Lcom/pairip/licensecheck/LicenseClient;->initializeLicenseCheck()V",
     "Lcom/pairip/licensecheck/LicenseClient;->checkLicense(Landroid/content/Context;)V",
@@ -45,10 +47,30 @@ private val VOID_TARGETS = setOf(
     "Lcom/pairip/licensecheck/LicenseClient;->scheduleAppShutdown()V",
 )
 
-/** Minimal method body: single return-void instruction with 1 register. */
-private val RETURN_VOID_IMPL = ImmutableMethodImplementation(
-    1, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), emptyList(), emptyList(),
+private val VOID_TARGETS_PAIRIP_VM = setOf(
+    "Lcom/pairip/StartupLauncher;->launch()V",
+    "Lcom/pairip/VMRunner;-><clinit>()V",
 )
+
+/** Minimal neutralized body with enough registers for the method's incoming arguments
+ *  (ART rejects the whole dex when registers_size < ins_size). */
+private fun patchedBody(method: Method): ImmutableMethodImplementation {
+    val instructions: List<Instruction> = listOf(ImmutableInstruction10x(Opcode.RETURN_VOID))
+    return ImmutableMethodImplementation(maxOf(incomingRegisters(method), 1), instructions, emptyList(), emptyList())
+}
+
+/** Wide types (J/D) take two registers; arrays and references take one. */
+private fun incomingRegisters(method: Method): Int {
+    var count = if (method.accessFlags and AccessFlags.STATIC.value != 0) 0 else 1
+    for (type in method.parameterTypes) {
+        count += when {
+            type.startsWith("[") -> 1
+            type == "J" || type == "D" -> 2
+            else -> 1
+        }
+    }
+    return count
+}
 
 private fun methodId(m: MethodReference): String =
     m.definingClass + "->" + m.name + "(" + m.parameterTypes.joinToString("") + ")" + m.returnType
@@ -57,7 +79,7 @@ private fun methodId(m: MethodReference): String =
 @Suppress("unused")
 val boldVoiceSubscriptionPatch = resourcePatch(
     name = "BoldVoice subscription features",
-    description = "Enables client-side subscriber features and lessons in BoldVoice 5.1.3. Restores devirtualized startup lifecycle methods, hoisted strings, and notification callbacks; neutralizes PairIP VM and licensing checks; restores pristine ARM64 native libraries; disables Expo OTA bundle replacement. Server-controlled features retain their existing requirements.",
+    description = "Enables client-side subscriber lessons and features in BoldVoice 5.1.3 and bypasses PairIP licensing. Server-controlled features are unchanged.",
 ) {
     compatibleWith(Compatibility(
         name = "BoldVoice",
@@ -72,6 +94,14 @@ val boldVoiceSubscriptionPatch = resourcePatch(
         ),
     ))
     execute {
+        var versionCode = -1
+        document("AndroidManifest.xml").use { doc ->
+            versionCode = doc.documentElement.getAttributeNS(ANDROID, "versionCode").toIntOrNull() ?: -1
+        }
+        check(versionCode == 470) {
+            "BoldVoice $versionCode has no devirtualization resources; only 5.1.3 build 470 is supported"
+        }
+        val voidTargets = VOID_TARGETS_LICENSE + VOID_TARGETS_PAIRIP_VM
         // --- 1. Native libraries: restore pristine ARM64 libraries via BFP ---
         val arm64Dir = get("lib/arm64-v8a")
         if (arm64Dir.exists() && arm64Dir.isDirectory) {
@@ -93,8 +123,11 @@ val boldVoiceSubscriptionPatch = resourcePatch(
             }
         }
 
-        // A. Load startup.dex from resource to restore the 5 startup lifecycle methods
         val methodRestorations = mutableMapOf<String, MethodImplementation>()
+        val extraClasses = mutableListOf<ClassDef>()
+        val fieldValues = mutableMapOf<String, MutableMap<String, String>>()
+
+        // A. Load startup.dex from resource to restore the 5 startup lifecycle methods
         val startupTemp = Files.createTempFile("bv-startup", ".dex").toFile()
         try {
             val startupStream = checkNotNull(object {}.javaClass.getResourceAsStream("/boldvoice/startup.dex")) {
@@ -155,7 +188,6 @@ val boldVoiceSubscriptionPatch = resourcePatch(
         }
 
         // B. Load callbacks.dex from resource: extra class NotificationTask + 2 callback methods
-        val extraClasses = mutableListOf<ClassDef>()
         val callbacksTemp = Files.createTempFile("bv-callbacks", ".dex").toFile()
         try {
             val callbacksStream = checkNotNull(object {}.javaClass.getResourceAsStream("/boldvoice/callbacks.dex")) {
@@ -184,7 +216,6 @@ val boldVoiceSubscriptionPatch = resourcePatch(
         }
 
         // C. Parse fields.tsv (1,417 hoisted static strings)
-        val fieldValues = mutableMapOf<String, MutableMap<String, String>>()
         val fieldsStream = checkNotNull(object {}.javaClass.getResourceAsStream("/boldvoice/fields.tsv")) {
             "Missing /boldvoice/fields.tsv resource"
         }
@@ -221,13 +252,13 @@ val boldVoiceSubscriptionPatch = resourcePatch(
                                 restoredImpl,
                             )
                         }
-                        id in VOID_TARGETS -> {
+                        id in voidTargets -> {
                             classEdited = true
                             voidMethodsNeutralized++
                             ImmutableMethod(
                                 method.definingClass, method.name, method.parameters, method.returnType,
                                 method.accessFlags, method.annotations, method.hiddenApiRestrictions,
-                                RETURN_VOID_IMPL,
+                                patchedBody(method),
                             )
                         }
                         else -> method
@@ -279,14 +310,17 @@ val boldVoiceSubscriptionPatch = resourcePatch(
         }
 
         check(stringsInitialized == 1417) { "Expected 1417 strings initialized, got $stringsInitialized" }
-        check(voidMethodsNeutralized == VOID_TARGETS.size) {
-            "Expected ${VOID_TARGETS.size} void methods neutralized, got $voidMethodsNeutralized"
+        check(voidMethodsNeutralized == voidTargets.size) {
+            "Expected ${voidTargets.size} void methods neutralized, got $voidMethodsNeutralized"
         }
 
         dexes.commitAll()
 
         // --- 4. Manifest: retain Application wrapper; remove license UI and stamps; disable Expo OTA ---
         document("AndroidManifest.xml").use { manifest ->
+            if (versionCode < 0) {
+                versionCode = manifest.documentElement.getAttributeNS(ANDROID, "versionCode").toIntOrNull() ?: -1
+            }
             val app = manifest.getElementsByTagName("application").item(0) as Element
             check(app.getAttributeNS(ANDROID, "name") == "com.pairip.application.Application") {
                 "BoldVoice application wrapper changed; this app needs review"
@@ -316,5 +350,29 @@ val boldVoiceSubscriptionPatch = resourcePatch(
                 updateUrl.setAttributeNS(ANDROID, "android:value", "")
             }
         }
+    }
+}
+
+/** Disables the RootContainer force-update screen so older supported builds keep running. */
+@Suppress("unused")
+val boldVoiceDisableUpgradeNudgesPatch = resourcePatch(
+    name = "Disable upgrade nudges",
+    description = "Disables the BoldVoice in-app force-update screen in 5.1.3 so the current installed version keeps working.",
+) {
+    compatibleWith(Compatibility(
+        name = "BoldVoice",
+        packageName = "com.wellocution.androidapp",
+        apkFileType = ApkFileType.APKS,
+        targets = listOf(
+            AppTarget(
+                version = "5.1.3",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 470),
+                description = "Version 5.1.3, build 470 (ARM64 split).",
+            ),
+        ),
+    ))
+    execute {
+        val bundle = get("assets/index.android.bundle")
+        bundle.writeBytes(patchBoldVoiceForceUpdate(bundle.readBytes()))
     }
 }

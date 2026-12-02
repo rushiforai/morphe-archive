@@ -4,7 +4,70 @@
 
 Morphe patches that declutter shopping apps: browse the products, skip the ads and the upsells.
 
-Supported today: **Meesho** 30.1, 30.0 and 29.9. More shopping apps may follow in the same bundle.
+Supported today: **Meesho** 30.1, 30.0 and 29.9, plus initial **Amazon India** 32.20.2.300 patches.
+
+## Initial Amazon India patches
+
+For `in.amazon.mShop.android.shopping` only (not the international Amazon package):
+
+- Hide identified ads and sponsored products on Amazon shopping web pages, including the app's embedded
+  home feed: display/video ad placements, sponsored tiles in mixed recommendation grids, search ads and
+  sponsored-brand trays, plus product-page ad banners, sponsored bundles and recommendation widgets.
+  Complete ad containers are hidden, including feedback footers and spacing; neighboring organic tiles
+  and ordinary brand/video carousels are kept. Lazy-loaded content and late sponsorship metadata are checked.
+  Filtering is registered when shopping WebViews are created, before navigation. Search results stay
+  concealed only until the initial HTML is classified; dynamic sponsored markers are filtered before
+  the next paint, separately from debounced sorting. This requires Android System WebView document-start
+  script support. Older providers show an update warning and fall back to post-load filtering.
+- **Rating count: High to low** appears in Amazon's search filter pills and Sort options when those
+  controls are available, or above the results if the native pill row is absent. Tap it to order loaded products by their product
+  rating count, highest first and return to the top of the page. Every tap sorts again; it never
+  switches back to Amazon order. Reload the search to restore Amazon order.
+  New loaded cards are re-sorted while active after scrolling and page updates pause, without jumping
+  back to the top. Ad checks stay immediate and scan changed subtrees instead of the full search on every mutation.
+  Counts already read are retained per product while the page is open if Amazon unloads off-screen rating labels.
+  Unknown counts stay last, ties retain Amazon order, and unloaded pages are not fetched. Counts come from
+  the displayed product rating labels, not seller ratings or average stars; abbreviated counts are approximate.
+  English rating/review labels and Indian/Western numeric formats are currently recognized.
+- On Amazon Now search, the same switches hide identified sponsored cards and add **Sort** and
+  **Quantity** controls alongside Amazon's filter row when present, copying its native chip design.
+  The row scrolls horizontally when needed. If Amazon does not show its filters, matching controls
+  appear above results instead.
+  Sort orders loaded products by displayed current price, low to high or high to low;
+  products without a known price stay last. Quantity matches the displayed
+  product size, ignoring differences in case and spacing; products without a matching displayed size
+  are excluded while filtering. Both selections reset for a new search and survive loading more results.
+  Unloaded pages and other product variants are not fetched. Native filters and cart controls are unchanged.
+- Quiet Rufus proactive cues, keeping manual assistant use.
+- Stop automatic product screenshot sharing, keeping screenshots and manual sharing.
+- Require a video playback gesture on India search/product web pages. The original WebView policy is restored
+  when leaving these pages; muted autoplay and native video players are not covered.
+- Choose optional Tab bar shortcuts in Morphe's patch options. Rufus is hidden by default; Amazon Pay is
+  kept by default. Home, account, cart, menu and unknown tabs are never filtered by this patch.
+  Selection highlighting identifies Rufus by its stack tag, so hiding it does not leave Menu's indicator on another tab.
+
+**Menu > Morphe**, beside Orders, Buy Again, Account and Lists, opens settings for features included
+in the patched APK. The shortcut moves to its own bottom row if space is too narrow, without shrinking
+Amazon's touch targets. Changes are saved
+on this device; **Apply & reopen Amazon** appears after a change, refreshes the scoped shopping WebViews
+and rebuilds navigation without clearing app data. Unselected patches are unavailable in settings.
+The optional Tab choices in Morphe's patch options provide their initial defaults.
+Disabling a hide switch restores Amazon's normal Tab eligibility; it does not force unavailable tabs to appear.
+
+The **Hide search subcategory tray** patch removes the picture shortcut row below search filters
+(such as Premium, Boat, Noise and Realme), including dynamically inserted rows. It is enabled by
+default and has its own settings toggle. Search filters, organic products and unrelated carousels stay.
+The tray is identified by Amazon's `MAIN-SEARCH_TILES-` widget marker, not its localized labels.
+
+The **Hide Amazon Now search tray** patch separately hides the identified Now recommendation tray in
+regular search. **Hide cart recommendation trays** hides identified personalized and sponsored recommendation
+cards, including their empty shells, only on the India cart page; cart items and checkout are not modified. Both have independent settings switches
+and depend on Amazon's current widget markup. Cart filtering requires a WebView with CSS `:has()` support.
+
+These patches do not block analytics or modify integrity, authentication, payment or fraud checks. Native/video ads and unrecognized
+server layouts are not covered; this is not universal ad blocking. Rating filters and replay controls are
+not part of this set. Re-signing and local UI changes remain detectable; account safety is not guaranteed.
+Amazon patches require a release newer than v0.3.0; v0.3.0 contains Meesho patches only.
 
 ## How to use
 
@@ -64,9 +127,10 @@ Force-stop and reopen Meesho after changing replay blocking, so an already-runni
 
 ## Privacy
 
-The patches add no network calls, analytics or tracking. They edit Meesho's own API responses
-on the device, store switches, tab choices and rating thresholds in app-private preferences, and never log
-response bodies or account data.
+The patches add no network calls, analytics or tracking, and never log response bodies or account data.
+Meesho patches edit its own API responses on the device and store switches, tab choices and rating thresholds
+in app-private preferences. Amazon patches change selected native UI paths and scoped WebView playback
+settings; installed features can be toggled in app-private preferences.
 
 These patches do not bypass app-integrity or anti-fraud checks, alter login/payment requests, or send
 fabricated playback, sharing or recording events. Repackaging or missing telemetry may still be observable;
@@ -75,7 +139,7 @@ there is no guarantee that a modified app is undetectable or that an account can
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.3.0](https://github.com/semi-column/window-shopper/releases/tag/v0.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;16 patches total
+> **[v0.4.0](https://github.com/semi-column/window-shopper/releases/tag/v0.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;25 patches total
 <details open>
 <summary>📦 Meesho&nbsp;&nbsp;•&nbsp;&nbsp;16 patches</summary>
 <br>
@@ -108,6 +172,31 @@ there is no guarantee that a modified app is undetectable or that an account can
 
 </details>
 
+<details open>
+<summary>📦 Amazon India&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
+<br>
+
+**Package name:** `in.amazon.mShop.android.shopping`
+
+**🎯 Supported versions:**
+
+| 32.20.2.300 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Choose optional Tab bar shortcuts](#choose-optional-tab-bar-shortcuts) | Optionally hides Rufus and Amazon Pay Tab bar shortcuts using native optional-tab handling. Other entry points and essential tabs stay unchanged. | • Hide Rufus tab<br>• Hide Amazon Pay tab |
+| [Hide Amazon Now search tray](#hide-amazon-now-search-tray) | Hides the Amazon Now recommendation tray in regular search results. |  |
+| [Hide ads and sponsored products](#hide-ads-and-sponsored-products) | Hides identified Amazon shopping web ads and sponsored product cards locally without changing requests. |  |
+| [Hide automatic screenshot sharing](#hide-automatic-screenshot-sharing) | Stops product screenshots from automatically opening Amazon's share sheet. Screenshots and manual sharing remain available. |  |
+| [Hide cart recommendation trays](#hide-cart-recommendation-trays) | Hides identified cart recommendation and sponsored trays and their empty card shells without modifying cart items or checkout. |  |
+| [Hide search subcategory tray](#hide-search-subcategory-tray) | Hides the pictured subcategory shortcuts below search filters. Filters and organic results stay unchanged. |  |
+| [Quiet Rufus proactive cues](#quiet-rufus-proactive-cues) | Stops unsolicited Rufus cue animations without disabling manual Rufus entry, eligibility or request handling. |  |
+| [Sort loaded Amazon results by rating count](#sort-loaded-amazon-results-by-rating-count) | Sorts loaded Amazon search products by rating count, and Amazon Now results by price or displayed quantity. Does not fetch unloaded results. |  |
+| [Tap-to-play shopping web videos](#tap-to-play-shopping-web-videos) | Requires a playback gesture on India search/product web pages and restores the original policy elsewhere. Muted autoplay and native players are not covered. |  |
+
+</details>
+
 <!-- PATCHES_END -->
 
 ## Development
@@ -115,13 +204,25 @@ there is no guarantee that a modified app is undetectable or that an account can
 - Requires JDK 17+, the Android SDK and a GitHub token with `read:packages`
   (`gpr.user`/`gpr.key` in `~/.gradle/gradle.properties`) to fetch the Morphe Gradle plugin.
 - `./gradlew test` runs the extension tests; `./gradlew buildAndroid` writes `patches/build/libs/patches-*.mpp`.
+- With an emulator connected, `./gradlew :extensions:amazon:connectedDebugAndroidTest` checks the actual
+  content script in Android WebView against offline fixtures: ad markers, count parsing, ordering/ties,
+  lazy loading, preserved handlers/pagination, checkout isolation and independent feature selections.
+  Floating-control checks cover native clipping, scrolling, resizing, reattachment, collapse and active state.
+  Settings checks cover persisted defaults, unavailable patches, Menu-only placement, video-policy
+  restoration, and switching document-start ad/tray filtering off and back on in the same WebView.
+  Amazon strips the public WebKit script-removal method; the extension uses its retained Chromium
+  boundary to unregister old scripts when settings change.
+  Its visible-WebView timing check reproduces sponsored frames without early filtering, then requires
+  zero sponsored frames with document-start filtering during streamed HTML and dynamic ad insertion.
 - `scripts/check-meesho-apk.py <dexdump> <patched.apk> 29.9|30.0|30.1` checks the injected bytecode in a patched APK.
+- `scripts/check-amazon-apk.py <dexdump> <original-base.apk> <patched.apk>` checks the nine default Amazon
+  patches and verifies that every other original method's instructions are preserved.
 - Use semantic commits (`feat:`, `fix:`, `chore:`). Releases are manual: run `release.yml` from the Actions tab
   (or `gh workflow run release.yml --ref main`); `dev` produces pre-releases.
 
 ## Disclaimer
 
-Not affiliated with Meesho or the Morphe project. Use at your own risk.
+Not affiliated with Meesho, Amazon or the Morphe project. Use at your own risk.
 
 ## License
 

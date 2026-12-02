@@ -16,7 +16,7 @@ import dev.jason.gboardpatches.patches.gboard.shared.runtimeabi.RuntimeCallId
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardCursorTrackpadPreferencePatch = bytecodePatch(
-    description = "1853游標觸控板的字串與資源偏好讀取；保留原始參數和例外。",
+    description = "Read cursor trackpad string and resource preferences while preserving original arguments and exceptions.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

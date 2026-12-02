@@ -80,7 +80,7 @@ public class ShortsShelfFilterTest {
         paths.setAccessible(true);
         cardGroup = ((List<?>) paths.get(filter)).stream()
                 .map(StringFilterGroup.class::cast)
-                .filter(group -> Arrays.asList(group.filters).contains("lockup.eml"))
+                .filter(group -> Arrays.asList(group.filters).contains("lockup.e"))
                 .findFirst().orElseThrow();
     }
 
@@ -92,6 +92,27 @@ public class ShortsShelfFilterTest {
         assertFalse(filterCard(CARD_ROOT + "ContainerType|lockup_thumbnail.eml|0abc|", UNEXPECTED_BUFFER));
         assertFalse(filterCard("horizontal_shelf.eml|0abc|CellType|" + CARD_ROOT, UNEXPECTED_BUFFER));
         assertFalse(filterCard(CARD_ROOT + CARD_ROOT, UNEXPECTED_BUFFER));
+    }
+
+    @Test
+    public void hidesTypedShortAtItsOuterCardOfTheNewerTemplateNames() {
+        byte[] shortCard = lockup(3, ByteString.EMPTY);
+        assertTrue(filterCard("lockup.e|8c3f407b04ae7a1f|CellType|", () -> shortCard));
+        assertTrue(filterCard("lockup.e-w|8c3f407b04ae7a1f|CellType|", () -> shortCard));
+        assertTrue(filterCard("lockup.e-js-fe|a10a05c2e4d51bc1|CellType|", () -> shortCard));
+        assertFalse(filterCard("lockup.e|8c3f407b04ae7a1f|CellType|ContainerType|lockup_thumbnail.e|0abc|",
+                UNEXPECTED_BUFFER));
+        assertFalse(filterCard("horizontal_shelf.e|0abc|CellType|lockup.e|8c3f407b04ae7a1f|CellType|",
+                UNEXPECTED_BUFFER));
+    }
+
+    @Test
+    public void keepsCardsWhoseNameOnlyStartsWithTheLockupTemplate() {
+        for (String name : new String[] {"lockup.eml_x", "lockup.element", "lockup.e_x", "lockup.emlx"}) {
+            assertFalse(name, filterCard(name + "|8c3f407b04ae7a1f|CellType|", UNEXPECTED_BUFFER));
+        }
+        assertFalse(filterCard("video_lockup.e|8c3f407b04ae7a1f|CellType|", UNEXPECTED_BUFFER));
+        assertFalse(filterCard("lockup.e", UNEXPECTED_BUFFER));
     }
 
     @Test

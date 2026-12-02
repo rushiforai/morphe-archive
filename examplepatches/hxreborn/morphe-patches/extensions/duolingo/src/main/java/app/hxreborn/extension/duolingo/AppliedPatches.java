@@ -23,13 +23,15 @@ package app.hxreborn.extension.duolingo;
 @SuppressWarnings("unused")
 public final class AppliedPatches {
 
-    static final String UNLOCK_PREMIUM = "Unlock premium";
+    public static final String UNLOCK_PREMIUM = "Unlock premium";
 
-    static final String DISABLE_DYNAMIC_APP_ICON = "Disable dynamic app icon";
+    public static final String DISABLE_DYNAMIC_APP_ICON = "Disable dynamic app icon";
 
-    static final String ENABLE_DEBUG_MODE = "Enable debug mode";
+    public static final String ENABLE_DEBUG_MODE = "Enable debug mode";
 
-    static final String UNLIMITED_RAMPUP_TIME = "Unlimited RampUp time";
+    public static final String UNLIMITED_RAMPUP_TIME = "Unlimited RampUp time";
+
+    public static final String AMOLED_DARK_THEME = "AMOLED dark theme";
 
     private AppliedPatches() {
     }
@@ -66,6 +68,10 @@ public final class AppliedPatches {
         return isApplied("unlimitedRampUpTime");
     }
 
+    public static boolean amoledDarkTheme() {
+        return isApplied("amoledDarkTheme");
+    }
+
     public static String unlockPremiumDescription() {
         return description("unlockPremium");
     }
@@ -96,6 +102,14 @@ public final class AppliedPatches {
 
     public static String unlimitedRampUpTimeDescription() {
         return description("unlimitedRampUpTime");
+    }
+
+    public static String amoledDarkThemeName() {
+        return name("amoledDarkTheme");
+    }
+
+    public static String amoledDarkThemeDescription() {
+        return description("amoledDarkTheme");
     }
 
 }

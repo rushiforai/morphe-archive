@@ -57,6 +57,7 @@ public final class ViewerDock {
     }
 
     private static final int BASE_PAD = 0x4d4f0048;
+    private static final int BACK_TAG = 0x4d4f0049;
 
     private ViewerDock() {
     }
@@ -191,6 +192,8 @@ public final class ViewerDock {
             grow(playback, activity.getResources().getDisplayMetrics().density);
         }
         boolean moved = placeShade(dock, actions, videoOpen ? (ViewGroup) video : null);
+        // A clip or GIF closes on a swipe or the system back. A visible button does the same.
+        if (videoOpen && !album(activity)) placeBack(activity, dock);
         if (videoOpen && playback != null) {
             seat(dock, playback, actions);
             settle(playback);
@@ -205,6 +208,7 @@ public final class ViewerDock {
             hold(actions);
             hold(shell(dock.playback, video));
             hold(dock.shade);
+            hold(dock.back);
         }
         if (!album(activity) && !dock.waiting) dock.schedule();
         // Hidden and settled: a row that arrives late, such as a clip's seek row, starts hidden too.
@@ -212,6 +216,7 @@ public final class ViewerDock {
             conceal(actions);
             conceal(dock.playback);
             conceal(dock.shade);
+            conceal(dock.back);
         }
         return moved;
     }
@@ -305,6 +310,79 @@ public final class ViewerDock {
         host.addView(shade, index, place);
         dock.shade = shade;
         return true;
+    }
+
+    /** A round back button at the top left, fading in and out with the other controls. */
+    private static void placeBack(Activity activity, Dock dock) {
+        View decor = activity.getWindow().getDecorView();
+        Object kept = decor.getTag(BACK_TAG);
+        if (kept instanceof View && ((View) kept).getParent() != null) {
+            dock.back = (View) kept;
+            return;
+        }
+        View content = activity.findViewById(android.R.id.content);
+        if (!(content instanceof FrameLayout)) return;
+        float density = activity.getResources().getDisplayMetrics().density;
+        android.widget.ImageView button = new android.widget.ImageView(activity);
+        GradientDrawable disc = new GradientDrawable();
+        disc.setShape(GradientDrawable.OVAL);
+        disc.setColor(0x66000000);
+        button.setBackground(disc);
+        button.setImageDrawable(new BackArrow());
+        int pad = Math.round(10 * density);
+        button.setPadding(pad, pad, pad, pad);
+        button.setContentDescription("Back");
+        button.setOnClickListener(v -> activity.onBackPressed());
+        int size = Math.round(44 * density);
+        FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.START);
+        int bar = activity.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        int inset = bar > 0 ? activity.getResources().getDimensionPixelSize(bar) : 0;
+        place.topMargin = inset + Math.round(8 * density);
+        place.leftMargin = Math.round(12 * density);
+        ((FrameLayout) content).addView(button, place);
+        decor.setTag(BACK_TAG, button);
+        dock.back = button;
+    }
+
+    private static final class BackArrow extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        BackArrow() {
+            paint.setColor(Color.WHITE);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            Rect b = getBounds();
+            float w = b.width();
+            float h = b.height();
+            paint.setStrokeWidth(Math.max(2f, w * 0.1f));
+            float midY = b.top + h / 2f;
+            float left = b.left + w * 0.12f;
+            float right = b.right - w * 0.1f;
+            float wing = h * 0.3f;
+            canvas.drawLine(right, midY, left, midY, paint);
+            canvas.drawLine(left, midY, left + wing, midY - wing, paint);
+            canvas.drawLine(left, midY, left + wing, midY + wing, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter filter) {
+            paint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     private static void grow(View view, float density) {
@@ -424,6 +502,7 @@ public final class ViewerDock {
         final View video;
         View playback;
         View shade;
+        View back;
         int row;
         boolean shown = true;
         boolean waiting;
@@ -448,6 +527,7 @@ public final class ViewerDock {
             reveal(shade);
             reveal(actions);
             reveal(playback);
+            reveal(back);
             schedule();
         }
 
@@ -457,7 +537,7 @@ public final class ViewerDock {
             waiting = false;
             fading = true;
             activity.getWindow().getDecorView().removeCallbacks(this);
-            fade(shade, actions, playback);
+            fade(shade, actions, playback, back);
         }
 
         void schedule() {
@@ -514,7 +594,7 @@ public final class ViewerDock {
         }
 
         boolean onChrome(MotionEvent event) {
-            return hits(actions, event) || hits(playback, event);
+            return hits(actions, event) || hits(playback, event) || hits(back, event);
         }
 
         private boolean hits(View view, MotionEvent event) {

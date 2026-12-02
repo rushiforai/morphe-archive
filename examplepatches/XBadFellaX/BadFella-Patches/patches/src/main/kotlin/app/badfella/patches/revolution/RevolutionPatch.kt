@@ -19,7 +19,7 @@ import java.security.MessageDigest
 @Suppress("unused")
 val revolutionProPatch = resourcePatch(
     name = "Torrent Search Revolution local Pro",
-    description = "Enables the local Pro/ad-free branches, including search, native and banner ads and Pro settings. Preserves startup callbacks. Reviewed on 2.3.5; changed app bytecode requires review. Does not grant a Pro Key subscription or server entitlement.",
+    description = "Enables local Pro and ad-free features, including search, ads, and Pro settings. Does not grant a Pro Key subscription.",
 ) {
     compatibleWith(Compatibility(
         name = "Torrent Search Revolution V2", packageName = "torrent.search.revolutionv2",

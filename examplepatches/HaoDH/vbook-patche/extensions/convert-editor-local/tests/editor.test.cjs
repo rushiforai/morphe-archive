@@ -103,7 +103,7 @@ test('a truncated chapter is split in half on the same local server',()=>{
 });
 
 test('request_timeout overrides the default and JSON mode can be turned on',()=>{
-  const h=host({local_json_mode:'true',request_timeout:'900'});h.respond=input=>input;
+  const h=host({local_json_mode:'true',request_timeout:'900',plain_output:'false'});h.respond=input=>input;
   assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').code,0);
   assert.deepEqual(h.calls[0].body.response_format,{type:'json_object'});
   assert.equal(h.calls[0].options.timeout,900000);
@@ -220,4 +220,39 @@ test('local cache rows are compact and clear-cache drops only saved edits',()=>{
   const key=[...h.rows.keys()].find(k=>k.includes('|edited_chapters|'));assert.equal(JSON.parse(h.rows.get(key)).v,2);
   assert.match(h.run('clear-cache.js').data,/Đã xóa 1/);h.run('translate.js','Nội dung.','vi','qaa','chapterContent');assert.equal(h.calls.length,2);
   assert.ok(h.run('action.js').data.clear_cache);
+});
+
+
+// ---- 1.4.0: features synced from the cloud editor 1.10.0 ----
+const run=(h,text)=>h.run('translate.js',text,'vi','qaa','chapterContent');
+test('listening mode cleans text for TTS on display only',()=>{
+  const h=host();h.respond=()=>'Hắn hét！！！ Tăng 50% lực...... Đạt tầng IX 😀.';
+  assert.equal(run(h,'Nội dung gốc.').data,'Hắn hét! Tăng 50 phần trăm lực… Đạt tầng 9.');
+  h.settings.tts_friendly='false';assert.match(run(h,'Nội dung gốc.').data,/！！！/);assert.equal(h.calls.length,1);
+});
+test('plain output sends the plain contract, parses the terms block and shares the cache with JSON mode',()=>{
+  const h=host();h.rawContent='Lâm Động lên núi.\n@@TERMS@@\n[["character","Lâm động","Lâm Động"]]';
+  assert.equal(run(h,'Lâm động lên núi.').data,'Lâm Động lên núi.');
+  const prompt=h.calls[0].body.messages[0].content;assert.ok(!prompt.includes('Trả JSON duy nhất'));assert.match(prompt,/@@TERMS@@/);
+  assert.equal(h.rows.get('book-1|ce_characters|Lâm động'),'Lâm Động');
+  const json=host({local_json_mode:'true'});run(json,'Nội dung.');assert.equal(json.calls[0].body.response_format,undefined);
+  h.settings.plain_output='false';run(h,'Lâm động lên núi.');assert.equal(h.calls.length,1);
+});
+test('previous chapter tail is sent only to the next numbered chapter, memory after fixed instructions',()=>{
+  const h=host();h.respond=input=>input;h.rows.set('book-1|ce_characters|Lâm Phàm','Lâm Phàm');
+  run(h,'Chương 1: Mở\nĐoạn cuối chương một rất đặc biệt.');
+  run(h,'Chương 2: Tiếp\nLâm Phàm đến.');const p=h.calls[1].body.messages[0].content;
+  assert.match(p,/NGỮ CẢNH NGAY TRƯỚC[\s\S]*Đoạn cuối chương một rất đặc biệt/);assert.ok(p.indexOf('@@TERMS@@')<p.indexOf('BỘ NHỚ CỤC BỘ'));
+  run(h,'Chương 5: Nhảy\nNội dung.');assert.ok(!h.calls[2].body.messages[0].content.includes('NGỮ CẢNH NGAY TRƯỚC'));
+});
+test('remembered names left in convert form are normalized without doubling',()=>{
+  const h=host();h.rows.set('book-1|ce_characters|Lâm động','Lâm Động');h.rows.set('book-1|ce_characters|Vân','Vân Nhi');
+  h.respond=()=>'Lâm động gặp Vân.';assert.equal(run(h,'Lâm động gặp Vân.').data,'Lâm Động gặp Vân.');
+});
+
+test('address memory works in the Local build too',()=>{
+  const h=host();h.rawContent='Lâm Động nói với Tiêu Viêm.\n@@TERMS@@\n[["address","Lâm Động","Tiêu Viêm","ta – ngươi"]]';
+  run(h,'Lâm động nói với Tiêu Viêm.');assert.equal(h.rows.get('book-1|ce_address|Lâm Động|Tiêu Viêm'),'ta – ngươi');
+  h.rawContent=undefined;h.respond=input=>input;run(h,'Tiêu Viêm nhìn Lâm Động.');
+  assert.match(h.calls[1].body.messages[0].content,/Lâm Động nói với Tiêu Viêm: ta – ngươi/);
 });

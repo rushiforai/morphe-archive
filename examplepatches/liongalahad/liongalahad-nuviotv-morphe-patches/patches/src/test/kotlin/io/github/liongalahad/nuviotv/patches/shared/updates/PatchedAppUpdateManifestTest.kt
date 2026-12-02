@@ -16,7 +16,11 @@ class PatchedAppUpdateManifestTest {
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <application android:label="NuvioTV" />
+              <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+              <application android:label="NuvioTV">
+                <service android:name="com.nuvio.tv.updater.UpdateJobService" />
+                <receiver android:name="com.nuvio.tv.updater.UpdateInstallResultReceiver" />
+              </application>
             </manifest>
             """.trimIndent()
         )
@@ -40,7 +44,11 @@ class PatchedAppUpdateManifestTest {
             """
             <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.nuvio.tv">
               <uses-permission android:name="android.permission.INTERNET" />
-              <application android:label="NuvioTV" />
+              <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+              <application android:label="NuvioTV">
+                <service android:name="com.nuvio.tv.updater.UpdateJobService" />
+                <receiver android:name="com.nuvio.tv.updater.UpdateInstallResultReceiver" />
+              </application>
             </manifest>
             """.trimIndent()
         )

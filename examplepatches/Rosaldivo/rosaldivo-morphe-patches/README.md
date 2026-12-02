@@ -9,13 +9,10 @@ Small patches that are meant to be applied together with the official Morphe pat
 - **Playlist track tap action** (YouTube Music): tapping a track inside a playlist or album
   plays only that track, or adds it to the end of the queue, instead of replacing the queue
   with the whole playlist. Pick the behavior with the patch option `Tap action`.
-<!--
-- **Keep autoplay setting** (YouTube Music): fixes the autoplay switch in Settings > Playback
-  turning itself back on when a new track starts. The patch has no options.
--->
-- **No mix for single songs** (YouTube Music): with autoplay off, choosing a single song (tapping
-  it, or 'Play next' on an empty queue) plays only that song, instead of filling the queue with
-  a radio mix. Albums and playlists are not touched. The patch has no options.
+- **No automatic mix** (YouTube Music): playing a single song (tapped in search results or on
+  the home page) no longer fills the queue with a mix. The mix becomes the autoplay songs
+  instead, so the Autoplay setting decides whether it plays after the song. 'Start mix',
+  playlists and albums are not changed. The patch has no options.
 
 ### How to use these patches
 
@@ -26,7 +23,7 @@ Then patch with both the official Morphe patches and these patches selected.
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.1](https://github.com/Rosaldivo/rosaldivo-morphe-patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
+> **[v1.3.0](https://github.com/Rosaldivo/rosaldivo-morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;2 patches total
 <details open>
 <summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -38,7 +35,7 @@ Then patch with both the official Morphe patches and these patches selected.
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [No mix for single songs](#no-mix-for-single-songs) | When autoplay is off, choosing a single song plays only that song, instead of filling the queue with a radio mix. |  |
+| [No automatic mix](#no-automatic-mix) | Playing a single song no longer fills the queue with a mix. The mix becomes autoplay suggestions instead, so the autoplay setting decides whether it plays. |  |
 | [Playlist track tap action](#playlist-track-tap-action) | Plays only the tapped track of a playlist or album, or adds it to the queue, instead of replacing the queue with the whole playlist. | • Tap action |
 
 </details>

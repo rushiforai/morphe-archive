@@ -13,6 +13,7 @@ import android.view.ViewConfiguration;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BooleanSetting;
@@ -196,6 +197,39 @@ public final class RailHold {
     }
 
     /**
+     * Favorites' answer to whether a press is on the button, which TikTok's hold check and the
+     * video's long-press panel ask, at its first step: whether you're signed in. Signed out it
+     * says no without looking, so a hold on the button saved the video with the long press above
+     * and played it at the hold speed as well (#499). With Hold TikTok's save button to download
+     * on, it goes on to look where the press landed, and a press on the button isn't held.
+     *
+     * @param signedIn TikTok's answer, non-zero for yes
+     */
+    public static boolean favoritesChecksPress(int signedIn) {
+        HookStatus.bound(FAMILY, "favorites hit test");
+        if (signedIn != 0) return true;
+        if (!holdDownloads()) return false;
+        HookStatus.bound(FAMILY, "favorites hit test signed out");
+        return true;
+    }
+
+    /**
+     * Whether Favorites' answer above measures only the icon and its count, which accounts in
+     * TikTok's tt_interaction_area_ux_opt test get, or the whole button. With Hold TikTok's save
+     * button to download on, a press anywhere on the button saves (see favoritesPressCounts), so
+     * the whole button is measured too, and a press beside the icon wasn't held as well (#499).
+     *
+     * @param iconOnly TikTok's answer, non-zero for yes
+     */
+    public static boolean favoritesIconOnly(int iconOnly) {
+        HookStatus.bound(FAMILY, "favorites hit area");
+        if (iconOnly == 0) return false;
+        if (!holdDownloads()) return true;
+        HookStatus.bound(FAMILY, "favorites hit area widened");
+        return false;
+    }
+
+    /**
      * TikTok's touch listener on Favorites, as a press lands, asking whether it landed on the icon
      * or its count; only then does the long press start. Accounts in TikTok's
      * tt_interaction_area_ux_opt test at 3 or more get this check and the rest don't, so a hold
@@ -219,6 +253,20 @@ public final class RailHold {
     static boolean holdDownloads() {
         return Settings.HOLD_SAVE_TO_DOWNLOAD.get() && SettingsStatus.advancedDownloadsEnabled
                 && !HushfeedPause.isPaused();
+    }
+
+    /**
+     * TikTok's long press on Like, its like panel or a plain like, which liked the video as a
+     * hold there beside the save button ended (#499). While a hold saves the video, the press is
+     * taken: nothing opens and letting go doesn't like it. A tap still likes, and with the switch
+     * off TikTok's long press stands.
+     */
+    public static boolean likeHoldTaken() {
+        HookStatus.bound(FAMILY, "like long press");
+        if (!holdDownloads()) return false;
+        HookStatus.bound(FAMILY, "like long press taken");
+        Logger.printDebug(() -> "Rail hold: a long press on Like is taken while a hold saves the video");
+        return true;
     }
 
     /** Where TikTok gives the Share button, or one of its children, its long press. */

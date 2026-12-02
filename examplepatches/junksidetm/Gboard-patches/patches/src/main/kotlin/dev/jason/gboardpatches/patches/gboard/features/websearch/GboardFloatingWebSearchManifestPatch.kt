@@ -8,7 +8,7 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal val gboardFloatingWebSearchManifestPatch = resourcePatch(
-    description = "宣告 Floating Web Search 的瀏覽器與 Custom Tabs package visibility。",
+    description = "Declare browser and Custom Tabs package visibility queries for Floating Web Search.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

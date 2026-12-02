@@ -3,7 +3,6 @@ package io.github.liongalahad.nuviotv.extension.settings;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
@@ -20,30 +19,18 @@ import java.util.Map;
 @SuppressWarnings({"unused", "JavaReflectionMemberAccess"})
 public final class MorpheSettingsRuntime {
     public static final String PREFERENCES_NAME = "morphe_patches";
-    public static final String SDH_CLEANUP_MODE_KEY = "subtitles.sdh_cleanup_mode";
-    public static final String REMOVE_SDH_KEY = "subtitles.remove_sdh_annotations";
-    public static final String SDH_MARKING_KEY = "subtitles.mark_sdh";
-
-    public static final int SDH_MODE_OFF = 0;
-    public static final int SDH_MODE_KEEP_LYRICS = 1;
-    public static final int SDH_MODE_REMOVE_LYRICS = 2;
-    public static final int SDH_MODE_NORMALIZE_MUSIC_SYMBOLS = 3;
-
     private static final String CATEGORY_PROVIDER_PREFIX =
             "io.github.liongalahad.nuviotv.settings.provider.";
 
     private static volatile Application application;
     private static volatile WeakReference<Activity> resumedActivity = new WeakReference<>(null);
     private static volatile boolean activityCallbacksRegistered;
-    private static volatile SharedPreferences preferences;
-    private static volatile int sdhCleanupMode = SDH_MODE_NORMALIZE_MUSIC_SYMBOLS;
-    private static volatile boolean sdhMarkingEnabled = true;
     private static volatile List<MorpheSettingsCategory> patchCategories = Collections.emptyList();
 
     private MorpheSettingsRuntime() {}
 
     public static int mapVisibilityOrdinal(int ordinal) {
-        return ordinal == 0 ? 4 : ordinal;
+        return ordinal == 12 ? 4 : ordinal;
     }
 
     public static void initialize(Context context) {
@@ -54,24 +41,6 @@ public final class MorpheSettingsRuntime {
             registerActivityCallbacks(application);
         }
         readEnabledCategories(appContext);
-        if (preferences != null) return;
-        synchronized (MorpheSettingsRuntime.class) {
-            if (preferences != null) return;
-            SharedPreferences prefs = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
-            sdhCleanupMode = readSdhCleanupMode(prefs);
-            sdhMarkingEnabled = readSdhMarkingEnabled(prefs);
-            if (!prefs.contains(SDH_CLEANUP_MODE_KEY) && prefs.getBoolean(REMOVE_SDH_KEY, false)) {
-                prefs.edit().putString(SDH_CLEANUP_MODE_KEY, "KEEP_LYRICS").commit();
-            }
-            prefs.registerOnSharedPreferenceChangeListener((sharedPreferences, key) -> {
-                if (SDH_CLEANUP_MODE_KEY.equals(key)) {
-                    sdhCleanupMode = readSdhCleanupMode(sharedPreferences);
-                } else if (SDH_MARKING_KEY.equals(key)) {
-                    sdhMarkingEnabled = readSdhMarkingEnabled(sharedPreferences);
-                }
-            });
-            preferences = prefs;
-        }
     }
 
     public static String subtitlesCategoryTitle() { return "Subtitles"; }
@@ -91,91 +60,6 @@ public final class MorpheSettingsRuntime {
         return Collections.unmodifiableList(categories);
     }
 
-    public static boolean isRemoveSdhEnabled() {
-        ensureInitialized();
-        return sdhCleanupMode == SDH_MODE_KEEP_LYRICS ||
-                sdhCleanupMode == SDH_MODE_REMOVE_LYRICS;
-    }
-
-    public static void setRemoveSdhEnabled(Context context, boolean enabled) {
-        initialize(context);
-        persistSdhCleanupMode(enabled ? SDH_MODE_KEEP_LYRICS : SDH_MODE_OFF);
-    }
-
-    public static boolean toggleRemoveSdhEnabled() {
-        ensureInitialized();
-        boolean enabled = sdhCleanupMode == SDH_MODE_OFF;
-        persistSdhCleanupMode(enabled ? SDH_MODE_KEEP_LYRICS : SDH_MODE_OFF);
-        return enabled;
-    }
-
-    public static int sdhCleanupModeOrdinal() {
-        ensureInitialized();
-        return sdhCleanupMode;
-    }
-
-    public static boolean isSdhModeSelected(int mode) {
-        return sdhCleanupModeOrdinal() == sanitizeSdhMode(mode);
-    }
-
-    public static void setSdhCleanupMode(Context context, int mode) {
-        initialize(context);
-        persistSdhCleanupMode(mode);
-    }
-
-    public static void setSdhCleanupMode(int mode) {
-        ensureInitialized();
-        persistSdhCleanupMode(mode);
-    }
-
-    public static String sdhModeTitle(int mode) {
-        switch (sanitizeSdhMode(mode)) {
-            case SDH_MODE_NORMALIZE_MUSIC_SYMBOLS: return "Normalize music symbols only";
-            case SDH_MODE_KEEP_LYRICS: return "Remove SDH, keep lyrics";
-            case SDH_MODE_REMOVE_LYRICS: return "Full cleanup";
-            default: return "Off";
-        }
-    }
-
-    public static String sdhModeDescription(int mode) {
-        switch (sanitizeSdhMode(mode)) {
-            case SDH_MODE_NORMALIZE_MUSIC_SYMBOLS:
-                return "Replace repeated or misdecoded lyric markers with music-note symbols without removing text.";
-            case SDH_MODE_KEEP_LYRICS:
-                return "Remove annotations, sound descriptions and speaker labels while preserving and normalizing likely song lyrics.";
-            case SDH_MODE_REMOVE_LYRICS:
-                return "Also remove all text enclosed by normal, inferred or misdecoded music-note markers.";
-            default: return "Do not alter subtitle text.";
-        }
-    }
-
-    public static String sdhDialogTitle() { return "SDH subtitle processing"; }
-    public static String currentSdhModeTitle() { return sdhModeTitle(sdhCleanupModeOrdinal()); }
-
-    public static String sdhMarkingTitle() { return "Mark SDH subtitles"; }
-    public static String sdhMarkingDescription() {
-        return "Add SDH to English subtitle titles using metadata and repeated annotation patterns.";
-    }
-
-    public static boolean isSdhMarkingEnabled() {
-        ensureInitialized();
-        return sdhMarkingEnabled;
-    }
-
-    public static boolean toggleSdhMarkingEnabled() {
-        ensureInitialized();
-        if (preferences == null) throw new IllegalStateException("Morphe settings were not initialized");
-        sdhMarkingEnabled = !sdhMarkingEnabled;
-        preferences.edit().putBoolean(SDH_MARKING_KEY, sdhMarkingEnabled).commit();
-        return sdhMarkingEnabled;
-    }
-
-    public static void setSdhMarkingEnabled(Context context, boolean enabled) {
-        initialize(context);
-        sdhMarkingEnabled = enabled;
-        preferences.edit().putBoolean(SDH_MARKING_KEY, enabled).commit();
-    }
-
     static Activity resumedActivity() {
         Activity activity = resumedActivity.get();
         return activity != null && !activity.isFinishing() && !activity.isDestroyed() ? activity : null;
@@ -187,46 +71,8 @@ public final class MorpheSettingsRuntime {
         return current == null ? null : current.getApplicationContext();
     }
 
-    private static void persistSdhCleanupMode(int mode) {
-        int sanitized = sanitizeSdhMode(mode);
-        sdhCleanupMode = sanitized;
-        if (preferences == null) throw new IllegalStateException("Morphe settings were not initialized");
-        preferences.edit().putString(SDH_CLEANUP_MODE_KEY, storedSdhModeName(sanitized)).commit();
-    }
-
-    private static int readSdhCleanupMode(SharedPreferences prefs) {
-        String stored = prefs.getString(SDH_CLEANUP_MODE_KEY, null);
-        if ("NORMALIZE_MUSIC_SYMBOLS".equals(stored)) return SDH_MODE_NORMALIZE_MUSIC_SYMBOLS;
-        if ("KEEP_LYRICS".equals(stored) || "FULL".equals(stored)) return SDH_MODE_KEEP_LYRICS;
-        if ("REMOVE_LYRICS".equals(stored)) return SDH_MODE_REMOVE_LYRICS;
-        if (stored == null) {
-            return prefs.getBoolean(REMOVE_SDH_KEY, false)
-                    ? SDH_MODE_KEEP_LYRICS : SDH_MODE_NORMALIZE_MUSIC_SYMBOLS;
-        }
-        return SDH_MODE_OFF;
-    }
-
-    private static boolean readSdhMarkingEnabled(SharedPreferences prefs) {
-        try { return prefs.getBoolean(SDH_MARKING_KEY, true); }
-        catch (ClassCastException ignored) { return false; }
-    }
-
-    private static int sanitizeSdhMode(int mode) {
-        return mode >= SDH_MODE_OFF && mode <= SDH_MODE_NORMALIZE_MUSIC_SYMBOLS
-                ? mode : SDH_MODE_OFF;
-    }
-
-    private static String storedSdhModeName(int mode) {
-        switch (sanitizeSdhMode(mode)) {
-            case SDH_MODE_NORMALIZE_MUSIC_SYMBOLS: return "NORMALIZE_MUSIC_SYMBOLS";
-            case SDH_MODE_KEEP_LYRICS: return "KEEP_LYRICS";
-            case SDH_MODE_REMOVE_LYRICS: return "REMOVE_LYRICS";
-            default: return "OFF";
-        }
-    }
-
     private static void ensureInitialized() {
-        if (preferences != null) return;
+        if (application != null) return;
         Application current = currentApplication();
         if (current != null) initialize(current);
     }

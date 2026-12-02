@@ -9,7 +9,7 @@ import app.ru_apps.ozon_jl4ctuk.shared.Constants.COMPATIBILITY_OZON_CURRENT
 val hideBankAdBannerPatch = bytecodePatch(
     name = "Hide Ozon Bank ad banner",
     description = "Removes the advertising banner carousel from the Ozon Bank screen.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

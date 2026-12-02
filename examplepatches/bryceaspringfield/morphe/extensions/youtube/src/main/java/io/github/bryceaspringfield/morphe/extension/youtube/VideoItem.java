@@ -15,7 +15,7 @@ final class VideoItem {
     static final Pattern PAST_STREAM = Pattern.compile("(?:^|[\\s•·])(?:streamed|emitido|transmitido|se emitió|se transmitió)"
             + "\\s+(?:\\d|hace|live|en directo|en vivo|el\\s)");
     private static final Pattern LIVE_ICON = Pattern.compile("yt_(?:outline|fill)_[a-z_]*?live_(?:black|white)_\\d+");
-    static final Pattern LIVE_TEXT = Pattern.compile("(?<![\\w.,])\\d[\\d.,]*\\s*(?:[KkMm]|mil|M)?\\s+(?:watching|viendo|espectadores)(?=\\s*(?:now|ahora)?\\s*(?:$|[^\\p{L}\\s]))");
+    static final Pattern LIVE_TEXT = Pattern.compile("(?<![\\w.,])\\d[\\d.,]*\\s*(?:[KkMm]|mil|M)?\\s+(?:(?:lo\\s+)?est[aá]n\\s+)?(?:watching|viendo|espectadores)(?=\\s*(?:now|ahora)?\\s*(?:$|[^\\p{L}\\s]))");
     private static final Pattern FEEDBACK_TOKEN = Pattern.compile("AB9zfp[A-Za-z0-9_-]{60,}");
     private static final Pattern DURATION = Pattern.compile("(?<![\\d:])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\d:])");
     private static final String[] GO_TO_CHANNEL = {"Go to channel ", "Ir al canal ", "Aller sur la chaîne ",

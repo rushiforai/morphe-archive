@@ -15,41 +15,49 @@ object Constants {
         appIconColor = 0xFFDD2D,
         targets = listOf(
             AppTarget(
+                isExperimental = true,
                 version = "8.4.2",
                 versionCode = 13282,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "8.3.0",
                 versionCode = 13196,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "8.2.3",
                 versionCode = 13126,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "8.2.1",
                 versionCode = 13085,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "8.1.0",
                 versionCode = 12998,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "8.0.0",
                 versionCode = 12925,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.40.1",
                 versionCode = 12861,
                 minSdk = 28,
             ),
             AppTarget(
+                isExperimental = true,
                 version = "7.39.0",
                 versionCode = 12782,
                 minSdk = 28,

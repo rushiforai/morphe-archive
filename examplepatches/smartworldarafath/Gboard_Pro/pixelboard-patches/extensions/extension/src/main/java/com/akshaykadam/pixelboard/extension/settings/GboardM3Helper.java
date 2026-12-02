@@ -1,5 +1,6 @@
 package com.akshaykadam.pixelboard.extension.settings;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -35,7 +36,9 @@ import android.view.Window;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
+import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -823,98 +826,61 @@ public final class GboardM3Helper {
             float radius = (Math.min(b.width(), b.height()) / 2f) - inset;
             if (radius <= 2f) return;
 
-            // 1. Single whisper-soft ambient drop shadow (matches IMG_20261124_011136 (1).png & liquidGL)
+            // 1. Glisse whisper-soft drop shadow (--lg-drop)
             if (!palette.isAmoled) {
-                int baseShadow = palette.isNight ? 0x42000000 : 0x0E18223C;
-                for (int i = 2; i >= 1; i--) {
-                    float frac = (float) i / 2f;
-                    int a = Math.round(Color.alpha(baseShadow) * (i == 2 ? 0.45f : 0.75f));
-                    shadowPaint.setColor(Color.argb(a, Color.red(baseShadow), Color.green(baseShadow), Color.blue(baseShadow)));
-                    canvas.drawCircle(cx, cy + (1.0f * d * frac), radius + (0.7f * d * frac), shadowPaint);
-                }
+                int baseShadow = palette.isNight ? 0x36000000 : 0x10000000;
+                shadowPaint.setColor(baseShadow);
+                canvas.drawCircle(cx, cy + 1.0f * d, radius + 0.5f * d, shadowPaint);
             }
 
-            // 2. Smooth single convex water droplet lens body (zero inner stepped rings)
+            // 2. Glisse translucent field-glass lens body (--lg-field-glass)
             int[] bodyColors;
             if (palette.isAmoled) {
-                bodyColors = new int[]{0xFF273046, 0xFF06080E, 0xFF1B2336};
+                bodyColors = new int[]{0xEB1D2232, 0xEB101420, 0xEB181D2B};
             } else if (palette.isNight) {
-                int topC = blendColor(0xFF394466, palette.surfaceAlt, 0.35f);
-                int midC = blendColor(0xFF111522, palette.surface, 0.35f);
-                int botC = blendColor(0xFF2D3754, palette.accentContainer, 0.38f);
+                int topC = blendColor(0x887C808E, palette.accentContainer, 0.22f);
+                int midC = blendColor(0x64666874, palette.surface, 0.24f);
+                int botC = blendColor(0x76747886, palette.accentContainer, 0.22f);
                 bodyColors = new int[]{topC, midC, botC};
             } else {
-                int topC = blendColor(0xFFFFFFFF, palette.surface, 0.25f);
-                int midC = blendColor(0xFFE5E8F6, palette.accentContainer, 0.22f);
-                int botC = blendColor(0xFFF7F8FE, palette.surface, 0.30f);
+                int topC = blendColor(0xD8FCFCFE, palette.surface, 0.22f);
+                int midC = blendColor(0xAAF2F3F9, palette.accentContainer, 0.18f);
+                int botC = blendColor(0xCCFDFDFE, palette.surface, 0.22f);
                 bodyColors = new int[]{topC, midC, botC};
             }
             fillPaint.setShader(new LinearGradient(
-                    cx - radius * 0.72f, cy - radius * 0.85f,
-                    cx + radius * 0.78f, cy + radius * 0.88f,
+                    cx, cy - radius, cx, cy + radius,
                     bodyColors, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawCircle(cx, cy, radius, fillPaint);
 
-            // 3. Water-drop curved top-left specular dome highlight + bottom-right internal caustic crescent
+            // 3. Glisse subtle top-lip specular sheen & faint inner refraction
             canvas.save();
             clipPath.reset();
             clipPath.addCircle(cx, cy, radius, Path.Direction.CW);
             canvas.clipPath(clipPath);
-
-            if (palette.isNight || palette.isAmoled) {
-                int domeTop = palette.isAmoled ? 0x6AFFFFFF : 0x7CFFFFFF;
-                int domeMid = palette.isAmoled ? 0x20FFFFFF : 0x28FFFFFF;
-                glossPaint.setShader(new RadialGradient(
-                        cx - radius * 0.35f, cy - radius * 0.37f, radius * 0.78f,
-                        new int[]{domeTop, domeMid, 0x00FFFFFF},
-                        new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx - radius * 0.24f, cy - radius * 0.28f, radius * 0.78f, glossPaint);
-
-                // Crisp angled wet pinpoint reflection on dark water droplet curvature
-                float glintX = cx - radius * 0.34f;
-                float glintY = cy - radius * 0.36f;
-                canvas.save();
-                canvas.rotate(-36f, glintX, glintY);
-                glossPaint.setShader(new RadialGradient(
-                        glintX, glintY, radius * 0.32f,
-                        new int[]{0xB8FFFFFF, 0x42FFFFFF, 0x00FFFFFF},
-                        new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawOval(glintX - radius * 0.28f, glintY - radius * 0.14f,
-                        glintX + radius * 0.28f, glintY + radius * 0.14f, glossPaint);
-                canvas.restore();
-
-                int causticColor = blendAlpha(blendColor(palette.accent, 0xFFFFFFFF, 0.50f),
-                        palette.isAmoled ? 0.42f : 0.48f);
-                glossPaint.setShader(new RadialGradient(
-                        cx + radius * 0.24f, cy + radius * 0.54f, radius * 0.62f,
-                        new int[]{causticColor, 0x24FFFFFF, 0x00FFFFFF},
-                        new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx + radius * 0.20f, cy + radius * 0.52f, radius * 0.62f, glossPaint);
-            } else {
-                glossPaint.setShader(new RadialGradient(
-                        cx - radius * 0.36f, cy - radius * 0.38f, radius * 0.82f,
-                        new int[]{0xD8FFFFFF, 0x00FFFFFF},
-                        new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx - radius * 0.26f, cy - radius * 0.30f, radius * 0.80f, glossPaint);
-
-                glossPaint.setShader(new RadialGradient(
-                        cx + radius * 0.24f, cy + radius * 0.54f, radius * 0.62f,
-                        new int[]{0x85FFFFFF, 0x00FFFFFF},
-                        new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx + radius * 0.20f, cy + radius * 0.52f, radius * 0.62f, glossPaint);
-            }
+            glossPaint.setShader(new LinearGradient(
+                    cx, cy - radius, cx, cy,
+                    palette.isNight ? 0x38FFFFFF : 0xBAFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            canvas.drawOval(cx - radius * 0.78f, cy - radius * 0.94f,
+                    cx + radius * 0.78f, cy - radius * 0.08f, glossPaint);
             canvas.restore();
 
-            // 4. Outer 3D Fresnel specular rim
+            // 4. Glisse outer hairline outline (--lg-field-outline) + along-edge lit rim (--lg-rim-lit)
+            float outlineW = 0.6f * d;
+            rimPaint.setStrokeWidth(outlineW);
+            rimPaint.setShader(null);
+            rimPaint.setColor(palette.isAmoled ? 0x3CA8C7FA : (palette.isNight ? 0x33000000 : 0x10000000));
+            canvas.drawCircle(cx, cy, radius, rimPaint);
+
             float strokeW = 1.25f * d;
             rimPaint.setStrokeWidth(strokeW);
             int[] rimColors = palette.isAmoled
-                    ? new int[]{0xC2E8F0FF, 0x1EFFFFFF, blendAlpha(blendColor(palette.accent, 0xFFFFFFFF, 0.42f), 0.58f)}
+                    ? new int[]{0x82A8C7FA, 0x1CFFFFFF, 0x58A8C7FA}
                     : (palette.isNight
-                    ? new int[]{0xD2FFFFFF, 0x26FFFFFF, blendAlpha(blendColor(palette.accent, 0xFFFFFFFF, 0.48f), 0.66f)}
-                    : new int[]{0xFFFFFFFF, 0x358690B8, 0xF2FFFFFF});
+                    ? new int[]{0x52FFFFFF, 0x12FFFFFF, 0x34FFFFFF}
+                    : new int[]{0xFFFFFFFF, 0x26FFFFFF, 0xDCFFFFFF});
             rimPaint.setShader(new LinearGradient(
-                    cx - radius, cy - radius, cx + radius, cy + radius,
+                    cx, cy - radius, cx, cy + radius,
                     rimColors, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawCircle(cx, cy, radius - strokeW * 0.5f, rimPaint);
         }
@@ -1069,6 +1035,7 @@ public final class GboardM3Helper {
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final RectF innerRect = new RectF();
+        private boolean pressed = false;
 
         LiquidGlassPillDrawable(Context context, Palette palette) {
             this.context = context;
@@ -1077,66 +1044,81 @@ public final class GboardM3Helper {
         }
 
         @Override
+        public boolean isStateful() {
+            return true;
+        }
+
+        @Override
+        protected boolean onStateChange(int[] state) {
+            boolean p = false;
+            for (int s : state) {
+                if (s == android.R.attr.state_pressed) {
+                    p = true;
+                    break;
+                }
+            }
+            if (pressed != p) {
+                pressed = p;
+                invalidateSelf();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
         public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
 
             float d = context.getResources().getDisplayMetrics().density;
-            float pad = 2.0f * d;
+            float pad = 1.8f * d;
             rect.set(b.left + pad, b.top + pad, b.right - pad, b.bottom - pad);
             if (rect.width() <= 4f || rect.height() <= 4f) return;
             float r = rect.height() / 2f;
 
-            // Shadow (whisper-soft ambient glow, zero shadow on AMOLED)
+            // Glisse .lg-button.lg-glass[data-rim] drop shadow
             if (!palette.isAmoled) {
-                int shadowColor = palette.isNight ? 0x28000000 : 0x0D1B2444;
-                for (int i = 2; i >= 1; i--) {
-                    float ex = i * 0.75f * d;
-                    int a = Math.round(Color.alpha(shadowColor) * (i == 2 ? 0.45f : 0.75f));
-                    shadowPaint.setColor(Color.argb(a, Color.red(shadowColor), Color.green(shadowColor), Color.blue(shadowColor)));
-                    innerRect.set(rect.left - ex * 0.3f, rect.top + 0.9f * d,
-                            rect.right + ex * 0.3f, rect.bottom + 1.4f * d + ex);
-                    canvas.drawRoundRect(innerRect, r + ex * 0.4f, r + ex * 0.4f, shadowPaint);
-                }
+                shadowPaint.setColor(palette.isNight ? 0x26000000 : 0x0F000000);
+                innerRect.set(rect.left, rect.top + 1.0f * d, rect.right, rect.bottom + 1.6f * d);
+                canvas.drawRoundRect(innerRect, r, r, shadowPaint);
             }
 
-            // Glossy capsule fill (tinted with dynamic system / theme palette)
+            // Glisse field-glass fill (--lg-field-glass / --lg-field-glass-active)
             int[] bodyColors = palette.isAmoled
-                    ? new int[]{0xFF151926, 0xFF0A0C12, 0xFF121622}
+                    ? (pressed ? new int[]{0xF0283044, 0xF0181D2C, 0xF0202638} : new int[]{0xEB1A1F2E, 0xEB0E121C, 0xEB151A28})
                     : (palette.isNight
-                    ? new int[]{
-                            blendColor(0xFF282D42, palette.surfaceAlt, 0.45f),
-                            blendColor(0xFF1C2032, palette.surface, 0.45f),
-                            blendColor(0xFF24293E, palette.accentContainer, 0.28f)
-                    }
-                    : new int[]{
-                            blendColor(0xFFFAFBFD, palette.surface, 0.40f),
-                            blendColor(0xFFE5E8FC, palette.accentContainer, 0.42f),
-                            blendColor(0xFFF2F4FE, palette.surface, 0.40f)
-                    });
+                    ? (pressed ? new int[]{0x8CA2A6B6, 0x768D909C, 0x829599A8} : new int[]{0x6C7A7E8C, 0x56686A72, 0x62727684})
+                    : (pressed ? new int[]{0xDEECECF0, 0xCCE5E5EC, 0xD8F1F1F7} : new int[]{0xACFCFCFE, 0x86F4F5FA, 0x9EFDFDFF}));
             fillPaint.setShader(new LinearGradient(
                     rect.left, rect.top, rect.left, rect.bottom,
-                    bodyColors, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                    bodyColors, new float[]{0f, 0.50f, 1f}, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(rect, r, r, fillPaint);
 
-            // Top specular highlight band
-            innerRect.set(rect.left + 4f * d, rect.top + 1.5f * d, rect.right - 4f * d, rect.top + rect.height() * 0.48f);
-            int topHl = palette.isAmoled ? 0x20FFFFFF : (palette.isNight ? 0x28FFFFFF : 0x90FFFFFF);
+            // Glisse top-lip specular sheen
+            innerRect.set(rect.left + 6f * d, rect.top + 1.0f * d, rect.right - 6f * d, rect.top + rect.height() * 0.45f);
+            int topHl = palette.isAmoled ? 0x26FFFFFF : (palette.isNight ? 0x2EFFFFFF : 0xBAFFFFFF);
             glossPaint.setShader(new LinearGradient(
                     innerRect.left, innerRect.top, innerRect.left, innerRect.bottom,
                     topHl, 0x00FFFFFF, Shader.TileMode.CLAMP));
             canvas.drawRoundRect(innerRect, innerRect.height() / 2f, innerRect.height() / 2f, glossPaint);
 
-            // Bright specular border
-            float strokeW = 1.4f * d;
+            // Glisse outer hairline outline (--lg-field-outline)
+            float outlineW = 0.65f * d;
+            rimPaint.setStrokeWidth(outlineW);
+            rimPaint.setShader(null);
+            rimPaint.setColor(palette.isAmoled ? 0x3AA8C7FA : (palette.isNight ? 0x33000000 : 0x10000000));
+            canvas.drawRoundRect(rect, r, r, rimPaint);
+
+            // Glisse along-edge lit rim (brightest along top & bottom edges)
+            float strokeW = 1.25f * d;
             rimPaint.setStrokeWidth(strokeW);
             int[] rimColors = palette.isAmoled
-                    ? new int[]{0x66A8C7FA, 0x22FFFFFF, 0x44A8C7FA}
+                    ? new int[]{0x75A8C7FA, 0x1EFFFFFF, 0x52A8C7FA}
                     : (palette.isNight
-                    ? new int[]{0x55FFFFFF, 0x1AFFFFFF, 0x44A8C7FA}
-                    : new int[]{0xFAFFFFFF, 0x447B86B4, 0xE6FFFFFF});
+                    ? new int[]{0x4CFFFFFF, 0x12FFFFFF, 0x30FFFFFF}
+                    : new int[]{0xFFFFFFFF, 0x28FFFFFF, 0xDEFFFFFF});
             rimPaint.setShader(new LinearGradient(
-                    rect.left, rect.top, rect.right, rect.bottom,
+                    rect.left, rect.top, rect.left, rect.bottom,
                     rimColors, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             innerRect.set(rect.left + strokeW * 0.5f, rect.top + strokeW * 0.5f,
                     rect.right - strokeW * 0.5f, rect.bottom - strokeW * 0.5f);
@@ -1156,6 +1138,8 @@ public final class GboardM3Helper {
         private final RectF rect = new RectF();
         private boolean isChecked = false;
         private boolean isEnabled = true;
+        private float onFraction = 0f;
+        private ValueAnimator onAnimator = null;
 
         LiquidGlassSwitchTrackDrawable(Context context, Palette palette) {
             this.context = context;
@@ -1169,6 +1153,25 @@ public final class GboardM3Helper {
             return true;
         }
 
+        private void animateOnFraction(float target) {
+            if (onAnimator != null) {
+                onAnimator.cancel();
+            }
+            if (Math.abs(onFraction - target) < 0.01f) {
+                onFraction = target;
+                invalidateSelf();
+                return;
+            }
+            onAnimator = ValueAnimator.ofFloat(onFraction, target);
+            onAnimator.setDuration(165L);
+            onAnimator.setInterpolator(new DecelerateInterpolator(1.6f));
+            onAnimator.addUpdateListener(anim -> {
+                onFraction = (Float) anim.getAnimatedValue();
+                invalidateSelf();
+            });
+            onAnimator.start();
+        }
+
         @Override
         protected boolean onStateChange(int[] state) {
             boolean checked = false;
@@ -1177,13 +1180,18 @@ public final class GboardM3Helper {
                 if (s == android.R.attr.state_checked) checked = true;
                 if (s == android.R.attr.state_enabled) enabled = true;
             }
-            if (isChecked != checked || isEnabled != enabled) {
+            boolean changed = false;
+            if (isChecked != checked) {
                 isChecked = checked;
+                animateOnFraction(checked ? 1f : 0f);
+                changed = true;
+            }
+            if (isEnabled != enabled) {
                 isEnabled = enabled;
                 invalidateSelf();
-                return true;
+                changed = true;
             }
-            return false;
+            return changed;
         }
 
         @Override
@@ -1192,69 +1200,40 @@ public final class GboardM3Helper {
             if (bounds.width() <= 0 || bounds.height() <= 0) return;
 
             float d = context.getResources().getDisplayMetrics().density;
-            float strokeW = 1.5f * d;
+            float strokeW = 1.0f * d;
             rect.set(bounds.left + strokeW * 0.5f, bounds.top + strokeW * 0.5f,
                     bounds.right - strokeW * 0.5f, bounds.bottom - strokeW * 0.5f);
             float radius = rect.height() / 2f;
 
-            if (isChecked) {
-                int[] onColors;
-                if (palette.isAmoled) {
-                    onColors = new int[]{0xFF3E4C6E, 0xFF28334E};
-                } else if (palette.isNight) {
-                    onColors = new int[]{
-                            blendColor(0xFF4D5878, palette.accent, 0.45f),
-                            blendColor(0xFF38425E, palette.accentContainer, 0.45f)
-                    };
-                } else if ("default".equals(getSelectedThemeKey(context))) {
-                    onColors = new int[]{
-                            blendColor(0xFF5D657E, palette.accent, 0.52f),
-                            blendColor(0xFF464D66, palette.accent, 0.62f)
-                    };
-                } else {
-                    onColors = new int[]{palette.accent, blendAlpha(palette.accent, 0.85f)};
-                }
-                if (!isEnabled) {
-                    onColors = new int[]{blendAlpha(onColors[0], 0.45f), blendAlpha(onColors[1], 0.45f)};
-                }
-                fillPaint.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.left, rect.bottom,
-                        onColors[0], onColors[1], Shader.TileMode.CLAMP));
-                canvas.drawRoundRect(rect, radius, radius, fillPaint);
-
-                strokePaint.setStrokeWidth(strokeW);
-                strokePaint.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.right, rect.bottom,
-                        palette.isNight ? 0x66A8C7FA : 0xDDFFFFFF,
-                        palette.isNight ? 0x33FFFFFF : 0x88CFD6EA,
-                        Shader.TileMode.CLAMP));
-                canvas.drawRoundRect(rect, radius, radius, strokePaint);
+            // Off track (--lg-track)
+            int offColor = palette.isAmoled ? 0xFF1A1D27
+                    : (palette.isNight ? 0x4CEBEBF5 : 0x4C3B3B42);
+            // Dynamic system / theme accent (auto-adapts to system & selected theme)
+            int onColor;
+            if (palette.isAmoled) {
+                onColor = blendColor(0xFF2E3B5C, palette.accent, 0.70f);
+            } else if ("default".equals(getSelectedThemeKey(context))) {
+                onColor = palette.accent;
             } else {
-                int[] offColors;
-                if (palette.isAmoled) {
-                    offColors = new int[]{0xFF151822, 0xFF0E1018};
-                } else if (palette.isNight) {
-                    offColors = new int[]{0xFF2A2E3E, 0xFF202432};
-                } else {
-                    offColors = new int[]{0xFFE1E4F0, 0xFFD2D7E8};
-                }
-                fillPaint.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.left, rect.bottom,
-                        offColors[0], offColors[1], Shader.TileMode.CLAMP));
-                canvas.drawRoundRect(rect, radius, radius, fillPaint);
-
-                strokePaint.setStrokeWidth(strokeW);
-                strokePaint.setShader(new LinearGradient(
-                        rect.left, rect.top, rect.right, rect.bottom,
-                        palette.isNight ? 0x44FFFFFF : 0xEEFFFFFF,
-                        palette.isNight ? 0x22FFFFFF : 0x668E99BE,
-                        Shader.TileMode.CLAMP));
-                canvas.drawRoundRect(rect, radius, radius, strokePaint);
+                onColor = palette.accent;
             }
+            int trackColor = blendColor(offColor, onColor, onFraction);
+            if (!isEnabled) {
+                trackColor = blendAlpha(trackColor, 0.40f);
+            }
+            fillPaint.setShader(null);
+            fillPaint.setColor(trackColor);
+            canvas.drawRoundRect(rect, radius, radius, fillPaint);
+
+            // Subtle inner glass hairline on track edge
+            strokePaint.setStrokeWidth(strokeW);
+            strokePaint.setShader(null);
+            strokePaint.setColor(palette.isNight ? 0x22FFFFFF : 0x18000000);
+            canvas.drawRoundRect(rect, radius, radius, strokePaint);
         }
 
         @Override public int getIntrinsicWidth() { return dp(context, 54); }
-        @Override public int getIntrinsicHeight() { return dp(context, 32); }
+        @Override public int getIntrinsicHeight() { return dp(context, 28); }
         @Override public void setAlpha(int alpha) { fillPaint.setAlpha(alpha); strokePaint.setAlpha(alpha); }
         @Override public void setColorFilter(ColorFilter colorFilter) {}
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
@@ -1263,27 +1242,23 @@ public final class GboardM3Helper {
     private static final class LiquidGlassSwitchThumbDrawable extends Drawable {
         private final Context context;
         private final Palette palette;
-        private final boolean showCheckmark;
         private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint checkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path checkPath = new Path();
+        private final RectF thumbRect = new RectF();
+        private final RectF innerRect = new RectF();
         private boolean isChecked = false;
+        private boolean isPressed = false;
         private boolean isEnabled = true;
+        private float liftFraction = 0f;
+        private ValueAnimator liftAnimator = null;
 
         LiquidGlassSwitchThumbDrawable(Context context, Palette palette, boolean showCheckmark) {
             this.context = context;
             this.palette = palette;
-            this.showCheckmark = showCheckmark;
-            float d = context.getResources().getDisplayMetrics().density;
             thumbPaint.setStyle(Paint.Style.FILL);
             rimPaint.setStyle(Paint.Style.STROKE);
-            rimPaint.setStrokeWidth(1.0f * d);
-            checkPaint.setStyle(Paint.Style.STROKE);
-            checkPaint.setStrokeCap(Paint.Cap.ROUND);
-            checkPaint.setStrokeJoin(Paint.Join.ROUND);
-            checkPaint.setStrokeWidth(2.1f * d);
         }
 
         @Override
@@ -1291,21 +1266,56 @@ public final class GboardM3Helper {
             return true;
         }
 
+        private void animateLift(float target, boolean overshoot) {
+            if (liftAnimator != null) {
+                liftAnimator.cancel();
+            }
+            if (Math.abs(liftFraction - target) < 0.01f) {
+                liftFraction = target;
+                invalidateSelf();
+                return;
+            }
+            liftAnimator = ValueAnimator.ofFloat(liftFraction, target);
+            liftAnimator.setDuration(165L);
+            liftAnimator.setInterpolator(overshoot ? new OvershootInterpolator(1.05f) : new DecelerateInterpolator(1.5f));
+            liftAnimator.addUpdateListener(anim -> {
+                liftFraction = Math.max(0f, Math.min(1.15f, (Float) anim.getAnimatedValue()));
+                invalidateSelf();
+            });
+            liftAnimator.start();
+        }
+
         @Override
         protected boolean onStateChange(int[] state) {
             boolean checked = false;
+            boolean pressed = false;
             boolean enabled = false;
             for (int s : state) {
                 if (s == android.R.attr.state_checked) checked = true;
+                if (s == android.R.attr.state_pressed) pressed = true;
                 if (s == android.R.attr.state_enabled) enabled = true;
             }
-            if (isChecked != checked || isEnabled != enabled) {
+            boolean changed = false;
+            if (isPressed != pressed) {
+                isPressed = pressed;
+                animateLift(pressed ? 1f : 0f, pressed);
+                changed = true;
+            }
+            if (isChecked != checked) {
                 isChecked = checked;
+                if (!isPressed) {
+                    // Quick tap still briefly lifts the glass lens & settles
+                    liftFraction = 0.65f;
+                    animateLift(0f, false);
+                }
+                changed = true;
+            }
+            if (isEnabled != enabled) {
                 isEnabled = enabled;
                 invalidateSelf();
-                return true;
+                changed = true;
             }
-            return false;
+            return changed;
         }
 
         @Override
@@ -1314,55 +1324,58 @@ public final class GboardM3Helper {
             float cx = bounds.exactCenterX();
             float cy = bounds.exactCenterY();
             float d = context.getResources().getDisplayMetrics().density;
-            float r = isChecked ? (11.5f * d) : (10.5f * d);
 
-            // Subtle thumb drop shadow
-            shadowPaint.setColor(palette.isNight ? 0x44000000 : 0x161B2440);
-            canvas.drawCircle(cx, cy + 1.2f * d, r + 0.6f * d, shadowPaint);
+            // Glisse Switch Thumb: pill-shaped capsule at rest (scale 1.0), lifts into a larger
+            // clear Liquid Glass lens (scale -> 1.24, face fades translucent) when pressed/dragged!
+            float lift = Math.max(0f, Math.min(1f, liftFraction));
+            float scale = 1.0f + 0.24f * liftFraction;
+            float halfW = (13.2f * d) * scale;
+            float halfH = (10.4f * d) * scale;
+            thumbRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
+            float radius = thumbRect.height() / 2f;
 
-            if (isChecked) {
-                int[] thumbColors = isEnabled
-                        ? new int[]{0xFFFFFFFF, 0xFFF1F3FA}
-                        : new int[]{0xAAFFFFFF, 0x99E0E4F0};
-                thumbPaint.setShader(new LinearGradient(
-                        cx, cy - r, cx, cy + r, thumbColors[0], thumbColors[1], Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx, cy, r, thumbPaint);
+            // Drop shadow deepens softly as thumb lifts into a lens
+            int shadowAlpha = Math.round((palette.isNight ? 0x44 : 0x1D) + (0x1A * lift));
+            shadowPaint.setColor(Color.argb(shadowAlpha, 0, 0, 0));
+            innerRect.set(thumbRect.left - 0.3f * d, thumbRect.top + (1.0f + 1.4f * lift) * d,
+                    thumbRect.right + 0.3f * d, thumbRect.bottom + (1.4f + 2.2f * lift) * d);
+            canvas.drawRoundRect(innerRect, radius, radius, shadowPaint);
 
-                rimPaint.setColor(0xFFFFFFFF);
-                canvas.drawCircle(cx, cy, r - 0.5f * d, rimPaint);
+            // Solid white face at rest -> fades to translucent clear glass lens when lifted (Glisse face.opacity: 1 -> 0.15)
+            int faceAlpha = isEnabled ? Math.round(255f * (1f - 0.78f * lift)) : 140;
+            int topFace = Color.argb(faceAlpha, 255, 255, 255);
+            int botFace = Color.argb(faceAlpha, 244, 246, 252);
+            thumbPaint.setShader(new LinearGradient(
+                    thumbRect.left, thumbRect.top, thumbRect.left, thumbRect.bottom,
+                    topFace, botFace, Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(thumbRect, radius, radius, thumbPaint);
 
-                if (showCheckmark) {
-                    int checkColor;
-                    if (palette.isAmoled || palette.isNight) {
-                        checkColor = blendColor(0xFF28334E, palette.accentContainer, 0.40f);
-                    } else if ("default".equals(getSelectedThemeKey(context))) {
-                        checkColor = blendColor(0xFF4D5467, palette.accent, 0.58f);
-                    } else {
-                        checkColor = palette.accent;
-                    }
-                    checkPaint.setColor(isEnabled ? checkColor : blendAlpha(checkColor, 0.5f));
-                    checkPath.reset();
-                    checkPath.moveTo(cx - (4.2f * d), cy - (0.1f * d));
-                    checkPath.lineTo(cx - (1.2f * d), cy + (2.9f * d));
-                    checkPath.lineTo(cx + (4.4f * d), cy - (3.0f * d));
-                    canvas.drawPath(checkPath, checkPaint);
-                }
-            } else {
-                int[] thumbColors = palette.isNight
-                        ? new int[]{0xFFBFC6DC, 0xFF949DB8}
-                        : new int[]{0xFFFFFFFF, 0xFFF0F2FA};
-                thumbPaint.setShader(new LinearGradient(
-                        cx, cy - r, cx, cy + r, thumbColors[0], thumbColors[1], Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx, cy, r, thumbPaint);
-
-                rimPaint.setColor(palette.isNight ? 0x66FFFFFF : 0xFFFFFFFF);
-                canvas.drawCircle(cx, cy, r - 0.5f * d, rimPaint);
+            // Clear glass lens tint + top-lip specular refraction when lifted
+            if (lift > 0.02f) {
+                int glassTop = Color.argb(Math.round(88f * lift), 255, 255, 255);
+                int glassBot = Color.argb(Math.round(42f * lift), 235, 242, 255);
+                glossPaint.setShader(new LinearGradient(
+                        thumbRect.left, thumbRect.top, thumbRect.left, thumbRect.bottom,
+                        glassTop, glassBot, Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(thumbRect, radius, radius, glossPaint);
             }
+
+            // Crisp Glisse Fresnel glass rim around the thumb lens
+            float sw = (0.9f + 0.55f * lift) * d;
+            rimPaint.setStrokeWidth(sw);
+            int rimTop = Color.argb(Math.round(215 + 40 * lift), 255, 255, 255);
+            int rimBot = Color.argb(Math.round(130 + 95 * lift), 228, 234, 248);
+            rimPaint.setShader(new LinearGradient(
+                    thumbRect.left, thumbRect.top, thumbRect.left, thumbRect.bottom,
+                    rimTop, rimBot, Shader.TileMode.CLAMP));
+            innerRect.set(thumbRect.left + sw * 0.5f, thumbRect.top + sw * 0.5f,
+                    thumbRect.right - sw * 0.5f, thumbRect.bottom - sw * 0.5f);
+            canvas.drawRoundRect(innerRect, radius, radius, rimPaint);
         }
 
-        @Override public int getIntrinsicWidth() { return dp(context, 32); }
+        @Override public int getIntrinsicWidth() { return dp(context, 34); }
         @Override public int getIntrinsicHeight() { return dp(context, 32); }
-        @Override public void setAlpha(int alpha) { thumbPaint.setAlpha(alpha); checkPaint.setAlpha(alpha); }
+        @Override public void setAlpha(int alpha) { thumbPaint.setAlpha(alpha); }
         @Override public void setColorFilter(ColorFilter colorFilter) {}
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
@@ -2018,6 +2031,19 @@ public final class GboardM3Helper {
                 }
             }
 
+            // 5b. All Buttons in Liquid Glass UI (Glisse .lg-button.lg-glass[data-rim])
+            if (liquidGlass && view instanceof Button && !(view instanceof CompoundButton) && vid != 0x7f0b29a1 && vid != 0x7f0b29ff) {
+                String btnTag = "glisse_btn_" + hierarchyTag;
+                if (!btnTag.equals(sStyledViews.get(view))) {
+                    sStyledViews.put(view, btnTag);
+                    view.setBackgroundTintList(null);
+                    view.setBackground(createLiquidGlassPillButtonDrawable(ctx, palette));
+                    Button btn = (Button) view;
+                    btn.setAllCaps(false);
+                    btn.setTextColor(palette.textPrimary);
+                }
+            }
+
             // 6. Sliders (Font size, Emoji size)
             if (className.contains("com.google.android.material.slider.Slider")) {
                 String tag = "slider_v3_" + hierarchyTag;
@@ -2066,23 +2092,23 @@ public final class GboardM3Helper {
                 }
             }
 
-            // 7. Native Switch & SwitchCompat / MaterialSwitch
-            if (liquidGlass && view instanceof Switch) {
-                String tag = "switch_" + hierarchyTag;
+            // 7. Native Switch & SwitchCompat / MaterialSwitch (Glisse animated liquid glass lens switch across all modes)
+            if (view instanceof Switch) {
+                String tag = "glisse_switch_v4_" + hierarchyTag;
                 if (!tag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, tag);
                     Switch sw = (Switch) view;
                     sw.setThumbTintList(null);
                     sw.setTrackTintList(null);
                     sw.setTrackDrawable(createLiquidGlassSwitchTrackDrawable(ctx, palette));
-                    sw.setThumbDrawable(createLiquidGlassSwitchThumbDrawable(ctx, palette, true));
+                    sw.setThumbDrawable(createLiquidGlassSwitchThumbDrawable(ctx, palette, false));
                 }
-            } else if (liquidGlass && (className.contains("SwitchCompat") || className.contains("MaterialSwitch"))) {
-                String tag = "switchcompat_v3_" + hierarchyTag;
+            } else if (className.contains("SwitchCompat") || className.contains("MaterialSwitch")) {
+                String tag = "glisse_switchcompat_v4_" + hierarchyTag;
                 if (!tag.equals(sStyledViews.get(view))) {
                     sStyledViews.put(view, tag);
                     Drawable track = createLiquidGlassSwitchTrackDrawable(ctx, palette);
-                    Drawable thumb = createLiquidGlassSwitchThumbDrawable(ctx, palette, true);
+                    Drawable thumb = createLiquidGlassSwitchThumbDrawable(ctx, palette, false);
                     track.setCallback(view);
                     thumb.setCallback(view);
                     try {

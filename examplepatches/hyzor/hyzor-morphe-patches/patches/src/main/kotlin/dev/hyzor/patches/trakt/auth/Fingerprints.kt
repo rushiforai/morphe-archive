@@ -1,15 +1,17 @@
 /*
- * Original work for this bundle, added with the Trakt 3.28.0 port.
+ * Original work for this bundle, added with the Trakt 3.28.0 port and re-resolved for 3.31.0.
  */
 
 package dev.hyzor.patches.trakt.auth
 
 import app.morphe.patcher.Fingerprint
+import dev.hyzor.patches.trakt.shared.Constants.AUTH_TAB_CATEGORY
 import dev.hyzor.patches.trakt.shared.Constants.AUTH_HELPER
 import dev.hyzor.patches.trakt.shared.Constants.AUTH_REDIRECT_FLAG
 
 /**
- * `jr8.v(Object)` — the coroutine that builds the Trakt OAuth URL and launches the browser.
+ * `pa9.v(Object)` — the coroutine that builds the Trakt OAuth URL and launches the browser
+ * (`jr8.v(Object)` was its 3.28.0 name; the state machine is only found by its string anchor).
  *
  * The method is an R8-obfuscated state machine, so it is matched by the unique
  * `mobile_https_auth_callback_enabled_2` Remote Config key it reads. When that flag is on it
@@ -25,7 +27,7 @@ object HttpsAuthCallbackFingerprint : Fingerprint(
 )
 
 /**
- * `s2j.b(MainActivity, String)Z` — whether the browser package supports AndroidX AuthTab.
+ * `nak.e(MainActivity, String)Z` — whether the browser package supports AndroidX AuthTab.
  *
  * AuthTab hands the OAuth result straight back to the app, but only after Chrome verifies the
  * app's signing certificate against `https://app.trakt.tv/.well-known/assetlinks.json`. A
@@ -33,13 +35,19 @@ object HttpsAuthCallbackFingerprint : Fingerprint(
  * patch makes the check answer `false`, which sends the auth flow down its regular Custom Tab
  * branch; Chrome then delivers the HTTPS callback through the app-link filter that
  * `MainActivity` already declares.
+ *
+ * The class and method letters move with every build (`Ls2j;->b()` in 3.28.0, `Lnak;->e()` in
+ * 3.31.0), so the AuthTab category literal is kept as a second anchor: it is the filter the
+ * method queries, and it fails the fingerprint if Trakt ever stops asking the AuthTab question
+ * here instead of silently patching a same-named method that no longer decides the flow.
  */
 object AuthTabSupportFingerprint : Fingerprint(
     definingClass = AUTH_HELPER,
-    name = "b",
+    name = "e",
     returnType = "Z",
     parameters = listOf(
         "Ltv/trakt/trakt/MainActivity;",
         "Ljava/lang/String;",
     ),
+    strings = listOf(AUTH_TAB_CATEGORY),
 )

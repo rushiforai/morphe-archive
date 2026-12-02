@@ -8,12 +8,13 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  *
- * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.patches.youtube.video.playback
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.OpcodesFilter
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
@@ -152,47 +153,70 @@ internal object NewFlyoutMenuFeatureFlagFingerprint : Fingerprint(
     )
 )
 
-internal object ShowVideoQualityQuickMenuFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "V",
-    strings = listOf("VIDEO_QUALITIES_QUICK_MENU_BOTTOM_SHEET_FRAGMENT"),
-    filters = listOf(
-        opcode(Opcode.MOVE_RESULT),
-        opcode(
-            opcode = Opcode.IF_NEZ,
-            location = MatchAfterWithin(3)
-        ),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            name = "getSupportFragmentManager",
-            location = MatchAfterWithin(3)
-        ),
-        methodCall(
-            opcode = Opcode.INVOKE_VIRTUAL,
-            parameters = listOf("L", "Ljava/lang/String;"),
-            returnType = "V",
-            location = MatchAfterWithin(5)
-        )
-    )
-)
-
-internal object ShortsQualityMenuFingerprint : Fingerprint(
+/**
+ * The quality menu of a player. Regular videos, Shorts and the other players each have one.
+ * It shows the quick menu, or the list of the qualities if its parameter is true,
+ * and announces that the qualities are unavailable if it has none.
+ */
+internal object QualityMenuFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     parameters = listOf("Z"),
     returnType = "V",
     filters = listOf(
+        fieldAccess( // If the menu has qualities to select.
+            opcode = Opcode.IGET_BOOLEAN,
+            definingClass = "this",
+            type = "Z"
+        ),
         resourceLiteral(STRING, "video_quality_unavailable_announcement")
     )
 )
 
-internal object ShortsQualityConstructorFingerprint : Fingerprint(
-    classFingerprint = ShortsQualityMenuFingerprint,
+/**
+ * The quality menu of a player, created with the activity that shows it.
+ */
+internal object QualityMenuConstructorFingerprint : Fingerprint(
+    classFingerprint = QualityMenuFingerprint,
     name = "<init>",
     filters = listOf(
-        fieldAccess(
-            opcode = Opcode.IPUT_OBJECT,
-            definingClass = "this"
+        methodCall(smali = "Ljava/lang/Object;-><init>()V")
+    )
+)
+
+/**
+ * Creates the view of the list of the qualities, from the view of its style.
+ */
+internal object QualityListMenuViewFingerprint : Fingerprint(
+    classFingerprint = VideoQualityItemOnClickParentFingerprint,
+    returnType = "Landroid/view/View;",
+    parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;"),
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_INTERFACE,
+            returnType = "Landroid/view/View;",
+            parameters = listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;")
         )
+    )
+)
+
+/**
+ * Sets the style of the list of the qualities, which comes from the server, and creates the view of that style:
+ * with the current quality above the qualities, or without it.
+ * The list is a field of the quality menu, so the style field is checked to be a field of the list.
+ */
+internal object QualityListStyleFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("[L", "I", "Z"),
+    filters = listOf(
+        string("menu_item_video_quality"),
+        fieldAccess( // Style of the list.
+            opcode = Opcode.IPUT,
+            type = "I"
+        ),
+        opcode(Opcode.IF_NE, location = MatchAfterImmediately()),
+        opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
+        opcode(Opcode.NEW_INSTANCE, location = MatchAfterWithin(4))
     )
 )
 

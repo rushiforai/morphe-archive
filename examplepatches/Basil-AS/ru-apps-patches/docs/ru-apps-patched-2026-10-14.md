@@ -1,4 +1,6 @@
-# RuStore apps: patched APK artifact report (2026-10-14)
+# RuStore apps: patched APK artifact report (2026-10-14) — ARCHIVED / runtime unverified
+
+> Archived static artifact report. This does not verify the current beta. See [current beta status](ru/beta-status.md).
 
 ## Result and limits
 
@@ -8,7 +10,7 @@ This is static artifact validation, not a claim that all apps launch without err
 
 The eight split applications are complete loose APK sets for `adb install-multiple`, with the patched base and every required configuration APK part in `artifacts/ru-apps-split-20261014/`. They are not bundletool `.apks` archives. Installation was not run. Do not install financial-app outputs over existing installations. The table lists individual APK checksums; `set_sha256` in the local split manifest describes a per-app archive representation, not the loose APK directory. `installable_package_verified` in the combined manifest records static package/signature/archive checks, not a device install; `runtime_install_verified` is false.
 
-APK files are available directly in the working tree: standalone outputs and reports in `artifacts/ru-apps-patched-20261014/`, split sets in `artifacts/ru-apps-split-20261014/`. The combined index is `artifacts/ru-apps-patched-20261014/manifest.json`. Patch source and compatibility targets are versioned in GitHub; generated APK binaries remain local artifacts.
+Historical APK outputs were kept privately; their relative artifact names were: standalone outputs and reports in `artifacts/ru-apps-patched-20261014/`, split sets in `artifacts/ru-apps-split-20261014/`. The combined index is `artifacts/ru-apps-patched-20261014/manifest.json`. Patch source and compatibility targets are versioned in GitHub; generated APK binaries remain local artifacts.
 
 ## Patch selection
 

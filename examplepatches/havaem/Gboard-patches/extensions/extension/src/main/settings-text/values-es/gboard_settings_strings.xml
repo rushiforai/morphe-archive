@@ -436,6 +436,8 @@
     <string name="gboard_patches_clipboard_section_extensions">Extensiones</string>
     <string name="gboard_patches_clipboard_card_preview_limit_title">Mostrar solo los primeros 1000 caracteres en las tarjetas del portapapeles</string>
     <string name="gboard_patches_clipboard_card_preview_limit_summary">Gboard coloca el texto completo dentro de cada tarjeta en la página del Portapapeles y lo renderiza repetidamente, lo que puede provocar tirones al desplazarse verticalmente. Esta opción hace que cada tarjeta conserve solo los primeros 1000 caracteres al renderizarse para evitar lentitud al desplazarse.</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_title">Quitar parámetros de seguimiento de los enlaces copiados</string>
+    <string name="gboard_patches_clipboard_strip_url_tracking_summary">Elimina parámetros que solo sirven para rastrear, como utm_*, fbclid, gclid y si de YouTube/Spotify, antes de guardar los enlaces en el historial del portapapeles. Los demás parámetros se conservan.</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_title">Mostrar contenido sensible del portapapeles</string>
     <string name="gboard_patches_clipboard_show_sensitive_content_summary">Muestra el texto original en lugar de puntos para los elementos del portapapeles marcados como sensibles por gestores de contraseñas, navegación de incógnito u otras aplicaciones. Esto puede exponer contraseñas y datos privados en la pantalla.</string>
     <string name="gboard_patches_preview_sensitive_content_enabled_caption">Activado: texto original</string>

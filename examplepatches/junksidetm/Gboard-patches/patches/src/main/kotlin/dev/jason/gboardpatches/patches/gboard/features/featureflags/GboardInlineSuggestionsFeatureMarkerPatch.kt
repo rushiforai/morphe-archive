@@ -4,7 +4,7 @@ import app.morphe.patcher.patch.resourcePatch
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardInlineSuggestionsFeatureMarkerPatch = resourcePatch(
-    description = "標記 inline suggestions rollout flag patch 已打入 target APK"
+    description = "Mark the inline suggestions rollout flag patch as applied to the target APK."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

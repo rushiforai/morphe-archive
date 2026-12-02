@@ -108,7 +108,7 @@ private val disableRuStoreAnalyticsManifestPatch = resourcePatch {
 val disableRuStoreAnalyticsPatch = bytecodePatch(
     name = "Disable analytics",
     description = "Disables analytics and tracking in RuStore.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
 

@@ -15,7 +15,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
-import android.widget.Switch;
+import android.widget.CompoundButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -35,6 +35,8 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     private static final int REQ_PICK_WALLPAPER = 5201;
 
     private TextView wallpaperModeSummary;
+    private boolean awaitingSamsungWallpaper = false;
+    private long samsungWallpaperPrevMod = -1L;
     private TextView wallpaperDimValue;
     private TextView weatherCitySummary;
     private TextView weatherUnitSummary;
@@ -43,6 +45,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     private TextView fabPosSummary;
     private TextView startupModeSummary;
     private TextView weatherStyleSummary;
+    private TextView weatherForecastSummary;
     private LinearLayout weatherCityRow;
     private LinearLayout weatherUnitRow;
 
@@ -88,6 +91,11 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXStrings.get(SBrowserXStrings.SP_WP_PICK_PHONE),
                 SBrowserXStrings.get(SBrowserXStrings.SP_WP_PICK_PHONE_SUM),
                 textPrimary, textSecondary, v -> launchPhoneWallpaperPicker());
+        wpCard.addView(divider(night));
+        addRow(wpCard,
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_SAMSUNG_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_SAMSUNG_SUM),
+                textPrimary, textSecondary, v -> launchSamsungWallpaperPicker());
         wpCard.addView(divider(night));
         addSwitchRow(wpCard,
                 SBrowserXStrings.get(SBrowserXStrings.SP_WP_DAILY_TITLE),
@@ -139,6 +147,11 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXStrings.get("sp_wx_style"),
                 weatherStyleLabel(),
                 textPrimary, textSecondary, v -> showWeatherStyleDialog(night));
+        wxCard.addView(divider(night));
+        weatherForecastSummary = addRow(wxCard,
+                SBrowserXStrings.get("sp_wx_forecast"),
+                weatherForecastLabel(),
+                textPrimary, textSecondary, v -> showWeatherForecastDialog(night));
         root.addView(wxCard);
 
         // --- Card 4: Shortcuts ---
@@ -156,6 +169,19 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 (btn, checked) -> {
                     SBrowserXPrefs.setStartPageTileFillEnabled(this, checked);
                     dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                });
+        scCard.addView(divider(night));
+        final View addrScDot = createTealDot();
+        addrScDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS)
+                ? View.VISIBLE : View.GONE);
+        addSwitchRow(scCard,
+                SBrowserXStrings.get(SBrowserXStrings.SP_ADDR_SHORTCUTS_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.SP_ADDR_SHORTCUTS_SUMMARY),
+                SBrowserXPrefs.isStartPageAddressBarShortcutsEnabled(this), night, textPrimary, textSecondary,
+                addrScDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setStartPageAddressBarShortcutsEnabled(this, checked);
+                    addrScDot.setVisibility(View.GONE);
                 });
         scCard.addView(divider(night));
         boolean ruLang = SBrowserXStrings.getAppLang().startsWith("ru");
@@ -209,6 +235,69 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (awaitingSamsungWallpaper) {
+            awaitingSamsungWallpaper = false;
+            importSamsungWallpaperIfUpdated();
+        }
+    }
+
+    private File resolveSamsungWallpaperFile() {
+        try {
+            File qaDir = getApplicationContext().getDir("qa_images", MODE_PRIVATE);
+            String fileName = "qa_wallpaper";
+            try {
+                Class<?> wuCls = Class.forName("com.sec.android.app.sbrowser.wallpaper.utils.WallpaperUtils");
+                Object inst = wuCls.getField("INSTANCE").get(null);
+                Object res = wuCls.getMethod("getFileName", android.content.Context.class).invoke(inst, this);
+                if (res instanceof String && !((String) res).isEmpty()) {
+                    fileName = (String) res;
+                }
+            } catch (Throwable ignored) {}
+            File primary = new File(qaDir, fileName + ".jpg");
+            if (primary.exists() && primary.length() > 0) return primary;
+            File fallback = new File(qaDir, "qa_wallpaper.jpg");
+            if (fallback.exists() && fallback.length() > 0) return fallback;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private void launchSamsungWallpaperPicker() {
+        try {
+            SBrowserXPrefs.setStartPageWallpaperMode(this, SBrowserXStartPageServer.WALLPAPER_SAMSUNG);
+            SBrowserXStartPageServer.invalidateWallpaperCache();
+            SBrowserXPrefs.bumpStartPageWallpaperVersion(this);
+            refreshState();
+            awaitingSamsungWallpaper = true;
+
+            android.app.Application app = getApplication();
+            Object appContainer = app.getClass().getMethod("getAppContainer").invoke(app);
+            Object navContainer = appContainer.getClass().getMethod("getNavigationContainer").invoke(appContainer);
+            Object wpNav = navContainer.getClass().getMethod("getWallpaperOptionNavigator").invoke(navContainer);
+            wpNav.getClass().getMethod("navigateToWallpaperOption", android.content.Context.class).invoke(wpNav, this);
+        } catch (Throwable t) {
+            awaitingSamsungWallpaper = false;
+            Toast.makeText(this, SBrowserXStrings.get(SBrowserXStrings.SP_WP_SAMSUNG_TITLE), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importSamsungWallpaperIfUpdated() {
+        Runnable syncNow = () -> {
+            try {
+                SBrowserXPrefs.setStartPageWallpaperMode(this, SBrowserXStartPageServer.WALLPAPER_SAMSUNG);
+                SBrowserXStartPageServer.invalidateWallpaperCache();
+                SBrowserXPrefs.bumpStartPageWallpaperVersion(this);
+                refreshState();
+            } catch (Throwable ignored) {}
+        };
+        syncNow.run();
+        android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        h.postDelayed(syncNow, 500L);
+        h.postDelayed(syncNow, 1500L);
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
@@ -245,6 +334,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
     private String wallpaperModeLabel(String mode) {
         if (SBrowserXStartPageServer.WALLPAPER_LOCAL.equals(mode)) return SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_LOCAL);
         if (SBrowserXStartPageServer.WALLPAPER_ONLINE.equals(mode)) return SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_ONLINE);
+        if (SBrowserXStartPageServer.WALLPAPER_SAMSUNG.equals(mode)) return SBrowserXStrings.get(SBrowserXStrings.SP_WP_SAMSUNG_TITLE);
         return SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_AMOLED);
     }
 
@@ -276,6 +366,37 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 .setSingleChoiceItems(labels, checked, (d, which) -> {
                     SBrowserXPrefs.setStartPageWeatherStyle(this, keys[which]);
                     if (weatherStyleSummary != null) weatherStyleSummary.setText(weatherStyleLabel());
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                    d.dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private String weatherForecastLabel() {
+        String fc = SBrowserXPrefs.getStartPageWeatherForecast(this);
+        if ("hourly".equals(fc)) return SBrowserXStrings.get("sp_wx_fc_hourly");
+        if ("daily".equals(fc)) return SBrowserXStrings.get("sp_wx_fc_daily");
+        if ("off".equals(fc)) return SBrowserXStrings.get("sp_wx_fc_off");
+        return SBrowserXStrings.get("sp_wx_fc_both");
+    }
+
+    private void showWeatherForecastDialog(boolean night) {
+        final String[] keys = { "both", "hourly", "daily", "off" };
+        final String[] labels = new String[] {
+                SBrowserXStrings.get("sp_wx_fc_both"),
+                SBrowserXStrings.get("sp_wx_fc_hourly"),
+                SBrowserXStrings.get("sp_wx_fc_daily"),
+                SBrowserXStrings.get("sp_wx_fc_off")
+        };
+        String cur = SBrowserXPrefs.getStartPageWeatherForecast(this);
+        int checked = 0;
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(cur)) checked = i;
+        new AlertDialog.Builder(this, night ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle(SBrowserXStrings.get("sp_wx_forecast"))
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    SBrowserXPrefs.setStartPageWeatherForecast(this, keys[which]);
+                    if (weatherForecastSummary != null) weatherForecastSummary.setText(weatherForecastLabel());
                     dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
                     d.dismiss();
                 })
@@ -378,13 +499,15 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         String[] values = new String[] {
                 SBrowserXStartPageServer.WALLPAPER_AMOLED,
-                SBrowserXStartPageServer.WALLPAPER_LOCAL,
-                SBrowserXStartPageServer.WALLPAPER_ONLINE
+                SBrowserXStartPageServer.WALLPAPER_ONLINE,
+                SBrowserXStartPageServer.WALLPAPER_SAMSUNG,
+                SBrowserXStartPageServer.WALLPAPER_LOCAL
         };
         String[] labels = new String[] {
                 SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_AMOLED),
-                SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_LOCAL),
-                SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_ONLINE)
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_ONLINE),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_SAMSUNG_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.SP_WP_MODE_LOCAL)
         };
         String cur = SBrowserXPrefs.getStartPageWallpaperMode(this);
         int sel = 0;
@@ -403,6 +526,11 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                     } else if (SBrowserXStartPageServer.WALLPAPER_ONLINE.equals(chosen)
                             && !SBrowserXStartPageServer.getOnlineWallpaperFile(this).exists()) {
                         fetchNextWallpaperAsync();
+                    } else if (SBrowserXStartPageServer.WALLPAPER_SAMSUNG.equals(chosen)) {
+                        File sf = SBrowserXStartPageServer.getSamsungWallpaperFile(this);
+                        if (sf == null || !sf.exists() || sf.length() == 0L) {
+                            launchSamsungWallpaperPicker();
+                        }
                     }
                     refreshState();
                 })
@@ -579,7 +707,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         sb.setMax(90);
         sb.setProgress(cur);
         SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
-        sb.setPadding(0, dp(10), 0, 0);
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 tvVal.setText(p + "%");
@@ -621,7 +749,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         sb.setMax(24);
         sb.setProgress(cur - 48);
         SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
-        sb.setPadding(0, dp(10), 0, 0);
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 int val = 48 + p;
@@ -664,7 +792,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         sb.setMax(240);
         sb.setProgress(cur);
         SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
-        sb.setPadding(0, dp(10), 0, 0);
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
                 tvVal.setText(p + " dp");
@@ -705,7 +833,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         sb.setMax(80);
         sb.setProgress(curDim);
         SBrowserXSettingsActivity.styleOneUiSeekBar(sb, SBrowserXHooks.isBrowserNightMode(this));
-        sb.setPadding(0, dp(10), 0, 0);
+        sb.setPadding(dp(10), dp(10), dp(10), dp(4));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -779,8 +907,27 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         return tvSum;
     }
 
+    private View createTealDot() {
+        View dot = new View(this);
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.OVAL);
+        gd.setColor(0xFF00BFA5);
+        dot.setBackground(gd);
+        int sz = dp(7);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sz, sz);
+        lp.setMarginStart(dp(7));
+        dot.setLayoutParams(lp);
+        return dot;
+    }
+
     private void addSwitchRow(LinearLayout parent, String title, String summary, boolean checked, boolean night,
                               int textPrimary, int textSecondary, CompoundButton.OnCheckedChangeListener listener) {
+        addSwitchRow(parent, title, summary, checked, night, textPrimary, textSecondary, null, listener);
+    }
+
+    private void addSwitchRow(LinearLayout parent, String title, String summary, boolean checked, boolean night,
+                              int textPrimary, int textSecondary, View badgeDot,
+                              CompoundButton.OnCheckedChangeListener listener) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -788,11 +935,16 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
 
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title);
         tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         tvTitle.setTextColor(textPrimary);
-        textCol.addView(tvTitle);
+        titleRow.addView(tvTitle);
+        if (badgeDot != null) titleRow.addView(badgeDot);
+        textCol.addView(titleRow);
 
         TextView tvSum = new TextView(this);
         tvSum.setText(summary);
@@ -802,8 +954,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         textCol.addView(tvSum);
         row.addView(textCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch sw = new Switch(this);
-        SBrowserXSettingsActivity.styleOneUiBlueSwitch(sw, night);
+        CompoundButton sw = SBrowserXSettingsActivity.createOneUiSwitch(this, night);
         sw.setChecked(checked);
         sw.setOnCheckedChangeListener(listener);
         row.addView(sw);

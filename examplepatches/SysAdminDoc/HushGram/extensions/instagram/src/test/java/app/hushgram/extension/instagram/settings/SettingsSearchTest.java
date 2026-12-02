@@ -80,6 +80,8 @@ public class SettingsSearchTest {
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = null;
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        Settings.LONG_PRESS_TO_ZOOM.resetToDefault();
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.resetToDefault();
         Settings.START_ON_FOLLOWING.resetToDefault();
         Settings.ONLY_FOLLOWING.resetToDefault();
         Settings.DOWNLOAD_QUALITY.resetToDefault();
@@ -249,6 +251,16 @@ public class SettingsSearchTest {
         }
     }
 
+    /** #939: Keep the reel above other sheets is found by the sheets' other names. */
+    @Test public void optionsFindsTheReelAboveOtherSheets() throws Exception {
+        open(PatchFamily.REEL_ABOVE_COMMENTS, PatchFamily.SPOOF_LOCATION);
+        for (String query : new String[]{"options", "three dots", "send", "share", "likes"}) {
+            page.searchSettings(query);
+            assertNotNull(query, visible(Settings.REEL_ABOVE_SHEETS.key));
+            assertNull(query, visible(Settings.SPOOF_LOCATION.key));
+        }
+    }
+
     /** #680: the band Keep the comment bar's space leaves under a reel is found by what it looks like. */
     @Test public void aBlackBarUnderAReelFindsTheSwitchThatLeavesIt() throws Exception {
         Settings.HIDE_REEL_COMMENT_BAR_EVERYWHERE.save(true);
@@ -384,24 +396,24 @@ public class SettingsSearchTest {
     }
 
     @Test public void hiddenRowsStillSynchronizeStoredChangesAndParentAvailability() throws Exception {
-        Settings.START_ON_FOLLOWING.save(true);
-        open(PatchFamily.FOLLOWING_FEED, PatchFamily.SPOOF_LOCATION);
-        Settings.ONLY_FOLLOWING.save(true);
+        Settings.LONG_PRESS_TO_ZOOM.save(true);
+        open(PatchFamily.LONG_PRESS_ZOOM, PatchFamily.SPOOF_LOCATION);
+        Settings.LONG_PRESS_ZOOM_STAYS_OPEN.save(true);
         ShadowLooper.idleMainLooper();
-        SwitchPreference parent = (SwitchPreference) visible(Settings.START_ON_FOLLOWING.key);
-        SwitchPreference child = (SwitchPreference) visible(Settings.ONLY_FOLLOWING.key);
+        SwitchPreference parent = (SwitchPreference) visible(Settings.LONG_PRESS_TO_ZOOM.key);
+        SwitchPreference child = (SwitchPreference) visible(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key);
         page.searchSettings("spoof");
-        Settings.START_ON_FOLLOWING.save(false);
+        Settings.LONG_PRESS_TO_ZOOM.save(false);
         ShadowLooper.idleMainLooper();
-        assertSame(parent, page.findPreference(new StringBuilder(Settings.START_ON_FOLLOWING.key)));
-        assertNull(visible(Settings.START_ON_FOLLOWING.key));
+        assertSame(parent, page.findPreference(new StringBuilder(Settings.LONG_PRESS_TO_ZOOM.key)));
+        assertNull(visible(Settings.LONG_PRESS_TO_ZOOM.key));
         page.searchSettings("");
-        assertSame(parent, visible(Settings.START_ON_FOLLOWING.key));
+        assertSame(parent, visible(Settings.LONG_PRESS_TO_ZOOM.key));
         assertFalse(parent.isChecked());
-        assertSame(child, visible(Settings.ONLY_FOLLOWING.key));
+        assertSame(child, visible(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.key));
         assertFalse(child.isEnabled());
         assertTrue(child.isChecked());
-        assertTrue(Settings.ONLY_FOLLOWING.savedValue());
+        assertTrue(Settings.LONG_PRESS_ZOOM_STAYS_OPEN.savedValue());
     }
 
     @Test public void noMatchIsLocalizedWhilePauseAndRecoveryStayReachable() throws Exception {

@@ -10,7 +10,6 @@ import java.util.Locale;
 public final class GboardSettingsLocaleManager {
     public static final String LANGUAGE_SYSTEM = "system";
     public static final String LANGUAGE_ENGLISH = "en";
-    public static final String LANGUAGE_TRADITIONAL_CHINESE = "zh-Hant";
 
     private GboardSettingsLocaleManager() {
     }
@@ -37,19 +36,37 @@ public final class GboardSettingsLocaleManager {
                 .apply();
     }
 
+    public static String[] supportedLanguageTags() {
+        return GboardSettingsTextCatalog.supportedLanguageTags();
+    }
+
+    public static String displayNameForLanguageTag(String languageTag) {
+        if (languageTag == null || languageTag.isEmpty() || LANGUAGE_ENGLISH.equals(languageTag)) {
+            return "English";
+        }
+        return "English";
+    }
+
     public static String resolveEffectiveLanguageTag(String preferenceValue, Locale deviceLocale) {
         String normalizedPreference = normalizePreferenceValue(preferenceValue);
-        if (LANGUAGE_ENGLISH.equals(normalizedPreference)
-                || LANGUAGE_TRADITIONAL_CHINESE.equals(normalizedPreference)) {
+        if (!LANGUAGE_SYSTEM.equals(normalizedPreference)) {
             return normalizedPreference;
         }
         Locale locale = deviceLocale != null ? deviceLocale : Locale.getDefault();
-        if (locale != null && isTraditionalChinese(locale)) {
-            return LANGUAGE_TRADITIONAL_CHINESE;
-        }
-        if (locale != null && "en".equalsIgnoreCase(locale.getLanguage())) {
+        return matchSupportedLocale(locale);
+    }
+
+    static String matchSupportedLanguageTag(String languageTag) {
+        if (languageTag == null || languageTag.trim().isEmpty()) {
             return LANGUAGE_ENGLISH;
         }
+        if (GboardSettingsTextCatalog.isSupportedLanguageTag(languageTag)) {
+            return languageTag;
+        }
+        return matchSupportedLocale(Locale.forLanguageTag(languageTag));
+    }
+
+    static String matchSupportedLocale(Locale locale) {
         return LANGUAGE_ENGLISH;
     }
 
@@ -91,32 +108,18 @@ public final class GboardSettingsLocaleManager {
     }
 
     private static Locale toLocale(String languageTag) {
-        if (LANGUAGE_TRADITIONAL_CHINESE.equals(languageTag)) {
-            return Locale.forLanguageTag(LANGUAGE_TRADITIONAL_CHINESE);
+        if (languageTag == null || LANGUAGE_ENGLISH.equals(languageTag)) {
+            return Locale.ENGLISH;
         }
-        return Locale.ENGLISH;
-    }
-
-    private static boolean isTraditionalChinese(Locale locale) {
-        if (locale == null || !"zh".equalsIgnoreCase(locale.getLanguage())) {
-            return false;
-        }
-        String script = locale.getScript();
-        if ("Hant".equalsIgnoreCase(script)) {
-            return true;
-        }
-        String country = locale.getCountry();
-        return "TW".equalsIgnoreCase(country)
-                || "HK".equalsIgnoreCase(country)
-                || "MO".equalsIgnoreCase(country);
+        return Locale.forLanguageTag(languageTag);
     }
 
     private static String normalizePreferenceValue(String value) {
-        if (LANGUAGE_ENGLISH.equals(value)) {
-            return LANGUAGE_ENGLISH;
+        if (value == null || value.isEmpty() || LANGUAGE_SYSTEM.equals(value)) {
+            return LANGUAGE_SYSTEM;
         }
-        if (LANGUAGE_TRADITIONAL_CHINESE.equals(value)) {
-            return LANGUAGE_TRADITIONAL_CHINESE;
+        if (GboardSettingsTextCatalog.isSupportedLanguageTag(value)) {
+            return value;
         }
         return LANGUAGE_SYSTEM;
     }

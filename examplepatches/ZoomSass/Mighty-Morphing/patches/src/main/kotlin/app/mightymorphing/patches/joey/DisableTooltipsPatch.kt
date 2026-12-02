@@ -4,11 +4,8 @@ import app.mightymorphing.patches.shared.Constants.JOEY
 import app.mightymorphing.patches.shared.insertAt
 import app.morphe.patcher.patch.bytecodePatch
 
-@Suppress("unused")
-val disableTooltipsPatch = bytecodePatch(
-    name = "Disable tooltips",
-    description = "Turns off the first-run tips Joey shows.",
-) {
+/** No name, so it is not listed in Morphe. Pulled in by Media and tweaks. */
+internal val disableTooltipsHooksPatch = bytecodePatch {
     compatibleWith(JOEY)
 
     execute {

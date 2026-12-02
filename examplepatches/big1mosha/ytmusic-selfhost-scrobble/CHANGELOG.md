@@ -1,3 +1,9 @@
+## [1.1.2](https://github.com/big1mosha/ytmusic-selfhost-scrobble/compare/v1.1.1...v1.1.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* make the settings screen reachable on Android 14+ ([de14204](https://github.com/big1mosha/ytmusic-selfhost-scrobble/commit/de142042335449424f616b12349cd5a5f9a5338c))
+
 ## [1.1.1](https://github.com/big1mosha/ytmusic-selfhost-scrobble/compare/v1.1.0...v1.1.1) (2026-11-28)
 
 ### 🐛 Bug Fixes

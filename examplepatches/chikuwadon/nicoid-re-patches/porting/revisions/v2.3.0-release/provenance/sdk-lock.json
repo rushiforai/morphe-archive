@@ -1,0 +1,351 @@
+[
+  {
+    "name": "play-services-base-17.1.0",
+    "minSdk": "14",
+    "aarSha256": "f02ac8c5661b1708c80a22d515b93032489d412fe02b59a97c04e4b80d1a7dbe",
+    "pomSha256": "65c1c5b5afcdd3acd5a2264e1cfb41e4b36ff695d58bc25138b0b3ea7f120c0d",
+    "classes": 370,
+    "dependencies": [
+      [
+        "androidx.collection",
+        "collection",
+        "1.0.0"
+      ],
+      [
+        "androidx.core",
+        "core",
+        "1.0.0"
+      ],
+      [
+        "androidx.fragment",
+        "fragment",
+        "1.0.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "17.0.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-tasks",
+        "17.0.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-base-18.11.1",
+    "minSdk": "24",
+    "aarSha256": "07f3a7cc24ecaed8b59b5f9ee909a7d7ced547984554ef31e84ac6efeb26b3ad",
+    "pomSha256": "6e264e44e588f714ed612a6c7707927e49a966c83d94906fe0df751a907bbb5b",
+    "classes": 447,
+    "dependencies": [
+      [
+        "androidx.collection",
+        "collection",
+        "1.0.0"
+      ],
+      [
+        "androidx.core",
+        "core",
+        "1.9.0"
+      ],
+      [
+        "androidx.fragment",
+        "fragment",
+        "1.1.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "18.12.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-tasks",
+        "18.4.1"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-basement-17.1.0",
+    "minSdk": "14",
+    "aarSha256": "b3a5f60807611456b6f6bb4787d7adaeb306388c41da6fbc27299ab99d25b9e8",
+    "pomSha256": "68fb61f9f2b875bf3be6810ec2ad9d78db1603ba46796933b254c3ddb28c3884",
+    "classes": 260,
+    "dependencies": [
+      [
+        "androidx.collection",
+        "collection",
+        "1.0.0"
+      ],
+      [
+        "androidx.core",
+        "core",
+        "1.0.0"
+      ],
+      [
+        "androidx.fragment",
+        "fragment",
+        "1.0.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-basement-18.12.0",
+    "minSdk": "24",
+    "aarSha256": "30e9df7012c15ef31a4b288b3d77eb4550b195a0581675cad121b0b4bbc47b76",
+    "pomSha256": "0300ec9b813f1b369a86aadd55a2e38df71ec1267dbb5add9dd017fe40e215b7",
+    "classes": 375,
+    "dependencies": [
+      [
+        "androidx.collection",
+        "collection",
+        "1.0.0"
+      ],
+      [
+        "androidx.core",
+        "core",
+        "1.10.0"
+      ],
+      [
+        "androidx.fragment",
+        "fragment",
+        "1.1.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-cast-18.0.0",
+    "minSdk": "14",
+    "aarSha256": "ce1d64ff9c911a52e3d486afa6f582326cdec4f860756c0213b8081f6f5d5194",
+    "pomSha256": "b12bc6504098a27972849a4b715190e7a0e73a308ae9ab01a4ff6f653b8a21bc",
+    "classes": 649,
+    "dependencies": [
+      [
+        "androidx.core",
+        "core",
+        "1.0.0"
+      ],
+      [
+        "androidx.mediarouter",
+        "mediarouter",
+        "1.0.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-base",
+        "17.1.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "17.1.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-flags",
+        "17.0.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-tasks",
+        "17.0.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-cast-23.0.0",
+    "minSdk": "24",
+    "aarSha256": "7e47baa41576ec68a2f2b37f19741dee847c82553bfc2aa4e5c56ecba5a1afdd",
+    "pomSha256": "9b4d7acdac9be4e03306513c1fb031ce135b2f47ac32c823af99c9d13425983d",
+    "classes": 778,
+    "dependencies": [
+      [
+        "androidx.core",
+        "core",
+        "1.0.0"
+      ],
+      [
+        "androidx.mediarouter",
+        "mediarouter",
+        "1.2.2"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-base",
+        "18.11.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "18.12.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-flags",
+        "18.1.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-tasks",
+        "18.4.1"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-cast-framework-23.0.0",
+    "minSdk": "24",
+    "aarSha256": "a03be8c475dd6c3f56949e9bcf145b5179cb890656c6feaf8825361e32a49b03",
+    "pomSha256": "e82fa64994f4e03459ef6ce19a5579503d58b5577e8dda39a186efe91ba2379d",
+    "classes": 479,
+    "dependencies": [
+      [
+        "androidx.appcompat",
+        "appcompat",
+        "1.0.0"
+      ],
+      [
+        "androidx.collection",
+        "collection",
+        "1.0.0"
+      ],
+      [
+        "androidx.concurrent",
+        "concurrent-futures",
+        "1.1.0"
+      ],
+      [
+        "androidx.core",
+        "core",
+        "1.0.0"
+      ],
+      [
+        "androidx.fragment",
+        "fragment",
+        "1.1.0"
+      ],
+      [
+        "androidx.media",
+        "media",
+        "1.6.0"
+      ],
+      [
+        "androidx.mediarouter",
+        "mediarouter",
+        "1.9.0-beta01"
+      ],
+      [
+        "androidx.recyclerview",
+        "recyclerview",
+        "1.0.0"
+      ],
+      [
+        "com.google.android.datatransport",
+        "transport-api",
+        "3.0.0"
+      ],
+      [
+        "com.google.android.datatransport",
+        "transport-backend-cct",
+        "3.1.3"
+      ],
+      [
+        "com.google.android.datatransport",
+        "transport-runtime",
+        "3.1.3"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-base",
+        "18.11.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "18.12.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-cast",
+        "[23.0.0]"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-tasks",
+        "18.4.1"
+      ],
+      [
+        "com.google.guava",
+        "listenablefuture",
+        "1.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-flags-17.0.0",
+    "minSdk": "14",
+    "aarSha256": "746e66b850c5d2b3a0c73871d3fe71ad1b98b62abc0625bbd5badabb73c82cf2",
+    "pomSha256": "c92858a5d0268d45ca98941fe91123192615e0f2868a423cbd0b289cbcb96eaa",
+    "classes": 31,
+    "dependencies": [
+      [
+        "com.google.android.gms",
+        "play-services-base",
+        "17.0.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "17.0.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-flags-18.1.0",
+    "minSdk": "21",
+    "aarSha256": "48a1a6894f964792f57f6f8f7e757ec40f83f43d12ac35158a475d7ae4ccbec0",
+    "pomSha256": "bc8ccf36ccc3ba4ae12da0b8cff48a5dc3a54980ca5ef23ce8112f242d4bde03",
+    "classes": 25,
+    "dependencies": [
+      [
+        "com.google.android.gms",
+        "play-services-base",
+        "18.5.0"
+      ],
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "18.4.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-tasks-17.0.0",
+    "minSdk": "14",
+    "aarSha256": "2e6d1738b73647f3fe7a038b9780b97717b3746eae258009197e36e7bf3112a5",
+    "pomSha256": "fdd93302c2eb94bbe6007caa28d072246d2875cda5cb774bb6299416b94d74a6",
+    "classes": 43,
+    "dependencies": [
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "17.0.0"
+      ]
+    ]
+  },
+  {
+    "name": "play-services-tasks-18.4.1",
+    "minSdk": "23",
+    "aarSha256": "e8e3a012e50209f80ce2d988ad3b31927d20fee155d0b6538859bc0d903673d2",
+    "pomSha256": "7aec6aee7ac7f28b2aceae0bd7179b9f8701d2d2127cd051a93045c2c265e41b",
+    "classes": 48,
+    "dependencies": [
+      [
+        "com.google.android.gms",
+        "play-services-basement",
+        "18.10.0"
+      ]
+    ]
+  }
+]

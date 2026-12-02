@@ -31,7 +31,7 @@ private const val VIEW = "Landroid/view/View;"
 private const val PRIVATE_FINAL = 0x12
 
 internal val gboardAccessPointsMenu1853Patch = bytecodePatch(
-    description = "還原1853工具選單樣式、下次開啟快取、全鍵盤與拖曳圖示。",
+    description = "Preserve 18.5.3 Access Points menu style, next-open cache, full keyboard, and drag icons.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
     dependsOn(gboardPatchesExtensionCarrierPatch)

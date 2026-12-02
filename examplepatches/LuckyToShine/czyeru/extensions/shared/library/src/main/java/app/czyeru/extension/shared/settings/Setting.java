@@ -378,6 +378,19 @@ public abstract class Setting<T> {
     public abstract T get();
 
     /**
+     * The value as saved. For code ported from Hushfeed, where get() answers the default while
+     * Hushfeed is paused; czyeru has no pause, so this is get().
+     */
+    public final T savedValue() {
+        return get();
+    }
+
+    /** Hushfeed's pause switch, which czyeru does not have: never paused. */
+    public static boolean isPaused() {
+        return false;
+    }
+
+    /**
      * Identical to calling {@link #save(Object)} using {@link #defaultValue}.
      *
      * @return The newly saved default value.

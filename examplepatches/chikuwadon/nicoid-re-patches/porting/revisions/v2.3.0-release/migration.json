@@ -1,0 +1,323 @@
+{
+  "from": "Le/d/b/b/e/n/r/b;",
+  "to": "Le/e/a/LegacyShared226;",
+  "methods": [
+    "a(C)Z",
+    "a(CCZ)Z",
+    "a(I)Z",
+    "a(II)I",
+    "a(III)I",
+    "a(Lg/m/c;)Ljava/lang/Class;",
+    "a(Lg/n/c;Lg/k/b/b;)Lg/n/c;",
+    "a(Lg/n/c;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;ILjava/lang/CharSequence;Lg/k/b/b;I)Ljava/lang/String;",
+    "a(Lj/a/f/c;Lj/a/d/i;)Lj/a/f/b;",
+    "a(Lj/a/f/d;Lj/a/d/m;)V",
+    "a(Ljava/lang/Appendable;Ljava/lang/Object;Lg/k/b/b;)V",
+    "a(Ljava/lang/Iterable;I)I",
+    "a(Ljava/util/Collection;Ljava/lang/Iterable;)Z",
+    "a(Ljava/util/List;)Ljava/util/List;",
+    "a(ZLjava/lang/String;)V",
+    "a([C)C",
+    "a([Ljava/lang/Object;)Ljava/util/List;",
+    "c(Ljava/lang/Object;)Ljava/util/List;",
+    "c(Ljava/lang/String;Ljava/lang/String;)V",
+    "c(Ljava/lang/String;Ljava/lang/Throwable;)V",
+    "c(Z)V",
+    "d(Ljava/lang/Object;)V",
+    "d(Ljava/lang/String;)Ljava/lang/String;",
+    "d(Z)V",
+    "e(Ljava/lang/String;)Ljava/lang/String;",
+    "f(Ljava/lang/String;)V",
+    "g(Ljava/lang/String;)Lj/a/d/g;",
+    "i()V"
+  ],
+  "owners": [
+    {
+      "owner": "Le/b/a/a/a;",
+      "calls": 1,
+      "methods": [
+        "c(Ljava/lang/String;Ljava/lang/Throwable;)V"
+      ],
+      "source": "src/method-delta/e/b/a/a/a.smali"
+    },
+    {
+      "owner": "Le/e/a/e0;",
+      "calls": 1,
+      "methods": [
+        "g(Ljava/lang/String;)Lj/a/d/g;"
+      ],
+      "source": "src/method-delta/e/e/a/e0.smali"
+    },
+    {
+      "owner": "Lg/o/f;",
+      "calls": 16,
+      "methods": [
+        "a(C)Z",
+        "a(CCZ)Z",
+        "a(Lg/n/c;Lg/k/b/b;)Lg/n/c;",
+        "a(Lg/n/c;Ljava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;ILjava/lang/CharSequence;Lg/k/b/b;I)Ljava/lang/String;",
+        "a(Ljava/lang/Appendable;Ljava/lang/Object;Lg/k/b/b;)V",
+        "a(Ljava/lang/Iterable;I)I",
+        "a(Ljava/util/List;)Ljava/util/List;",
+        "a([C)C",
+        "a([Ljava/lang/Object;)Ljava/util/List;",
+        "c(Ljava/lang/Object;)Ljava/util/List;",
+        "i()V"
+      ],
+      "source": "src/method-delta/g/o/f.smali"
+    },
+    {
+      "owner": "Lj/a/d/a;",
+      "calls": 2,
+      "methods": [
+        "d(Ljava/lang/Object;)V",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/d/a.smali"
+    },
+    {
+      "owner": "Lj/a/d/b$a;",
+      "calls": 1,
+      "methods": [
+        "c(Z)V"
+      ],
+      "source": "src/method-delta/j/a/d/b$a.smali"
+    },
+    {
+      "owner": "Lj/a/d/b;",
+      "calls": 4,
+      "methods": [
+        "d(Ljava/lang/Object;)V",
+        "d(Z)V"
+      ],
+      "source": "src/method-delta/j/a/d/b.smali"
+    },
+    {
+      "owner": "Lj/a/d/j;",
+      "calls": 1,
+      "methods": [
+        "a(ZLjava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/d/j.smali"
+    },
+    {
+      "owner": "Lj/a/d/m;",
+      "calls": 13,
+      "methods": [
+        "a(Lj/a/f/d;Lj/a/d/m;)V",
+        "d(Ljava/lang/Object;)V",
+        "d(Z)V",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/d/m.smali"
+    },
+    {
+      "owner": "Lj/a/e/a;",
+      "calls": 2,
+      "methods": [
+        "d(Ljava/lang/Object;)V",
+        "d(Z)V"
+      ],
+      "source": "src/method-delta/j/a/e/a.smali"
+    },
+    {
+      "owner": "Lj/a/e/f;",
+      "calls": 1,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/e/f.smali"
+    },
+    {
+      "owner": "Lj/a/e/g;",
+      "calls": 7,
+      "methods": [
+        "d(Ljava/lang/Object;)V",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/e/g.smali"
+    },
+    {
+      "owner": "Lj/a/e/i;",
+      "calls": 1,
+      "methods": [
+        "d(Ljava/lang/Object;)V"
+      ],
+      "source": "src/method-delta/j/a/e/i.smali"
+    },
+    {
+      "owner": "Lj/a/e/l;",
+      "calls": 4,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/e/l.smali"
+    },
+    {
+      "owner": "Lj/a/f/e;",
+      "calls": 12,
+      "methods": [
+        "c(Ljava/lang/String;Ljava/lang/String;)V",
+        "e(Ljava/lang/String;)Ljava/lang/String;",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/f/e.smali"
+    },
+    {
+      "owner": "Lg/h/g;",
+      "calls": 3,
+      "methods": [
+        "a(Ljava/util/Collection;Ljava/lang/Iterable;)Z",
+        "a(Ljava/util/List;)Ljava/util/List;",
+        "c(Ljava/lang/Object;)Ljava/util/List;"
+      ],
+      "source": "src/method-delta/g/h/g.smali"
+    },
+    {
+      "owner": "Lg/k/c/d;",
+      "calls": 3,
+      "methods": [
+        "a(Lg/m/c;)Ljava/lang/Class;"
+      ],
+      "source": "src/method-delta/g/k/c/d.smali"
+    },
+    {
+      "owner": "Lg/l/b;",
+      "calls": 2,
+      "methods": [
+        "a(III)I"
+      ],
+      "source": "src/method-delta/g/l/b.smali"
+    },
+    {
+      "owner": "Lj/a/d/h;",
+      "calls": 3,
+      "methods": [
+        "d(Ljava/lang/Object;)V"
+      ],
+      "source": "src/method-delta/j/a/d/h.smali"
+    },
+    {
+      "owner": "Lj/a/d/i;",
+      "calls": 10,
+      "methods": [
+        "a(Lj/a/f/c;Lj/a/d/i;)Lj/a/f/b;",
+        "a(Lj/a/f/d;Lj/a/d/m;)V",
+        "d(Ljava/lang/Object;)V",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/d/i.smali"
+    },
+    {
+      "owner": "Lj/a/d/l;",
+      "calls": 1,
+      "methods": [
+        "d(Ljava/lang/Object;)V"
+      ],
+      "source": "src/method-delta/j/a/d/l.smali"
+    },
+    {
+      "owner": "Lj/a/e/b;",
+      "calls": 5,
+      "methods": [
+        "d(Ljava/lang/Object;)V",
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/e/b.smali"
+    },
+    {
+      "owner": "Lj/a/e/c$u;",
+      "calls": 6,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;",
+        "d(Z)V"
+      ],
+      "source": "src/method-delta/j/a/e/c$u.smali"
+    },
+    {
+      "owner": "Lj/a/e/h$i;",
+      "calls": 2,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/e/h$i.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$c;",
+      "calls": 4,
+      "methods": [
+        "e(Ljava/lang/String;)Ljava/lang/String;",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/f/c$c.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$d;",
+      "calls": 3,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;",
+        "f(Ljava/lang/String;)V"
+      ],
+      "source": "src/method-delta/j/a/f/c$d.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$f;",
+      "calls": 1,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$f.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$g;",
+      "calls": 1,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$g.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$h;",
+      "calls": 1,
+      "methods": [
+        "e(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$h.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$j;",
+      "calls": 1,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$j.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$l;",
+      "calls": 2,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$l.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$m;",
+      "calls": 2,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$m.smali"
+    },
+    {
+      "owner": "Lj/a/f/c$n;",
+      "calls": 2,
+      "methods": [
+        "d(Ljava/lang/String;)Ljava/lang/String;"
+      ],
+      "source": "src/method-delta/j/a/f/c$n.smali"
+    }
+  ],
+  "call_sites": 118,
+  "helper_count": 8908,
+  "delta_count": 246
+}

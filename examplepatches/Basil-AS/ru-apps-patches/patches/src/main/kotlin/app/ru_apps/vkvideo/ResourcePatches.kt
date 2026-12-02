@@ -15,7 +15,7 @@ import app.shared.removeUsesPermissions
 val removeVkVideoAdIdPatch = resourcePatch(
     name = "Disable VK Video advertising ID",
     description = "Removes the advertising ID permission so ad SDKs cannot read the device's real advertising identifier.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -44,7 +44,7 @@ val removeVkVideoAdIdPatch = resourcePatch(
 val disableVkVideoMyTargetPatch = resourcePatch(
     name = "Disable VK Video MyTarget SDK",
     description = "Disables MyTarget's auto-init content provider and ad activity so the SDK never starts.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 
@@ -72,7 +72,7 @@ private val AD_XML_LAYOUTS = listOf(
 val hideAdXmlSurfacesPatch = resourcePatch(
     name = "Hide ad XML surfaces",
     description = "Collapses known catalog, video-banner, and player ad layouts while preserving their XML structure.",
-    default = true
+    default = false
 ) {
     compatibleWith(VK_VIDEO)
 

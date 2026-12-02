@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01
  * Modified by lavinhoque33, 2026-11-24
  * Written by lavinhoque33, 2026-11-23
  */
@@ -20,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.utils.ByteTrieSearch;
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.youtube.innertube.FeedCardLayoutOuterClass.AttributedText;
@@ -43,11 +45,9 @@ import app.morphe.extension.youtube.shared.RootView;
 @SuppressWarnings("unused")
 public final class HomeFeedChannelNamesPatch {
     private static final String HOME = "FEwhat_to_watch";
-    private static final String CLASSIC = "video_lockup_with_attachment.eml";
-    private static final String CARD = "lockup.eml";
+    private static final String CLASSIC = "video_lockup_with_attachment.e";
+    private static final String CARD = "lockup.e";
     private static final String WATCH_URL = "https://www.youtube.com/watch?v=";
-    private static final Pattern ATTRIBUTION_TEMPLATE = Pattern.compile(
-            "(?:video_lockup_with_attachment|lockup)\\.eml(?:-\\w+)?\\|[0-9a-f]+\\|?");
     private static final Pattern CHANNEL_ID = Pattern.compile("UC[A-Za-z0-9_-]{22}");
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     private static final ByteTrieSearch TEMPLATE_SEARCH = new ByteTrieSearch(
@@ -196,7 +196,7 @@ public final class HomeFeedChannelNamesPatch {
             Element element = Element.parseFrom(bytes);
             ComponentType component = element.getType().getComponentType();
             String template = component.getTemplateConfig().getUriTemplateConfig().getUri();
-            if (!ATTRIBUTION_TEMPLATE.matcher(template).matches()) {
+            if (!isAttributionTemplate(template)) {
                 return bytes;
             }
 
@@ -210,6 +210,10 @@ public final class HomeFeedChannelNamesPatch {
             Logger.printDebug(() -> "Could not parse Home video attribution");
             return bytes;
         }
+    }
+
+    private static boolean isAttributionTemplate(String template) {
+        return ElementTemplates.isTemplateUri(template, CLASSIC) || ElementTemplates.isTemplateUri(template, CARD);
     }
 
     @Nullable

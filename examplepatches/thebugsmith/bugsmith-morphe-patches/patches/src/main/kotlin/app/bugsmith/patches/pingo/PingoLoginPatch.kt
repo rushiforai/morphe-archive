@@ -85,7 +85,7 @@ object SignOutFingerprint : Fingerprint(
 val pingoLoginManifestPatch = resourcePatch(
     name = "Pingo Google login (manifest)",
     description = "Registers the OAuth redirect activity and its com.googleusercontent.apps intent filter so the browser-based Google login can receive the authorization code.",
-    default = false
+    default = true
 ) {
     compatibleWith(
         Compatibility(
@@ -93,7 +93,7 @@ val pingoLoginManifestPatch = resourcePatch(
             name = "Pingo",
             apkFileType = ApkFileType.APKM,
             appIconColor = 0xFFFFFF,
-            targets = listOf(AppTarget(version = "5.4.8"))
+            targets = listOf(AppTarget(version = "5.4.10"))
         )
     )
     execute {
@@ -138,7 +138,7 @@ val pingoLoginManifestPatch = resourcePatch(
 val pingoGoogleLoginPatch = bytecodePatch(
     name = "Pingo Google login",
     description = "Replaces the signature-bound GMS Google Sign-In with a browser OAuth code flow (PKCE) against the app's own installed-app OAuth client so Google login works on a re-signed build.",
-    default = false
+    default = true
 ) {
     compatibleWith(
         Compatibility(
@@ -146,7 +146,7 @@ val pingoGoogleLoginPatch = bytecodePatch(
             name = "Pingo",
             apkFileType = ApkFileType.APKM,
             appIconColor = 0xFFFFFF,
-            targets = listOf(AppTarget(version = "5.4.8"))
+            targets = listOf(AppTarget(version = "5.4.10"))
         )
     )
     dependsOn(pingoLoginManifestPatch)

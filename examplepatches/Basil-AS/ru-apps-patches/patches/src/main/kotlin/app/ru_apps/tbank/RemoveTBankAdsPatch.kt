@@ -266,7 +266,7 @@ private val removeTBankAdResourcesPatch = resourcePatch {
 val removeTBankAdsPatch = bytecodePatch(
     name = "Remove TBank ads",
     description = "Removes TBank stories and promotional surfaces.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_TBANK)
     dependsOn(removeTBankAdResourcesPatch)

@@ -83,9 +83,9 @@ public final class GboardAddSymbolsRuntimeTest {
     }
 
     @Test
-    public void resolvesChineseLabelsOnlyForZhLocalesAndEnglishOtherwise() throws Exception {
+    public void resolvesEnglishLabelsAcrossLocales() throws Exception {
         Assert.assertEquals(
-                "常用",
+                "Common",
                 localeAwareCategoryLabel(
                         GboardAddSymbolsDataset.KEY_COMMON,
                         Locale.forLanguageTag("zh-Hant-TW")));
@@ -114,7 +114,7 @@ public final class GboardAddSymbolsRuntimeTest {
                         GboardAddSymbolsDataset.KEY_TYPOGRAPHY,
                         Locale.CANADA_FRENCH));
         Assert.assertEquals(
-                "箭頭",
+                "Arrows",
                 localeAwareCategoryLabel(
                         GboardAddSymbolsDataset.KEY_ARROWS,
                         Locale.forLanguageTag("zh-TW")));

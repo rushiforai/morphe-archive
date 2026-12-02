@@ -626,7 +626,7 @@ public class YandexVoiceOverTranslationPatch {
                         showTranslationErrorToast(str("dualvot_yandex_response_error"));
                     });
                 }
-            } else if (status == YandexVotApiClient.STATUS_FAILED) {
+            } else if (status == YandexVotApiClient.STATUS_FAILED || status == YandexVotProtobuf.STATUS_MISSING) {
                 if (useLiveVoices && YandexVotApiClient.isLivelyVoiceUnavailableError(result.message())) {
                     // Live voices unavailable for this language pair – fallback to standard voices.
                     Logger.printDebug(() -> "VOT live voices unavailable, retrying with standard voices");
@@ -637,12 +637,7 @@ public class YandexVoiceOverTranslationPatch {
                     });
                     return;
                 }
-                runOnUiIfCurrentGen(generation, () -> {
-                    setWaitingTimeSeconds(-1);
-                    translationStarting = false;
-                    refreshOriginalAudioVolume();
-                    showTranslationErrorToast(str("dualvot_yandex_server_error"));
-                });
+                showTranslationStatusError(status, generation);
             } else if (status == YandexVotApiClient.STATUS_SESSION_REQUIRED) {
                 if (useLiveVoices) {
                     String oauthToken = Settings.DUAL_VOT_YANDEX_OAUTH_TOKEN.get();
@@ -719,6 +714,16 @@ public class YandexVoiceOverTranslationPatch {
         }
     }
 
+    private static void showTranslationStatusError(int status, long generation) {
+        runOnUiIfCurrentGen(generation, () -> {
+            setWaitingTimeSeconds(-1);
+            translationStarting = false;
+            refreshOriginalAudioVolume();
+            showTranslationErrorToast(str(status == YandexVotApiClient.STATUS_FAILED
+                    ? "dualvot_yandex_server_error" : "dualvot_yandex_response_error"));
+        });
+    }
+
     private static void playAudioWithProxyFallback(String videoId, String directAudioUrl, long generation) {
         boolean useProxy = Settings.DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED.get();
         String url = useProxy ? YandexVotApiClient.toProxyAudioUrl(directAudioUrl) : directAudioUrl;
@@ -773,7 +778,7 @@ public class YandexVoiceOverTranslationPatch {
                     showTranslationErrorToast(str("dualvot_yandex_response_error"));
                 });
                 return;
-            } else if (status == YandexVotApiClient.STATUS_FAILED) {
+            } else if (status == YandexVotApiClient.STATUS_FAILED || status == YandexVotProtobuf.STATUS_MISSING) {
                 if (useLiveVoices && YandexVotApiClient.isLivelyVoiceUnavailableError(result.message())) {
                     Logger.printDebug(() -> "VOT live voices unavailable (poll), retrying with standard voices");
                     Utils.runOnBackgroundThread(() -> {
@@ -782,11 +787,7 @@ public class YandexVoiceOverTranslationPatch {
                     });
                     return;
                 }
-                runOnUiIfCurrentGen(generation, () -> {
-                    translationStarting = false;
-                    refreshOriginalAudioVolume();
-                    showTranslationErrorToast(str("dualvot_yandex_server_error"));
-                });
+                showTranslationStatusError(status, generation);
                 return;
             } else if (status == YandexVotApiClient.STATUS_SESSION_REQUIRED) {
                 if (useLiveVoices) {
@@ -902,9 +903,8 @@ public class YandexVoiceOverTranslationPatch {
             // A real outcome is surfaced below. Empty audio is never sent as if it were a
             // successful upload, and a failed source/upload never starts the waiting timer.
             if (translationGeneration != generation) return finishAudioRequest(result);
-            if (!requestKey.equals(lastFailedAudioRequestKey)) {
-                // Abort a possibly partially uploaded Yandex queue so it does not wait forever.
-                YandexVotApiClient.sendFailedAudio(url);
+            // Abort a possibly partially uploaded Yandex queue so it does not wait forever.
+            if (!requestKey.equals(lastFailedAudioRequestKey) && YandexVotApiClient.sendFailedAudio(url)) {
                 lastFailedAudioRequestKey = requestKey;
             }
             return finishAudioRequest(result);

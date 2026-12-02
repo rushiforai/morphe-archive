@@ -105,6 +105,14 @@ a pairing, eppy leaves that book alone until you pick a document again.
   you're done reading. Elsewhere in eppy a short notice appears with a **Read** action that opens the passage.
   **Pause at skipped passages** (Read tab ⋮) pauses there instead, for every passage or only those of 50, 100 or 200+
   words, and tells you even with eppy in the background or the screen off (a notification with Play and Read).
+- **Filled passages:** where the book folder has generated narration for its skipped passages (made on the PC by the
+  separate Narrator voice repo, `<audio name>.narration/` next to the audio), eppy plays it. **Narrate skipped
+  passages** (Read tab ⋮, under Pause at skipped passages; off at first) plays a Confirmed passage's narration where
+  the audiobook would skip it, then carries on after the passage, also with the screen off. **Play narration** is in
+  the crossing bar, the paused notification, each passage's *Not in the audiobook* label (tap it) and the word menu
+  inside a passage. While one plays: a *Narrating a skipped passage* strip with **Stop** above the controls and a
+  notification, the text follows it, eppy's play buttons and headset buttons pause and resume it. It cuts at SABP's
+  exact millisecond (the `exactPosition` hook); without it the feature is greyed out (*Needs SABP 11.7.8*).
 - **Read chip:** the first chip under the player controls. Tap opens the Read tab; long-press opens full-screen reading.
 - **Full-screen reading:** the ⛶ button in the Read tab (or long-press the Read chip) shows the text over the whole
   screen with a mini player at the bottom (rewind, play/pause, forward). The screen stays on and the system bars hide

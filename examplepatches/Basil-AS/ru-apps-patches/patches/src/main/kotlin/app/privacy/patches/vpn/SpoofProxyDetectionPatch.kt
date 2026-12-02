@@ -86,7 +86,7 @@ val spoofProxyDetectionPatch = bytecodePatch(
                         ?: return@forEachIndexed
                     if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
 
-                    method.replaceInstruction(index + 1, "const/4 v${moveResult.registerA}, 0x0")
+                    method.replaceInstruction(index + 1, intConstant(moveResult.registerA))
                     patchedCalls++
                 }
             }

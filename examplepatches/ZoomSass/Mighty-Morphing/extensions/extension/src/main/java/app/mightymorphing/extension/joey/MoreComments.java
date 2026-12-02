@@ -178,6 +178,11 @@ public final class MoreComments {
             if (things.length() == 0 && rest.length() == 0 && unreadable > 0) return null;
             return newResponse(request, payload, any.headers, 200, "OK", any.protocol);
         } catch (Throwable failure) {
+            if (failure instanceof RateLimit.Limited) {
+                if (tapped) RequestLog.count("morechildren-problem");
+                ApiTrace.thrown(failure);
+                throw (RateLimit.Limited) failure;
+            }
             if (tapped) {
                 try {
                     RequestLog.count("morechildren-problem");
@@ -314,6 +319,8 @@ public final class MoreComments {
     }
 
     private static Reply get(Object client, Object request, String url) throws Exception {
+        // Reddit has said to wait. Asking again only spends more of the limit.
+        if (RateLimit.blocked()) throw RateLimit.limited();
         long started = System.currentTimeMillis();
         Object response = fetch(client, request, url);
         Reply reply = new Reply();
@@ -322,6 +329,8 @@ public final class MoreComments {
         Object body = call(response, "body");
         reply.text = body == null ? "" : String.valueOf(call(body, "string"));
         reply.headers = call(response, "headers");
+        RateLimit.reply(reply.code, reply.headers);
+        ApiTrace.external("morechildren", url, reply.code, reply.ms, reply.code >= 400 ? "HttpError" + reply.code : "");
         Object proto = call(response, "protocol");
         if (proto != null) reply.protocol = proto.toString().toUpperCase(Locale.ROOT);
         reply.message = String.valueOf(call(response, "message"));
@@ -333,6 +342,8 @@ public final class MoreComments {
     }
 
     private static Object wrap(Object request, Reply reply) throws Exception {
+        // Joey cannot read Reddit's empty 429 reply, so hand back the rate limit error instead.
+        if (reply.code == 429) throw RateLimit.limited();
         return newResponse(request, reply.text, reply.headers, reply.code, reply.message, reply.protocol);
     }
 
@@ -451,6 +462,11 @@ public final class MoreComments {
                     started, comment, things.length() > 0);
             return newResponse(request, payload, last.headers, 200, "OK", last.protocol);
         } catch (Throwable failure) {
+            if (failure instanceof RateLimit.Limited) {
+                if (comment) RequestLog.count("comment-lookup-failed");
+                ApiTrace.thrown(failure);
+                throw (RateLimit.Limited) failure;
+            }
             try {
                 if (comment) RequestLog.count("comment-lookup-failed");
                 RequestLog.entry("lookup").put("first", how).put("result", "error")

@@ -57,21 +57,33 @@ class AdblockFilterTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "filter-lists"
         hosts = f.read_list(root / "anti-adblock-hosts.txt")
         selectors = f.read_list(root / "anti-adblock-css.txt")
-        self.assertEqual(hosts, {"html-load.com", "css-load.com", "content-loader.com"})
+        self.assertEqual(hosts, set())
         self.assertEqual(selectors, {".ad-blocker-warning", ".main_adbalert",
                                      ".pane-emediate"})
         source = "\n".join(
-            ["||html-load.com^", "||html-load.com^"] +
+            ["||html-load.com^", "||html-load.com^", "||css-load.com^",
+             "||content-loader.com^", "||fb.html-load.com^", "||0.stg.html-load.com^",
+             "||fb.content-loader.com^", "||doubleclick.net^", "||fake-html-load.com^"] +
             [f"||{h}^" for h in hosts] +
             [f"##{s}" for s in selectors]
         )
         with patch.object(f, "MIN_HOSTS", 1):
-            doc, compressed = f.convert([source], selectors, set(),
+            doc, compressed = f.convert([source], selectors,
+                                        f.read_list(root / "protected-hosts.txt"),
                                         "2026-11-20T00:00:00Z")
-        self.assertEqual(doc["hosts"], sorted(hosts))
+        self.assertEqual(doc["hosts"], ["doubleclick.net", "fake-html-load.com"])
         self.assertEqual(doc["version"], 1)
         self.assertEqual(len(doc["css"].split("display:none!important}")), 4)
         self.assertEqual(json.loads(gzip.decompress(compressed)), doc)
+
+    def test_cached_loader_hosts_are_allowed_at_runtime(self):
+        helper = (Path(__file__).resolve().parents[1] /
+                  "extensions/adblock/src/main/java/dev/rikunode/adblock/AdBlockHelper.java").read_text(encoding="utf-8")
+        self.assertIn('new HashSet<>(Arrays.asList("html-load.com", "css-load.com", "content-loader.com"))', helper)
+        self.assertIn("matches(PAGE_LOADER_HOSTS, host)", helper)
+        self.assertLess(helper.index("matches(PAGE_LOADER_HOSTS, host)"),
+                        helper.index('return new WebResourceResponse("text/plain", "UTF-8",'))
+        self.assertIn('domains.contains(host.substring(dot + 1))', helper)
 
     def test_abnormal_host_count_refuses_publication(self):
         with self.assertRaisesRegex(ValueError, "unsafe host count"):

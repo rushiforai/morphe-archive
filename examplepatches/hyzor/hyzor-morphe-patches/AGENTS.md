@@ -8,7 +8,7 @@ conventions the repository follows.
 
 ## What this repository is
 
-- A **Morphe patch bundle** for twelve Android apps. It contains Kotlin patches that edit
+- A **Morphe patch bundle** for thirteen Android apps. It contains Kotlin patches that edit
   Dalvik bytecode and decoded resources, plus one Java extension that is merged into the
   patched app as extra classes.
 - **Not an app, and not a fork of the apps.** The build output is `patches/build/libs/patches-<version>.mpp`
@@ -24,17 +24,18 @@ conventions the repository follows.
 
 | App | Package | Targets | Sources |
 |---|---|---|---|
-| Sleep as Android | `com.urbandroid.sleep` | `20261016` | `patches/.../sleep/` |
-| SnoreLab | `com.snorelab.app` | `2.33.7.7953` | `patches/.../snorelab/` |
-| NYT Games | `com.nytimes.crossword` | `6.50.0` | `patches/.../nytgames/` |
+| Calm | `com.calm.android` | `7.6.1` | `patches/.../calm/` |
+| Sleep as Android | `com.urbandroid.sleep` | `20261125` | `patches/.../sleep/` |
+| SnoreLab | `com.snorelab.app` | `2.34.0.8791` | `patches/.../snorelab/` |
+| NYT Games | `com.nytimes.crossword` | `6.51.0` | `patches/.../nytgames/` |
 | Chess.com | `com.chess` | `4.10.27` | `patches/.../chesscom/` + `extensions/chesscom/` |
 | Duolingo | `com.duolingo` | `6.104.5` | `patches/.../duolingo/` |
 | Nova Launcher | `com.teslacoilsw.launcher` | `9.0.2` | `patches/.../nova/` |
-| FolderSync | `dk.tacit.android.foldersync.lite` | `4.14.0` | `patches/.../foldersync/` |
+| FolderSync | `dk.tacit.android.foldersync.lite` | `4.17.0` | `patches/.../foldersync/` |
 | Projectivy Launcher | `com.spocky.projengmenu` | `4.74` | `patches/.../projectivy/` |
 | Solid Explorer | `pl.solidexplorer2` | `3.6.5` | `patches/.../solidexplorer/` |
-| nzb360 | `com.kevinforeman.nzb360` | `25.3` | `patches/.../nzb360/` |
-| Trakt | `tv.trakt.trakt` | `3.28.0` | `patches/.../trakt/` |
+| nzb360 | `com.kevinforeman.nzb360` | `25.4` | `patches/.../nzb360/` |
+| Trakt | `tv.trakt.trakt` | `3.31.0` | `patches/.../trakt/` |
 | Sparkle TV | `se.hedekonsult.sparkle` | `2.4.0` | `patches/.../sparkle/` |
 
 ## Repository map
@@ -69,7 +70,7 @@ may live there, and it is never committed.
 
 **One directory per app, per version.** New work goes in `.tmp/<app>/<version>/`, where
 `<app>` is one of the folder names below and `<version>` is the exact target version from the
-app's `shared/Constants.kt` (`3.6.5`, `25.3`, `4.10.27-googleplay`). Never mix two versions
+app's `shared/Constants.kt` (`3.6.5`, `25.4`, `4.10.27-googleplay`). Never mix two versions
 in one directory, and never put a new version's files in the previous version's directory.
 
 ```text
@@ -103,10 +104,11 @@ For example:
 .tmp/solid_explorer/3.6.5/screenshots/01-drawer.png
 ```
 
-The per-app folder names are `.tmp/chess_com/`, `.tmp/duolingo/`, `.tmp/foldersync/`,
-`.tmp/nova_launcher/`, `.tmp/nyt_games/`, `.tmp/nzb360/`, `.tmp/projectivy_launcher/`,
-`.tmp/sleep_as_android/`, `.tmp/snorelab/`, `.tmp/solid_explorer/`, `.tmp/sparkle_tv/` and
-`.tmp/trakt/`. Shared, non-versioned state goes in `.tmp/_shared/` (for the Morphe CLI,
+The per-app folder names are `.tmp/calm/`, `.tmp/chess_com/`, `.tmp/duolingo/`,
+`.tmp/foldersync/`, `.tmp/nova_launcher/`, `.tmp/nyt_games/`, `.tmp/nzb360/`,
+`.tmp/projectivy_launcher/`, `.tmp/sleep_as_android/`, `.tmp/snorelab/`,
+`.tmp/solid_explorer/`, `.tmp/sparkle_tv/` and `.tmp/trakt/`. Shared, non-versioned state goes
+in `.tmp/_shared/` (for the Morphe CLI,
 `MORPHE_DATA_DIR="$PWD/.tmp/_shared/morphe-data"`). Do not drop files directly in `.tmp/`,
 at the top of an app folder, or in the repository root.
 
@@ -151,13 +153,13 @@ migrate it before adding new work:
 
 | Software | Needed for | Notes |
 |---|---|---|
-| JDK 21+ | everything | CI uses Temurin 21, and 21 is the safe choice: on JDK 27 the `extensions/*` javac step fails in AGP's `JdkImageTransform`, because `jlink` refuses the Android `core-for-system-modules.jar` ("cannot find the build signature … likely from an earlier build"). Build with `JAVA_HOME=/usr/lib/jvm/java-21-temurin`. Gradle comes from the wrapper (9.8.2). |
+| JDK 21+ | everything | CI uses Temurin 21, and 21 is the safe choice: on JDK 27 the `extensions/*` javac step fails in AGP's `JdkImageTransform`, because `jlink` refuses the Android `core-for-system-modules.jar` ("cannot find the build signature … likely from an earlier build"). Build with `JAVA_HOME=/usr/lib/jvm/java-21-temurin`. Gradle comes from the wrapper (9.9.3). |
 | GitHub token, `read:packages` | building | Resolves the `app.morphe.patches` plugin and Morphe Patcher 2.6.0 from GitHub Packages. Public packages still need auth, and a `gh auth token` does **not** carry `read:packages` — use the `gpr.key` PAT. |
 | Android SDK | the `extensions/*` modules | The Android Gradle plugin needs a platform and build-tools. Point Gradle at it with `ANDROID_HOME` or `local.properties` (`sdk.dir=…`, gitignored). GitHub-hosted runners already have it. |
 | `apksigner` | verifying a patched APK's signer | Part of the Android SDK build-tools and not always on `PATH`. This machine has it at `/opt/android-sdk/build-tools/36.0.0/apksigner`; otherwise use `$ANDROID_HOME/build-tools/<version>/apksigner` (or put that directory on `PATH`). |
 | `adb` | device testing | From platform-tools. |
 | Android virtual device | default runtime testing | `tools/check-device.sh` reports the attached emulator; if none is attached, ask the user to start one. |
-| Morphe CLI | applying and testing the bundle | Installed globally via Homebrew as `morphe` (Morphe Desktop **2.4.0**, `/home/linuxbrew/.linuxbrew/bin/morphe`). Older outputs may show 1.x; use 2.4.0 for new work. See [Morphe CLI and signing](#morphe-cli-and-signing). |
+| Morphe CLI | applying and testing the bundle | Installed globally via Homebrew as `morphe` (Morphe Desktop **2.5.0**, `/home/linuxbrew/.linuxbrew/bin/morphe`). Older outputs may show 1.x/2.4.0; use 2.5.0 for new work. See [Morphe CLI and signing](#morphe-cli-and-signing). |
 | Python 3 | `tools/verify_fingerprints.py`, README generator | Standard library only. |
 | jadx / apktool | re-resolving fingerprints | Optional, but you will need one to read a new APK version. |
 | Node.js + npm | release tooling only | semantic-release runs in CI; local builds don't need it. |
@@ -179,7 +181,7 @@ Libraries (pinned in `gradle/libs.versions.toml`):
 to `implementation` using the versions from `gradle/libs.versions.toml` — the plugin version
 does *not* choose the patcher, the catalog does. The resolved patcher version is also what the
 bundle stamps as `Patcher-Version:` in `META-INF/MANIFEST.MF`. Keep the trio aligned with the
-Morphe Desktop used for testing (Desktop **2.4.0** embeds patcher **2.6.0** and smali
+Morphe Desktop used for testing (Desktop **2.5.0** embeds patcher **2.6.0** and smali
 `5a5249e22f`); the pair to copy is the current
 [morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template).
 
@@ -237,12 +239,12 @@ reported to `patches/build/reports/animalsniffer/` (nothing is written when the 
 The CLI is installed globally with Homebrew and is the standard way to apply the bundle:
 
 ```bash
-morphe --version       # Morphe Desktop v2.4.0
+morphe --version       # Morphe Desktop v2.5.0
 command -v morphe      # /home/linuxbrew/.linuxbrew/bin/morphe
 ```
 
-Morphe **2.4.0** is what new work uses. Older outputs in `.tmp/` were made with 1.19.0 and
-2.1.1; their `patched-apps.json` records the version. The `patch` flags used here
+Morphe **2.5.0** is what new work uses. Older outputs in `.tmp/` were made with 1.19.0,
+2.1.1 and 2.4.0; their `patched-apps.json` records the version. The `patch` flags used here
 (`--patches`, `--exclusive`, `-e`, `--validate`, `--keystore*`, `-o`, `--result-file`) are the
 same, but record the version in the apply log/PR. In `list-patches`, `--patches` is the
 long form and `-p` means `--with-packages`, which is easy to mix up.
@@ -268,7 +270,7 @@ already installed build and app data is lost. The key lives **outside this repos
 | Alias | `morphe` (lowercase; **not** Morphe's `Morphe` default) |
 | Passwords | store and key entry are exported by `~/Projects/hyzor/.signing/env` (mode 600, never committed) |
 | Certificate SHA-256 | `07c15a6321fd80eafe963933d590453d83ef28f64a7cb9cde65c421831ecc21a` |
-| Used by | installed Duolingo 6.104.5, nzb360 25.3 and `com.chess.noam` builds (2026-11-24) |
+| Used by | installed Duolingo 6.104.5, nzb360 25.3 (2026-11-24) and 25.4 (2026-12-01), and `com.chess.noam` builds |
 
 Existing installs that were signed with one of the older per-app keys (Nova, Trakt, Solid
 Explorer and SnoreLab on the 2026-11-24 device) must be uninstalled once before they can
@@ -670,18 +672,19 @@ claim in the PR.
 
 | App | What to verify |
 |---|---|
-| Sleep as Android | Premium surfaces unlocked; no unknown-signature warning; Cloud Premium patch only when selected. |
-| SnoreLab | Grant microphone first (`adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO`); start and stop a session; a premium-only soundscape plays without the purchase screen; Trends has no upgrade banner; Subscription page reports Premium. |
-| NYT Games | Me → Settings reports a Games subscriber; archive opens; bonus puzzle is playable; AMOLED screens are black while WebView games stay dark grey. |
+| Calm | Sign in with a free account; Home, Sleep and Discover have no “Special Offer”/“Unlock everything with Calm Premium” `BannerPromo` card, while the subscriber-only “Set a Bedtime Reminder” remains on Sleep; premium sleep stories/meditations and locked guide sessions play instead of opening the upsell; the player's free-access banner is gone. Daily Move video returns HTTP 401 from `content.calm.com` (server-side; cannot be patched locally). Purchase/restore is untouched (client-side patch only). |
+| Sleep as Android | Premium surfaces unlocked; no unknown-signature warning; Cloud Premium patch only when selected. With *Disable tracking*: `logcat` shows `App measurement deactivated via the manifest` and `Event not sent since app measurement is disabled` even after agreeing to the analytics consent, and `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission. |
+| SnoreLab | Grant microphone first (`adb shell pm grant com.snorelab.app android.permission.RECORD_AUDIO`); start and stop a session; Trends has no upgrade banner; *Settings → Profile → Your Subscription* reports “You're managing your snoring with SnoreLab Premium”; Playback Options accepts the premium-only **Full** night mode. With *Disable tracking*: `logcat` shows `FA: App measurement deactivated via the manifest`, `Event not sent since app measurement is disabled` and the Crashlytics “automatic data collection DISABLED by … manifest flag” line, has no AppsFlyer output, `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission, and Settings → Profile → Privacy shows **Third Party Tracking** off. |
+| NYT Games | Me → Settings reports a Games subscriber; archive opens; bonus puzzle is playable; AMOLED screens are black while WebView games stay dark grey. With *Disable tracking*: `logcat` shows `FA: App measurement deactivated via the manifest` and `Event not sent since app measurement is disabled`, has no `AppsFlyer`/`Datadog` lines, and `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission. |
 | Chess.com | Noam's Patches row appears; only selected patches are listed; ads gone; Arrows draws on the board; Stockfish analyses offline (after the patch-time download); optionally clone installs as `com.chess.noam` alongside the stock app. |
 | Duolingo | Fresh install + email login works; Super Dashboard and profile badge; debug options open; one launcher icon; RampUp timer only if the account has a challenge. |
 | Nova Launcher | Settings → version row reads `Nova Prime <version>` instead of `Nova Launcher <version>`; `Prime` badges next to App drawer → Hide apps (and similar rows) are gone and the rows open instead of the subscription screen. With *Disable telemetry*: cold start leaves no `Amplitude` SDK lines in `logcat` (the stock build has them) and no `rawDataLog`/mediation traffic; Firebase's own manifest provider still initialises `FirebaseApp`, so Firebase Installations/Remote Config still call Google — that silence comes from *Remove internet…*, not from the consent hook. With *Remove internet…*: `adb shell dumpsys package com.teslacoilsw.launcher \| grep INTERNET` shows no permission, sockets fail with `android_getaddrinfo failed: EPERM`, and home, drawer, gestures and local search still work while weather and Nova Now stay empty. |
-| FolderSync | About / settings report the Premium version; no ads on the dashboard; more than two accounts and folder pairs can be created; the premium-only options are not locked. |
+| FolderSync | About / settings report the Premium version; no ads on the dashboard; the folder-pair webhook and Automation options are unlocked; more than two accounts and folder pairs can be created. With *Disable tracking*: no Google consent dialog on first start, Settings → Privacy shows **Crash reporting** and **Usage Analytics** off, and the package declares no `AD_ID` permission. |
 | Projectivy Launcher | Both the universal APK and the arm64 APKM install and cold-start, and the Premium page and the premium-only editors (Display Profiles, theme/background import, parental control) open instead of redirecting to `PremiumActivity`. With *Disable tracking*: the app cold-starts normally and the emitted DEX has `PTUtils.e`, the Firebase Performance setter and the advertising-ID lookup returning at offset 0, with the Installations/Crashlytics URL builders loading `localhost` (tracking suppression itself is static-only; the app's own privacy setting already disables GA4 measurement). |
 | Solid Explorer | The drawer header shows the **Pro** badge, Settings → Icon set → **Paper** applies instead of opening the Pro paywall, and no ads appear. The colour schemes are Play-Billing-owned and cannot be checked on the emulator (see below). |
-| nzb360 | The side-menu header reads `nzb360 │ All ∞ Access`, Settings → Upgrade Center reads `Everything unlocked`, and every module in the Upgrade Center reads `Unlocked via ∞`. |
-| Trakt | Sign-in completes through a regular Custom Tab and returns to `MainActivity`; the profile shows the VIP badge; Discover → Filters opens the advanced VIP panel. |
-| Sparkle TV | Setup wizard is not locked (with and without Play installed); multiple XMLTV EPG sources can be added; timeshift works; the setup screens stay unlocked after a billing error; Movies and Series open and render on a 4K/640 dpi display (the background artwork cap). |
+| nzb360 | The side-menu header reads `nzb360 │ All ∞ Access`, Settings → Upgrade Center reads `Everything unlocked`, and every module in the Upgrade Center reads `Unlocked via ∞`. With *Disable tracking*: `logcat` shows `App measurement deactivated via the manifest` and the consent-denied lines, `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission, and Settings → General → Crash logs and analytics stays off when tapped. |
+| Trakt | Sign-in completes through a regular Custom Tab and returns to `MainActivity`; the profile shows the VIP badge; Discover → Filters opens the advanced VIP panel. With *Disable tracking*: `logcat` shows `FA: App measurement deactivated via the manifest` and `FirebaseSessions: Sessions SDK disabled through data collection`, there is no `firebase-settings.crashlytics.com` request, and `dumpsys package` shows no `AD_ID` permission. |
+| Sparkle TV | Setup wizard is not locked (with and without Play installed); multiple XMLTV EPG sources can be added; timeshift works; the setup screens stay unlocked after a billing error; Movies and Series open and render on a 4K/640 dpi display (the background artwork cap). With *Disable tracking*: `logcat` shows `App measurement deactivated via the manifest`, no `FA-SVC` `Logging event`/`Uploading events`, and `Sessions SDK disabled through data collection` even after enabling *Send diagnostic information*; leave that switch off after installing (fresh install defaults off, in-place update keeps it); `dumpsys package` shows no `AD_ID`, `ACCESS_ADSERVICES_*` or install-referrer permission. |
 
 Record what was **not** exercised (e.g. “MAX variant applied but not installed”, “RampUp
 verified in the patched DEX, account has no challenge”). Be explicit about static-only
@@ -746,7 +749,7 @@ force-stop the app so the next test starts cold.
   `fix` → patch, `feat` → minor, `perf` → patch, `bump` → “Updated App Support”,
   `build` with scope `Needs bump` → patch, `chore`/`docs`/`ci` → no release. A breaking change
   (`feat!:`, `fix!:` or a `BREAKING CHANGE:` footer) bumps the major version.
-- Scopes used here: `chesscom`, `duolingo`, `foldersync`, `nova`, `nytgames`, `nzb360`,
+- Scopes used here: `calm`, `chesscom`, `duolingo`, `foldersync`, `nova`, `nytgames`, `nzb360`,
   `projectivy`, `sleep`, `snorelab`, `solidexplorer`, `sparkle`, `trakt`.
 - Pushing a release-triggering commit (`fix`, `feat`, `bump`, `perf`, or `build` with scope
   `Needs bump`) to `dev` publishes a pre-release (`vX.Y.Z-dev.N`); the same on `main` publishes
@@ -785,6 +788,10 @@ force-stop the app so the next test starts cold.
 - **Version string mismatch:** Morphe matches the target's `versionName`. Sleep as Android
   has no build suffix; Chess.com includes `-googleplay`. A typo makes Morphe show the target
   while every fingerprint fails.
+- **Morphe 2.5.0 checks `minSdk`:** a target whose `minSdk` is below the APK's (or missing,
+  which is treated as below) makes the apply print an `ERROR` line and offers the bundle to
+  devices that cannot install the app. Declare `minSdk` in `AppTarget` for every target whose
+  APK sets one (NYT Games 6.51.0 needs `minSdk = 29`).
 - **`ApkFileType` is part of compatibility:** one `Compatibility` cannot cover both APK and
   APKM. Sleep as Android is APK-only today.
 - **Extension refactors break smali:** renaming an extension class/method without updating

@@ -75,6 +75,8 @@ internal object StickerPreviewBinderFingerprint : Fingerprint(
     ),
     custom = custom@{ method, classDef ->
         if (classDef.superclass != "Landroid/widget/LinearLayout;") return@custom false
+        // The hook passes p0/p1 as (row, payload): a static bind would fail the verifier.
+        if (AccessFlags.STATIC.isSet(method.accessFlags)) return@custom false
         val instructions = method.implementation?.instructions ?: return@custom false
         var readsUrlModel = false
         var bindsActionButton = false

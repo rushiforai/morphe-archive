@@ -58,7 +58,7 @@ private val editorHostStringPatch = resourcePatch {
 @Suppress("unused")
 val redditUploadPatch = bytecodePatch(
     name = "Editor image and GIF upload",
-    description = "Uploads images and GIFs to Reddit directly when adding comments. Both can be uploaded via the image button. Also adds keyboard gif auto upload to reddit (click markdown in editor (far left icon) to enable keyboard gif support). Also works when editing a comment, and explains when a subreddit doesn't allow images or GIFs in comments.",
+    description = "Uploads images and GIFs straight to Reddit when you write or edit a comment, using the image button. Also adds keyboard GIF upload: tap markdown (the far left icon) in the editor to turn it on. Explains when a subreddit doesn't allow images or GIFs.",
 ) {
     compatibleWith(JOEY)
     dependsOn(editorHostStringPatch)

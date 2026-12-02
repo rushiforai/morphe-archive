@@ -13,7 +13,7 @@ val disableMineRedesignPatch = bytecodePatch(
     name = "Disable Mine redesign",
     description = "Reverts the Mine screen to the classic layout, " +
         "disabling the redesigned V2/V3 interface.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
 

@@ -2,8 +2,9 @@
   "_about": "best-mix.md rules 4-6 on made-up summaries. predict: a tail and a head (fields of rule 3; absent = none) -> the cost, within 1e-6. harmony: two Camelot keys -> h. optimize: start costs and a pair matrix (null = the song itself) -> the order (rule 5). sort: songs in queue order with their summaries (null: none) and, when 'plans' is given, the planner's costs by 'fromKey>toKey' (a pair not listed is not plannable; every song with a summary is plannable when plans is given) -> the order, the number of plans, and the refusal.",
   "predict": [
     { "name": "half time folds", "tail": { "bpm": 140 }, "head": { "bpm": 70 }, "cost": 9 },
-    { "name": "7.5% apart still beat-matches", "tail": { "bpm": 100 }, "head": { "bpm": 107.5 }, "cost": 9.46875 },
-    { "name": "12% apart plays out", "tail": { "bpm": 100 }, "head": { "bpm": 112 }, "cost": 20 },
+    { "name": "7.5% apart still beat-matches", "tail": { "bpm": 100 }, "head": { "bpm": 107.5 }, "cost": 9.3125 },
+    { "name": "10% apart beat-matches (the 12% limit since 2026-12-01)", "tail": { "bpm": 100 }, "head": { "bpm": 110 }, "cost": 9.416667 },
+    { "name": "13% apart plays out", "tail": { "bpm": 100 }, "head": { "bpm": 113 }, "cost": 20 },
     { "name": "no tempo plays out", "tail": {}, "head": { "bpm": 100 }, "cost": 20 },
     { "name": "two production styles", "tail": { "bpm": 120, "subBass": 0.2 }, "head": { "bpm": 120, "subBass": 1.2 }, "cost": 20.4 },
     { "name": "same style, a little apart", "tail": { "bpm": 120, "subBass": 0.2 }, "head": { "bpm": 120, "subBass": 0.65 }, "cost": 9.2 },

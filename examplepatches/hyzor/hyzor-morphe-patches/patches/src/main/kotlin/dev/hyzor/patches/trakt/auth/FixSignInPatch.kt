@@ -5,6 +5,9 @@
  * signing certificate through Digital Asset Links. That check can never pass for a Morphe-signed
  * APK, so this patch routes the same OAuth flow through a regular Custom Tab, which Chrome can
  * hand back to the app through the callback filter MainActivity already declares.
+ *
+ * Re-resolved for 3.31.0: the auth coroutine is now `pa9.v`, the AuthTab capability check is
+ * `nak.e`, and the Remote Config getter is `tt4.a`.
  */
 
 package dev.hyzor.patches.trakt.auth
@@ -24,9 +27,9 @@ import dev.hyzor.patches.util.getReference
 import dev.hyzor.patches.util.returnEarly
 
 /**
- * Fresh sign-ins on a re-signed Trakt 3.28 build fail before the app ever sees the OAuth code.
+ * Fresh sign-ins on a re-signed Trakt build fail before the app ever sees the OAuth code.
  *
- * 3.28 signs in through AndroidX **AuthTab** with the HTTPS redirect
+ * Since 3.28 the app signs in through AndroidX **AuthTab** with the HTTPS redirect
  * `https://app.trakt.tv/callback/app/trakt`. Chrome completes an AuthTab hand-off only after
  * Digital Asset Links verification against `app.trakt.tv`, which lists Trakt's signing
  * certificate. Morphe re-signs the APK, so verification fails (`Statement failure matching
@@ -60,7 +63,7 @@ val fixSignInPatch = patch(
 
     execute {
         forceHttpsRedirect(HttpsAuthCallbackFingerprint.method)
-        // s2j.b only answers the AuthTab capability question; its fallback is the Custom Tab.
+        // nak.e only answers the AuthTab capability question; its fallback is the Custom Tab.
         AuthTabSupportFingerprint.method.returnEarly(false)
     }
 }
@@ -68,9 +71,10 @@ val fixSignInPatch = patch(
 /**
  * Forces the `mobile_https_auth_callback_enabled_2` Remote Config read to yield `true`.
  *
- * The flag is read with `cp4.b(String)Z`; the injected `const/16` goes after its `move-result`
- * and before the branch that chooses between the HTTPS and `trakt://auth` redirects. `const/16`
- * rather than `const/4` keeps the injection valid if a future build moves the result above `v15`.
+ * The flag is read with `tt4.a(String)Z` (`cp4.b(String)Z` in 3.28.0); the injected `const/16`
+ * goes after its `move-result` and before the branch that chooses between the HTTPS and
+ * `trakt://auth` redirects. `const/16` rather than `const/4` keeps the injection valid if a
+ * future build moves the result above `v15`.
  */
 private fun forceHttpsRedirect(method: MutableMethod) {
     val instructions = method.implementation?.instructions
@@ -94,9 +98,14 @@ private fun forceHttpsRedirect(method: MutableMethod) {
 
     val resultIndex = listOf(callIndex + 1, callIndex + 2).firstOrNull {
         it < instructions.size && instructions[it].opcode == Opcode.MOVE_RESULT
-    } ?: throw PatchException("No move-result found after cp4.b(String) in the auth coroutine.")
+    } ?: throw PatchException(
+        "No move-result found after $AUTH_CONFIG_HELPER->$AUTH_CONFIG_GETTER(String) in the " +
+            "auth coroutine.",
+    )
     val register = (instructions[resultIndex] as? OneRegisterInstruction)?.registerA
-        ?: throw PatchException("The cp4.b(String) result is not a single register.")
+        ?: throw PatchException(
+            "The $AUTH_CONFIG_HELPER->$AUTH_CONFIG_GETTER(String) result is not a single register.",
+        )
 
     method.addInstructions(resultIndex + 1, "const/16 v$register, 0x1")
 }

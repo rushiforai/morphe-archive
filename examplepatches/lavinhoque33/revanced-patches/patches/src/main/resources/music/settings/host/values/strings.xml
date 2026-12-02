@@ -1316,9 +1316,9 @@ Click to open the 'Change start page' settings"</string>
     <string name="revanced_restart_first_run">Restart to load the layout normally</string>
     <string name="revanced_restart_message">Refresh and restart</string>
     <string name="revanced_restart_title">Restart required</string>
-    <string name="revanced_restore_navigation_samples_tab_summary">"Adds the Samples tab back to the navigation bar when the app no longer shows it
+    <string name="revanced_restore_navigation_samples_tab_summary">"Adds the Samples button back to the navigation bar when the app no longer shows it
 Opens the global Samples feed. Has no effect while Hide Samples button is on or when offline"</string>
-    <string name="revanced_restore_navigation_samples_tab_title">Restore Samples tab</string>
+    <string name="revanced_restore_navigation_samples_tab_title">Restore Samples button</string>
     <string name="revanced_restore_old_comments_popup_panels_summary">Restores the comments popup panels to the old style</string>
     <string name="revanced_restore_old_comments_popup_panels_title">Restore old comments popup panels</string>
     <string name="revanced_restore_old_player_background_summary">Restores the player background to the old style</string>

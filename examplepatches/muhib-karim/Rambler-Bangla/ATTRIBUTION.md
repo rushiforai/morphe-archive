@@ -1,6 +1,6 @@
 # Attribution and licensing
 
-Rambler Bangla v32.4.0 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
+Rambler Bangla v33.0.0 is a unified **GNU GPL v3.0** Morphe patch suite for Gboard 18.5.4+.
 It builds on, integrates, modifies, and explicitly credits the following open-source projects
 in full compliance with their respective source licenses (GNU GPL v3.0 Sections 5a/5b/7c, MIT,
 MPL-2.0, CC-BY-4.0, CC-BY-SA, and BSD):
@@ -9,19 +9,19 @@ MPL-2.0, CC-BY-4.0, CC-BY-SA, and BSD):
 
 - **Gboard Patches / GboardWu** by Jason Wu (`@jasonwu1994`) —
   https://github.com/jasonwu1994/Gboard-patches — **GNU GPL v3.0**
-  (snapshot `aa6cb2bb`, 2026-11-26; modified 2026-11-27 by `muhib-karim`).
+  (snapshot `ac288df`, v4.6.0, 2026-12-01; modified 2026-12-02 by `muhib-karim` for Rambler battery, screen-rotation grace, and SBG availability caching).
   All 46 Gboard keyboard, clipboard, theme, Frosted Glass, Web Clipboard, LAN FTP,
   Calculator, Advanced Voice Typing, OCR, Backup & Restore, Toolbar Editing, Package Rename,
   and Signature Bypass patches, along with the target-binding compiler and extension framework.
 - **Gboard Rambler Enhancements** by `@abotmaker` —
   https://github.com/abotmaker/gboard-rambler-enhancements — **GNU GPL v3.0**
-  (snapshot `5f7e50c2`, v1.3.4, 2026-11-26; modified 2026-11-27 by `muhib-karim`).
+  (snapshot `e1e7406`, v1.3.8, 2026-11-28; modified 2026-12-02 by `muhib-karim` including Auto-Learn From My Fixes and opt-in Dictation Haptics).
   All 7 Rambler power-user patches (Hex Waveform Animation, Custom Instructions & Per-App
   Rules, Personal Dictionary `MUSE_STATS`, Contact Names Sync, Cursor-Aware & Append-Only
   Editing, App Context, and Rambler Productivity Tools including Smart Search Bars, Spacebar
-  Long-Press Rambler, Toolbar button, Fix & Learn, On-Device Dictation Stats, Voice
-  Send/Search, Snippets, Find & Replace, Dictation History, Auto Parallel Retry, and JSON
-  Backup/Restore) and the dynamic bytecode resolver.
+  Long-Press Rambler, Dictation Haptics, Auto-Learn From Fixes, Toolbar button, Fix & Learn,
+  On-Device Dictation Stats, Voice Send/Search, Snippets, Find & Replace, Dictation History,
+  Auto Parallel Retry, and JSON Backup/Restore) and the dynamic bytecode resolver.
 - **`nl-morphe-patches` (Dutch App Patches)** by `@johninnld` —
   https://gitlab.com/johninnld/nl-morphe-patches (docs: https://nl-morphe-patches-ed90fa.gitlab.io/apps/gboard/) — **GNU GPL v3.0**
   (snapshot `f5607c15`, 2026-11-26; adapted for Gboard 18.5.4 on 2026-11-27 by `muhib-karim`).
@@ -69,16 +69,16 @@ MPL-2.0, CC-BY-4.0, CC-BY-SA, and BSD):
   by `scripts/build_bangla_lexicon.py` to build `GboardRamblerBanglaLexiconData.java`.
 - **LibreOffice `bn_BD` Hunspell Dictionary** (`LibreOffice/dictionaries`, **GNU GPL v2.0+ / LGPL / MPL**) —
   https://github.com/LibreOffice/dictionaries/tree/master/bn_BD — 79,224 Bangladesh Bangla Academy
-  root entries combined into the 190,405-word offline valid Bengali lexicon.
+  root entries combined into the 144,558-word offline valid Bengali lexicon (including 55,001 productive inflections from 89,557 stems, plus 29,424 spoken frequency entries).
 - **HermitDave FrequencyWords (`bn_full.txt`, `en_50k.txt`)** (`hermitdave/FrequencyWords`, **MIT / CC-BY-SA**) —
   https://github.com/hermitdave/FrequencyWords — OpenSubtitles spoken Bengali & English frequency rankings
   used to rank phonetic-skeleton spell-correction candidates (`v31.9.0+`) and top-25k loanwords (`v32.2.0`).
 - **AI4Bharat Aksharantar (`ben`)** (`ai4bharat/Aksharantar`, **CC-BY-4.0**) —
   https://huggingface.co/datasets/ai4bharat/Aksharantar — human-verified Roman-to-Bengali transliteration
   pairs compiled by `scripts/build_bangla_loan_and_phonetic.py` into `GboardRamblerLoanTableData.java`
-  (20,609 CMU-validated English→Bengali loanwords after v32.4.0 phonetic audit) and
-  `GboardRamblerBanglishData.java` (25,000 Shift-free Banglish words strictly validated against
-  OpenBangla + `bn_BD`, `v32.2.0+`).
+  (20,609 CMU-validated English→Bengali loanwords) and
+  `GboardRamblerBanglishData.java` (25,000 Shift-free Banglish words validated against
+  OpenBangla + `bn_BD`).
 
 ## Licensing & Non-Affiliation
 

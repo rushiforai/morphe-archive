@@ -54,6 +54,11 @@ public final class RamblerTextPipeline {
     // Preserves abbreviations like "e.g.", "i.e.", "U.S.", "a.m.", "Mr.", "Dr.", "vs.", "etc."
     private static final Pattern DOTTED_ABBREVIATION =
             Pattern.compile("(?i)(?:^|[\\s(\\[\"'])(?:(?:[a-z]\\.){2,}|(?:mr|mrs|ms|dr|prof|jr|sr|st|vs|etc|fig|no)\\.)$");
+    private static final Object RULES_CACHE_LOCK = new Object();
+    private static String cachedSnippetsRaw;
+    private static List<SnippetRule> cachedSnippets = Collections.emptyList();
+    private static String cachedReplaceRulesRaw;
+    private static List<ReplaceRule> cachedReplaceRules = Collections.emptyList();
 
     public static final class SnippetRule {
         public final String id;
@@ -384,9 +389,12 @@ public final class RamblerTextPipeline {
                     ? editorInfo.packageName
                     : RamblerFlagRuntime.getActivePackageName();
 
+            boolean sensitiveField = isSensitiveOrIncognitoField(editorInfo);
             ProcessedCommit result = transformText(ctx, text, editorInfo, packageName);
 
-            RamblerDictationStats.onDictationCommitted(ctx, result.text);
+            if (!sensitiveField) {
+                RamblerDictationStats.onDictationCommitted(ctx, result.text);
+            }
 
             // Auto "learn from my fixes" (opt-in; default OFF). Records the dictated span so a
             // later manual correction can be classified. Wrapped by the tracker, which never
@@ -398,17 +406,19 @@ public final class RamblerTextPipeline {
             // (fail-closed: skipped in password/incognito fields).
             if (RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS
                     && ctx != null
-                    && !isSensitiveOrIncognitoField(editorInfo)
+                    && !sensitiveField
                     && RamblerAtMentionStore.isEnabled(ctx)) {
                 RamblerAtMentionStore.recordTokensFromText(ctx, result.text);
             }
 
-            if (RamblerEnhancementsSettings.readHistoryEnabled(ctx)) {
+            if (!sensitiveField && RamblerEnhancementsSettings.readHistoryEnabled(ctx)) {
                 String trimmed = result.text.trim();
                 if (!trimmed.isEmpty()) {
                     recordHistory(ctx, packageName, trimmed, System.currentTimeMillis());
                 }
             }
+
+            RamblerBackupManager.flushPendingDictionaryWords(ctx);
 
             if (result.imeActionToTrigger != 0 && pcn != null) {
                 dispatchImeAction(pcn, result.imeActionToTrigger);
@@ -477,9 +487,35 @@ public final class RamblerTextPipeline {
             text = applySnippets(text, readSnippets(context));
         }
 
+        List<ReplaceRule> replaceRules = text.isEmpty()
+                ? Collections.<ReplaceRule>emptyList()
+                : readReplaceRules(context);
+
+        // 2.5. Auto-learned fixes (opt-in; sensitive-field gated; manual Find & Replace rules win).
+        if (!text.isEmpty()
+                && !isSensitiveOrIncognitoField(editorInfo)
+                && RamblerEnhancementsSettings.readAutoLearnFixesEnabled(context)) {
+            List<RamblerLearnedFixes.FixRecord> learned = RamblerLearnedFixes.readActiveFixes(context);
+            if (!learned.isEmpty()) {
+                java.util.Set<String> manualKeys = Collections.emptySet();
+                if (!replaceRules.isEmpty()) {
+                    manualKeys = new LinkedHashSet<String>();
+                    for (ReplaceRule r : replaceRules) {
+                        if (r != null && r.enabled && !r.find.isEmpty() && r.appliesToPackage(packageName)) {
+                            String pk = RamblerLearnedFixes.phraseKey(r.find);
+                            if (!pk.isEmpty()) {
+                                manualKeys.add(pk);
+                            }
+                        }
+                    }
+                }
+                text = RamblerLearnedFixes.apply(learned, text, manualKeys);
+            }
+        }
+
         // 3. Post-dictation Find & Replace (plain or regex, global or per-app).
         if (!text.isEmpty()) {
-            text = applyReplaceRules(text, packageName, readReplaceRules(context));
+            text = applyReplaceRules(text, packageName, replaceRules);
         }
 
         // 4. Optional Strip Trailing Period (per-app override > global toggle > search-bar auto-strip).
@@ -635,14 +671,14 @@ public final class RamblerTextPipeline {
             }
             // Allow flexible internal whitespace inside multi-word triggers.
             String[] words = trigger.trim().split("\\s+");
-            StringBuilder regex = new StringBuilder("(?i)(?:^|(?<=[\\s,;:.!?\\-\\u2014\\u3002\\uFF0C\\uFF01\\uFF1F]))");
+            StringBuilder regex = new StringBuilder("(?i)(?:^|(?<=[\\s,;:.!?\\-\\u2014\\u3002\\uFF0C\\uFF01\\uFF1F\\u0964]))");
             for (int i = 0; i < words.length; i++) {
                 if (i > 0) {
                     regex.append("[\\s\\-]+");
                 }
                 regex.append(Pattern.quote(words[i]));
             }
-            regex.append("[\\s.!?,;\\u2026\\u3002\\uFF01\\uFF1F]*$");
+            regex.append("[\\s.!?,;\\u2026\\u3002\\uFF01\\uFF1F\\u0964]*$");
 
             Pattern pattern = Pattern.compile(regex.toString());
             Matcher matcher = pattern.matcher(text);
@@ -733,9 +769,9 @@ public final class RamblerTextPipeline {
     }
 
     /**
-     * Strips a single trailing sentence-ending ASCII period (".") while preserving ellipses
-     * ("..."), abbreviations ("e.g.", "U.S.", "Dr.", "etc."), and any trailing whitespace outside
-     * the sentence.
+     * Strips a single trailing sentence-ending ASCII period (".") or Bengali dari ("\u0964") while
+     * preserving ellipses ("..."), abbreviations ("e.g.", "U.S.", "Dr.", "etc."), standalone dari
+     * marks, and any trailing whitespace outside the sentence.
      */
     public static String stripTrailingPeriod(String text) {
         if (text == null || text.isEmpty()) {
@@ -745,7 +781,17 @@ public final class RamblerTextPipeline {
         while (end > 0 && Character.isWhitespace(text.charAt(end - 1))) {
             end--;
         }
-        if (end <= 0 || text.charAt(end - 1) != '.') {
+        if (end <= 0) {
+            return text;
+        }
+        char last = text.charAt(end - 1);
+        if (last == '\u0964') {
+            if (end == 1 || text.charAt(end - 2) == '\u0964' || text.charAt(end - 2) == '\u0965') {
+                return text;
+            }
+            return text.substring(0, end - 1) + text.substring(end);
+        }
+        if (last != '.') {
             return text;
         }
         // Preserve ellipses (".." or "...") and standalone "."
@@ -766,7 +812,16 @@ public final class RamblerTextPipeline {
         if (prefs == null) {
             return Collections.emptyList();
         }
-        return parseSnippetsJson(prefs.getString(PREF_KEY_SNIPPETS_JSON, null));
+        String raw = prefs.getString(PREF_KEY_SNIPPETS_JSON, null);
+        synchronized (RULES_CACHE_LOCK) {
+            if (raw == null ? cachedSnippetsRaw == null : raw.equals(cachedSnippetsRaw)) {
+                return cachedSnippets;
+            }
+            List<SnippetRule> parsed = Collections.unmodifiableList(parseSnippetsJson(raw));
+            cachedSnippetsRaw = raw;
+            cachedSnippets = parsed;
+            return parsed;
+        }
     }
 
     public static boolean writeSnippets(Context context, List<SnippetRule> rules) {
@@ -774,9 +829,17 @@ public final class RamblerTextPipeline {
         if (prefs == null) {
             return false;
         }
-        return prefs.edit()
-                .putString(PREF_KEY_SNIPPETS_JSON, serializeSnippetsJson(rules))
+        String raw = serializeSnippetsJson(rules);
+        boolean ok = prefs.edit()
+                .putString(PREF_KEY_SNIPPETS_JSON, raw)
                 .commit();
+        if (ok) {
+            synchronized (RULES_CACHE_LOCK) {
+                cachedSnippetsRaw = raw;
+                cachedSnippets = Collections.unmodifiableList(parseSnippetsJson(raw));
+            }
+        }
+        return ok;
     }
 
     public static boolean upsertSnippet(Context context, SnippetRule rule) {
@@ -869,7 +932,16 @@ public final class RamblerTextPipeline {
         if (prefs == null) {
             return Collections.emptyList();
         }
-        return parseReplaceRulesJson(prefs.getString(PREF_KEY_REPLACE_RULES_JSON, null));
+        String raw = prefs.getString(PREF_KEY_REPLACE_RULES_JSON, null);
+        synchronized (RULES_CACHE_LOCK) {
+            if (raw == null ? cachedReplaceRulesRaw == null : raw.equals(cachedReplaceRulesRaw)) {
+                return cachedReplaceRules;
+            }
+            List<ReplaceRule> parsed = Collections.unmodifiableList(parseReplaceRulesJson(raw));
+            cachedReplaceRulesRaw = raw;
+            cachedReplaceRules = parsed;
+            return parsed;
+        }
     }
 
     public static boolean writeReplaceRules(Context context, List<ReplaceRule> rules) {
@@ -877,9 +949,17 @@ public final class RamblerTextPipeline {
         if (prefs == null) {
             return false;
         }
-        return prefs.edit()
-                .putString(PREF_KEY_REPLACE_RULES_JSON, serializeReplaceRulesJson(rules))
+        String raw = serializeReplaceRulesJson(rules);
+        boolean ok = prefs.edit()
+                .putString(PREF_KEY_REPLACE_RULES_JSON, raw)
                 .commit();
+        if (ok) {
+            synchronized (RULES_CACHE_LOCK) {
+                cachedReplaceRulesRaw = raw;
+                cachedReplaceRules = Collections.unmodifiableList(parseReplaceRulesJson(raw));
+            }
+        }
+        return ok;
     }
 
     public static boolean upsertReplaceRule(Context context, ReplaceRule rule) {
@@ -1023,9 +1103,10 @@ public final class RamblerTextPipeline {
             while (list.size() > MAX_HISTORY_ENTRIES) {
                 list.remove(list.size() - 1);
             }
-            return prefs.edit()
+            prefs.edit()
                     .putString(PREF_KEY_HISTORY_JSON, serializeHistoryJson(list))
-                    .commit();
+                    .apply();
+            return true;
         }
     }
 

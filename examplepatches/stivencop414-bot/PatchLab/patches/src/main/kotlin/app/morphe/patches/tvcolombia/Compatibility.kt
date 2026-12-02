@@ -9,5 +9,5 @@ internal val tvColombia = Compatibility(
     packageName = "colombia.tv.plus",
     apkFileType = ApkFileType.XAPK,
     signatures = setOf("58469bf5383c2348f5082835eef797d179d9f065cb8e64c409e0e7382967dce2"),
-    targets = listOf(AppTarget(version = "1015", versionCode = 20)),
+    targets = listOf(AppTarget(version = "1016", versionCode = 21)),
 )

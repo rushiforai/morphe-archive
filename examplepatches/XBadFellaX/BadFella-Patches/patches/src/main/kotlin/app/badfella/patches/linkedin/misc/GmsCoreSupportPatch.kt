@@ -85,9 +85,7 @@ private const val CREDENTIAL_PROVIDER_FACTORY = "Landroidx/credentials/Credentia
 @Suppress("unused")
 val gmsCoreSupportPatch = bytecodePatch(
     name = "GmsCore support",
-    description = "Routes Google sign-in and push notifications through microG RE instead of Google Play services. " +
-        "Needs microG RE installed and allowed to run in the background. Google sign-in also needs a Google account. " +
-        "Leave disabled to keep Google Play services.",
+    description = "Routes Google sign-in and push notifications through microG RE instead of Google Play services. Requires microG RE installed.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_LINKEDIN)
@@ -208,6 +206,7 @@ private object Constants {
     val ACTIONS = setOf(
         "com.google.android.c2dm.intent.RECEIVE",
         "com.google.android.c2dm.intent.REGISTER",
+        "com.google.android.c2dm.intent.REGISTRATION",
         "com.google.android.c2dm.intent.UNREGISTER",
         "com.google.android.contextmanager.service.ContextManagerService.START",
         "com.google.android.gcm.intent.SEND",

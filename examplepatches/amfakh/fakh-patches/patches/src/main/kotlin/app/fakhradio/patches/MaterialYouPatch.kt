@@ -17,11 +17,18 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resource.resourceId
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -51,6 +58,7 @@ private val DARK_SURFACES_V34 = mapOf(
     "bg" to "system_surface_container_dark",
     "neutral_10" to "system_surface_container_high_dark",
     "neutral_20" to "system_surface_container_high_dark",
+    "bottom_menu_background" to "system_surface_container_dark",
 )
 
 /** [DARK_SURFACES_V34] as the neutral tones closest to them, for Android 12 and 13. */
@@ -60,6 +68,7 @@ private val DARK_SURFACES_V31 = mapOf(
     "bg" to "system_neutral1_900",
     "neutral_10" to "system_neutral2_800",
     "neutral_20" to "system_neutral2_800",
+    "bottom_menu_background" to "system_neutral1_900",
 )
 
 /** The app's blues to the accent tone of the same lightness. The mini player is the strongest accent surface. */
@@ -68,7 +77,6 @@ private val LIGHT_ACCENTS = mapOf(
     "highlight_100_inverted" to "system_accent2_100",
     "mini_player_background" to "system_accent1_700",
     "red_70" to "system_accent1_700",
-    "neutral_90" to "system_neutral1_900",
     "highlight_100_day_only" to "system_accent1_600",
 )
 
@@ -78,7 +86,6 @@ private val DARK_ACCENTS = mapOf(
     "highlight_100_inverted" to "system_accent2_700",
     "mini_player_background" to "system_accent1_600",
     "red_70" to "system_accent1_200",
-    "neutral_90" to "system_neutral1_100",
     "highlight_100_day_only" to "system_accent1_600",
 )
 
@@ -102,7 +109,7 @@ private val SHAPE_DIMENS = mapOf(
 private val NAVIGATION_BAR_ATTRIBUTES = mapOf(
     "app:itemIconSize" to "28.0dp",
     "app:itemBackground" to "@null",
-    "app:itemActiveIndicatorStyle" to "@style/Widget.Material3.BottomNavigationView.ActiveIndicator",
+    "app:itemActiveIndicatorStyle" to "@style/FakhNavigationActiveIndicator",
 )
 
 /** Unselected card outlines are invisible; the selected card keeps its accent ring. */
@@ -168,6 +175,9 @@ private val EQUALIZER_ICON = """
 /** Colors per Android version and theme, then shapes and spacing. */
 private val materialYouResourcePatch = patch {
     execute {
+        // The progress bars' track color, which the resource shrinker drops when no layout of the app uses it.
+        writeColors("values", mapOf("neutral_30" to "#ffc6c6c6"))
+        writeColors("values-night", mapOf("neutral_30" to "#ff474849"))
         writeColors("values-v34", LIGHT_SURFACES_V34)
         writeColors("values-v31", LIGHT_SURFACES_V31 + LIGHT_ACCENTS)
         writeColors("values-night-v34", DARK_SURFACES_V34)
@@ -176,7 +186,7 @@ private val materialYouResourcePatch = patch {
         document("res/values/dimens.xml").use { setResourceValues(it, "dimen", SHAPE_DIMENS) }
         document("res/values/styles.xml").use { styles ->
             setStyleItem(styles, "GridItemImageShapeOverlay", "cornerSize", "16.0dp")
-            setStyleItem(styles, "ImageViewBorder", "cornerSize", "16.0dp")
+            setStyleItem(styles, "ImageViewBorder.Shape", "cornerSize", "16.0dp")
             setStyleItem(styles, "Best.Base", "android:statusBarColor", "@color/bg")
             // The full player is pale now, so its status and navigation bars get dark icons.
             setStyleItems(
@@ -184,7 +194,26 @@ private val materialYouResourcePatch = patch {
                 mapOf("android:windowLightStatusBar" to "true", "android:windowLightNavigationBar" to "true"),
             )
             // The pill behind the selected tab: the accent, with the white selected glyph on top.
-            setStyleItem(styles, "Widget.Material3.BottomNavigationView.ActiveIndicator", "android:color", "@color/highlight_100_inverted")
+            // The app's Material components theme has no indicator style of its own, so the pill gets one.
+            styles.documentElement.appendChild(
+                styles.createElement("style").also { style ->
+                    style.setAttribute("name", "FakhNavigationActiveIndicator")
+                    mapOf(
+                        "android:width" to "64.0dip",
+                        "android:height" to "32.0dip",
+                        "marginHorizontal" to "4.0dip",
+                        "shapeAppearance" to "@style/ShapeAppearance.M3.Sys.Shape.Corner.Full",
+                        "android:color" to "@color/highlight_100_inverted",
+                    ).forEach { (name, value) ->
+                        style.appendChild(
+                            styles.createElement("item").also {
+                                it.setAttribute("name", name)
+                                it.textContent = value
+                            },
+                        )
+                    }
+                },
+            )
         }
         writeResourceFile("color/grid_item_border_selector.xml", CARD_BORDER_COLOR)
         writeResourceFile("drawable/grid_item_border_selector.xml", CARD_BORDER_DRAWABLE)
@@ -218,11 +247,6 @@ private val materialYouResourcePatch = patch {
         document("res/layout/cr_include_search_bar.xml").use {
             setElementAttributes(it, "RelativeLayout", noBackground, pillBackground)
             setElementAttributes(it, "EditText", searchField, mapOf("android:id" to "@id/etSearch"))
-        }
-        document("res/layout/cr_appmind_searchbar_view.xml").use {
-            setElementAttributes(it, "RelativeLayout", noBackground, pillBackground)
-            setElementAttributes(it, "EditText", searchField, mapOf("android:id" to "@id/etSearch"))
-            setElementAttributes(it, "ImageView", hidden, mapOf("android:id" to "@id/ib_search"))
         }
         document("res/layout/cr_include_search_bar_placeholder.xml").use {
             setElementAttributes(it, "ImageButton", hidden, mapOf("android:id" to "@id/ib_search"))
@@ -293,6 +317,15 @@ private val materialYouResourcePatch = patch {
         document("res/layout/cr_fragment_podcast_episode_detail.xml").use {
             setElementAttributes(it, "ImageView", mapOf("android:layout_marginBottom" to "40.0dp"), mapOf("android:id" to "@id/fab_scroll_to_top"))
             setElementAttributes(it, "TextView", mapOf("android:layout_marginBottom" to "100.0dp"), mapOf("android:id" to "@id/fab_sync_transcript"))
+        }
+        // The "needs location" snackbar sits at the page bottom, which is under the floating now playing bar.
+        document("res/layout/cr_fragment_near_me.xml").use {
+            setElementAttributes(
+                it,
+                "androidx.coordinatorlayout.widget.CoordinatorLayout",
+                mapOf("android:layout_marginBottom" to "96.0dp"),
+                mapOf("android:id" to "@id/snackbar_root"),
+            )
         }
         document("res/layout/cr_fragment_home.xml").use {
             val surface = mapOf("android:background" to "@color/bg")
@@ -399,6 +432,7 @@ private val MINI_PLAYER_LAYOUT = """
                     <TextView android:textSize="18.0sp" android:textStyle="bold" android:textColor="#fff" android:gravity="center" android:id="@id/player_error_description" android:layout_width="0.0dp" android:layout_height="wrap_content" android:text="@string/TRANS_PLAYER_ERROR" android:shadowColor="#4d3e0000" android:shadowDx="0.0" android:shadowDy="3.0" android:shadowRadius="4.0" android:layout_weight="1.0" android:lineSpacingMultiplier="1.11" android:layout_marginStart="10.0dp" android:layout_marginEnd="10.0dp" />
                 </LinearLayout>
             </FrameLayout>
+            <TextView android:id="@id/btn_remove_ads" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" />
         </FrameLayout>
     </LinearLayout>
 """.trimIndent()
@@ -406,10 +440,6 @@ private val MINI_PLAYER_LAYOUT = """
 /** The blue the player tints the transcript row being played with, and a translucent gray in its place. */
 private const val TRANSCRIPT_BLUE = 1711434458
 private const val TRANSCRIPT_TINT = 0x40888888
-
-/** Resource ids of neutral_0 and neutral_90, as the app's R class has them. */
-private const val NEUTRAL_0_ID = 2131100641
-private const val NEUTRAL_90_ID = 2131100650
 
 @Suppress("unused")
 val materialYouPatch = patch(
@@ -425,58 +455,79 @@ val materialYouPatch = patch(
     execute {
         // The transcript row being played is tinted with a blue the app writes as a number. A translucent gray reads on
         // both the light and the dark theme.
-        val adapter = mutableClassDefBy("Lcom/appmind/countryradios/screens/podcasts/q0;")
         var tinted = 0
-        adapter.methods.forEach { method ->
-            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
-            instructions.withIndex().filter { (_, instruction) ->
-                instruction is NarrowLiteralInstruction && instruction.narrowLiteral == TRANSCRIPT_BLUE
-            }.forEach { (index, instruction) ->
-                method.replaceInstruction(index, "const v${(instruction as OneRegisterInstruction).registerA}, $TRANSCRIPT_TINT")
-                tinted++
+        classDefForEach { classDef ->
+            if (!classDef.type.startsWith("Lcom/appmind/countryradios/screens/podcasts/")) return@classDefForEach
+            mutableClassDefBy(classDef).methods.forEach { method ->
+                val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                instructions.withIndex().filter { (_, instruction) ->
+                    instruction is NarrowLiteralInstruction && instruction.narrowLiteral == TRANSCRIPT_BLUE
+                }.forEach { (index, instruction) ->
+                    method.replaceInstruction(index, "const v${(instruction as OneRegisterInstruction).registerA}, $TRANSCRIPT_TINT")
+                    tinted++
+                }
             }
         }
         if (tinted == 0) throw PatchException("Transcript row tint not found")
 
-        // The full player forces white status and navigation bar icons when it starts; they get dark ones in the light
-        // theme, where the player is pale.
-        val bars = mutableClassDefBy("Lcom/appmind/countryradios/screens/player/SlidingPlayerActivity;")
-            .methods.first { it.name == "t0" }
-        val barInstructions = bars.implementation!!.instructions.toList()
-        val lightFlags = barInstructions.withIndex()
-            .filter { (_, instruction) -> instruction.opcode == Opcode.CONST_4 && (instruction as NarrowLiteralInstruction).narrowLiteral == 0 }
-        // One register holds the false for both calls.
-        if (lightFlags.size != 1) throw PatchException("Expected 1 bar icon flag in the player, found ${lightFlags.size}")
-        lightFlags.reversed().forEach { (index, instruction) ->
-            val register = (instruction as OneRegisterInstruction).registerA
-            bars.replaceInstruction(index, "invoke-static { p0 }, Lapp/fakhradio/extension/Bars;->darkIcons(Landroid/content/Context;)Z")
-            bars.addInstructions(index + 1, "move-result v$register")
+        // The full player forces white status and navigation bar icons when it starts: two `(Z)V` calls on one object
+        // with the same register, which holds false. They get dark icons in the light theme, where the player is pale.
+        val player = mutableClassDefBy("Lcom/appmind/countryradios/screens/player/SlidingPlayerActivity;")
+        var barsPatched = 0
+        player.methods.forEach { method ->
+            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+            val first = instructions.indices.firstOrNull { index ->
+                val a = instructions.getOrNull(index)
+                val b = instructions.getOrNull(index + 1)
+                a != null && b != null && a.isBooleanSetter() && b.isBooleanSetter() &&
+                    (a as FiveRegisterInstruction).registerC == (b as FiveRegisterInstruction).registerC &&
+                    a.registerD == b.registerD
+            } ?: return@forEach
+            val register = (instructions[first] as FiveRegisterInstruction).registerD
+            // The register held false; both calls read it, then it is false again for whatever follows.
+            method.addInstructions(first + 2, "const v$register, 0x0")
+            method.addInstructions(
+                first,
+                """
+                    invoke-static/range { p0 .. p0 }, Lapp/fakhradio/extension/Bars;->darkIcons(Landroid/content/Context;)Z
+                    move-result v$register
+                """,
+            )
+            barsPatched++
         }
+        if (barsPatched != 1) throw PatchException("Expected 1 bar icon call pair in the player, found $barsPatched")
 
-        // The bottom bar's selected glyph color is the default of z.d, which the app sets from neutral_0 (white).
-        // Point it at neutral_90: dark in light mode, light in dark mode, so the glyph reads on the pale pill.
-        // The field is a constant without a static initializer, so this adds one.
-        val holder = mutableClassDefBy("Lcom/appmind/countryradios/z;")
-        holder.methods.add(
-            ImmutableMethod(
-                holder.type,
-                "<clinit>",
-                emptyList(),
-                "V",
-                AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value,
-                null,
-                null,
-                MutableMethodImplementation(1),
-            ).toMutable().apply {
-                addInstructions(
-                    0,
-                    """
-                        const v0, $NEUTRAL_90_ID
-                        sput v0, ${holder.type}->d:I
-                        return-void
-                    """,
-                )
-            },
-        )
+        // The bottom bar's selected glyph color is neutral_0 (white), read with getColor. The extension answers with
+        // neutral 900 in the light theme and neutral 100 in the dark one, which read on the pale pill.
+        val neutral0 = resourceId(ResourceType.COLOR, "neutral_0").toInt()
+        val main = mutableClassDefBy("Lcom/appmind/countryradios/screens/main/MainActivity;")
+        var glyphs = 0
+        main.methods.forEach { method ->
+            val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+            instructions.withIndex().filter { (_, instruction) ->
+                instruction is NarrowLiteralInstruction && instruction.narrowLiteral == neutral0
+            }.forEach { (index, _) ->
+                val call = (index + 1..minOf(index + 3, instructions.lastIndex)).firstOrNull { instructions[it].isGetColor() }
+                    ?: return@forEach
+                val context = (instructions[call] as FiveRegisterInstruction).registerC
+                method.replaceInstruction(call, "invoke-static/range { v$context .. v$context }, Lapp/fakhradio/extension/Bars;->selectedGlyph(Landroid/content/Context;)I")
+                glyphs++
+            }
+        }
+        if (glyphs != 1) throw PatchException("Expected 1 selected glyph color read in MainActivity, found $glyphs")
     }
 }
+
+/** A `(Z)V` call on an object: the setters of the system bar icon appearance. */
+private fun Instruction.isBooleanSetter(): Boolean =
+    opcode == Opcode.INVOKE_VIRTUAL && ((this as ReferenceInstruction).reference as MethodReference).let {
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+    }
+
+/** `ContextCompat.getColor(Context, int)` or `Context.getColor(int)`. */
+private fun Instruction.isGetColor(): Boolean =
+    (opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_VIRTUAL) &&
+        ((this as ReferenceInstruction).reference as MethodReference).let {
+            it.name == "getColor" && it.returnType == "I" && it.parameterTypes.last().toString() == "I" &&
+                it.parameterTypes.size == if (opcode == Opcode.INVOKE_STATIC) 2 else 1
+        }

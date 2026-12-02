@@ -4,17 +4,18 @@
 
 ## Type of change
 
-- [ ] Patcher (`standalone-patcher/`, `fingerprints/`)
-- [ ] Policy runtime (`extension-src/`)
+- [ ] Morphe bundle & Android extensions (`patches/`, `extensions/`)
+- [ ] Legacy 18.3.1 patcher / runtime (`standalone-patcher/`, `extension-src/`, `fingerprints/`)
 - [ ] Tests or fixture (`tests/`, `fixtures/`)
 - [ ] Tooling (`scripts/`, `rename/`, `tools-src/`)
 - [ ] Documentation or site (`docs/`, `README.md`)
 
 ## Testing
 
-- [ ] `python3 -m unittest discover -s tests/python -v` passes
+- [ ] `python3 -W default -m unittest discover -s tests/python -v` passes with zero warnings
+- [ ] Gradle CI suite (`:patches:test`, extension unit/Robolectric tests, `lintDebug`, `:patches:buildAndroid`) passes if `patches/` or `extensions/` changed
 - [ ] `bash tests/run_tests.sh` reports `0 failed` (after `scripts/bootstrap_tools.sh` and `source tools/tool-env.sh`)
-- [ ] Conversion changes come with input/expected fixtures that lock the behavior
+- [ ] Conversion changes come with input/expected fixtures or unit tests that lock the behavior
 
 ## Checklist
 

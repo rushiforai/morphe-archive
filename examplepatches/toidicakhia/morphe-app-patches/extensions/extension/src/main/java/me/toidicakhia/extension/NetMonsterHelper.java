@@ -9,7 +9,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 
 public class NetMonsterHelper {
-    public static void init() {
+    private static volatile String mapsApiKey;
+
+    public static void init(String apiKey) {
+        mapsApiKey = apiKey;
         try {
             try {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
@@ -139,7 +142,7 @@ public class NetMonsterHelper {
     }
 
     private static void spoofApiKey(android.content.pm.ApplicationInfo info) {
-        String apiKey = ApiKeys.SHARED_MAPS;
+        String apiKey = mapsApiKey;
         if (apiKey == null || apiKey.isEmpty()) return;
         if (info.metaData == null) info.metaData = new android.os.Bundle();
         info.metaData.putString("com.google.android.geo.API_KEY", apiKey);

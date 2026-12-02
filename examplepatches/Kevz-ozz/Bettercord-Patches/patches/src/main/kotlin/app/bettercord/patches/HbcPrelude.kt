@@ -8,13 +8,13 @@ import java.security.MessageDigest
 
 /** Single-load prelude for the SHA-256-pinned HBC98 asset. No rebundling or native JNI hooks. */
 internal object HbcPrelude {
-    // Pinned Discord 352.17 - Stable HBC98 bundle: function count, global function body and string IDs.
-    const val FUNCTION_COUNT = 163874
-    const val GLOBAL_OFFSET = 15094404
-    const val GLOBAL_SIZE = 644227
-    const val GLOBAL_SHA256 = "22fe8eb9f4638caf834404cd6f82a1d5f22780bbfbfbec793e1728a53404c51c"
-    const val JOIN_ID = 152
-    const val EVAL_ID = 31623
+    // Pinned Discord 355.10 - Stable HBC98 bundle: function count, global function body and string IDs.
+    const val FUNCTION_COUNT = 147102
+    const val GLOBAL_OFFSET = 14989384
+    const val GLOBAL_SIZE = 691540
+    const val GLOBAL_SHA256 = "1fe8f4a2d8a50d0b9267ebba5e9c076694362fb8cd172cb6e5b446900bd7be80"
+    const val JOIN_ID = 158
+    const val EVAL_ID = 34497
     /** Longest existing string reused as one prelude piece; longer ones barely shorten the prelude. */
     const val MAX_PIECE = 64
     data class Result(val prefixSize: Int, val originalCodeSize: Int, val codeOffset: Int)

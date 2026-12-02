@@ -19,7 +19,7 @@ private const val TODAII_SIGNATURE = "9ba8ed22e34e362f1dcf0d622a8b1566dc6b24b3"
 /**
  * Google sign-in on `AuthLoginFragment` (`Lrn/s;->k1()V`) runs the legacy `Auth.GoogleSignInApi.getSignInIntent`
  * (`Lcom/google/android/gms/auth/api/signin/internal/zbd;->getSignInIntent`) with `requestIdToken` and exchanges the
- * ID token with Todaii's backend (`Lbr/l;`). Google only issues that ID token to the signing certificate registered
+ * ID token with Todaii's backend (`Lcr/l;`). Google only issues that ID token to the signing certificate registered
  * for the app, so a patched app is rejected by Play services. GmsCore presents the original certificate instead.
  */
 @Suppress("unused")

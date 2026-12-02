@@ -301,16 +301,17 @@ class VideoDownloadHandler {
             request.setMimeType("video/mp4");
             request.setNotificationVisibility(
                 android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            String destination = DownloadLocation.videoPath(fileName);
             request.setDestinationInExternalPublicDir(
-                android.os.Environment.DIRECTORY_DOWNLOADS, DownloadLocation.videoPath(fileName));
+                DownloadLocation.publicRoot(destination), DownloadLocation.relativePath(destination));
             request.setAllowedOverMetered(true);
             request.setAllowedOverRoaming(true);
             request.addRequestHeader(
                 "User-Agent",
                 "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) "
                     + "Chrome/120.0.0.0 Mobile Safari/537.36");
-            dm.enqueue(request);
-            PinterestUtils.showNativeToast(context, PinterestUtils.getString("video_download_started"));
+            long managerId = dm.enqueue(request);
+            DownloadMonitor.video(context,managerId,destination);
         } catch (Throwable t) {
             Log.e(TAG, "video download failed", t);
             PinterestUtils.showNativeToast(context, PinterestUtils.getString("download_failed"));

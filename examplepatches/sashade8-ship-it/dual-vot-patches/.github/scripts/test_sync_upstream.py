@@ -70,6 +70,33 @@ class SyncUpstreamTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
                 sync_upstream.merge_streaming_data_request_stable240(invalid)
 
+    def test_dev2508_streaming_keeps_direct_audio_out_of_the_final_retry(self):
+        fixture = MODULE_PATH.parent / "fixtures" / "StreamingDataRequest-dev2508-conflicts.txt"
+        # Prefix conflict markers in the fixture so git diff --check accepts it.
+        source = "".join(line.removeprefix("|") for line in fixture.read_text(encoding="utf-8").splitlines(keepends=True))
+        after = "        if (isDownload) {\n"
+        merged = sync_upstream.merge_streaming_data_request_dev2508(source + after)
+        self.assertIn("ClientType[] clients = clientOrder;", merged)
+        self.assertIn("String signedOutLoginRequiredVisitorId = null;", merged)
+        self.assertIn(
+            '        if (directStreamsOnly) {\n'
+            '            Logger.printInfo(() -> "No direct stream client succeeded");\n'
+            '            return null;\n'
+            '        }\n\n'
+            '        // Every client failed',
+            merged,
+        )
+        self.assertIn("PreferredClientCheck.onStreamsFetched(videoId, false, clientType);", merged)
+        self.assertTrue(merged.endswith(after))
+        for invalid in (
+            source.replace("clients = clientOrder", "clients = unknown"),
+            source.replace("if (directStreamsOnly)", "if (unknown)"),
+            source + source,
+            source + "<<<<<<< extra\n",
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                sync_upstream.merge_streaming_data_request_dev2508(invalid)
+
     def test_stable240_resolvers_reject_unknown_blob_at_each_stage(self):
         for path, expected, resolve in (
             (sync_upstream.STREAMING_DATA_REQUEST_PATH,
@@ -758,6 +785,8 @@ class SyncUpstreamTests(unittest.TestCase):
 
     def test_dev210_unknown_inputs_remain_unresolved(self):
         cases = (
+            (sync_upstream.STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
+             sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV2505_ARRAYS_CONFLICT_BLOBS,
              sync_upstream.DUAL_YANDEX_ARRAYS_PATH, sync_upstream.resolve_dual_yandex_arrays_conflict),
             (sync_upstream.STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,

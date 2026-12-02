@@ -12,7 +12,7 @@ private const val BACKUP = "Lapp/mightymorphing/extension/joey/MorpheBackup;"
 @Suppress("unused")
 val backupRestorePatch = bytecodePatch(
     name = "Backup and restore",
-    description = "Save Joey and Morphe settings to a file and restore them later, including splash, theme, fonts, comments, and show and hide. Log in to the same Reddit account before restoring subscriptions. Access via Joey Settings - Morphe Settings.",
+    description = "Saves your Joey and Morphe settings to a file. Access via Joey Settings - Morphe Settings.",
 ) {
     compatibleWith(JOEY)
 

@@ -63,7 +63,7 @@ public class GlassChatSettingsTest {
     }
     private static BooleanSetting[] all() {
         return new BooleanSetting[]{Settings.GLASS_CHAT, Settings.GLASS_CHAT_TOP_BAR, Settings.GLASS_STORY_REPLY_BOX,
-                Settings.GLASS_CHAT_BUTTONS, Settings.HELD_MESSAGE_BLUR};
+                Settings.GLASS_CHAT_BUTTONS, Settings.HELD_MESSAGE_BLUR, Settings.CHAT_BACKGROUND};
     }
     private static void resetAll() {
         for (BooleanSetting each : all()) each.resetToDefault();
@@ -128,13 +128,17 @@ public class GlassChatSettingsTest {
         assertEquals("Turn on Glass top bar in chats to use this slider.", String.valueOf(rows[0].getSummary()));
         assertEquals("the message bar's slider stays", "30%", String.valueOf(rows[1].getSummary()));
     }
-    /** The top bar's glass (#670) sits under Glass in chats and starts on, so turning Glass in chats on looks as before. */
-    @Test public void theSwitchesSitUnderMessagesAndStories() throws Exception {
+    /**
+     * The top bar's glass (#670) sits under Glass in chats and starts on, so turning Glass in chats on looks as before.
+     * Every row sits under Liquid glass now (#912), Glass reply box on stories included, with Soft fade in the patch too.
+     */
+    @Test public void theSwitchesSitUnderLiquidGlass() throws Exception {
         open(true);
         String[] titles = {"Glass in chats", "Glass top bar in chats", "Glass reply box on stories",
-                "Glass buttons in chats", "Blur the chat behind a held message"};
-        String[] sections = {"Messages", "Messages", "Stories", "Messages", "Messages"};
-        boolean[] starts = {false, true, false, true, false};
+                "Glass buttons in chats", "Blur the chat behind a held message", "Chat background"};
+        String[] sections = {"Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass", "Liquid glass",
+                "Messages"};
+        boolean[] starts = {false, true, false, true, false, false};
         BooleanSetting[] switches = all();
         for (int i = 0; i < switches.length; i++) {
             SwitchPreference row = (SwitchPreference) page.getPreferenceScreen().findPreference(switches[i].key);
@@ -152,7 +156,40 @@ public class GlassChatSettingsTest {
         assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_TOP_BAR.getParentSettings());
         assertEquals(Collections.singletonList(Settings.GLASS_CHAT), Settings.GLASS_CHAT_BUTTONS.getParentSettings());
         assertTrue("the held message blur works without the glass", Settings.HELD_MESSAGE_BLUR.getParentSettings().isEmpty());
-        assertEquals(java.util.Arrays.asList(switches), PatchFamily.GLASS_CHAT.switches);
+        assertTrue("and so does the chat background (#949)", Settings.CHAT_BACKGROUND.getParentSettings().isEmpty());
+        java.util.List<Object> family = new java.util.ArrayList<>(java.util.Arrays.asList(switches));
+        family.add(Settings.GLASS_SOFT_FADE);
+        family.add(Settings.GLASS_CHAT_NAME_SHADOW);
+        assertEquals(family, new java.util.ArrayList<Object>(PatchFamily.GLASS_CHAT.switches));
+    }
+    /**
+     * #966: Shadow behind a chat's name comes right after the held message blur, starts off, waits on the top bar's
+     * glass, which is what passes under the name, and is backed up.
+     */
+    @Test public void theNameShadowFollowsTheHeldBlurAndWaitsOnTheTopBar() throws Exception {
+        try {
+            open(true);
+            Preference held = page.getPreferenceScreen().findPreference(Settings.HELD_MESSAGE_BLUR.key);
+            PreferenceCategory glass = categoryHolding(page.getPreferenceScreen(), held);
+            assertNotNull(glass);
+            int heldAt = -1;
+            for (int i = 0; i < glass.getPreferenceCount(); i++) {
+                if (glass.getPreference(i) == held) heldAt = i;
+            }
+            SwitchPreference row = (SwitchPreference) glass.getPreference(heldAt + 1);
+            assertEquals(Settings.GLASS_CHAT_NAME_SHADOW.key, row.getKey());
+            assertEquals("Shadow behind a chat's name", String.valueOf(row.getTitle()));
+            assertEquals("Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay "
+                    + "easy to read over messages passing under the glass.", String.valueOf(row.getSummary()));
+            assertFalse(row.isChecked());
+            assertEquals(Boolean.FALSE, Settings.GLASS_CHAT_NAME_SHADOW.defaultValue);
+            assertEquals(Collections.singletonList(Settings.GLASS_CHAT_TOP_BAR), Settings.GLASS_CHAT_NAME_SHADOW.getParentSettings());
+            assertTrue(ConfigurationBackup.eligible().containsKey(Settings.GLASS_CHAT_NAME_SHADOW.key));
+            row.setChecked(true);
+            assertTrue(Settings.GLASS_CHAT_NAME_SHADOW.get());
+        } finally {
+            Settings.GLASS_CHAT_NAME_SHADOW.resetToDefault();
+        }
     }
     /** #684: the round buttons' switch and the held message blur come right after the two tint sliders. */
     @Test public void theButtonsAndHeldBlurSwitchesFollowTheTintSliders() throws Exception {

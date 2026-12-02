@@ -1,7 +1,7 @@
 # jagjordi Patches
 
 Patches for use with Morphe. The bundle contains four Flightradar24 patches, one CalTopo
-patch, one YouTube patch and one universal patch.
+patch, two YouTube patches and one universal patch.
 
 ## About
 
@@ -82,10 +82,10 @@ bookmarks are used as before, and bookmarks saved while logged out stay on the d
 [TubeBeam](https://github.com/jagjordi/tubebeam) is a phone app that plays a YouTube link in
 SmartTube on an Android TV. This patch puts it behind the Cast button of YouTube, so a video
 can be sent without going through the share sheet. With TubeBeam installed, tapping the Cast
-button while a video is open shows three entries:
+button while a video is open shows a short list:
 
-- Send to TV plays the video on the TV and pauses it on the phone.
-- Queue on TV adds the video to the playback queue of SmartTube.
+- Play on TV plays the video on the TV and pauses it on the phone. A long press on the entry
+  adds the video to the playback queue of SmartTube instead.
 - Cast to a device opens the Cast dialog of YouTube.
 
 The Cast button is also shown when no Cast device is on the network, because the TV does not
@@ -97,6 +97,38 @@ patches, it uses their video information, which adds the playback position to th
 TV continues where the phone was, and tells an open video from one that was closed. Without
 them the video starts from the beginning, and the entries are offered for the last video
 played until another one starts. The hooks were checked against YouTube 21.23.492.
+
+### Home audio Cast
+
+[yt-fifo](https://github.com/jagjordi/yt-fifo) is a self-hosted server that plays the audio of
+a video on Snapcast speakers. This patch puts it behind the Cast button of YouTube. With the
+URL of the server set, the list of the Cast button gets one more entry:
+
+- Play on home audio interrupts what the server is playing, plays the audio of the video and
+  pauses it on the phone. A long press on the entry adds the video to the queue of the server
+  instead.
+
+A toast reports the title the server resolved, or its error message. A long press on the Cast
+button asks for the URL of the server, for example `http://192.168.1.10:8888`, and an empty
+URL turns the entries off again. Until a URL is set the Cast button behaves as in the
+unpatched app, apart from the long press. Plain `http://` servers work although YouTube does
+not allow cleartext traffic, because those requests are written to a socket directly.
+
+The patch is off by default, shares the Cast button list with TubeBeam Cast when both are
+applied, and finds the open video the same way, so the notes about the Morphe YouTube patches
+above apply here too.
+
+### Video menu entries
+
+Both Cast patches also add their entry to the menu of a video in a list, the sheet behind the
+three dots of a video in the feed, in search results and next to the player, at the end of the
+menu. A tap plays the video and a long press queues it, as in the Cast button list. There the
+video is sent from the start and playback on the phone is not paused, as the video picked is
+not the one playing. This part needs the Morphe YouTube patches with their native queue ("Play
+next in queue" in the same menu): the app builds the menu from a protobuf model, Morphe
+already replaces that model, routes the clicks and keeps track of the open sheet, and the
+entries are added through that. Without them the patches log a warning while patching and
+only the Cast button gets the entries.
 
 ### Bypass private DNS
 
@@ -125,6 +157,10 @@ original key is kept.
 to. Defaults to `desktop`, the highest personal tier; `pro`, `mobile` and `team-small` are
 offered as alternatives.
 
+`serverUrl` (Home audio Cast, optional): URL of the yt-fifo server to use until one is typed
+in the app. Left empty, the entries appear once a URL is set with a long press on the Cast
+button.
+
 `dohServer` (Bypass private DNS): IP address of the DNS-over-HTTPS resolver. Defaults to
 8.8.8.8, with 8.8.4.4, 1.1.1.1 and 1.0.0.1 offered as alternatives.
 
@@ -138,7 +174,7 @@ Automated builds for a non-rooted device are published by
 ## Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.29.0](https://github.com/jagjordi/morphe-patches/releases/tag/v1.29.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+> **[v1.32.0](https://github.com/jagjordi/morphe-patches/releases/tag/v1.32.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>📦 Flightradar24&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
@@ -158,7 +194,7 @@ Automated builds for a non-rooted device are published by
 </details>
 
 <details open>
-<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -168,7 +204,8 @@ Automated builds for a non-rooted device are published by
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [TubeBeam Cast](#tubebeam-cast) | Adds TubeBeam to the Cast button. With the TubeBeam app installed, tapping the Cast button while a video is open offers to send the video to SmartTube on an Android TV or to add it to the queue of the TV, next to the usual Cast dialog. The Cast button is also shown when no Cast device is on the network. |  |
+| [Home audio Cast](#home-audio-cast) | Adds a yt-fifo server to the Cast button. yt-fifo plays the audio of a video on Snapcast speakers. With the URL of the server set, tapping the Cast button while a video is open offers to play the video on home audio, or with a long press to add it to the queue, next to the usual Cast dialog. A long press on the Cast button asks for the URL. | • yt-fifo server URL |
+| [TubeBeam Cast](#tubebeam-cast) | Adds TubeBeam to the Cast button. With the TubeBeam app installed, tapping the Cast button while a video is open offers to send the video to SmartTube on an Android TV, or with a long press to add it to the queue of the TV, next to the usual Cast dialog. The Cast button is also shown when no Cast device is on the network. |  |
 
 </details>
 

@@ -39,6 +39,8 @@ public final class GboardClipboardSettings {
             "pref_clipboard_show_sensitive_content";
     public static final String PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED =
             "pref_clipboard_card_preview_limit_enabled";
+    public static final String PREF_KEY_CLIPBOARD_STRIP_URL_TRACKING =
+            "pref_clipboard_strip_url_tracking";
     public static final String PREF_KEY_CLIPBOARD_ORDER_INDEX_MODE =
             "pref_clipboard_order_index_mode";
     public static final String PREF_KEY_CLIPBOARD_COLUMN_COUNT =
@@ -60,6 +62,7 @@ public final class GboardClipboardSettings {
     public static final boolean DEFAULT_CLIPBOARD_SHOW_ORDER_INDEX = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_SENSITIVE_CONTENT = false;
     public static final boolean DEFAULT_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED = false;
+    public static final boolean DEFAULT_CLIPBOARD_STRIP_URL_TRACKING = false;
     public static final String DEFAULT_CLIPBOARD_ORDER_INDEX_MODE =
             CLIPBOARD_ORDER_INDEX_MODE_NEWEST_FIRST;
     public static final int DEFAULT_CLIPBOARD_COLUMN_COUNT = CLIPBOARD_COLUMN_COUNT_TWO;
@@ -209,6 +212,11 @@ public final class GboardClipboardSettings {
                 preferences,
                 PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT,
                 DEFAULT_CLIPBOARD_SHOW_SENSITIVE_CONTENT);
+    }
+
+    public static boolean readClipboardStripUrlTracking(SharedPreferences preferences) {
+        return readBooleanPreference(preferences, PREF_KEY_CLIPBOARD_STRIP_URL_TRACKING,
+                DEFAULT_CLIPBOARD_STRIP_URL_TRACKING);
     }
 
     public static boolean readClipboardCardPreviewLimitEnabled(Context context) {

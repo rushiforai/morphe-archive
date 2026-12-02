@@ -1,53 +1,70 @@
 package dev.hyzor.patches.snorelab.premium
 
 import app.morphe.patcher.Fingerprint
-import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * `up.h.q()Z` — `getRemotePremiumActive()` in `UserDataSharedPreferences`.
+ * `jnd.<init>(Landroid/content/SharedPreferences;L…;)V` — `UserDataSharedPreferences`.
  *
- * The class is matched by the three string literals it passes to
- * `Intrinsics.checkNotNullParameter` in its constructor (`sharedPrefs`, `jsonBridge`) and
- * to the delegated property initialiser (`remotePremiumActive`). Only one class in the
- * APK references `remotePremiumActive`, so the class fingerprint is unambiguous.
- *
- * The class was `vp.h` in 2.33.5.7814 and moved to `up.h` in 2.33.7.7953; the string
- * anchors keep the fingerprint independent of that move.
- *
- * The getter itself has no string of its own: in 2.33.7.7953 it is still the obfuscated
- * method `q()`. The class also has two other no-argument boolean getters (`s()`/`t()` for
- * the onboarding flags), so the reference patch's "any `()Z` method" fingerprint would match
- * three methods here. The exact DEX name is therefore pinned to this target; re-resolve
- * it (see `tools/verify_fingerprints.py`) when bumping the supported version.
+ * The class is matched by the `remotePremiumActive` preference key, which only this class
+ * references (the key is also the delegated property's name). The constructor signature pins
+ * the `SharedPreferences` parameter, so the obfuscated class name (`jnd` in 2.34.0.8791,
+ * `up.h` in 2.33.7) does not matter.
  */
-object IsRemotePremiumActiveFingerprint : Fingerprint(
-    classFingerprint = Fingerprint(
-        strings = listOf("sharedPrefs", "jsonBridge", "remotePremiumActive"),
-    ),
-    name = "q",
-    returnType = "Z",
-    parameters = emptyList(),
+object UserDataSharedPreferencesFingerprint : Fingerprint(
+    classFingerprint = Fingerprint(strings = listOf("remotePremiumActive")),
+    name = "<init>",
+    parameters = listOf("Landroid/content/SharedPreferences;", "L"),
 )
 
 /**
- * `mp.d.p(Lg80/g;)Z` — `isPremiumDateValid(expirationDate)`.
+ * `jnd.a()Lm87;` — `getRemotePremiumExpirationDate()`.
  *
- * `mp.d` is the local premium source (`SnoreLabCrossPlatformPremiumSource`) that reads the
- * persisted `remotePremiumActive` flag and `remotePremiumExpirationDate`. The class is found
- * through its public `(Lup/h;)V` constructor, which checks the `userDataSharedPrefs` parameter
- * name, plus the `pl.a0` premium-source interface that distinguishes it from the other
- * `(Lup/h;)V` holders.
- *
- * Its single boolean method taking one object is the expiry check, which the patch forces to
- * `true`.
+ * The class has two no-argument reference-returning methods (`a()` for the expiry date and
+ * `m()` for the preferences snapshot), so the accessor is pinned by its body: the expiry
+ * getter is the one that reads the Kotlin property delegate (`…getValue(owner, property)`).
+ * `m()` calls a static helper instead. The return type stays generic (`L`) because the date
+ * class is obfuscated and moves between builds; the patch reads the real type from the match.
  */
-object IsPremiumDateValidFingerprint : Fingerprint(
+object RemotePremiumExpirationGetterFingerprint : Fingerprint(
+    classFingerprint = Fingerprint(strings = listOf("remotePremiumActive")),
+    returnType = "L",
+    parameters = emptyList(),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference
+            reference is MethodReference && reference.name == "getValue"
+        } == true
+    },
+)
+
+/**
+ * `kub.<init>(ZZZZZZLm87;Ljava/lang/String;Z)V` — the `SnoreLabPremiumStatus` data class.
+ *
+ * 2.34.0.8791 restructured the premium path. In 2.33.x the status was the merge done inside
+ * `pl.c` (`BasePremiumRepository`), and the patch forced its two local inputs (`up.h.q()` for
+ * `remotePremiumActive` and `mp.d.p(...)` for the expiry check). In 2.34.0 that getter no longer
+ * exists as a method — R8 inlined `getRemotePremiumActive()` into its readers — and the merged
+ * result is now published as this data class, which is the only object the premium surfaces
+ * read (303 references, including direct reads of the individual fields).
+ *
+ * The class is located through its `toString()`, whose literal survives obfuscation:
+ * `SnoreLabPremiumStatus(subscriptionPremium=…`. `toString` cannot be renamed, and the literal
+ * is unique in the APK. Only the six booleans, the expiry date and the order id are pinned, so
+ * the obfuscated class name and the date/string types can move between builds.
+ *
+ * The constructor is `(subscriptionPremium, subscriptionPremiumExpired, legacyPremium,
+ * legacyExtraFeaturesSubscriptionPremium, legacyExtraFeaturesSubscriptionPremiumExpired,
+ * firebaseSubscription, firebaseExpiryDate, subscriptionOrderId, freeTrialAvailable)`; the
+ * app's own `isPremium` flags (`c()`/`b()`/`j`) are derived from the first, third, fourth and
+ * sixth arguments inside the constructor body.
+ */
+object PremiumStatusConstructorFingerprint : Fingerprint(
     classFingerprint = Fingerprint(
-        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-        strings = listOf("userDataSharedPrefs"),
-        parameters = listOf("L"),
-        interfaces = listOf("Lpl/a0;"),
+        name = "toString",
+        strings = listOf("SnoreLabPremiumStatus(subscriptionPremium="),
     ),
-    returnType = "Z",
-    parameters = listOf("L"),
+    name = "<init>",
+    parameters = listOf("Z", "Z", "Z", "Z", "Z", "Z", "L", "L", "Z"),
 )

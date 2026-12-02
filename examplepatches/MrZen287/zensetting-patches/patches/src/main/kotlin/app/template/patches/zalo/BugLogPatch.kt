@@ -15,7 +15,7 @@ private const val MAIN_APPLICATION = "Lcom/zing/zalo/MainApplication;"
 @Suppress("unused")
 val bugLogPatch = bytecodePatch(
     name = "Nhật ký lỗi Zen",
-    description = "Ghi lỗi và cho phép xuất nhật ký trong Pro Setting.",
+    description = "Ghi lỗi và cho phép xuất nhật ký trong Zen Setting.",
     default = true,
 ) {
     compatibleWith(Compatibility(

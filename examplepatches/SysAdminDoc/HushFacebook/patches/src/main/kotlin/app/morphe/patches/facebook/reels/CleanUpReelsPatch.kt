@@ -131,6 +131,12 @@ val cleanUpReelsPatch = patch(
         hideEditsLabel()
         // #574: the "AI content" label, drawn from the reel's attributions wherever Facebook reads them.
         hideAiLabel()
+        // #574: and the button on the line under a reel's author, which Facebook builds from the reel's own AI fields.
+        try {
+            hideAiLabelWords()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so the AI content label can still show under a reel's author.")
+        }
         // #594: the runs of hashtags in a reel's caption, left off where the caption's builder gets it.
         try {
             hideCaptionHashtags()
@@ -141,6 +147,12 @@ val cleanUpReelsPatch = patch(
             labelReelCaptions()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so screen readers may still read the hashtags in some reel captions.")
+        }
+        // The open description some reels show their caption in, under a title, draws it on its own.
+        try {
+            hideDescriptionHashtags()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide hashtags in reel captions leaves them in a reel's open description.")
         }
         // #296: the post date under a reel's author, behind a server switch. Its story type is the
         // one the audio line's hide reads its reel by (#490).

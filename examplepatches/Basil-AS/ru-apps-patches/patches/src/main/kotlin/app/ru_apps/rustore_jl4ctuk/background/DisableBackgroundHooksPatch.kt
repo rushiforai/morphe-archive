@@ -112,7 +112,7 @@ val disableBackgroundHooksPatch = bytecodePatch(
     name = "Disable background hooks",
     description =
         "Disables RuStore network-state monitoring, built-in VPN sessions, and startup hooks.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_RUSTORE)
     dependsOn(disableBackgroundHooksManifestPatch)

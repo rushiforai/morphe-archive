@@ -9,10 +9,12 @@ import dev.jason.gboardpatches.patches.gboard.shared.ensureManifestIntentFilter
 import dev.jason.gboardpatches.patches.gboard.shared.ensureManifestMetaData
 import dev.jason.gboardpatches.patches.gboard.shared.ensureManifestUsesPermission
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
+import dev.jason.gboardpatches.patches.gboard.shared.manifestAndroidAttribute
 import dev.jason.gboardpatches.patches.gboard.shared.removeManifestAndroidAttribute
 import dev.jason.gboardpatches.patches.gboard.shared.setManifestAndroidAttribute
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 internal val gboardLanFtpManifestPatch = resourcePatch(
     description = "注入 LAN FTP Server 所需 permissions、components 與 Tile drawable。",
@@ -59,6 +61,8 @@ internal fun applyGboardLanFtpManifest(document: Document) {
     LAN_FTP_PERMISSIONS.forEach { permissionName ->
         ensureManifestUsesPermission(document, manifest, permissionName)
     }
+
+    ensureManifestProcess(application, LAN_FTP_PROCESS)
 
     application.setManifestAndroidAttribute(
         "fullBackupContent",
@@ -116,6 +120,21 @@ internal fun applyGboardLanFtpManifest(document: Document) {
             LAN_FTP_NAVIGATION_PATH,
         )
     }
+}
+
+/**
+ * Android 16 refuses to install a manifest that declares a non-empty [processes] list while a
+ * component runs in a process missing from it (INSTALL_FAILED_PROCESS_NOT_DEFINED). Gboard's own
+ * manifest already carries such a list, so the FTP service's private process must be registered
+ * there; when the manifest has no list at all the platform performs no validation, so none is
+ * created (creating one would also require listing every other process the app uses).
+ */
+private fun ensureManifestProcess(application: Element, processName: String) {
+    val processes = application.childElements("processes").firstOrNull() ?: return
+    val process = processes.childElements("process").firstOrNull {
+        it.manifestAndroidAttribute("process") == processName
+    } ?: application.ownerDocument.createElement("process").also(processes::appendChild)
+    process.setManifestAndroidAttribute("process", processName)
 }
 
 private fun requireAvailableBackupPolicy(

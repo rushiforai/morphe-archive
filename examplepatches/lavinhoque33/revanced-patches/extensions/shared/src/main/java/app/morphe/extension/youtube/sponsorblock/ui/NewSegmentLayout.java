@@ -17,6 +17,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
+import android.widget.RelativeLayout;
 
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceType;
@@ -133,11 +134,12 @@ public final class NewSegmentLayout extends FrameLayout {
     public void updateLayout() {
         final boolean squareLayout = Settings.SB_SQUARE_LAYOUT.get();
 
-        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) getLayoutParams();
+        RelativeLayout.LayoutParams params = (RelativeLayout.LayoutParams) getLayoutParams();
         final int margin = squareLayout
                 ? 0
                 : SponsorBlockViewController.ROUNDED_LAYOUT_MARGIN;
         params.setMarginStart(margin);
+        Settings.SB_NEW_SEGMENT_ALIGNMENT.get().applyTo(params);
         setLayoutParams(params);
 
         GradientDrawable backgroundDrawable = new GradientDrawable();

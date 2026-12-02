@@ -1,7 +1,7 @@
 """Verify Wanderlog APKM output: reviewed HBC98 edits, footer, OTA guard and unchanged payloads.
 
 The expected bundle is rebuilt from the stock bundle using function names and semantic site
-patterns, so every reviewed version (2.227, 2.228 and 2.229) is checked without absolute offsets.
+patterns, so every reviewed version (2.227 through 2.230) is checked without absolute offsets.
 """
 import argparse
 import hashlib
@@ -32,13 +32,13 @@ ROLES = [
     ("getUserTierFromLatestSubscription", "getUserTierFromLatestSubscription", 256,
      [(33, "tier"), (152, "tier")]),
     ("RoundProButton", "RoundProButton", 549, [(0, (b"\x34\x07\x00\x89\x03\x01", RETURN_UNDEFINED))]),
-    ("canAutoShowSubscribeModal", "canAutoShowSubscribeModal", 259,
+    ("canAutoShowSubscribeModal", "canAutoShowSubscribeModal", (259, 258),
      [(0, (b"\x34\x0b\x00\x89\x06\x01", RETURN_UNDEFINED))]),
-    ("paywallGateA", "getCanAutoShowSubscribeModal_", 189,
+    ("paywallGateA", "getCanAutoShowSubscribeModal_", (189, 188),
      [(0, (b"\x34\x04\x00\x04\x03\x89", RETURN_UNDEFINED))]),
     ("paywallGateB", "getCanAutoShowSubscribeModal_", 257,
      [(0, (b"\x34\x05\x00\x34\x06\x01", RETURN_UNDEFINED))]),
-    ("DarkModeContextProvider", "DarkModeContextProvider", 297,
+    ("DarkModeContextProvider", "DarkModeContextProvider", (297, 296),
      [(190, (b"\xb2\x51\x0a", b"\xb2\x03\x0a")), (229, (b"\xd3\x2a\x08\x09", b"\xd3\x04\x08\x09"))]),
 ]
 
@@ -137,7 +137,8 @@ class Bundle:
         return hits[0]
 
     def function_named(self, name, size):
-        hits = [f for f in self.functions if f[2] == size and self.string(f[3]) == name]
+        sizes = size if isinstance(size, tuple) else (size,)
+        hits = [f for f in self.functions if f[2] in sizes and self.string(f[3]) == name]
         assert len(hits) == 1, f"Wanderlog function is missing or ambiguous: {name} ({size} bytes)"
         return hits[0]
 
@@ -152,6 +153,9 @@ def expected_bundle(stock):
     for role, name, size, sites in ROLES:
         index, offset, length, _ = before.function_named(name, size)
         for relative, spec in sites:
+            # 2.230 uses the one-byte-shorter GetByIdShort for user before the dark-mode gates.
+            if role == "DarkModeContextProvider" and length == 296:
+                relative -= 1
             stock_bytes, patched_bytes = (free_bytes, pro_bytes) if spec == "tier" else spec
             actual = stock[offset + relative:offset + relative + len(stock_bytes)]
             assert actual == stock_bytes, f"Stock {role} site changed at {relative}: {actual.hex()}"

@@ -1,7 +1,7 @@
 /*
  * Rambler Bangla - Native Gboard suggestion-strip @mention & email runtime.
  *
- * Integrates personalized @handle (e.g. @grok, @claude) and email domain suggestions
+ * Integrates personalized @handle (e.g. @username, @team) and email domain suggestions
  * directly into Gboard's own native suggestion strip (InputBundle / CandidateViewBuilder /
  * LatinFixedCountCandidatesHolderView) — zero floating overlays, zero mismatched backgrounds,
  * full AMOLED / Material You / Frosted Glass / Custom Theme native styling, and native
@@ -224,6 +224,8 @@ public final class RamblerAtMentionStripRuntime {
             clearStripCaseState();
         } catch (Throwable ignored) {
             // Never disrupt Gboard.
+        } finally {
+            RamblerLearnedFixesTracker.onKeyboardHidden();
         }
     }
 
@@ -413,8 +415,12 @@ public final class RamblerAtMentionStripRuntime {
                 commitStripCase(service, ic, tag);
                 // SwiftKey clears Shift once its suggestion is applied.
                 RamblerSwiftKeyStripCase.setShiftCaseMode(service, RamblerSwiftKeyStripCase.CASE_NONE);
+                if (ic != null) {
+                    recordSwiftKeySuggestionAccepted(service);
+                }
                 return;
             }
+            boolean committed = false;
             if (ic != null) {
                 CharSequence beforeCursor = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
                 int deleteCount = -1;
@@ -436,12 +442,15 @@ public final class RamblerAtMentionStripRuntime {
                     ic.beginBatchEdit();
                     try {
                         if (ic.deleteSurroundingText(deleteCount, 0)) {
-                            ic.commitText(commit, 1);
+                            committed = ic.commitText(commit, 1);
                         }
                     } finally {
                         ic.endBatchEdit();
                     }
                 }
+            }
+            if (committed) {
+                recordSwiftKeySuggestionAccepted(service);
             }
             if (!tag.isShortcut) {
                 RamblerAtMentionStore.recordToken(service, tag.token);
@@ -480,6 +489,27 @@ public final class RamblerAtMentionStripRuntime {
             }
         } finally {
             ic.endBatchEdit();
+        }
+    }
+
+    /** Records a suggestion tap in SwiftKey typing stats when SwiftKey Mode is active. */
+    private static void recordSwiftKeySuggestionAccepted(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            Class<?> settingsCls = Class.forName(
+                    "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeySettings");
+            Object enabled = settingsCls.getMethod("readEnabled", Context.class)
+                    .invoke(null, context);
+            if (!Boolean.TRUE.equals(enabled)) {
+                return;
+            }
+            Class<?> statsCls = Class.forName(
+                    "dev.jason.gboardpatches.extension.swiftkey.GboardSwiftKeyTypingStats");
+            statsCls.getMethod("onSuggestionAccepted", Context.class).invoke(null, context);
+        } catch (Throwable ignored) {
+            // Extension class optional in minimal builds.
         }
     }
 
@@ -592,13 +622,13 @@ public final class RamblerAtMentionStripRuntime {
                 // a tapped prediction would have nothing to replace.
                 return false;
             }
-            Field textField = resolveCandidateTextField(handles);
-            if (textField == null) {
-                return false;
-            }
             List<Object> candidates =
                     RamblerSwiftKeyStripRecase.findCandidateList(controller, handles.candidateClass);
             if (candidates == null || candidates.isEmpty()) {
+                return false;
+            }
+            Field textField = resolveCandidateTextField(handles);
+            if (textField == null) {
                 return false;
             }
             int recased = RamblerSwiftKeyStripRecase.recaseInPlace(
@@ -744,7 +774,7 @@ public final class RamblerAtMentionStripRuntime {
             CharSequence beforeCursor = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
             String beforeStr = beforeCursor == null ? "" : beforeCursor.toString();
 
-            // Field cleared (e.g. Send/Enter right after "@grok" or "11muhib.karim@gmail.com"): flush pending token.
+            // Field cleared (e.g. Send/Enter right after "@username" or "42alex@example.com"): flush pending token.
             if (beforeStr.isEmpty()) {
                 boolean shouldFlush;
                 boolean wasShowing;

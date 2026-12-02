@@ -22,7 +22,7 @@ import app.shared.removeUsesPermissions
 val disableOzonBankAdvertisingIdPatch = resourcePatch(
     name = "Disable Ozon Bank advertising ID",
     description = "Removes the advertising ID permission so AdMob and other ad SDKs cannot read the device's real advertising identifier.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_BANK_CURRENT)
 

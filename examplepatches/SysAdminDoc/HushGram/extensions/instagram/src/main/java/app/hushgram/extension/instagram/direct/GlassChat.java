@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
@@ -34,6 +35,7 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 
@@ -72,6 +74,7 @@ public final class GlassChat {
     static final String STORY_HOOK = "story reply box glass";
     static final String COUNT_HEADERS = "chat headers found";
     static final String COUNT_DISCS = "chat buttons given a disc";
+    static final String COUNT_NAMES = "chat names given a shadow";
 
     /** The names of the views Instagram's header looks up. */
     static final String BACK = "header_left_button";
@@ -122,6 +125,17 @@ public final class GlassChat {
     static final int RIM_BACK_LIGHT = 0x29000000;
     /** The soft shadow under light glass, which has little to stand out against, as the tab bar's has. */
     static final int SHADE_LIGHT = 0x1f000000;
+    /** The names of the chat's name and the line under it, which Shadow behind a chat's name lifts off the glass (#966). */
+    static final String TITLE = "header_title";
+    static final String SUBTITLE = "header_subtitle";
+    /** How deep into a name's view its text is looked for, when the view holds the text rather than being it. */
+    static final int NAME_DEPTH = 2;
+    /** The name's shadow, in dp: soft and close, so it reads as a lift and not as a second, blurred name. */
+    static final float NAME_SHADOW_DP = 3f;
+    static final float NAME_SHADOW_DROP_DP = 0.5f;
+    /** The shadow behind light text, and the glow behind dark text on a light screen. */
+    static final int NAME_SHADOW_DARK = 0x99000000;
+    static final int NAME_SHADOW_LIGHT = 0xccffffff;
 
     private static boolean registered;
     private static WeakReference<Activity> watched = new WeakReference<>(null);
@@ -131,6 +145,8 @@ public final class GlassChat {
     /** The pill picture Instagram hid, while the message box is the row drawing the pill in its place (#759). */
     private static WeakReference<View> hiddenPill = new WeakReference<>(null);
     private static final List<WeakReference<View>> discs = new ArrayList<>();
+    /** The texts given the name's shadow, each with the shadow it had, given back when it comes off. Main thread. */
+    private static final Map<TextView, Shadow> shadowed = new WeakHashMap<>();
     private static long searchedAt = -SEARCH_EVERY_MS;
     private static long boxSearchedAt = -SEARCH_EVERY_MS;
     private static long storiesSearchedAt = -SEARCH_EVERY_MS;
@@ -169,6 +185,11 @@ public final class GlassChat {
         return on() && Settings.GLASS_CHAT_TOP_BAR.get();
     }
 
+    /** Whether the shadow behind the chat's name is wanted now: only over the top bar's glass (#966). */
+    static boolean nameShadowOn() {
+        return topBarOn() && Settings.GLASS_CHAT_NAME_SHADOW.get();
+    }
+
     /** Whether the glass on the stories' reply box is wanted now. */
     static boolean storiesOn() {
         return Utils.settingsReady() && Settings.GLASS_STORY_REPLY_BOX.get();
@@ -193,6 +214,8 @@ public final class GlassChat {
      * boxes on stories. Never throws.
      */
     static void check(Activity activity) {
+        // Its own switch too, on with or without the glass, and first, so the glass blurs the picture (#949).
+        ChatBackground.check(activity);
         checkChat(activity);
         // Its own switch, on with or without the glass (#684).
         HeldMessageBlur.check(activity);
@@ -267,7 +290,7 @@ public final class GlassChat {
 
     /** The view with [id] in [root] or in the nearest of its parents, at most {@link #REACH} up. */
     @Nullable
-    private static View nearest(View root, int id) {
+    static View nearest(View root, int id) {
         View at = root;
         for (int up = 0; up <= REACH && at != null; up++) {
             View found = at.findViewById(id);
@@ -436,6 +459,7 @@ public final class GlassChat {
             GlassTopBar.glazeBox(box, id(activity, MESSAGES), false, GlassChat::on, FamilyNames.GLASS_CHAT,
                     Settings.GLASS_CHAT_BOX_OPACITY, id(activity, MESSAGE_BOX_BUTTON));
         }
+        shadeNames(container, activity);
         if (!Settings.GLASS_CHAT_BUTTONS.get()) {
             // A plain blur, Instagram's own look, with no glass behind the buttons (#684).
             takeDiscsOff();
@@ -453,25 +477,113 @@ public final class GlassChat {
         }
     }
 
+    /**
+     * Puts a soft shadow behind the chat's name and the line under it while Shadow behind a chat's name is on, so
+     * they stay readable over messages passing under the glass (#966): dark behind light text, a light glow behind
+     * dark text. Off, each text gets back the shadow it had.
+     */
+    private static void shadeNames(View container, Activity activity) {
+        if (!nameShadowOn()) {
+            takeShadowsOff();
+            return;
+        }
+        float density = container.getResources().getDisplayMetrics().density;
+        for (String name : new String[] {TITLE, SUBTITLE}) {
+            int id = id(activity, name);
+            if (id != 0) shade(container.findViewById(id), density, 0);
+        }
+    }
+
+    private static void shade(@Nullable View view, float density, int depth) {
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            float radius = NAME_SHADOW_DP * density;
+            float drop = NAME_SHADOW_DROP_DP * density;
+            int colour = light(text.getCurrentTextColor()) ? NAME_SHADOW_DARK : NAME_SHADOW_LIGHT;
+            if (!shadowed.containsKey(text)) {
+                shadowed.put(text, new Shadow(text));
+                HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_NAMES);
+            }
+            if (text.getShadowRadius() != radius || text.getShadowDx() != 0f || text.getShadowDy() != drop
+                    || text.getShadowColor() != colour) {
+                text.setShadowLayer(radius, 0f, drop, colour);
+            }
+            return;
+        }
+        if (!(view instanceof ViewGroup) || depth >= NAME_DEPTH) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) shade(group.getChildAt(i), density, depth + 1);
+    }
+
+    /** Whether text in [colour] is light, so a dark shadow lifts it. */
+    static boolean light(int colour) {
+        return Color.red(colour) * 299 + Color.green(colour) * 587 + Color.blue(colour) * 114 > 128_000;
+    }
+
+    /** Gives every text the name's shadow went on the shadow it had. */
+    static void takeShadowsOff() {
+        for (Map.Entry<TextView, Shadow> entry : shadowed.entrySet()) {
+            Shadow had = entry.getValue();
+            entry.getKey().setShadowLayer(had.radius, had.dx, had.dy, had.colour);
+        }
+        shadowed.clear();
+    }
+
+    /** A text's shadow as it was before the name's shadow went on. */
+    private static final class Shadow {
+        final float radius;
+        final float dx;
+        final float dy;
+        final int colour;
+
+        Shadow(TextView text) {
+            radius = text.getShadowRadius();
+            dx = text.getShadowDx();
+            dy = text.getShadowDy();
+            colour = text.getShadowColor();
+        }
+    }
+
     private static void disc(View button, boolean night, float density) {
+        if (!putDisc(button, night, density)) return;
+        discs.add(new WeakReference<>(button));
+        HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_DISCS);
+    }
+
+    /**
+     * Puts a glass disc under [button]'s background, the one a chat's header buttons sit on, for the other
+     * screens' buttons to wear too (#912): Home's header and a story's. A button that has one already only
+     * takes the new shade. Answers whether a disc went on now; the caller keeps the button to take it off.
+     */
+    public static boolean putDisc(View button, boolean night, float density) {
         Drawable now = button.getBackground();
         if (now instanceof Rim) {
             Rim rim = (Rim) now;
-            if (rim.disc.night == night) return;
+            if (rim.disc.night == night) return false;
             rim.disc.night = night;
             rim.invalidateSelf();
-            return;
+            return false;
         }
-        Disc disc = new Disc(night, density);
-        Rim rim = new Rim(disc, now);
-        button.setBackground(rim);
-        discs.add(new WeakReference<>(button));
-        HookStatus.counted(FamilyNames.GLASS_CHAT, COUNT_DISCS);
+        button.setBackground(new Rim(new Disc(night, density), now));
+        return true;
+    }
+
+    /** Takes the disc {@link #putDisc} put on [button] off, giving back the background it had. */
+    public static void takeDisc(@Nullable View button) {
+        if (button == null) return;
+        Drawable now = button.getBackground();
+        if (now instanceof Rim) button.setBackground(((Rim) now).original);
+    }
+
+    /** Whether [button] wears a disc now. */
+    public static boolean hasDisc(View button) {
+        return button.getBackground() instanceof Rim;
     }
 
     /** Takes every disc off and gives back the backgrounds under them, and forgets the header. */
     static void restore() {
         takeDiscsOff();
+        takeShadowsOff();
         header = new WeakReference<>(null);
         messageBox = new WeakReference<>(null);
         hiddenPill = new WeakReference<>(null);
@@ -481,12 +593,7 @@ public final class GlassChat {
 
     /** Takes every disc off and gives back the backgrounds under them. */
     static void takeDiscsOff() {
-        for (WeakReference<View> reference : discs) {
-            View button = reference.get();
-            if (button == null) continue;
-            Drawable now = button.getBackground();
-            if (now instanceof Rim) button.setBackground(((Rim) now).original);
-        }
+        for (WeakReference<View> reference : discs) takeDisc(reference.get());
         discs.clear();
     }
 
@@ -634,6 +741,11 @@ public final class GlassChat {
         }
     }
 
+    /** A search of another part of the chat was skipped this frame: look again once it's due, as for the header's. */
+    static void lookAgainSoon() {
+        putOff = true;
+    }
+
     static void unfollow() {
         Activity activity = watched.get();
         ViewTreeObserver.OnPreDrawListener listener = drawListener;
@@ -646,6 +758,7 @@ public final class GlassChat {
         try {
             restore();
             HeldMessageBlur.forget();
+            ChatBackground.forget();
             if (activity == null) return;
             View decor = activity.getWindow().getDecorView();
             if (later != null) decor.removeCallbacks(later);

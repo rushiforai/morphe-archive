@@ -41,6 +41,14 @@ class LocalSubtitleRuntimeTest {
         fun a(): String = key
     }
 
+    @Test fun `preferred-language filtering retains the Local Storage rail`() {
+        val preferred = setOf("eng", "ita")
+
+        assertTrue(LocalSubtitleRuntime.isPreferredOrLocalLanguage(preferred, LocalSubtitleRuntime.LOCAL_LANGUAGE_KEY))
+        assertTrue(LocalSubtitleRuntime.isPreferredOrLocalLanguage(preferred, "eng"))
+        assertFalse(LocalSubtitleRuntime.isPreferredOrLocalLanguage(preferred, "fra"))
+    }
+
     @Test fun `TTML metadata takes priority over filename`() {
         assertEquals(
             "it",
@@ -129,7 +137,7 @@ class LocalSubtitleRuntimeTest {
         val imported = FakeSubtitle(id = "und\nMovie.srt", url = "file:///private/Movie.srt")
 
         assertEquals("Choose subtitle file", LocalSubtitleRuntime.rewriteOptionTitle("!LOCAL", action))
-        assertEquals("", LocalSubtitleRuntime.rewriteOptionMeta(action.id, action))
+        assertNull(LocalSubtitleRuntime.rewriteOptionMeta(action.id, action))
         assertFalse(LocalSubtitleRuntime.isImportedSubtitle(action))
         assertFalse(LocalSubtitleRuntime.selectableOptionState(true, action))
         assertTrue(LocalSubtitleRuntime.selectableOptionState(true, imported))
@@ -247,6 +255,19 @@ class LocalSubtitleRuntimeTest {
             assertNotNull(LocalSubtitleRuntime.restoredSubtitle(controller, contentId, null, null))
             assertNull(LocalSubtitleRuntime.restoredSubtitle(controller, contentId, null, null))
             assertTrue(LocalSubtitleRuntime.shouldBlockNuvioSubtitleSelection())
+            val nativePreference = Any()
+            assertNull(LocalSubtitleRuntime.skipNativeSubtitlePreference(nativePreference))
+
+            LocalSubtitleRuntime.setMpvActive(true)
+            assertNull(LocalSubtitleRuntime.restoredSubtitle(controller, contentId, null, null))
+            assertEquals(nativePreference, LocalSubtitleRuntime.skipNativeSubtitlePreference(nativePreference))
+
+            LocalSubtitleRuntime.setMpvActive(false)
+            assertNotNull(LocalSubtitleRuntime.restoredSubtitle(controller, contentId, null, null))
+
+            LocalSubtitleRuntime.clearImportedSelection(contentId, null, null)
+            assertNull(LocalSubtitleRuntime.restoredSubtitle(Any(), contentId, null, null))
+            assertFalse(LocalSubtitleRuntime.selectableOptionState(false, imported))
         } finally {
             LocalSubtitleRuntime.setImportStateForTesting(null, null)
         }

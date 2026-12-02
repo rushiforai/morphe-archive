@@ -49,7 +49,7 @@ public final class NezumiLog {
     private static final RingBuffer EARLY = new RingBuffer(64, RingBuffer.MAX_LINE_CHARS);
 
     /** Replaced by the Bug log patch with the patch-bundle version the APK was built from. */
-    static String bundleVersion() {
+    public static String bundleVersion() {
         return "unknown";
     }
 

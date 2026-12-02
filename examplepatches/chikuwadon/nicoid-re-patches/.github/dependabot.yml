@@ -5,6 +5,10 @@ updates:
     directory: /
     target-branch: dev
     open-pull-requests-limit: 5
+    groups:
+      codeql-action:
+        patterns:
+          - 'github/codeql-action*'
     schedule:
       interval: weekly
       day: monday

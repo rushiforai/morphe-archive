@@ -276,7 +276,7 @@ if (fs.existsSync(ACORN_PATH)) {
 
 // Component deep render smoke test (OFF and ON states) + permanent contract gates
 const compNames = [...src.matchAll(/^\s*function\s+([A-Z][A-Za-z0-9_]*(?:Settings|Page|Sheet|Banner))\s*\(/gm)].map(m => m[1]);
-const hookLine = 'global.__bcTestComps = {' + compNames.join(', ') + '};\nglobal.__bcAudit = {featureFor, FEATURE_ICONS, defaultSettings};\n';
+const hookLine = 'global.__bcTestComps = {' + compNames.join(', ') + '};\nglobal.__bcAudit = {featureFor, FEATURE_ICONS, defaultSettings, smoothAnimScaleSpringConfig};\n';
 let testSrc = src.replace('global.__bettercordPatches = Object.freeze(', hookLine + 'global.__bettercordPatches = Object.freeze(');
 
 // Static contract check 1: ui.simpleSheet must only be called via openSimpleSheet (key + header:{title} + IconComponent + isDestructive)
@@ -384,7 +384,7 @@ ctx.__d((g, r1, r2, r3, mod) => { mod.exports = {default: () => true}; }, 120, [
 ctx.__r(19); ctx.__r(17); ctx.__r(120).default();
 
 // Runtime contract check 5: every setting in defaultSettings() maps via featureFor() to a valid feature or core setting
-const CORE_SETTINGS = new Set(['debugLog', 'crashScreen', 'language', 'hiddenFeatures', 'pinnedFeatures']);
+const CORE_SETTINGS = new Set(['debugLog', 'crashScreen', 'language', 'hiddenFeatures', 'pinnedFeatures', 'recentFeatures', 'customPresets']);
 if (ctx.__bcAudit) {
     const defs = ctx.__bcAudit.defaultSettings();
     const icons = ctx.__bcAudit.FEATURE_ICONS;
@@ -392,6 +392,22 @@ if (ctx.__bcAudit) {
         if (CORE_SETTINGS.has(k)) continue;
         const owner = ctx.__bcAudit.featureFor(k);
         if (!icons[owner]) errors.push(`featureFor("${k}") resolved to unknown feature "${owner}" (switch would silently fail to toggle)`);
+    }
+    // Runtime contract check 6: smoothAnimScaleSpringConfig never mixes incompatible RN Animated.spring families
+    const scaleSpring = ctx.__bcAudit.smoothAnimScaleSpringConfig;
+    if (typeof scaleSpring === 'function') {
+        const cases = [
+            [{toValue: 1, stiffness: 100, damping: 10, mass: 1}, ['speed', 'bounciness', 'tension', 'friction']],
+            [{toValue: 1, mass: 2}, ['speed', 'bounciness', 'tension', 'friction']],
+            [{toValue: 1, tension: 40, friction: 7}, ['speed', 'bounciness', 'stiffness', 'damping', 'mass']],
+            [{toValue: 1, speed: 12, bounciness: 8}, ['tension', 'friction', 'stiffness', 'damping', 'mass']]
+        ];
+        for (const [cfg, forbidden] of cases) {
+            const out = scaleSpring(cfg, 0.5);
+            for (const bad of forbidden) {
+                if (out && out[bad] !== undefined) errors.push(`smoothAnimScaleSpringConfig mixed spring family field "${bad}" into ${JSON.stringify(cfg)}`);
+            }
+        }
     }
 }
 

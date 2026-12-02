@@ -1,6 +1,5 @@
 package com.akshaykadam.pixelboard.extension.rambler;
 
-/* loaded from: /content/v295-classes.dex */
 public final class GboardRamblerScriptFix {
     private static final java.lang.String ANUSVARA = "ং";
     private static final java.lang.String[][] CONSONANTS;
@@ -16,7 +15,7 @@ public final class GboardRamblerScriptFix {
     private static final java.lang.String TAG = "RamblerScriptFix";
     static final java.util.regex.Pattern URL_SPAN;
     private static final java.lang.String[][] VOWELS;
-    private static java.util.ArrayList diagBuffer;
+    private static java.util.ArrayList<java.lang.String> diagBuffer;
     private static java.text.SimpleDateFormat diagSdf;
     public static int jvmLayoutKind;
     private static volatile java.lang.String activeGboardLocale;
@@ -127,9 +126,9 @@ public final class GboardRamblerScriptFix {
     static void addDiag(java.lang.String str) {
         if (com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings.isDiagArmed()) {
             try {
-                java.util.ArrayList arrayList = diagBuffer;
+                java.util.ArrayList<java.lang.String> arrayList = diagBuffer;
                 if (arrayList == null) {
-                    arrayList = new java.util.ArrayList();
+                    arrayList = new java.util.ArrayList<>();
                     diagBuffer = arrayList;
                 }
                 java.lang.StringBuilder sb = new java.lang.StringBuilder();
@@ -294,11 +293,11 @@ public final class GboardRamblerScriptFix {
                         }
                     }
                     sb.append("--- ring buffer ---\n");
-                    java.util.ArrayList arrayList = diagBuffer;
+                    java.util.ArrayList<java.lang.String> arrayList = diagBuffer;
                     if (arrayList != null) {
                         int size3 = arrayList.size();
                         for (int i3 = 0; i3 < size3; i3++) {
-                            sb.append((java.lang.String) arrayList.get(i3));
+                            sb.append(arrayList.get(i3));
                             sb.append("\n");
                         }
                     }
@@ -351,7 +350,7 @@ public final class GboardRamblerScriptFix {
 
     public static void onDiagToggled(boolean z) {
         if (z) {
-            java.util.ArrayList arrayList = diagBuffer;
+            java.util.ArrayList<java.lang.String> arrayList = diagBuffer;
             if (arrayList != null) {
                 arrayList.clear();
                 return;
@@ -374,7 +373,7 @@ public final class GboardRamblerScriptFix {
     }
 
     static {
-        java.util.HashMap hashMap = new java.util.HashMap();
+        java.util.HashMap<java.lang.String, java.lang.String> hashMap = new java.util.HashMap<>();
         EXCEPTIONS = hashMap;
         hashMap.put("bhalo", "ভালো");
         hashMap.put("valo", "ভালো");
@@ -732,6 +731,23 @@ public final class GboardRamblerScriptFix {
         hashMap.put("karon", "কারণ");
         hashMap.put("banglate", "বাংলাতে");
         hashMap.put("banglay", "বাংলায়");
+        hashMap.put("moto", "মতো");
+        hashMap.put("kobe", "কবে");
+        hashMap.put("tor", "তোর");
+        hashMap.put("tate", "তাতে");
+        hashMap.put("ashte", "আস্তে");
+        hashMap.put("bolsi", "বলছি");
+        hashMap.put("korsi", "করছি");
+        hashMap.put("khaisi", "খাইছি");
+        hashMap.put("gesi", "গেছি");
+        hashMap.put("disi", "দিছি");
+        hashMap.put("nisi", "নিছি");
+        hashMap.put("dekhsi", "দেখছি");
+        hashMap.put("parsi", "পারছি");
+        hashMap.put("lagse", "লাগছে");
+        hashMap.put("hoise", "হইছে");
+        hashMap.put("mishai", "মিশাই");
+        hashMap.put("mishay", "মিশায়");
         JOIN_PAIRS = new java.util.HashSet<>(java.util.Arrays.asList("kk", "tt", "dd", "nn", "pp", "mm", "bb", "gg", "jj", "ll", "ss", "cc", "TT", "DD", "NN", "chchh", "chch", "cchh", "chhchh", "kr", "gr", "tr", "dr", "pr", "br", "sr", "Sr", "ky", "gy", "cy", "ty", "py", "by", "ny", "ly", "tn", "tv", "db", "nd", "ndh", "nt", "nT", "nD", "nDh", "nk", "ng", "ns", "nsh", "mp", "mb", "lp", "sk", "st", "sth", "sT", "sTh", "sp", "sm", "sn", "ShT", "ShTh", "ShN", "kt", "pt", "bd", "ddh", "gd", "gdh", "Ngk", "Ngg", "NYc", "NYch", "NYjh", "NTh", "ND", "NDh", "rn", "rT", "rg"));
         JHA_WORDS = new java.util.HashSet<>(java.util.Arrays.asList("aj", "ajke", "ajker", "laj", "kaj", "kaje", "kajer", "kajta", "kajei", "kajgulo", "baje", "bajey", "bajano", "sahaj", "sahaje", "nijer", "nijei", "nije", "nij", "nijke", "nijeder", "nijera", "taja", "tajar", "sajano", "sajai", "sajiye", "sajan", "dujon", "dujone", "dujonke", "bijoy", "bijoyer", "gajor", "jamai", "jani", "jano", "jana", "jante", "jantam", "janen", "janbe", "janiye", "janiyechi", "janlam", "janlen", "janano", "janai", "januk", "janey", "jiniser", "jinishgulo", "jibon", "jibone", "jayga", "jaygay", "jol", "jole", "jal", "jala", "jobab", "jobabe", "jotil", "joruri", "jomi", "jomin", "jomir", "jama", "jamar", "janala", "janalay", "joy", "jago", "jaga", "jagte", "jagche", "jagiye", "jagchhe", "jaglam", "jorimana", "joriman"));
         KEEP_TOKENS = new java.util.HashSet<>(java.util.Arrays.asList("melbourne", "sydney", "australia", "london", "dubai", "singapore", "tokyo", "paris", "perth", "brisbane", "adelaide", "america", "canada", "victoria"));
@@ -834,6 +850,12 @@ public final class GboardRamblerScriptFix {
                     protectedChar[p] = true;
                 }
             }
+            java.util.regex.Matcher timeMatcher = GboardRamblerSegmentLock.TIME_SUFFIX.matcher(text);
+            while (timeMatcher.find()) {
+                for (int p = timeMatcher.start(); p < timeMatcher.end() && p < len; p++) {
+                    protectedChar[p] = true;
+                }
+            }
 
             java.util.ArrayList<java.lang.String> tokens = new java.util.ArrayList<>();
             java.util.ArrayList<java.lang.String> mapped = new java.util.ArrayList<>();
@@ -843,8 +865,17 @@ public final class GboardRamblerScriptFix {
                 char ch = text.charAt(idx);
                 if (isLatinLetter(ch)) {
                     int end = idx + 1;
-                    while (end < len && isLatinLetter(text.charAt(end))) {
-                        end++;
+                    while (end < len) {
+                        char nc = text.charAt(end);
+                        if (isLatinLetter(nc)) {
+                            end++;
+                        } else if ((nc == '\'' || nc == '\u2019')
+                                && end + 1 < len
+                                && isLatinLetter(text.charAt(end + 1))) {
+                            end++;
+                        } else {
+                            break;
+                        }
                     }
                     java.lang.String tok = text.substring(idx, end);
                     tokens.add(tok);
@@ -854,25 +885,34 @@ public final class GboardRamblerScriptFix {
                         k = 6;
                     } else if (tok.length() == 1) {
                         k = 4;
-                    } else if (!hasInternalUpper(tok)) {
-                        boolean apostropheBefore = idx > 0 && (text.charAt(idx - 1) == '\'' || text.charAt(idx - 1) == '\u2019');
-                        boolean apostropheAfter = end < len && (text.charAt(end) == '\'' || text.charAt(end) == '\u2019');
-                        if (!apostropheBefore && !apostropheAfter) {
-                            java.lang.String lo = tok.toLowerCase(java.util.Locale.US);
-                            if (banglaOnlyLayout && FORCE_BANGLA.contains(lo)) {
-                                conv = convertToken(isVoice ? lo : tok, lo);
-                                k = conv != null ? 1 : 0;
-                            } else if (ENGLISH.contains(lo)) {
-                                if (KEEP_TOKENS.contains(lo)) {
+                    } else {
+                        java.lang.String lo = tok.toLowerCase(java.util.Locale.US).replace('\u2019', '\'');
+                        if (lo.indexOf('\'') >= 0) {
+                            java.lang.String curatedContraction =
+                                    com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.get(lo);
+                            if (curatedContraction != null) {
+                                conv = curatedContraction;
+                                k = 1;
+                            }
+                        } else if (!hasInternalUpper(tok)) {
+                            boolean apostropheBefore = idx > 0 && (text.charAt(idx - 1) == '\'' || text.charAt(idx - 1) == '\u2019');
+                            boolean apostropheAfter = end < len && (text.charAt(end) == '\'' || text.charAt(end) == '\u2019');
+                            if (!apostropheBefore && !apostropheAfter) {
+                                if (banglaOnlyLayout && FORCE_BANGLA.contains(lo)) {
+                                    conv = convertToken(isVoice ? lo : tok, lo);
+                                    k = conv != null ? 1 : 0;
+                                } else if (ENGLISH.contains(lo)) {
+                                    if (KEEP_TOKENS.contains(lo)) {
+                                        k = FORCE_BANGLA.contains(lo) ? 3 : 2;
+                                    } else {
+                                        k = 2;
+                                    }
+                                } else if (KEEP_TOKENS.contains(lo)) {
                                     k = FORCE_BANGLA.contains(lo) ? 3 : 2;
                                 } else {
-                                    k = 2;
+                                    conv = convertToken(isVoice ? lo : tok, lo);
+                                    k = conv != null ? 1 : 0;
                                 }
-                            } else if (KEEP_TOKENS.contains(lo)) {
-                                k = FORCE_BANGLA.contains(lo) ? 3 : 2;
-                            } else {
-                                conv = convertToken(isVoice ? lo : tok, lo);
-                                k = conv != null ? 1 : 0;
                             }
                         }
                     }
@@ -939,7 +979,7 @@ public final class GboardRamblerScriptFix {
                         outTok = convertTokenLoan(tok, lo);
                     }
                 } else {
-                    java.lang.String lo = tok.toLowerCase(java.util.Locale.US);
+                    java.lang.String lo = tok.toLowerCase(java.util.Locale.US).replace('\u2019', '\'');
                     // Pure Bangla priority: curated Bengali EXCEPTIONS -> curated loan overrides -> LoanSpell OVERRIDE -> 2,265-word Avro Tier-1 -> mapped -> LoanTable/transliterator
                     outTok = EXCEPTIONS.get(lo);
                     if (outTok == null) {
@@ -1095,7 +1135,7 @@ public final class GboardRamblerScriptFix {
         if (obj == null) {
             return list;
         }
-        java.util.ArrayList arrayList = new java.util.ArrayList(1);
+        java.util.ArrayList<java.lang.Object> arrayList = new java.util.ArrayList<>(1);
         arrayList.add(obj);
         return arrayList;
     }
@@ -1305,7 +1345,8 @@ public final class GboardRamblerScriptFix {
                     sb.append(HASANTA);
                 }
                 if (z2) {
-                    sb.append("নগ");
+                    boolean pluralGulo = matchAt(str, i, "ulo") || matchAt(str, i, "ula");
+                    sb.append(pluralGulo ? "নগ" : "\u0999\u09cd\u0997");
                     z = true;
                 } else {
                     sb.append(ANUSVARA);

@@ -1,0 +1,14 @@
+FantaLab Morphe patches NOTICE
+
+This patch bundle is built with Morphe Patcher and the Morphe patches Gradle plugin:
+
+  https://github.com/MorpheApp/morphe-patcher
+  https://github.com/MorpheApp/morphe-patches-gradle-plugin
+
+Those components are provided "AS IS" by the Morphe project, without any express or implied
+warranty, including merchantability and fitness for a particular purpose.
+
+This bundle is a community patch source. It is not authored, endorsed or supported by the
+Morphe project or by FantaLab.
+
+The patches are licensed under the GNU General Public License v3.0.

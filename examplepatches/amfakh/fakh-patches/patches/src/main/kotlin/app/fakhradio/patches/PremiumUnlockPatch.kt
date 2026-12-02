@@ -6,62 +6,64 @@
 package app.fakhradio.patches
 
 import app.fakhradio.patches.shared.Constants.COMPATIBILITY_RADIO_ID
+import app.fakhradio.patches.shared.disableComponents
 import app.fakhradio.patches.shared.disableProviders
 import app.fakhradio.patches.shared.references
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.resource.ResourceType
+import app.morphe.patcher.resourceLiteral
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import org.w3c.dom.Element
 
 /**
- * Every premium check in the app (ads manager, mini player EQ button, paywall)
- * funnels through one getter:
+ * Every premium check in the app (ads manager, mini player EQ button, paywall) funnels through one getter of the app
+ * unlock repository:
  *
  * ```
- * // com.appgeneration.ituner.appunlock.b implements appunlock.a
- * boolean a() { return prefs.getBoolean(<unlock key>, false); }
+ * boolean G() { return prefs.getBoolean(R.string.pref_key_other_did_buy_inapp, false); }
  * ```
  *
- * `b()` writes `true` after a purchase, `c()` writes `false` when billing
- * reports nothing owned. R8 renames the class and its methods, but keeps the
- * `appunlock` package, and that package holds only the interface and its single
- * implementation, so the getter is the one concrete `()Z` method in it.
+ * R8 renames the class and the method, but the preference key is a string resource, so the getter is the one `()Z`
+ * method that reads it. The billing code writes `true` after a purchase and `false` when nothing is owned.
  */
 private val isUnlockedFingerprint = Fingerprint(
     returnType = "Z",
     parameters = listOf(),
-    custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/appgeneration/ituner/appunlock/") &&
-            method.implementation != null
-    },
+    filters = listOf(resourceLiteral(ResourceType.STRING, "pref_key_other_did_buy_inapp")),
 )
 
 /**
- * The ad manager's `Z(Activity)`, run by `Y(Activity)` when the main or player
- * screen starts. Its first call initializes every ad network and LevelPlay
- * (`usecase.a.c()`), with no premium check; the rest builds the banner,
- * interstitial, native and app open managers. With premium every display path
- * already checks `shouldShowAds()`, so skipping the method only drops the SDK
- * init.
+ * The ad manager's `c(Activity)`, run when the main or player screen starts. It initializes IronSource AdQuality and
+ * every ad network, with no premium check. With premium every display path already checks the unlock, so skipping the
+ * method only drops the SDK init.
  */
 private val initAdNetworksFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;"),
-    custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/appgeneration/ituner/ad/") &&
-            method.references("Lcom/appgeneration/ituner/ad/usecase/a;->c()V")
-    },
+    custom = { method, _ -> method.references("Lcom/ironsource/adqualitysdk/sdk/IronSourceAdQuality;->getInstance") },
 )
 
-/** `usecase.n.e()`: starts the AppHarbr ad verification SDK from the ad manager's `I()` at app start. */
+/** Magnite's own start, which its internals trigger after the manifest provider is gone. */
+private val initMagniteFingerprint = Fingerprint(
+    returnType = "V",
+    strings = listOf("Magnite SDK initialized, version "),
+)
+
+/** Starts the AppHarbr ad verification SDK when the remote config flag `ENABLE_APPHARBR` is on. */
 private val initAppHarbrFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf(),
-    custom = { method, classDef ->
-        classDef.type.startsWith("Lcom/appgeneration/ituner/ad/usecase/") &&
-            method.references("Lcom/appgeneration/coreprovider/ads/appharbr/c;->")
-    },
+    strings = listOf("ENABLE_APPHARBR"),
+)
+
+/** Ad SDK entries of the `androidx.startup` provider. */
+private val STARTUP_AD_INITIALIZERS = setOf(
+    "com.unity3d.services.core.configuration.AdsSdkInitializer",
+    "io.cloudx.sdk.CloudXStartupInitializer",
 )
 
 /** Ad SDKs that start themselves from a content provider before `Application.onCreate`. */
@@ -80,11 +82,22 @@ private val adSdksManifestPatch = patch {
                 "com.smaato.sdk.core.lifecycle.ProcessLifecycleOwnerInitializer",
                 "sg.bigo.ads.controller.provider.BigoAdsProvider",
             )
-            // Unity runs through androidx.startup, which also hosts WorkManager
-            // and lifecycle, so only its initializer entry goes.
+            // Magnite also starts from its boot receiver, which Android delivers at process start.
+            manifest.disableComponents(
+                "receiver",
+                "com.magnite.sdk.adsbase.remoteconfig.BootCompleteListener",
+                "com.mbridge.msdk.foundation.same.broadcast.NetWorkChangeReceiver",
+            )
+            manifest.disableComponents(
+                "service",
+                "com.magnite.sdk.cachedservice.BackgroundService",
+                "com.magnite.sdk.jobs.SchedulerService",
+            )
+            // Unity and CloudX run through androidx.startup, which also hosts WorkManager
+            // and lifecycle, so only their initializer entries go.
             val metaData = manifest.getElementsByTagName("meta-data")
             (0 until metaData.length).map { metaData.item(it) as Element }
-                .filter { it.getAttribute("android:name") == "com.unity3d.services.core.configuration.AdsSdkInitializer" }
+                .filter { it.getAttribute("android:name") in STARTUP_AD_INITIALIZERS }
                 .forEach { it.parentNode.removeChild(it) }
         }
     }
@@ -108,8 +121,28 @@ val premiumUnlockPatch = patch(
                 return v0
             """,
         )
-        listOf(initAdNetworksFingerprint, initAppHarbrFingerprint).forEach {
+        listOf(initAdNetworksFingerprint, initAppHarbrFingerprint, initMagniteFingerprint).forEach {
             it.method.addInstructions(0, "return-void")
+        }
+
+        // Every adapter, mediation layer and ad verification SDK starts AdMob through `MobileAds.initialize`, which in
+        // turn starts the mediated networks (AppLovin, Moloco, InMobi and the rest). It is the one call they share.
+        mutableClassDefBy("Lcom/google/android/gms/ads/MobileAds;").methods
+            .filter { it.name == "initialize" }
+            .ifEmpty { throw PatchException("MobileAds.initialize not found") }
+            .forEach { it.addInstructions(0, "return-void") }
+
+        // XMediator is the app's own mediation: it starts CloudX, Magnite and Bigo without going through AdMob.
+        mapOf(
+            "Lcom/x3mads/android/xmediator/core/api/XMediatorAds;" to "startWith",
+            "Lio/cloudx/sdk/CloudX;" to "initialize",
+            "Lio/cloudx/sdk/internal/CXSdk;" to "initialize",
+            "Lsg/bigo/ads/BigoAdSdk;" to "initialize",
+        ).forEach { (type, name) ->
+            mutableClassDefBy(type).methods
+                .filter { it.name == name && it.returnType == "V" }
+                .ifEmpty { throw PatchException("$type $name not found") }
+                .forEach { it.addInstructions(0, "return-void") }
         }
     }
 }

@@ -36,6 +36,9 @@ import app.czyeru.extension.tiktok.settings.SettingsStatus;
 import app.czyeru.extension.tiktok.settings.preference.categories.CommentsPreferenceCategory;
 import app.czyeru.extension.tiktok.settings.preference.categories.DebugPreferenceCategory;
 import app.czyeru.extension.tiktok.settings.preference.categories.HushfeedPreferenceCategory;
+import app.czyeru.extension.tiktok.settings.preference.categories.InboxPreferenceCategory;
+import app.czyeru.extension.tiktok.settings.preference.categories.PlaybackPreferenceCategory;
+import app.czyeru.extension.tiktok.settings.preference.categories.PrivacyPreferenceCategory;
 import app.czyeru.extension.tiktok.settings.preference.categories.DownloadsPreferenceCategory;
 import app.czyeru.extension.tiktok.settings.preference.categories.EruditePreferenceCategory;
 import app.czyeru.extension.tiktok.settings.preference.categories.ExtensionPreferenceCategory;
@@ -62,6 +65,9 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         SHARE_SHEET("Share sheet", "Send to, share via app, and video actions."),
         BEHAVIOR("App behavior", "Sharing, playback, and gestures."),
         ERUDITE("Erudite Patches", "Collections, playlists and search."),
+        PLAYBACK("Playback", "Video formats, sounds and the screen while a video plays."),
+        PRIVACY("Privacy", "History, permissions, tracking and device details."),
+        INBOX("Inbox", "Read receipts and notifications."),
         HUSHFEED("Hushfeed features", "Block buttons, gestures, comment tools and more."),
         DIAGNOSTICS("Diagnostics", "Logging, crash capture, and report export.");
 
@@ -346,6 +352,15 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
             ));
         }
 
+        if (PlaybackPreferenceCategory.anyIncluded()) {
+            addMenu(screen, Section.PLAYBACK, SettingsMenuPreference.Icon.BEHAVIOR, PlaybackPreferenceCategory.countOn());
+        }
+        if (PrivacyPreferenceCategory.anyIncluded()) {
+            addMenu(screen, Section.PRIVACY, SettingsMenuPreference.Icon.FILTER, PrivacyPreferenceCategory.countOn());
+        }
+        if (InboxPreferenceCategory.anyIncluded()) {
+            addMenu(screen, Section.INBOX, SettingsMenuPreference.Icon.COMMENTS, InboxPreferenceCategory.countOn());
+        }
         if (HushfeedPreferenceCategory.anyIncluded()) {
             addMenu(screen, Section.HUSHFEED, SettingsMenuPreference.Icon.LAYOUT, HushfeedPreferenceCategory.countOn());
         }
@@ -425,6 +440,15 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                 break;
             case ERUDITE:
                 category = new EruditePreferenceCategory(context, screen);
+                break;
+            case PLAYBACK:
+                category = new PlaybackPreferenceCategory(context, screen);
+                break;
+            case PRIVACY:
+                category = new PrivacyPreferenceCategory(context, screen);
+                break;
+            case INBOX:
+                category = new InboxPreferenceCategory(context, screen);
                 break;
             case HUSHFEED:
                 category = new HushfeedPreferenceCategory(context, screen);

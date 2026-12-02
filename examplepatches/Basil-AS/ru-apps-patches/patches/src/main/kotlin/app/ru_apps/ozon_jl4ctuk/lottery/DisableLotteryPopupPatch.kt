@@ -9,7 +9,7 @@ import app.ru_apps.ozon_jl4ctuk.shared.Constants.COMPATIBILITY_OZON_CURRENT
 val disableLotteryPopupPatch = bytecodePatch(
     name = "Disable lottery and in-app pushes",
     description = "Disables lottery onboarding and the in-app push SDK used for reward popups.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_OZON_CURRENT)
 

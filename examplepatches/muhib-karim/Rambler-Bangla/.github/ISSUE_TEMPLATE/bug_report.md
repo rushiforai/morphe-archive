@@ -8,7 +8,7 @@ labels: bug
 Rambler version (Settings > About) and Android version:
 
 **Layout and mode**
-Keyboard layout, pinned language (AUTO / BN / EN), typing or voice:
+Active keyboard (`English (US)`, `বাংলা`, or `abc → বাংলা`), install method (`APK` or `Morphe`), typing or voice:
 
 **What you said or typed**
 

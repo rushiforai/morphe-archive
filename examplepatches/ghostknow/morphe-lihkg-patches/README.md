@@ -1,4 +1,4 @@
-# ghostknow LIHKG patches for Morphe
+# LIHKG patches for Morphe
 
 Unofficial patch bundle for the **LIHKG** Android app, built on the
 [Morphe](https://morphe.software) patcher. Not affiliated with Morphe or with LIHKG.

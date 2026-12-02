@@ -1,3 +1,13 @@
+## [0.23.0](https://github.com/Santodan/santodan-patches/compare/v0.22.0...v0.23.0) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **nuviotv:** drop stale local progress when an episode is finished on another device [skip ci] ([bbffc0e](https://github.com/Santodan/santodan-patches/commit/bbffc0ed7e197c20f64932ab2469f75935f7ae76))
+
+### ✨ New Features
+
+* **weighttracker:** unlock premium and remove purchase prompts ([355c934](https://github.com/Santodan/santodan-patches/commit/355c9341fe3274e0d0a90b1de48e125a096c5c15))
+
 ## [0.22.0](https://github.com/Santodan/santodan-patches/compare/v0.21.3...v0.22.0) (2026-11-27)
 
 ### ✨ New Features

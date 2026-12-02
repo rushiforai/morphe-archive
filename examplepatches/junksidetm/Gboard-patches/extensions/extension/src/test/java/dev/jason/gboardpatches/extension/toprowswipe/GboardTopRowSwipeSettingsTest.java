@@ -31,13 +31,12 @@ public final class GboardTopRowSwipeSettingsTest {
     }
 
     @Test
-    public void defaultsDisableFeatureButEnableBothSupportedLayouts() {
+    public void defaultsDisableFeatureButEnableEnglishQwertyLayout() {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
 
         GboardTopRowSwipeSettings.ensureDefaults(preferences);
 
         assertFalse(GboardTopRowSwipeSettings.readEnabled(preferences));
-        assertTrue(GboardTopRowSwipeSettings.readZhuyinEnabled(preferences));
         assertTrue(GboardTopRowSwipeSettings.readEnglishQwertyEnabled(preferences));
     }
 
@@ -56,10 +55,8 @@ public final class GboardTopRowSwipeSettingsTest {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
         GboardTopRowSwipeSettings.ensureDefaults(preferences);
 
-        GboardTopRowSwipeSettings.writeZhuyinEnabled(preferences, false);
         GboardTopRowSwipeSettings.writeEnglishQwertyEnabled(preferences, false);
 
-        assertFalse(GboardTopRowSwipeSettings.readZhuyinEnabled(preferences));
         assertFalse(GboardTopRowSwipeSettings.readEnglishQwertyEnabled(preferences));
     }
 
@@ -234,8 +231,6 @@ public final class GboardTopRowSwipeSettingsTest {
     private static Map<String, Object> validPersistedRuntimeValues() {
         Map<String, Object> values = new HashMap<String, Object>();
         values.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENABLED, Boolean.TRUE);
-        values.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ZHUYIN_ENABLED,
-                Boolean.TRUE);
         values.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_ENGLISH_QWERTY_ENABLED,
                 Boolean.TRUE);
         values.put(GboardTopRowSwipeSettings.PREF_KEY_TOP_ROW_SWIPE_GLOBAL_JAVA_SCRIPT, "");

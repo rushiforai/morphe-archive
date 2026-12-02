@@ -38,6 +38,10 @@ public final class Hits {
         NezumiLog.hit(Patch.CLONE_PACKAGE);
     }
 
+    public static void customAccentColor() {
+        NezumiLog.hit(Patch.CUSTOM_ACCENT_COLOR);
+    }
+
     public static void customAppIcon() {
         NezumiLog.hit(Patch.CUSTOM_APP_ICON);
     }

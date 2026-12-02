@@ -5,7 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-11-20.
+ * Modified by lavinhoque33, 2026-11-20 and 2026-12-01.
  */
 
 package app.morphe.patches.youtube.player.seekbar
@@ -934,6 +934,14 @@ val seekbarComponentsPatch = bytecodePatch(
                 )
             }
         }
+
+        // The scrub preview of Shorts is the one of the app, not the RVX popup. It has its own border.
+        ShortsScrubbedPreviewTimeFingerprint.matchOrNull()?.method?.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, " +
+                    "Lapp/morphe/extension/youtube/patches/SeekbarThumbnailPreviewPatch;->" +
+                    "updateShortsPreviewBorder(Landroid/view/View;)V"
+        ) ?: printWarn("Shorts seekbar thumbnail border: the Shorts scrub preview was not found.")
 
         // endregion
 

@@ -44,6 +44,7 @@ public class AlzaPriceChartInjector {
     public static final String PREF_SHOW_BENEFIT_PRICES = "show_benefit_prices";
     public static final String PREF_USE_FXALZA = "use_fxalza_links";
     public static final String PREF_CLEAN_SHARED_LINKS = "clean_shared_links";
+    public static final String PREF_HIDE_ALZEE = "hide_alzee_button";
 
     private static final Pattern ALZA_URL_PATTERN =
             Pattern.compile("https?://(?:www\\.|m\\.)?alza\\.(cz|sk)/([^\\s\"'<>]+)");
@@ -72,6 +73,8 @@ public class AlzaPriceChartInjector {
     private static volatile String sAndroidViewClass = null;
     private static volatile String sAndroidViewMethod = null;
     private static volatile String sFunction1Class = null;
+    private static volatile String sModifierCompanionClass = null;
+    private static volatile String sModifierCompanionField = null;
     private static volatile Method sAndroidViewResolvedMethod = null;
     private static volatile Object sFactoryProxy = null;
     private static volatile Object sUpdateProxy = null;
@@ -88,6 +91,9 @@ public class AlzaPriceChartInjector {
 
     // FxAlza patch enabled flag
     private static volatile boolean sFxAlzaPatchEnabled = false;
+
+    // Hide Alzee patch enabled flag
+    private static volatile boolean sHideAlzeePatchEnabled = false;
 
     // Captured product info
     private static volatile String activeCommodityId = null;
@@ -548,6 +554,92 @@ public class AlzaPriceChartInjector {
         }
     }
 
+    public static void setHideAlzeePatchEnabled(boolean enabled) {
+        sHideAlzeePatchEnabled = enabled;
+    }
+
+    public static boolean isHideAlzeePatchEnabled() {
+        return sHideAlzeePatchEnabled;
+    }
+
+    /** User setting: hide the floating Alzee chatbot bubble. Off by default. */
+    public static boolean isAlzeeHidden() {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getBoolean(PREF_HIDE_ALZEE, false);
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static void setAlzeeHidden(boolean hidden) {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_HIDE_ALZEE, hidden)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+        // Apply live: Alza observes these two StateFlows, so the bubble reacts immediately.
+        setStateFlowValue(sAlzeeVisibleFlow, Boolean.valueOf(sAlzaRawAlzeeVisible && !hidden));
+        setStateFlowValue(sAlzeeHideFlagFlow, Boolean.valueOf(hidden));
+    }
+
+    // Alza's Alzee StateFlows captured by the Hide Alzee patch.
+    // Bubble visible = !hideFlag || visible.
+    private static volatile Object sAlzeeVisibleFlow = null;
+    private static volatile Object sAlzeeHideFlagFlow = null;
+    private static volatile boolean sAlzaRawAlzeeVisible = true;
+
+    /**
+     * Called by the patch with Alza's own "button_visibility_key" value.
+     * Returns false when the user chose to hide Alzee, otherwise Alza's value.
+     */
+    public static boolean filterAlzeeButtonVisible(boolean alzaValue) {
+        sAlzaRawAlzeeVisible = alzaValue;
+        return alzaValue && !isAlzeeHidden();
+    }
+
+    public static void registerAlzeeVisibleFlow(Object flow) {
+        sAlzeeVisibleFlow = flow;
+    }
+
+    public static void registerAlzeeHideFlagFlow(Object flow) {
+        sAlzeeHideFlagFlow = flow;
+    }
+
+    /** Sets a kotlinx MutableStateFlow value via its (obfuscated) compareAndSet(Object, Object): boolean. */
+    private static void setStateFlowValue(Object flow, Object value) {
+        if (flow == null) return;
+        try {
+            Method getValue = flow.getClass().getMethod("getValue");
+            Method cas = null;
+            for (Method m : flow.getClass().getMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getReturnType() == boolean.class && p.length == 2
+                        && p[0] == Object.class && p[1] == Object.class
+                        && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                    cas = m;
+                    break;
+                }
+            }
+            if (cas == null) {
+                Log.w(TAG, "Alzee: compareAndSet not found on " + flow.getClass());
+                return;
+            }
+            for (int i = 0; i < 10; i++) {
+                Object current = getValue.invoke(flow);
+                if ((Boolean) cas.invoke(flow, current, value)) return;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Alzee: failed to update flow", t);
+        }
+    }
+
     public static boolean isFxAlzaLinksEnabled() {
         if (!sFxAlzaPatchEnabled) return false;
         Context ctx = getApplicationContext();
@@ -725,6 +817,11 @@ public class AlzaPriceChartInjector {
         sAndroidViewMethod = androidViewMethod;
         sFunction1Class = function1Class;
         Log.i(TAG, "initComposeBindings: androidView=" + sAndroidViewClass + "." + sAndroidViewMethod + ", function1=" + sFunction1Class);
+    }
+
+    public static void initModifierBinding(String companionClass, String companionField) {
+        sModifierCompanionClass = companionClass;
+        sModifierCompanionField = companionField;
     }
 
     public static void initComposeClass(String androidViewClass) {
@@ -1453,6 +1550,52 @@ public class AlzaPriceChartInjector {
     }
 
     /**
+     * Builds Modifier.weight(1f, fill = true) from the FlowRowScope of the price row.
+     * FlowRow then gives the chart exactly the space left next to the price, or moves it
+     * to its own row. Compose is obfuscated, so the method is matched by signature.
+     * Returns null if it cannot be resolved.
+     */
+    private static Object buildWeightModifier(Object rowScope, Class<?> modifierClass, ClassLoader cl) {
+        if (rowScope == null || sModifierCompanionClass == null || sModifierCompanionField == null) {
+            Log.w(TAG, "buildWeightModifier: missing row scope or Modifier binding");
+            return null;
+        }
+        try {
+            Field companionField = cl.loadClass(sModifierCompanionClass).getField(sModifierCompanionField);
+            Object companion = companionField.get(null);
+            if (!modifierClass.isInstance(companion)) {
+                Log.w(TAG, "buildWeightModifier: bound field is not a Modifier");
+                return null;
+            }
+            for (Method m : rowScope.getClass().getMethods()) {
+                Class<?>[] types = m.getParameterTypes();
+                if (types.length != 3 || !modifierClass.equals(m.getReturnType())) continue;
+                Object[] args = new Object[3];
+                int matched = 0;
+                for (int i = 0; i < types.length; i++) {
+                    if (types[i] == float.class) {
+                        args[i] = 1f;
+                        matched |= 1;
+                    } else if (types[i] == boolean.class) {
+                        args[i] = true;
+                        matched |= 2;
+                    } else if (types[i] == modifierClass) {
+                        args[i] = companion;
+                        matched |= 4;
+                    }
+                }
+                if (matched == 7) {
+                    return m.invoke(rowScope, args);
+                }
+            }
+            Log.w(TAG, "buildWeightModifier: weight() not found on " + rowScope.getClass().getName());
+        } catch (Throwable t) {
+            Log.w(TAG, "buildWeightModifier error: " + t);
+        }
+        return null;
+    }
+
+    /**
      * Natively emits Compose AndroidView (androidx.compose.ui.viewinterop.AndroidView)
      * at the end of the price section.
      */
@@ -1651,7 +1794,12 @@ public class AlzaPriceChartInjector {
 
             // 1. Chart view
             if (isChartVisible()) {
-                androidViewMethod.invoke(null, sFactoryProxy, null, sUpdateProxy, composer, 6, 2);
+                Object modifier = isCompactMode()
+                        ? buildWeightModifier(rowScope, androidViewMethod.getParameterTypes()[1], cl)
+                        : null;
+                // $default bit 2 tells Compose to ignore the modifier argument
+                androidViewMethod.invoke(null, sFactoryProxy, modifier, sUpdateProxy, composer, 6,
+                        modifier != null ? 0 : 2);
                 Log.i(TAG, "onPriceSectionCompose: successfully emitted native inline AndroidView");
             }
 

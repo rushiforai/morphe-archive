@@ -1,3 +1,15 @@
+## [1.11.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.11.0...v1.11.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **galaxyraw:** start without the signature permissions of the store build ([139ed9b](https://github.com/FoxxoOwO/foxxo-patches/commit/139ed9bb03235869240b72aca9ffc81b8be5916a))
+
+## [1.11.0](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.10.1...v1.11.0) (2026-12-02)
+
+### ✨ New Features
+
+* **galaxyraw:** unlock 200 MP and high resolution picture sizes ([75ff11a](https://github.com/FoxxoOwO/foxxo-patches/commit/75ff11a385037126beee091ef84a46550b0eff1e))
+
 ## [1.10.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.10.0...v1.10.1) (2026-11-21)
 
 ### 🐛 Bug Fixes

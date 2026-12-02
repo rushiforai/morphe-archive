@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.nicoid.audit">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="29" />
+    <application android:label="Local nicoid audit" />
+    <instrumentation android:name="local.nicoid.audit.AuditInstrumentation"
+        android:targetPackage="com.sauzask.nicoid.hls" />
+</manifest>

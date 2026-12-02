@@ -4,6 +4,7 @@ package app.ru_apps.avito.ads
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
+import app.ru_apps.avito.isRegularInstanceMethod
 
 private const val HERO_BANNER_WIDGET = "Lcom/avito/android/remote/model/serp/HeroBannerWidget;"
 private const val ITEMS_CAROUSEL_WIDGET = "Lcom/avito/android/remote/model/inset/ItemsCarouselWidget;"
@@ -41,8 +42,7 @@ object HeroBannerWidgetConverterFingerprint : Fingerprint(
         ),
     ),
     custom = { method, _ ->
-        method.implementation != null &&
-            method.returnType.startsWith("L")
+        method.implementation != null && method.returnType.startsWith("L")
     },
 )
 
@@ -66,7 +66,7 @@ object ItemsCarouselWidgetConverterFingerprint : Fingerprint(
         ),
     ),
     custom = { method, _ ->
-        method.implementation != null &&
+        method.isRegularInstanceMethod() && method.implementation != null &&
             method.returnType.startsWith("L")
     },
 )
@@ -76,6 +76,7 @@ object HeroBannerToolbarConfigFingerprint : Fingerprint(
     name = "getToolbarConfig",
     returnType = "Lcom/avito/android/remote/model/ToolbarConfig;",
     parameters = emptyList(),
+    custom = { method, _ -> method.isRegularInstanceMethod() && method.implementation != null },
 )
 
 /**

@@ -2111,3 +2111,173 @@
   - `.github/workflows/upstream-sync.yml`
   - `Version.md` (Appended)
 - **Status**: 100% (Completed & Multi-Platform Synced)
+
+## [2026-12-01 22:45:00 IST] - Upstream v4.4.0 & v4.5.0 Sync Resolution, Settings Localization Migration & CI Sync Hardening
+- **Action**: Merged upstream `jasonwu1994/Gboard-patches` `v4.5.0` (`aa6cb2b`) into `main`, migrated custom emoji font localized strings to the new `v4.5.0` per-locale `settings-text` structure, hardened `.github/workflows/upstream-sync.yml` against `GITHUB_TOKEN` workflow-push rejections, certified all 5 fork invariants, and queued remote CI build/release verification.
+- **Root Cause & Operational Resolution**:
+  - `upstream-sync.yml` had been failing daily since `2026-11-22` due to merge conflicts across `GboardAdvancedVoiceStockPolicy.java`, the deleted monolithic `gboard_settings_text.xml`, `patches-bundle.json`, `Constants.kt`, and `gboard-port-product-catalog.sha256`, compounded by GitHub rejecting `GITHUB_TOKEN` pushes to `automation/sync-upstream` when upstream modified `.github/workflows/release.yml`.
+  - Resolved all 5 merge conflicts while preserving every fork feature and adding upstream `v4.4.0`/`v4.5.0` capabilities (Web Clipboard image sync, 13 settings languages, toolbar editing buttons, Shift+Backspace forward delete, clipboard Select All, Gboard data backup/restore, custom package names, percentage G logo sizing, Rambler Auto Stop, and Frosted Glass fixes).
+  - Migrated the 15 `gboard_patches_emoji_font_*` entries into `extensions/extension/src/main/settings-text/values/gboard_settings_strings.xml` and `values-b+zh+Hant/gboard_settings_strings.xml`, and updated `scripts/verify-invariants.ps1` accordingly.
+  - Hardened `.github/workflows/upstream-sync.yml` to preserve `.github/workflows/` if `GITHUB_TOKEN` hits the GitHub App `workflows` permission guard during automated branch pushes.
+- **Verification**:
+  - Executed `scripts/verify-invariants.ps1`: all 5 critical fork invariants passed 100%.
+  - Zero remaining git merge conflict markers across the repository.
+- **Files Modified**:
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/advancedvoice/GboardAdvancedVoiceStockPolicy.java`
+  - `extensions/extension/src/main/settings-text/values/gboard_settings_strings.xml`
+  - `extensions/extension/src/main/settings-text/values-b+zh+Hant/gboard_settings_strings.xml`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/shared/Constants.kt`
+  - `patches/src/main/resources/gboard/gboard-port-product-catalog.sha256`
+  - `patches-bundle.json`
+  - `scripts/verify-invariants.ps1`
+  - `.github/workflows/upstream-sync.yml`
+  - `Version.md` (Appended)
+- **Status**: 100% (Merged & Invariants Certified; Remote CI Verification Pending)
+
+## [2026-12-01 23:05:00 IST] - Expressive Keyboard Full Integration (v4.6.0) & Unit Test CI Workflow
+- **Action**: Ported `Expressive-Keyboard` (`junksidetm/Expressive-Keyboard`, forked from `kotlalipopus/Expressive-Keyboard`) features, styles, shapes, shaders, audio/haptics, OpenGL ES overlay, and QuickJS mod engine into `Gboard-patches` as a top-level toggleable **Expressive Keyboard** feature + Hub Page (`v4.6.0`), and added `.github/workflows/ci-tests.yml` for remote Gradle unit-test verification.
+- **Implementation Summary**:
+  - **Bundled Assets & Build Integration**: Copied all 17 built-in skins/JS mods plus `plugin-bridge.js` and `prelude-extra.js` into `extensions/extension/expressive-plugins/` and added `generateExpressivePluginsPayload` in `extensions/extension/build.gradle.kts` to generate `ExpressiveBuiltInPluginData.java`.
+  - **Runtime & Rendering (`extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/`)**:
+    - `ExpressiveConfig.java` & `ExpressiveSettings.java`: Persistent configuration for 9 Design Styles, 36 Material 3 Expressive shapes, 7 press animations, theme mode, Material You, custom colors, photo/video backdrops, fonts, synthesized sounds, haptic profiles, AGSL Liquid Glass optics, particles, OpenGL ES overlay, tilt parallax, per-skin options, and JSON backup/restore.
+    - `ExpressiveShapesPath.java` & `ExpressiveSkinModel.java` & `ExpressiveKeyDrawable.java`: Geometric paths for all 36 shapes, skin JSON/option/knob parser, and custom key `Drawable` supporting AGSL `RuntimeShader` refraction (API 33+) with API 26–32 fallback, Neumorphism, Minecraft bevels, Nothing dot-matrix/dotted borders, and pattern tiles.
+    - `ExpressiveAudioHapticsEngine.java` & `ExpressiveFontManager.java`: Synthesized WAV key sounds (`Soft`, `Bubble`, `Wood`, `Mechanical`, `Glass`) via `SoundPool`, custom audio playback, haptic waveforms, custom `.ttf`/`.otf` fonts, and dot-matrix label shaders.
+    - `ExpressiveOverlayView.java`, `ExpressiveGlOverlayView.java`, `ExpressivePluginManager.java`, `ExpressivePluginScriptEngine.java`, `ExpressiveKeyboardRuntime.java`: Touch trails, spark particles, OpenGL ES 2.0 `TextureView` shader overlay, `.json`/`.js`/`.zip` plugin importer, QuickJS sandbox execution over `QuickJsNgBridge`, and lifecycle/SoftKey delegation taking priority over Frosted Glass and Rounded Keyboard when enabled.
+  - **Settings Hub UI**: Registered `GboardExpressiveKeyboardFeature` at top of `GboardPatchesSettingsFeatureRegistry` with inline split-navigation master toggle, `ExpressiveStyleCarouselView`, and 7 dedicated sub-pages in `ExpressiveSettingsSubPages.java`.
+  - **Morphe Patch & Catalog**: Added `GboardExpressiveKeyboardFeatureMarkerPatch.kt`, `GboardExpressiveKeyboardPatch.kt`, `EXPRESSIVE_KEYBOARD` SoftKey family feature, `RuntimeAbi` binding, `gboardExpressiveKeyboardPatch` registry entry, updated `gboard-port-product-catalog.json` + `.sha256`, and added `GboardExpressiveKeyboardTest.java` and `GboardExpressiveKeyboardPatchShapeTest.kt`.
+- **Verification**:
+  - Updated `gradle.properties` and `patches-bundle.json` to `4.6.0`.
+  - Pending remote CI verification via `ci-tests.yml` and `release.yml`.
+- **Files Modified / Added**:
+  - `extensions/extension/expressive-plugins/*` (19 files)
+  - `extensions/extension/build.gradle.kts`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/*` (12 files)
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/frostedglass/GboardFrostedGlassLifecycleRuntime.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/frostedglass/GboardFrostedGlassRuntime.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/roundedkeyboard/GboardRoundedKeyboardRuntime.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/*` (Contract, Activity, Availability, Registry)
+  - `extensions/extension/src/main/settings-text/values*/gboard_settings_strings.xml`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/expressivekeyboard/*` (2 files)
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardSoftKeyFamilyComposer.kt`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/runtimeabi/RuntimeAbi.kt`
+  - `patches/src/main/resources/gboard/gboard-port-product-catalog.json` & `.sha256`
+  - `patches/src/test/kotlin/dev/jason/gboardpatches/patches/gboard/features/expressivekeyboard/GboardExpressiveKeyboardPatchShapeTest.kt`
+  - `patches/src/test/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPortProductCatalogContractTest.kt`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/expressive/GboardExpressiveKeyboardTest.java`
+  - `.github/workflows/ci-tests.yml`, `gradle.properties`, `patches-bundle.json`, `Version.md` (Appended)
+- **Status**: 95% (Implemented; Remote CI Verification & Mirror Sync Pending)
+
+
+## [2026-12-01 23:27:30 IST] - v4.6.0 Capability Wiring & Unit Test Stabilization
+- **Action**: Resolved `:patches:verifyGboardCapabilityWiring` and the 7 `:extensions:extension:testDebugUnitTest` failures reported by CI, and enabled full exception logging for Gradle test runs.
+- **Fixes Applied**:
+  - **Patch Catalog Wiring (`GboardPatchRegistry.kt`)**: Added `gboardExpressiveKeyboardPatch` to `GboardPublishedPatchCatalog.morpheRegistrations`.
+  - **Backup Restore Round-Trip (`ExpressiveSettings.java`)**: Updated `importSettingsJson` so `PREF_KEY_KEY_CORNER_DP` and `PREF_KEY_SHAPE_AMPLITUDE` are stored as `float` while integer expressive preferences are stored as `int`, fixing the `ClassCastException` on `readSnapshot`.
+  - **Direct Boot & Settings Architecture (`ExpressiveKeyboardRuntime.java`, `gboard-settings-access-baseline.properties`)**: Replaced runtime `ExpressiveSettings.preferences(...)` calls with `GboardFlagRuntimeContext.preferencesOrNull()` and recorded `expressive/ExpressiveSettings.java=1` in the reviewed settings access baseline.
+  - **Skin Parser & Neon Glow (`ExpressiveSkinModel.java`)**: Hardened `resolveForSnapshot` against null snapshot/style metadata and added string `"glow"` color parsing in `parseKeyStyle`.
+  - **Settings Search Index (`GboardSettingsSearchIndexData.java`)**: Prepended `GboardExpressiveKeyboardFeature` at path `0` with `gboard_patches_expressive_title` and `gboard_patches_expressive_enable_title`, and shifted existing entry path indices `0..42` -> `1..43`.
+  - **Fork Invariant Test Alignment (`GboardCursorTrackpadPreferenceTest.java`, `GboardFlagGetterFastPathTest.java`)**: Aligned assertions with certified fork defaults (`GboardCursorTrackpadSettings.DEFAULT_ENABLED` and `GboardAiWritingToolsRuntime` universal language tag allowlist).
+  - **Test Diagnostics (`extensions/extension/build.gradle.kts`)**: Configured `TestExceptionFormat.FULL` with exception/cause stacktraces.
+- **Verification**:
+  - `pwsh scripts/verify-invariants.ps1`: all 5 critical fork invariants passed (`exit 0`).
+  - Remote CI verification (`ci-tests.yml` & `release.yml`) queued next.
+- **Files Modified**:
+  - `extensions/extension/build.gradle.kts`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveKeyboardRuntime.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveSettings.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveSkinModel.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/search/GboardSettingsSearchIndexData.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/cursortrackpad/GboardCursorTrackpadPreferenceTest.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/flagsettings/GboardFlagGetterFastPathTest.java`
+  - `extensions/extension/src/test/resources/gboard-settings-access-baseline.properties`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt`
+  - `Version.md` (Appended)
+- **Status**: In Progress (Fixes Committed; Remote CI Verification Queued)
+
+
+## [2026-12-01 23:35:00 IST] - Finalize ExpressiveSkinModel Unboxing Fix, Emoji Font Baseline & SoftKey Catalog Test
+- **Action**: Resolved the remaining 3 `:extensions:extension:testDebugUnitTest` failures and 1 `:patches:test` contract failure surfaced in CI runs `46709298940` and `46709298885`.
+- **Fixes Applied**:
+  - **Boxed Integer Unboxing Guard (`ExpressiveSkinModel.java`)**: Fixed ternary auto-unboxing NPE at `applySnapshotOverrides` (`snap.useCustomColors ? Integer.valueOf(keyText) : st.textColor`) when `st.textColor` is `null` (e.g., `material.json` styles inheriting default text color).
+  - **Settings Access Baseline (`gboard-settings-access-baseline.properties`)**: Recorded pre-existing fork UI settings store `emojifont/GboardEmojiFontSettings.java=2`.
+  - **Settings Search Index (`GboardSettingsSearchIndexData.java`)**: Inserted pre-existing fork `GboardEmojiFontSettingsFeature` at path `28` with its 4 searchable string resources (`gboard_patches_emoji_font_*`) and shifted `28..43` -> `29..44`.
+  - **SoftKey Product Catalog Contract (`GboardPortProductCatalogContractTest.kt`)**: Registered `expressive_keyboard` (`GboardSoftKeyFamilyFeature.EXPRESSIVE_KEYBOARD`, `gboardExpressiveKeyboardSoftKeyPatch`) in `SOFT_KEY_FEATURE_CONTRACTS` and updated expected SoftKey feature/contribution counts (`9` -> `10`, `12` -> `13`).
+- **Files Modified**:
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveSkinModel.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/search/GboardSettingsSearchIndexData.java`
+  - `extensions/extension/src/test/resources/gboard-settings-access-baseline.properties`
+  - `patches/src/test/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPortProductCatalogContractTest.kt`
+  - `Version.md` (Appended)
+- **Status**: In Progress (Fixes Committed; Remote CI Verification Queued)
+
+
+## [2026-12-01 23:42:30 IST] - v4.6.0 Remote CI Verification & GitHub Release Certified
+- **Action**: Confirmed green remote CI verification and `v4.6.0` release artifact publication across GitHub Actions, and prepared multi-platform mirror synchronization to GitLab and Codeberg.
+- **Verified CI Runs (`f06caf0`)**:
+  - `Unit Tests & Invariants` (Run `46711103846`): Passed (`==> ALL INVARIANTS PASSED SUCCESSFULLY!` and `./gradlew test --no-daemon` `BUILD SUCCESSFUL in 3m 12s`).
+  - `Release Gboard Patches` (Run `46711103896`): Passed (`3m8s`), publishing GitHub Release `v4.6.0` (`https://github.com/junksidetm/Gboard-patches/releases/tag/v4.6.0`) with attached `patches-4.6.0.mpp` (`8,998,933` bytes, `sha256:281a4091d7a2a751463570c171733d9fe7c741627e8d5449f69098272e5816dd`).
+- **Files Modified**:
+  - `Version.md` (Appended)
+- **Status**: 100% (CI Green & Released on GitHub; Mirror Sync In Progress)
+
+
+## [2026-12-01 23:44:00 IST] - Mirror Sync Status Note (GitLab & Codeberg)
+- **Action**: Pushed release tags (`v4.0.0` through `v4.6.0`) to `gitlab` and checked `gitlab/main` and `codeberg/main` synchronization status.
+- **Findings**:
+  - **GitHub (`origin`)**: `main` and tag `v4.6.0` (`patches-4.6.0.mpp`) are live and up to date.
+  - **GitLab (`gitlab`)**: All tags (`v4.0.0`..`v4.6.0`) pushed successfully; `gitlab/main` is diverged at the `v4.3.0` mirror-signed commit lineage (`e67ae25`), awaiting explicit `--force-with-lease` or mirror resync strategy.
+  - **Codeberg (`codeberg`)**: Push rejected remotely with `Forgejo: Quota exceeded` (`codeberg/main` is at `1858579`), requiring storage quota cleanup on the Codeberg account before syncing `main` and `v4.6.0`.
+- **Status**: Complete on GitHub (`v4.6.0` Released & CI Green); Mirror Action Pending User Confirmation / Codeberg Quota
+
+## [2026-12-02 11:22:00 IST] - Expressive Keyboard Gboard Visual Parity & Runtime Rendering Fixes
+- **Action**: Fixed root causes making Expressive Keyboard look broken in `Gboard-patches` compared to standalone `Expressive-Keyboard` releases across view targeting, surface transparency, organic key shapes, Liquid Glass optics, Neumorphism/Neon shadows, icon tinting, and Material You colors.
+- **Fixes Applied**:
+  - **Gboard View Targeting, Surfaces & Observers (`ExpressiveKeyboardRuntime.java`)**:
+    - Transparentized `.keyboard-body-area`, `.keyboard-header-area`, and `.candidates-area` stock backgrounds (and restored them cleanly in `restoreWindow`) so `BackdropDrawable`, window blur, video, and GL overlays are visible behind keys.
+    - Updated `afterSoftKeyBound` and `applyToSubtree` to target inner keycap views (`.keytop`, `.space_bar`, `.background-icon.*`, `.access-point-menu-icon`) instead of outer `SoftKeyView` containers, hid stock `ImageView` pill/protection fills (`.background-icon.for-action-key*`, `.background-icon.for-mic-protection*`) via `setImageAlpha(0)`, preserved stock `InsetDrawable` key gaps, and added `OnPreDrawListener`/`OnLayoutChangeListener` observers for dynamic layer/panel switches.
+    - Wired press animations, sounds/haptics, particles, and GL touch ripples through `ExpressiveKeyDrawable.PressStateListener` (driven by Gboard's `state_pressed` transitions) and `computeOriginInRoot` root-relative coordinates.
+    - Coordinated Android 12+ `window.setBackgroundBlurRadius` with translucent `blurTint` `BackdropDrawable` rendering while still sampling full backdrop graphics for AGSL refraction.
+  - **Key Shapes & Corner Radii (`ExpressiveShapesPath.java`, `ExpressiveSkinModel.java`, `ExpressiveKeyDrawable.java`)**:
+    - Restricted organic polar shapes (`COOKIE_12`, etc.) to accent badges (mic/menu/square accents) and kept rectangular typing/modifier keys as clean morphing rounded rectangles/squircles (`minDim * 0.36f` cap), changing default `EXPRESSIVE` Enter key shape from `WAVY` to `PILL`.
+    - Preserved skin-defined `radiusDp`, `pressedRadiusDp`, and `GlassSpec` parameters when not customized away from the preset.
+  - **AGSL Liquid Glass, Shadows & Pixel Bevels (`ExpressiveKeyDrawable.java`)**:
+    - Passed accurate `(scaleX, scaleY)` and root-relative `(originX, originY)` plus `night` uniform to `LIQUID_GLASS_AGSL`, and added tint overlay, lens edge refraction stroke, top specular highlight, pressed fill blending, smooth `ValueAnimator` press morphing, bounds-clipped Neumorphism/Neon shadows with edge highlights, and pixel-aligned Minecraft bevels.
+  - **Icon Tinting & Material You (`ExpressiveFontManager.java`, `ExpressiveSkinModel.java`)**:
+    - Extended `ExpressiveFontManager` to tint `ImageView` key glyphs with `accentTextColor`/`funcTextColor`/`keyTextColor` (preserving custom emoji `Typeface` when `SYSTEM` font is active) and restore everything on disable.
+    - Wired Android 12+ Material You system palette resources (`system_accent1_*`, `system_neutral1_*`, `system_accent2_*`) and dark-mode fallbacks for `EXPRESSIVE` and `material.json`.
+  - **Unit Tests (`GboardExpressiveKeyboardTest.java`)**: Added Robolectric tests covering shape-scope separation, `material.json` radius/dark-mode resolution, and mock Gboard surface transparency, `.keytop` targeting, action-key `ImageView` handling, and `restoreWindow` cleanup.
+- **Verification**:
+  - `pwsh scripts/verify-invariants.ps1`: passed (`==> ALL INVARIANTS PASSED SUCCESSFULLY!`).
+  - Pending remote GitHub Actions CI (`ci-tests.yml` & `release.yml`) verification after push.
+- **Files Modified**:
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveShapesPath.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveSkinModel.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveKeyDrawable.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveFontManager.java`
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/expressive/ExpressiveKeyboardRuntime.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/expressive/GboardExpressiveKeyboardTest.java`
+  - `Version.md` (Appended)
+- **Status**: Implemented & Invariants Verified Locally; Remote CI & Device Verification Pending
+
+
+## [2026-12-02 12:19:41 IST] - Remove Zhuyin Patches & Enforce English-Only Extension / Patch Metadata
+- **Action**: Deleted all dedicated Zhuyin patches, unwired Zhuyin logic from shared features, removed all non-English `settings-text` translation directories and Chinese/Russian strings across extension runtimes and plugins, translated all patch descriptions to English, and updated unit/contract tests while leaving Gboard APK native resources untouched.
+- **Changes Applied**:
+  - **Deleted Zhuyin Features (`patches/` & `extensions/`)**:
+    - Removed `zhuyin_slide_input`, `zhuyin_quick_traditional_simplified_toggle`, and `zhuyin_bottom_row_key_sizes` patch packages, extension runtimes/settings (`zhuyinslide`, `zhuyintoggle`, `zhuyinbottomrow`), preview assets (`settings-previews/zhuyinbottomrow`), and unit/integration tests.
+    - Unwired Zhuyin from `RuntimeAbi.kt`, `GboardSoftKeyFamilyComposer.kt`, `GboardGestureFamilyComposer.kt`, `GboardPointerOwnerTransformation.kt`, `GboardContributionWiring.kt`, `GboardPatchRegistry.kt`, `gboard-port-product-catalog.json` & `.sha256` (`e0ba08669239135b32cfc9778bb0dcc91293921cf3514bd6ee89cf3b8c188f6e`), and `gboard-version-bindings.json` (243 -> 238 bindings).
+    - Removed Zhuyin layout paths, key IDs, settings toggles, and backup descriptors from `toprowswipe`, `longpressquickactions`, `keyboard`, `backuprestore`, `GboardPatchesFeatureAvailability`, `GboardPatchesSettingsProvider`, and `GboardSettingsSearchIndexData`.
+  - **English-Only Extension Settings & Runtimes**:
+    - Deleted all 12 non-English `extensions/extension/src/main/settings-text/values-*` directories (retaining only English `values/gboard_settings_strings.xml`) and simplified `GboardSettingsLocaleManager`, `GboardSettingsText`, and `GboardPatchesSettingsActivity` to resolve strictly to English (`"en"`).
+    - Stripped Chinese/bilingual strings and branches from `GboardAddSymbolsRuntime.java`, `GboardCalculatorText.java`, `GboardCalculatorRuntime.java`, `GboardCalculatorSuggestionView.java`, `GboardFloatingWebSearchRuntime.java`, and `ClipboardSyncWebPortal.java`.
+    - Translated all 17 Cyrillic/Russian theme/plugin manifests and scripts under `extensions/extension/expressive-plugins/` to English.
+  - **English-Only Patch Metadata, Docs & Tests**:
+    - Converted `GboardPatchRegistry.kt`, 110 internal Kotlin patch/shared files under `patches/src/main/kotlin/`, `patches-list.json` (46 -> 43 entries), `.github/ISSUE_TEMPLATE/*.yml`, and `README.md` to English-only.
+    - Updated `TargetBindingCompilerTest.kt`, `GboardPortProductCatalogContractTest.kt`, `GboardDeveloperOptionsGeneratedInventoryTest.kt`, `GboardContributionWiringTest.kt`, `GboardGestureFamilySelectionStoreTest.kt`, `GboardSoftKeyFamilySelectionStoreTest.kt`, `GboardWebClipboardRuntimePreservationTest.kt`, patch contract/source tests, `gboard-settings-access-baseline.properties`, and extension tests.
+- **Verification**:
+  - `pwsh -File D:\code\Gboard-patches\scripts\verify-invariants.ps1`: passed after final edit.
+  - Pending remote GitHub Actions CI (`ci-tests.yml` & `release.yml`) for full Gradle compilation, lint, and unit test verification.
+- **Files Modified**:
+  - `Version.md` (Appended), `README.md`, `patches-list.json`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, and updated `patches/`, `extensions/` source, resource, and test files (deleted 51 Zhuyin/non-English translation files).
+- **Status**: Implemented & Verified Locally; Remote CI Verification Pending

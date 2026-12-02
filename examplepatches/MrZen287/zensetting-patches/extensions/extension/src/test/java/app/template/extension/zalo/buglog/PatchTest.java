@@ -1,7 +1,6 @@
 package app.template.extension.zalo.buglog;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -22,12 +21,7 @@ import org.junit.Test;
 public class PatchTest {
     /** The patch sources, relative to this module (Gradle runs unit tests from the module directory). */
     private static final File PATCH_SOURCES = new File("../../patches/src/main/kotlin/app/template/patches/zalo");
-    private static final Pattern PATCH_NAME = Pattern.compile(
-        "(?:bytecodePatch|resourcePatch|rawResourcePatch)\\(\\s*name\\s*=\\s*\"([^\"]+)\"");
-
-    static String kebab(String name) {
-        return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
-    }
+    private static final Pattern PATCH_ID = Pattern.compile("const val ([A-Z_]+) = \"([a-z0-9-]+)\"");
 
     @Test
     public void idsAreUniqueKebabCase() {
@@ -40,20 +34,18 @@ public class PatchTest {
     }
 
     @Test
-    public void everyNamedPatchHasAConstantAndViceVersa() throws IOException {
-        File[] sources = PATCH_SOURCES.listFiles((dir, name) -> name.endsWith(".kt"));
-        assertNotNull("patch sources not found at " + PATCH_SOURCES.getAbsolutePath(), sources);
-        Set<String> fromSources = new TreeSet<>();
-        for (File source : sources) {
-            Matcher matcher = PATCH_NAME.matcher(new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8));
-            while (matcher.find()) fromSources.add(kebab(matcher.group(1)));
+    public void kotlinRegistryMatchesExtensionIds() throws IOException {
+        File registry = new File(PATCH_SOURCES, "BugLogRegistry.kt");
+        Matcher matcher = PATCH_ID.matcher(new String(Files.readAllBytes(registry.toPath()), StandardCharsets.UTF_8));
+        Set<String> fromRegistry = new TreeSet<>();
+        while (matcher.find()) {
+            assertTrue("duplicate registry id " + matcher.group(2), fromRegistry.add(matcher.group(2)));
+            assertEquals(matcher.group(2), Patch.valueOf(matcher.group(1)).id);
         }
-        assertTrue("no patch names found", fromSources.size() > 10);
+        assertTrue("registry contains no patch IDs", fromRegistry.size() > 10);
         Set<String> fromEnum = new TreeSet<>();
-        for (Patch patch : Patch.values()) {
-            if (patch != Patch.CORE) fromEnum.add(patch.id);
-        }
-        assertEquals(fromSources, fromEnum);
+        for (Patch patch : Patch.values()) fromEnum.add(patch.id);
+        assertEquals(fromRegistry, fromEnum);
     }
 
     @Test

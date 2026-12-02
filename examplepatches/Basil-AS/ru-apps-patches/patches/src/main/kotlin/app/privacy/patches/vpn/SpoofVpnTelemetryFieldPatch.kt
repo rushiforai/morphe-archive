@@ -1,27 +1,3 @@
-// New patch (not ported) — written for this repo, 2026-10-07.
-// Design input: research/vpn_detection_analysis.md section 2.3 ("Телеметрия: VPN-статус
-// как поле события") — RKS Global's report shows the VPN boolean is not just checked,
-// it is written into analytics events under keys like setVpn/is_vpn_on/is_vpn/
-// vpn_enabled/isVpnConnected (confirmed per-app: Sberbank clickstream, VTB, VK Music,
-// Yandex Browser, T-Bank fingerprint). This is deliberately a SEPARATE patch from
-// SpoofVpnStatusPatch: that patch spoofs the *source* (the OS API call), but an app may
-// cache the real VPN boolean in a local variable *before* the point SpoofVpnStatusPatch
-// intercepts it (e.g. read once at startup, reused across many later analytics events),
-// so patching only the source is not always sufficient — this patch is defense-in-depth
-// at the *sink* (the value actually being reported), independent of how the app obtained
-// the boolean in the first place.
-//
-// Scope and honesty about risk: this only handles the common Kotlin/Java codegen shape
-// where a boolean destined for a `Map<String, Any>`/JSONObject-style event payload gets
-// boxed via `Boolean.valueOf(Z)` shortly after the literal key string appears (e.g.
-// `mapOf("is_vpn" to isVpnActive)` or `json.put("vpn", flag)` compile to this shape).
-// It deliberately does NOT attempt to match direct typed setters (`setVpn(Z)`,
-// `setIsVpnOn(Z)`) by method name — a bare name match like that is too easy to collide
-// with an unrelated method in a large obfuscated codebase without verifying against a
-// real decompile first (see apps/ru.oneme.app/analysis/decompile_log.md's false-positive
-// lessons: "RASP" matched a resource color name once). Default-off pending that
-// per-app verification; SpoofVpnStatusPatch (API-level, default-on) remains the primary
-// defense.
 package app.privacy.patches.vpn
 
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
@@ -30,126 +6,105 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.shared.*
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import java.util.Locale
 
-private const val BOOLEAN = "Ljava/lang/Boolean;"
+internal val VPN_TELEMETRY_KEYS = setOf(
+    "vpn", "is_vpn", "is_vpn_on", "isvpnconnected", "vpn_enabled", "vpn_connected", "setvpn",
+    "isvpnon", "isvpn", "has_vpn", "hasvpn", "vpnconnected", "isvpnenabled", "is_vpn_enabled",
+    "is_system_vpn_detected", "is_default_network_vpn", "vpn_active", "network_check_vpn_detected",
+    "vpn_status", "vpnstate", "vpnconnectionstate",
+)
 
-// Boolean.valueOf(Z) is invoke-static with a single argument register, which can be
-// encoded as either a 3-register-format instruction or (rarely) a register-range form -
-// same dual-shape handling as SpoofVpnStatusPatch.kt's own `registers()` helper.
-private fun Instruction.soleArgumentRegister(): Int? = when (this) {
-    is FiveRegisterInstruction -> if (registerCount == 1) registerC else null
-    is RegisterRangeInstruction -> if (registerCount == 1) startRegister else null
-    else -> null
-}
+private val mapTypes = setOf(
+    "Ljava/util/Map;", "Ljava/util/HashMap;", "Ljava/util/LinkedHashMap;", "Ljava/util/TreeMap;",
+    "Ljava/util/concurrent/ConcurrentMap;", "Ljava/util/concurrent/ConcurrentHashMap;",
+)
+private val vpnHeaders = setOf("X-VPN-Connected", "X-Mobile-IsVpnEnable")
 
-// Only overwrite an instruction that actually WRITES the register (a const/move/get of
-// some kind) - never a bare one-register instruction like `if-eqz vN` or `return vN`,
-// which would corrupt control flow if blindly replaced with a const. Same opcode set as
-// SpoofVpnStatusPatch.kt's own `writesRegister()` helper, restricted to the boolean-
-// producing subset relevant here.
-private fun Instruction.writesBooleanLikeRegister(register: Int): Boolean {
-    if (this !is OneRegisterInstruction || registerA != register) return false
-
+private fun Instruction.discardsValue(register: Int): Boolean {
+    if (!writesToRegister(register) || this !is OneRegisterInstruction || registerA != register) return false
     return when (opcode) {
-        Opcode.CONST_4,
-        Opcode.CONST_16,
-        Opcode.CONST,
-        Opcode.MOVE,
-        Opcode.MOVE_FROM16,
-        Opcode.MOVE_16,
-        Opcode.MOVE_RESULT,
-        Opcode.SGET_BOOLEAN,
-        Opcode.IGET_BOOLEAN,
-        -> true
-
+        Opcode.MOVE_RESULT_OBJECT, Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO, Opcode.NEW_INSTANCE,
+        Opcode.SGET_OBJECT, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST -> true
+        Opcode.IGET_OBJECT -> this is TwoRegisterInstruction && registerB != register
         else -> false
     }
 }
 
-private val VPN_TELEMETRY_KEYS = setOf(
-    "vpn",
-    "is_vpn",
-    "is_vpn_on",
-    "isvpnconnected",
-    "vpn_enabled",
-    "vpn_connected",
-    "setvpn",
-)
+internal data class VpnTelemetryEdit(val index: Int, val replacement: String, val kind: String)
 
-private fun MethodReference.isBooleanValueOf() = definingClass == BOOLEAN &&
-    name == "valueOf" &&
-    parameterTypes.singleOrNull()?.toString() == "Z" &&
-    returnType == BOOLEAN
+private fun MethodReference.isMapPut() = definingClass in mapTypes && name == "put" &&
+    parameterTypes.map { it.toString() } == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") && returnType == "Ljava/lang/Object;"
 
-private fun List<Instruction>.hasVpnTelemetryKeyBefore(index: Int): Boolean {
-    for (candidateIndex in index - 1 downTo maxOf(0, index - 6)) {
-        val string = this[candidateIndex].stringReferenceOrNull()?.lowercase() ?: continue
-        if (string in VPN_TELEMETRY_KEYS) return true
+internal fun Method.vpnTelemetryEdits(): List<VpnTelemetryEdit> {
+    if (definingClass.startsWith("Lapp/privacy/morphe/")) return emptyList()
+    val code = instructionsOrNull?.toList() ?: return emptyList()
+    val flow by lazy { VpnInstructionFlow(this, code) }
+    val edits = mutableListOf<VpnTelemetryEdit>()
+    code.forEachIndexed { index, instruction ->
+        val ref = instruction.methodReferenceOrNull() ?: return@forEachIndexed
+        val args = instruction.invokeRegisters()
+        if (ref.isMapPut() && args.size == 3 &&
+            instruction.opcode in setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE, Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE)
+        ) {
+            val key = (flow.valueBefore(index, args[1]) as? VpnValue.Text)?.value ?: return@forEachIndexed
+            if (key.lowercase(Locale.ROOT) !in VPN_TELEMETRY_KEYS) return@forEachIndexed
+            // The helper changes only a Boolean at the actual Map sink. A nearby key,
+            // Room schema object, null, enum, number or string is never rewritten.
+            edits += VpnTelemetryEdit(index, instruction.staticInvoke(
+                "$VPN_RUNTIME->putVpnFlag(Ljava/util/Map;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"), "boolean_map_guard")
+        } else if (ref.definingClass == "Lokhttp3/Request\$Builder;" && ref.name in setOf("header", "addHeader") &&
+            ref.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;", "Ljava/lang/String;") &&
+            ref.returnType == "Lokhttp3/Request\$Builder;" && args.size == 3 && index >= 3
+        ) {
+            val key = (flow.valueBefore(index, args[1]) as? VpnValue.Text)?.value ?: return@forEachIndexed
+            if (key !in vpnHeaders) return@forEachIndexed
+            // Proven in Avito 238.5 and Beeline 5.52.5: valueOf(Z), result, key, header.
+            // The string register is overwritten immediately after the sink, so changing
+            // this one result cannot alter another header or a later use of the flag.
+            val source = code[index - 3].methodReferenceOrNull() ?: return@forEachIndexed
+            val result = code[index - 2] as? OneRegisterInstruction ?: return@forEachIndexed
+            val keyLoad = code[index - 1] as? OneRegisterInstruction ?: return@forEachIndexed
+            if (source.definingClass != "Ljava/lang/String;" || source.name != "valueOf" ||
+                source.parameterTypes.map { it.toString() } != listOf("Z") || source.returnType != "Ljava/lang/String;" ||
+                result.opcode != Opcode.MOVE_RESULT_OBJECT || result.registerA != args[2] ||
+                keyLoad.opcode !in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) || keyLoad.registerA != args[1] ||
+                args.toSet().size != 3 || !code.getOrNull(index + 1).let { it != null && it.discardsValue(args[2]) }
+            ) return@forEachIndexed
+            // Straight-line key resolution also refuses incoming branch/handler targets.
+            edits += VpnTelemetryEdit(index - 2, "const-string v${result.registerA}, \"false\"", "http_vpn_header")
+        }
     }
-    return false
-}
-
-private fun Method.hasVpnTelemetryBoxingTarget(): Boolean {
-    val instructions = instructionsOrNull?.toList() ?: return false
-    return instructions.withIndex().any { (index, instruction) ->
-        val reference = instruction.methodReferenceOrNull() ?: return@any false
-        reference.isBooleanValueOf() && instructions.hasVpnTelemetryKeyBefore(index)
-    }
+    return edits
 }
 
 @Suppress("unused")
 val spoofVpnTelemetryFieldPatch = bytecodePatch(
     name = "Spoof VPN telemetry field",
-    description = "Forces boolean values boxed right after a VPN-flag telemetry key " +
-        "(vpn, is_vpn, is_vpn_on, isVpnConnected, vpn_enabled, vpn_connected) to false, " +
-        "as defense-in-depth alongside Spoof VPN status for apps that cache the VPN " +
-        "flag before reporting it. Default-off: verify against a real decompile of the " +
-        "target app first (see provenance comment).",
+    description = "Guards proven VPN-key Map.put calls: only Boolean payloads become false. " +
+        "Also masks two verified boolean HTTP VPN headers. Preserves schema objects and unrelated fields; " +
+        "does not claim coverage of every serializer, native sender or server-side decision.",
     default = false,
 ) {
+    dependsOn(vpnRuntimePatch)
     execute {
-        var patchedFields = 0
-
+        val counts = mutableMapOf<String, Int>()
         classDefForEach { classDef ->
-            if (classDef.methods.none { it.hasVpnTelemetryBoxingTarget() }) return@classDefForEach
-
-            mutableClassDefBy(classDef).methods.forEach { method ->
-                if (!method.hasVpnTelemetryBoxingTarget()) return@forEach
-
-                val instructions = method.instructionsOrNull?.toList() ?: return@forEach
-                instructions.forEachIndexed { index, instruction ->
-                    val reference = instruction.methodReferenceOrNull() ?: return@forEachIndexed
-                    if (!reference.isBooleanValueOf() || !instructions.hasVpnTelemetryKeyBefore(index)) {
-                        return@forEachIndexed
-                    }
-
-                    val argumentRegister = instruction.soleArgumentRegister() ?: return@forEachIndexed
-
-                    // The boolean argument to Boolean.valueOf(Z) is already loaded into
-                    // its register by an earlier const/4 (0x0 or 0x1); overriding that
-                    // load - not this invoke - is what actually changes the value, so we
-                    // walk back to find and rewrite it instead of touching the call site.
-                    for (priorIndex in index - 1 downTo maxOf(0, index - 4)) {
-                        if (instructions[priorIndex].writesBooleanLikeRegister(argumentRegister)) {
-                            method.replaceInstruction(priorIndex, "const/4 v$argumentRegister, 0x0")
-                            patchedFields++
-                            break
-                        }
-                    }
+            val planned = classDef.methods.mapNotNull { method -> method.vpnTelemetryEdits().takeIf { it.isNotEmpty() }?.let { method to it } }
+            if (planned.isEmpty()) return@classDefForEach
+            val mutable = mutableClassDefBy(classDef)
+            planned.forEach { (original, edits) ->
+                val method = mutable.methods.single { it.name == original.name && it.parameterTypes == original.parameterTypes && it.returnType == original.returnType }
+                edits.forEach { edit ->
+                    method.replaceInstruction(edit.index, edit.replacement)
+                    counts[edit.kind] = (counts[edit.kind] ?: 0) + 1
                 }
             }
         }
-
-        if (patchedFields == 0) {
-            println("Spoof VPN telemetry field: no local VPN telemetry boxing sites were found.")
-            return@execute
-        }
-
-        println("Spoof VPN telemetry field: patched $patchedFields boolean values.")
+        println("Spoof VPN telemetry field: " + if (counts.isEmpty()) "no proven sinks found" else counts.entries.joinToString { "${it.key}=${it.value}" })
     }
 }

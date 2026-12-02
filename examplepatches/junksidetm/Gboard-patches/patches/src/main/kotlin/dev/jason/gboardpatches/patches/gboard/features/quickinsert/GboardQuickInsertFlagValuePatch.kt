@@ -4,6 +4,6 @@ import dev.jason.gboardpatches.patches.gboard.shared.GboardFlagFamilyFeature
 import dev.jason.gboardpatches.patches.gboard.shared.gboardFlagFamilyFeaturePatch
 
 internal val gboardQuickInsertFlagValuePatch = gboardFlagFamilyFeaturePatch(
-    description = "在 Quick Insert flags 的 stock result 後套用 feature 設定。",
+    description = "Apply feature settings after the stock Quick Insert flag result.",
     feature = GboardFlagFamilyFeature.QUICK_INSERT,
 )

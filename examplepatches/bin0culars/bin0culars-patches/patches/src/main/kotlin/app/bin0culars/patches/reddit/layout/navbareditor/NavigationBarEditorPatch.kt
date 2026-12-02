@@ -123,6 +123,12 @@ private fun registerEditorSettingsAndStrings() {
         "bin0culars_nav_shortcut_popular_editor" to "r/popular",
         "bin0culars_nav_shortcut_favourite_title" to "Favourite subreddit",
         "bin0culars_nav_shortcut_favourite_hint" to "Subreddit name, e.g. AndroidApps",
+        "bin0culars_nav_shortcut_custom_feed" to "Custom feed",
+        "bin0culars_nav_shortcut_custom_feed_editor" to "Custom feed",
+        "bin0culars_nav_shortcut_custom_feed_title" to "Custom feed",
+        "bin0culars_nav_shortcut_custom_feed_hint" to "Or paste a custom feed link",
+        "bin0culars_nav_shortcut_custom_feed_empty" to "Your custom feeds show up here after you open Custom Feeds from Reddit's side menu once. You can also paste a feed link, e.g. reddit.com/user/name/m/feed.",
+        "bin0culars_nav_shortcut_custom_feed_forget" to "Remove from list",
     )
     for ((name, value) in editorStrings) {
         addBinocularsModsString(name, value)
@@ -279,6 +285,8 @@ val navigationBarEditorPatch =
                     )
                     if (shortcutsApplied) {
                         hookShortcutBarLabels(labelResIdField)
+                        hookCustomFeedsList()
+                        hookShortcutHighlight()
                     }
                     if (searchApplied || shortcutsApplied) {
                         hookSearchTabClick(

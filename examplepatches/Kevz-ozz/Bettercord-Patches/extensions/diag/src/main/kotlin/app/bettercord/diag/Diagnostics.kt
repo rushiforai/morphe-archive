@@ -995,6 +995,12 @@ object Diagnostics {
             "safemode" -> {
                 try { promise.resolve(JSONObject().put("active", safeMode).toString()) } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
             }
+            "safemode:bootcrash" -> {
+                try {
+                    recordBootCrash()
+                    promise.resolve(JSONObject().put("safeMode", safeMode).toString())
+                } catch (error: Throwable) { promise.reject("BETTERCORD_DIAG", error.toString()) }
+            }
             "safemode:clear" -> {
                 try { File(folder(c), SAFE_MODE).delete() } catch (_: Throwable) { }
                 try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
@@ -1016,7 +1022,9 @@ object Diagnostics {
                 c.startActivity(intent)
             }
         } catch (_: Throwable) { }
-        try { Runtime.getRuntime().exit(0) } catch (_: Throwable) { }
+        main.postDelayed(object : Runnable { override fun run() {
+            try { Runtime.getRuntime().exit(0) } catch (_: Throwable) { }
+        } }, 150L)
     }
 
     private fun trimMemory(c: Context): String {

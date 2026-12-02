@@ -28,17 +28,17 @@ import java.util.List;
 @SuppressWarnings("unused")
 public final class AppliedPatches {
 
-    static final String DISABLE_ANALYTICS = "Disable analytics";
+    public static final String DISABLE_ANALYTICS = "Disable analytics";
 
-    static final String DISABLE_UPDATE_PROMPTS = "Disable update prompts";
+    public static final String DISABLE_UPDATE_PROMPTS = "Disable update prompts";
 
-    static final String ENABLE_IMAGE_SAVING = "Enable image saving";
+    public static final String ENABLE_IMAGE_SAVING = "Enable image saving";
 
-    static final String REMOVE_PROMOTIONAL_POPUPS = "Remove promotional popups";
+    public static final String REMOVE_PROMOTIONAL_POPUPS = "Remove promotional popups";
 
-    static final String REMOVE_SPONSORED_ITEMS = "Remove sponsored items";
+    public static final String REMOVE_SPONSORED_ITEMS = "Remove sponsored items";
 
-    static final String SKIP_SPLASH_PROMOTIONS = "Skip splash promotions";
+    public static final String SKIP_SPLASH_PROMOTIONS = "Skip splash promotions";
 
     static final List<String> SWITCH_KEYS = Collections
         .unmodifiableList(Arrays.asList(REMOVE_SPONSORED_ITEMS, DISABLE_ANALYTICS, DISABLE_UPDATE_PROMPTS,
@@ -47,24 +47,32 @@ public final class AppliedPatches {
     private AppliedPatches() {
     }
 
-    static List<AppliedPatch> applied() {
+    public static List<AppliedPatch> applied() {
         List<AppliedPatch> applied = new ArrayList<>();
-        add(applied, disableAnalytics(), disableAnalyticsName(), disableAnalyticsDescription());
-        add(applied, disableUpdatePrompts(), disableUpdatePromptsName(), disableUpdatePromptsDescription());
-        add(applied, enableImageSaving(), enableImageSavingName(), enableImageSavingDescription());
-        add(applied, darkTheme(), darkThemeName(), darkThemeDescription());
-        add(applied, gmsCoreSupport(), gmsCoreSupportName(), gmsCoreSupportDescription());
-        add(applied, removePromotionalPopups(), removePromotionalPopupsName(), removePromotionalPopupsDescription());
-        add(applied, removeSponsoredItems(), removeSponsoredItemsName(), removeSponsoredItemsDescription());
-        add(applied, skipSplashPromotions(), skipSplashPromotionsName(), skipSplashPromotionsDescription());
-        add(applied, spoofSignature(), spoofSignatureName(), spoofSignatureDescription());
+        add(applied, disableAnalytics(), "hx_aliexpress_ic_analytics", disableAnalyticsName(),
+                disableAnalyticsDescription());
+        add(applied, disableUpdatePrompts(), "hx_aliexpress_ic_updates", disableUpdatePromptsName(),
+                disableUpdatePromptsDescription());
+        add(applied, enableImageSaving(), "hx_aliexpress_ic_images", enableImageSavingName(),
+                enableImageSavingDescription());
+        add(applied, darkTheme(), "hx_aliexpress_ic_dark_mode", darkThemeName(), darkThemeDescription());
+        add(applied, gmsCoreSupport(), "hx_aliexpress_ic_cloud_sync", gmsCoreSupportName(),
+                gmsCoreSupportDescription());
+        add(applied, removePromotionalPopups(), "hx_aliexpress_ic_promotions", removePromotionalPopupsName(),
+                removePromotionalPopupsDescription());
+        add(applied, removeSponsoredItems(), "hx_aliexpress_ic_sponsored", removeSponsoredItemsName(),
+                removeSponsoredItemsDescription());
+        add(applied, skipSplashPromotions(), "hx_aliexpress_ic_splash", skipSplashPromotionsName(),
+                skipSplashPromotionsDescription());
+        add(applied, spoofSignature(), "hx_aliexpress_ic_verified", spoofSignatureName(), spoofSignatureDescription());
         Collections.sort(applied, (first, second) -> first.name.compareToIgnoreCase(second.name));
         return applied;
     }
 
-    private static void add(List<AppliedPatch> applied, boolean patchApplied, String name, String description) {
+    private static void add(List<AppliedPatch> applied, boolean patchApplied, String icon, String name,
+            String description) {
         if (patchApplied) {
-            applied.add(new AppliedPatch(name, description));
+            applied.add(new AppliedPatch(icon, name, description));
         }
     }
 
@@ -192,13 +200,16 @@ public final class AppliedPatches {
         return description("spoofSignature");
     }
 
-    static final class AppliedPatch {
+    public static final class AppliedPatch {
 
-        final String name;
+        public final String icon;
 
-        final String description;
+        public final String name;
 
-        AppliedPatch(String name, String description) {
+        public final String description;
+
+        AppliedPatch(String icon, String name, String description) {
+            this.icon = icon;
             this.name = name;
             this.description = description;
         }

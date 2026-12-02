@@ -108,6 +108,26 @@ public class FeedCardLayoutTest {
     }
 
     @Test
+    public void cardsAreFittedWhicheverExtensionAndVariantTheTemplateHas() throws Exception {
+        for (String uri : new String[] {"lockup.eml|214590", "lockup.eml-fe|214590", "lockup.e|214590",
+                "lockup.e-fe|214590", "lockup.e-w|214590", "lockup.eml-js|214590"}) {
+            ComponentType input = nativeVideo().toBuilder().setTemplateConfig(template(uri)).build();
+            ComponentType output = render(element(input).toByteArray(), CARDS);
+
+            assertCardInsets(output.getModel().getLockupModel());
+            assertEquals(uri, 0, lockup(output).getMetadata().getLockupMetadataViewModel().getActionButtonsCount());
+        }
+    }
+
+    @Test
+    public void templatesThatOnlyStartWithTheCardTemplateAreNotCards() {
+        for (String uri : new String[] {"lockup.eml_x|214590", "lockup.element|214590", "lockup.e_x|214590",
+                "lockup.eml-js-fe|214590", "video_lockup.e|214590", "lockup.e", "lockup.e-w"}) {
+            assertUnchanged(nativeVideo().toBuilder().setTemplateConfig(template(uri)).build());
+        }
+    }
+
+    @Test
     public void cardsWithButtonsKeepNativeActionCommandsAndPreview() throws Exception {
         ComponentType input = nativeVideo();
         Settings.FEED_CARD_LAYOUT_DYNAMIC_COLORS.save(true);
@@ -155,6 +175,8 @@ public class FeedCardLayoutTest {
     public void targetTemplateDoesNotConfuseShelfModelsOrReplaceTheirOwnPadding() {
         ComponentType input = nativeVideo();
         assertUnchanged(input.toBuilder().setTemplateConfig(template("horizontal_shelf.eml-fe|214590")).build());
+        assertUnchanged(input.toBuilder().setTemplateConfig(template("horizontal_shelf.e-fe|214590")).build());
+        assertUnchanged(input.toBuilder().setTemplateConfig(template("horizontal_shelf.e|214590")).build());
         assertUnchanged(component(CARD_URI, ElementModel.newBuilder()
                 .setHorizontalShelfModel(HorizontalShelfModel.getDefaultInstance())));
 

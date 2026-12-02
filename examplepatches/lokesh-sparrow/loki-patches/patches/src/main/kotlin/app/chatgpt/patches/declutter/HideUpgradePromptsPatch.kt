@@ -50,9 +50,27 @@ val hideUpgradePromptsPatch = bytecodePatch(
         )
 
         // "Upgrade to ChatGPT Plus" row in Settings and Account: j30.d() builds it (the only j30 method returning pr51).
-        val upgradeRow = try {
-            mutableClassDefBy("Lj30;").methods.filter { it.returnType == "Lpr51;" && it.parameterTypes.isEmpty() }
-        } catch (e: Exception) { emptyList() }
+        // Found by shape: ChatGPT renames its classes in every build. The row's class loads "subscription_upsell";
+        // its builder is the no-argument method returning that class.
+        val rowTypes = mutableSetOf<String>()
+        classDefForEach { def ->
+            if (def.methods.any { m ->
+                    m.implementation?.instructions?.any {
+                        ((it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)?.reference
+                            as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string == "subscription_upsell"
+                    } == true
+                } && def.methods.any { it.name == "getKey" }
+            ) rowTypes += def.type
+        }
+        val rowType = rowTypes.singleOrNull()
+            ?: throw PatchException("ChatGPT: upgrade row not found (${rowTypes.size})")
+        val builders = mutableListOf<Pair<String, com.android.tools.smali.dexlib2.iface.Method>>()
+        classDefForEach { def ->
+            def.methods.forEach { if (it.returnType == rowType && it.parameterTypes.isEmpty()) builders += def.type to it }
+        }
+        val upgradeRow = builders.map { (type, m) ->
+            mutableClassDefBy(type).methods.first { it.name == m.name && it.parameterTypes == m.parameterTypes && it.returnType == m.returnType }
+        }
         if (upgradeRow.size != 1) throw PatchException("ChatGPT: upgrade row builder not found (${upgradeRow.size})")
         upgradeRow.single().addInstructionsWithLabels(
             0,

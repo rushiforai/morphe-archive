@@ -35,10 +35,10 @@ public final class RamblerSwiftKeyStripCaseTest {
 
     @Test
     public void mentionsEmailsDigitIdsBanglaAndEmojiAreNeverRecased() {
-        assertFalse(RamblerSwiftKeyStripCase.isRecasable("@grok"));
-        assertFalse(RamblerSwiftKeyStripCase.isRecasable("name@gmail.com"));
-        assertFalse(RamblerSwiftKeyStripCase.isRecasable("11muhib.karim@gmail.com"));
-        assertFalse(RamblerSwiftKeyStripCase.isRecasable("11muhib"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("@username"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("user@example.com"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("alex@example.com"));
+        assertFalse(RamblerSwiftKeyStripCase.isRecasable("11alex"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("বাংলা"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("hello😀"));
         assertFalse(RamblerSwiftKeyStripCase.isRecasable("12345"));
@@ -104,5 +104,17 @@ public final class RamblerSwiftKeyStripCaseTest {
         assertFalse(RamblerAtMentionStripRuntime.needsTrailingSpace("."));
         assertTrue("an opening bracket is a word boundary, so a space is right",
                 RamblerAtMentionStripRuntime.needsTrailingSpace("("));
+    }
+
+    @Test
+    public void applyCaseNoneDowncastsUpperAndMixedWords() {
+        assertEquals("hello",
+                RamblerSwiftKeyStripCase.applyCase("Hello", RamblerSwiftKeyStripCase.CASE_NONE));
+        assertEquals("bangla",
+                RamblerSwiftKeyStripCase.applyCase("BANGLA", RamblerSwiftKeyStripCase.CASE_NONE));
+        assertEquals("Hello",
+                RamblerSwiftKeyStripCase.applyCase("hello", RamblerSwiftKeyStripCase.CASE_TITLE));
+        assertEquals("HELLO",
+                RamblerSwiftKeyStripCase.applyCase("hello", RamblerSwiftKeyStripCase.CASE_UPPER));
     }
 }

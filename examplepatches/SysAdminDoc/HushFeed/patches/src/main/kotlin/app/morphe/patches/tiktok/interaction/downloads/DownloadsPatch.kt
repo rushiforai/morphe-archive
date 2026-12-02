@@ -4,8 +4,11 @@
  */
 package app.morphe.patches.tiktok.interaction.downloads
 
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patches.tiktok.misc.comment.STICKER_API
+import app.morphe.patches.tiktok.misc.comment.StickerApiGetterFingerprint
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
@@ -296,6 +299,34 @@ val downloadsPatch = bytecodePatch(
         // A store sticker's long-press menu, sent or received (#470): Save media joins TikTok's rows right
         // after its own sticker Save, built from TikTok's row pieces through StickerGallerySaver's bridges.
         hookDmStickerMenu()
+
+        // Save all saved stickers, and Save stickers as you save them (#597): TikTok's own read of
+        // the Saved stickers list bridged into SavedStickerSaves, the start of its add to Saved
+        // (which every Save sticker runs, a comment's too) handed the sticker's id, and its
+        // repository's add (which Create and Photo to sticker also run) handed the new sticker.
+        // All are found before any goes in. Required where SavedStickerSavesAnchorsTest holds
+        // them, left out with a note anywhere else, and then the two rows stay hidden.
+        val savedStickers = try {
+            val addStart = SavedStickerAddStartFingerprint.let { fingerprint ->
+                fingerprint.method to (savedStickerAddStart(fingerprint.originalMethod)
+                    ?: throw PatchException("Downloads: the add to Saved lost its sticker parameters"))
+            }
+            Triple(savedStickerRead(StickerApiGetterFingerprint.originalMethod, classDefBy(STICKER_API)),
+                SavedStickerAddFingerprint.method, addStart)
+        } catch (problem: Exception) {
+            if (packageMetadata.versionName in declaredVersions()) throw problem
+            println("[Downloads] Left out saving saved stickers on ${packageMetadata.versionName}: ${problem.message}")
+            null
+        }
+        if (savedStickers != null) {
+            mutableClassDefBy(SAVED_STICKER_SAVES).swapSavedStickerStubs(savedStickers.first)
+            savedStickers.second.addSavedStickerHook()
+            savedStickers.third.let { (method, start) -> method.addSavedStickerAddStartHook(start) }
+            SettingsStatusLoadFingerprint.method.addInstruction(
+                0,
+                "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableSavedStickerSaves()V",
+            )
+        }
 
         // The clip of a live photo in a comment (upstream #169). TikTok's own Save photo hands its
         // downloader the still's UrlModel alone, so the clip in livePhotoInfoModel.urlList never

@@ -21,6 +21,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-17
+ * Modified by lavinhoque33, 2026-12-01.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -264,6 +265,38 @@ private fun darkThemeColorWithStockAlpha(color: String, stockColor: String): Str
     if (colorHex.length !in setOf(6, 8) || stockHex.length != 8) return color
 
     return "#${stockHex.substring(0, 2)}${colorHex.takeLast(6)}"
+}
+
+/** Colors the app declares in its base 'colors.xml', as read before this patch replaces any of them. */
+private fun ResourcePatchContext.declaredColors(): Map<String, String> =
+    document("res/values/colors.xml").use { document ->
+        val colorNodes = document.getElementsByTagName("color")
+        (0 until colorNodes.length)
+            .map { colorNodes.item(it) as Element }
+            .associate { it.getAttribute("name") to it.textContent.trim() }
+    }
+
+/**
+ * Resolves a reference to a color of the app, such as '@color/yt_black3', to the color it stands for.
+ *
+ * This patch replaces the colors of the app, so a color option that stays a reference to one of them
+ * would make the variants written with the option refer to themselves, which crashes the app. Anything
+ * that is not a reference to a declared color of the app, such as a hex color or an '@android:color'
+ * reference of the system, is returned unchanged.
+ */
+internal fun resolveColorValue(color: String, declaredColors: Map<String, String>): String {
+    val visitedNames = mutableSetOf<String>()
+    var resolved = color.trim()
+
+    while (resolved.startsWith("@color/")) {
+        val name = resolved.removePrefix("@color/")
+        if (!visitedNames.add(name)) {
+            throw PatchException("The color '$color' refers to itself")
+        }
+        resolved = declaredColors[name] ?: break
+    }
+
+    return resolved
 }
 
 /**
@@ -594,8 +627,9 @@ val themePatch = resourcePatch(
     )
 
     execute {
-        val customDarkThemeColor = darkThemeColorOption.valueOrThrow()
-        val customLightThemeColor = lightThemeColorOption.valueOrThrow()
+        val declaredColors = declaredColors()
+        val customDarkThemeColor = resolveColorValue(darkThemeColorOption.valueOrThrow(), declaredColors)
+        val customLightThemeColor = resolveColorValue(lightThemeColorOption.valueOrThrow(), declaredColors)
         val existingColorResourceNames = document("res/values/public.xml").use { document ->
             val publicNodes = document.getElementsByTagName("public")
             (0 until publicNodes.length)

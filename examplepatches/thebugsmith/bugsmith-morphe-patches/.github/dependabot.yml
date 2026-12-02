@@ -17,6 +17,9 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
+      # gradle-semantic-release-plugin 1.10.3 peers only ^24 || ^25, so 26+ breaks npm install.
+      - dependency-name: "semantic-release"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: gradle
     labels: []
@@ -24,3 +27,8 @@ updates:
     target-branch: dev
     schedule:
       interval: monthly
+    ignore:
+      # app.morphe.patches 2.1.0 fails to apply on Gradle 9.9+ ("Cannot set a fallback for a
+      # provider using a null value"), so the wrapper stays on 9.8.2 until the plugin is bumped.
+      - dependency-name: "gradle-wrapper"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

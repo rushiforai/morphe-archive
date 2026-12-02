@@ -1,236 +1,84 @@
 # Architecture
 
-Rambler Bangla has three parts that meet at one method inside Gboard 18.3.1:
+Rambler Bangla runs two complementary tracks built around the same **fail-closed** contract:
 
-1. a **fail-closed smali patcher** (`standalone-patcher/dex_patch.py`) driven by
-   a hash-only profile (`fingerprints/gboard-18.3.1.json`),
-2. a **policy runtime** in pure Java (`extension-src/`) that the patched
-   keyboard calls,
-3. a **device-free CI suite** that builds a synthetic APK, patches it and
-   checks the result (`fixtures/`, `tests/`).
-
-Supporting tooling covers offline verification (`scripts/verify_apk.sh`),
-side-by-side package rename (`rename/`), and integration with the upstream
-PixelBoard/Morphe tree (`morphe-patch/`, `integration/`).
+1. **Primary `v33.x` Morphe 2.1 Suite (`patches/`, `extensions/` — Gboard `18.5.4`)** — 60 composable Kotlin/Dexlib2 patches plus 3 `.rve` Java extensions (`gboard-patches.rve`, `calculator.rve`, `rambler-enhancements.rve`).
+2. **Legacy Standalone Smali Track (`standalone-patcher/`, `extension-src/` — Gboard `18.3.1`)** — hash-verified Python smali patcher and pure-Java policy runtime.
 
 ## Contents
 
-- [The problem being patched](#the-problem-being-patched)
-- [Patcher pipeline](#patcher-pipeline)
-- [The profile](#the-profile)
-- [Policy runtime](#policy-runtime)
-- [Further runtime layers in extension-src](#further-runtime-layers-in-extension-src)
-- [CI suite and the synthetic APK](#ci-suite-and-the-synthetic-apk)
-- [Upstream integration and rename](#upstream-integration-and-rename)
-- [Design rules](#design-rules)
+- [Morphe 2.1 Suite (`patches/` & `extensions/`)](#morphe-21-suite-patches--extensions)
+- [Bangla Voice & Orthography Pipeline](#bangla-voice--orthography-pipeline)
+- [Fail-Closed Safety & Privacy Architecture](#fail-closed-safety--privacy-architecture)
+- [CI & Verification Suites](#ci--verification-suites)
+- [Legacy Gboard 18.3.1 Standalone Pipeline](#legacy-gboard-1831-standalone-pipeline)
 
-## The problem being patched
+---
 
-Static analysis of the PixelBoard 18.3.1 artifact (recorded in
-[`EVIDENCE.md`](EVIDENCE.md) and in the header of the Morphe patch) found two
-stock prompt policies in Gboard's on-device voice cleanup stage:
+## Morphe 2.1 Suite (`patches/` & `extensions/`)
 
-- the cleanup-request builder unconditionally replaces
-  `{HINGLISH_OVERRIDE_RULE}` with a 289-byte rule that forces Romanized output
-  for any Indian-language and English mix, naming Bengali explicitly;
-- the 17,802-byte cleanup prompt contains a SCRIPT GATE whose Branch A mandates
-  Indic to ASCII Romanization on a Latin keyboard.
+- **`patches/` (Kotlin / Dexlib2):**
+  - Target binding & capability wiring (`patches/verifyGboardCapabilityWiring`, `patches/src/main/resources/gboard/gboard-port-product-catalog.json`) ensure hooks resolve exact Gboard 18.5.4 targets before generating bytecode.
+  - Combines Rambler Bangla patches (`RamblerBanglaPatches.kt`, `NlMorpheGboardPatches.kt`) with `Gboard-patches` (`v4.6.0`, 46 patches including Rambler battery/rotation fixes) and `gboard-rambler-enhancements` (`v1.3.8`, 7 patches + dynamic bytecode resolver).
+  - Packages `patches-<version>.mpp` and generates `patches-list.json` (`60` patches).
+- **`extensions/extension/` (`gboard-patches.rve`):**
+  - Hosts Gboard UI/feature runtimes, `Patches` settings UI (`GboardPatchesSettingsActivity`), shared preferences bridge (`GboardRamblerKeyboardPrefs`), `SwiftKey Mode` (`GboardSwiftKeyRuntime`, `GboardSwiftKeySettings`, `GboardSwiftKeyTypingStats`), Rambler battery/rotation stock policies, and full bundle export/import (`GboardMigrationBundle`, `GboardMigrationCoordinator`).
+- **`extensions/rambler-enhancements/` (`rambler-enhancements.rve`):**
+  - Hosts the Bengali dictation/orthography engine, Auto-Learn From Fixes (`RamblerLearnedFixes`, `RamblerLearnedFixesTracker`), `MUSE_STATS` & Contacts biasing bridges (`RamblerMuseStatsBridge`, `RamblerContactsRuntime`), native strip integration (`RamblerAtMentionStore`, `RamblerAtMentionStripRuntime`, `RamblerSwiftKeyStripCase`, `RamblerSwiftKeyShortcutsStore`), Hex waveforms (API 33+ and legacy API 29–32 host), Dictation Haptics (`RamblerDictationHaptics`), portable JSON Backup/Restore (`RamblerBackupManager`), depth-safe SHA-256 GitHub updater (`RamblerAutoUpdater`), and `RamblerEnhancementsActivity`.
+- **`extensions/calculator/` (`calculator.rve`):**
+  - Standalone inline calculator keyboard extension.
 
-Rambler narrows those two policies based on the enabled-language data that
-already flows through the builder method. It adds no transliteration to the
-hooks, disables no cleanup stage, and touches nothing outside the anchors.
+---
 
-## Patcher pipeline
+## Bangla Voice & Orthography Pipeline
 
-```mermaid
-flowchart TD
-    APK[User-supplied Gboard 18.3.1 APK] --> DIS[baksmali: disassemble every DEX]
-    PROF[fingerprints/gboard-18.3.1.json] --> FP
-    DIS --> FP{Every SHA-256 string<br/>fingerprint found?}
-    FP -- no --> STOP[Abort: exit 2, no output APK]
-    FP -- yes --> ANCH{Cleanup-builder and prompt-owner<br/>method anchors match?}
-    ANCH -- no --> STOP
-    ANCH -- yes --> GUARD{Method already references<br/>the runtime?}
-    GUARD -- yes --> STOP
-    GUARD -- no --> DF{Enabled-languages register<br/>found by local dataflow?}
-    DF -- no --> STOP
-    DF -- yes --> HOOK[Insert hook A: script gate<br/>and hook B: override rule]
-    HOOK --> ASM[smali: reassemble only the touched DEX]
-    ASM --> PACK[Repack APK and append the<br/>runtime extension DEX]
-    PACK --> OUT[Unsigned output APK]
-    OUT --> VER[scripts/verify_apk.sh<br/>offline checks]
-    OUT --> SIGN[Rename and re-sign<br/>with your own key]
+```text
+Mic tap / Keyboard change
+  └─ syncActiveGboardKeyboard() ──► GboardRamblerScriptFix + GboardRamblerLiteScriptRuntime
+        ├─ English (US) / bn-Latn ─► Keep English / phonetic Latin untouched
+        ├─ বাংলা (bn-BD / bn-IN)   ─► Live Gemini Bangla Academy prompt + Pure Bangla commit path
+        └─ abc → বাংলা (bn-XU)     ─► Live Mixed prompt + clause-aware sentence classifier
+
+Voice commit (RamblerTextPipeline.processCommitText)
+  ├─ 1. Sensitive/incognito guard (EditorInfo password / IME_FLAG_NO_PERSONALIZED_LEARNING)
+  ├─ 2. GboardRamblerScriptFix.processVoice()
+  │     ├─ Protected spans (#hashtags, @handles, URLs, emails, times like 5pm)
+  │     ├─ GboardRamblerSentenceLang (Pure vs Mixed clause boundary classifier + 25k Banglish table)
+  │     ├─ GboardRamblerLoanSpell (overrides + 20,609 CMU/Aksharantar loanwords + contractions)
+  │     └─ GboardRamblerBanglaNormalizer + GboardRamblerBanglaLexicon (144,558 words; L1–L4 repair;
+  │           guards curated/known loanwords and user dictionary words; Bengali dari normalization)
+  ├─ 3. transformText() ──► Voice Snippets ──► Auto-Learn Fixes (manual Find/Replace wins) ──► Find/Replace
+  └─ 4. Non-sensitive only ──► DictationStats (Unicode cluster WPM) + Local History + Pending dict flush
 ```
 
-Stage by stage, as implemented in `dex_patch.py`:
+- **Lexicon generation:** `scripts/build_bangla_lexicon.py` deterministically compiles OpenBangla + LibreOffice `bn_BD` + HermitDave FrequencyWords into `144,558` valid words (`89,557` stems + `55,001` generated morphophonemic inflections) plus `29,424` spoken frequency entries.
+- **Loanword & Banglish generation:** `scripts/build_bangla_loan_and_phonetic.py` and `data/loanspell/gen_java.py` compile CMUdict + Aksharantar data deterministically.
 
-1. **Disassemble.** Every `classesN.dex` in the APK is disassembled with
-   baksmali into a scratch work directory.
-2. **Fingerprint sweep.** Every `const-string` in the disassembly is unescaped
-   and hashed. Each fingerprint in the profile must be found somewhere in the
-   APK, or the patcher refuses an unrecognized build.
-3. **Anchors.** The cleanup-builder method must exist with the exact class,
-   name and signature in the profile. The prompt-owner method must exist and
-   hold the cleanup-prompt fingerprint.
-4. **Idempotency guard.** If the builder method already references the
-   extension runtime class, the APK was already patched and the run aborts.
-5. **Dataflow.** Inside the builder, the patcher finds the `const-string` that
-   loads the `{ENABLED_LANGUAGES}` placeholder, follows it to the
-   `String.replace(CharSequence, CharSequence)` call that uses that register,
-   and takes the replacement argument as the enabled-languages register and the
-   following `move-result-object` as the result register. It also checks that
-   the stock override rule is loaded *after* the substitution; if control flow
-   differs, it aborts rather than guess.
-6. **Hook insertion.** The method's register window grows by three temps. One
-   is a dedicated save register for the enabled-languages value, captured right
-   after `String.replace` so a later `const-string` cannot clobber it. The other
-   two form a contiguous pair for `invoke-static/range`. Hook B is inserted
-   after the stock rule load and calls `selectHinglishOverrideRule`; hook A is
-   inserted after the substitution and calls `rewriteCleanupPromptScriptGate`.
-   The stock rule string stays in place as the fail-safe input.
-7. **Reassemble and repack.** Only the touched DEX is reassembled with smali.
-   Every other entry is copied unchanged, and the runtime DEX passed with
-   `--extension-dex` is appended as the next `classesN.dex`.
-8. **No signing.** The output is unsigned. The user re-signs it with their own
-   key.
+---
 
-Any `PatchError` along the way prints `FAIL-CLOSED ABORT: <reason>` and exits
-with status 2 before an output APK is written. The `analyze` command
-disassembles the APK, looks up the fingerprints and the method anchors, and
-prints what it found as JSON without writing an APK.
+## Fail-Closed Safety & Privacy Architecture
 
-## The profile
+- **Patch time:** SHA-256 fingerprint sweeps and exact anchor/register traces abort immediately (exit status `2` in standalone CLI; `PatchException` in Morphe) rather than guessing on an unsupported Gboard build.
+- **Runtime input isolation:** Password, PIN, OTP, number-password, and incognito fields (`IME_FLAG_NO_PERSONALIZED_LEARNING`) bypass Bangla script conversion, Auto-Learn tracking, Auto-Learn application, `@mention` learning/suggestions, typing stats, dictation stats, and local dictation history. Dictation stats and local history are never included in JSON backups.
+- **Updater isolation:** `RamblerAutoUpdater` allows HTTPS requests only to `api.github.com/repos/muhib-karim/Rambler-Bangla/` and `github.com/muhib-karim/Rambler-Bangla/releases/download/` (plus GitHub CDN redirects after checking release host/path), parses top-level JSON fields with a depth/escape-aware scanner, and refuses installation without a matching digest in `SHA256SUMS.txt`.
 
-[`fingerprints/gboard-18.3.1.json`](../fingerprints/gboard-18.3.1.json) is the
-single description of the target build:
+---
 
-| Key | Content |
+## CI & Verification Suites
+
+| Suite | Scope |
 | --- | --- |
-| `target` | Package, version name, version code and ABI of the profiled build |
-| `methods` | `cleanup_builder` and `prompt_owner`: class, name, signature, DEX, and the evidence for each |
-| `fingerprints` | `hinglish_override_rule` and `lite_cleanup_prompt`: SHA-256, byte length and the short published opening fragment |
-| `anchors` | The `{ENABLED_LANGUAGES}` and `{HINGLISH_OVERRIDE_RULE}` placeholders |
-| `extension_class` | The runtime class the hooks call |
-| `known_limits` | Documented limits of the profile |
+| **Python Unit Tests (`tests/python/`)** | Helper logic, AXML UTF-16 safety, lexicon/loanword generators, metadata/version parity, README/Pages integrity (`test_docs_homepage.py`), workflow SHA pinning, and privacy/hygiene guards (`test_release_metadata.py`) |
+| **Gradle Patch & Extension Suites** | `:patches:verifyGboardCapabilityWiring`, `317` `:patches:test` Dexlib2/contract checks, `:extensions:calculator:testDebugUnitTest`, `:extensions:extension:testDebugUnitTest`, `:extensions:rambler-enhancements:testDebugUnitTest` (unit + Robolectric), and `lintDebug` |
+| **Legacy Static Suite (`tests/run_tests.sh`)** | `22` checks building a zero-Google synthetic APK (`fixtures/`), running 51 policy assertions, patching, verifying fail-closed negative exits, v2 signing, astral-label AXML round-trips, and `scripts/verify_apk.sh` |
+| **Manual Emulator Smoke (`android-smoke.yml`)** | KVM API 35 emulator install, ART `cmd package compile -m verify -f`, and live IME activation check |
 
-The profile stores hashes, not the strings, so no Google prompt text is
-reproduced in the repository. Supporting a new Gboard build means capturing new
-anchors and fingerprints with `analyze` and adding a new profile; see
-[`RELEASING.md`](RELEASING.md#fingerprint-updates).
+---
 
-## Policy runtime
+## Legacy Gboard 18.3.1 Standalone Pipeline
 
-[`GboardRamblerLiteScriptRuntime`](../extension-src/com/akshaykadam/pixelboard/extension/ramblerlite/GboardRamblerLiteScriptRuntime.java)
-is pure Java with no Android dependencies. Its public surface:
+For Gboard `18.3.1.977415014 beta`:
 
-| Method | Role |
-| --- | --- |
-| `classifyEnabledLanguages(String)` | Splits the enabled-language string into tags and returns `NO_INDIC`, `EXPLICIT_LATIN_ONLY` (every Indic tag has a `-Latn` subtag), `NATIVE_PRESENT` (at least one native-script Indic tag such as `bn-BD`, `bn-IN`, `bn-Beng`) or `UNKNOWN` (no data) |
-| `selectHinglishOverrideRule(stockRule, langs)` | Hook B. Native Indic: a native-script preservation rule. Explicit Latin: the stock rule. No Indic: an empty rule. Unknown: the stock rule |
-| `rewriteCleanupPromptScriptGate(prompt, langs)` | Hook A. Only under `NATIVE_PRESENT`, and only when the stock Branch A block is found verbatim, rewrites that one Romanization bullet into an enabled-language-driven script rule. Everything else in the prompt stays byte-identical |
-| `admitExactBengaliLocales(Set)` | Hypothesis-stage hook for the off-by-default locale-admission experiment: admits exact `bn-BD` / `bn-IN` into a dictation supported-locale set. Not part of the proven cleanup boundary; see [`VALIDATION.md`](VALIDATION.md) |
-
-Fail-safe contract: any null, blank or unknown input returns the stock input
-unchanged. `lastHookStatus` records the outcome of the last hook call for
-device-side validation, and `HOOK_VERSION` identifies the hook ABI.
-
-The policy is covered by
-[`GboardRamblerLiteScriptRuntimeTest`](../tests/src/com/akshaykadam/pixelboard/extension/ramblerlite/GboardRamblerLiteScriptRuntimeTest.java)
-(51 assertions), stage 1 of the static suite.
-
-## Further runtime layers in extension-src
-
-The maintainer builds carry more runtime code on top of the hook runtime. The
-V29.x helpers in `extension-src/com/akshaykadam/pixelboard/extension/rambler/`
-are:
-
-- **`GboardRamblerSentenceLang`** (V29.3): on the multilingual layout in AUTO
-  mode, decides language per sentence. A Bangla sentence converts every word;
-  an English sentence stays byte-identical. Protected spans (URL, email,
-  handle, hashtag, time) never vote and are copied byte-for-byte. Any failure
-  returns null and the caller falls back to the V29 segment vote.
-- **`GboardRamblerLoanSpell`** (V29.3): voice-only spelling for English words
-  inside Bangla output. Order: curated overrides, then the pronunciation table,
-  then the older letter converter. Bangla words always return null. The table
-  loads once on a background thread. The data and generator are in
-  [`data/loanspell/`](../data/loanspell/README.md).
-
-Hooks for these helpers in the patch layer's own classes are recorded in
-[`docs/historical/v29.3-smali-hooks.diff`](historical/v29.3-smali-hooks.diff). Design
-background: [`V28-SEGMENT-LOCK.md`](V28-SEGMENT-LOCK.md),
-[`V29-DESIGN.md`](V29-DESIGN.md) and
-[`V29.3-RELEASE-NOTES.md`](V29.3-RELEASE-NOTES.md). The V29.3 golden corpus and
-scorer are in [`tests/v29.3/`](../tests/v29.3/README.md); they need the
-maintainer build's runtime jar and are not part of CI.
-
-## CI suite and the synthetic APK
-
-```mermaid
-flowchart LR
-    SJ[fixtures/strings.json] --> GEN[build_fixture.py]
-    GEN --> SM[fixture smali +<br/>fixture-profile.json]
-    SM --> BLD[build_fixture.sh:<br/>smali, javac + d8, aapt2, sign]
-    BLD --> STOCK[fixture-stock.apk]
-    STOCK --> PT[dex_patch.py patch]
-    PT --> CHK[Wiring checks on<br/>re-disassembled smali]
-    STOCK --> NEG[Fail-closed negatives]
-    PT --> VAL[apksig v2 + androguard]
-```
-
-The fixture in [`fixtures/`](../fixtures/) is a self-built APK with zero Google
-content. Its smali classes reuse the obfuscated class names and method shape of
-the real anchors, and `build_fixture.py` generates the fixture smali and a
-matching `fixture-profile.json` from `strings.json`, so the strings and their
-hashes have one source. `build_fixture.sh` assembles `classes.dex` with smali,
-compiles the runtime with `javac` and d8 into `classes2.dex`, links the manifest
-with aapt2 and signs with a locally generated, fixture-only key.
-
-[`tests/run_tests.sh`](../tests/run_tests.sh) runs 21 checks in six stages:
-
-| Stage | What it asserts |
-| --- | --- |
-| 1. Policy unit tests | 51 JVM assertions on the runtime |
-| 2. Fixture build | The fixture APK builds end to end |
-| 3. End-to-end patch | Anchors and fingerprints resolve; both hooks present; enabled-languages value saved to its own register; hook arguments do not clobber each other; stock rule preserved; register window grew by exactly three; `--extension-dex` adds the runtime DEX |
-| 4. Fail-closed negatives | Wrong fingerprint, a one-character change to the stock rule, and re-patching each exit 2 with no APK |
-| 5. APK validation | Patched and re-signed fixture passes APK Signature Scheme v2 verification; androguard parses stock and patched APKs |
-| 6. Identity-rename round-trip | A label-variant fixture renamed to a label with an astral character reads the exact label back through aapt2's strict string-pool parser and androguard; guards the AXML UTF-16 length fix in `rename/axml_pool.py`. The fixture carries no package-identity strings, so this stage exercises the manifest label rewrite only, not package, DEX or arsc renaming |
-
-[`tests/python/test_dex_patch.py`](../tests/python/test_dex_patch.py) adds 26
-standard-library unit tests for the patcher's helpers and checks that the
-loanword override block in the Java runtime matches
-`data/loanspell/overrides.tsv`.
-
-GitHub Actions runs both suites on every push to `main` and every pull request
-([`ci.yml`](../.github/workflows/ci.yml)); [`tests.yml`](../.github/workflows/tests.yml)
-runs the static suite on its own. The toolchain is fetched by
-`scripts/bootstrap_tools.sh` and pinned by SHA-256 in
-`tools-src/toolchain.sha256`. Three further workflows (`android-smoke.yml`,
-`clipboard-e2e.yml`, `keyboard-onboarding-probe.yml`) are manual emulator checks
-for a maintainer-supplied APK pinned by SHA-256; they do not run on pushes.
-
-What CI proves: the patching pipeline, its fail-closed behavior and the runtime
-policy. What it does not prove: runtime behavior inside real Gboard on a device.
-
-## Upstream integration and rename
-
-- [`morphe-patch/`](../morphe-patch/) holds the same patch expressed as a Morphe
-  bytecode patch for the PixelBoard tree, plus the two `RuntimeCallId` entries
-  to merge into its runtime ABI. `dex_patch.py` is the reproducible local route
-  used while the Morphe Gradle plugin cannot resolve.
-- [`integration/patches-list-entry.json`](../integration/patches-list-entry.json)
-  is the upstream patch-list entry, including the off-by-default
-  locale-admission experiment.
-- [`rename/`](../rename/) rewrites the package identity (manifest, resource
-  XMLs, `resources.arsc`, DEX string literals) so a build installs next to the
-  stock keyboard. See [`SIDE-BY-SIDE.md`](SIDE-BY-SIDE.md).
-
-## Design rules
-
-- **Fail closed.** A mismatch aborts; the patcher never guesses.
-- **One target.** The profile describes exactly one build.
-- **No Google content.** Hashes and short published fragments only; no APKs,
-  DEX or smali dumps of Google classes, models or keys.
-- **Never sign.** Signing keys belong to whoever builds, never to the
-  repository.
-- **Stock on doubt.** At runtime, unknown input returns the stock value.
+1. `standalone-patcher/dex_patch.py` disassembles `classes*.dex` via `baksmali`, sweeps all unescaped `const-string` values against SHA-256 fingerprints in `fingerprints/gboard-18.3.1.json`, verifies cleanup-builder and prompt-owner anchors, and traces `{ENABLED_LANGUAGES}` dataflow.
+2. Hooks call `extension-src/.../GboardRamblerLiteScriptRuntime` (`selectHinglishOverrideRule`, `rewriteCleanupPromptScriptGate`), leaving stock strings intact as fail-safe inputs.
+3. Only modified DEX files are reassembled with `smali`; the extension DEX is appended as the next `classesN.dex`, leaving output unsigned until the builder signs it. `rename/` handles package-identity rewrites for side-by-side installs.

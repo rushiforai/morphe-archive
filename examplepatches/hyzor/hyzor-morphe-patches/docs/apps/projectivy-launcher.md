@@ -126,6 +126,103 @@ startup to choose a fallback device id for analytics; it does not gate premium. 
 client-side decisions change: anything Projectivy's backend or Play Billing reports is
 untouched.
 
+## Performance after patching
+
+Report (2026-11-30, Shield TV `mdarcy`, Android 11 / API 30, 4.74): returning to the home
+screen from SmartTube stutters and freezes for a second or two, and leaving the home screen's
+About card and coming back freezes similarly. The question was whether the patch causes it.
+
+**No — measured on the device, both freezes are the launcher's own media-session handling.**
+
+The installed build was pulled (`pm path` + `adb pull`) and checked: its four DEX files are
+byte-identical to the both-patches output (Unlock Premium + Disable tracking, plus the
+`extractNativeLibs` manifest flag), so the measurements below are of exactly the code the
+device runs.
+
+### Measurement
+
+`dumpsys gfxinfo com.spocky.projengmenu reset` before each action, `logcat -b all -c` before
+each action, and the same `MainActivity` process throughout (pid unchanged, so these are
+resumes, not cold starts).
+
+| Scenario | Frames / janky | `Choreographer` skips | Media-controller log lines |
+|---|---|---|---|
+| SmartTube playback → Home | 59 / 6 (10.2%) | 87, 82, 167 frames (~1.4 s, 1.4 s, 2.8 s) | 19 |
+| Android Settings → Home | 13 / 2 (15.4%) | none | 0 |
+| About card → Back | 135 / 11 (8.2%) | 84 frames (~1.4 s) | 2 |
+| About card → Back, notification access revoked | 112 / 5 (4.5%) | none | 0 |
+| SmartTube → Home, notification access revoked | — | none | 0 |
+
+`OpenGLRenderer: Davey! duration=1465ms` reports `IntendedVsync` → `Vsync` of 1.45 s, i.e. the
+UI thread was busy before the frame started, and the block ends with `MCImplLegacy: Adding a
+fake MediaItem at the end of the list…`. The launcher's media3 `MediaController` connects to a
+legacy `android.media.session` off the main thread (`MediaController: Init`, worker tid), and
+the legacy queue conversion is what runs on the main thread and blocks it. `NotificationListener`
+registers its `OnActiveSessionsChangedListener` with `new Handler(Looper.getMainLooper())` and
+collects the session list on the main dispatcher (`az2.a` / `az2.b` in the R8 names), so the
+media3 legacy conversion is main-thread by construction. A *paused* session is enough —
+SmartTube was `state=2, speed=0.0` in one run — and the home background is not media artwork
+(screenshots with and without a session are identical).
+
+The causal lever is the launcher's notification-listener access, which is what grants it
+`MediaSessionManager` access. Revoking it for the test
+(`cmd notification disallow_listener com.spocky.projengmenu/.services.notification.NotificationListener`)
+removed the `MediaController`/`MCImplLegacy` work and the skipped frames in both scenarios;
+re-granting restored them. The same home-return path is smooth when the launcher cannot see
+media sessions. Hiding the Now Playing row does **not** help (tried by the reporter on
+2026-11-30): the enumeration runs from the listener's session-changed path, not when the row is
+displayed, so row visibility is not the trigger and deferring the row would not fix it.
+
+### Why the patch is not involved
+
+Its whole bytecode footprint is the premium seed, `d(Z)V`, `PTUtils.e`, the Firebase
+Performance setter, the GMS advertising-ID connect and the two endpoint builders — all of
+which remove work or fail fast, and none of which is in the media, notification or View path.
+The media integration is not premium-gated either: `NotificationListener` does not read the
+premium flow (its `us3` field wraps the notification-list, seeded with `h81.t`, and is used
+for the notification count in `MainTitleView`).
+
+### Workarounds and follow-up
+
+- Stop or quit the media app before pressing Home; the session is the trigger.
+- Revoking Projectivy's notification access stops the freeze, at the cost of notifications and
+  Now Playing. Hiding the Now Playing row is not an alternative (see above).
+- This is an app bug (synchronous legacy media-queue conversion on the main thread). A report
+  with the repro and measurements was drafted in `harness/issue-media-session-freeze.md` but
+  was not filed (reporter's choice as of 2026-11-30). There is no patch-side fix that keeps the
+  media card working; the fix is to move the session work off the main thread.
+
+**Patch feasibility (not implemented).** All media-session access funnels through one method,
+`NotificationListener.e()` (`services.notification`): it is the only caller of
+`MediaSessionManager.getActiveSessions`, of `az2.a` (which registers the main-looper
+`OnActiveSessionsChangedListener`) and of `az2.b`; it is called from `onListenerConnected`, the
+foreground flow (`ct`) and the settings listener (`sg`). Making `e()` a no-op would therefore
+remove both the initial enumeration and the session-change callback in one hook, keep the
+notification cards (unlike revoking notification access), and cost Now Playing plus
+audio/media-aware idle detection. The fingerprint can anchor on the
+`MediaSessionManager.getActiveSessions` reference plus the `NotificationListenerService`
+superclass. Moving the work off the main thread while keeping Now Playing is the better fix but
+is not a realistic bytecode-only patch: the callers are R8 coroutine state machines and the
+media3 controller work happens inside the app's main-dispatcher collection.
+
+What notification access still buys if only `e()` is disabled: the status-bar notification icon
+and count (`MainTitleView` reads the list size from `NotificationListener.G`; "Show
+notifications" / "Hide notification icon when empty"), and the notifications side panel
+(`NotificationsSidePanelActivity` → `settings_notifications`, with the per-notification list,
+grouping and "Clear all"). Those flow through `onNotificationPosted` / `onNotificationRemoved` /
+`onNotificationRankingUpdate` and `c()`, not `e()`. What is lost is what `e()` owns: the Now
+Playing card/controls and its wallpaper provider (the `wy2`/`tw2` session list), and the
+`AudioManager` playback callbacks (`sk.d()`) used by the "ignore idle mode during media
+playback" setting. The callbacks are audio-only, so a refined patch could keep `sk.d()` while
+dropping the session scan and lose only Now Playing.
+
+### Signing note
+
+The installed build was patched locally with Morphe and signed with a generated `CN=Morphe`
+key (`f3fee8b8…`), not the project key. Its DEX matches the both-patches output, but
+`adb install -r` of a project-key build fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`;
+switching to project-key builds needs an uninstall and a settings restore.
+
 ## Verification
 
 Static:
@@ -178,10 +275,19 @@ adb shell am start -a android.intent.action.VIEW \
   through `setAnalyticsCollectionEnabled(false)`, the APKM build through the manifest) and the
   Crashlytics initialisation that the tracking patch deliberately leaves in place.
 
-Not exercised: the launcher on an Android TV image or a 16 KB-page device (the attached
-emulator is a phone image with 4 KB pages), a real purchase, a real theme/background import
-(the probe file is deliberately invalid, so the import path errors after the gate), the 8-day
-re-check window, a 32-bit-only APKM variant (only the arm64-v8a bundle was supplied), and any
-network capture of the suppressed endpoints. Tracking suppression is therefore verified
-statically (fingerprints plus emitted bytecode) and by the app starting normally with the
-hooks in place; it is not a measured absence of traffic.
+Device (Shield TV `mdarcy`, Android 11 / API 30, 3840×2160, 2026-11-30):
+
+- The reporter's installed 4.74 build — patched locally with Morphe, self-signed `CN=Morphe`,
+  its DEX byte-identical to the both-patches output — cold-starts and runs with the premium
+  gate open. Its home-return freeze was reproduced and attributed to the app's media-session
+  handling, not to the patch; see [Performance after patching](#performance-after-patching)
+  for the A/B with notification access revoked and the frame measurements.
+- Not exercised on this device: a stock/unpatched install (the signing key differs, so
+  switching needs an uninstall), and the emulator probes above were not repeated.
+
+Not exercised: a 16 KB-page device (the attached emulator is a phone image with 4 KB pages),
+a real purchase, a real theme/background import (the probe file is deliberately invalid, so the
+import path errors after the gate), the 8-day re-check window, a 32-bit-only APKM variant (only
+the arm64-v8a bundle was supplied), and any network capture of the suppressed endpoints.
+Tracking suppression is therefore verified statically (fingerprints plus emitted bytecode) and
+by the app starting normally with the hooks in place; it is not a measured absence of traffic.

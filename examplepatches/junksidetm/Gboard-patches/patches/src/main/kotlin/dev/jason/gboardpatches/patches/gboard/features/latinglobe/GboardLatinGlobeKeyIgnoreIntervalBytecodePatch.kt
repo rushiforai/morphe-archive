@@ -48,7 +48,7 @@ private val TARGET_ACCESS_FLAGS =
     AccessFlags.PROTECTED.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
 
 internal val gboardLatinGlobeKeyIgnoreIntervalBytecodePatch = bytecodePatch(
-    description = "允許覆寫英文地球鍵忽略時間。"
+    description = "Allow overriding the English globe key ignore interval."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

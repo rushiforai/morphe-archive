@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
  * Hooks for the ChatGPT extras: Loki row in Settings, temporary chats by default,
  * plain-text copy and opening links in the user's own browser.
  *
- * The class names below are ChatGPT 1.2026.328's own; the patch checks they exist before it applies,
- * so a different ChatGPT version fails at patch time, not on the phone.
+ * ChatGPT renames its classes in every build, so none are named here: the patch finds each one by shape and
+ * writes the names into ChatGPTNames. A build where one is missing fails at patch time, not on the phone.
  */
 @SuppressWarnings("unused")
 public final class ChatGPTExtras {
@@ -30,35 +30,57 @@ public final class ChatGPTExtras {
 
     // ---------------------------------------------------------------- Settings row
 
-    /** Adds a separate "Loki Patches" card to ChatGPT's Settings, right below the Account card. */
+    /**
+     * Adds a separate "Loki Patches" card to ChatGPT's Settings, right below the Account card.
+     *
+     * This is the layout the public build ships and that is hardware-proven: the row carries ChatGPT's own link
+     * action, so the screen's click handler receives it and [settingsAction] opens the Loki screen.
+     */
     public static void settingsSection(List<Object> sections) {
         try {
             ClassLoader loader = sections.getClass().getClassLoader();
-            Class<?> sectionClass = Class.forName("zw51", false, loader);
+            Class<?> sectionClass = ChatGPTNames.cls("section", false, loader);
             int at = 0;
             for (int i = 0; i < sections.size(); i++) {
-                Object section = sections.get(i);
-                if (section == null || section.getClass() != sectionClass) continue;
-                Field key = sectionClass.getDeclaredField("a");
-                key.setAccessible(true);
-                Object name = key.get(section);
-                if (SECTION_KEY.equals(name)) return;
-                if ("account_section".equals(name)) at = i + 1; // own card right below Account
+                Object card = sections.get(i);
+                if (card == null || card.getClass() != sectionClass) continue;
+                String key = keyOf(card);
+                if (SECTION_KEY.equals(key)) return;
+                if ("account_section".equals(key)) at = i + 1; // own card right below Account
             }
             Object row = row(loader);
             if (row == null) return;
-            Class<?> listType = Class.forName("h0l0", false, loader);
-            Object list = Class.forName("a741", true, loader).getMethod("Y").invoke(null);
+            Class<?> listType = ChatGPTNames.cls("list", false, loader);
+            Object list = ChatGPTNames.cls("emptyList", true, loader)
+                    .getMethod(ChatGPTNames.get("emptyListMethod")).invoke(null);
             ((List<Object>) list).add(row);
-            Object section = sectionClass.getConstructor(String.class, Integer.class, Integer.class, listType)
+            Object card = sectionClass.getConstructor(String.class, Integer.class, Integer.class, listType)
                     .newInstance(SECTION_KEY, null, null, list);
-            sections.add(at, section);
+            sections.add(at, card);
+            LokiLog.debug("chatgpt settings card added at " + at);
         } catch (Throwable t) {
             LokiLog.note("ChatGPT settings section: " + t);
         }
     }
 
     private static final String SECTION_KEY = "loki_patches_section";
+
+    /** A card's key: its only String field, whatever this build names it. */
+    private static String keyOf(Object card) {
+        if (card == null) return null;
+        for (Class<?> type = card.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field f : type.getDeclaredFields()) {
+                if (f.getType() != String.class) continue;
+                try {
+                    f.setAccessible(true);
+                    Object value = f.get(card);
+                    if (value instanceof String) return (String) value;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
 
     private static final String PUZZLE_FILE =
             "composeResources/com.openai.kmp.platform.design.resources/drawable/loki_puzzle_24.xml";
@@ -70,7 +92,7 @@ public final class ChatGPTExtras {
 
     /** One of ChatGPT's own icon files (or one the patch added) as a ChatGPT icon, for rows and menus. */
     static Object icon(ClassLoader loader, String drawableName, String drawableFile) throws Exception {
-        Class<?> iconHolder = Class.forName("oke0", true, loader);
+        Class<?> iconHolder = ChatGPTNames.cls("iconHolder", true, loader);
         try {
             // Loki's own puzzle piece, shipped by the patch as a ChatGPT icon file, in ChatGPT's icon format.
             Class<?> unsafeClass = Class.forName("sun.misc.Unsafe");
@@ -79,12 +101,11 @@ public final class ChatGPTExtras {
             Object unsafe = theUnsafe.get(null);
             java.lang.reflect.Method allocate = unsafeClass.getMethod("allocateInstance", Class.class);
 
-            Field emptyField = Class.forName("yb70", true, loader).getDeclaredField("a");
-            emptyField.setAccessible(true);
-            Object file = Class.forName("sd21", true, loader)
+            // No qualifiers: an empty set (ChatGPT compares these sets by content).
+            Object file = ChatGPTNames.cls("resource", true, loader)
                     .getConstructor(java.util.Set.class, String.class, long.class, long.class)
-                    .newInstance(emptyField.get(null), drawableFile, -1L, -1L);
-            Class<?> drawableClass = Class.forName("x760", true, loader);
+                    .newInstance(java.util.Collections.emptySet(), drawableFile, -1L, -1L);
+            Class<?> drawableClass = ChatGPTNames.cls("drawable", true, loader);
             Object drawable = allocate.invoke(unsafe, drawableClass);
             Field name = drawableClass.getSuperclass().getDeclaredField("a");
             name.setAccessible(true);
@@ -92,7 +113,7 @@ public final class ChatGPTExtras {
             Field files = drawableClass.getSuperclass().getDeclaredField("b");
             files.setAccessible(true);
             files.set(drawable, java.util.Collections.singleton(file));
-            Class<?> size = Class.forName("j7e0", true, loader);
+            Class<?> size = ChatGPTNames.cls("sized", true, loader);
             Object sized = size.getConstructor(drawable.getClass(), float.class, drawable.getClass(), int.class)
                     .newInstance(drawable, 24.0f, null, 12);
             List<Object> sizes = java.util.Collections.singletonList(sized);
@@ -111,18 +132,21 @@ public final class ChatGPTExtras {
             return icon;
         } catch (Throwable t) {
             LokiLog.note("ChatGPT icon " + drawableName + ": " + t);
-            Field fallback = iconHolder.getDeclaredField("d");
-            fallback.setAccessible(true);
-            return fallback.get(null);
+            for (Field fallback : iconHolder.getDeclaredFields()) {
+                if (fallback.getType() != iconHolder || !java.lang.reflect.Modifier.isStatic(fallback.getModifiers())) continue;
+                fallback.setAccessible(true);
+                return fallback.get(null);
+            }
+            throw t;
         }
     }
 
     private static Object row(ClassLoader loader) throws Exception {
-        Class<?> rowClass = Class.forName("lr51", false, loader);
-        Class<?> iconType = Class.forName("k7e0", false, loader);
-        Class<?> actionType = Class.forName("zq51", false, loader);
+        Class<?> rowClass = ChatGPTNames.cls("row", false, loader);
+        Class<?> iconType = ChatGPTNames.cls("icon", false, loader);
+        Class<?> actionType = ChatGPTNames.cls("action", false, loader);
         Object icon = puzzleIcon(loader);
-        Object action = Class.forName("vq51", true, loader).getConstructor(String.class).newInstance(ROW_URL);
+        Object action = ChatGPTNames.cls("urlAction", true, loader).getConstructor(String.class).newInstance(ROW_URL);
         Context context = appContext();
         int title = context == null ? 0
                 : context.getResources().getIdentifier("loki_patches_row", "string", context.getPackageName());
@@ -131,14 +155,27 @@ public final class ChatGPTExtras {
                 Integer.class, int.class).newInstance(ROW_KEY, icon, title, action, 0, null, null, 192);
     }
 
-    /** Called first by ChatGPT's settings click handler. True means "ours, handled". */
+    /**
+     * Called first by ChatGPT's settings click handler. True means "ours, handled".
+     *
+     * The action object is read by shape, not by field name: the URL is the action's only String field, and if a
+     * build moves it behind a getter the no-argument String method is used instead. Anything that is not our URL is
+     * left to ChatGPT untouched.
+     */
     public static boolean settingsAction(Object action) {
+        if (action == null) return false;
+        String url = urlOf(action);
+        if (url == null || !url.startsWith("loki://")) {
+            if (url != null) LokiLog.debug("chatgpt settings click " + action.getClass().getName() + " -> " + url);
+            return false;
+        }
         try {
-            if (action == null || !action.getClass().getName().equals("vq51")) return false;
-            Object url = action.getClass().getMethod("f").invoke(action);
-            if (!ROW_URL.equals(url)) return false;
             Context context = appContext();
-            if (context == null) return false;
+            LokiLog.debug("chatgpt settings row opened (" + action.getClass().getName() + ")");
+            if (context == null) {
+                LokiLog.note("chatgpt settings row: no application context");
+                return false;
+            }
             Intent intent = new Intent(context, MenuActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
@@ -147,6 +184,27 @@ public final class ChatGPTExtras {
             LokiLog.note("ChatGPT settings click: " + t);
             return false;
         }
+    }
+
+    /** The URL an action carries, whatever field or getter this build keeps it in. */
+    private static String urlOf(Object action) {
+        try {
+            Class<?> type = action.getClass();
+            for (Field f : type.getDeclaredFields()) {
+                if (f.getType() != String.class) continue;
+                f.setAccessible(true);
+                Object value = f.get(action);
+                if (value != null) return (String) value;
+            }
+            for (java.lang.reflect.Method m : type.getDeclaredMethods()) {
+                if (m.getParameterCount() != 0 || m.getReturnType() != String.class) continue;
+                m.setAccessible(true);
+                Object value = m.invoke(action);
+                if (value != null) return (String) value;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- Temporary chats

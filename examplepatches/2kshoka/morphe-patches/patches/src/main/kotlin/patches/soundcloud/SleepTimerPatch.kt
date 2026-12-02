@@ -57,8 +57,8 @@ private val SLEEP_TIMER_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
     <group
     android:pivotX="12"
     android:pivotY="12"
-    android:scaleX="1.2"
-    android:scaleY="1.2">
+    android:scaleX="1.05"
+    android:scaleY="1.05">
     <path
         android:pathData="M12,3.6a8.4,8.4 0,1 1,0 16.8a8.4,8.4 0,1 1,0 -16.8z"
         android:strokeWidth="1.6"

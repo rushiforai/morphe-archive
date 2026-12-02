@@ -8,7 +8,7 @@ import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 import org.w3c.dom.Element
 
 internal val gboardSettingsHomepageFeatureMarkerPatch = resourcePatch(
-    description = "標記 settings homepage feature 已被打入 target APK，共用 settings UI 過濾"
+    description = "Mark the Settings Homepage feature as applied to the target APK for settings UI filtering."
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

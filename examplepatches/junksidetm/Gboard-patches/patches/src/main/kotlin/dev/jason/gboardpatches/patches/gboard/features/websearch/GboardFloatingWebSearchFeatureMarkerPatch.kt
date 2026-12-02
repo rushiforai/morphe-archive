@@ -5,7 +5,7 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.applyFeature
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
 internal val gboardFloatingWebSearchFeatureMarkerPatch = resourcePatch(
-    description = "標記 Floating Web Search feature 已被打入 target APK。",
+    description = "Mark the Floating Web Search feature as applied to the target APK.",
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 

@@ -11,9 +11,12 @@ internal const val LIVE_EXTENSION = "Lapp/bbcpatches/extension/BbcLiveWebView;"
 
 private object LiveResources
 
-private val liveWebViewHooks = bytecodePatch {
+internal val bbcExtensionPatch = bytecodePatch {
     extendWith("bbc-live-extension.dex")
-    dependsOn(rawResourcePatch {
+}
+
+private val liveWebViewHooks = bytecodePatch {
+    dependsOn(bbcExtensionPatch, rawResourcePatch {
         execute {
             val script = LiveResources.javaClass.getResourceAsStream("/bbc-live-webview.js")
                 ?.use { it.readBytes() } ?: throw PatchException("BBC live-page script missing from patch bundle.")
@@ -25,6 +28,22 @@ private val liveWebViewHooks = bytecodePatch {
         }
     })
     execute {
+        mutableClassDefBy("Lcom/reactnativecommunity/webview/RNCWebViewClient;").methods.single {
+            it.name == "onPageStarted" &&
+                it.parameterTypes == listOf("Landroid/webkit/WebView;", "Ljava/lang/String;", "Landroid/graphics/Bitmap;") &&
+                it.returnType == "V"
+        }.addInstructions(
+            0,
+            "invoke-static {p1, p2}, $LIVE_EXTENSION->onPageStarted(Landroid/webkit/WebView;Ljava/lang/String;)V",
+        )
+        mutableClassDefBy("Lcom/reactnativecommunity/webview/RNCWebChromeClient;").methods.single {
+            it.name == "onProgressChanged" &&
+                it.parameterTypes == listOf("Landroid/webkit/WebView;", "I") &&
+                it.returnType == "V"
+        }.addInstructions(
+            0,
+            "invoke-static {p1, p2}, $LIVE_EXTENSION->onProgressChanged(Landroid/webkit/WebView;I)V",
+        )
         mutableClassDefBy("Lcom/reactnativecommunity/webview/RNCWebViewClient;").methods.single {
             it.name == "onPageFinished" &&
                 it.parameterTypes == listOf("Landroid/webkit/WebView;", "Ljava/lang/String;") &&
@@ -47,7 +66,7 @@ private val liveWebViewHooks = bytecodePatch {
 }
 
 internal fun BytecodePatchBuilder.enableLiveFeature(feature: String) {
-    require(feature == "adsEnabled" || feature == "themeEnabled")
+    require(feature == "adsEnabled" || feature == "themeEnabled" || feature == "promptsEnabled")
     dependsOn(liveWebViewHooks)
     execute {
         mutableClassDefBy(LIVE_EXTENSION).methods.single {

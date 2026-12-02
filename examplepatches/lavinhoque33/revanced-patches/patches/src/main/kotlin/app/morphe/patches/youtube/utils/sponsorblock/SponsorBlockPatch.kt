@@ -4,7 +4,7 @@
  * This file is part of the revanced-patches project:
  * https://github.com/anddea/revanced-patches
  *
- * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.patches.youtube.utils.sponsorblock
@@ -16,7 +16,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
@@ -41,7 +40,6 @@ import app.morphe.patches.youtube.video.information.videoTimeHook
 import app.morphe.util.ResourceGroup
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.copyResources
-import app.morphe.util.doRecursively
 import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -59,7 +57,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import org.w3c.dom.Element
 
 private const val EXTENSION_SPONSOR_BLOCK_PATH =
     "$EXTENSION_PATH/sponsorblock"
@@ -274,8 +271,6 @@ val sponsorBlockBytecodePatch = bytecodePatch(
     }
 }
 
-private const val RIGHT = "right"
-
 @Suppress("unused")
 val sponsorBlockPatch = resourcePatch(
     SPONSORBLOCK.title,
@@ -287,18 +282,6 @@ val sponsorBlockPatch = resourcePatch(
         playerControlsPatch,
         sponsorBlockBytecodePatch,
         settingsPatch,
-    )
-
-    val newSegmentAlignment by stringOption(
-        key = "NewSegmentAlignment",
-        default = RIGHT,
-        values = mapOf(
-            "Right" to RIGHT,
-            "Left" to "left",
-        ),
-        title = "New segment alignment",
-        description = "Align new segment window.",
-        required = true
     )
 
     execute {
@@ -342,17 +325,6 @@ val sponsorBlockPatch = resourcePatch(
             )
         ).forEach { resourceGroup ->
             copyResources("youtube/sponsorblock/outline", resourceGroup)
-        }
-
-        if (newSegmentAlignment == "left") {
-            document("res/layout/revanced_sb_inline_sponsor_overlay.xml").use { document ->
-                document.doRecursively loop@{ node ->
-                    if (node is Element && node.tagName == "app.morphe.extension.youtube.sponsorblock.ui.NewSegmentLayout") {
-                        node.setAttribute("android:layout_alignParentRight", "false")
-                        node.setAttribute("android:layout_alignParentLeft", "true")
-                    }
-                }
-            }
         }
 
         /**

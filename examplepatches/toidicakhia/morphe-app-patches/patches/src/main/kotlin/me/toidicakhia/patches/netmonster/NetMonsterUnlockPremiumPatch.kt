@@ -4,9 +4,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.stringOption
 import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+
+private const val HELPER = "Lme/toidicakhia/extension/NetMonsterHelper;"
 
 @Suppress("unused")
 val netMonsterUnlockPremiumPatch = bytecodePatch(
@@ -17,6 +20,14 @@ val netMonsterUnlockPremiumPatch = bytecodePatch(
     compatibleWith(NETMONSTER_COMPATIBILITY)
 
     extendWith("extensions/extension.mpe")
+
+    val mapsApiKey by stringOption(
+        key = "mapsApiKey",
+        default = "",
+        title = "Google Maps API key",
+        description = "Optional. Google Maps API key for the map view. Repackaging changes the " +
+            "APK signature, so the bundled key stops working. Leave empty to keep the app's own key."
+    )
 
     execute {
         // ── Layer 1: isPremium flow → always emit true ────────────────────────
@@ -66,10 +77,18 @@ val netMonsterUnlockPremiumPatch = bytecodePatch(
         // ── Layer 4: Google Maps cert/API key spoof ───────────────────────────
         // After patching, the APK cert changes → Google Maps SDK cert mismatch.
         // NetMonsterHelper.init() installs a PackageManager proxy that returns the
-        // original cert and API key (com.google.android.geo.API_KEY) for this package.
+        // original cert and, when one was supplied, the Google Maps API key
+        // (com.google.android.geo.API_KEY) for this package.
+        val apiKey = mapsApiKey.orEmpty()
+            .trim()
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
         NetMonsterAppOnCreateFingerprint.match().method.addInstructions(
             0,
-            "invoke-static {}, Lme/toidicakhia/extension/NetMonsterHelper;->init()V"
+            """
+            const-string v0, "$apiKey"
+            invoke-static {v0}, $HELPER->init(Ljava/lang/String;)V
+            """.trimIndent()
         )
     }
 }

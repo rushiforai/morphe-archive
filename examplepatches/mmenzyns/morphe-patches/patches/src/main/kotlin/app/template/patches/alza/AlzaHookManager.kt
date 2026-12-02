@@ -2,10 +2,13 @@ package app.template.patches.alza
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 object AlzaHookManager {
@@ -82,6 +85,32 @@ object AlzaHookManager {
         }
     }
 
+    /**
+     * Passes the obfuscated name of Compose's Modifier.Companion to the extension.
+     * It is the singleton implementing the modifier parameter type of AndroidView.
+     */
+    private fun BytecodePatchContext.initModifierBinding(method: MutableMethod) {
+        val modifierType = AndroidViewFingerprint.method.parameterTypes[1].toString()
+        val companion = method.implementation!!.instructions.firstNotNullOfOrNull { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.takeIf {
+                instruction.opcode == Opcode.SGET_OBJECT &&
+                    it.type == it.definingClass &&
+                    classDefByOrNull(it.definingClass)?.interfaces?.contains(modifierType) == true
+            }
+        } ?: throw PatchException("Compose Modifier.Companion not found in price section")
+
+        val className = companion.definingClass.removePrefix("L").removeSuffix(";").replace("/", ".")
+        method.addInstructions(
+            0,
+            """
+                const-string v0, "$className"
+                const-string v1, "${companion.name}"
+                invoke-static {v0, v1}, $EXTENSION_CLASS->initModifierBinding(Ljava/lang/String;Ljava/lang/String;)V
+            """
+        )
+    }
+
     fun BytecodePatchContext.injectApplicationInit(initSnippet: String) {
         try {
             val appMethod = AlzaApplicationOnCreateFingerprint.method
@@ -89,8 +118,17 @@ object AlzaHookManager {
         } catch (ignored: Throwable) {}
     }
 
+    /**
+     * Hooks GodFragment.onCreateView. Alza 2026.24.0 dropped fragments (pure Compose
+     * navigation), so the hook is optional: patch-enabled flags are also set in
+     * Application.onCreate and product detection relies on ProductDetailParams.
+     */
     fun BytecodePatchContext.injectGodFragmentInit(initSnippet: String) {
-        val createViewMethod = GodFragmentCreateViewFingerprint.method
+        val createViewMethod = try {
+            GodFragmentCreateViewFingerprint.method
+        } catch (ignored: Throwable) {
+            return
+        }
         if (!hasInjectedGodFragment) {
             hasInjectedGodFragment = true
             safeInitComposeBindings(createViewMethod)
@@ -131,6 +169,7 @@ object AlzaHookManager {
 
         val contentMethod = PriceSectionContentFingerprint.method
         safeInitComposeBindings(contentMethod)
+        initModifierBinding(contentMethod)
 
         val instructions = contentMethod.implementation!!.instructions
         val altIndex = instructions.indexOfFirst { instruction ->

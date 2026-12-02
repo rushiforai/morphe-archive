@@ -49,6 +49,7 @@ public final class MorpheSettingsUi {
 
     /** Generic nested settings section using the same expandable card as top-level categories. */
     public static void nestedSection(
+            Object modifier,
             Object composer,
             String title,
             String description,
@@ -58,7 +59,7 @@ public final class MorpheSettingsUi {
         Object expanded = MorpheSettingsRows.rememberBooleanState(composer, initiallyExpanded);
         Object focus = MorpheSettingsRows.rememberFocusRequester(composer);
         MorpheSettingsRows.collapsibleSection(
-                composer,
+                modifier, composer,
                 title,
                 description,
                 MorpheSettingsRows.booleanStateValue(expanded),
@@ -70,7 +71,7 @@ public final class MorpheSettingsUi {
     }
 
     public static void refresh() {
-        MorpheComposeModeAction.refreshSettingsPane();
+        MorpheSettingsRefresh.refreshSettingsPane();
     }
 
     public static Activity resumedActivity() {

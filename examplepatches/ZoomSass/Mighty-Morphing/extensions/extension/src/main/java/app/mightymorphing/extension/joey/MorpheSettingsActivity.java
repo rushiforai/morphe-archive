@@ -115,6 +115,22 @@ public final class MorpheSettingsActivity extends Activity {
             applyCommentRows(activity);
             column.addView(sheet);
         }
+        if (MorpheSettings.rateLimitControls()) {
+            LinearLayout loading = new LinearLayout(activity);
+            loading.setOrientation(LinearLayout.VERTICAL);
+            applyCardContainer(loading, activity, density);
+            loading.setLayoutParams(cardLayoutParams(activity, density));
+            loading.addView(sectionTitle(activity, "Comment loading"));
+            loading.addView(toggleRow(activity, "Wait out rate limit",
+                    "When Reddit says you've made too many requests, show how long to wait and stop retrying until then",
+                    MorpheSettings.waitOutRateLimit(activity),
+                    (btn, checked) -> MorpheSettings.saveWaitOutRateLimit(activity, checked)));
+            loading.addView(toggleRow(activity, "Load comments for current post only",
+                    "Posts either side of the open one wait until you swipe to them, which saves Reddit requests",
+                    MorpheSettings.deferComments(activity),
+                    (btn, checked) -> MorpheSettings.saveDeferComments(activity, checked)));
+            column.addView(loading);
+        }
         if (MorpheSettings.undeleteControls()) {
             LinearLayout removed = new LinearLayout(activity);
             removed.setOrientation(LinearLayout.VERTICAL);

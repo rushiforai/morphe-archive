@@ -226,7 +226,7 @@ object SystemEmoji {
             val instance = manager.getField("e").get(null)
             val customField = manager.getDeclaredField("b")
             customField.isAccessible = true
-            @Suppress("UNCHECKED_CAST")
+            @Suppress("PLATFORM_CLASS_MAPPED_TO_KOTLIN", "UNCHECKED_CAST")
             val custom = customField.get(instance) as? java.util.Map<Any?, Any?> ?: return
             custom.put(FAMILY, typeface)
             return

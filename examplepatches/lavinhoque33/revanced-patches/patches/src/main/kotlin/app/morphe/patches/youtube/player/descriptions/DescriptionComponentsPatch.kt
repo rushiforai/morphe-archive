@@ -31,6 +31,7 @@ import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -75,10 +76,7 @@ val descriptionComponentsPatch = bytecodePatch(
                 it.method.apply {
                     val freeRegister = implementation!!.registerCount - parameters.size - 2
                     val imageSpanIndex = it.instructionMatches.first().index
-                    val setTextIndex = indexOfFirstInstructionOrThrow {
-                        opcode == Opcode.INVOKE_VIRTUAL &&
-                                getReference<MethodReference>()?.name == "setText"
-                    }
+                    val setTextIndex = indexOfRollingNumberSpanSetText(imageSpanIndex)
                     addInstruction(setTextIndex, "nop")
                     addInstructionsWithLabels(
                         imageSpanIndex, """
@@ -126,3 +124,15 @@ val descriptionComponentsPatch = bytecodePatch(
 
     }
 }
+
+/**
+ * Index of the `setText` that shows the text of the bitmap branch, which is the first one after its image span.
+ *
+ * YouTube 21.39 and later have a text-only branch ahead of the bitmap branch, with a `setText` of its own that
+ * runs after the bitmap parameter's register was reused for the text. Jumping there from the bitmap branch
+ * hands the bitmap to `setText`.
+ */
+internal fun Method.indexOfRollingNumberSpanSetText(imageSpanIndex: Int) =
+    indexOfFirstInstructionOrThrow(imageSpanIndex) {
+        opcode == Opcode.INVOKE_VIRTUAL && getReference<MethodReference>()?.name == "setText"
+    }

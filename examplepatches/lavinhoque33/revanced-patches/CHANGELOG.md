@@ -1,3 +1,127 @@
+## Unreleased
+
+### Features
+
+* **YouTube – SponsorBlock:** **New segment alignment** is now a **Left** or **Right** list in
+  **RVX → SponsorBlock → Creating new segments**, so you can move the new segment controls to the other side of the
+  player without patching again. It is no longer an option of the SponsorBlock patch, so a value saved for it in
+  Manager is ignored: pick **Left** in the list if you used it. The default is **Right**, as the patch option had,
+  and changing the list also puts the controls back at the chosen side after you dragged them.
+  ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
+
+### Bug Fixes
+
+* **YouTube – Feed, comments and player:** YouTube is testing shorter internal names for the elements of its screens
+  (`lockup.e` instead of `lockup.eml`). On accounts of that test the features that find those elements stopped
+  working: **Feed card layout**, hiding Shorts shelves, **Search comments**, the comments keyword filter,
+  **Home channel names**, **Add to queue** on thumbnails, **Restore original titles**, the video action bar layout and
+  buttons, the notification inbox grouping, post image download and live chat translation. They now find the
+  elements with either name, and still ignore elements whose name only looks similar.
+* **YouTube Music – Action bar, downloads and Light theme:** The same shorter element names (`list_item.e` instead of
+  `list_item.eml`) no longer stop the hiding of player action buttons, the replaced Download row of the song and
+  playlist menus, and the Light theme of the album, playlist and Liked music header.
+* **YouTube – Ambient mode:** **Enhanced Ambient mode** no longer leaves the comment box black on a wide screen,
+  such as a tablet or an unfolded phone, and no longer flashes black when a panel closes. The box at the bottom of
+  the comments now shows the light like the rest of the page, and so does a panel that slides over another one.
+* **YouTube – Ambient mode:** **Enhanced Ambient mode** now shows the light around the player with a theme color
+  of **Dark theme** or **Light theme**, such as **Dark Blue**, **Material You** or a **Custom** color. The light
+  also fades into the color of the theme, which is pure black with **Amoled Black**, and no longer into the dark
+  gray of the stock theme.
+* **YouTube – Video quality:** **Show advanced video quality menu** now opens the quality menu of the player that is
+  open. The quality menu of a Short opened before the app, such as from a link while the app was closed, opens instead
+  of doing nothing, and the menu of another player is no longer opened. The player menu closes when the list of the
+  qualities opens, and the list shows the current quality and the drag handle of the other sheets.
+* **YouTube – Theme:** A theme color patch option that is a reference to a color of the app, such as
+  `@color/yt_black3`, no longer makes the **Precompile legacy themes (Android 8–10)** variants refer to themselves,
+  which crashed the app at launch. The option now uses the color the reference stands for.
+* **YouTube & YouTube Music – Spoof video streams:** The RVX settings screen is released from memory when you close
+  it. It stayed in memory after it was closed because of the **PoToken provider** switch.
+* **YouTube & YouTube Music – Force original audio:** The video quality is no longer limited to 480p after the app
+  returns from the background while **Force original audio** is on. The limit comes from a YouTube setting that
+  caps the video frame rate, and the setting is now off while this option is on. YouTube keeps it for faster
+  playback, so a 60 fps video does not drop frames above 1x speed. It applies to YouTube up to 21.44 and YouTube
+  Music up to 9.45, the versions that have the setting.
+* **YouTube Music – Miniplayer:** On Music 8.51 and newer, **Add miniplayer next button** and **Add miniplayer
+  previous button** now skip songs in Music only. They sent a media key to Android, which delivers it to the app that
+  last played audio, so with another media app active the buttons skipped a song in that app instead. Music 8.50
+  and older already skipped through Music itself.
+* **YouTube Music – Track crossfade:** On Music 9.00 and newer, **Enable crossfade** now moves to the next song at the
+  end of a track through Music itself. It sent a media key to Android, which delivers it to the app that last played
+  audio, so with another media app active that app could skip a song instead of Music crossfading.
+* **YouTube Music – Audio/video switch:** On Music 9.00 and newer, **Enable audio/video switch** and **Always play
+  the song version** now move to the other version through Music itself. They sent a media key to Android, so with
+  another media app active that app could skip a song instead of the switch happening in Music.
+* **YouTube Music – Jam:** After you tap **Set up Jam Layer** and approve the pairing in Jam Layer, the Jam panel is
+  still open and now shows **Start a Jam** and **Join with a code**. The panel used to close when you tapped it, so
+  nothing happened after connecting.
+* **YouTube – Overlay buttons:** With **Change top buttons** on and the **Rounded** or **Bold** icon type, the
+  captions button above the player was drawn empty, and with **Thin** the button that minimizes the player was.
+  On YouTube 20.x the app also closed when a video started playing in the feed. These buttons now keep the icon of
+  the app when the icon type has none for them.
+  ([#116](https://github.com/lavinhoque33/revanced-patches/issues/116))
+* **YouTube – Startup:** On some phones, such as Samsung, the app could close right when it started, because the
+  overlay button and Shorts icons read their settings before the app had finished starting. They now keep the icons
+  of the app until the settings are available and load their style on the next use.
+  ([#116](https://github.com/lavinhoque33/revanced-patches/issues/116))
+* **YouTube – Description:** On YouTube 21.39 and newer, **Disable Rolling number animations** closed the app as soon
+  as a screen showed a rolling number, such as a like count. It now shows the plain number instead.
+  ([#116](https://github.com/lavinhoque33/revanced-patches/issues/116))
+* **YouTube – Glass menus:** With **Glass menus** on, the whole **Premium-style queue** sheet is now frosted. Only its
+  handle, header and bottom edge were: every row of the queue covered the glass with a solid fill. The rows now let the
+  glass through, the row that is playing keeps its light highlight, and the gray text is a little brighter on the
+  glass. A row you drag to reorder or swipe to remove stays solid while it moves.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube Music – Navigation bar:** **Restore Samples tab** is now **Restore Samples button**, and its summary says
+  button too, like the other Samples options in **RVX → Navigation bar**. The setting and its saved value are
+  unchanged.
+  ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
+
+## [1.57.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.56.0...v1.57.0) (2026-12-01)
+
+### Features
+
+* **YouTube – Glass menus:** New **Glass snack bars** switch in **RVX → General → Glass menus** (on by default, needs
+  **Glass menus** and Android 12 or newer) frosts the snack bars, such as **Saved to Watch later**, **Saved to** a
+  playlist with its **Change** and **Undo** actions, and **Saved to recent playlist**, like the glass menus. Their
+  text and icons follow the theme of the app and the glass gets only as clear as the text allows, also over a bright
+  video. A snack bar that opens before the screen behind it is ready shows a plain tint, never a black panel. The
+  snack bars replace the fill colors from **Snack bar** settings. A restart is needed after changing it.
+  ([#89](https://github.com/lavinhoque33/revanced-patches/issues/89))
+* **YouTube & YouTube Music – Custom branding:** The **Splash screen icon** list now shows a preview beside every
+  choice, like the **App icon** list: the splash artwork on the app's background in the current light or dark
+  theme. **Same as app icon** shows the splash of the selected app icon and **Stock** shows the app's own splash
+  icon. An animated splash is shown as the logo it ends with, and **Squid Game**, which ends on an empty screen,
+  as its fully drawn wordmark.
+  ([#100](https://github.com/lavinhoque33/revanced-patches/issues/100))
+* **YouTube – Shorts:** New **Shorts ambient mode** switch in **RVX → Shorts** (off by default) fills the black bars
+  above and below, or beside, a Short that does not fill the screen with a soft glow in the colors of the video, like
+  the ambient mode of the regular player. It covers both a video that is smaller than the screen and a wide clip
+  posted as a Short, whose black bars are part of its picture. The glow follows the video while it plays, fades in and
+  out when you swipe between Shorts, stays under the buttons and panels, never covers the picture, and is not shown
+  for a Short without bars. It uses more battery while a Short plays. It applies to Shorts opened after you change
+  it.
+  ([#112](https://github.com/lavinhoque33/revanced-patches/issues/112))
+* **YouTube – Patch information:** Press and hold a row in **RVX → About → Patch information** to copy it, such as
+  `RVX Patches: 1.56.0`, `YouTube: 21.45.90` or `Patched on: …`, for bug reports. Press and hold the **App info**
+  or **Recorded patch inclusion** title to copy the whole section, one row per line. Android 12 and older show a
+  **Copied** message, newer Android versions show their own. Tapping a row works as before.
+  ([#114](https://github.com/lavinhoque33/revanced-patches/issues/114))
+
+### Bug Fixes
+
+* **YouTube – Seekbar:** **Hide old seekbar thumbnail border** now also hides the white border of the thumbnail
+  that shows while you scrub the seekbar of a Short. It only worked in the regular player, and the border stays as
+  before when the option is off or **Enable seekbar thumbnails** is off.
+  ([#113](https://github.com/lavinhoque33/revanced-patches/issues/113))
+* **YouTube Music – Light theme:** The Activity page, opened from the bell on Home, is now light. Its rows were drawn
+  black with dark text that could not be read, and the "New" and "This week" bands were black. The rows, bands and
+  text now use the Light colors. Dark and the other themes are unchanged.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+* **YouTube Music – Light theme:** The grey shadow above and below the top bar of the Library (title, icons and
+  chip row) is removed in Light, as is the same shadow under other top bars. The bar still stays in place when you
+  scroll, and Dark keeps its look.
+  ([#109](https://github.com/lavinhoque33/revanced-patches/issues/109))
+
 ## [1.56.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.55.0...v1.56.0) (2026-12-01)
 
 ### Features

@@ -7,6 +7,7 @@ Source: [`patches/src/main/kotlin/dev/hyzor/patches/sparkle/`](../../patches/src
 | Patch | Default | What it does |
 |---|---|---|
 | Enable Plus | on | Unlocks the Plus features: DVR, timeshift, multiview, VOD, multi-source setup and channel/category editing. Client side only. |
+| Disable tracking | on | Stops Google Analytics for Firebase, Crashlytics and Firebase Sessions collection, and removes the advertising-ID and install-attribution permissions. |
 
 ## How the app decides you have Plus
 
@@ -62,6 +63,26 @@ The native library stamps a `startup_time` preference and the Java side treats
 `startup_time = 1000` at the top of `MainActivity.onCreate` (after checking the frame has room
 for the injected `v0`–`v3`). `LibUtils.w()` (debugger check) and `LibUtils.y(...)`
 (purchase signature verification) are the other native checks; both are neutralised.
+
+## How the app reports telemetry
+
+2.4.0 bundles no ad SDK and no third-party analytics other than Google's Firebase stack, and no
+app code calls `FirebaseAnalytics` directly. The telemetry is the SDK's automatic reporting.
+
+`FirebaseInitProvider` initialises `FirebaseApp` on every start. Its
+`AnalyticsConnectorRegistrar` component then calls `AppMeasurement`, so Google Analytics for
+Firebase starts and reports `first_open`, `session_start`, `user_engagement`, screen views and
+the advertising ID by itself. Crashlytics starts through `CrashlyticsRegistrar`; its
+`DataCollectionArbiter` (`i9.d0`) reads the `firebase_crashlytics_collection_enabled` manifest
+flag and the SDK's own preference. Firebase Sessions has a separate registrar and reports
+sessions through DataTransport.
+
+The stock manifest already pins `firebase_crashlytics_collection_enabled=false` (and disables
+`SessionLifecycleService`), but that is not sufficient for Crashlytics: the app calls
+`FirebaseCrashlytics.setCrashlyticsCollectionEnabled` (merged into `f5.a1.h(Z)`) at startup with
+the `diagnostics` preference, and again from *Settings → About → Send diagnostic information*.
+That setter writes the SDK preference and takes precedence over the manifest, so enabling the
+switch would enable crash collection on the next start too.
 
 ## What the patch hooks
 
@@ -125,11 +146,21 @@ That is still 3840 x 2160 at density 4, so a 4K screen loses nothing, while the 
 32 MB. It was reproduced on the 3840 x 2160 / 640 dpi emulator (crash before the cap, both list
 screens render after it).
 
+## What the Disable tracking patch changes
+
+| Hook | Why |
+|---|---|
+| `i9.d0.a()Z` | Crashlytics' `DataCollectionArbiter` gate, forced to `false`. The class is located through its `"Crashlytics automatic data collection "` log literal and the method by its `()Z` shape, so R8's renaming of `i9.d0` and `f5.a1` does not matter. This is the one gate the app's *Send diagnostic information* switch cannot override, and it also ignores a `firebase_crashlytics_collection_enabled` preference left at `true` by a previous stock install. |
+| `firebase_*` / `google_analytics_*` manifest flags | Pin Analytics, Crashlytics and Sessions collection off, and set the GA consent defaults to denied. These stop the SDKs' automatic `first_open`/`session_start`/screen-view reporting and the advertising-ID read, which the app never controls itself. |
+| AD_ID / install-referrer permissions | `com.google.android.gms.permission.AD_ID`, `BIND_GET_INSTALL_REFERRER_SERVICE` and both `ACCESS_ADSERVICES_*` permissions are removed. |
+| `AppMeasurementService`, `AppMeasurementJobService`, `AppMeasurementReceiver`, `SessionLifecycleService` | The Google Analytics upload paths and the Sessions lifecycle service are disabled so they cannot start or reschedule uploads from the manifest. |
+
 ## Verification
 
 Static:
 
-- `tools/verify_fingerprints.py` resolves every Sparkle anchor on the 2.4.0 APK (25 checks).
+- `tools/verify_fingerprints.py` resolves every Sparkle anchor on the 2.4.0 APK (26 checks,
+  including the Crashlytics `i9/d0.a()Z` gate).
 - The bundle was applied with `--validate` (10 classes mutated: `kh/x`, `MainActivity`,
   `LibUtils`, `SetupActivity$j` and the six setup fragments `$a`/`$c`/`$e`/`$g`/`$i`/`$l`), and
   the new DEX was read back with `apktool`/`dexdump` to confirm each injection (`const/16 v0, 0x1;
@@ -138,6 +169,10 @@ Static:
   `const/16 .. 255` before each setup fragment's mask store, the `LibUtils` constants, …).
 - The four VOD background dimens read back as `960dp` x `540dp` from the patched APK
   (`aapt2 dump resources`).
+- The tracking patch was applied in the same `--validate` run. The patched APK has the twelve
+  `firebase_*`/`google_analytics_*` flags, none of the AD_ID/`ACCESS_ADSERVICES_*`/install-referrer
+  permissions, and the four analytics components with `android:enabled="false"` (`aapt2 dump
+  xmltree`). The new DEX starts `i9/d0.a()Z` with `const/4 v0, 0x0; return v0`.
 
 Device (Android TV emulator, `sdk_google_atv64_x86_64`, API 36, x86_64, real Stalker + m3u
 source, no Play Store and no purchases; the physical-device pass is still pending):
@@ -160,6 +195,28 @@ source, no Play Store and no purchases; the physical-device pass is still pendin
   too large(256000000bytes) bitmap`; after it the list screens show their category rails and
   posters. (The *Response code: 401* on the live channel in that run is the test source, not the
   patch.)
+- **Disable tracking**, same emulator, with `adb` verbose tags `FA`, `FA-SVC`,
+  `FirebaseCrashlytics` and `FirebaseSessions`. Before the tracking patch the same build reported
+  `FA-SVC: Logging event: origin=auto,name=session_start(_s)`, a `screen_view(_vs)` event,
+  `Upload scheduled` and `Uploading events`. After it:
+  - `FA: App measurement deactivated via the manifest`, the storage/DMA consent is `denied` from
+    the manifest, and there is no `Logging event`/`Uploading events`/`Upload scheduled` line and
+    no `app-measurement.com` upload attempt in `logcat`.
+  - `FirebaseSessions: Sessions SDK disabled through data collection. Events will not be sent.`
+  - `FirebaseCrashlytics: Automatic data collection is disabled.` and it waits for
+    `send/deleteUnsentReports` instead of uploading.
+  - `adb shell dumpsys package se.hedekonsult.sparkle` lists no `AD_ID`,
+    `ACCESS_ADSERVICES_*` or install-referrer permission.
+
+The *Send diagnostic information* switch was toggled on on-device. The About panel then showed the
+app's local `installation_id` UUID (generated by `kh/d.L()`, not a Firebase ID), and `logcat`
+still reported `FirebaseCrashlytics: Automatic data collection is disabled.` with no
+`enqueued to DataTransport`/upload line; `FA` stayed on the `App measurement deactivated` path.
+The switch was turned back off afterwards. It is functional as a preference but cannot enable
+collection.
+Live playback was re-checked on a working IPTV source (TV3 SE, subtitles on): the channel played,
+paused into the timeshift buffer and resumed without a fatal error, and the verbose `FA`/`FA-SVC`
+buffer still showed `App measurement deactivated via the manifest` with no event or upload lines.
 
 The billing-failure path (`SetupActivity$j$c.z0(I)`) is **not** exercised on this emulator because
 Play is absent. The patch re-asserts the root mask in `e2` so that path cannot re-lock the setup
@@ -170,6 +227,28 @@ Not yet exercised: VOD playback (the Movies/Series list screens now open, but ti
 played), DVR/recordings (scheduling and playback), multiview, and category/EPG editing — also left
 for the physical-device pass.
 
+## Known issues and limits
+
+- The Analytics and Crashlytics SDKs still initialise locally; the patch stops collection and
+  upload, not the class loading. Crashlytics still installs its exception handler, but its gate
+  returns `false` and it does not report. That is deliberate: removing the Firebase provider
+  would break the rest of the SDK startup.
+- Crashlytics can still write crash/non-fatal records to its local store (verbose `logcat` shows
+  `Persisting non-fatal event`), but the forced gate keeps them out of the upload queue; no
+  `enqueued to DataTransport`/upload line appears. This is the same local persistence the stock
+  build has with *Send diagnostic information* off.
+- *Settings → About → Send diagnostic information* remains visible. Flipping it writes the
+  app's `diagnostics` preference, calls the Crashlytics setter and generates/displays the app's
+  local `installation_id` UUID, but the forced gate keeps collection off and the UUID is not
+  uploaded. A fresh install defaults it off; an in-place install preserves the previous value,
+  so turn it off once after installing over a build where it was on. Removing the switch or the
+  UUID would need a separate resource/UI patch.
+- Firebase Installations may still create a Firebase installation ID if a Firebase product asks
+  for one. With Analytics, Crashlytics and Sessions off nothing measurement-related is sent; no
+  `firebaseinstallations.googleapis.com` access appeared in `logcat`.
+- This is client-side only. Sparkle's account, sharing and licence checks are untouched, and a
+  server-side entitlement is never changed.
+
 ## Port notes
 
 Ported from the `slight-patches` upstream patch, which targets 2.3.1 only. The 2.4.0 drift was
@@ -178,3 +257,8 @@ mechanical (obfuscated names) plus one architecture change (the mask distributio
 callbacks). Anchors here are structural — gatekeeper by signature, `MainActivity.K` by its
 `sync_internal` literal, `LibUtils` by `libutilsJNI` — so the next update should need fewer
 re-derivations than the upstream file did.
+
+The tracking patch is original. For a future target, re-resolve the Crashlytics gate through its
+`"Crashlytics automatic data collection "` literal (the class and method names are R8 output) and
+re-check the manifest flag names against the new Firebase SDK; the rest of the patch is standard
+Firebase Analytics/Crashlytics/Sessions suppression.

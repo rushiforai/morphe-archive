@@ -211,6 +211,7 @@ fun main() = runBlocking {
         check(NuvioMergeWork.retainPlayback(30, true, 20)) { "Newer intentional rewatch was removed" }
         check(NuvioMergeWork.retainPlayback(10, false, 20))
         check(NuvioMergeWork.retainPlayback(10, true, null))
+        episodeWatchedRetention()
         println("PASS: canonical history readiness, valid empty accounts, stale paused-session removal and newer rewatches")
         val waitingProvider = RefreshFixture()
         var publishedEpisode = 8
@@ -649,4 +650,15 @@ fun main() = runBlocking {
         collector.cancelAndJoin()
     }
     println("PASS: awaited refresh, failure propagation, delayed provider updates, duplicate suppression and live detail rerouting")
+}
+
+/** Finished on another device after this paused session; the show's seed is older than both. */
+private fun episodeWatchedRetention() {
+    check(!NuvioMergeWork.retainPlayback(10, true, 5, 20)) { "Episode completed elsewhere kept older paused progress" }
+    check(!NuvioMergeWork.retainPlayback(10, true, null, 20)) { "Episode watched time was ignored without a seed time" }
+    check(NuvioMergeWork.retainPlayback(30, true, 5, 20)) { "Rewatch started after the completion was removed" }
+    check(NuvioMergeWork.retainPlayback(10, false, 5, 20))
+    val watchedRows = listOf("a" to 1, "a" to 2, "b" to 1)
+    check(NuvioMergeWork.watchedFor(watchedRows, setOf("a" to 2), setOf("a"), { it.first }, { it }) == listOf("a" to 2))
+    check(NuvioMergeWork.watchedFor(watchedRows, emptySet<Pair<String, Int>>(), setOf("a"), { it.first }, { it }).isEmpty())
 }

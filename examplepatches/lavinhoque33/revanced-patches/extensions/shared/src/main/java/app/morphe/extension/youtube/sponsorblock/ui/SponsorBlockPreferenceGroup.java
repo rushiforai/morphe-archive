@@ -141,7 +141,8 @@ public class SponsorBlockPreferenceGroup extends PreferenceGroup {
     private static final List<String> YOUTUBE_STYLE_ICON_KEYS = Arrays.asList(
             "sb_auto_hide_skip_button_duration",
             "sb_toast_on_skip_duration",
-            "sb_create_new_segment_step"
+            "sb_create_new_segment_step",
+            "sb_new_segment_alignment"
     );
 
     /**
@@ -424,6 +425,18 @@ public class SponsorBlockPreferenceGroup extends PreferenceGroup {
                 return false;
             });
             createSegmentCategory.addPreference(newSegmentStep);
+
+            CustomDialogListPreference newSegmentAlignment = new CustomDialogListPreference(context);
+            initializePreference(newSegmentAlignment, Settings.SB_NEW_SEGMENT_ALIGNMENT,
+                    "revanced_sb_new_segment_alignment");
+            newSegmentAlignment.setOnPreferenceChangeListener((preference1, newValue) -> {
+                NewSegmentAlignment alignment = NewSegmentAlignment.valueOf((String) newValue);
+                SponsorBlockSettings.saveNewSegmentAlignment(alignment);
+                ((CustomDialogListPreference) preference1).setValue(alignment.name());
+                updateUIDelayed();
+                return true;
+            });
+            createSegmentCategory.addPreference(newSegmentAlignment);
 
             guidelines = new Preference(context);
             guidelines.setTitle(str("revanced_sb_guidelines_preference_title"));

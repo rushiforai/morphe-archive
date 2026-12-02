@@ -9,7 +9,7 @@ private const val PATCH_CLASSES_GETTER = "getPatchClasses\$morphe_patcher"
 private const val OPCODES_GETTER = "getOpcodes\$morphe_patcher"
 
 internal val gboardPatchesExtensionCarrierPatch = bytecodePatch(
-    description = "將 shared Gboard patches runtime extension 併入 target APK。"
+    description = "Bundle the shared Gboard Patches runtime extension into the target APK."
 ) {
     execute {
         mergeBundledExtension(this, "extensions/gboard-patches.rve")

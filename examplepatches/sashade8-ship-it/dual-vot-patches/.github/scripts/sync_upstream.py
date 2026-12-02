@@ -209,6 +209,13 @@ STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS = (
     "1ba2ae78510424162e52ecc0d2b5d281baeb40c1",
 )
 
+# Morphe 2.5.0-dev.8 adds a visitor ID retry after the client loop.
+STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS = (
+    "0881a4f106e5309714289acf9265268e0d07704e",
+    "e7207c2483a7c8a275a1def07c8da193e1738ab2",
+    "54e98068b28cc7d20830c6eab47d3de8565f06bd",
+)
+
 STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS = (
     "101dfdab5a18ff0ed5466ea76c33a3c4334701c1",
     "d366e3e857965b1030d221e7016a2627c34659bf",
@@ -1384,6 +1391,17 @@ def merge_streaming_data_request_stable240(source: str) -> str:
     )
 
 
+def merge_streaming_data_request_dev2508(source: str) -> str:
+    # Keep the per-request client list and return direct audio failures before
+    # Morphe's final retry, which can update the preferred playback client.
+    return merge_reviewed_source_conflicts(source, (
+        ("d7a854f1fe23900a97589c3656069fd2d643efbf3bceda0d0e2403b690409a02",
+         lambda ours, theirs: ours + theirs),
+        ("979cdf229e9226900fe5193ec41bf334fb3a9c3b9b62efcc34eaa9694453c869",
+         lambda ours, theirs: ours + "\n" + theirs),
+    ))
+
+
 def resolve_streaming_data_request_conflict() -> None:
     if STREAMING_DATA_REQUEST_PATH not in unresolved_paths():
         return
@@ -1403,6 +1421,7 @@ def resolve_streaming_data_request_conflict() -> None:
                        STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,
+                       STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS):
         destination = ROOT / STREAMING_DATA_REQUEST_PATH
         merge_known = {
@@ -1416,6 +1435,7 @@ def resolve_streaming_data_request_conflict() -> None:
             STREAMING_DATA_REQUEST_DEV235_CONFLICT_BLOBS: merge_streaming_data_request_dev234,
             STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS: merge_streaming_data_request_dev2411,
             STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS: merge_streaming_data_request_dev2412,
+            STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS: merge_streaming_data_request_dev2508,
             STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS: merge_streaming_data_request_stable240,
             STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS: merge_streaming_data_request_dev237,
         }[stage_blobs]

@@ -25,7 +25,7 @@ import app.morphe.patcher.patch.bytecodePatch
 val replaceRuStoreSdkDeviceIdentifierPatch = bytecodePatch(
     name = "Replace RuStore SDK device identifier",
     description = "Replaces the RuStore SDK device identifier sent with payment and session requests with the zero UUID.",
-    default = true
+    default = false
 ) {
     compatibleWith(Constants.COMPATIBILITY_RUSTORE)
 
@@ -44,7 +44,7 @@ val replaceRuStoreSdkDeviceIdentifierPatch = bytecodePatch(
 val replaceVkSdkDeviceIdentifierPatch = bytecodePatch(
     name = "Replace VK SDK device identifier",
     description = "Replaces the VK SDK device fingerprint sent by VK ID and VK Pay request paths with the zero UUID.",
-    default = true
+    default = false
 ) {
     compatibleWith(Constants.COMPATIBILITY_RUSTORE)
 

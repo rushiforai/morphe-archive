@@ -62,7 +62,7 @@ private val gboardTopRowSwipePointerSpec = GboardPointerOwnerFeatureSpec(
 )
 
 internal val gboardTopRowSwipePointerPatch = gboardPointerOwnerFeaturePatch(
-    description = "攔第一排水平手勢 session 並在 gesture 結束時套用 pending page。",
+    description = "Intercept top-row horizontal swipe sessions and apply pending pages when the gesture ends.",
     spec = gboardTopRowSwipePointerSpec,
 )
 

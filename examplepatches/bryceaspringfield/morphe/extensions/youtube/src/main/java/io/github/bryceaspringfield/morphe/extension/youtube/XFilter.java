@@ -83,7 +83,7 @@ public final class XFilter extends Filter {
             return isTopLevel(path.subSequence(contentIndex, path.length())) && filterComment(buffer, path);
         }
         if (contentIndex != 0 || !(isTopLevel(path) || isAttachmentLockup(path))) {
-            if (XSettings.DEBUG.get() && matchedGroup == feedItems) {
+            if (XSettings.DEBUG_DETAIL.get() && matchedGroup == feedItems) {
                 Logger.printDebug(() -> "YouTube Extras: child " + path + " idx " + contentIndex + " :: " + VideoItem.runs(buffer, 400));
             }
             return false;
@@ -101,7 +101,7 @@ public final class XFilter extends Filter {
                 if (homeOrRelated(contextInterface)) Feedback.onHidden(card, "Morphe keyword " + kw);
                 return true;
             }
-            if (XSettings.DEBUG.get()) Logger.printDebug(() -> "YouTube Extras: card " + path + " " + card.videoId + " [" + card.text.replace('\n', '|') + "]");
+            if (XSettings.DEBUG_DETAIL.get()) Logger.printDebug(() -> "YouTube Extras: card " + path + " " + card.videoId + " [" + card.text.replace('\n', '|') + "]");
         }
         if (isVideoCard(path) && XSettings.HIDE_DISLIKE_SHARE.get()) {
             VideoItem card = VideoItem.parse(buffer, path);
@@ -126,7 +126,7 @@ public final class XFilter extends Filter {
         if ("watched".equals(reason) && homeOrRelated(contextInterface)) Feedback.onWatched(item);
         if (XSettings.DEBUG.get()) {
             Logger.printDebug(() -> "YouTube Extras: " + place + " " + item + (reason == null ? "" : " HIDDEN by " + reason));
-            if (item.videoId == null || item.playlist || item.seconds < 0) {
+            if (XSettings.DEBUG_DETAIL.get() && (item.videoId == null || item.playlist || item.seconds < 0)) {
                 Logger.printDebug(() -> "YouTube Extras: raw " + path + " :: " + VideoItem.runs(buffer, 3000));
             }
         }
@@ -175,7 +175,7 @@ public final class XFilter extends Filter {
         if (place == Place.HOME && XSettings.HIDE_HOME_COURSES.get() && Metadata.isCourse(item.text)) return "home course";
         if (place == Place.HOME && XSettings.HIDE_HOME_PODCASTS.get() && Metadata.isPodcast(item.text)) return "home podcast";
         if (place == Place.HOME && XSettings.HIDE_HOME_PLAYLISTS.get() && item.playlist) return "home playlist";
-        if (place == Place.HOME && XSettings.hideHomeLive() && item.live && !item.playlist) return "home live stream";
+        if ((place == Place.HOME || place == Place.RELATED) && XSettings.hideHomeLive() && item.live && !item.playlist) return place == Place.HOME ? "home live stream" : "related live stream";
         if (XSettings.HIDE_PAST_STREAMS.get() && !item.live && !item.shorts && item.text != null
                 && VideoItem.PAST_STREAM.matcher(item.text).find()) return "past stream";
         if (item.text != null && !item.playlist && !item.mix) {

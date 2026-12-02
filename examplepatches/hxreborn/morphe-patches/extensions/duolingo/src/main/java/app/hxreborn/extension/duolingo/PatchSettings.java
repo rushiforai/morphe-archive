@@ -34,17 +34,17 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public final class PatchSettings {
 
-    static final String LOG_TAG = "hxDuolingo";
+    public static final String LOG_TAG = "hxDuolingo";
 
-    static final String PREFERENCES_NAME = "hx_duolingo_patches";
+    public static final String PREFERENCES_NAME = "hx_duolingo_patches";
 
-    static final String SUBSCRIPTION_KEY = "Subscription";
+    public static final String SUBSCRIPTION_KEY = "Subscription";
 
     static final Subscription SUBSCRIPTION_DEFAULT = Subscription.SUPER;
 
     private static final List<String> SWITCH_KEYS = Arrays.asList(AppliedPatches.UNLOCK_PREMIUM,
             AppliedPatches.DISABLE_DYNAMIC_APP_ICON, AppliedPatches.ENABLE_DEBUG_MODE,
-            AppliedPatches.UNLIMITED_RAMPUP_TIME);
+            AppliedPatches.UNLIMITED_RAMPUP_TIME, AppliedPatches.AMOLED_DARK_THEME);
 
     private static final Set<String> OFF_BY_DEFAULT = Collections.singleton(AppliedPatches.ENABLE_DEBUG_MODE);
 
@@ -69,6 +69,10 @@ public final class PatchSettings {
         return isFeatureEnabled(AppliedPatches.disableDynamicAppIcon(), AppliedPatches.DISABLE_DYNAMIC_APP_ICON);
     }
 
+    public static boolean isAmoledThemeEnabled() {
+        return isFeatureEnabled(AppliedPatches.amoledDarkTheme(), AppliedPatches.AMOLED_DARK_THEME);
+    }
+
     public static boolean isDebugModeEnabled() {
         return isFeatureEnabled(AppliedPatches.enableDebugMode(), AppliedPatches.ENABLE_DEBUG_MODE);
     }
@@ -82,23 +86,23 @@ public final class PatchSettings {
         return patched && isEnabled(key, defaultEnabled(key));
     }
 
-    static boolean defaultEnabled(String key) {
+    public static boolean defaultEnabled(String key) {
         return !OFF_BY_DEFAULT.contains(key);
     }
 
-    static boolean isEnabled(String key, boolean fallback) {
+    public static boolean isEnabled(String key, boolean fallback) {
         SharedPreferences preferences = preferences();
         return (preferences != null) ? preferences.getBoolean(key, fallback) : fallback;
     }
 
-    static void setEnabled(String key, boolean enabled) {
+    public static void setEnabled(String key, boolean enabled) {
         SharedPreferences preferences = preferences();
         if (preferences != null) {
             preferences.edit().putBoolean(key, enabled).apply();
         }
     }
 
-    static Subscription subscription() {
+    public static Subscription subscription() {
         SharedPreferences preferences = preferences();
         String stored = (preferences != null) ? preferences.getString(SUBSCRIPTION_KEY, null) : null;
         if (stored == null) {
@@ -112,7 +116,7 @@ public final class PatchSettings {
         }
     }
 
-    static void setSubscription(Subscription subscription) {
+    public static void setSubscription(Subscription subscription) {
         SharedPreferences preferences = preferences();
         if (preferences != null) {
             preferences.edit().putString(SUBSCRIPTION_KEY, subscription.name()).apply();
@@ -120,7 +124,7 @@ public final class PatchSettings {
     }
 
     @SuppressLint("ApplySharedPref")
-    static void resetToDefaults() {
+    public static void resetToDefaults() {
         SharedPreferences preferences = preferences();
         if (preferences == null) {
             return;
@@ -138,15 +142,15 @@ public final class PatchSettings {
         return (context != null) ? context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE) : null;
     }
 
-    enum Subscription {
+    public enum Subscription {
 
         SUPER("Super", "Removes ads and keeps energy full."),
 
         MAX("Max", "Adds Explain My Mistake and the Max badge. Video Call does not work.");
 
-        final String label;
+        public final String label;
 
-        final String description;
+        public final String description;
 
         Subscription(String label, String description) {
             this.label = label;

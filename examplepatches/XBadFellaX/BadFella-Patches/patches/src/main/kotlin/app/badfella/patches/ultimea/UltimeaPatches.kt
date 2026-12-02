@@ -31,6 +31,11 @@ val ultimeaBlackModePatch = resourcePatch(
             packageName = "com.dynanic.ultimea",
             targets = listOf(
                 AppTarget(
+                    version = "1.4.5",
+                    versionCodes = mapOf(SupportedAbi.ARM64_V8A to 520),
+                    description = "Version 1.4.5, build 520. ARM64 only.",
+                ),
+                AppTarget(
                     version = "1.4.4",
                     versionCodes = mapOf(
                         SupportedAbi.ARM64_V8A to 495,
@@ -204,6 +209,11 @@ val ultimeaHideExplorerPatch = resourcePatch(
             name = "Ultimea",
             packageName = "com.dynanic.ultimea",
             targets = listOf(
+                AppTarget(
+                    version = "1.4.5",
+                    versionCodes = mapOf(SupportedAbi.ARM64_V8A to 520),
+                    description = "Version 1.4.5, build 520. ARM64 only.",
+                ),
                 AppTarget(
                     version = "1.4.4",
                     versionCodes = mapOf(

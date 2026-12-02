@@ -17,6 +17,7 @@ import app.morphe.extension.tiktok.inbox.KeepUnsent;
 import app.morphe.extension.tiktok.inbox.NoticeKinds;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
+import app.morphe.extension.tiktok.settings.preference.ClearActivityLogPreference;
 import app.morphe.extension.tiktok.settings.preference.ClearKeptMessagesPreference;
 import app.morphe.extension.tiktok.settings.preference.ClockTimePreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
@@ -24,6 +25,7 @@ import app.morphe.extension.tiktok.settings.preference.NoticeKindChecklistPrefer
 import app.morphe.extension.tiktok.settings.preference.RebuildMessageSearchPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.SendStreakNowPreference;
+import app.morphe.extension.tiktok.settings.preference.ShowActivityLogPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 
 @SuppressWarnings("deprecation")
@@ -53,7 +55,8 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 || SettingsStatus.hideReadReceiptsEnabled
                 || SettingsStatus.dmTranslationPreviewEnabled
                 || SettingsStatus.receivedDmTranslationPreviewEnabled
-                || SettingsStatus.badgeKindsEnabled;
+                || SettingsStatus.badgeKindsEnabled
+                || SettingsStatus.activityLogEnabled;
     }
 
     @Override
@@ -131,6 +134,12 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                     "Hide archive",
                     "The Archive row leaves the Inbox. Archived chats are kept.",
                     Settings.HIDE_INBOX_ARCHIVE
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide Find your contacts",
+                    "The Contacts row with its Find button leaves the Inbox. Your phone's contacts permission isn't changed.",
+                    Settings.HIDE_INBOX_CONTACTS
             ));
             addPreference(new TogglePreference(
                     context,
@@ -353,6 +362,14 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                             + "adds to your chats.",
                     Settings.HIDE_STREAK_POPUPS
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Swipe alerts away sideways",
+                    "Swipe the alerts that slide in over TikTok, like someone sending you new "
+                            + "messages, left or right to close them. Swiping up and tapping work "
+                            + "as before.",
+                    Settings.SWIPE_IN_APP_ALERTS_AWAY
+            ));
         }
         if (SettingsStatus.expandActivityListEnabled) {
             addPreference(new TogglePreference(
@@ -389,6 +406,19 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
         }
         if (SettingsStatus.keepUnsentEnabled) {
             addKeepUnsentRows(context);
+        }
+        if (SettingsStatus.activityLogEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Activity status"));
+            addPreference(new TogglePreference(
+                    context,
+                    "Keep an activity log",
+                    "Keeps the times TikTok shows people in your inbox as active, on this phone only, "
+                            + "so you can look back at them. TikTok only shows this for people who share "
+                            + "their activity status with you.",
+                    Settings.ACTIVITY_LOG
+            ));
+            addPreference(new ShowActivityLogPreference(context));
+            addPreference(new ClearActivityLogPreference(context));
         }
     }
 

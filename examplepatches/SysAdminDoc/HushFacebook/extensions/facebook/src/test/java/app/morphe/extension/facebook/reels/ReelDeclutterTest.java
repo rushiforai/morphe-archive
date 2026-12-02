@@ -245,6 +245,56 @@ public class ReelDeclutterTest {
     }
 
     /**
+     * The line under a reel's author words the GenAI attribution itself (#574): on the S22 a Reels tab
+     * reel showed "AI content" there, left of the sound line, with every attribution list filtered.
+     * The words go only while the switch is on, and they stay paused, before the settings are ready and
+     * once the switch is off again.
+     */
+    @Test
+    public void theAiLabelsWordsUnderTheAuthorGoOnlyWhileItsSwitchIsOn() {
+        assertEquals("the chips switch took the AI label's words", "AI content", ReelDeclutter.aiLabelWords("AI content"));
+        Settings.HIDE_REEL_AI_LABEL.save(true);
+        assertNull(ReelDeclutter.aiLabelWords("AI content"));
+        assertNull("no words stayed none", ReelDeclutter.aiLabelWords(null));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("the AI label's words went while paused", "AI info", ReelDeclutter.aiLabelWords("AI info"));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("the AI label's words went before the settings were ready",
+                "AI info", ReelDeclutter.aiLabelWords("AI info")));
+        Settings.HIDE_REEL_AI_LABEL.save(false);
+        assertEquals("turning the switch off didn't bring the AI label's words back", "AI info",
+                ReelDeclutter.aiLabelWords("AI info"));
+        assertEquals(ReelDeclutter.AI_WORDS_ROUTE + ": 5 lists, 5 items, 1 removed. Last reason: "
+                        + ReelDeclutter.AI_LABEL_ATTRIBUTION + ". Removed: " + ReelDeclutter.AI_LABEL_ATTRIBUTION + " 1",
+                line(ReelDeclutter.AI_WORDS_ROUTE));
+    }
+
+    /**
+     * The "AI content" button on the line under a reel's author is built from the reel's own AI
+     * fields, not its attributions (#574): on the S22 the over-Home scroller's reel kept it with every
+     * attribution list filtered. It goes only while the switch is on, and it stays paused, before the
+     * settings are ready and once the switch is off again. A reel without one has nothing to leave out.
+     */
+    @Test
+    public void theAiLabelButtonUnderTheAuthorGoesOnlyWhileItsSwitchIsOn() {
+        Object button = new Object();
+        assertFalse("the chips switch took the AI label button", ReelDeclutter.hideAiLabelButton(button));
+        Settings.HIDE_REEL_AI_LABEL.save(true);
+        assertTrue(ReelDeclutter.hideAiLabelButton(button));
+        assertFalse("no button needed leaving out", ReelDeclutter.hideAiLabelButton(null));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("the AI label button went while paused", ReelDeclutter.hideAiLabelButton(button));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse("the AI label button went before the settings were ready",
+                ReelDeclutter.hideAiLabelButton(button)));
+        Settings.HIDE_REEL_AI_LABEL.save(false);
+        assertFalse("turning the switch off didn't bring the AI label button back", ReelDeclutter.hideAiLabelButton(button));
+        assertEquals(ReelDeclutter.AI_BUTTON_ROUTE + ": 5 lists, 5 items, 1 removed. Last reason: "
+                        + ReelDeclutter.AI_LABEL_ATTRIBUTION + ". Removed: " + ReelDeclutter.AI_LABEL_ATTRIBUTION + " 1",
+                line(ReelDeclutter.AI_BUTTON_ROUTE));
+    }
+
+    /**
      * The Reels tab's own audio line row (#200) is drawn until the switch is on, then not, and it
      * comes back paused, before the settings are ready and once the switch is off again. The chips
      * switch alone doesn't touch it.

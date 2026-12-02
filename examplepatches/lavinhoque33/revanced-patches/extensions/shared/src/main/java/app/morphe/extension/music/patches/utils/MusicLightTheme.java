@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-01.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-28.
  * Written by lavinhoque33, 2026-11-25
@@ -43,6 +44,7 @@ public final class MusicLightTheme {
     private static final String LIBRARY_CHIP_HEADER_TAG = "morphe_light_library_chip_header";
     static final String DETAIL_CHIP_HEADER_TAG = "morphe_light_detail_chip_header";
     static final String DETAIL_BODY_TAG = "morphe_light_detail_body";
+    private static final String ACTIVITY_FEED_ROW = "activity_feed_item.";
     private static final String ROW_OVERLAY = "|music_overlay.";
     private static final String ROW_WRAPPER = "music_list_item_wrapper.";
     private static final int STOCK_BLACK = 0xFF000000;
@@ -223,6 +225,18 @@ public final class MusicLightTheme {
 
         MusicLightDetailHeader.fadeCoverHeader(host);
         return color;
+    }
+
+    /**
+     * The fill color an Elements style binder is about to give a background, with the path of the element it
+     * styles. The rows of the bell Activity page carry a literal black that no theme role reaches, so on the
+     * Light surface they would hide their own dark text. The fill is repainted from this color, so the rows
+     * change here rather than on the view that shows them.
+     */
+    public static int styleElementsFill(StringBuilder path, int color) {
+        if (color != STOCK_BLACK && color != STOCK_BLACK4) return color;
+
+        return path != null && path.indexOf(ACTIVITY_FEED_ROW) == 0 ? SURFACE : color;
     }
 
     /**

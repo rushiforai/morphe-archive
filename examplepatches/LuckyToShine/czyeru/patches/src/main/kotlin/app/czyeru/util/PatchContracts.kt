@@ -68,3 +68,7 @@ fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequ
         at = classDefByOrNull(at)?.superclass
     }
 }
+
+/** Whether [type] is [target] or extends it within [maxDepth] superclasses (Hushfeed's BytecodeUtils). */
+fun BytecodePatchContext.extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
+    superclassChain(type, maxDepth).any { it == target }

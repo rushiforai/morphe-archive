@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.Set;
 
 import dev.jason.gboardpatches.extension.keyboard.GboardLatinGlobeKeyIgnoreIntervalSettings;
-import dev.jason.gboardpatches.extension.zhuyinbottomrow.GboardZhuyinBottomRowWeightSettings;
 
 @RunWith(RobolectricTestRunner.class)
 public final class GboardPatchesBackupManagerTest {
@@ -153,64 +152,6 @@ public final class GboardPatchesBackupManagerTest {
         }
         assertEquals(GboardPatchesBackupManager.ModuleStatus.PREVIOUS_VALUES_RESTORED,
                 result.getModules().get(2).getStatus());
-    }
-
-    @Test
-    public void zhuyinStringBackupRestoresNativeTypesAndExportsPortableTypes()
-            throws Exception {
-        Map<String, SharedPreferences> stores = stores();
-        SharedPreferences zhuyin = stores.get(GboardZhuyinBottomRowWeightSettings.PREF_FILE);
-        zhuyin.edit()
-                .putBoolean(GboardZhuyinBottomRowWeightSettings.PREF_KEY_ENABLED, true)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SWITCH_TO_SYMBOL, 150)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A02, 100)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SWITCH_TO_NEXT_LANGUAGE,
-                        100)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SPACE, 200)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A06, 100)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A08, 200)
-                .putInt(GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_IME_ACTION, 150)
-                .commit();
-        JSONObject backup = new JSONObject(GboardPatchesBackupManager.exportBackup(stores));
-        JSONObject entries = entriesByModuleId(backup)
-                .get("gboard-patches.zhuyin-bottom-row");
-
-        assertEquals("boolean", entries
-                .getJSONObject(GboardZhuyinBottomRowWeightSettings.PREF_KEY_ENABLED)
-                .getString("type"));
-        List<String> weightKeys = List.of(
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SWITCH_TO_SYMBOL,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A02,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SWITCH_TO_NEXT_LANGUAGE,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_SPACE,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A06,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_A08,
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_WEIGHT_IME_ACTION);
-        for (String key : weightKeys) {
-            assertEquals("int", entries.getJSONObject(key).getString("type"));
-        }
-        replaceWithString(entries, GboardZhuyinBottomRowWeightSettings.PREF_KEY_ENABLED, "true");
-        for (String key : weightKeys) {
-            replaceWithString(entries, key, entries.getJSONObject(key).getString("value"));
-        }
-        zhuyin.edit().clear().commit();
-
-        String stringBackup = backup.toString();
-        GboardPatchesBackupManager.RestoreResult result =
-                GboardPatchesBackupManager.restoreBackup(stores, stringBackup,
-                        Set.of("gboard-patches.zhuyin-bottom-row"));
-        GboardPatchesBackupManager.RestorePreview preview =
-                GboardPatchesBackupManager.inspectRestore(stores, stringBackup,
-                        Set.of("gboard-patches.zhuyin-bottom-row"));
-
-        assertTrue(result.isSuccess());
-        assertTrue(zhuyin.getAll().get(
-                GboardZhuyinBottomRowWeightSettings.PREF_KEY_ENABLED) instanceof Boolean);
-        for (String key : weightKeys) {
-            assertTrue(zhuyin.getAll().get(key) instanceof Integer);
-        }
-        assertEquals(0, preview.getDifferenceCount());
-        assertEquals(8, preview.getUnchangedCount());
     }
 
     @Test

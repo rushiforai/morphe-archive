@@ -16,6 +16,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 import sabp.morphe.patches.smartaudiobook.smartAudioBookCompatibility
@@ -48,7 +49,7 @@ private const val CHARACTER = "$SABP/CharacterDescription;"
 private const val SLEEP_SETTINGS = "$SABP/PlayerSettingsSleepActivity;"
 private const val SETTINGS_ACTIVITY = "$SABP/PlayerSettingsActivity;"
 private const val LIBRARY_ACTIVITY = "$SABP/LibraryActivity;"
-const val EPPY_VERSION = "0.18.1"
+// EPPY_VERSION is generated from gradle.properties (patches/build.gradle.kts), so it can't fall behind a release.
 private const val EPPY_ACTIVITY = "app.morphe.extension.sabp.EppyActivity"
 
 private fun newLauncherFilter(doc: org.w3c.dom.Document): Element =
@@ -133,6 +134,28 @@ private val eppyUiBytecodePatch = bytecodePatch(
             service.methods.filter {
                 it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "I", "Z") && it.returnType == "V"
             }.singleOrNull()?.asReference()
+        }
+        // Exact position and seek (Filled passages): the whole-second seek reads PlayerService's player object (a
+        // private field) and calls its ms seek; that object's ms getter reads MediaPlayer.getCurrentPosition. (The
+        // filePosition getter reads the saved position from BookData instead, so it can't lead there.)
+        val exact = if (seekTo == null) null else hooks.optional("exactPosition") {
+            fun Method.calls(name: String) = methodCalls().any { it.definingClass == "Landroid/media/MediaPlayer;" && it.name == name }
+            val seekBody = service.methods.single { m ->
+                m.name == seekTo.name && m.returnType == seekTo.returnType &&
+                    m.parameterTypes.map(CharSequence::toString) == seekTo.parameterTypes.map(CharSequence::toString)
+            }
+            seekBody.implementation?.instructions
+                ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                ?.filter { it.definingClass == PLAYER_SERVICE }
+                ?.distinctBy { it.name + it.type }
+                ?.mapNotNull { field ->
+                    val player = classDefByOrNull(field.type) ?: return@mapNotNull null
+                    val ms = player.methods.singleOrNull { it.parameterTypes.isEmpty() && it.returnType == "I" && it.calls("getCurrentPosition") }
+                    val seek = player.methods.singleOrNull {
+                        it.parameterTypes.map(CharSequence::toString) == listOf("I") && it.returnType == "V" && it.calls("seekTo")
+                    }
+                    if (ms != null && seek != null) Triple(field, ms.asReference(), seek.asReference()) else null
+                }?.singleOrNull()
         }
         // Bookmark and character files (static helpers that read/write <folder>/*.sabp.xml).
         fun staticIo(cls: String, key: String): Pair<MethodReference?, MethodReference?> {
@@ -348,7 +371,8 @@ private val eppyUiBytecodePatch = bytecodePatch(
         // Package-private targets must be public: the extension lives in another package.
         listOfNotNull(books, coverKeys, loadCovers, seekTracking, seekTo, filePosition, jump, loadBookmarks, saveBookmarks,
             loadCharacters, saveCharacters, setSpeed, sleepRemaining, setBoost, setId3, setEqualizer, setRepeat,
-            setSkipStartEnd, exitService, fullScan).forEach { makeAccessible(it) }
+            setSkipStartEnd, exitService, fullScan, exact?.second, exact?.third).forEach { makeAccessible(it) }
+        exact?.let { makeFieldAccessible(it.first) }
 
         // Hidden folders (.stversions, .stfolder, .trash…) are never listed, so never scanned as books.
         folderAdd?.let { (found, at, name) ->
@@ -531,6 +555,32 @@ private val eppyUiBytecodePatch = bytecodePatch(
                 """
                 check-cast p0, $LIBRARY_ACTIVITY
                 invoke-virtual {p0}, ${it.smali()}
+                return-void
+                """,
+            )
+        }
+        // Only p0 is used: the stubs' Java bodies leave no spare register.
+        exact?.let { (field, ms, seek) ->
+            stub("filePositionMs").replaceBody(
+                """
+                check-cast p0, $PLAYER_SERVICE
+                iget-object p0, p0, ${field.definingClass}->${field.name}:${field.type}
+                if-eqz p0, :eppy_none
+                invoke-virtual {p0}, ${ms.smali()}
+                move-result p0
+                return p0
+                :eppy_none
+                const/4 p0, -0x1
+                return p0
+                """,
+            )
+            stub("seekToMs").replaceBody(
+                """
+                check-cast p0, $PLAYER_SERVICE
+                iget-object p0, p0, ${field.definingClass}->${field.name}:${field.type}
+                if-eqz p0, :eppy_none
+                invoke-virtual {p0, p1}, ${seek.smali()}
+                :eppy_none
                 return-void
                 """,
             )
@@ -723,12 +773,19 @@ val eppyUiPatch = resourcePatch(
                     setAttribute("android:value", "On-device transcription of the user's audiobook for read-along")
                 })
             })
+            // A Filled passage keeps playing with the screen off: a media service of eppy's own while a clip plays.
+            application.appendChild(doc.createElement("service").apply {
+                setAttribute("android:name", "app.morphe.extension.sabp.read.NarrationService")
+                setAttribute("android:exported", "false")
+                setAttribute("android:foregroundServiceType", "mediaPlayback")
+            })
             val declared = doc.getElementsByTagName("uses-permission").let { perms ->
                 (0 until perms.length).map { (perms.item(it) as Element).getAttribute("android:name") }.toSet()
             }
             listOf(
                 "android.permission.FOREGROUND_SERVICE",
                 "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+                "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
                 "android.permission.WAKE_LOCK",
                 "android.permission.POST_NOTIFICATIONS",
             ).filter { it !in declared }.forEach { perm ->
@@ -785,6 +842,13 @@ private fun MethodReference.smali(): String =
 private fun MutableMethod.replaceBody(smali: String) {
     removeInstructions(0, instructions.size)
     addInstructions(0, smali.trimIndent())
+}
+
+/** Makes a field public, private ones too (the extension reads it from another package). */
+private fun BytecodePatchContext.makeFieldAccessible(ref: FieldReference) {
+    val field = mutableClassDefBy(ref.definingClass).fields.firstOrNull { it.name == ref.name && it.type == ref.type }
+        ?: throw PatchException("Smart AudioBook Player: field ${ref.name} not found in ${ref.definingClass}.")
+    field.setAccessFlags((field.accessFlags and (AccessFlags.PRIVATE.value or AccessFlags.PROTECTED.value).inv()) or AccessFlags.PUBLIC.value)
 }
 
 /** Makes a package-private method (and its class) public. Private methods are left alone. */

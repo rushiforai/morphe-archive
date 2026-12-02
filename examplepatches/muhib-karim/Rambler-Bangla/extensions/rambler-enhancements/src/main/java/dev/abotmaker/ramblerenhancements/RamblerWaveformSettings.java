@@ -91,7 +91,19 @@ public final class RamblerWaveformSettings {
             DEFAULT_GLOW_INTENSITY,
             DEFAULT_VOICE_RESPONSE);
 
+    private static final Object SNAPSHOT_CACHE_LOCK = new Object();
+    private static volatile SharedPreferences cachedSnapshotPrefs;
+    private static volatile SettingsSnapshot cachedSnapshot;
+    private static volatile SharedPreferences registeredListenerPrefs;
+    private static final SharedPreferences.OnSharedPreferenceChangeListener CACHE_INVALIDATION_LISTENER =
+            (prefs, key) -> invalidateCache();
+
     private RamblerWaveformSettings() {
+    }
+
+    private static void invalidateCache() {
+        cachedSnapshotPrefs = null;
+        cachedSnapshot = null;
     }
 
     public static final class SettingsSnapshot {
@@ -300,6 +312,10 @@ public final class RamblerWaveformSettings {
         if (preferences == null) {
             return DEFAULT_SNAPSHOT;
         }
+        SettingsSnapshot cached = cachedSnapshot;
+        if (cached != null && preferences == cachedSnapshotPrefs) {
+            return cached;
+        }
         try {
             Map<String, ?> values = preferences.getAll();
             String listeningStyle = normalizeListeningStyle(asString(values.get(PREF_KEY_LISTENING_STYLE)));
@@ -313,7 +329,7 @@ public final class RamblerWaveformSettings {
                     asFloat(values.get(PREF_KEY_GLOW_INTENSITY), DEFAULT_GLOW_INTENSITY));
             float voiceResponse = clampVoiceResponse(
                     asFloat(values.get(PREF_KEY_VOICE_RESPONSE), DEFAULT_VOICE_RESPONSE));
-            return new SettingsSnapshot(
+            SettingsSnapshot built = new SettingsSnapshot(
                     listeningStyle,
                     processingStyle,
                     listeningColor,
@@ -322,6 +338,26 @@ public final class RamblerWaveformSettings {
                     dotSpacingDp,
                     glowIntensity,
                     voiceResponse);
+            synchronized (SNAPSHOT_CACHE_LOCK) {
+                if (registeredListenerPrefs != preferences) {
+                    if (registeredListenerPrefs != null) {
+                        try {
+                            registeredListenerPrefs.unregisterOnSharedPreferenceChangeListener(
+                                    CACHE_INVALIDATION_LISTENER);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    try {
+                        preferences.registerOnSharedPreferenceChangeListener(
+                                CACHE_INVALIDATION_LISTENER);
+                    } catch (Throwable ignored) {
+                    }
+                    registeredListenerPrefs = preferences;
+                }
+                cachedSnapshotPrefs = preferences;
+                cachedSnapshot = built;
+            }
+            return built;
         } catch (Throwable throwable) {
             logWarningSafely("Failed to read Rambler waveform preferences", throwable);
             return DEFAULT_SNAPSHOT;
@@ -368,9 +404,11 @@ public final class RamblerWaveformSettings {
         try {
             RamblerWaveformRuntime.seedApplicationContext(context);
             SharedPreferences preferences = preferencesOrNull(context);
-            return preferences != null && preferences.edit()
+            boolean ok = preferences != null && preferences.edit()
                     .putString(PREF_KEY_LISTENING_STYLE, normalizeListeningStyle(listeningStyle))
                     .commit();
+            invalidateCache();
+            return ok;
         } catch (Throwable throwable) {
             logWarningSafely("Failed to write listening animation", throwable);
             return false;
@@ -381,9 +419,11 @@ public final class RamblerWaveformSettings {
         try {
             RamblerWaveformRuntime.seedApplicationContext(context);
             SharedPreferences preferences = preferencesOrNull(context);
-            return preferences != null && preferences.edit()
+            boolean ok = preferences != null && preferences.edit()
                     .putString(PREF_KEY_PROCESSING_STYLE, normalizeProcessingStyle(processingStyle))
                     .commit();
+            invalidateCache();
+            return ok;
         } catch (Throwable throwable) {
             logWarningSafely("Failed to write processing animation", throwable);
             return false;
@@ -399,12 +439,14 @@ public final class RamblerWaveformSettings {
         try {
             RamblerWaveformRuntime.seedApplicationContext(context);
             SharedPreferences preferences = preferencesOrNull(context);
-            return preferences != null && preferences.edit()
+            boolean ok = preferences != null && preferences.edit()
                     .putString(PREF_KEY_GLOW_LOOK, normalizeGlowLook(glowLook))
                     .putFloat(PREF_KEY_DOT_SPACING_DP, clampDotSpacingDp(dotSpacingDp))
                     .putFloat(PREF_KEY_GLOW_INTENSITY, clampGlowIntensity(glowIntensity))
                     .putFloat(PREF_KEY_VOICE_RESPONSE, clampVoiceResponse(voiceResponse))
                     .commit();
+            invalidateCache();
+            return ok;
         } catch (Throwable throwable) {
             logWarningSafely("Failed to write Hex tuning", throwable);
             return false;
@@ -469,11 +511,13 @@ public final class RamblerWaveformSettings {
                 if (normalizedHex == null) {
                     return false;
                 }
-                return preferences.edit()
+                boolean ok = preferences.edit()
                         .putString(valueKey, normalizedHex)
                         .putString(selectionKey, COLOR_SELECTION_CUSTOM)
                         .putString(customKey, normalizedHex)
                         .commit();
+                invalidateCache();
+                return ok;
             }
             String normalized = normalizeColorValue(rawValue);
             String selection = selectionForColorValue(normalized);
@@ -483,7 +527,9 @@ public final class RamblerWaveformSettings {
             if (COLOR_SELECTION_CUSTOM.equals(selection)) {
                 editor.putString(customKey, normalized);
             }
-            return editor.commit();
+            boolean ok = editor.commit();
+            invalidateCache();
+            return ok;
         } catch (Throwable throwable) {
             logWarningSafely("Failed to write waveform color", throwable);
             return false;

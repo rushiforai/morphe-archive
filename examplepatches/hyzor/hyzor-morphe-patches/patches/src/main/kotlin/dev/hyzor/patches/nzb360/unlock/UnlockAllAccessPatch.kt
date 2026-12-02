@@ -17,8 +17,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11x
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import dev.hyzor.patches.nzb360.shared.Constants.NZB360
 
 /**
@@ -35,8 +37,8 @@ import dev.hyzor.patches.nzb360.shared.Constants.NZB360
  * `isUnlocked(service, ignoreAllAccess)` is the only place that combines them: an active All
  * Access subscription unlocks every service unless the caller explicitly asks to ignore it,
  * otherwise the cached per-service status decides. `isLocked(service)` and
- * `isLocked(service, ignoreAllAccess)` are its inverted delegating wrappers, and the 147
- * `isLocked` call sites in 25.3 (dashboard, module screens, settings) all end up there.
+ * `isLocked(service, ignoreAllAccess)` are its inverted delegating wrappers, and the 153
+ * `isLocked` call sites in 25.4 (dashboard, module screens, settings) all end up there.
  *
  * The patch therefore rewrites the licensing predicates, not the UI:
  *
@@ -94,9 +96,6 @@ private fun MutableMethod.returnBoolean(value: Boolean) {
     addInstructions(0, "const/4 v0, $constant\nreturn v0")
 }
 
-/** `invoke-static {value}, Landroidx/compose/runtime/l;->h(Ljava/lang/Object;)Lc74;` */
-private const val MUTABLE_STATE_OF = "Landroidx/compose/runtime/l;->h(Ljava/lang/Object;)Lc74;"
-
 private const val MONTHLY_PLAN = "Monthly"
 private const val YEARLY_PLAN = "Yearly"
 
@@ -104,9 +103,16 @@ private const val YEARLY_PLAN = "Yearly"
  * Changes the Upgrade Center's remembered plan seed from `"Monthly"` to `"Yearly"`.
  *
  * The seed is identified by its data flow, not by position: it is the `"Monthly"` const-string
- * whose register is passed straight to Compose's `mutableStateOf` helper (`l.h`). The other
- * `"Monthly"` const-string in the method is the toggle button's label, which must stay.
- * Matching on that data flow fails loudly if the Compose compiler changes the shape.
+ * whose register is passed to Compose's state factory and whose result is cast to that
+ * factory's return type. The other `"Monthly"` const-string in the method is the toggle
+ * button's label, which is passed to `SubscriptionToggleButton` and must stay.
+ *
+ * The factory reference itself is not pinned. R8 repackages the Compose runtime on every
+ * build, and 25.4 moved the helper from
+ * `Landroidx/compose/runtime/l;->h(Ljava/lang/Object;)Lc74;` to
+ * `Landroidx/compose/runtime/m;->i(Ljava/lang/Object;)Lra4;`. Matching the shape instead of
+ * the reference keeps the edit working across those renames, and still fails loudly if the
+ * Compose compiler changes how the remembered value is created.
  */
 private fun MutableMethod.defaultPlanToYearly() {
     val body = instructions
@@ -130,12 +136,36 @@ private fun MutableMethod.defaultPlanToYearly() {
     replaceInstruction(seed, "const-string v$register, \"$YEARLY_PLAN\"")
 }
 
-/** Whether the const-string at [index] is the value the Compose state is created with. */
-private fun List<BuilderInstruction>.seedsMutableState(index: Int, register: Int): Boolean =
-    drop(index + 1).take(8).any { next ->
-        next.opcode == Opcode.INVOKE_STATIC &&
-            next is Instruction35c &&
-            next.reference.toString() == MUTABLE_STATE_OF &&
-            next.registerCount == 1 &&
-            next.registerC == register
+/**
+ * Whether the const-string at [index] is the value the Compose state is created with.
+ *
+ * The state factory is any static call with a single object result that takes the string
+ * register, and the result must be moved and then `check-cast` to the factory's declared
+ * return type — the shape Compose emits for `remember { mutableStateOf(...) }`.
+ */
+private fun List<BuilderInstruction>.seedsMutableState(index: Int, register: Int): Boolean {
+    val window = drop(index + 1).take(8)
+    val callIndex = window.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.INVOKE_STATIC &&
+            instruction is Instruction35c &&
+            instruction.registerCount in 1..3 &&
+            listOf(instruction.registerC, instruction.registerD, instruction.registerE)
+                .take(instruction.registerCount)
+                .contains(register) &&
+            (instruction.reference as? MethodReference)?.returnType?.startsWith("L") == true
     }
+    if (callIndex < 0) return false
+
+    val call = window[callIndex] as Instruction35c
+    val stateType = (call.reference as MethodReference).returnType
+    val result = window.getOrNull(callIndex + 1) ?: return false
+    if (result.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+
+    val resultRegister = (result as Instruction11x).registerA
+    return window.drop(callIndex + 2).take(6).any { instruction ->
+        instruction.opcode == Opcode.CHECK_CAST &&
+            instruction is Instruction21c &&
+            instruction.registerA == resultRegister &&
+            instruction.reference.toString() == stateType
+    }
+}

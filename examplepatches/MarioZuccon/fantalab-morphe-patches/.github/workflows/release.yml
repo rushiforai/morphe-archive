@@ -1,0 +1,102 @@
+name: Release
+
+"on":
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Clones the Morphe tooling at the revisions pinned in scripts/bootstrap-deps.sh.
+      - name: Build the Morphe tooling from the pinned revisions
+        run: scripts/bootstrap-deps.sh
+
+      # Writes the Base64 Ed25519 key to the gitignored file Gradle reads.
+      - name: Write the bundle signing key
+        if: env.MORPHE_SIGNING_KEY != ''
+        run: |
+          umask 077
+          printf '%s\n' "$MORPHE_SIGNING_KEY" > morphe-signing.key
+
+      - name: Build and sign the patch bundle
+        run: ./gradlew :patches:buildAndroid
+
+      # Regenerates the metadata from the built bundle. patches-bundle.json is seeded from main
+      # first so a re-run keeps the existing created_at.
+      - name: Generate the source metadata
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/source-meta"
+          git fetch origin main
+          if git cat-file -e "origin/main:patches-bundle.json" 2>/dev/null; then
+            git show "origin/main:patches-bundle.json" > "$RUNNER_TEMP/source-meta/patches-bundle.json"
+          fi
+          ./gradlew :patches:generatePatchesList \
+            -PmetaOutputDir="$RUNNER_TEMP/source-meta" \
+            -PreleaseTag="$GITHUB_REF_NAME" \
+            -PreleaseRepo="$GITHUB_REPOSITORY"
+          ls -l "$RUNNER_TEMP/source-meta"
+
+      - name: Publish the source metadata to main
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          cp "$RUNNER_TEMP"/source-meta/patches-list.json \
+             "$RUNNER_TEMP"/source-meta/patches-bundle.json \
+             "$RUNNER_TEMP"/source-meta/PATCHES.md .
+          git add patches-list.json patches-bundle.json PATCHES.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): v$version source metadata [skip ci]"
+            git push origin main
+          fi
+
+      # Morphe Manager reads patches-bundle.json from main, so it must name this tag.
+      - name: Check the published source metadata names this tag
+        run: |
+          set -euo pipefail
+          jq -e --arg tag "$GITHUB_REF_NAME" --arg version "${GITHUB_REF_NAME#v}" '
+            .version == $version
+            and (.download_url | contains("/releases/download/" + $tag + "/"))
+          ' patches-bundle.json > /dev/null
+          test "$(jq -r .public_key patches-bundle.json)" = "$(tr -d '\n' < morphe-signing.pub)"
+
+      - name: Compute checksums
+        run: |
+          cd patches/build/libs
+          sha256sum patches-*.mpp > SHA256SUMS.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          title="${tag#v}"
+          assets=(patches/build/libs/patches-*.mpp patches/build/libs/SHA256SUMS.txt)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
+            gh release create "$tag" --title "$title" --generate-notes "${assets[@]}"
+          fi

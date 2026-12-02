@@ -25,6 +25,9 @@ _Avoid_: force read, read all the file.
 
 **Skipped-passage crossing**: the moment normal playback reaches a skipped passage and the narration carries on after it. Seeking or jumping over a skipped passage is not a crossing.
 
+**Filled passage**, **Confirmed skipped passage**, **Narrate skipped passages** and **Play narration** are defined in the
+Narrator voice repo's `GLOSSARY.md` (`../Narrator voice/` in the workspace) and mean the same here.
+
 **Pause at skipped passages**: a switch on each device (phone, tablet, PC), for every book, that makes a skipped-passage crossing pause playback and tell the listener, even when the app isn't in front, instead of only offering a pause. A minimum size (any, 50, 100 or 200 words) leaves smaller passages with only the offer.
 _Avoid_: pause on missing text, auto-pause.
 

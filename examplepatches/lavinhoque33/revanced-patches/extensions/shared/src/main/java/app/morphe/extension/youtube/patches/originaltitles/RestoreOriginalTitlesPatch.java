@@ -4,6 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3447
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-01.
  */
 
 package app.morphe.extension.youtube.patches.originaltitles;
@@ -50,6 +51,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.utils.ByteTrieSearch;
+import app.morphe.extension.shared.utils.ElementTemplates;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.StringRef;
 import app.morphe.extension.shared.utils.Utils;
@@ -137,27 +139,27 @@ public final class RestoreOriginalTitlesPatch {
     /** If the titles that are not DeArrow titles are cleaned up. */
     static final boolean CLEAN_UP_TITLES = Settings.DEARROW_CLEAN_UP_TITLES.get();
 
-    private static final String DESCRIPTION_IDENTIFIER = "description_rich_text_list.eml";
+    private static final String DESCRIPTION_IDENTIFIER = "description_rich_text_list.e";
     /**
      * Description of the description panel of a Short, which is a single text with its runs.
      */
-    private static final String SHORTS_DESCRIPTION_IDENTIFIER = "cell_description_body.eml";
+    private static final String SHORTS_DESCRIPTION_IDENTIFIER = "cell_description_body.e";
 
     private static final String DESCRIPTION_REDIRECT_PATH = "/redirect";
 
     /**
      * Title of the player overlay, which does not include the video id.
      */
-    private static final String PLAYER_OVERLAY_IDENTIFIER = "player_overlay_video_heading.eml";
+    private static final String PLAYER_OVERLAY_IDENTIFIER = "player_overlay_video_heading.e";
 
     /**
      * Header of the channel page, with the first line of the channel description.
      */
-    private static final String CHANNEL_HEADER_IDENTIFIER = "page_header.eml";
+    private static final String CHANNEL_HEADER_IDENTIFIER = "page_header.e";
     /**
      * Panel opened from the channel header, with the entire channel description.
      */
-    private static final String CHANNEL_ABOUT_IDENTIFIER = "about_channel_view.eml";
+    private static final String CHANNEL_ABOUT_IDENTIFIER = "about_channel_view.e";
 
     /**
      * State of the description body, which is in the component of the title of the opened video
@@ -170,14 +172,14 @@ public final class RestoreOriginalTitlesPatch {
      * Top bar of the Shorts player. Its menu includes the item that opens the description panel,
      * which has the description state, but the top bar does not show the title.
      */
-    private static final String SHORTS_TOP_BAR_IDENTIFIER = "top_bar.eml";
+    private static final String SHORTS_TOP_BAR_IDENTIFIER = "top_bar.e";
 
     /**
      * Video of the card layout, such as the feed videos of a newer A/B test.
      * Its accessibility label is in the renderer context of the view model, two messages below the view model
      * that includes the title, and not a field of the view model as in the other video components.
      */
-    private static final String LOCKUP_IDENTIFIER = "lockup.eml";
+    private static final String LOCKUP_IDENTIFIER = "lockup.e";
 
     /**
      * Messages between the view model of {@link #LOCKUP_IDENTIFIER} and its accessibility label
@@ -616,16 +618,17 @@ public final class RestoreOriginalTitlesPatch {
             }
 
             if (identifier != null) {
-                final boolean isShortsDescription = identifier.startsWith(SHORTS_DESCRIPTION_IDENTIFIER);
-                if (isShortsDescription || identifier.startsWith(DESCRIPTION_IDENTIFIER)) {
+                final boolean isShortsDescription =
+                        ElementTemplates.startsWithTemplate(identifier, SHORTS_DESCRIPTION_IDENTIFIER);
+                if (isShortsDescription || ElementTemplates.startsWithTemplate(identifier, DESCRIPTION_IDENTIFIER)) {
                     return RESTORE_ORIGINAL && restoreDescription(root, textNodes, isShortsDescription)
                             ? ProtoNode.write(root) : bytes;
                 }
-                if (identifier.startsWith(CHANNEL_HEADER_IDENTIFIER)) {
+                if (ElementTemplates.startsWithTemplate(identifier, CHANNEL_HEADER_IDENTIFIER)) {
                     return RESTORE_ORIGINAL && restoreChannelHeader(textNodes)
                             ? ProtoNode.write(root) : bytes;
                 }
-                if (identifier.startsWith(CHANNEL_ABOUT_IDENTIFIER)) {
+                if (ElementTemplates.startsWithTemplate(identifier, CHANNEL_ABOUT_IDENTIFIER)) {
                     return RESTORE_ORIGINAL && restoreChannelAbout(root)
                             ? ProtoNode.write(root) : bytes;
                 }
@@ -651,7 +654,8 @@ public final class RestoreOriginalTitlesPatch {
             // Replaces titles seen before in other elements, such as the player overlay title
             // that does not include the video id but shows the same title as the watch page.
             // The player overlay shows the title of the opened video.
-            String preferredVideoId = identifier != null && identifier.startsWith(PLAYER_OVERLAY_IDENTIFIER)
+            String preferredVideoId = identifier != null
+                    && ElementTemplates.startsWithTemplate(identifier, PLAYER_OVERLAY_IDENTIFIER)
                     ? openedVideoId
                     : null;
             for (ProtoNode node : textNodes) {
@@ -1884,7 +1888,7 @@ public final class RestoreOriginalTitlesPatch {
                 }
             }
         }
-        if (title == null && !component.startsWith(SHORTS_TOP_BAR_IDENTIFIER)) {
+        if (title == null && !ElementTemplates.startsWithTemplate(component, SHORTS_TOP_BAR_IDENTIFIER)) {
             title = findOpenedVideoTitle(textNodes, texts);
         }
         if (title == null) {
@@ -1937,7 +1941,7 @@ public final class RestoreOriginalTitlesPatch {
                 titleNodes.add(node);
             } else if (text.equals(labeledLabel) && node.getParent() != null) {
                 labelMessages.add(node.getParent());
-                if (component.startsWith(LOCKUP_IDENTIFIER)) {
+                if (ElementTemplates.startsWithTemplate(component, LOCKUP_IDENTIFIER)) {
                     // The label is in the renderer context of the view model that includes the title.
                     ProtoNode labelMessage = node.getParent();
                     for (int depth = 0; depth < LOCKUP_LABEL_DEPTH && labelMessage.getParent() != null; depth++) {

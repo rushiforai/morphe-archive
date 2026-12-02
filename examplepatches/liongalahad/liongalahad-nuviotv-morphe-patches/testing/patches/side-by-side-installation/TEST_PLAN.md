@@ -1,6 +1,6 @@
 # Test plan
 
-Current port results: [0.9.0-beta validation](VALIDATION_0.9.0-beta.md). The historical results below retain their original version scope.
+See the [1.1.1 emulator results](../../VALIDATION_1.1.1.md) for the current stable target. The [0.9.0-beta report](VALIDATION_0.9.0-beta.md) and versioned checks below record earlier ports.
 
 ## NuvioTV 0.8.11-beta port evidence — 2026-08-29
 

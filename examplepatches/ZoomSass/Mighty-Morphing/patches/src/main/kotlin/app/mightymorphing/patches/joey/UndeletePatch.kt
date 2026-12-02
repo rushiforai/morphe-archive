@@ -41,7 +41,7 @@ private object LinkPreviewPickFingerprint : Fingerprint(
 @Suppress("unused")
 val undeletePatch = bytecodePatch(
     name = "Arctic Shift restore",
-    description = "Removed and deleted comments, and removed posts on the comments screen, get an Arctic Shift Restore button that brings back the archived text. Nothing is fetched until you tap it. Works with Modern UI or Classic. Turn it on in Joey Settings - Morphe Settings. Initial release, please report any issues or suggestions for improvements.",
+    description = "Adds a Restore button to removed and deleted comments, and to removed posts on the comments screen, that brings back the archived text from Arctic Shift. Nothing is fetched until you tap it. Works with Modern UI or Classic. Turn it on in Joey Settings - Morphe Settings.",
 ) {
     compatibleWith(JOEY)
 

@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
  * Modified by lavinhoque33, 2026-10-24
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.youtube.patches.utils;
@@ -49,6 +50,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
+import app.morphe.extension.shared.patches.glassmenus.GlassMenusPatch;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.Logger;
@@ -83,10 +85,13 @@ public final class LocalQueueSheet {
     private static final int SWIPE_DISMISS_FLING_VELOCITY_DP = 700;
 
     private final Context context;
+    private final boolean glass = GlassMenusPatch.isActive();
     private final int backgroundColor = ThemeUtils.getDialogBackgroundColor();
     private final int foregroundColor = ThemeUtils.getAppForegroundColor();
-    private final int mutedColor = withAlpha(foregroundColor, 0.62f);
+    // The dimmed text of the stock sheet is hard to read on the glass, over a bright screen.
+    private final int mutedColor = withAlpha(foregroundColor, glass ? 0.8f : 0.62f);
     private final int placeholderColor = withAlpha(foregroundColor, 0.12f);
+    private final int rippleColor = withAlpha(foregroundColor, 0.16f);
 
     private SheetBottomDialog.SlideDialog dialog;
     private ScrollView scrollView;
@@ -257,6 +262,7 @@ public final class LocalQueueSheet {
         final LocalQueuePatch.Item item;
         final SwipeRevealRow root;
         final LinearLayout foreground;
+        final QueueRowFill fill;
         final ImageView thumbnail;
         final TextView titleView;
         final TextView channelView;
@@ -265,13 +271,14 @@ public final class LocalQueueSheet {
         float shift;
 
         Row(String videoId, int index, @Nullable LocalQueuePatch.Item item,
-            SwipeRevealRow root, LinearLayout foreground, ImageView thumbnail, TextView titleView,
-            TextView channelView, View titleBar, View channelBar) {
+            SwipeRevealRow root, LinearLayout foreground, QueueRowFill fill, ImageView thumbnail,
+            TextView titleView, TextView channelView, View titleBar, View channelBar) {
             this.videoId = videoId;
             this.index = index;
             this.item = item;
             this.root = root;
             this.foreground = foreground;
+            this.fill = fill;
             this.thumbnail = thumbnail;
             this.titleView = titleView;
             this.channelView = channelView;
@@ -294,7 +301,7 @@ public final class LocalQueueSheet {
 
     private Row buildRow(String videoId, int index, @Nullable LocalQueuePatch.Item item) {
         final boolean nowPlaying = item == null;
-        final int rowColor = nowPlaying ? blend(backgroundColor, foregroundColor, 0.08f) : backgroundColor;
+        final QueueRowFill fill = QueueRowFill.create(nowPlaying, backgroundColor, foregroundColor, glass);
 
         SwipeRevealRow root = new SwipeRevealRow(context);
         FrameLayout reveal = new FrameLayout(context);
@@ -313,7 +320,7 @@ public final class LocalQueueSheet {
         foreground.setOrientation(LinearLayout.HORIZONTAL);
         foreground.setGravity(Gravity.CENTER_VERTICAL);
         foreground.setPadding(Dim.dp16, Dim.dp8, Dim.dp4, Dim.dp8);
-        foreground.setBackground(createRipple(rowColor, 0));
+        foreground.setBackground(fill.createBackground(rippleColor));
         root.addView(foreground, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -375,7 +382,7 @@ public final class LocalQueueSheet {
         View channelBar = createPlaceholderBar(Dim.dp(90), Dim.dp10);
         texts.addView(channelBar);
 
-        Row row = new Row(videoId, index, item, root, foreground, thumbnail, titleView,
+        Row row = new Row(videoId, index, item, root, foreground, fill, thumbnail, titleView,
                 channelView, titleBar, channelBar);
         if (nowPlaying) {
             String title = emptyToNull(VideoInformation.getVideoTitle());
@@ -399,7 +406,7 @@ public final class LocalQueueSheet {
             dialog.dismiss();
             LocalQueuePatch.play(row.videoId);
         });
-        root.configure(foreground, reveal, () -> LocalQueuePatch.remove(row.videoId));
+        root.configure(foreground, reveal, fill, () -> LocalQueuePatch.remove(row.videoId));
 
         return row;
     }
@@ -548,6 +555,7 @@ public final class LocalQueueSheet {
                 beginInteraction();
                 drag = new DragSession(row, event.getRawY());
                 row.foreground.setElevation(Dim.dp8);
+                row.fill.lift();
                 row.root.setScaleX(1.02f);
                 row.root.setScaleY(1.02f);
                 scrollView.postOnAnimation(drag.autoScroll);
@@ -639,6 +647,7 @@ public final class LocalQueueSheet {
                             row.shift = 0;
                         }
                         session.row.foreground.setElevation(0);
+                        session.row.fill.rest();
                         if (drag == session) {
                             drag = null;
                         }
@@ -660,6 +669,7 @@ public final class LocalQueueSheet {
         @Nullable
         private View foreground;
         private View reveal;
+        private QueueRowFill fill;
         private Runnable onDismiss;
         private float downX;
         private float downY;
@@ -671,9 +681,10 @@ public final class LocalQueueSheet {
             super(context);
         }
 
-        void configure(View foreground, View reveal, Runnable onDismiss) {
+        void configure(View foreground, View reveal, QueueRowFill fill, Runnable onDismiss) {
             this.foreground = foreground;
             this.reveal = reveal;
+            this.fill = fill;
             this.onDismiss = onDismiss;
         }
 
@@ -702,6 +713,7 @@ public final class LocalQueueSheet {
                         beginInteraction();
                         getParent().requestDisallowInterceptTouchEvent(true);
                         reveal.setVisibility(View.VISIBLE);
+                        fill.lift();
                         foreground.setPressed(false);
                         return true;
                     }
@@ -751,6 +763,7 @@ public final class LocalQueueSheet {
                                     public void onAnimationEnd(Animator animation) {
                                         foreground.animate().setListener(null);
                                         reveal.setVisibility(View.INVISIBLE);
+                                        fill.rest();
                                         endInteraction();
                                     }
                                 }).start();
@@ -926,17 +939,10 @@ public final class LocalQueueSheet {
         GradientDrawable content = new GradientDrawable();
         content.setColor(color);
         content.setCornerRadius(radius);
-        return new RippleDrawable(ColorStateList.valueOf(withAlpha(foregroundColor, 0.16f)), content, null);
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, null);
     }
 
-    private static int withAlpha(int color, float alpha) {
+    static int withAlpha(int color, float alpha) {
         return Color.argb(Math.round(255 * alpha), Color.red(color), Color.green(color), Color.blue(color));
-    }
-
-    private static int blend(int base, int over, float amount) {
-        return Color.rgb(
-                Math.round(Color.red(base) * (1 - amount) + Color.red(over) * amount),
-                Math.round(Color.green(base) * (1 - amount) + Color.green(over) * amount),
-                Math.round(Color.blue(base) * (1 - amount) + Color.blue(over) * amount));
     }
 }

@@ -10,6 +10,7 @@
  * QueueCommand again, like Morphe, instead of an inlined copy.
  * Modified by lavinhoque33, 2026-11-12.
  * Modified by lavinhoque33, 2026-11-26.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.misc;
@@ -18,10 +19,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioManager;
 import android.net.Uri;
 import android.os.SystemClock;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -54,6 +53,7 @@ import app.morphe.extension.music.patches.CrossfadeManager;
 import app.morphe.extension.music.patches.downloads.PillAvailability;
 import app.morphe.extension.music.patches.downloads.PillVideoSwitch;
 import app.morphe.extension.music.patches.jam.QueueCommand;
+import app.morphe.extension.music.patches.utils.MusicMediaSession;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoInformation;
 import app.morphe.extension.shared.requests.Requester;
@@ -231,7 +231,7 @@ public final class EnableAudioVideoSwitchPatch {
                 }
                 rememberSwitch(currentId, targetId);
                 AutoSongVersionPatch.keepChosenVersion(targetId, currentId);
-                boolean switched = switchInQueue(context, access, currentId, targetId);
+                boolean switched = switchInQueue(access, currentId, targetId);
                 Logger.printDebug(() -> "audio/video switch: interceptor queue result=" + switched
                         + " " + currentId + " -> " + targetId);
                 if (!switched
@@ -283,7 +283,6 @@ public final class EnableAudioVideoSwitchPatch {
      * Returns false before playback advanced, so the caller can fall back to a watch deep link.
      */
     static boolean switchInQueue(
-            Context context,
             @Nullable QueueAccess access,
             String currentId,
             String targetId
@@ -322,7 +321,8 @@ public final class EnableAudioVideoSwitchPatch {
             }
 
             modeSwitch = dispatchModeSwitch(access, currentId, targetId, request -> {
-                if (!CrossfadeManager.playNextForModeSwitch(request)) dispatchMediaKeyEvent(context);
+                // The media session of YouTube Music, as a media key would go to another app that played audio last.
+                if (!CrossfadeManager.playNextForModeSwitch(request)) MusicMediaSession.skipToNext();
             });
             finishReason = "queue-switch-unacknowledged";
             CrossfadeManager.ModeSwitch intent = modeSwitch;
@@ -424,25 +424,6 @@ public final class EnableAudioVideoSwitchPatch {
             } catch (InterruptedException ex) {
                 Thread.currentThread().interrupt();
                 return false;
-            }
-        }
-    }
-
-    /**
-     * Dispatches a media key event via AudioManager. This is the same mechanism used by Bluetooth
-     * headsets and does not require any special permissions. Both ACTION_DOWN and ACTION_UP are
-     * sent, as some players ignore events without a matching up event.
-     */
-    private static void dispatchMediaKeyEvent(Context context) {
-        if (context.getSystemService(Context.AUDIO_SERVICE) instanceof AudioManager audioManager) {
-            try {
-                long now = SystemClock.uptimeMillis();
-                audioManager.dispatchMediaKeyEvent(
-                        new KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT, 0));
-                audioManager.dispatchMediaKeyEvent(
-                        new KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_NEXT, 0));
-            } catch (Exception ex) {
-                Logger.printException(() -> "dispatchMediaKeyEvent failure", ex);
             }
         }
     }

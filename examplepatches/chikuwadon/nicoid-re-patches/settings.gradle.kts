@@ -1,7 +1,11 @@
 rootProject.name = "nicoid-re-patches"
 
 pluginManagement {
+    providers.gradleProperty("nicoidUpstreamRoot").orNull?.let {
+        includeBuild(file("$it/morphe-patches-gradle-plugin-2.1.2"))
+    }
     repositories {
+        mavenCentral()
         gradlePluginPortal()
         google()
         maven {
@@ -22,7 +26,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        // Latest stable Android Gradle plugin compatible with Gradle 9.9.2.
+        // Latest stable Android Gradle plugin compatible with the Gradle 9.9.x series.
         classpath("com.android.tools.build:gradle:9.5.1")
 
         // Security updates for AGP / Morphe buildscript transitive dependencies.
@@ -69,5 +73,11 @@ gradle.beforeProject {
         resolutionStrategy.eachDependency {
             targets["${requested.group}:${requested.name}"]?.let { useVersion(it) }
         }
+    }
+}
+
+providers.gradleProperty("nicoidUpstreamRoot").orNull?.let {
+    includeBuild(file("$it/morphe-patcher-2.7.0")) {
+        dependencySubstitution { substitute(module("app.morphe:morphe-patcher")).using(project(":")) }
     }
 }

@@ -25,11 +25,11 @@ private const val APP_MENU_CLASS =
 @Suppress("unused")
 val forceAdaptiveDarkModePatch = bytecodePatch(
     name = "Unified Dark Mode & True AMOLED Websites",
-    description = "Synchronizes website dark mode with the browser theme, removes dim overlays, and applies pure AMOLED black backgrounds when enabled.",
+    description = "Disables Samsung's tinted dark shader (VAX) and dim overlay (NightDim) at the engine level and enables native Chromium Blink CIELAB dark mode. Websites with their own dark theme load natively, while light-only sites darken cleanly without color distortion, dimmed images, or inverted icons and logos. The obsolete website dark-mode toggle is hidden (use Light/Dark mode in the browser menu to switch any site manually). Also includes optional pure #000000 AMOLED mode for websites.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_SBROWSER)
-    dependsOn(sbrowserXCorePatch)
+    dependsOn(sbrowserXCorePatch, nativeDarkModeIconGuardPatch)
 
     execute {
         // 1. DarkModeUtils.isContentDarkModeEnabled()Z (.locals 3)

@@ -136,3 +136,18 @@ AGENT.local.md
 .agents/runtime/
 .agents/tmp/
 # END UNIVERSAL AGENT KIT
+
+# Private APK inputs, outputs, signing material, runtime logs and local evidence
+*.apks
+*.apkm
+*.xapk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pk8
+artifacts/
+private/
+public-beta/
+__pycache__/

@@ -1444,8 +1444,19 @@ object NuvioMergedProgress {
                     stage("reading watched episode membership")
                     sourceWatched[source] = invokeSuspending(provider, "g") as? Map<String, Set<Any>> ?: emptyMap()
                     if (deferred()) return@providerResult
-                    if (!startupReconcile) sourceWatchedItems[source] = (findMethod(provider.javaClass, "d", 0).invoke(provider) as Flow<Any>)
+                    val providerWatched = (findMethod(provider.javaClass, "d", 0).invoke(provider) as Flow<Any>)
                         .first() as? List<Any> ?: emptyList()
+                    // Startup keeps only watched times for visible/pending partial episodes. A completion on
+                    // another device must supersede this device's older partial play without a manual sync.
+                    sourceWatchedItems[source] = if (!startupReconcile) providerWatched else {
+                        val episodes = HashSet<NuvioLocalOverlay.Key>()
+                        items.forEach { episodes.add(playbackKey(it)) }
+                        NuvioPlaybackBridge.entries(cacheKey).forEach {
+                            if (it.action == NuvioLocalOverlay.Action.PLAY) episodes.add(it.key)
+                        }
+                        NuvioMergeWork.watchedFor(providerWatched, episodes, episodes.mapTo(HashSet()) { it.id },
+                            { findMethod(it.javaClass, "getContentId", 0).invoke(it).toString().removePrefix("imdb:") }, ::playbackKey)
+                    }
                     if (deferred()) return@providerResult
                     stage("reading show aliases")
                     val aliases = invokeSuspending(provider, providerLayout.siblingsMethod) as? Map<String, Set<String>> ?: emptyMap()
@@ -1538,6 +1549,18 @@ object NuvioMergedProgress {
                 }
             }
         }
+        // Exact watched times only for episodes that have a playback record in the same source.
+        val episodeWatchedAt = sourceWatchedItems.mapValues { (source, watchedItems) ->
+            val playing = sourceItems[source].orEmpty().mapTo(HashSet(), ::playbackKey)
+            val times = HashMap<NuvioLocalOverlay.Key, Long>()
+            for (item in NuvioMergeWork.watchedFor(watchedItems, playing, playing.mapTo(HashSet()) { it.id },
+                    { findMethod(it.javaClass, "getContentId", 0).invoke(it).toString().removePrefix("imdb:") }, ::playbackKey)) {
+                val at = playbackNumber(item, "getWatchedAt")
+                val episode = playbackKey(item)
+                if (at > (times[episode] ?: Long.MIN_VALUE)) times[episode] = at
+            }
+            times
+        }
         val merged = ArrayList<Any>()
         val mergedSeeds = ArrayList<Any>()
         val origins = HashMap<String, String>()
@@ -1554,7 +1577,8 @@ object NuvioMergedProgress {
                 val id = findMethod(item.javaClass, "getContentId", 0).invoke(item).toString()
                 val watched = (number(item, "getSeason").toInt() to number(item, "getEpisode").toInt()) in
                     sourceWatched[winner.first]?.get(id).orEmpty()
-                if (!NuvioMergeWork.retainPlayback(number(item, "getLastWatched").toLong(), watched, completedAt)) continue
+                if (!NuvioMergeWork.retainPlayback(number(item, "getLastWatched").toLong(), watched, completedAt,
+                        episodeWatchedAt[winner.first]?.get(playbackKey(item)))) continue
                 val episode = key(item)
                 val old = coherent[episode]
                 if (old == null || better(item, old, recent)) coherent[episode] = item
@@ -1588,9 +1612,22 @@ object NuvioMergedProgress {
         val publishedKeys = published.mapTo(HashSet(), ::key)
         val removed = previous.keys.count { it !in publishedKeys }
         val publishedSiblings = siblings.mapValues { (_, ids) -> ids.toSet() }
+        // Retire only after the new provider baseline has been installed, never on a read notification.
+        fun reconcileLocalPlayback() {
+            for ((source, records) in sourceItems) {
+                val destination = when (source) { "Trakt" -> "TRAKT"; "Simkl" -> "SIMKL"; "MDBList" -> "MDBLIST"; else -> "NUVIO_SYNC" }
+                if (source in unavailable || (destination == "NUVIO_SYNC" && destination !in selected)) continue
+                NuvioPlaybackBridge.reconcile(cacheKey, destination, records, sourceSeeds[source].orEmpty(),
+                    sourceWatched[source].orEmpty() as Map<String, Set<Pair<Int, Int>>>, publishedSiblings,
+                    refreshProviders && !startupReconcile, snapshotStartedAt, sourceWatchedItems[source].orEmpty(),
+                    published, publishedSeeds, watchedHistory as Map<String, Set<Pair<Int, Int>>>, watchedItems)
+            }
+        }
         if (startupReconcile && published == mergedProgress.value && publishedSeeds == mergedNextUpSeeds.value &&
             watchedHistory == mergedWatchedHistory && publishedSiblings == mergedShowSiblings) {
             Log.d(TAG, "Startup snapshots unchanged; no publication or cache write")
+            // An unchanged provider snapshot can still supersede a stale local partial play.
+            reconcileLocalPlayback()
             finishStartupReconciliation(unavailable, sourceCounts)
             return
         }
@@ -1616,15 +1653,7 @@ object NuvioMergedProgress {
                 refreshMenu()
         }
         if (!committed) return
-        // Retire only after the new provider baseline has been installed, never on a read notification.
-        for ((source, records) in sourceItems) {
-            val destination = when (source) { "Trakt" -> "TRAKT"; "Simkl" -> "SIMKL"; "MDBList" -> "MDBLIST"; else -> "NUVIO_SYNC" }
-            if (source in unavailable || (destination == "NUVIO_SYNC" && destination !in selected)) continue
-            NuvioPlaybackBridge.reconcile(cacheKey, destination, records, sourceSeeds[source].orEmpty(),
-                sourceWatched[source].orEmpty() as Map<String, Set<Pair<Int, Int>>>, publishedSiblings,
-                refreshProviders && !startupReconcile, snapshotStartedAt, sourceWatchedItems[source].orEmpty(),
-                published, publishedSeeds, watchedHistory as Map<String, Set<Pair<Int, Int>>>, watchedItems)
-        }
+        reconcileLocalPlayback()
         if (startupReconcile) {
             cachedHistoryTime = System.currentTimeMillis()
             persistMembership(mergedWatchedHistory, mergedShowSiblings, cachedHistoryTime, cacheKey)

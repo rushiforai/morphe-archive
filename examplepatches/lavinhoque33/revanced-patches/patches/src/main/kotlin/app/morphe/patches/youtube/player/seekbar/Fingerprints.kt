@@ -5,7 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-11-17 and 2026-12-01.
  */
 
 package app.morphe.patches.youtube.player.seekbar
@@ -542,6 +542,17 @@ internal object ShortsDisableSeekbarThumbnailsFeatureFlagFingerprint : Fingerpri
     filters = listOf(
         literal(45787901)
     )
+)
+
+/**
+ * Time under the finger of the Shorts scrub preview, set at every move of the seekbar.
+ * The class is named in a layout, so it is not obfuscated and has the same two methods in every version.
+ */
+internal object ShortsScrubbedPreviewTimeFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/apps/youtube/app/extensions/reel/watch/player/ReelScrubbedPreviewView;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("J")
 )
 
 internal object CustomSeekbarThumbOnDrawFingerprint : Fingerprint(
