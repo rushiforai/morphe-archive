@@ -1,10 +1,14 @@
-# Repos reported by the last notification (9)
-2u1jun/gemini-microg-patches
-Error404rt/DOS
-Fyrhtu/morphe-shop-patches
-Ikuradachi/Onmitsu
-MarioZuccon/fantalab-morphe-patches
-RVZO6/rvzo-patches
-ZevroGD/ZevroPatches
-jkubaa/Glassworks
-willyouallow/aninet-morphe-patches
+# Repos reported by the last notification (13)
+2aesthetic4me/patched-up
+AAK1767/SaveInstants
+Jonas8274/De-Vanced
+REP-Julian/Last-Extracted
+darkbyteprojects/darkbyte-patches
+desumax/visual-settings-editor
+fyfixCOM/vn-patches
+lildanlid1/Conduit
+mustiiiiiiiii/x-country-filter
+shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch
+viktormax3/Mincarpatch
+wasperversa/morphe-rasp-patches
+z0xca/morphe-patches
