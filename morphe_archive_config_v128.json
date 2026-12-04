@@ -1867,14 +1867,6 @@
                 "updatedAt": 1790220040002
             },
             {
-                "name": "DnevnikNextPatch",
-                "source": "https://raw.githubusercontent.com/NextStepTeam/DnevnikNextPatch/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 269,
-                "createdAt": 1790220040310,
-                "updatedAt": 1790220040310
-            },
-            {
                 "name": "airofit-pro2-morphe-patches",
                 "source": "https://raw.githubusercontent.com/nickcomua/airofit-pro2-morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -3017,14 +3009,6 @@
                 "sortOrder": 445,
                 "createdAt": 1792731257142,
                 "updatedAt": 1792731257142
-            },
-            {
-                "name": "pdb_patch",
-                "source": "https://raw.githubusercontent.com/madushas/pdb_patch/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 446,
-                "createdAt": 1792731270992,
-                "updatedAt": 1792731270992
             },
             {
                 "name": "morphe-catppuccin",
@@ -6331,14 +6315,6 @@
                 "updatedAt": 1795763164870
             },
             {
-                "name": "Rambler-Bangla",
-                "source": "https://raw.githubusercontent.com/muhib-karim/Rambler-Bangla/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 905,
-                "createdAt": 1795763165215,
-                "updatedAt": 1795763165215
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/oscski/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -6961,6 +6937,14 @@
                 "sortOrder": 985,
                 "createdAt": 1796344904955,
                 "updatedAt": 1796344904955
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/shahfahad19/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 986,
+                "createdAt": 1796389904514,
+                "updatedAt": 1796389904514
             }
         ]
     }
