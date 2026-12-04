@@ -9,7 +9,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.accessibility.AccessibilityManager;
+import dev.rikunode.futatabi.ui.FlutterSemantics;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -26,64 +26,23 @@ import java.util.Map;
 final class ImageNgInlineRows {
     private final Activity activity;
     private final FrameLayout root;
-    private Object provider,channel;
-    private boolean leased;
+    private Object provider;
+    private final FlutterSemantics semantics;
     private LinearLayout rows;
     private Rect current;
     private int kind,count=-1;
     private final Runnable register,manage;
-    private final AccessibilityManager manager;
     ImageNgInlineRows(Activity a,Runnable register,Runnable manage){
         activity=a;this.register=register;this.manage=manage;
         root=a.findViewById(android.R.id.content);
-        manager=a.getSystemService(AccessibilityManager.class);
+        semantics=new FlutterSemantics(a,root);
     }
     private static Object field(Object o,String name)throws Exception{
         Field f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(o);
     }
-    private static Object find(View v)throws Exception{
-        if("G5.A".equals(v.getClass().getName())){
-            Object p=field(v,"p");
-            return p!=null&&"io.flutter.view.h".equals(p.getClass().getName())?p:null;
-        }
-        if(v instanceof ViewGroup){
-            ViewGroup g=(ViewGroup)v;
-            for(int i=0;i<g.getChildCount();i++){
-                Object p=find(g.getChildAt(i));if(p!=null)return p;
-            }
-        }
-        return null;
-    }
-    private static void delegate(Object c,Object listener)throws Exception{
-        for(Method m:c.getClass().getMethods()){
-            if(m.getName().equals("g")&&m.getParameterTypes().length==1&&
-                    m.getParameterTypes()[0].getName().equals("Q5.a$b")){
-                m.invoke(c,listener);return;
-            }
-        }
-        throw new IllegalStateException("Flutter semantics delegate unavailable");
-    }
-    private void release(){
-        if(leased&&channel!=null&&(manager==null||!manager.isEnabled())){
-            try{channel.getClass().getMethod("d").invoke(channel);delegate(channel,null);}
-            catch(Exception ignored){}
-        }
-        leased=false;provider=null;channel=null;
-    }
+    private void release(){semantics.close();provider=null;}
     private boolean ready()throws Exception{
-        Object p=find(root);
-        if(p!=provider){
-            release();provider=p;
-            if(p!=null)channel=field(p,"b");
-        }
-        if(provider==null||channel==null||!"Q5.a".equals(channel.getClass().getName()))return false;
-        if(manager!=null&&manager.isEnabled()){leased=false;return true;}
-        if(!leased){
-            delegate(channel,field(provider,"v"));
-            channel.getClass().getMethod("e").invoke(channel);
-            leased=true;
-        }
-        return true;
+        boolean ready=semantics.ready();provider=semantics.provider();return ready;
     }
     private static final String[] ANCHORS={"スレッドを非表示","NGタイトルに追加","履歴から削除","タブに追加",
         "NGタイトル","NGワード","NGID・IP","NGの設定"};

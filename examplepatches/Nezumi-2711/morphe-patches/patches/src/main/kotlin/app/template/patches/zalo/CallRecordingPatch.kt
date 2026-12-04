@@ -111,8 +111,9 @@ private object MessageSendStateFingerprint : Fingerprint(
 val callRecordingPatch = patch(
     name = "Call recording",
     description = "Adds a record button to the Zalo 1-1 in-call screen, with options to auto-record voice and/or video " +
-        "calls and to auto-send each recording to the other person. Voice recordings are saved as m4a in " +
-        "Music/ZaloRecordings; video calls can be recorded with picture as mp4 in Movies/ZaloRecordings.",
+        "calls and to auto-send each recording to the other person. Voice recordings are saved as m4a (AAC) or ogg (Opus) in " +
+        "Music/ZaloRecordings; video calls can be recorded with picture as mp4 in Movies/ZaloRecordings. " +
+        "A popup shows how each recording is processed, saved and sent; it can be hidden into a chip and reopened.",
     default = true,
 ) {
     compatibleWith(Compatibility(

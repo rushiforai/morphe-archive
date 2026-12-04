@@ -1,0 +1,47 @@
+name: Lint
+
+# Runs Android lint on the extension, mainly to catch calls to APIs newer than the app's
+# minSdk (24, Android 7.0). SmartLife itself runs on Android 7, so the extension must not crash
+# there; such calls fail this check (NewApi) unless they are behind a Build.VERSION.SDK_INT
+# check or in a class marked @TargetApi.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - dev
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  lint:
+    name: Android lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Lint the extension
+        env:
+          # The Morphe Gradle plugin is read from GitHub Packages.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :extensions:smartlife:lintRelease --no-daemon
+
+      - name: Upload lint report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: extensions/smartlife/build/reports/lint-results-release.*
+          if-no-files-found: ignore
+          retention-days: 14

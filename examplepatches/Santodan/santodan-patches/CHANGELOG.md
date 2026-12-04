@@ -1,3 +1,11 @@
+## [0.24.0](https://github.com/Santodan/santodan-patches/compare/v0.23.0...v0.24.0) (2026-12-03)
+
+### ✨ New Features
+
+* **pillo:** export weight history to JSON from the weight menu ([8b4e7c6](https://github.com/Santodan/santodan-patches/commit/8b4e7c6cb3e6f1849be72133e3171344234f1603))
+* **pillo:** support Pillo 0.6.30 in all patches ([a633011](https://github.com/Santodan/santodan-patches/commit/a633011d6f241b2a359eb00b7142c726c71114a2))
+* **weighttracker:** import weights from JSON into Simple Weight Tracker ([9b26e21](https://github.com/Santodan/santodan-patches/commit/9b26e21b5f26d5d44106f74f2cb71d811a7328a3))
+
 ## [0.23.0](https://github.com/Santodan/santodan-patches/compare/v0.22.0...v0.23.0) (2026-12-02)
 
 ### 🐛 Bug Fixes

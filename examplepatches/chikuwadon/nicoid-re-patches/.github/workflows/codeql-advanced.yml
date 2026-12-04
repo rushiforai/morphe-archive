@@ -39,6 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -59,7 +60,15 @@ jobs:
       - name: Trace canonical Morphe build and helper compilation
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            python3 porting/tests/VerifyV232ReleaseContract.py
+            python3 porting/tests/VerifyCanonicalHelpers.py
+            bash .github/scripts/prepare-v2.3.2-mpp.sh
+            # Trace the actual host and helper sources; use only the locked
+            # reviewed resources. Do not regenerate or overwrite the MPP.
+            ./gradlew :patches:compileJava :patches:compileKotlin :patches:compileNicoidHelpers :patches:processResources --no-daemon --no-build-cache --rerun-tasks
+            python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
             sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
             test -n "$sdk"
             android="$sdk/platforms/android-37.2/android.jar"

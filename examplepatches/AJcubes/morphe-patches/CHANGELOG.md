@@ -1,3 +1,45 @@
+## [1.19.0](https://github.com/AJcubes/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-03)
+
+### ✨ New Features
+
+* fix LockMeOut app catching on location (helper .java file misconfiguration) again! ([48b449e](https://github.com/AJcubes/morphe-patches/commit/48b449e2497debf40d98bdf0348175f31f16875b))
+
+## [1.18.0](https://github.com/AJcubes/morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-03)
+
+### ✨ New Features
+
+* fix LockMeOut app catching on location (helper .java file misconfiguration) ([30a874c](https://github.com/AJcubes/morphe-patches/commit/30a874cac0d7fbe27bb42f9c5789161e2b29a89b))
+
+## [1.17.0](https://github.com/AJcubes/morphe-patches/compare/v1.16.0...v1.17.0) (2026-12-03)
+
+### ✨ New Features
+
+* fix LockMeOut app catching on location ([2b85063](https://github.com/AJcubes/morphe-patches/commit/2b85063bda1cb67322f4f0d981b6c814ae3fcb69))
+
+## [1.16.0](https://github.com/AJcubes/morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-03)
+
+### ✨ New Features
+
+* fix LockMeOut location Fingerprints.kt ([d88c9e6](https://github.com/AJcubes/morphe-patches/commit/d88c9e67c70d7ccd736f88388a38b6cd7f4be8cf))
+
+## [1.15.0](https://github.com/AJcubes/morphe-patches/compare/v1.14.0...v1.15.0) (2026-12-03)
+
+### ✨ New Features
+
+* fix LockMeOut location patch config ([fe6e5cb](https://github.com/AJcubes/morphe-patches/commit/fe6e5cb4f4d44d8adf61995dc2a8a86e51010ca6))
+
+## [1.14.0](https://github.com/AJcubes/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-03)
+
+### ✨ New Features
+
+* add location to LockMeOut (hopefully) ([0375771](https://github.com/AJcubes/morphe-patches/commit/0375771e8358c8cb8f1059c4bfbefa63dcbb31c0))
+
+## [1.13.0](https://github.com/AJcubes/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-02)
+
+### ✨ New Features
+
+* bump up Macrodroid version to 6.3.1 ([0e47888](https://github.com/AJcubes/morphe-patches/commit/0e47888ed6206928640e7b17cc727ebf5579f5f2))
+
 ## [1.12.0](https://github.com/AJcubes/morphe-patches/compare/v1.11.0...v1.12.0) (2026-12-01)
 
 ### ✨ New Features

@@ -6,6 +6,7 @@
 package app.fakh.extension.github;
 
 import android.app.Activity;
+import android.os.Build;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -538,9 +539,10 @@ public final class NavigationBar {
      * neutral gray without it. The app's own indicator is a pale container color that vanishes on the light capsule.
      */
     private static void startPill(View bar, boolean rail) {
-        if (app.fakh.extension.shared.MaterialYou.wallpaper(MaterialYou.isMaterialYou(bar.getContext()))) {
-            capsule.setAccent(app.fakh.extension.shared.MaterialYou.accent(bar.getContext(), true, 0, 0));
-        }
+        boolean night = app.fakh.extension.shared.MaterialYou.night(bar.getContext());
+        Integer accent = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ? null : MaterialYou.system(bar.getContext(),
+                night ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600, night);
+        if (accent != null) capsule.setAccent(accent);
         tabIcons.clear();
         tabClicks.clear();
         drawn = false;

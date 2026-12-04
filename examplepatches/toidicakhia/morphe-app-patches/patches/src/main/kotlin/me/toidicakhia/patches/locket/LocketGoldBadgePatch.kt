@@ -5,8 +5,6 @@ import app.morphe.patcher.patch.resourcePatch
 import java.security.MessageDigest
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val PATCH_NAME = "Keep Gold badge toggle state local"
-
 /** SHA-1 of the 1.247.3 Hermes bundle without its 20-byte footer. */
 private const val ORIGINAL_BUNDLE_SHA1 = "762558786869a28f3bcb885c283f312a4cb9067e"
 
@@ -14,46 +12,34 @@ private const val ORIGINAL_BUNDLE_SHA1 = "762558786869a28f3bcb885c283f312a4cb906
 private const val USER_PREFERENCES_MODULE_ID = 1442
 
 /**
- * The user module factory is relocated so it can publish its own `require`
- * function before returning. The prelude only installs Metro's global `__r`
- * when it is the first bundle, which is not guaranteed for Locket's release
- * bundle; without the explicit store the badge getter crashed with
- * `undefined is not a function`.
+ * `LoadConstString r1, "locket_gold"` in the module that exports
+ * `doesUserHaveGoldBadge()`. Relocating that factory lets it force the
+ * user-preferences module to load before any badge getter can run.
  */
-private val FACTORY_GOLD_STORE = "7301f5a82a020401".hexToByteArray()
+private val USER_MODULE_FACTORY_MARKER = "7301f5a82a020401".hexToByteArray()
 
 /**
- * Unique global property that receives the captured require function. Metro's
- * `__r` can be replaced by Locket's async-bundle runtime after startup, so the
- * getter must not depend on it.
+ * `LoadConstString r3, "dismissedProfileQrCodeDiscoveryTooltip"` in the
+ * user-preferences factory. The load is only used to locate the factory; the
+ * QR-tooltip key itself is left untouched.
  */
-private const val GLOBAL_REQUIRE_KEY = "locket_gold_badge"
+private val USER_PREFERENCES_FACTORY_MARKER = byteArrayOf(0x73, 0x03, 0x16, 0x0E)
+
+/**
+ * Global property that receives the real MMKV instance owned by the
+ * user-preferences factory. The exported `userPreferencesMMKV` getter returns
+ * a copy whose Nitro method binding is gone, while this object is the same one
+ * the preference helpers call.
+ */
+private const val GLOBAL_MMKV_KEY = "locket_gold_badge"
 
 /**
  * Per-session copy of the toggle value so the UI keeps working even if the
- * preference helper is unavailable. `locket_gold` does not collide with any
+ * MMKV instance is unavailable. `locket_gold` does not collide with any
  * existing global (writing to `gold_badge_enabled` on the Hermes global object
  * segfaults the VM).
  */
 private const val GLOBAL_VALUE_KEY = "locket_gold"
-
-/**
- * `LoadConstString r3, "dismissedProfileQrCodeDiscoveryTooltip"` in the
- * user-preferences factory. The existing profile-QR tooltip preference is
- * repurposed for the badge state: its helper already owns the real MMKV
- * instance in its closure environment, while the exported
- * `userPreferencesMMKV` getter returns a copy whose Nitro method binding is
- * gone.
- */
-private val REPURPOSED_KEY_LOAD = byteArrayOf(0x73, 0x03, 0x16, 0x0E)
-
-/** Profile-QR tooltip setter: key lookup followed by a hardcoded `true`. */
-private val SETTER_PATTERN =
-    "370100020083780054000203010076005c00".hexToByteArray()
-
-/** Replacement that stores the incoming boolean argument instead. */
-private val SETTER_REPLACEMENT =
-    "3701000200836c04015400020301045c0000".hexToByteArray()
 
 /** Original 16-byte body of `doesUserHaveGoldBadge()`. */
 private val ORIGINAL_GETTER = "2900002e0100046c00010f0000015c00".hexToByteArray()
@@ -64,33 +50,32 @@ private val ORIGINAL_SYNC_EFFECT =
         "37020502bb6453060300022e050403bc2b06052e03010e030240020678a5400205cba42e05040440" +
         "0205c4842e040401400204e6b153020300022e0101115c015c00").hexToByteArray()
 
-/** Highest register used by the relocated getter is r11. */
+/** Highest register used by the relocated getter is r6. */
 private const val GETTER_FRAME_SIZE = 12
 
 /** Highest read-cache slot used by the relocated getter. */
-private const val GETTER_HIGHEST_READ_CACHE_INDEX = 4
+private const val GETTER_HIGHEST_READ_CACHE_INDEX = 2
 
 /**
  * Persists the "Locket Gold badge" toggle in Locket's own MMKV store:
  *
- * - The user module factory publishes its `require` function through a global.
- * - `doesUserHaveGoldBadge()` is relocated before the Hermes footer. It calls
- *   the user-preferences helper, which owns the native MMKV instance.
- * - One rarely used preference (the dismissed profile QR tooltip) is re-keyed
- *   to `gold_badge_enabled` so the helper reads and writes the badge state.
- * - That helper's setter hardcodes `true`; it is rewritten to store its
- *   argument, so both the on and off positions persist.
- * - The `useCustomization()` effect writes the boolean through the same
- *   preference helper and keeps a per-session global copy for the UI.
+ * - The user module factory is relocated so it loads the user-preferences
+ *   module when the app initializes. That module's factory is relocated too
+ *   and publishes its real MMKV instance through a global.
+ * - `doesUserHaveGoldBadge()` is relocated before the Hermes footer. It reads
+ *   the stored boolean straight from that MMKV instance.
+ * - The `useCustomization()` effect writes the boolean through the same MMKV
+ *   instance and keeps a per-session global copy for the UI.
+ *
+ * The profile-QR discovery preference is left alone. It used to be repurposed
+ * for the badge state, but its setter is called without arguments when the QR
+ * tooltip is dismissed; the rewritten setter then passed `undefined` to the
+ * native MMKV `set`, which crashed the app when opening the profile QR code.
  */
 @Suppress("unused")
 val locketGoldBadgePatch = resourcePatch(
-    name = PATCH_NAME,
-    description = "Makes the 'Locket Gold badge' toggle work without a subscription. " +
-        "The last on/off position is stored in Locket's local MMKV state file and " +
-        "restored after a restart, instead of being written to Locket's servers, " +
-        "which reject badge changes from unsubscribed accounts. Client-side only: " +
-        "the badge is not stored on Locket's servers.",
+    name = "Keep Gold badge toggle state local",
+    description = "Stores the Gold badge toggle locally so it works without a subscription.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -103,33 +88,12 @@ val locketGoldBadgePatch = resourcePatch(
         bytecode.requireOriginalBundle()
 
         val keyId = bytecode.hermesStringId("gold_badge_enabled")
-        val requireGlobalId = bytecode.hermesStringId(GLOBAL_REQUIRE_KEY)
+        val mmkvGlobalId = bytecode.hermesStringId(GLOBAL_MMKV_KEY)
         val valueGlobalId = bytecode.hermesStringId(GLOBAL_VALUE_KEY)
-        val preferencesId = bytecode.hermesStringId("userPreferences")
-        val methodsId = bytecode.hermesStringId("methods")
-        val getBadgeMethodId = bytecode.hermesStringId("getDismissedProfileQrCodeDiscoveryTooltip")
-        val setBadgeMethodId = bytecode.hermesStringId("setDismissedProfileQrCodeDiscoveryTooltip")
+        val getBooleanId = bytecode.hermesStringId("getBoolean")
+        val setMethodId = bytecode.hermesStringId("set")
+        val objectTypeId = bytecode.hermesStringId("object")
         val functionTypeId = bytecode.hermesStringId("function")
-
-        // Re-key the profile-QR tooltip preference to the badge state.
-        val repurposedKeyOffset = bytecode.uniqueOffset(
-            REPURPOSED_KEY_LOAD,
-            "the dismissed profile QR tooltip preference key"
-        )
-        byteArrayOf(
-            0x73,
-            0x03,
-            keyId.toByte(),
-            (keyId ushr 8).toByte()
-        ).copyInto(bytecode, repurposedKeyOffset)
-
-        // The profile-QR tooltip setter hardcodes true; make it store the
-        // incoming boolean so the badge toggle can persist both states.
-        val setterOffset = bytecode.uniqueOffset(
-            SETTER_PATTERN,
-            "the profile QR tooltip setter"
-        )
-        SETTER_REPLACEMENT.copyInto(bytecode, setterOffset)
 
         val getterOffset = bytecode.uniqueOffset(ORIGINAL_GETTER, "doesUserHaveGoldBadge()")
         val getterHeaderOffset = bytecode.findHermesFunctionHeaderOffset(
@@ -141,54 +105,81 @@ val locketGoldBadgePatch = resourcePatch(
             ORIGINAL_SYNC_EFFECT,
             "Locket Gold badge state sync effect"
         )
-
-        // Relocate the user module factory and append a store of its require
-        // function. This runs before the badge getter is ever called.
-        val factoryStoreOffset = bytecode.uniqueOffset(
-            FACTORY_GOLD_STORE,
-            "the user module's locket_gold environment slot"
-        )
-        val factoryHeaderOffset = bytecode.findHermesFunctionContainingOffset(factoryStoreOffset)
-        val factoryOffset = bytecode.readUInt32(factoryHeaderOffset) and 0x01FFFFFF
-        val factorySize = bytecode.readUInt32(factoryHeaderOffset + 4) and 0x7FFF
-        val relocatedFactory = buildRelocatedFactory(
-            bytecode = bytecode,
-            factoryOffset = factoryOffset,
-            factorySize = factorySize,
-            requireGlobalId = requireGlobalId
-        )
-
-        val patchedGetter = buildPatchedGetter(
-            requireGlobalId = requireGlobalId,
-            valueGlobalId = valueGlobalId,
-            preferencesId = preferencesId,
-            methodsId = methodsId,
-            getBadgeMethodId = getBadgeMethodId,
-            functionTypeId = functionTypeId
-        )
         val effectHeaderOffset = bytecode.findHermesFunctionHeaderOffset(
             effectOffset,
             ORIGINAL_SYNC_EFFECT.size
         )
-        val patchedEffect = buildPatchedSyncEffect(
-            requireGlobalId = requireGlobalId,
+
+        // Force the user-preferences module to load when the badge module is
+        // initialized, so the MMKV instance is available to the getter.
+        val userFactoryMarkerOffset = bytecode.uniqueOffset(
+            USER_MODULE_FACTORY_MARKER,
+            "the user module factory marker"
+        )
+        val userFactoryHeaderOffset =
+            bytecode.findHermesFunctionContainingOffset(userFactoryMarkerOffset)
+        val userFactoryOffset = bytecode.readUInt32(userFactoryHeaderOffset) and 0x01FFFFFF
+        val userFactorySize = bytecode.readUInt32(userFactoryHeaderOffset + 4) and 0x7FFF
+        val relocatedUserFactory = buildRelocatedUserFactory(
+            bytecode = bytecode,
+            factoryOffset = userFactoryOffset,
+            factorySize = userFactorySize
+        )
+
+        // Publish the user-preferences factory's real MMKV instance through a
+        // global. The factory still owns the object; nothing is copied.
+        val preferencesFactoryMarkerOffset = bytecode.uniqueOffset(
+            USER_PREFERENCES_FACTORY_MARKER,
+            "the user-preferences factory key load"
+        )
+        val preferencesFactoryHeaderOffset =
+            bytecode.findHermesFunctionContainingOffset(preferencesFactoryMarkerOffset)
+        val preferencesFactoryOffset =
+            bytecode.readUInt32(preferencesFactoryHeaderOffset) and 0x01FFFFFF
+        val preferencesFactorySize =
+            bytecode.readUInt32(preferencesFactoryHeaderOffset + 4) and 0x7FFF
+        val relocatedPreferencesFactory = buildRelocatedPreferencesFactory(
+            bytecode = bytecode,
+            factoryOffset = preferencesFactoryOffset,
+            factorySize = preferencesFactorySize,
+            mmkvGlobalId = mmkvGlobalId
+        )
+
+        val patchedGetter = buildPatchedGetter(
+            mmkvGlobalId = mmkvGlobalId,
             valueGlobalId = valueGlobalId,
-            preferencesId = preferencesId,
-            methodsId = methodsId,
-            setBadgeMethodId = setBadgeMethodId,
+            keyId = keyId,
+            getBooleanId = getBooleanId,
+            objectTypeId = objectTypeId,
+            functionTypeId = functionTypeId
+        )
+        val patchedEffect = buildPatchedSyncEffect(
+            mmkvGlobalId = mmkvGlobalId,
+            valueGlobalId = valueGlobalId,
+            keyId = keyId,
+            setMethodId = setMethodId,
+            objectTypeId = objectTypeId,
             functionTypeId = functionTypeId
         )
 
         val footerOffset = bytecode.size - HERMES_SHA1_SIZE
-        val patched = bytecode.copyOf(bytecode.size + patchedGetter.size + relocatedFactory.size)
+        val patched = bytecode.copyOf(
+            bytecode.size +
+                patchedGetter.size +
+                relocatedUserFactory.size +
+                relocatedPreferencesFactory.size
+        )
 
         // Move the original SHA-1 footer to the new end of the file and use the
-        // space it occupied for the relocated getter and factory.
+        // space it occupied for the relocated functions.
         bytecode.copyInto(patched, 0, 0, footerOffset)
         bytecode.copyInto(patched, patched.size - HERMES_SHA1_SIZE, footerOffset)
         patchedGetter.copyInto(patched, footerOffset)
-        val relocatedFactoryOffset = footerOffset + patchedGetter.size
-        relocatedFactory.copyInto(patched, relocatedFactoryOffset)
+        val relocatedUserFactoryOffset = footerOffset + patchedGetter.size
+        relocatedUserFactory.copyInto(patched, relocatedUserFactoryOffset)
+        val relocatedPreferencesFactoryOffset =
+            relocatedUserFactoryOffset + relocatedUserFactory.size
+        relocatedPreferencesFactory.copyInto(patched, relocatedPreferencesFactoryOffset)
 
         val originalWord0 = patched.readUInt32(getterHeaderOffset)
         val paramCount = (originalWord0 ushr 25) and 0x7F
@@ -214,9 +205,14 @@ val locketGoldBadgePatch = resourcePatch(
         )
 
         patched.updateRelocatedHeader(
-            headerOffset = factoryHeaderOffset,
-            newOffset = relocatedFactoryOffset,
-            newSize = relocatedFactory.size
+            headerOffset = userFactoryHeaderOffset,
+            newOffset = relocatedUserFactoryOffset,
+            newSize = relocatedUserFactory.size
+        )
+        patched.updateRelocatedHeader(
+            headerOffset = preferencesFactoryHeaderOffset,
+            newOffset = relocatedPreferencesFactoryOffset,
+            newSize = relocatedPreferencesFactory.size
         )
 
         val effectBodyOffset = effectOffset + 13
@@ -270,14 +266,14 @@ private fun ByteArray.uniqueOffset(pattern: ByteArray, label: String): Int {
 }
 
 /**
- * Copies the user module factory without its final `Ret` and appends a store of
- * the factory's `require` parameter into a global.
+ * Copies the user module factory without its final `Ret` and appends a
+ * `require(1442)` call. Loading the user-preferences module there publishes
+ * its MMKV instance before the relocated badge getter can be called.
  */
-private fun buildRelocatedFactory(
+private fun buildRelocatedUserFactory(
     bytecode: ByteArray,
     factoryOffset: Int,
-    factorySize: Int,
-    requireGlobalId: Int
+    factorySize: Int
 ): ByteArray {
     val bodySize = factorySize - 2
     if (bodySize < 0 ||
@@ -287,27 +283,50 @@ private fun buildRelocatedFactory(
         throw PatchException("The user module factory does not end with Ret.")
     }
 
-    val relocated = ByteArray(bodySize + 13)
-    bytecode.copyInto(relocated, 0, factoryOffset, factoryOffset + bodySize)
+    val appended = HermesBytecodeBuilder().apply {
+        loadParam(3, 2)
+        loadConstInt(2, USER_PREFERENCES_MODULE_ID)
+        loadConstUndefined(0)
+        call2(1, 3, 0, 2)
+        ret(0)
+    }.build()
 
-    var position = bodySize
-    // LoadParam r3, 2
-    relocated[position++] = 0x6C
-    relocated[position++] = 0x03
-    relocated[position++] = 0x02
-    // GetGlobalObject r1
-    relocated[position++] = 0x30
-    relocated[position++] = 0x01
-    // PutById r1, r3, 0, "locket_gold_badge"
-    relocated[position++] = 0x3B
-    relocated[position++] = 0x01
-    relocated[position++] = 0x03
-    relocated[position++] = 0x00
-    relocated[position++] = requireGlobalId.toByte()
-    relocated[position++] = (requireGlobalId ushr 8).toByte()
-    // Ret r0
-    relocated[position++] = 0x5C
-    relocated[position] = 0x00
+    val relocated = ByteArray(bodySize + appended.size)
+    bytecode.copyInto(relocated, 0, factoryOffset, factoryOffset + bodySize)
+    appended.copyInto(relocated, bodySize)
+    return relocated
+}
+
+/**
+ * Copies the user-preferences factory without its final `Ret` and appends a
+ * store of its environment slot 0, the real MMKV instance, into a global.
+ */
+private fun buildRelocatedPreferencesFactory(
+    bytecode: ByteArray,
+    factoryOffset: Int,
+    factorySize: Int,
+    mmkvGlobalId: Int
+): ByteArray {
+    val bodySize = factorySize - 2
+    if (bodySize < 0 ||
+        !bytecode.copyOfRange(factoryOffset + bodySize, factoryOffset + factorySize)
+            .contentEquals(byteArrayOf(0x5C, 0x00))
+    ) {
+        throw PatchException("The user-preferences factory does not end with Ret.")
+    }
+
+    val appended = HermesBytecodeBuilder().apply {
+        // The factory created its environment in r2 and keeps it there until
+        // the final Ret, so slot 0 is still the MMKV instance here.
+        loadFromEnvironment(1, 2, 0)
+        getGlobalObject(2)
+        putById(2, 1, 0, mmkvGlobalId)
+        ret(0)
+    }.build()
+
+    val relocated = ByteArray(bodySize + appended.size)
+    bytecode.copyInto(relocated, 0, factoryOffset, factoryOffset + bodySize)
+    appended.copyInto(relocated, bodySize)
     return relocated
 }
 
@@ -334,83 +353,74 @@ private fun ByteArray.updateRelocatedHeader(
 }
 
 /**
- * Reads the badge state through `userPreferences.methods`. The setter is
- * invoked directly by the patched `useCustomization()` effect; this function is
- * used by the hook to seed its local state on startup.
+ * Reads the badge state from the MMKV instance published by the
+ * user-preferences factory. Falls back to the per-session global if the module
+ * was not initialized.
  */
 private fun buildPatchedGetter(
-    requireGlobalId: Int,
+    mmkvGlobalId: Int,
     valueGlobalId: Int,
-    preferencesId: Int,
-    methodsId: Int,
-    getBadgeMethodId: Int,
+    keyId: Int,
+    getBooleanId: Int,
+    objectTypeId: Int,
     functionTypeId: Int
 ): ByteArray {
     val fallback = Label()
 
     return HermesBytecodeBuilder().apply {
         getGlobalObject(0)
-        getById(1, 0, 1, requireGlobalId)
-        typeOf(10, 1)
+        getById(1, 0, 0, mmkvGlobalId)
+        typeOf(2, 1)
+        loadConstString(0, objectTypeId)
+        jStrictNotEqualLong(fallback, 2, 0)
+        getById(2, 1, 1, getBooleanId)
+        typeOf(3, 2)
         loadConstString(0, functionTypeId)
-        jStrictNotEqualLong(fallback, 10, 0)
-        loadConstInt(2, USER_PREFERENCES_MODULE_ID)
-        loadConstUndefined(0)
-        call2(3, 1, 0, 2)
+        jStrictNotEqualLong(fallback, 3, 0)
+        loadConstString(3, keyId)
+        call2(4, 2, 1, 3)
+        not(5, 4)
+        not(6, 5)
+        ret(6)
 
-        getById(4, 3, 2, preferencesId)
-        getById(5, 4, 3, methodsId)
-        getById(6, 5, 4, getBadgeMethodId)
-        loadConstUndefined(0)
-        call2(11, 6, 5, 0)
-        not(9, 11)
-        not(11, 9)
-        ret(11)
-
-        // No usable preference helper: use the per-session global.
         mark(fallback)
         getGlobalObject(0)
-        getById(1, 0, 4, valueGlobalId)
-        not(9, 1)
-        not(1, 9)
-        ret(1)
+        getById(1, 0, 2, valueGlobalId)
+        not(2, 1)
+        not(3, 2)
+        ret(3)
     }.build()
 }
 
 /**
  * Body written after the original undefined check. It stores the boolean in a
- * per-session global and persists it through the user-preferences helper.
+ * per-session global and persists it through the user-preferences MMKV.
  */
 private fun buildPatchedSyncEffect(
-    requireGlobalId: Int,
+    mmkvGlobalId: Int,
     valueGlobalId: Int,
-    preferencesId: Int,
-    methodsId: Int,
-    setBadgeMethodId: Int,
+    keyId: Int,
+    setMethodId: Int,
+    objectTypeId: Int,
     functionTypeId: Int
 ): ByteArray {
     val done = Label()
     return HermesBytecodeBuilder().apply {
-        // Session fallback: works even if the preference helper is unavailable.
+        // Session fallback: works even if the MMKV instance is unavailable.
         getGlobalObject(2)
         putById(2, 1, 0, valueGlobalId)
 
-        // Persist through the user-preferences helper, which owns MMKV.
-        getGlobalObject(2)
-        getById(1, 2, 1, requireGlobalId)
-        typeOf(10, 1)
+        // Persist through the instance owned by the user-preferences module.
+        getById(3, 2, 1, mmkvGlobalId)
+        typeOf(10, 3)
+        loadConstString(0, objectTypeId)
+        jStrictNotEqualLong(done, 10, 0)
+        getById(4, 3, 2, setMethodId)
+        typeOf(10, 4)
         loadConstString(0, functionTypeId)
         jStrictNotEqualLong(done, 10, 0)
-        loadConstInt(2, USER_PREFERENCES_MODULE_ID)
-        loadConstUndefined(0)
-        call2(3, 1, 0, 2)
-
-        getById(4, 3, 2, preferencesId)
-        getById(5, 4, 3, methodsId)
-        getById(6, 5, 4, setBadgeMethodId)
-        getGlobalObject(2)
-        getById(7, 2, 5, valueGlobalId)
-        call2(8, 6, 5, 7)
+        loadConstString(5, keyId)
+        call3(6, 4, 3, 5, 1)
 
         mark(done)
         loadConstUndefined(0)
@@ -418,12 +428,12 @@ private fun buildPatchedSyncEffect(
     }.build()
 }
 
-private class Label {
+internal class Label {
     var position: Int = -1
 }
 
-/** Minimal Hermes 96 bytecode emitter for the functions above. */
-private class HermesBytecodeBuilder {
+/** Minimal Hermes 96 bytecode emitter for the relocated Locket functions. */
+internal class HermesBytecodeBuilder {
     private val output = java.io.ByteArrayOutputStream()
     private val branchFixups = mutableListOf<Pair<Int, Label>>()
     private val longBranchFixups = mutableListOf<Pair<Int, Label>>()
@@ -460,6 +470,19 @@ private class HermesBytecodeBuilder {
     fun getGlobalObject(register: Int) {
         opcode(0x30)
         byte(register)
+    }
+
+    fun loadFromEnvironment(register: Int, environment: Int, slot: Int) {
+        opcode(0x2E)
+        byte(register)
+        byte(environment)
+        byte(slot)
+    }
+
+    fun loadParam(register: Int, index: Int) {
+        opcode(0x6C)
+        byte(register)
+        byte(index)
     }
 
     fun loadConstInt(register: Int, value: Int) {
@@ -533,6 +556,19 @@ private class HermesBytecodeBuilder {
         longBranchFixups.add(addressOffset to label)
     }
 
+    fun jmpTrue(label: Label, register: Int) {
+        opcode(0x90)
+        val addressOffset = output.size()
+        byte(0)
+        byte(register)
+        branchFixups.add(addressOffset to label)
+    }
+
+    fun loadConstFalse(register: Int) {
+        opcode(0x79)
+        byte(register)
+    }
+
     fun ret(register: Int) {
         opcode(0x5C)
         byte(register)
@@ -556,6 +592,3 @@ private class HermesBytecodeBuilder {
         short(value ushr 16)
     }
 }
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()

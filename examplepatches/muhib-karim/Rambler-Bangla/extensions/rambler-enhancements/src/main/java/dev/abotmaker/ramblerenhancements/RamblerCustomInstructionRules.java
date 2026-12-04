@@ -304,22 +304,38 @@ public final class RamblerCustomInstructionRules {
             "Language and script convention: Active keyboard is native Bengali (বাংলা). "
                     + "Transcribe EVERY spoken Bengali word directly in standard modern Bangla Academy Bengali Unicode script "
                     + "with accurate spelling and Bengali dari (।) — including fast colloquial Bangladeshi speech "
-                    + "(e.g., বানানটা, হচ্ছে, সবই, সবকিছুই, ব্যাপার, একদম, ঠিকমতো, ফাটাফাটি, অবস্থা, বেশিরভাগ, লিখতেছি, বুঝে, ভালো, সুন্দরভাবে, পুরোটা). "
+                    + "(e.g., আল্লাহ, আল্লাহর নামে, সব, সবই, সবকিছুই, লেখা, লেখাটা, পারে, লোকজন, জন্য, লিখছিলাম, বানানটা, হচ্ছে, "
+                    + "ব্যাপার, একদম, ঠিকমতো, ফাটাফাটি, অবস্থা, বেশিরভাগ, লিখতেছি, বুঝে, ভালো, সুন্দরভাবে, পুরোটা, রাম্বলার). "
+                    + "Never clip or misspell: write আল্লাহ (never আল/আলা), আল্লাহর নামে (never আল্লাহর নেম), "
+                    + "সব (never সাব), লেখা (never লেখ as a noun), পারে (never পাড়ে after verbs like করতে পারে/বুঝতে পারে), "
+                    + "লোকজন (never লকযন), জন্য (never যনো), লিখছিলাম (never লিখচিলাম). "
                     + "Use context to distinguish spoken homophones accurately: জোরে (loudly, never জর্জ), বাড়ি (home, never বারি), "
                     + "আস্তে (softly/slowly, never আসতে), দিন (day, never ডিন), অনেক (many/very, never অনেকের unless possessive), "
-                    + "ক্লিন (clean, never কলিন), কিবোর্ডে (never কিবরদে), কিছুক্ষণ (never কিছু খন), standard -ছি/-ছে/-ছো verbs "
+                    + "ক্লিন (clean, never কলিন), কিবোর্ডে (never কিবরদে), কিছুক্ষণ (never কিছু খন), আছে vs আসে, পরে vs পড়ে, "
+                    + "modern Bangla Academy spelling (জরুরি, সরকারি, গাড়ি, বাড়ি, কাহিনি, শ্রেণি, স্টেশন, জিনিস, পুরস্কার — not -ী/ষ্ট/ষ; "
+                    + "ব্যক্তি, ব্যবহার, ব্যবসা, ব্যবস্থা, ব্যথা without extra া after ্য), standard -ছি/-ছে/-ছো verbs "
                     + "(বলছি/করছি/খাইছি, never বলসি/করসি), and attached -টা/-টাও/-এ/-এর enclitics (লেখাটা, বারেরটা, এবারেরটাও, ইংলিশে). "
                     + "Transliterate spoken English loanwords naturally into Bengali Unicode "
-                    + "(e.g., ইংলিশ, ক্লিয়ারলি, প্রিটি, অ্যাকিউরেট, হোয়াটেভার, ফোনেটিকস, আন্ডারস্ট্যান্ড, কোম্পানি, কিবোর্ড, ক্লিন). "
+                    + "(e.g., নট never নোট, হান্ড্রেড, পার্সেন্ট, অ্যাকিউরেট, অ্যাকিউরেটলি, ফ্লুয়েন্সি, নাম্বারস, টাইপড, "
+                    + "আউটপুট/আউটপুটে, আর never আরে, টু in English phrases, ইংলিশ, ক্লিয়ারলি, প্রিটি, হোয়াটেভার, ফোনেটিকস, "
+                    + "আন্ডারস্ট্যান্ড, কোম্পানি, কিবোর্ড, ক্লিন). "
                     + "NEVER output any Romanized Banglish words, broken jofola (ব্য়াপার), or Latin suffixes like -i. "
                     + "Preserve URLs, emails, #hashtags, and @handles verbatim.";
 
+    public static final String GEMINI_PURE_BANGLA_DIGITS_RULE =
+            " Write standalone numbers and percentages in Bengali numerals (০-৯, e.g., ১০০%, ২০, ২০২৬), "
+                    + "keeping URLs, emails, and version tags in ASCII.";
+
     public static final String GEMINI_MIXED_BANGLA_INSTRUCTION =
             "Language and script convention: Active keyboard is Mixed Bengali + English (abc → বাংলা). "
-                    + "Transcribe spoken Bengali words and clauses fluently in standard modern Bangla Academy Bengali Unicode script "
-                    + "(বাংলা — e.g., সবই, সবকিছুই, বানানটা, হচ্ছে, বলছি, করছি, বুঝে, ঠিকমতো, মতো, জোরে, বাড়ি, আস্তে, দিন, কিছুক্ষণ) "
+                    + "Transcribe ALL spoken Bengali words and clauses fluently in standard modern Bangla Academy Bengali Unicode script "
+                    + "(বাংলা — e.g., সব, সবই, সবকিছুই, বানানটা, আসা, পাইছি, আনতে, আর, লেখা, লেখাটা, জন্য, লিখছিলাম, লোকজন, পারে, "
+                    + "রাম্বলার, হচ্ছে, বলছি, করছি, বুঝে, ঠিকমতো, মতো, জোরে, বাড়ি, আস্তে, দিন, কিছুক্ষণ, আছে, পরে, ব্যক্তি, ব্যবহার) "
                     + "and keep spoken English words and clauses in accurate English Latin script naturally within the same sentence. "
-                    + "NEVER write Bengali words like মতো (moto) or emphatic particles like -i in Latin letters (always write সবই, বাংলাও, ভালো মতো, English-ও). "
+                    + "Write Bengali case suffixes in Bengali script even on English nouns or numbers "
+                    + "(e.g., output-এর, project-টা, keyboard-এ, 6-টা, English-ও). "
+                    + "NEVER write Bengali words like মতো (moto), আসা (asha), বানান (banan), পাইছি (paishi), আনতে (ante), "
+                    + "আর (ar), লেখা (lekha), or emphatic particles like -i/-ta/-er/-a in Latin letters. "
                     + "Never translate between Bengali and English.";
 
     /**
@@ -340,7 +356,12 @@ public final class RamblerCustomInstructionRules {
         }
         int layout = com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix.currentLayout3();
         if (layout == 1) {
-            return GEMINI_PURE_BANGLA_INSTRUCTION;
+            boolean digitsOn = context == null
+                    ? com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()
+                    : com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(context);
+            return digitsOn
+                    ? (GEMINI_PURE_BANGLA_INSTRUCTION + GEMINI_PURE_BANGLA_DIGITS_RULE)
+                    : GEMINI_PURE_BANGLA_INSTRUCTION;
         }
         if (layout == 2) {
             return GEMINI_MIXED_BANGLA_INSTRUCTION;

@@ -11,7 +11,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -47,8 +46,11 @@ import java.io.File
  * HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class CommenterBadgesFixtureTest {
+    /** What the identity badge's list builder logs each badge under, in the plugin (588) or out of it (589). */
+    private val badgeSurface = "{\"surface\":\"inline_comment\",\"type\":\""
+
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -129,9 +131,16 @@ class CommenterBadgesFixtureTest {
             val arms = switchTargets(stock, last)
             val start = arms.single { it.first == expected }.second
             val end = arms.map { it.second }.filter { it > start }.minOrNull() ?: stockCode.size
-            assertTrue("$name: the check's arm for ${expected} doesn't ask $pluginClass", stockCode.subList(start, end).any {
-                (it.reference() as? MethodReference)?.definingClass == pluginClass
-            })
+            // 588's arm asks the plugin's class for its badge list; 589 moved that list's builder out
+            // of the plugin, into a method still logging the badge's inline_comment surface.
+            val armCalls = stockCode.subList(start, end).mapNotNull { it.reference() as? MethodReference }
+            val armClasses = FixtureDex.classes(bundle, armCalls.map { it.definingClass }.toSet())
+            val buildsBadges = armCalls.any { call ->
+                call.definingClass == pluginClass || armClasses[call.definingClass]?.methods?.any {
+                    it.descriptor() == call.descriptor() && holdsString(it, badgeSurface)
+                } == true
+            }
+            assertTrue("$name: the check's arm for ${expected} doesn't ask $pluginClass or build its badges", buildsBadges)
         } else {
             assertEquals("$name: an if-z opening leaves only number 0 apart", Opcode.IF_EQZ, opening.opcode)
             assertEquals("$name: the badge isn't number 0", 0, expected)

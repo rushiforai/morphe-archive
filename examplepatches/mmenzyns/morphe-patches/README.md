@@ -40,6 +40,14 @@ Supports both **Czech Republic** (`alza.cz`, CZK) and **Slovakia** (`alza.sk`, E
 - **Odstranění reklamního textu (Čisté odkazy)**:
   - Automaticky odstraňuje otravné reklamní texty `Odesláno z aplikace Alza: ... A s členstvím AlzaPlus+ ti to doručí zdarma...` při nativním sdílení i kopírování.
 - **Nezávisle konfigurovatelné**: Obě možnosti lze samostatně zapnout nebo vypnout v nastavení aplikace.
+- **Okno s kódem AlzaPlus+**: Náhled ve sdílecím okně odpovídá skutečně odeslanému textu a okno lze v nastavení znovu zapnout i po volbě „Příště se neptat“.
+
+---
+
+### 4. ✨ Drobná vylepšení
+- **Skrytí asistenta Alzee**: Volitelně skryje plovoucí bublinu AI asistenta.
+- **Rychlejší animace**: Zrychlí animace v aplikaci, např. otevírání produktů (2×, 4× nebo vypnuto).
+- **Bez sváteční úvodní obrazovky**: Volitelně přeskočí vánoční splash, který zdržuje start aplikace.
 
 ---
 
@@ -50,6 +58,7 @@ Všechny funkce lze pohodlně konfigurovat přímo v aplikaci Alza pod kartou **
 - **Tlačítko ceníků Alzy**: Možnost skrýt/zobrazit tlačítko v detailu produktu.
 - **Odkazy přes fxalza.cz**: Přepínač pro aktivaci generování náhledových odkazů.
 - **Čisté odkazy při sdílení**: Přepínač pro odstranění textu „Odesláno z aplikace Alza“.
+- **Nabízet sdílení kódu AlzaPlus+**, **Skrýt asistenta Alzee**, **Rychlost animací** a **Přeskočit vánoční úvodní obrazovku** (vše ve výchozím stavu beze změny oproti Alze).
 
 ---
 
@@ -72,7 +81,7 @@ https://github.com/mmenzyns/morphe-patches
 
 1. V Morphe Manageru vyberte aplikaci **Alza** (`cz.alza.eshop`).
 2. Vyberte podporovanou verzi (viz tabulka níže).
-3. Všechny 3 záplaty jsou ve výchozím stavu aktivní (případně si vyberte jen ty, které preferujete).
+3. Všechny záplaty jsou ve výchozím stavu aktivní (případně si vyberte jen ty, které preferujete).
 4. Klepněte na **Patch** a nainstalujte vytvořené APK.
 
 ---
@@ -80,9 +89,9 @@ https://github.com/mmenzyns/morphe-patches
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.10.1](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v1.11.1](https://github.com/mmenzyns/morphe-patches/releases/tag/v1.11.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;5 patches total
 <details open>
-<summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 Alza&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **Package name:** `cz.alza.eshop`
@@ -98,6 +107,7 @@ https://github.com/mmenzyns/morphe-patches
 | [Alza Hide Alzee Assistant (CZ / SK)](#alza-hide-alzee-assistant-cz-sk) | Adds a setting to hide the floating Alzee AI assistant bubble. Off by default; turn it on in Menu settings. |  |
 | [Alza Hlídač shopů Price History (CZ / SK)](#alza-hl-da-shop-price-history-cz-sk) | Displays inline price history chart from Hlídač shopů in product detail screen for Czech Republic and Slovakia (alza.cz / alza.sk). Includes compact/large mode replacing HomeCredit installments and settings in Menu. |  |
 | [Alza Smart Link Sharing (FxAlza & Clean) (CZ / SK)](#alza-smart-link-sharing-fxalza-clean-cz-sk) | Enhances shared and copied Alza product links: enables fxalza.cz (or sk.fxalza.cz) domain for rich embeds on Discord and social media, and removes the 'Odesláno z aplikace Alza' promotional text. Configurable in Menu settings. |  |
+| [Alza Startup & Animation Tweaks (CZ / SK)](#alza-startup-animation-tweaks-cz-sk) | Adds settings to skip the seasonal (Christmas) splash screen and to speed up in-app animations such as opening products. Both are off by default; configure in Menu settings. |  |
 
 </details>
 
@@ -124,6 +134,7 @@ patches/build/libs/patches-*.mpp
 ## 📜 Licence & Zásluhy
 
 - Data historie cen a metodika: [Hlídač shopů](https://www.hlidacshopu.cz/) (TopMonks, Apify, Keboola).
+- Výpočet a zobrazení ceníků (Gold, Silver, ISIC, Bronze, B2B, Basic): převzato z userscriptu [Alza Benefit Prices](https://github.com/DeRus0/Alza-Benefit-Prices) od [DeRus0](https://github.com/DeRus0).
 - Služba pro náhledy odkazů: [fxalza.cz](https://fxalza.cz/).
 - Vývoj záplat a rozšiřujícího modulu: [Mark Menzynski](https://github.com/mmenzyns).
 - Licencováno pod [GNU General Public License v3.0](LICENSE).

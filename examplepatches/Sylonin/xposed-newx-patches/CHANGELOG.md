@@ -1,3 +1,9 @@
+## [4.5.3](https://github.com/Sylonin/xposed-newx-patches/compare/v4.5.2...v4.5.3) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* support X 12.46.1 ([9df365e](https://github.com/Sylonin/xposed-newx-patches/commit/9df365ee6c326b0396ab909cab84912f054a5a92)), closes [#3](https://github.com/Sylonin/xposed-newx-patches/issues/3)
+
 ## [4.5.2](https://github.com/Sylonin/xposed-newx-patches/compare/v4.5.1...v4.5.2) (2026-11-27)
 
 ### 🐛 Bug Fixes

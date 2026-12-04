@@ -5,7 +5,9 @@
     ],
     "Accent color": [
       "accent_pick",
-      "lynx_text_pick"
+      "lynx_text_pick",
+      "like_pick",
+      "save_pick"
     ],
     "Account cleanup": [
       "tap_to_remove",
@@ -536,6 +538,7 @@
     "Hide search suggestions": [
       "hide_search_rewards",
       "hide_search_suggestions",
+      "hide_search_popular_live",
       "discover_search_bar_only"
     ],
     "Hide sound page buttons": [
@@ -873,6 +876,8 @@
       "hushfeed_language",
       "settings_theme",
       "animated_text",
+      "animated_text_comments",
+      "animated_text_counts",
       "morphe_show_menu_icons",
       "hide_settings_row",
       "settings_row_picks",
@@ -936,6 +941,7 @@
       "yellow_private_lists",
       "local_profile_counts",
       "local_other_profiles",
+      "local_other_profile_button",
       "local_profile_verified_badge",
       "hide_own_profile_restriction_notice",
       "local_profile_count_values",
@@ -1215,6 +1221,18 @@
       "key": "animated_text",
       "type": "string",
       "default": "off"
+    },
+    "animated_text_comments": {
+      "field": "ANIMATED_TEXT_COMMENTS",
+      "key": "animated_text_comments",
+      "type": "boolean",
+      "default": false
+    },
+    "animated_text_counts": {
+      "field": "ANIMATED_TEXT_COUNTS",
+      "key": "animated_text_counts",
+      "type": "boolean",
+      "default": false
     },
     "app_lock": {
       "field": "APP_LOCK",
@@ -2450,7 +2468,7 @@
       "type": "integer",
       "default": 0,
       "minimum": 0,
-      "maximum": 80
+      "maximum": 65
     },
     "follow_list_export_button": {
       "field": "FOLLOW_LIST_EXPORT_BUTTON",
@@ -3418,6 +3436,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_search_popular_live": {
+      "field": "HIDE_SEARCH_POPULAR_LIVE",
+      "key": "hide_search_popular_live",
+      "type": "boolean",
+      "default": false
+    },
     "hide_search_rewards": {
       "field": "HIDE_SEARCH_REWARDS",
       "key": "hide_search_rewards",
@@ -3866,6 +3890,12 @@
       "type": "boolean",
       "default": false
     },
+    "like_pick": {
+      "field": "LIKE_PICK",
+      "key": "like_pick",
+      "type": "string",
+      "default": "patched"
+    },
     "liked_grid_sort": {
       "field": "LIKED_GRID_SORT",
       "key": "liked_grid_sort",
@@ -4093,6 +4123,12 @@
       "key": "local_hide_button_position",
       "type": "string",
       "default": ""
+    },
+    "local_other_profile_button": {
+      "field": "LOCAL_OTHER_PROFILE_BUTTON",
+      "key": "local_other_profile_button",
+      "type": "boolean",
+      "default": false
     },
     "local_other_profile_values": {
       "field": "LOCAL_OTHER_PROFILE_VALUES",
@@ -4881,6 +4917,12 @@
       "key": "save_new_saved_stickers",
       "type": "boolean",
       "default": false
+    },
+    "save_pick": {
+      "field": "SAVE_PICK",
+      "key": "save_pick",
+      "type": "string",
+      "default": "patched"
     },
     "save_profile_picture": {
       "field": "SAVE_PROFILE_PICTURE",

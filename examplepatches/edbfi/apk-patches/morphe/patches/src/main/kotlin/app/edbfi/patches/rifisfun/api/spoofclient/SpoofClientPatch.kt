@@ -98,7 +98,7 @@ val spoofClientPatch =
             // An installed app's client has no secret: Basic "<id>:".
             val basic = BasicAuthFingerprint.matchSingle().setBasicCredentials(Base64.getEncoder().encodeToString("$id:".toByteArray()))
 
-            // Logged out, every Reddit API request goes to oauth.reddit.com with the app-only token; see usesAppToken.
+            // Logged out, every Reddit API request takes the app-only token; see behaviour/app/reddit/api.
             val appTokenCheck = AppTokenCheckFingerprint.matchSingle().method
             if ((appTokenCheck.implementation?.registerCount ?: 0) < 1) throw PatchException("${appTokenCheck.name} has no register")
             val keepAppToken = AppTokenFingerprint.matchSingle().method.keepAppTokenOfThisClient()

@@ -25,6 +25,7 @@ internal data class TopTabsSites(
     val evenlyReg: Int,
     val headerTabsSites: HeaderTabsSites?,
     val indicatorSites: TabIndicatorSites?,
+    val tabBarHeightRef: MethodReference?,
 )
 
 internal fun paramRegisterIndex(method: Method, targetIndex: Int): Int {
@@ -132,6 +133,7 @@ private fun buildTopTabsSites(
             evenlyReg = paramRegisterIndex(tabBarMethod, evenlyIdx),
             headerTabsSites = composerType?.let { findHeaderTabsSites(tabBarMethod, it) },
             indicatorSites = composerType?.let { findTabIndicatorSites(tabBarMethod, it, modifierType) },
+            tabBarHeightRef = composerType?.let { findTabHeightRef(tabBarMethod, it) },
         )
     } else {
         null

@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.PatchLogCapture
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -61,7 +60,7 @@ class ReelBindingFixtureTest {
 
     @Test
     fun `each declared build reports the reel that ends and the player the controller holds`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -82,8 +81,10 @@ class ReelBindingFixtureTest {
                         it.field()?.definingClass == playerType && (it as? TwoRegisterInstruction)?.registerB == read.register
                     })
 
+                val marks = FixtureDex.classesHolding(bundle, DID_AUTO_ADVANCE).filter { it.external() }.distinctBy { it.type }
                 val controllers = autoAdvanceControllers(
                     FixtureDex.classesHolding(bundle, AUTO_ADVANCE_IDLE).filter { it.external() }.distinctBy { it.type },
+                    marks,
                 )
                 assertEquals("$name: classes holding \"$AUTO_ADVANCE_IDLE\" and \"$DID_AUTO_ADVANCE\"", 1, controllers.size)
                 val controller = controllers.single()
@@ -104,7 +105,7 @@ class ReelBindingFixtureTest {
 
                 val params = FixtureDex.classes(bundle, setOf(VIDEO_PLAYER_PARAMS)).getValue(VIDEO_PLAYER_PARAMS)
                 val extension = listOf(ExtensionDex.classDef(REEL_LOOP), ExtensionDex.classDef(REEL_BINDING))
-                val pool = (listOf(listener, controller, params) + writers + extension).distinctBy { it.type }
+                val pool = (listOf(listener, controller, params) + writers + marks + extension).distinctBy { it.type }
 
                 // No controller: a warning, and the end-of-video step keeps Play reels once's hook alone.
                 val bare = PatchContexts.of(pool.filter { it.type != controller.type })

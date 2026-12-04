@@ -1,3 +1,11 @@
+## Nâng cấp 1.6.0 (chất lượng bản dịch)
+
+Các tính năng giống bản cloud 1.12.0: hành động **Nhập danh sách tên** (từ danh sách bạn dán và từ điển Names của vBook), bộ nhớ giới tính và vai vế nhân vật, văn mẫu riêng cho từng truyện, tùy chọn biên tập cả tiêu đề chương (tắt mặc định) và chuẩn hóa tên trong mục lục mà không gọi AI.
+
+## 1.5.1 (metadata 12)
+
+- **Chế độ dễ nghe TTS chuyển sang tắt mặc định** (cài đặt nâng cao). Văn bản hiển thị đúng như model biên tập.
+
 ## Nâng cấp 1.5.0 (metadata 11)
 
 - **Bộ nhớ xưng hô**: model ghi lại cách từng cặp nhân vật xưng hô, gửi lại khi cả hai cùng xuất hiện. Sửa ở “Bộ nhớ xưng hô của truyện” (mục nâng cao).
@@ -32,7 +40,7 @@ Dùng chung các cải tiến chất lượng với bản nhiều nguồn: bộ 
 
 Đã bỏ biên tập khoảng A–B; dùng tải chương theo mô hình dịch của vBook. Giữ nguyên định danh, khóa đã lưu và cache. Chỉ hiện cấu hình của nguồn AI đang chọn; bật mục nâng cao để chỉnh prompt/bộ nhớ và giới hạn nếu có.
 
-# Local AI – Biên tập truyện convert 1.5.0
+# Local AI – Biên tập truyện convert 1.5.1
 
 Bản **chỉ chạy local** của extension biên tập truyện convert: dùng một model AI chạy ngay trên máy bạn (Ollama, llama.cpp, LM Studio), điện thoại gọi qua **wifi LAN**. **Miễn phí, riêng tư, không gọi dịch vụ ngoài và không có fallback trả phí** — nếu server local không kết nối được, extension báo lỗi rõ ràng chứ không âm thầm dùng API khác.
 

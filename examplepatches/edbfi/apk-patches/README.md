@@ -30,11 +30,12 @@ source and local build instructions.
 
 | App | Package | ReVanced | Morphe | Reseam preview |
 | --- | --- | --- | --- | --- |
-| rif is fun | `com.andrewshu.android.reddit` | [12 patches](docs/revanced/rifisfun.md) | [12 patches](docs/morphe/rifisfun.md) | [12 patches](docs/reseam/rifisfun.md) |
-| Sync for Reddit | `com.laurencedawson.reddit_sync` | [15 patches](docs/revanced/syncforreddit.md) | [15 patches](docs/morphe/syncforreddit.md) | [15 patches](docs/reseam/syncforreddit.md) |
+| rif is fun | `com.andrewshu.android.reddit` | [12 patches](docs/revanced/rifisfun.md) | [12 patches](docs/rifisfun.md) | [12 patches](docs/rifisfun.md) |
+| Sync for Reddit | `com.laurencedawson.reddit_sync` | [15 patches](docs/revanced/syncforreddit.md) | [15 patches](docs/syncforreddit.md) | [15 patches](docs/syncforreddit.md) |
 
-Each link opens the app page for an edition with its patches, options, known issues and app versions. Each edition has
-its own code and patch list.
+Each link opens the app's page with its patches, options, known issues and app versions. Morphe and Reseam share one
+page per app: what both editions have in common comes first, and each edition's own details follow in a section you can
+expand. ReVanced has its own pages.
 
 **Patch the version listed for your edition.** ReVanced Manager, ReVanced CLI and Morphe CLI skip patches on other
 versions unless you force them, and Morphe Manager asks you to confirm.
@@ -119,7 +120,7 @@ java -jar morphe-desktop-<version>-all.jar patch -p https://github.com/edbfi/apk
 
 ### Reseam preview
 
-Use Reseam Manager 1.0.1 and put the [Reseam 1.0.1 CLI](https://github.com/Reseam/reseam/releases/tag/v1.0.1)
+Use Reseam Manager 1.4.0 or later and put the [Reseam 1.3.2 CLI](https://github.com/Reseam/reseam/releases/tag/v1.3.2)
 on your `PATH` as `reseam`. The CLI needs Java 17 or newer. On arm64 Linux, use the x64 JVM and wrapper
 described in [AGENTS.md](AGENTS.md#reseam-reseam).
 In Manager, open **Settings → Patch sources → Add patch source**. For a local build, use the loopback URL below.
@@ -159,8 +160,8 @@ reseam patch app.apk --bundle tmp/reseam-preview/edbfi-patches.reseam \
   --trust "$(cat tmp/reseam-preview/bundle.pub)" --output patched.apk
 ```
 
-Reseam Manager 1.0.1 requires Android 8.0 or later. The Sync and rif APKs produced by
-Manager and CLI 1.0.1 use APK Signature Scheme v2 and require Android 7.0 or later.
+Reseam Manager requires Android 8.0 or later. So do the Sync and rif APKs it and the CLI produce: Reseam builds
+the code it adds to them for Android 8.0. They are signed with APK Signature Scheme v2 only.
 To update an existing ECDSA P-256 installation, put its original key and certificate in a
 password-protected PKCS#12 (`.p12`) file with a single private-key entry.
 In Manager, use **Settings → Signing key → Import**. With the CLI, add

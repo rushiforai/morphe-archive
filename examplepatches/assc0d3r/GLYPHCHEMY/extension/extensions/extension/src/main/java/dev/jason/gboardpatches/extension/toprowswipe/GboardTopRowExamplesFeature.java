@@ -25,7 +25,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailabili
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 /**
- * Mobile-first interactive sub-screen for Custom Top Row JavaScript examples.
+ * Mobile-first interactive sub-screen for Snippets & Scripts JavaScript examples.
  * Provides live keyword search, category filter chips, collapsible horizontally-scrollable
  * code blocks, one-tap copy, and direct "Apply to slot" overwrite flow.
  */

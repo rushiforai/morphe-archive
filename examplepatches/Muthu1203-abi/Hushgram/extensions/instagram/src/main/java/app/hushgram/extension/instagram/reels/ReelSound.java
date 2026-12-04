@@ -4,6 +4,8 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.app.Activity;
+
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -11,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.hushgram.extension.instagram.direct.ViewerChat;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.instagram.stories.StorySound;
@@ -26,12 +29,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * you scroll, so a reel tapped open from a feed post starts muted too.
  *
  * <p>The patch asks {@link #wanted()} as a Reels viewer is created, and on a yes asks
- * {@link #startWithSound(Object, Object)} with the viewer and where it was opened from, a
- * {@code ClipsViewerSource} whose constant names Instagram's build keeps. Only a viewer opened from
- * Home ({@link #FROM_HOME}), the Reels tab ({@link ReelsTopBar#REELS_TAB}) or a profile
- * ({@link #PROFILES}, #596) gets a yes, which makes the patch set the account's state to on the way
- * the speaker icon does (#504). Chats and Explore keep Instagram's own choice. The phone's ringer and
- * volume still count, as they do for stories.
+ * {@link #startWithSound(Object, Object, Object)} with the viewer, where it was opened from, a
+ * {@code ClipsViewerSource} whose constant names Instagram's build keeps, and its config. Only a
+ * viewer opened from Home ({@link #FROM_HOME}), the Reels tab ({@link ReelsTopBar#REELS_TAB}), a
+ * profile ({@link #PROFILES}, #596) or a chat ({@link #fromChat(String, Object)}, #986) gets a yes,
+ * which makes the patch set the account's state to on the way the speaker icon does (#504). Explore
+ * and the rest keep Instagram's own choice. The phone's ringer and volume still count, as they do for
+ * stories.
  *
  * <p>With Start reels muted on, every viewer gets a yes from any source, and {@link #opened(Object, int)}
  * answers 0, so the patch sets the state to off instead. Nothing is put back; the speaker icon and the
@@ -52,6 +56,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class ReelSound {
     /** What {@link HookStatus} counts: a reel opened from Home, the Reels tab or a profile with the sound turned on. */
     static final String STARTED = "reels started with sound";
+
+    /** What {@link HookStatus} counts: a reel opened from a chat with the sound turned on (#986). */
+    static final String STARTED_FROM_CHAT = "reels from a chat started with sound";
 
     /** What {@link HookStatus} counts: a reel opened with the sound turned off by Start reels muted. */
     static final String STARTED_MUTED = "reels started muted";
@@ -74,6 +81,9 @@ public final class ReelSound {
     /** The start of every source name for a viewer opened from a post on Home, as Instagram 452 names them. */
     static final String FROM_HOME = "FEED_TIMELINE";
 
+    /** The source of a viewer opened from a reel in a chat, as Instagram 457 names it. */
+    static final String FROM_CHAT = "DIRECT";
+
     /**
      * The sources of a viewer opened from a profile, yours or someone else's, as 454 names them: its
      * Reels, posts, reposts and tagged grids, a group profile's, and a Prime profile's.
@@ -91,6 +101,9 @@ public final class ReelSound {
 
     /** Every viewer told to start muted, until {@link #opened(Object, int)} answers for it. */
     private static final Map<Object, Boolean> startedMuted = new WeakHashMap<>();
+
+    /** Set by tests to stand in for whether the picture in picture window is up; null reads the screen. */
+    static volatile Boolean windowUpForTests;
 
     private ReelSound() {
     }
@@ -110,12 +123,13 @@ public final class ReelSound {
     }
 
     /**
-     * Asked after a yes from {@link #wanted()}, with the viewer and its source. True means set
-     * Instagram's audio state to on: the viewer was opened from Home, the Reels tab or a profile, the
-     * phone's ringer is on and its media volume is up. False for every other source, a source that
-     * isn't an enum, and anything that throws. Never throws.
+     * Asked after a yes from {@link #wanted()}, with the viewer, its source and its ClipsViewerConfig.
+     * True means set Instagram's audio state to on: the viewer was opened from Home, the Reels tab, a
+     * profile or a chat ({@link #fromChat(String, Object)}, #986), the phone's ringer is on and its
+     * media volume is up. False for every other source, a source that isn't an enum, and anything
+     * that throws. Never throws.
      */
-    public static int startWithSound(Object viewer, Object source) {
+    public static int startWithSound(Object viewer, Object source, Object config) {
         try {
             if (viewer == null) return 0;
             if (Utils.settingsReady() && Settings.START_REELS_MUTED.get()) {
@@ -128,9 +142,17 @@ public final class ReelSound {
             if (!(source instanceof Enum)) return 0;
             String name = ((Enum<?>) source).name();
             Logger.printDebug(() -> "Reels viewer opened from " + name);
-            if (!name.startsWith(FROM_HOME) && !ReelsTopBar.REELS_TAB.contains(name) && !PROFILES.contains(name)) return 0;
+            boolean chat = fromChat(name, config);
+            if (!chat && !name.startsWith(FROM_HOME) && !ReelsTopBar.REELS_TAB.contains(name) && !PROFILES.contains(name)) {
+                return 0;
+            }
             if (!Utils.settingsReady() || !Settings.START_REELS_WITH_SOUND.get() || !StorySound.phoneAllowsSound()) return 0;
-            HookStatus.counted(FamilyNames.REEL_SOUND, STARTED);
+            if (chat) {
+                HookStatus.counted(FamilyNames.REEL_SOUND, STARTED_FROM_CHAT);
+                Logger.printDebug(() -> "Reel sound: a reel opened from a chat starts with sound");
+            } else {
+                HookStatus.counted(FamilyNames.REEL_SOUND, STARTED);
+            }
             return 1;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SOUND, VIEWER, failure);
@@ -139,9 +161,18 @@ public final class ReelSound {
     }
 
     /**
-     * Told, after a yes from {@link #startWithSound(Object, Object)} and before the sound is set
+     * Whether a viewer opened from the source named [name] with the ClipsViewerConfig [config] is a
+     * chat's: opened as the chat's ({@link #FROM_CHAT}), or as its Blend's while holding the chat
+     * ({@link ViewerChat#holdsChat(Object, String)}, #804). A Blend opened anywhere else holds no chat.
+     */
+    static boolean fromChat(String name, Object config) {
+        return FROM_CHAT.equals(name) || ViewerChat.holdsChat(config, FamilyNames.REEL_SOUND);
+    }
+
+    /**
+     * Told, after a yes from {@link #startWithSound(Object, Object, Object)} and before the sound is set
      * on, whether the account's sound was on already. Only an off is worth putting back. Answers the
-     * state to set: 1 for on, 0 for a viewer that {@link #startWithSound(Object, Object)} started
+     * state to set: 1 for on, 0 for a viewer that {@link #startWithSound(Object, Object, Object)} started
      * muted, which is never put back. Never throws.
      */
     public static int opened(Object viewer, int wasOn) {
@@ -165,14 +196,21 @@ public final class ReelSound {
     /**
      * Asked as a Reels viewer pauses. True when this viewer turned the sound on from off and it
      * hasn't been put back yet, so the patch reads the sound and asks {@link #paused(Object, int)}.
-     * Never throws.
+     * False while the picture in picture window is up: going to the window pauses the viewer, but
+     * the reel plays on there with the same sound (#497), so the sound goes back to off at the
+     * viewer's next pause off the window instead. Never throws.
      */
     public static int pausing(Object viewer) {
         try {
             if (viewer == null) return 0;
             synchronized (ReelSound.class) {
-                return Boolean.FALSE.equals(turnedOn.get(viewer)) ? 1 : 0;
+                if (!Boolean.FALSE.equals(turnedOn.get(viewer))) return 0;
             }
+            if (windowUp()) {
+                Logger.printDebug(() -> "Reels viewer went to the small window: sound left on");
+                return 0;
+            }
+            return 1;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_SOUND, VIEWER, failure);
             return 0;
@@ -265,11 +303,23 @@ public final class ReelSound {
         return Utils.settingsReady() && Settings.START_REELS_MUTED.get();
     }
 
+    /**
+     * Whether Instagram's screen is showing as the picture in picture window. Android pauses a screen
+     * as it goes into the window, and it reads as in the window by then.
+     */
+    private static boolean windowUp() {
+        Boolean forced = windowUpForTests;
+        if (forced != null) return forced;
+        Activity screen = Utils.getActivity();
+        return screen != null && screen.isInPictureInPictureMode();
+    }
+
     /** Forgets every viewer. For tests. */
     static void resetForTests() {
         synchronized (ReelSound.class) {
             turnedOn.clear();
             startedMuted.clear();
         }
+        windowUpForTests = null;
     }
 }

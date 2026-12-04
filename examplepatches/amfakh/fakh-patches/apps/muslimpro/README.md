@@ -1,6 +1,6 @@
 # Muslim Pro
 
-Patches for **Muslim Pro** (`com.bitsmedia.android.muslimpro`), version `17.11`, as an APKS.
+Patches for **Muslim Pro** (`com.bitsmedia.android.muslimpro`), version `17.12`, as an APKS.
 
 ## Patches
 
@@ -38,10 +38,10 @@ See the [repo README](../../README.md).
 With [morphe-desktop](https://github.com/MorpheApp/morphe-cli/releases) (needs Java 21):
 
 ```bash
-java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o muslimpro-patched.apk <Muslim Pro 17.11 APKS>
+java -jar morphe-desktop-2.2.0-all.jar patch -p patches/build/libs/patches-<version>.mpp -o muslimpro-patched.apk <Muslim Pro 17.12 APKS>
 ```
 
 ## Getting the APK
 
-Download the `17.11` APKS from APKCube by hand and patch the whole bundle, not its `base.apk`.
+Download the `17.12` APKS from APKCube by hand and patch the whole bundle, not its `base.apk`.
 Morphe Manager's own lookup only knows APKMirror and Uptodown pages.

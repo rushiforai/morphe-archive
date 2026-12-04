@@ -42,6 +42,21 @@ public class SettingsStatus {
     public static boolean likedVideosSearchEnabled = false;
     public static boolean likedVideosServerSearchEnabled = false;
     public static boolean chooseCollectionSearchEnabled = false;
+    public static boolean collectionCardCountEnabled = false;
+    public static boolean collectionCoversEnabled = false;
+    public static boolean defaultCollectionEnabled = false;
+    public static boolean downloadCollectionEnabled = false;
+    public static boolean removeUnavailableEnabled = false;
+    public static boolean favoritesSearchEnabled = false;
+    public static boolean favoritesLibraryEnabled = false;
+    public static boolean collectionTotalsEnabled = false;
+    public static boolean alreadySavedEnabled = false;
+    public static boolean exportFavoritesEnabled = false;
+    public static boolean findDuplicatesEnabled = false;
+    public static boolean collectionVideoSortEnabled = false;
+    public static boolean randomCollectionVideoEnabled = false;
+    public static boolean pinCollectionsEnabled = false;
+    public static boolean quickSaveTenEnabled = false;
     public static boolean keepCollectionsLoadedEnabled = false;
     public static boolean collectionSortEnabled = false;
     public static boolean collectionVideosSearchEnabled = false;
@@ -204,6 +219,66 @@ public class SettingsStatus {
 
     public static void enableChooseCollectionSearch() {
         chooseCollectionSearchEnabled = true;
+    }
+
+    public static void enableCollectionCardCount() {
+        collectionCardCountEnabled = true;
+    }
+
+    public static void enableCollectionCovers() {
+        collectionCoversEnabled = true;
+    }
+
+    public static void enableDefaultCollection() {
+        defaultCollectionEnabled = true;
+    }
+
+    public static void enableDownloadCollection() {
+        downloadCollectionEnabled = true;
+    }
+
+    public static void enableRemoveUnavailable() {
+        removeUnavailableEnabled = true;
+    }
+
+    public static void enableFavoritesSearch() {
+        favoritesSearchEnabled = true;
+    }
+
+    public static void enableCollectionTotals() {
+        collectionTotalsEnabled = true;
+    }
+
+    public static void enableAlreadySaved() {
+        alreadySavedEnabled = true;
+    }
+
+    public static void enableExportFavorites() {
+        exportFavoritesEnabled = true;
+    }
+
+    public static void enableFindDuplicates() {
+        findDuplicatesEnabled = true;
+    }
+
+    public static void enableFavoritesLibrary() {
+        favoritesLibraryEnabled = true;
+    }
+
+    public static void enableCollectionVideoSort() {
+        collectionVideoSortEnabled = true;
+    }
+
+    public static void enableRandomCollectionVideo() {
+        randomCollectionVideoEnabled = true;
+    }
+
+    public static void enablePinCollections() {
+        pinCollectionsEnabled = true;
+    }
+
+    public static void enableQuickSaveTen() {
+        quickSaveTenEnabled = true;
     }
 
     public static void enableKeepCollectionsLoaded() {

@@ -22,15 +22,18 @@ at the bottom of the screen and shows code as the switches set it.
 
 | Category | Patch | What it does |
 |---|---|---|
-| Theme | Material You | Colors the app from your wallpaper (Android 12+): the accent color instead of GitHub blue, and tinted surfaces, cards and borders in light and dark mode. |
-| Theme | Pitch black | Makes the backgrounds black in dark mode on Android 12 and newer, with or without Material You. |
+| Theme | Material You | Colors the app from your wallpaper (Android 12+): the accent color instead of GitHub blue, and tinted surfaces, cards and borders. It is a card of the **Theme** page, chosen for light mode, dark mode or both. |
+| Theme | Pitch black | Makes the backgrounds black in dark mode on Android 12 and newer, with GitHub's colors, Material You or a color theme. It is a switch on the **Theme** page, under dark mode. |
+| Theme | Color theme | Colors the app and its code with a VS Code color theme from Open VSX (Android 12+), one for light mode and one for dark mode. The **Theme** page takes the link of the extension's page, for example `https://open-vsx.org/extension/dracula-theme/theme-dracula`, saves every theme in it, and shows each as a card under the mode it is made for. The theme's background, text and accent color the app the way Material You does with the wallpaper, and its token colors color code in files, diffs and comments. |
 | Feature | Navigation bar tabs | Lets you choose which tabs the navigation bar shows and in what order (drag ≡ in the sheet). Adds **Repositories** and **Stars** tabs, hidden until you pick them, that open your repositories and your starred repositories. |
 | Feature | Hide navigation bar labels | Removes the text under the icons of the navigation bar. |
 | Theme | Liquid Glass navigation bar | Draws the navigation bar (the side bar in landscape) as a floating, translucent capsule with a sliding selection pill. Slide a finger along the bar to switch tabs, with a haptic tick for each tab. **Background blur** blurs what's behind the bar and bends it at the edges on Android 12 and newer. The pill takes the wallpaper accent with Material You and stays neutral gray without it. |
 | Privacy | Disable analytics | Turns off GitHub's own analytics, telemetry and health metrics (the **Analytics** and **Crash reporting** switches under Privacy and analytics stay off), and Firebase Analytics, Crashlytics, Performance and Sessions. Push notifications keep working. |
 | Feature | Landscape navigation bar position | Moves the landscape navigation bar to the left or right edge. |
+| Feature | Start page | Opens the app on **Issues** or **Pull requests** instead of Home when you start it from the launcher. Home is the default. Links and notifications still open where they point. |
 | Feature | Smaller navigation bar | Shrinks the navigation bar height, the space between icon and label, and the label text size. |
 | Feature | Download assets natively | Downloads a release asset straight with Android's download manager when you tap **Download** in its menu, instead of opening the browser. Files go to the **Download location** folder (default `GitHub` in Downloads). If the download cannot start, it falls back to the browser. |
+| Feature | File icon theme | Shows the file and folder icons of a VS Code icon theme from Open VSX in place of the app's own, in the file list of a repository. Its grid sits on the **Theme** page, under **File icons**: a link like `https://open-vsx.org/extension/PKief/material-icon-theme` is downloaded once, and an extension that brings both color and icon themes saves both. A card says how many of its icons the names of files and folders can pick. Themes whose icons are font glyphs have no files to draw and fall back to the app's icons, and so do names a theme has no icon for. |
 | Feature | Add download menu to every file | Adds **Download** to the **⋮** menu of an open file, which saves it with Android's download manager in the **Download location** folder. Files up to 100 MB. |
 | Feature | Add Preview menu to HTML files | Adds **Preview** to the **⋮** menu of an `.html` file, which shows the page with the repository's styles and images, private repositories included. Scripts stay off until you tap **Run scripts** and confirm, because they could read other files of the repository and send them elsewhere. With scripts on, what a page saves in the browser's storage is kept, apart for each repository. |
 | Feature | Linkify code | Addresses and `owner/repo#123` in files, diffs and code blocks are underlined and open when tapped, GitHub's own in the app. A bare `#123` stays text. |
@@ -72,8 +75,9 @@ bodies are drawn by a WebView with GitHub's own CSS, where only the links take t
 colors (red, green, yellow, purple, the diff lines) stay as they are, so a changed line is still easy
 to spot.
 
-The switches are saved in the app's own settings. **Pitch black** applies right away and only
-affects dark mode. Any other change shows a Restart bar, which stays on every Settings screen until
+The switches are saved in the app's own settings. Material You, Pitch black, the color themes and the file
+icon theme share one **Theme** row in Appearance, which opens the Theme page. **Pitch black** applies right away and
+only affects dark mode. Any other change shows a Restart bar, which stays on every Settings screen until
 the app restarts. A list already saved as **Recently updated** keeps that sort after its switch is
 turned off.
 

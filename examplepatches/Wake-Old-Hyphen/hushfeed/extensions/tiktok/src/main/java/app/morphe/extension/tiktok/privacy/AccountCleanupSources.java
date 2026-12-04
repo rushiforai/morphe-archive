@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.morphe.extension.tiktok.SignedInUser;
+import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.privacy.CleanupRunner.End;
 import app.morphe.extension.tiktok.privacy.CleanupRunner.Failure;
 import app.morphe.extension.tiktok.privacy.CleanupRunner.Page;
@@ -71,6 +72,12 @@ public final class AccountCleanupSources {
     /** The services a run talks to, so a test can stand in for TikTok's. */
     interface Services {
         Object reposts() throws Failure;
+
+        /**
+         * What TikTok's own Reposts tab adds to its list request on your own profile, by query
+         * name. Only a list asked for that way says when you made each repost (#598).
+         */
+        Map<String, Object> repostTab() throws Failure;
 
         Object likedList() throws Failure;
 
@@ -148,10 +155,39 @@ public final class AccountCleanupSources {
         return null;
     }
 
+    /**
+     * Filled by the patch: the upvote_scene the Reposts tab sends on your own profile, read from
+     * TikTok's own scene list. 0 unpatched.
+     */
+    public static int ownRepostsTabScene() {
+        return 0;
+    }
+
+    /** Filled by the patch: the carrier_type list the Reposts tab sends, as TikTok works it out. Null unpatched. */
+    public static String repostsTabCarriers() {
+        return null;
+    }
+
+    /** Filled by the patch: the experiment_map the Reposts tab sends, as TikTok works it out. Null unpatched. */
+    public static String repostsTabExperiments() {
+        return null;
+    }
+
     static final Services TIKTOK = new Services() {
         @Override
         public Object reposts() throws Failure {
             return TikTokCalls.singleton(UPVOTE_API);
+        }
+
+        @Override
+        public Map<String, Object> repostTab() throws Failure {
+            int scene = ownRepostsTabScene();
+            if (scene == 0) throw new Failure(End.UNSUPPORTED, "no Reposts tab scene");
+            Map<String, Object> tab = new HashMap<>();
+            tab.put("upvote_scene", scene);
+            tab.put("carrier_type", repostsTabCarriers());
+            tab.put("experiment_map", repostsTabExperiments());
+            return tab;
         }
 
         @Override
@@ -301,23 +337,24 @@ public final class AccountCleanupSources {
     }
 
     /**
-     * Reposts are listed by offset, as the profile's Reposts tab reads them, and taken back with
-     * the delete TikTok's own Remove repost sends for a video.
+     * Reposts are listed by offset with the request the profile's Reposts tab sends on your own
+     * profile, the one list that says when you made each repost (the plain list leaves that out,
+     * #598), and taken back with the delete TikTok's own Remove repost sends for a video.
      */
     static Source reposts(Services services, String uid) {
         return new Source() {
             @Override
             public Page fetch(long offset) throws Failure {
-                Map<String, Object> query = new HashMap<>();
+                Map<String, Object> query = new HashMap<>(services.repostTab());
                 query.put("user_id", uid);
                 query.put("offset", offset);
                 query.put("count", PAGE);
                 query.put("scene", 0);
                 Object body = TikTokCalls.await(TikTokCalls.call(
-                        services.reposts(), REPOST_LIST, "getRepostVideoList", query));
+                        services.reposts(), REPOST_LIST, "getRepostVideoListMerged", query));
                 TikTokCalls.checkStatus(body);
-                return new Page(ids(TikTokCalls.listIn(body, "repostList")), offset + PAGE,
-                        TikTokCalls.flagIn(body, "hasMore"));
+                return new Page(ids(TikTokCalls.listIn(body, "repostList")), repostTimes(body, uid),
+                        offset + PAGE, TikTokCalls.flagIn(body, "hasMore"));
             }
 
             @Override
@@ -351,7 +388,8 @@ public final class AccountCleanupSources {
                 Object body = TikTokCalls.await(TikTokCalls.call(
                         services.likedList(), LIKED_LIST, null, query));
                 TikTokCalls.checkStatus(body);
-                return new Page(ids(TikTokCalls.listIn(body, "items")),
+                List<?> items = TikTokCalls.listIn(body, "items");
+                return new Page(ids(items), videoTimes(items),
                         TikTokCalls.longIn(body, "maxCursor", cursor), TikTokCalls.flagIn(body, "hasMore"));
             }
 
@@ -382,7 +420,8 @@ public final class AccountCleanupSources {
                 Object body = TikTokCalls.await(TikTokCalls.call(
                         services.favorites(), FAVORITES_LIST, null, query));
                 TikTokCalls.checkStatus(body);
-                return new Page(ids(TikTokCalls.listIn(body, "items")),
+                List<?> items = TikTokCalls.listIn(body, "items");
+                return new Page(ids(items), videoTimes(items),
                         TikTokCalls.longIn(body, "maxCursor", cursor), TikTokCalls.flagIn(body, "hasMore"));
             }
 
@@ -421,8 +460,12 @@ public final class AccountCleanupSources {
             public Page fetch(long offset) throws Failure {
                 Comments page = commentPage(services, offset);
                 List<String> cids = new ArrayList<>();
-                for (Comment comment : page.comments) cids.add(comment.cid);
-                return new Page(cids, page.next, page.more);
+                Map<String, Long> times = new HashMap<>();
+                for (Comment comment : page.comments) {
+                    cids.add(comment.cid);
+                    if (comment.postedSeconds > 0) times.put(comment.cid, comment.postedSeconds);
+                }
+                return new Page(cids, times, page.next, page.more);
             }
 
             @Override
@@ -625,5 +668,51 @@ public final class AccountCleanupSources {
             if (id != null) ids.add(id);
         }
         return ids;
+    }
+
+    /**
+     * When each video was posted, by id. The liked and Favorites lists say nothing of when you
+     * liked or saved a video, so a date range goes by this for them (#598).
+     */
+    static Map<String, Long> videoTimes(List<?> items) {
+        Map<String, Long> times = new HashMap<>();
+        if (items == null) return times;
+        for (Object item : items) {
+            String id = TikTokCalls.idOf(item);
+            if (id == null) continue;
+            Object video = Reflect.property(item, "getAweme", "aweme");
+            long time = seconds(Reflect.property(video != null ? video : item, "getCreateTime", "createTime"));
+            if (time > 0) times.put(id, time);
+        }
+        return times;
+    }
+
+    /**
+     * When you reposted each video, by id. The list's {@code upvoteLists} hold each video's
+     * reposts with the time each was made, which is what the Reposts tab reads, and yours is the
+     * one by your account; the latest when there's more than one. A video with none of yours
+     * there has no time.
+     */
+    static Map<String, Long> repostTimes(Object body, String uid) {
+        Map<String, Long> times = new HashMap<>();
+        Object lists = Reflect.readField(body, "upvoteLists");
+        if (!(lists instanceof List)) return times;
+        for (Object list : (List<?>) lists) {
+            String id = Reflect.string(list, "getItemId", "itemId");
+            Object upvotes = Reflect.property(list, "getUpvotes", "upvotes");
+            if (id == null || !(upvotes instanceof List)) continue;
+            for (Object upvote : (List<?>) upvotes) {
+                Object user = Reflect.property(upvote, "getUser", "user");
+                if (user == null || !uid.equals(Reflect.string(user, "getUid", "uid"))) continue;
+                long time = seconds(Reflect.property(upvote, "getCreateTime", "createTime"));
+                Long known = times.get(id);
+                if (time > 0 && (known == null || time > known)) times.put(id, time);
+            }
+        }
+        return times;
+    }
+
+    private static long seconds(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 }

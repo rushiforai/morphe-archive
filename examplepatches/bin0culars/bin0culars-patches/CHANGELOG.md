@@ -1,3 +1,32 @@
+## [1.21.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0...v1.21.0) (2026-12-03)
+
+### ✨ New Features
+
+* **reddit:** post quick buttons ([#144](https://github.com/bin0culars/bin0culars-patches/issues/144)) ([46777a9](https://github.com/bin0culars/bin0culars-patches/commit/46777a9e7087d5088924ce796604612039b88a6a))
+
+### 🐛 Bug Fixes
+
+* **reddit:** search button and Home tabs on tablets ([#142](https://github.com/bin0culars/bin0culars-patches/issues/142)) ([bbd52f1](https://github.com/bin0culars/bin0culars-patches/commit/bbd52f193a8c8cb5371a7ea6797f0897fc64dd75))
+* **reddit:** show the selected-tab pill on the tablet side rail ([#141](https://github.com/bin0culars/bin0culars-patches/issues/141)) ([52cb1de](https://github.com/bin0culars/bin0culars-patches/commit/52cb1decf314eb7dfbaf95c7099cf20d6e2ba3f3))
+
+## [1.21.0-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.1-dev.2...v1.21.0-dev.1) (2026-12-03)
+
+### ✨ New Features
+
+* **reddit:** post quick buttons ([#144](https://github.com/bin0culars/bin0culars-patches/issues/144)) ([46777a9](https://github.com/bin0culars/bin0culars-patches/commit/46777a9e7087d5088924ce796604612039b88a6a))
+
+## [1.20.1-dev.2](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.1-dev.1...v1.20.1-dev.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **reddit:** search button and Home tabs on tablets ([#142](https://github.com/bin0culars/bin0culars-patches/issues/142)) ([bbd52f1](https://github.com/bin0culars/bin0culars-patches/commit/bbd52f193a8c8cb5371a7ea6797f0897fc64dd75))
+
+## [1.20.1-dev.1](https://github.com/bin0culars/bin0culars-patches/compare/v1.20.0...v1.20.1-dev.1) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* **reddit:** show the selected-tab pill on the tablet side rail ([#141](https://github.com/bin0culars/bin0culars-patches/issues/141)) ([52cb1de](https://github.com/bin0culars/bin0culars-patches/commit/52cb1decf314eb7dfbaf95c7099cf20d6e2ba3f3))
+
 ## [1.20.0](https://github.com/bin0culars/bin0culars-patches/compare/v1.19.0...v1.20.0) (2026-12-02)
 
 ### ✨ New Features

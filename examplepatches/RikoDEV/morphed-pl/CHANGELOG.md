@@ -1,3 +1,10 @@
+## [1.8.4](https://github.com/RikoDEV/morphed-pl/compare/v1.8.3...v1.8.4) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* add Open FM patches ([8a5db21](https://github.com/RikoDEV/morphed-pl/commit/8a5db2192bed1bf84792db46fad56f87af12efe9))
+* pin semantic-release to 25 so npm install resolves ([7bf5f53](https://github.com/RikoDEV/morphed-pl/commit/7bf5f531b2c4649ba206b67e7d35491610e117ff))
+
 ## [1.8.3](https://github.com/RikoDEV/morphed-pl/compare/v1.8.2...v1.8.3) (2026-11-30)
 
 ### 🐛 Bug Fixes

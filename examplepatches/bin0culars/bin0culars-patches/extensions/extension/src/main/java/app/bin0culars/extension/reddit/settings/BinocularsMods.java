@@ -356,6 +356,18 @@ public final class BinocularsMods {
         }
     }
 
+    public static boolean getStoredBoolean(String key, boolean def) {
+        try {
+            SharedPreferences prefs = getPrefs();
+            if (prefs == null) {
+                return def;
+            }
+            return prefs.getBoolean(key, def);
+        } catch (Throwable ignored) {
+            return def;
+        }
+    }
+
     public static float getStoredFloat(String key, float def) {
         try {
             SharedPreferences prefs = getPrefs();

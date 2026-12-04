@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-03.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -259,7 +260,15 @@ public final class SettingsIcons {
      * @return The drawable, or 0 if the preference has no icon.
      */
     public static int getIconIdentifier(String key) {
-        SettingsIconStyle style = Settings.SETTINGS_ICON_STYLE.get();
+        return getIconIdentifier(key, Settings.SETTINGS_ICON_STYLE.get());
+    }
+
+    /**
+     * The icon of a preference in a style, such as for the previews of the styles.
+     *
+     * @return The drawable, or 0 if the preference has no icon.
+     */
+    public static int getIconIdentifier(String key, SettingsIconStyle style) {
         String regular = getIconKey(key) + ICON_SUFFIX;
 
         if (style == SettingsIconStyle.YOUTUBE) {
@@ -289,6 +298,21 @@ public final class SettingsIcons {
 
         if (style == SettingsIconStyle.REGULAR && menuIcon == RvxSettingsIcon.EXTENSION) return 0;
 
+        return getRvxEntryIconIdentifier(menuIcon, style, cairo);
+    }
+
+    /**
+     * The icon that a choice of the RVX settings menu icon puts on the RVX settings entry in the selected style,
+     * such as for the previews of the choices. Unlike {@link #getRvxEntryIconIdentifier(boolean)}, the plain
+     * icon of the entry is a drawable of its own here.
+     *
+     * @return The drawable, or 0 if the app has none for the choice.
+     */
+    public static int getRvxEntryIconPreviewIdentifier(RvxSettingsIcon menuIcon) {
+        return getRvxEntryIconIdentifier(menuIcon, Settings.SETTINGS_ICON_STYLE.get(), false);
+    }
+
+    private static int getRvxEntryIconIdentifier(RvxSettingsIcon menuIcon, SettingsIconStyle style, boolean cairo) {
         String entry = cairo ? RVX_ENTRY_CAIRO_ICON : RVX_ENTRY_ICON;
         String icon = entry + "_" + menuIcon.drawableName;
         String defaultIcon = entry + "_" + RvxSettingsIcon.EXTENSION.drawableName;

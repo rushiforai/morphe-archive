@@ -4,6 +4,7 @@ root=Path(__file__).resolve().parents[1]
 version=sys.argv[3] if len(sys.argv)>3 else "2.3.0"
 import re
 if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+(?:-[a-z]+[.][0-9]+)?",version): raise ValueError(version)
+if version=="2.3.2":raise ValueError("Stable v2.3.2 requires .github/scripts/prepare-v2.3.2-mpp.sh; refusing obsolete cumulative payload")
 smali=Path(sys.argv[1]).resolve();out=Path(sys.argv[2]).resolve();out.mkdir(parents=True,exist_ok=False)
 def extract(z,dest):
  seen=set()
@@ -23,6 +24,9 @@ with tempfile.TemporaryDirectory() as d:
  for name in ('ModernShorts','PatchVersion237'):
   p=s/'helpers/e/e/a'/f'{name}.smali'
   p.write_text(p.read_text().replace('2.2.1-dev.27',version))
+ if version in ('2.3.2-dev.1','2.3.2-dev.2','2.3.2-dev.3','2.3.2-dev.4','2.3.2-dev.5','2.3.2-dev.6','2.3.2-dev.7'):
+  from ambient_pacing232 import apply
+  apply(s/'helpers',out.parent/'ambient-source.diff')
  for n,dest,count in [('helpers','helpers.mpe',8908),('method-delta','method-delta.dex',247)]:
   assert len(list((s/n).rglob('*.smali')))==count
   subprocess.run(['java','-Xmx1300m','-cp',cp,'org.jf.smali.Main','assemble','-j','1','-a','28','-o',str(out/'nicoid'/dest),str(s/n)],check=True)
@@ -41,9 +45,30 @@ for row in (cast/'SHA256SUMS').read_text().splitlines():
  (out/'nicoid'/name).write_bytes(data)
 
 # Keep v2.3.0 reconstruction immutable. Apply the reviewed hotfix only to the next series.
-if version.startswith('2.3.1'):
+if version.startswith('2.3.1') or version in ('2.3.2-dev.1','2.3.2-dev.2','2.3.2-dev.3','2.3.2-dev.4','2.3.2-dev.5','2.3.2-dev.6','2.3.2-dev.7'):
  from repair_cast_entrypoints import repair_sdk
  repair_sdk(out/'nicoid/cast-sdk.zip',cp)
+
+# Separate, conservative optimization of the already repaired SDK payload.
+if version == '2.3.2-dev.2':
+ from cast_optimize232 import optimize
+ optimize(out/'nicoid/cast-sdk.zip',out/'nicoid/resources.zip',out/'nicoid/helpers.mpe',
+          out/'nicoid/method-delta.dex',cp,out.parent/'cast-optimization.json')
+
+# The R8 integration candidate requires explicit audited inputs; never silently
+# fall back to the old SDK under the new version number.
+if version in ('2.3.2-dev.3','2.3.2-dev.4','2.3.2-dev.5','2.3.2-dev.6','2.3.2-dev.7'):
+ import io,json
+ if len(sys.argv)!=6:raise ValueError('dev.3/dev.4/dev.5/dev.6/dev.7 require audited SDK ZIP and report')
+ candidate=Path(sys.argv[4]).read_bytes()
+ report=json.loads(Path(sys.argv[5]).read_text())
+ old=(out/'nicoid/cast-sdk.zip').read_bytes()
+ if hashlib.sha256(candidate).hexdigest()!=report['candidate_sdk_sha256']:raise ValueError('R8 SDK digest mismatch')
+ if hashlib.sha256((out/'nicoid/resources.zip').read_bytes()).hexdigest()!=report['resource_sha256']:raise ValueError('R8 resource digest mismatch')
+ with zipfile.ZipFile(io.BytesIO(old)) as a,zipfile.ZipFile(io.BytesIO(candidate)) as b:
+  if a.namelist()!=b.namelist() or b.testzip() is not None:raise ValueError('R8 SDK archive inventory changed')
+  if a.read('entrypoints.dex')!=b.read('entrypoints.dex'):raise ValueError('R8 integration changed repaired app entrypoints')
+ (out/'nicoid/cast-sdk.zip').write_bytes(candidate)
 
 # Retain the upstream license/notice texts next to the distributed patch bundle.
 notices=root/'cast-notices'

@@ -8,6 +8,7 @@ import java.util.Locale;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.shared.Browser;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -33,9 +34,6 @@ public final class ExternalLinks {
     public static int jumpLinkMode(String key, int fallback) {
         return fallback;
     }
-
-    /** Patch-generated body: Zalo's plain ACTION_VIEW opener (shows its own toast on failure). */
-    public static void openInBrowser(Context context, String url) { }
 
     public static boolean isBrowserMode() {
         try {
@@ -68,7 +66,9 @@ public final class ExternalLinks {
             if (!isHttpUrl(trimmed) || isZaloLink(trimmed) || !isBrowserMode()) return false;
             Activity activity = ZaloEnv.activityOf(contextOf(host));
             if (activity == null) return false;
-            openInBrowser(activity, trimmed);
+            // Handled even when every opener fails: Browser.open then copies the link and says so,
+            // which beats silently falling back to Zalo's in-app browser.
+            Browser.open(activity, trimmed, Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER);
             return true;
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.OPEN_LINKS_IN_EXTERNAL_BROWSER, "ExternalLinks", "opening link externally failed, using Zalo", failure);

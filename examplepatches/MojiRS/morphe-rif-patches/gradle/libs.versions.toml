@@ -1,5 +1,5 @@
 [versions]
-# Same pins as Patcheddit v2.3.0-v2.4.0 (checked 2026-11-17).
+# Same pins as Patcheddit v2.3.0-v2.4.0 (checked 2026-11-17); v2.5.0 uses patcher 2.4.0 and still runs beside ours (phone-tested, 1.10.0-dev8).
 morphe-patcher = "2.0.0"
 #noinspection GradleDependency
 smali = "4220ae75f7"

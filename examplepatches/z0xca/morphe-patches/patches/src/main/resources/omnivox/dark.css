@@ -1,0 +1,123 @@
+/* ============================================================================
+   Omnivox — always-dark theme, injected into the stock APK at onPageFinished.
+
+   Colours only. Nothing here changes layout, spacing, type size, viewport or
+   the vendor's own chrome: every rule either repaints a surface or sets a
+   colour. dark.js does the per-element work (inline attributes, light computed
+   backgrounds, text roles) because the vendor pages carry thousands of hardcoded
+   light colours that no selector list can cover.
+
+   Palette: Material 3 dark scheme, taken from the device's own theme colours
+   (Wallpaper & style > Colors), so the app follows the wallpaper like the rest
+   of the system. dark.js reads the system tonal palettes, resolves the MD3 roles
+   below and writes them as custom properties on the document element; the
+   fallbacks here are the Material 3 baseline dark scheme, used for the instant
+   before that happens and on Android builds without the system palettes.
+
+   Roles: background, surface, surface-high, primary/primary-container,
+   on-surface, on-surface-variant, outline, outline-variant, error.
+   ========================================================================== */
+
+html {
+  color-scheme: dark !important;
+  background-color: var(--ovx-bg, #141218) !important;
+}
+
+body {
+  background-color: var(--ovx-bg, #141218) !important;
+  color: var(--ovx-text, #e6e0e9) !important;
+}
+
+/* The vendor's own chrome, which the computed-style pass leaves alone because it is
+dark on purpose: a black app bar and a near-black tab bar. Material 3 puts the app
+bar on the background role (it is part of the page, not a surface) and the
+navigation bar on the container role. */
+#divHeader {
+  background-color: var(--ovx-bg, #141218) !important;
+}
+
+#divFooter {
+  background-color: var(--ovx-surface, #211f26) !important;
+}
+
+/* The page footer is the vendor's own credits block: the user's name and dossier
+   number, the college, the copyright and a logout link (Services carries its own
+   Déconnexion). It is not part of the content, and on a dark page it is a band of
+   small grey text. */
+#footerContent {
+  display: none !important;
+}
+
+/* The vendor's own theme picker: the app follows the system palette, so an in-app
+   colour override would fight it. */
+.smallitem[data-module^="ThemeCouleur"] {
+  display: none !important;
+}
+
+/* The SPA splash and the per-page loading mask are hardcoded #FFF with a
+   background image. Keep the image, drop the white. */
+#divSplash,
+#divChargementPage,
+#divWaiting,
+#divUnInstant {
+  background-color: var(--ovx-bg, #141218) !important;
+}
+
+/* Selection and scrollbars follow the page, not the system light theme. */
+::selection {
+  background-color: var(--ovx-primary-container, #4f378b) !important;
+  color: var(--ovx-on-primary-container, #eaddff) !important;
+}
+
+::-webkit-scrollbar {
+  background-color: var(--ovx-bg, #141218);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--ovx-outline-variant, #49454f);
+  border-radius: 8px;
+}
+
+/* Form controls that the vendor leaves at the platform default. A text field is drawn on
+   the surface behind it (Material 3 filled/outlined fields have one container, not two), so
+   the field itself is transparent: the vendor's search bar was showing a darker box inside
+   its own lighter one. */
+input,
+textarea {
+  background-color: transparent !important;
+  color: var(--ovx-text, #e6e0e9) !important;
+  border-color: var(--ovx-outline, #938f99) !important;
+}
+
+select {
+  background-color: var(--ovx-surface, #211f26) !important;
+  color: var(--ovx-text, #e6e0e9) !important;
+  border-color: var(--ovx-outline, #938f99) !important;
+}
+
+/* The checkbox glyph is a dark sprite on transparency, drawn in a pseudo-element, so the
+   script cannot reach it and it has to be filtered here. */
+.checkbox::before,
+.checkbox::after {
+  filter: invert(1) hue-rotate(180deg) brightness(1.05);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--ovx-muted, #cac4d0) !important;
+}
+
+/* The vendor's action icons are coloured sprite bitmaps (the Mio "Actions" arrow is
+   a blue one), which cannot be recoloured like a mask. Material 3 paints an icon in
+   content with on-surface-variant, so they are desaturated rather than tinted. */
+.iconeTitre {
+  filter: grayscale(1) brightness(1.45);
+}
+
+/* Native sprites are dark glyphs on transparency, painted as background
+   images. Inverting only the sprite layers keeps text and photos untouched;
+   the hue rotation puts the few coloured glyphs back near their own hue. */
+[class*="spriteClass"]:not([class*="Mask"]),
+[style*="GetSpriteImage"] {
+  filter: invert(1) hue-rotate(180deg) brightness(1.05);
+}

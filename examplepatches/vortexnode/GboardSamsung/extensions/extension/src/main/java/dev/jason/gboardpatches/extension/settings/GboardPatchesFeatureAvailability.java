@@ -75,6 +75,10 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.text_shortcuts";
     public static final String FEATURE_SMOOTH_SUGGESTIONS =
             "dev.jason.gboardpatches.feature.smooth_suggestions";
+    public static final String FEATURE_KEY_PRESS_EFFECTS =
+            "dev.jason.gboardpatches.feature.key_press_effects";
+    public static final String FEATURE_CUSTOM_KEY_SOUNDS =
+            "dev.jason.gboardpatches.feature.custom_key_sounds";
     public static final String FEATURE_WHATSAPP_ENTER_KEY =
             "dev.jason.gboardpatches.feature.whatsapp_enter_key";
 

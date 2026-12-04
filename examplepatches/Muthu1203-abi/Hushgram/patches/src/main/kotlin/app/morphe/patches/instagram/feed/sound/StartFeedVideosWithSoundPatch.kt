@@ -25,6 +25,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.stories.sound.findAudioState
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -81,6 +82,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * asks for, by handing the state's own setter a null. Home's controller is the same object afterwards and
  * had its turn, so its next video started muted (#762). A third hook ([applyAudioStateReset]) tells the
  * extension what the setter is handed, and a null gives every feed its turn again, as a cold start does.
+ * So does the off the feed's audio focus listener stores when another app takes the sound for good (#820),
+ * which the extension tells from a tap's off by the focus callback on the stack.
  *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
@@ -355,6 +358,6 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference

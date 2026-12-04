@@ -173,7 +173,10 @@ public final class ConversationFolders {
                 while (color < COUNT - 1 && used.contains(color)) color++;
                 prefs.edit().putInt("visible_count", count + 1).putInt("color:" + count, color).apply();
                 populateTabs(context, screen, prefs, tabs);
-                scroller.post(() -> scroller.smoothScrollTo(tabs.getWidth(), 0));
+                scroller.post(() -> {
+                    View created = tabs.findViewWithTag(count + 2);
+                    if (created != null) scroller.smoothScrollTo(Math.max(0, created.getRight() - scroller.getWidth()), 0);
+                });
             });
             tabBar.addView(add, new LinearLayout.LayoutParams(dp(context, 44), -1));
             tabBar.alignAddButton(add);
@@ -351,7 +354,13 @@ public final class ConversationFolders {
                 }
                 int key = (Integer) tab.getTag();
                 int folder = key == ALL ? ALL : key >= 2 ? key - 2 : -1;
-                List<?> rows = rowsForFolder(owner, source.getContext(), latestRows.getOrDefault(owner, Collections.emptyList()), folder);
+                List<?> original = latestRows.getOrDefault(owner, Collections.emptyList());
+                if (key == 0 || key == 1) {
+                    Object manager = Class.forName("s76", false, loader).getMethod("a").invoke(null);
+                    Object nativePage = manager.getClass().getMethod("v", int.class).invoke(manager, key);
+                    if (nativePage instanceof List<?>) original = (List<?>) nativePage;
+                }
+                List<?> rows = rowsForFolder(owner, source.getContext(), original, folder);
                 adapterClass.getField("d").set(previewAdapter, new ArrayList<>(rows));
 
                 Class<?> recycler = Class.forName("androidx.recyclerview.widget.RecyclerView", false, loader);
@@ -787,7 +796,7 @@ public final class ConversationFolders {
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
-    private static final int[] UNDERLINES = {0xFF2868C5, 0xFF24754D, 0xFFA55718, 0xFF784BB5, 0xFF9A4265, 0xFF16727A, 0xFF76600C, 0xFF53647A};
+    private static final int[] UNDERLINES = {0xFF0068FF, 0xFF4BC377, 0xFFFF6905, 0xFF6F3FCF, 0xFFF31BC8, 0xFF2AC5BB, 0xFFFAC000, 0xFFD91B1B};
     private static final int[] BACKGROUNDS = {0xFFDFEDFF, 0xFFE0F4E8, 0xFFFFEAD5, 0xFFF1E4FD, 0xFFFFE5EF, 0xFFDDF5F6, 0xFFFFF3C8, 0xFFE4EAF3};
 
     private static int visibleCount(SharedPreferences prefs) {
@@ -996,6 +1005,7 @@ public final class ConversationFolders {
             tabs.addView(tab, params);
         }
         addNativeTab(context, screen, tabs, "Ưu tiên", 0);
+        addNativeTab(context, screen, tabs, "Khác", 1);
         if (tabs.getParent() instanceof HorizontalScrollView
                 && tabs.getParent().getParent() instanceof LinearLayout) {
             LinearLayout bar = (LinearLayout) tabs.getParent().getParent();
@@ -1030,7 +1040,6 @@ public final class ConversationFolders {
                 updateTabSelection(screen, tabs);
             } catch (ReflectiveOperationException | RuntimeException ignored) { }
         });
-        bindManage(tab, prefs(context), index == 0 ? -3 : -4, () -> populateTabs(context, screen, prefs(context), tabs));
         LinearLayout.LayoutParams placement = new LinearLayout.LayoutParams(dp(context, 108), dp(context, 28));
         placement.setMargins(dp(context, 2), 0, dp(context, 2), 0);
         tabs.addView(tab, placement);
@@ -1101,7 +1110,7 @@ public final class ConversationFolders {
         nameInput.setSelectAllOnFocus(true);
         nameInput.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(24)});
         int[] editing = {folder};
-        nameInput.setText(folder >= 0 ? name(prefs, folder) : folder == ALL ? "Tất cả" : folder == -3 ? "Ưu tiên" : "Khác");
+        nameInput.setText(folder >= 0 ? name(prefs, folder) : "Tất cả");
         nameInput.setEnabled(folder >= 0);
         nameInput.setHint("Tên tab");
         nameInput.setTextColor(foreground);
@@ -1190,13 +1199,21 @@ public final class ConversationFolders {
     }
 
     private static void showFolderColors(View anchor, SharedPreferences prefs, int folder, Runnable changed) {
-        String[] names = {"Xanh dương", "Xanh lá", "Cam", "Tím", "Hồng", "Xanh ngọc", "Vàng", "Xám"};
+        String[] names = {"Xanh dương", "Xanh lá", "Cam", "Tím", "Hồng", "Xanh ngọc", "Vàng", "Đỏ"};
         Context context = anchor.getContext();
         AnchoredPopover popup = new AnchoredPopover(anchor);
-        for (int index = 0; index < names.length; index++) {
+        int currentColor = colorIndex(prefs, folder);
+        for (int index : new int[]{7, 4, 2, 6, 1, 5, 0, 3}) {
             int color = index;
             android.widget.FrameLayout choice = new android.widget.FrameLayout(context);
-            choice.setContentDescription(names[index]);
+            boolean selected = index == currentColor;
+            choice.setSelected(selected);
+            choice.setContentDescription(selected ? names[index] + " · Đang chọn" : names[index]);
+            if (selected) {
+                int shade = android.graphics.Color.argb(112, android.graphics.Color.red(UNDERLINES[index]),
+                    android.graphics.Color.green(UNDERLINES[index]), android.graphics.Color.blue(UNDERLINES[index]));
+                choice.setBackground(rounded(context, shade, 6));
+            }
             View stripe = new View(context);
             stripe.setBackground(rounded(context, UNDERLINES[index], 4));
             android.widget.FrameLayout.LayoutParams stripeSize =
@@ -1613,7 +1630,7 @@ public final class ConversationFolders {
                 if (!strip.isAttachedToWindow()) return;
                 if (strip.isShown() && strip.getWindowVisibility() == View.VISIBLE) {
                     try {
-                        applyUnreadCounts(strip, unreadTotals(screen, folderAssignments(prefs)));
+                        applyUnreadCounts(strip, unreadTotals(screen.getClass().getClassLoader(), folderAssignments(prefs)));
                     } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) { }
                 }
                 strip.postDelayed(this, 1600);
@@ -1623,6 +1640,28 @@ public final class ConversationFolders {
             @Override public void onViewAttachedToWindow(View view) { strip.post(update); }
             @Override public void onViewDetachedFromWindow(View view) { strip.removeCallbacks(update); }
         });
+    }
+
+    static CharSequence folderCaption(Context context, String id) {
+        if (app.template.extension.zalo.settings.NezumiPrefs.stockAppearance(context) || !startupEnabled(context)) return "";
+        SharedPreferences settings = prefs(context);
+        Integer folder = folderAssignments(settings).get(id);
+        return folder == null ? "" : withFolderLabel(context, UNDERLINES[colorIndex(settings, folder)], name(settings, folder));
+    }
+
+    public static java.util.Map<String, CharSequence> assignedCaptions(Context context) {
+        SharedPreferences settings = prefs(context);
+        java.util.Map<String, CharSequence> captions = new java.util.HashMap<>();
+        folderAssignments(settings).forEach((id, folder) -> captions.put(id,
+            withFolderLabel(context, UNDERLINES[colorIndex(settings, folder)], name(settings, folder))));
+        return captions;
+    }
+
+    public static java.util.Map<String, Integer> assignedColors(Context context) {
+        SharedPreferences settings = prefs(context);
+        java.util.Map<String, Integer> colors = folderAssignments(settings);
+        colors.replaceAll((id, folder) -> UNDERLINES[colorIndex(settings, folder)]);
+        return colors;
     }
 
     private static java.util.Map<String, Integer> folderAssignments(SharedPreferences prefs) {
@@ -1990,18 +2029,21 @@ public final class ConversationFolders {
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return original;
         }
+        Context context = ZaloEnv.appContext(app.template.extension.zalo.buglog.Patch.CORE);
+        if (context == null) return original;
+        int diameter = dp(context, GlassTabIndicator.UNREAD_DIAMETER_DP);
         return new android.graphics.drawable.GradientDrawable() {
             private final android.graphics.Paint badgePaint = new android.graphics.Paint(3);
 
-            @Override public int getIntrinsicWidth() { return original.getIntrinsicHeight(); }
-            @Override public int getIntrinsicHeight() { return original.getIntrinsicHeight(); }
+            @Override public int getIntrinsicWidth() { return diameter; }
+            @Override public int getIntrinsicHeight() { return diameter; }
             @Override public boolean getPadding(android.graphics.Rect padding) { return original.getPadding(padding); }
 
             @Override public void draw(android.graphics.Canvas canvas) {
                 android.graphics.Rect bounds = getBounds();
                 badgePaint.setColor(GlassTabIndicator.UNREAD_COLOR);
                 canvas.drawCircle(bounds.exactCenterX(), bounds.exactCenterY(),
-                    Math.min(bounds.width(), bounds.height()) / 2f, badgePaint);
+                    diameter / 2f, badgePaint);
             }
         };
     }
@@ -2035,7 +2077,15 @@ public final class ConversationFolders {
 
     public static CharSequence withFolderLabel(Object module, CharSequence preview) {
         FolderLabel label = FOLDER_LABELS.get(module);
-        if (label == null || android.text.TextUtils.isEmpty(preview)) return preview;
+        return label == null ? preview : withFolderLabel(label, preview);
+    }
+
+    public static CharSequence withFolderLabel(Context context, int color, CharSequence text) {
+        return color == 0 ? text : withFolderLabel(new FolderLabel(context, color), text);
+    }
+
+    private static CharSequence withFolderLabel(FolderLabel label, CharSequence preview) {
+        if (android.text.TextUtils.isEmpty(preview)) return preview;
         int width = label.width, height = label.height, gap = label.gap, color = label.color;
 
         android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder("\uFFFC");
@@ -2068,10 +2118,17 @@ public final class ConversationFolders {
         return text;
     }
 
-    private static int[] unreadTotals(Object screen, java.util.Map<String, Integer> assignments)
+    static int allUnreadCount(Context context) {
+        try {
+            return unreadTotals(context.getClassLoader(), folderAssignments(prefs(context)))[COUNT + 2];
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return -1;
+        }
+    }
+
+    private static int[] unreadTotals(ClassLoader loader, java.util.Map<String, Integer> assignments)
             throws ReflectiveOperationException {
         int[] totals = new int[COUNT + 3];
-        ClassLoader loader = screen.getClass().getClassLoader();
         Object unreadStore = Class.forName("war", false, loader).getMethod("b").invoke(null);
         java.util.Map<?, ?> unread = (java.util.Map<?, ?>) unreadStore.getClass().getField("e").get(unreadStore);
         if (unread.isEmpty()) return totals;

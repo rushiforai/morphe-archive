@@ -97,6 +97,24 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushgram_favorites_tab_target", NavigationTarget.OFF, false);
 
     /**
+     * The tab whose long press opens Instagram's Saved page (discussion #988), the way Saved tab on your
+     * profile opens it ({@link app.hushgram.extension.instagram.misc.ProfileSaved#openFromTab}). It rides
+     * the same tab hooks as {@link #NAVIGATION_SETTINGS_TARGET}; when another choice names the same tab,
+     * those come first. Off to start.
+     */
+    public static final EnumSetting<NavigationTarget> SAVED_TAB_TARGET =
+            new EnumSetting<>("hushgram_saved_tab_target", NavigationTarget.OFF, false);
+
+    /**
+     * The tab whose long press opens the shortcut chat (discussion #988), the one chat picked from its own long press
+     * menu in the inbox ({@link app.hushgram.extension.instagram.direct.ShortcutChat}). It rides the same tab hooks as
+     * {@link #NAVIGATION_SETTINGS_TARGET}; when another choice names the same tab, Saved included, those come first.
+     * Until a chat is picked for the account in front, the tab keeps its own action. Off to start.
+     */
+    public static final EnumSetting<NavigationTarget> SHORTCUT_CHAT_TAB_TARGET =
+            new EnumSetting<>("hushgram_shortcut_chat_tab_target", NavigationTarget.OFF, false);
+
+    /**
      * Leaves the HushGram row out of Instagram's own settings menu while another way in works
      * ({@link SettingsEntry#menuRowLeftOut}): the launcher shortcut or the logo's long press with its
      * switch on, the chosen tab on a button Instagram built ({@link NavigationSettings#opensFromATab}),
@@ -160,6 +178,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting CATEGORY_GRID =
             new BooleanSetting("hushgram_settings_category_grid", FALSE);
+
+    /**
+     * Got it on the risk notice at the top of the settings (Matt, 2026-12-03): the notice stays off
+     * the page from then on, and If your account gets suspended, near the bottom, still says what to
+     * do. Off to start. Nothing Pause changes.
+     */
+    public static final BooleanSetting RISK_NOTICE_DISMISSED =
+            new BooleanSetting("hushgram_risk_notice_dismissed", FALSE);
 
     /**
      * Each switch's description behind an "i" at the end of its title, for a shorter page (#130).
@@ -5552,6 +5578,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_play_one_reel", FALSE);
 
     /**
+     * A reel opened in the Reels viewer from the feed of your saved posts (All posts or a
+     * collection's Saved posts), by Watch more reels or a tap, opens as the Saved reels tab's viewer
+     * on that reel, so swipes go through the reels saved there and stop at the last one (#983,
+     * {@link app.hushgram.extension.instagram.reels.SavedReels}). Read as each viewer is built, so it
+     * needs no restart. Off to start.
+     */
+    public static final BooleanSetting SWIPE_SAVED_REELS =
+            new BooleanSetting("hushgram_swipe_saved_reels", FALSE);
+
+    /**
      * A left swipe on a reel opens its creator's profile ({@link app.hushgram.extension.instagram.reels.SwipeToProfile}),
      * as older Instagram builds did. The swipe setup reads it once to build the profile panel, so a
      * change takes a restart. Off to start.
@@ -5949,8 +5985,9 @@ public class Settings extends BaseSettings {
 
     /**
      * A long press on a reel shows the rows of Instagram's long press sheet as round buttons around the finger, and a
-     * tap off them or Back closes them (#943, {@link app.hushgram.extension.instagram.reels.LongPressButtons}). A sheet
-     * with more than the buttons can show opens as before. Off to start.
+     * tap off them or Back closes them (#943, {@link app.hushgram.extension.instagram.reels.LongPressButtons}). The reel
+     * holds still while they show and plays again when they close, unless it was paused before. A sheet with more than
+     * the buttons can show opens as before. Off to start.
      */
     public static final BooleanSetting REEL_LONG_PRESS_BUTTONS =
             new BooleanSetting("hushgram_reel_long_press_buttons", FALSE);
@@ -6502,12 +6539,5 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting FILENAME_TEMPLATE =
             new StringSetting("hushgram_filename_template", FileNameTemplate.DEFAULT);
-
-    /**
-     * The Before you sign in notice at the top of the settings screen was tapped away. It isn't a
-     * switch: a pause doesn't bring the notice back, and a settings backup leaves it out.
-     */
-    public static final BooleanSetting SIGN_IN_NOTICE_HIDDEN =
-            new BooleanSetting("hushgram_sign_in_notice_hidden", FALSE, false, false);
 
 }

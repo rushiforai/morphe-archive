@@ -1,3 +1,10 @@
+## [1.13.1](https://github.com/Ser1-1y/nyandex/compare/v1.13.0...v1.13.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* keyboard theme deletion works on root installs ([3b81157](https://github.com/Ser1-1y/nyandex/commit/3b81157e6c60c9baad8c804588c78f010906ef1e))
+* Nyandex settings open on root installs ([41b60e9](https://github.com/Ser1-1y/nyandex/commit/41b60e94f7103e3cc2995c77d2880d261aa7d92b))
+
 ## [1.13.0](https://github.com/Ser1-1y/nyandex/compare/v1.12.0...v1.13.0) (2026-11-29)
 
 ### ✨ New Features

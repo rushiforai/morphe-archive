@@ -143,3 +143,222 @@ environment does **not** have that scope, so the project cannot be built/verifie
   `FindMoreDataSource.buildAllPitList` (the only builder of the home "おすすめ" cards) to return
   an empty list.
 - Settings screen is now localized (Japanese when the device language is Japanese).
+
+## 2026-11-30: Hide navigation tabs (#15)
+- **Hook**: the app-shell navigation-bar builder (`np2.a(FragmentActivity)V` in 7.12.6),
+  matched by the strings `"invalid tab config"` / `"no tab for single config"`. Every path that
+  builds the home tabs goes through it (`np2.<init>` from `tab_config.json`, and `apg.d` for the
+  whole-house / EAA / spatial tab sets), so its `List<TabConfig>` field (name taken from the
+  code, not hard-coded) is replaced at method entry with
+  `SmartLifeSettings.filterNavigationTabs(list)`.
+- **Tabs** (`TabConfig.name`): `thing_smart_tab` = Explore (`intelligence_bridge.SmartTabGetter`),
+  `thing_scene` = Smart, `mall` = Mall. Tabs are only removed from a list that has both Home
+  (`thing_device`, or `light_room_page_index` in whole-house mode) and Profile (`thing_personal`,
+  which hosts the settings entry), and those two are never removed. Counting entries is not
+  enough: `debug` and a Mall tab that is off in the region build no tab, and with one built tab
+  `apg.c` picks the single-tab shell without a bottom bar. EAA / spatial tab sets are left as
+  they are. The cached `TabModule` from `op2.a` is not mutated (a copy is returned).
+- Every builder match is hooked (R8 may duplicate it); a failure to read `TabConfig.name` at
+  runtime is logged once (`SmartLifePatches` tag) and all tabs are shown.
+- **Why no selection / restore hooks are needed** (unlike Gryphou's AppShellAdapter fix):
+  `ThingFragmentTabHost.a(...)` tags each tab fragment with `String.valueOf(fragment.hashCode())`,
+  so a restored process never maps an old fragment onto a different position; and a tab name
+  that is no longer present (intent `tab` extra, deep link) resolves to -1, which `vp2.c(I)`
+  clamps to 0 (Home).
+- Runtime toggles `hide_nav_explore` / `hide_nav_smart` / `hide_nav_mall`, default off (shown).
+
+## 2026-11-30: Liquid glass navigation bar (#16)
+- Ported from the "Liquid Glass bottom bar" patch of
+  [nich87-patches](https://github.com/Nich87/nich87-patches) (GPLv3, commit `ecf87ae`). No
+  third-party library: framework `RenderNode` + `RenderEffect.createRuntimeShaderEffect` with
+  AGSL `RuntimeShader`s (`GlassShaders`: downsample, 13-tap mip, regular surface, lens, lens
+  content). Refraction needs Android 13 (API 33); below that `GlassDrawable` draws a translucent
+  capsule. The Apple Music mini-player / Now Playing parts are not ported.
+- **Layout** (`appshell_activity_multi_page_ex.xml`, same in 7.12.0 and 7.12.6):
+  `ThingFragmentTabHost > FrameLayout > [@android:id/tabcontent (marginBottom = tab height),
+  tab_divider, TabWidget @android:id/tabs]`. The content sat above the bar, so nothing was
+  behind it to refract.
+- **Patch**: a resource patch that renames the `@android:id/tabcontent` FrameLayout to
+  `app.smartlife.extension.glass.GlassBackdropLayout` (a FrameLayout; `TabHost.setup()` still
+  finds it by id), plus one bytecode hook on the unobfuscated
+  `HomeThemeService.applyTheme(View, String, PropertyHolder, PropertyTransformer)`.
+- **Home theme engine**: `hwk.a(view, name)` -> `attachToTheme` -> `applyTheme` registers named
+  views with a `DrawObserver` that re-applies properties on every pre-draw: `home_tab_bar` gets
+  the TabWidget height (`TabHeightTransformer`, 50dp) and background (`SkinTabTransformer`),
+  `home_tab_divider` the divider, and `home_tab_content` a bottom margin equal to the bar height
+  (`TabContentTransformer`). This fought the glass layout every frame (the first device builds
+  froze, then the loop guard stopped with the bar at ~45dp, labels cut off and pages stopping
+  above the bar). `LiquidGlass.skipTheme` makes `applyTheme` return early for those three names
+  when liquid glass is on and the view belongs to the patched layout; other themed views (lists,
+  icons, backgrounds) are unchanged. The content's bottom margin is also kept at 0 on every
+  layout pass. The hook is optional: every match is hooked, and if an app version no longer
+  has the method it is skipped with a warning instead of failing the patch.
+- **AI entry** (only while "Hide AI assistant" is off; home and smart tabs): `z7k`
+  (HeyEntryHostController) adds a FrameLayout `hometab_hey_entry_host` to `fl_main` with
+  gravity bottom, elevation 12dp and a bottom margin of the TabWidget height (re-set by a
+  layout listener on the TabWidget), so it overlapped the lifted capsule. `GlassLayout` sets
+  that margin to the distance from `fl_main`'s bottom to the capsule top, stacking the entry on
+  the capsule like Apple Music's mini player, and the page padding counts the entry too. The
+  app also pads its registered "retreat target" lists by the entry height and re-sets that on
+  every layout through an OnLayoutChangeListener stored as a tag under the host id; that
+  listener is removed (the tag is kept so it is not added again) and those lists get the glass
+  padding from 0 instead of on top of the app's. `unregisterRetreatTarget` clears the tag and a
+  later `registerRetreatTarget` (leaving and re-entering the tab) adds a new listener and tag,
+  so the removed listener is remembered per list and any other listener found under the tag is
+  removed too.
+- **Backdrop**: with the toggle on and API 33+, `GlassBackdropLayout.dispatchDraw` records its
+  children into its own `RenderNode` and draws that node (the BlurView v3 `BlurTarget` technique,
+  which is what nich87 read from Apple Music by reflection). With the toggle off it is a plain
+  FrameLayout. On attach it finds the sibling TabWidget and installs the controller.
+- **Floating capsule** (`GlassLayout`): the content's bottom margin is set to 0; the TabWidget
+  gets gravity bottom|center with `clipToPadding=false`, a height of 64dp (about the Apple
+  Music glass bar) or the tab views' natural height (each measured at its width with an
+  unspecified height) + 8dp, whichever is larger, with the tab views centered vertically (the
+  padding is enforced again if the app resets it), a bottom margin of the "bar bottom gap"
+  setting (default 8dp) plus any part of
+  the system navigation bar that overlaps the host (navigation-bar insets only; the system
+  window inset also holds the keyboard, which would lift the capsule above it), and a width of
+  `min(host - 2 x side gap, tabs x 96dp + 8dp)` (the "bar side gap" setting, default 16dp).
+  The divider is hidden. Both gaps are sliders in the settings screen in the style of Morphe's
+  `SeekBarPreference` (value above the slider, range at its ends, OK / Cancel / Reset). The
+  tab views' natural height is measured again only when they change (other views, widths, or
+  the sizes and visibility of their parts), and each tab is measured back to its laid-out size
+  afterwards.
+- **Loop guard**: every layout change requests another pass. A fight is told apart from
+  progress by the value: if more than 20 passes in a row have to set something back to the
+  value this class already set before (the app undid it), or more than 600 passes in a row
+  change anything (a safety net), adjusting pauses for 2 seconds, a warning is logged, and a
+  toast says once per process what kept changing (for example "page padding of RecyclerView
+  ..."). Adjusting then resumes, so a rotation or a newly opened tab is still handled. A value
+  that keeps moving, such as an animated entry height, does not count as a fight.
+- **Page padding**: the visible tab pages get extra bottom padding equal to the overlap. Their
+  view trees are walked at most every 500ms while the content size, the overlap and the pages
+  (identity, visibility, height) stay the same, since a global layout fires for every layout
+  in the window; a skipped walk runs once the interval has passed. Vertical scrollers
+  (`ScrollView`, `AbsListView`, `NestedScrollView`, vertical `RecyclerView`, whose names R8 keeps)
+  that reach the bottom get the padding with `clipToPadding=false`, so they scroll under the
+  glass; a page whose root is itself such a scroller takes it directly, and a page with no
+  such scroller (web tabs) gets it on its root instead. `canScrollVertically` is looked up on
+  the public `RecyclerView$LayoutManager`, because R8 leaves package-private manager subclasses
+  whose own methods cannot be invoked by reflection.
+- **Really floating**: on edge-to-edge devices the home root (`InterceptFitSystemFrameLayout`,
+  `fl_main`) pads its bottom by the system-bar inset, and `FamilyHomeActivity` adds a plain
+  `View` with elevation 10000 at the bottom of `android.R.id.content`, sized to the inset, to
+  cover that strip. An `InterceptFitSystemFrameLayout` ancestor whose bottom padding equals the
+  navigation-bar inset gets it set to 0 (other ancestors are left alone, since their padding may
+  just happen to match), and that cover view is made INVISIBLE (its layout is kept, since the app keeps
+  resizing it), so the pages run under the navigation bar and the capsule floats above it.
+  Both are undone again when the app reapplies them on an insets change.
+- **Tab views** (`GlassTabItem`): `TabItemView` (layout `thing_tab_item_mixed`) is a 32dp icon
+  with the 10dp label placed 32dp below the icon's top, about 45dp in all, which did not fit
+  the bar. The icon is enlarged to 42dp, the label moved to 38dp, and the red dot's margins
+  scaled with the icon. With "Show tab labels" (`liquid_glass_labels`, default on) off, the
+  label is hidden and the icon centered; the hidden label still provides the tab colors.
+- "Refraction" (`liquid_glass_refraction`, default on) off skips recording the backdrop and
+  the AGSL passes, leaving the translucent capsule with the same layout and gestures.
+- **Backdrop backgrounds**: the glass samples a second node that draws the backgrounds of
+  `GlassBackdropLayout` and every ancestor (outermost first, in place) and then the recorded
+  children, because the page gradient and window background are drawn outside the tab content;
+  without them the glass refracted black. That node only refers to the children node, so it
+  is recorded again only when its size or the backgrounds change. The backgrounds are checked
+  on every pre-draw (which drawable, bounds, alpha, level, state, a plain color, and position),
+  so a theme switch or a background image that loads later shows up in the glass even when the
+  tab content is not redrawn.
+- **Differences from nich87**: the tab views are the TabWidget's direct children, so the
+  TabWidget is both the surface and the item container, and the lens draws only the children
+  (drawing the TabWidget would draw the glass again). There is no `setItemIconTintList`; the
+  lens ink is the selected tab label's current color (the app's theme color). `INavBar.c()` can
+  reset the TabWidget background, so the glass is put back on pre-draw.
+- **With "Hide navigation tabs" (#15)**: tabs are filtered before views are built, so the
+  TabWidget just has 2 to 5 children. Nothing assumes a count: the capsule width, lens size and
+  drag targets come from the visible children, and rebuilt tabs (`ThingFragmentTabHost.b()`
+  clears them on a tab-set change) are bound again on the next pre-draw.
+- Runtime toggle `liquid_glass_navigation` (default on). The settings rows are only shown when the
+  patch is applied (see "Restructured in-app settings & applied-patch tracking" below). The patch
+  is selected by default (it started off by default as experimental; changed on 2026-12-01 so it
+  does not have to be picked on every patch).
+- Not covered: the `AppShellActivity` variant (`appshell_activity_multi_page`, a
+  NoScrollViewPager with `ll_narbar`), used by some app shells instead of `FamilyHomeActivity`.
+
+## 2026-12-01: Restructured in-app settings & applied-patch tracking
+- **Unified applied-patch marker** (`shared/settings/AppliedPatchesPatch.kt`): replaces Liquid
+  Glass's `res/values/bools.xml` marker (`smartlife_patches_liquid_glass`) with a single
+  bytecode constant marker (`SmartLifeSettings.appliedPatchesSpec()`, rewritten in `finalize`
+  just like `ConfigOverrides.fixedSpec()`). Every runtime-configurable patch (`Hide AI assistant`,
+  `Hide home recommendations`, `Hide Smart App tab`, `Hide scene recommendations`, `Hide
+  navigation tabs`, `Liquid glass navigation bar`) calls `markPatchApplied(id)` after its hooks
+  succeed.
+- **Fix: `Hide AI assistant` skipped in Morphe**: previously `ConfigOverrides.lookup` always
+  applied `AI_KEYS` whenever `configOverridePatch` was included (e.g. via `Hide ads` or
+  `Disable telemetry`), hiding AI even if `Hide AI assistant` was unchecked. It now checks
+  `SmartLifeSettings.isPatchApplied(PATCH_HIDE_AI)` first.
+- **Settings screen** (`SmartLifeSettingsScreen`):
+  - Only shows toggles/sections for patches that were actually applied; empty sections are
+    omitted, and if no runtime-configurable patches are applied an empty-state note is shown.
+  - Grouped into four sections: AI, Home, Smart, Navigation bar.
+  - Liquid Glass child settings (refraction, labels, bottom/side gaps) are disabled and dimmed
+    whenever the Liquid Glass master switch is off.
+  - Toggle rows support full-row taps with ripple feedback. Every row still registers with the
+    restart prompt's `ChangeTracker` (#30), so closing the screen after a change asks to restart.
+
+## 2026-12-02: Hide AI Plus badge
+
+Separate runtime toggle for the AI "Plus" badge next to the home "+" button, so the AI
+assistant can stay while the badge goes. Analysed on 7.12.6 only.
+
+- **What the badge is**: home menu item `home_menu_ai_plus`, registered with
+  `HomeMenuService` (item `po`, view `AIPlusMenuView`; data source `mo`). It is a separate
+  item from the "+" button (`homepage_add`, registered with `AbsHomeHubService`).
+- **Visibility**: `mo.f()` returns VISIBLE only when `AIAssistantEnableServiceImpl.k0()` is
+  true, and `mo.f()` is the only caller of `k0()`. `k0()` is the AND of:
+  `n0()` (= `o0()` = PackConfig `is_ai_assistant_support`), `op.d(SHOW_HOME_PLUS)` (the
+  `show_home_plus` key inside the PackConfig JSON string `ai_assistant_cfg`, not a boolean
+  flag of its own), an entry-type check (`p55.a(ENTRY_TYPE_FIXED, "cTW8YSdhNf")`),
+  `!pa30.k()`, and `AiQuotaDetail.getPointsSource() == "TRIAL"` (it is a trial upsell).
+- **Why "Hide AI assistant" already hid it**: the `is_ai_assistant_support` term. For the same
+  reason "AI hidden, Plus shown" is not possible; the settings screen greys out the Plus switch
+  while the AI assistant is hidden.
+- **`is_aiAssistant_show_in_nav` / `is_aiAssistant_show_in_deeppull`** are read only by
+  `HomeMenuService`, for the legacy mini-app AI entry (`aiAssistant_router`) used when the AI
+  assistant is off. They do not affect the badge.
+- **Hook**: `AiPlusBadgeCheckFingerprint` (class `AIAssistantEnableServiceImpl`, `()Z`,
+  `getPointsSource()` call followed by `"TRIAL"`) gets an early `return false` while
+  `SmartLifeSettings.hideAiPlusBadge()` is on (key `hide_ai_plus_badge`, default hidden,
+  applied-patch ID `hide_ai_plus_badge`). `ConfigOverrides` cannot do this: `show_home_plus`
+  is a key inside a JSON string, and overriding `ai_assistant_cfg` would change every other
+  AI sub-switch too.
+
+## 2026-12-03: Redesigned settings screen
+
+The settings screen moved from a small `AlertDialog` to a full-screen layout in the style of
+Morphe's and recent Android settings screens. Everything is still built in code (no resources).
+
+- **Window**: a `Dialog` with `Theme_Material[_Light]_NoActionBar`, full screen, drawn behind
+  transparent system bars (insets applied as padding). Status/navigation bar icons follow the
+  mode; on Android 7 in light mode the navigation bar gets a dark scrim, since it has no dark
+  icons. Opens with a fade and slide; the back arrow, back key and (Android 13+) the
+  `OnBackInvokedCallback` close it the same way.
+- **Colors** (`SettingsPalette`): light/dark comes from the Activity's `uiMode` (the app's own
+  dark-mode setting), as in `GlassDrawable`. Dark mode uses a black background, or the app's
+  window background when it is a dark plain color; cards are a lighter shade of it. The accent
+  is the theme's `colorAccent` when it is readable and saturated, else a fixed blue.
+- **Layout**: top bar (back arrow, title that appears once the large title scrolls away),
+  large title and summary, category headers in the accent color, rows on rounded cards with
+  hairline dividers. Navigation bar settings use two cards: Liquid Glass with its sub-settings,
+  and the tab toggles.
+- **Switch** (`ModernSwitch`): a Material 3 style switch drawn in code, identical on every API
+  level. The whole row is the control: it takes the tap and is exposed to accessibility as a
+  checkable `Switch`.
+- **Sliders**: inline instead of a separate dialog, with a value chip, the range under the
+  track and "Reset" while the value differs from the default. The value is saved when the
+  slider is let go (or immediately for keyboard/accessibility changes).
+- **Restart**: a floating bar with a "Restart" button appears while a change is pending. Going
+  back with a change still pending (`ChangeTracker`) keeps the screen open and asks first, in a
+  dialog drawn in the same style (rounded card, "Later" text button, accent-filled "Restart"),
+  not an `AlertDialog`. "Later" closes the screen; back only dismisses the prompt (taps outside
+  it are ignored), so the screen cannot be left without a choice. If the prompt cannot be shown, the
+  screen just closes.
+- **Activity recreation**: the screen is a dialog of the Activity that opened it. An
+  `ActivityLifecycleCallbacks` watcher dismisses the screen and the restart prompt when that
+  Activity is destroyed (e.g. recreated by a dark-mode change), so the window does not leak, and
+  shows a toast when a change is still waiting for a restart.

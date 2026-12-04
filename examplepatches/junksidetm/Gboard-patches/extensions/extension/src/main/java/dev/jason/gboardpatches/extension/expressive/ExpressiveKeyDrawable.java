@@ -103,6 +103,8 @@ public final class ExpressiveKeyDrawable extends Drawable {
     private int stockPadTop;
     private int stockPadRight;
     private int stockPadBottom;
+    private final Rect contentPadding = new Rect();
+    private boolean hasContentPadding;
     private float pressProgress;
     private boolean pressedState;
     private ValueAnimator pressAnimator;
@@ -157,6 +159,21 @@ public final class ExpressiveKeyDrawable extends Drawable {
         this.stockPadTop = Math.max(0, top);
         this.stockPadRight = Math.max(0, right);
         this.stockPadBottom = Math.max(0, bottom);
+    }
+
+    public void setContentPadding(int left, int top, int right, int bottom) {
+        this.contentPadding.set(Math.max(0, left), Math.max(0, top),
+                Math.max(0, right), Math.max(0, bottom));
+        this.hasContentPadding = left > 0 || top > 0 || right > 0 || bottom > 0;
+    }
+
+    @Override
+    public boolean getPadding(Rect padding) {
+        if (padding != null && hasContentPadding) {
+            padding.set(contentPadding);
+            return true;
+        }
+        return super.getPadding(padding);
     }
 
     public void setSquareAccent(boolean squareAccent) {
@@ -260,13 +277,19 @@ public final class ExpressiveKeyDrawable extends Drawable {
         float insetPx = style.insetDp * density;
         boolean hasOuterShadow = style.material == ExpressiveSkinModel.SkinMaterial.NEUMORPH
                 || (style.glowColor != null && style.glowRadiusDp > 0f);
-        float minPad = hasOuterShadow ? Math.max(2f, 2.5f * density) : Math.max(1f, 0.5f * density);
-        float padL = Math.max(Math.max(stockPadLeft, insetPx), minPad);
-        float padT = Math.max(Math.max(stockPadTop, insetPx), minPad);
-        float padR = Math.max(Math.max(stockPadRight, insetPx), minPad);
-        float padB = Math.max(Math.max(stockPadBottom, insetPx), minPad);
+        float minPadH = hasOuterShadow ? Math.max(2f, 2.5f * density) : Math.max(1f, 1.5f * density);
+        float minPadV = hasOuterShadow ? Math.max(2f, 2.5f * density) : Math.max(1f, 2.5f * density);
+        float padL = Math.max(Math.max(stockPadLeft, insetPx), minPadH);
+        float padT = Math.max(Math.max(stockPadTop, insetPx), minPadV);
+        float padR = Math.max(Math.max(stockPadRight, insetPx), minPadH);
+        float padB = Math.max(Math.max(stockPadBottom, insetPx), minPadV);
         keyRect.set(b.left + padL, b.top + padT, b.right - padR, b.bottom - padB);
         if (keyRect.width() <= 2f || keyRect.height() <= 2f) return;
+
+        fillPaint.setAlpha(255);
+        strokePaint.setAlpha(255);
+        strokePaint.setShader(null);
+        strokePaint.setPathEffect(null);
 
         float minDim = Math.min(keyRect.width(), keyRect.height());
         float capPx = minDim * 0.36f;
@@ -319,10 +342,6 @@ public final class ExpressiveKeyDrawable extends Drawable {
                 canvas.restore();
             }
             fillPaint.clearShadowLayer();
-        } else if (style.shadowDp > 0f) {
-            float blur = Math.min(style.shadowDp * density, 3f * density) * (1f - 0.5f * t);
-            fillPaint.setShadowLayer(Math.max(0.5f, blur), 0f, density * (1f - 0.5f * t),
-                    0x2A000000);
         } else {
             fillPaint.clearShadowLayer();
         }
@@ -354,7 +373,7 @@ public final class ExpressiveKeyDrawable extends Drawable {
             fillPaint.setAlpha(255);
         }
 
-        // Border
+        // Border or subtle Material 3 tactile depth rim
         if (style.borderWidthDp > 0f) {
             int borderColor = style.borderColor != null
                     ? style.borderColor
@@ -372,6 +391,14 @@ public final class ExpressiveKeyDrawable extends Drawable {
             } else {
                 strokePaint.setPathEffect(null);
             }
+            canvas.drawPath(path, strokePaint);
+        } else if (style.shadowDp > 0f && style.material == ExpressiveSkinModel.SkinMaterial.SOLID) {
+            strokePaint.setPathEffect(null);
+            strokePaint.setStrokeWidth(Math.max(1f, 0.85f * density));
+            int rimCol = darkMode
+                    ? ExpressiveConfig.Snapshot.withAlpha(Color.WHITE, 0.08f * (1f - 0.5f * t))
+                    : ExpressiveConfig.Snapshot.withAlpha(Color.BLACK, 0.08f * (1f - 0.5f * t));
+            strokePaint.setColor(rimCol);
             canvas.drawPath(path, strokePaint);
         }
     }

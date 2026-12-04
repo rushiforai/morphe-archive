@@ -3,7 +3,6 @@ package app.template.patches.zalo
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
@@ -47,24 +46,6 @@ private object ChatPostureFingerprint : Fingerprint(
     filters = listOf(
         methodCall(definingClass = "Lw6/h;", name = "a", parameters = listOf("Landroid/content/Context;")),
         methodCall(definingClass = "Lw6/k;", name = "<init>", parameters = listOf("Lw6/m;", "Landroid/content/Context;", "Lkotlin/coroutines/Continuation;")),
-    ),
-)
-
-private object CurrentChatInfoCommitFingerprint : Fingerprint(
-    returnType = "V", parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lcom/zing/zalo/ui/chat/rightmenu/ChatInfoView;"),
-        methodCall(definingClass = "Ljava/util/ArrayList;", name = "clear"),
-        methodCall(definingClass = "Ljava/util/ArrayList;", name = "addAll"),
-    ),
-)
-
-private object CurrentChatInfoClickFingerprint : Fingerprint(
-    returnType = "V",
-    parameters = listOf("Landroidx/recyclerview/widget/RecyclerView;", "I", "Landroid/view/View;"),
-    filters = listOf(
-        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = "Lcom/zing/zalo/ui/chat/rightmenu/ChatInfoView;"),
-        methodCall(parameters = listOf("I", "Ljava/util/List;"), returnType = "Ljava/lang/Object;"),
     ),
 )
 
@@ -115,38 +96,6 @@ val chatHeadsPatch = patch(
             sput-boolean v0, $nativeFlag
         """.trimIndent(), ExternalLabel("zalo_original_chat_mode", instructions[returnIndex]))
 
-            check(CurrentChatInfoCommitFingerprint.matchAll(1..1).size == 1)
-            val commit = CurrentChatInfoCommitFingerprint.method
-            val commitIndex = commit.implementation!!.instructions.indexOfFirst {
-                (it as? ReferenceInstruction)?.reference?.toString() ==
-                    "Ljava/util/ArrayList;->addAll(Ljava/util/Collection;)Z"
-            }
-            val addAll = commit.implementation!!.instructions.elementAt(commitIndex) as FiveRegisterInstruction
-            check(addAll.registerCount == 2)
-            commit.addInstructionsWithLabels(commitIndex,
-                "invoke-static {v${addAll.registerD}}, $CHAT_HEAD_ACTION->addOption(Ljava/util/ArrayList;)V")
-
-            check(CurrentChatInfoClickFingerprint.matchAll(1..1).size == 1)
-            val click = CurrentChatInfoClickFingerprint.method
-            check(click.implementation!!.registerCount == 4)
-            val dispatchIndex = click.implementation!!.instructions.indexOfLast { it.opcode == Opcode.INVOKE_VIRTUAL }
-            val dispatch = click.implementation!!.instructions.elementAt(dispatchIndex) as FiveRegisterInstruction
-            check(dispatch.registerCount == 2)
-            val dispatchReceiver = dispatch.registerC
-            val dispatchOption = dispatch.registerD
-            // A parameter register that is neither operand; dead after the dispatch call.
-            val dispatchScratch = (0 until 4).first { it != dispatchReceiver && it != dispatchOption && it != 0 }
-            val dispatchReference = (dispatch as ReferenceInstruction).reference
-            val clickReturn = click.implementation!!.instructions.elementAt(dispatchIndex + 1)
-            check(clickReturn.opcode == Opcode.RETURN_VOID)
-            click.replaceInstruction(dispatchIndex,
-                "invoke-static {v$dispatchReceiver, v$dispatchOption}, $CHAT_HEAD_ACTION->handleOption(Ljava/lang/Object;Ljava/lang/Object;)Z")
-            click.addInstructionsWithLabels(dispatchIndex + 1, """
-                move-result v$dispatchScratch
-                if-nez v$dispatchScratch, :zalo_chat_info_handled
-                invoke-virtual {v$dispatchReceiver, v$dispatchOption}, $dispatchReference
-            """.trimIndent(), ExternalLabel("zalo_chat_info_handled", clickReturn))
-
             check(MiniChatReceiverFingerprint.matchAll(1..1).size == 1)
             val service = MiniChatReceiverFingerprint.method
             check(service.implementation!!.registerCount == 3)
@@ -179,7 +128,7 @@ val chatHeadsPatch = patch(
                 if-nez v0, :zalo_observe_posture
                 return-void
             """.trimIndent(), ExternalLabel("zalo_observe_posture", postureInstructions[flowIndex]))
-            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, commit, click, service, posture)
+            registerHooks(PatchId.CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES, initializer, service, posture)
             return@execute
     }
 }

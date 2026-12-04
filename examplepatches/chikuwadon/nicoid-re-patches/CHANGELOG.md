@@ -1,3 +1,21 @@
+## 2.3.2 (2026-12-03)
+
+## 🐛 Bug Fixes
+
+* **nicoid:** Fix scrolling comment stuttering when ambient lighting is enabled
+* **nicoid:** Fix patching failures with newer versions of Morphe Manager and Patcher
+* **nicoid:** Fix potential cache collisions between requests with different HTTP headers
+* **nicoid:** Fix outdated in-flight requests interfering with page refresh operations
+
+## 🔧 Improvements
+
+* **nicoid:** Optimize ambient lighting update frequency to reduce rendering overhead during video playback
+* **nicoid:** Reduce APK size by removing unused Google Cast Framework and Google Play Services components
+* **nicoid:** Improve dependency management and reduce redundant internal code while preserving compatibility
+* **nicoid:** Improve page cache reliability and concurrent request handling
+* **nicoid:** Strengthen compatibility with newer versions of Morphe Manager, Patcher, and Desktop
+* **nicoid:** Improve overall application stability and performance
+
 ## 2.3.1 (2026-12-02)
 
 ## 🐛 Bug Fixes

@@ -8,7 +8,6 @@ import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
-import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -141,6 +140,16 @@ public final class LocketExtraDialog extends Dialog {
                     LocketSettings.isForceFeatureGates(),
                     enabled -> LocketSettings.setForceFeatureGates(activity, enabled));
             addSection(column, "Gold", gold);
+        }
+
+        if (LocketSettings.isFastCameraPatchApplied()) {
+            LinearLayout camera = rows.card();
+            rows.switchRow(camera, android.R.drawable.ic_menu_camera, "Fast camera shutter",
+                    "Uses the current preview frame. Turn off for a full photo with focus, "
+                            + "exposure and HDR. Applies after restart.",
+                    LocketSettings.isFastCamera(),
+                    enabled -> LocketSettings.setFastCamera(activity, enabled));
+            addSection(column, "Camera", camera);
         }
 
         LinearLayout extra = rows.card();

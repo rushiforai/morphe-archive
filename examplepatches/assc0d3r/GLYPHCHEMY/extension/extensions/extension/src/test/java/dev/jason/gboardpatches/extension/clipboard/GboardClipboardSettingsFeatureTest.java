@@ -35,7 +35,7 @@ public final class GboardClipboardSettingsFeatureTest {
                 Arrays.asList("General", "Metadata", "Layout", "Retention", "Extensions"),
                 sectionTitles(sections));
         Assert.assertEquals("ToggleRow", sections.get(0).getItems().get(0).getClass().getSimpleName());
-        Assert.assertEquals(4, sections.get(0).getItems().size());
+        Assert.assertEquals(5, sections.get(0).getItems().size());
         GboardPatchesSettingsContract.ToggleRow selectAll =
                 (GboardPatchesSettingsContract.ToggleRow) sections.get(0).getItems().get(3);
         Assert.assertEquals("Add a Select All button in edit mode", selectAll.getTitle());
@@ -53,9 +53,14 @@ public final class GboardClipboardSettingsFeatureTest {
         excludePinned.getToggleAction().accept(true);
         Assert.assertTrue(GboardClipboardSettings.readExcludePinned(preferences));
         selectAll.getToggleAction().accept(false);
-        Assert.assertEquals(4,
+        Assert.assertEquals(5,
                 new GboardClipboardSettingsFeature().buildScreen(host).getSections().get(0)
                         .getItems().size());
+        GboardPatchesSettingsContract.ToggleRow cleanLinks =
+                (GboardPatchesSettingsContract.ToggleRow) findRow(screen, "Clean links when copied");
+        Assert.assertTrue(cleanLinks.isChecked());
+        cleanLinks.getToggleAction().accept(false);
+        Assert.assertFalse(GboardClipboardSettings.readClipboardCleanLinks(preferences));
         GboardPatchesSettingsContract.ToggleRow sensitiveRow =
                 (GboardPatchesSettingsContract.ToggleRow) findRow(
                         screen,

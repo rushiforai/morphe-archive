@@ -304,4 +304,57 @@ object Constants {
             )
         )
     )
+
+    /** SHA-256 of the official Adobe signing certificate used by Lightroom Mobile
+     *  12.0.11 Play base (v2=v3, CN "Adobe Systems Incorporated", 2011 cert —
+     *  the same cert the audited YRF mod's signature killer embeds). */
+    private const val LIGHTROOM_SIGNER_SHA256 = "a51dccb1a7a0da2c24f51c334da578c71e1fc51282983d1dc78a793876e64e7f"
+
+    /** Adobe Lightroom Mobile. Play .APKM bundle (base + density + per-ABI splits);
+     *  the merged base manifest reports versionCode 711201110 for every ABI.
+     *  Patches target the PLAY base (Pairip-wrapped) — not the Galaxy flavor the
+     *  audited mod was built on. The dex anchors (kept thfoundation/library paths,
+     *  getAccountStatus symbol, unobfuscated com/pairip/…) are identical in both
+     *  flavors (verified: same obfuscation map, 53,599 shared classes). */
+    /** SHA-256 of the official signing certificate used by Quick Rename 7.3 (73). */
+    private const val QUICKRENAME_SIGNER_SHA256 = "d77177c55219ffabc4299f69adcbabaf0660fa99e87b8a539e490fb9cc351298"
+
+    val COMPATIBILITY_QUICKRENAME = Compatibility(
+        name = "Quick Rename",
+        packageName = "com.krepelstudio.quickrename",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x00A884,
+        signatures = setOf(QUICKRENAME_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "7.3",
+                versionCodes = mapOf(
+                    SupportedAbi.ARMEABI_V7A to 73, // 32-bit APKCube bundle
+                    SupportedAbi.ARM64_V8A to 73,   // 64-bit APKCube bundle
+                ),
+                minSdk = 29,
+                description = "APKCube bundles (armeabi-v7a 32-bit & arm64-v8a 64-bit), build 73 — " +
+                    "dex byte-identical across ABIs (verified af9bde46/f71c0100)"
+            )
+        )
+    )
+
+    val COMPATIBILITY_LIGHTROOM = Compatibility(
+        name = "Lightroom",
+        packageName = "com.adobe.lrmobile",
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x31A8FF,
+        signatures = setOf(LIGHTROOM_SIGNER_SHA256),
+        targets = listOf(
+            AppTarget(
+                version = "12.0.11",
+                versionCodes = mapOf(
+                    SupportedAbi.ARM64_V8A to 711201110,
+                    SupportedAbi.X86_64 to 711201110,
+                ),
+                minSdk = 26,
+                description = "Play .APKM (arm64-v8a / x86_64, Android 8.0+), build 711201110"
+            )
+        )
+    )
 }

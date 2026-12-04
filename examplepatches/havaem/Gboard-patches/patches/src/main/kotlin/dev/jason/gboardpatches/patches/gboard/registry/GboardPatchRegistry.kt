@@ -64,6 +64,8 @@ import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeySha
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardKeyShapeSelectionFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.lanftp.gboardLanFtpManifestPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.latinglobe.gboardLatinGlobeKeyIgnoreIntervalFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardLongPressQuickActionsFeatureMarkerPatch
@@ -93,6 +95,9 @@ import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDe
 import dev.jason.gboardpatches.patches.gboard.features.shiftdelete.gboardShiftDeleteFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.textexpander.gboardTextExpanderBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.textexpander.gboardTextExpanderFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.typingsuggestions.gboardTypingSuggestionsLifecyclePatch
+import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.vietnamesetone.gboardVietnameseToneFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
@@ -184,6 +189,23 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
         gboardAboutPageResourcePatch,
         gboardPatchesSettingsPatch,
         gboardEnglishUppercaseToggleFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
+    featureId = "hide_long_press_accents",
+    name = "Hide Long-Press Accents",
+    description = "在拉丁字母長按彈窗中隱藏重音字母，保留符號與長按編輯快捷鍵\n" +
+        "Hide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardHideLongPressAccentsFeatureMarkerPatch,
+        gboardHideLongPressAccentsSoftKeyPatch,
     )
 }
 
@@ -327,6 +349,23 @@ val gboardShiftDeletePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
+val gboardVietnameseToneStylePatch = gboardPublicResourcePatch(
+    featureId = "vietnamese_tone_style",
+    name = "Vietnamese Tone Style",
+    description = "選擇越南語 oa、oe、uy 的聲調位置（舊式 hòa 或新式 hoà）。\n" +
+        "Choose where Vietnamese tone marks go in oa, oe and uy: old style hòa or new style hoà.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardVietnameseToneFeatureMarkerPatch,
+        gboardVietnameseToneBytecodePatch,
+    )
+}
+
+@Suppress("unused")
 val gboardTextExpanderPatch = gboardPublicResourcePatch(
     featureId = "text_expander",
     name = "Text Expander",
@@ -340,6 +379,7 @@ val gboardTextExpanderPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardTextExpanderFeatureMarkerPatch,
         gboardTextExpanderBytecodePatch,
+        gboardTypingSuggestionsLifecyclePatch,
     )
 }
 
@@ -672,6 +712,7 @@ val gboardCustomStickersPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardCustomStickersFeatureMarkerPatch,
         gboardCustomStickersPackListPatch,
+        gboardTypingSuggestionsLifecyclePatch,
     )
 }
 
@@ -984,6 +1025,7 @@ object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardZhuyinSlideInputPatch,
         gboardEnglishQwertySlideUppercaseTogglePatch,
+        gboardHideLongPressAccentsPatch,
         gboardLongPressQuickActionsPatch,
         gboardSpacebarLogoPatch,
         gboardManualIncognitoModePatch,
@@ -993,6 +1035,7 @@ object GboardPublishedPatchCatalog {
         gboardSwipeDismissPatch,
         gboardShiftDeletePatch,
         gboardTextExpanderPatch,
+        gboardVietnameseToneStylePatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,
         gboardEmojiSizePatch,

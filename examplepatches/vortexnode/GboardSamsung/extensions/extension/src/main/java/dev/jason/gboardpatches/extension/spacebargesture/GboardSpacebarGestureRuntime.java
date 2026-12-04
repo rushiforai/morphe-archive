@@ -105,6 +105,7 @@ public final class GboardSpacebarGestureRuntime {
 
         if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
             cancelPendingLongPress(session);
+            GboardSpacebarCursorOverlay.hide();
             session.clearActiveEditor();
             clearActiveSessionIfSame(session);
             return session.state.onUpOrCancel();
@@ -223,6 +224,7 @@ public final class GboardSpacebarGestureRuntime {
 
     private static boolean abortOrReset(HolderSession session) {
         cancelPendingLongPress(session);
+        GboardSpacebarCursorOverlay.hide();
         session.clearActiveEditor();
         boolean draining = session.state.abortConsumedStream();
         if (!draining) {
@@ -351,6 +353,7 @@ public final class GboardSpacebarGestureRuntime {
         if (result.finishComposing) {
             GboardSpacebarCursorSender.finishComposingText(connection);
         }
+        GboardSpacebarCursorOverlay.show(holder, service);
     }
 
     private static void dispatchSyntheticCancel(View holder, MotionEvent sourceEvent) {
@@ -407,6 +410,7 @@ public final class GboardSpacebarGestureRuntime {
 
     private static void resetSession(HolderSession session) {
         cancelPendingLongPress(session);
+        GboardSpacebarCursorOverlay.hide();
         session.state.reset();
         session.clearActiveEditor();
         clearActiveSessionIfSame(session);

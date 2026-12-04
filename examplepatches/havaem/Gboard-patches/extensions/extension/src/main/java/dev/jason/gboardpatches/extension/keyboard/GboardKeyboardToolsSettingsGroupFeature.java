@@ -22,6 +22,7 @@ import dev.jason.gboardpatches.extension.shiftdelete.GboardShiftDeleteSettingsFe
 import dev.jason.gboardpatches.extension.swipedismiss.GboardSwipeDismissSettingsFeature;
 import dev.jason.gboardpatches.extension.textexpander.GboardTextExpanderSettingsFeature;
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSettingsFeature;
+import dev.jason.gboardpatches.extension.vietnamesetone.GboardVietnameseToneSettingsFeature;
 import dev.jason.gboardpatches.extension.websearch.GboardFloatingWebSearchSettingsFeature;
 
 public final class GboardKeyboardToolsSettingsGroupFeature
@@ -54,7 +55,8 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardSwipeDismissSettingsFeature(context),
                         new GboardKeypressHapticsSettingsFeature(context),
                         new GboardShiftDeleteSettingsFeature(context),
-                        new GboardTextExpanderSettingsFeature(context)));
+                        new GboardTextExpanderSettingsFeature(context),
+                        new GboardVietnameseToneSettingsFeature(context)));
     }
 
     @Override

@@ -2,11 +2,11 @@
 
 **App:** Instagram (`com.instagram.android`)  
 **Version:** 457.0.0.55.73  
-**Patches:** 202
+**Patches:** 217
 
 ## Muthu's changes from upstream HushGram
 
-This is a modified HushGram build, updated by Muthu on 25 November 2026. The upstream HushGram code and notices remain under GPL-3.0; this repository keeps the same license.
+This is a modified HushGram build, updated by Muthu on 3 December 2026. The upstream HushGram code and notices remain under GPL-3.0; this repository keeps the same license.
 
 - **Continue through liked Reels:** swiping from Your activity > Likes continues through the liked-Reels feed.
 - **Liquid Glass navigation bar:** includes a live settings preview, individual bottom-gap controls for Feed, Reels, Messages, Explore and Profile, plus controls for bar height and Reel seek-bar placement. The Liquid Glass implementation is adapted from [southstar21-patches](https://github.com/southstar21dev/southstar21-patches), also GPL-3.0.

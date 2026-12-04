@@ -1780,7 +1780,7 @@ Open the Story when a creator is LIVE	Отваряне на историята, 
 When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.	Когато създател, който е в LIVE, има и история, докосването на снимката му в профила му или в чата ви във „Входящи“ отваря историята. Докосни снимката отново, за да влезеш в LIVE излъчването.
 Writing	Писане
 Lift text length limits	Премахване на ограниченията за дължина на текста
-Let comments, repost notes and your bio run past the length TikTok's app stops at. TikTok's servers can still turn down a long one.	Позволява коментарите, бележките към повторните публикации и биото ти да са по-дълги, отколкото приложението на TikTok разрешава. Сървърите на TikTok пак може да отхвърлят твърде дълъг текст.
+Let comments, repost notes and your bio run past the length TikTok's app stops at, and captions carry more hashtags than its cap. TikTok's servers can still turn down a long text or a post with many hashtags.	Позволява коментарите, бележките към повторните публикации и биото ти да са по-дълги, отколкото приложението на TikTok разрешава, а описанията да съдържат повече хаштагове от лимита му. Сървърите на TikTok пак може да отхвърлят твърде дълъг текст или публикация с много хаштагове.
 Show only mutual friends on the Friends tab	Показване само на взаимните приятели в раздела „Приятели“
 On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.	В раздела „Приятели“ скрива публикациите, повторните публикации и LIVE излъчванията от акаунти, с които не се следвате взаимно, включително предложените акаунти. Твоите публикации остават.
 Latest first on Following	Първо най-новите в „Следвате“
@@ -2153,7 +2153,7 @@ Animated stickers and GIFs decode each frame as it's shown instead of a few ahea
 Stop on-device AI profiling	Спиране на AI профилирането на устройството
 Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	Не позволява на вградения AI механизъм на TikTok да се стартира, така че той не получава копие от всичко, което TikTok записва за използването ти. TikTok работи така, сякаш механизмът го няма.
 Allow voice comments	Разрешаване на гласови коментари
-Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. It hasn't been tried on a real account, so it may not work.	Показва бутона на TikTok за записване на гласов коментар при акаунти, които още го нямат. Не е пробвано с истински акаунт, така че може да не работи.
+Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	Показва бутона на TikTok за записване на гласов коментар при акаунти, които още го нямат. Други хора могат да пуснат това, което публикуваш.
 Sign in without a passkey	Вход без ключ за достъп
 TikTok treats your phone as one without passkeys, so signing in asks for your password or a code by email or text instead. Password managers won't hand a passkey to a patched app. If TikTok's 2-step check still wants only a passkey, add email or text as a way to verify on tiktok.com or another phone first.	TikTok приема телефона ти като такъв без ключове за достъп, затова при вход иска паролата ти или код по имейл или SMS. Мениджърите на пароли не дават ключ за достъп на пачнато приложение. Ако проверката в 2 стъпки на TikTok пак иска само ключ за достъп, първо добави имейл или SMS като начин за потвърждение в tiktok.com или от друг телефон.
 # context: opens the complete published changelog from the concise What's new dialog.
@@ -2724,9 +2724,9 @@ Clean up your account	Почистване на акаунта
 Remove all reposts	Премахни всички повторни публикации
 Removes every repost from your account one after another.	Премахва всички повторни публикации от акаунта ти една след друга.
 Remove all likes	Премахни всички харесвания
-Unlikes every video one after another.	Премахва харесването от всяко видео едно след друго.
+Unlikes every video one after another. A date range goes by the video's post date.	Премахва харесването от всяко видео едно след друго. Периодът се преценява по датата на публикуване на видеото.
 Clear Favorites	Изчисти „Любими“
-Removes every video from Favorites one after another.	Премахва всички видеа от „Любими“ едно след друго.
+Removes every video from Favorites one after another. A date range goes by the video's post date.	Премахва всички видеа от „Любими“ едно след друго. Периодът се преценява по датата на публикуване на видеото.
 Removing all reposts in %1$d	Премахване на всички повторни публикации след %1$d
 Removing all likes in %1$d	Премахване на всички харесвания след %1$d
 Clearing Favorites in %1$d	Изчистване на „Любими“ след %1$d
@@ -3410,11 +3410,11 @@ Draws the comment sheet, the share sheet, a video's long-press menu, the profile
 # context: Settings toggle title under Show follow status: edit counts and pictures of someone else's profile, shown only on this phone
 Local edits on other profiles	Локални промени в чужди профили
 # context: Settings toggle summary for Local edits on other profiles; Edit on this phone and Use TikTok's are button labels and must match their own rows
-Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. A cover shows only where TikTok shows a picture background. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	Добавя бутон „Промяна на този телефон“ под @потребителското име в профила на друг човек. Задайте броя последователи, последвани и харесвания и изберете снимка на профила и корица за този акаунт. Корицата се вижда само там, където TikTok показва фон със снимка. Всичко остава на този телефон, нищо не се изпраща до TikTok, а „Стойности от TikTok“ в редактора връща профила какъвто беше.
+Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	Добавя бутон „Промяна на този телефон“ под @потребителското име в профила на друг човек. Задайте броя последователи, последвани и харесвания и изберете снимка на профила и корица за този акаунт. Корицата се показва като банер в горната част на профила, дори ако човекът никога не е слагал такъв. Всичко остава на този телефон, нищо не се изпраща до TikTok, а „Стойности от TikTok“ в редактора връща профила какъвто беше.
 # context: Small button under the @username on someone else's profile; opens an editor whose changes show only on this phone
 Edit on this phone	Промяна на този телефон
 # context: Explanation at the top of the editor for someone else's profile counts and pictures
-Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.	Оставете поле празно, за да се вижда броят от TikTok. Само този телефон показва тези стойности и нищо не се изпраща до TikTok.
+Leave a field empty to show TikTok's own value. Only this phone shows these, and nothing is sent to TikTok.	Оставете поле празно, за да се вижда стойността от TikTok. Само този телефон показва тези стойности и нищо не се изпраща до TikTok.
 # context: Button in the editor for someone else's profile: choose a photo to show as their avatar on this phone
 Pick a profile picture	Избор на снимка на профила
 # context: Button in the editor for someone else's profile: choose a photo to show as their profile cover (background) on this phone
@@ -3555,3 +3555,225 @@ Takes out the Comment bar with one-tap emoji that TikTok puts under some videos,
 Hide Not interested	Скриване на „Не се интересувам“
 # context: Summary of Hide Not interested; For You is TikTok's main feed tab
 Removes Not interested from the share sheet, so a stray press can't change your For You feed.	Премахва „Не се интересувам“ от менюто за споделяне, за да не промени случайно докосване емисията ти „За вас“.
+# context: Settings > Interface, a switch under Liquid glass look that lights the glass pill's rim from the top left
+Light the glass rim	Осветяване на ръба на стъклото
+Light the main feed's glass pill from the top left, so its rim shines on the curve facing the light and stays faint where it turns away, in place of the plain bright line along the top. Needs Liquid glass look and Android 13 and up.	Осветява стъклената капсула на основната лента отгоре вляво, така че ръбът ѝ блести на извивката към светлината и остава блед там, където се обръща от нея, вместо обикновената ярка линия по горния край. Изисква „Вид „течно стъкло““ и Android 13 или по-нов.
+# context: Settings > Playback, a switch under the hold speed rows that draws TikTok's pull-down lock prompt as a dark see-through pill like the Floating bottom bar
+See-through lock prompt	Прозрачна подкана за заключване
+Draws the prompt to pull down and lock the hold speed like the floating bottom bar, a dark see-through pill, so the video shows behind it. It still turns white once letting go locks.	Рисува подканата да плъзнете надолу и да заключите скоростта при задържане като плаващата долна лента, тъмна прозрачна капсула, така че видеото се вижда зад нея. Пак става бяла, щом пускането заключва.
+# context: Settings > Interface, a picker under Comments beside the video: which side of the window the comments panel sits on while it's beside the video
+Comment panel side	Страна на панела с коментари
+# context: Summary of the row above
+Where the comments sit while they're beside the video.	Къде стоят коментарите, докато са до видеото.
+# context: A choice of Comment panel side: the comments sit on the right of the window
+Right	Отдясно
+# context: A choice of Comment panel side: the comments sit on the left of the window
+Left	Отляво
+# context: Settings > Interface, a number under Comments beside the video: the comments panel's share of the window's width, in percent
+Comment panel width	Ширина на панела с коментари
+# context: Summary of the row above
+How much of the window's width the comments take while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. Restart TikTok to apply this.	Каква част от ширината на прозореца заемат коментарите, докато са до видеото. Използвай 0 за ширината на TikTok или от %1$d до %2$d процента. Рестартирай TikTok, за да се приложи това.
+# context: What Comment panel width shows when it's 0: TikTok picks the panel's width itself
+TikTok's width	Ширината на TikTok
+# context: Feed tabs row title: a Search tab added after the last bottom tab that opens TikTok's search
+Search in the bottom bar	„Търсене“ в долната лента
+# context: Summary of the row above; Home, Friends, Inbox and Profile are TikTok's names for its bottom tabs, and Search instead of Home is the Feed tabs row just above this one
+Adds a Search tab after your last bottom tab. A tap opens TikTok's search, and Home, Friends, Inbox and Profile stay where they are. Search instead of Home replaces it while that's on.	Добавя раздел „Търсене“ след последния ти долен раздел. Докосването отваря търсенето на TikTok, а „Начало“, „Приятели“, „Входящи“ и „Профил“ остават на местата си. Опцията Търсене вместо „Начало“ го заменя, докато е включена.
+# context: Playback page row title, under Loop a story and Hold a photo story: a like count shown under the heart on other people's stories
+Show likes on stories	Показване на харесванията в историите
+# context: Summary of the row above; "it" in the last sentence is the count, which goes up by one when you like the story yourself
+Show the like count under the like button on someone else's story, when TikTok sends it. Your own like adds to it.	Показва броя харесвания под бутона за харесване в чужда история, когато TikTok го изпрати. Твоето харесване също се добавя към него.
+# context: App page row title, under Profile after Profile background: turns on TikTok's own creator playlists (TikTok's Playlists feature) for an account TikTok hasn't given them to
+Allow playlists	Разрешаване на плейлисти
+# context: Summary of the row above; "one" in the last sentence is a playlist, which TikTok's server may refuse to save for such an account
+Shows TikTok's own playlist option on an account TikTok hasn't offered it to yet, so you can make playlists of your videos from your profile, the post page or a video's menu. TikTok's servers may still refuse to save one.	Показва собствената опция на TikTok за плейлисти в акаунт, на който TikTok още не я е предложил, за да правиш плейлисти от видеоклиповете си от профила, страницата за публикуване или менюто на видеоклип. Сървърите на TikTok пак може да откажат да запазят плейлиста.
+# context: Inbox page section heading over the activity log rows; TikTok's own name for the green active dot and "Active 5m ago" status (same words as in Hide activity status)
+Activity status	Статус на активност
+# context: Switch under that heading: keeps a log on the phone of when TikTok showed people as active
+Keep an activity log	Водене на дневник на активността
+# context: Summary of that switch
+Keeps the times TikTok shows people in your inbox as active, on this phone only, so you can look back at them. TikTok only shows this for people who share their activity status with you.	Пази моментите, в които TikTok показва хората във входящата ти кутия като активни, само на този телефон, за да можеш да ги прегледаш по-късно. TikTok показва това само за хора, които споделят статуса си на активност с теб.
+# context: Row that opens the log in a window
+Show the activity log	Показване на дневника на активността
+# context: Summary of that row; "kept" means kept in the log
+Lists the people kept and when TikTok showed them as active, newest first.	Показва запазените хора и кога TikTok ги е показал като активни, като най-новите са първи.
+# context: Row that empties the log at once, with no question first
+Clear the activity log	Изчистване на дневника на активността
+# context: Summary of that row; "time" is each moment someone was seen active
+Removes every time kept so far.	Премахва всички запазени досега моменти.
+# context: Title of the window that shows the log
+Activity log	Дневник на активността
+# context: Short toast (two lines of 28 characters at most) when there's nothing in the log
+The activity log is empty	Дневникът на активността е празен
+# context: Short toast (two lines of 28 characters at most) after the log was emptied
+Activity log cleared	Дневникът на активността е изчистен
+# context: Settings > Interface, a picker under Keep the letters after the flag: whether a country's code shows two letters (US) or three (USA)
+Country code letters	Букви в кода на държавата
+# context: Summary of the row above. US and USA are the codes for the United States, left as they are. Account facts is a share sheet button's name
+Two letters reads US, three reads USA. It applies by the creator's name, by a commenter's time and in Account facts.	С две букви е US, с три е USA. Важи до името на автора, до часа на коментара и във Факти за акаунта.
+# context: A choice of Country code letters: codes like US
+Two letters	Две букви
+# context: A choice of Country code letters: codes like USA
+Three letters	Три букви
+# context: Settings > Interface, a text field under Country code letters: the countries whose code keeps two letters while Three letters is picked
+Keep two letters for	Запази две букви за
+# context: Summary of the row above. Three letters is a choice of Country code letters. FJ and PNG are country codes, left as they are
+Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.	Държави, които запазват двете си букви, когато е избрано Три букви. Разделяй кодовете със запетаи, например FJ, PNG.
+# context: Shown when Keep two letters for holds something that isn't a country code; %1$s is what was typed. FJ and FJI are Fiji's codes, left as they are
+%1$s isn't a country code. Use two or three letters, like FJ or FJI.	%1$s не е код на държава. Използвай две или три букви, например FJ или FJI.
+# context: Settings > App, a picker under Appearance: the color of TikTok's buttons and red text, changed here without patching again
+Accent color	Акцентен цвят
+# context: Summary of the row above. As patched is a choice of Accent color. The follow plus is the small plus on a creator's picture; the unread dots are the red dots on unread things
+The color of TikTok's buttons and red text, the follow plus and the unread dots. As patched keeps the one picked while patching.	Цветът на бутоните и червения текст в TikTok, на плюса за следване и на точките за непрочетено. Както при пачването запазва цвета, избран при пачването.
+# context: A choice of Accent color: keeps the color picked while patching
+As patched	Както при пачването
+# context: A choice of Accent color: TikTok's own red
+TikTok red	Червеното на TikTok
+# context: A choice of Accent color
+Blue	Синьо
+# context: A choice of Accent color
+Green	Зелено
+# context: A choice of Accent color
+Purple	Лилаво
+# context: A choice of Accent color
+Orange	Оранжево
+# context: A choice of Accent color: a blue green
+Teal	Синьозелено
+# context: Settings > Playback, a switch under Keep watching in a small window: shows how long a LIVE has been on and how many watch, in the small window
+LIVE time and viewers in the small window	Време и зрители на LIVE в малкия прозорец
+# context: Summary of the row above. Ghost mode is the switch of that name in Hushfeed settings
+A LIVE in the small window shows how long it has been on and how many people are watching beside the video, with Ghost mode off too.	LIVE в малкия прозорец показва до видеото откога е в ефир и колко души гледат, и при изключен Режим призрак.
+# context: Settings > Playback, LIVE rows: a switch that adds a Share button to the small picture-in-picture window a LIVE goes into
+Share in a LIVE's small window	Споделяне в малкия прозорец на LIVE
+# context: Spoken label of the Share button in a LIVE's small window
+Share this LIVE	Сподели този LIVE
+# context: Toast after Share in a LIVE's small window when the room it shows can't be found
+No LIVE found to share. Reopen the LIVE.	Няма LIVE за споделяне. Отвори LIVE отново.
+# context: Settings > Playback, LIVE rows: a choice under Share in a LIVE's small window, picking what the button in a LIVE's small picture-in-picture window opens
+The small window's button opens	Бутонът в малкия прозорец отваря
+# context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
+Hushfeed menu	Меню на Hushfeed
+# context: The other choice of that row: Android's own share menu
+Your phone's share sheet	Менюто за споделяне на телефона
+# context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
+Adds a button to a LIVE's small window that opens Hushfeed's menu or your phone's share sheet while the LIVE keeps playing in the window. Nothing goes to TikTok, so it works with Ghost mode on.	Добавя бутон към малкия прозорец на LIVE, който отваря менюто на Hushfeed или менюто за споделяне на телефона, докато LIVE продължава в прозореца. Нищо не отива към TikTok, така че работи и с включен Режим призрак.
+# context: Note under the choice row. Record is the button name (same as the existing Record string)
+Hushfeed's menu switches the stream quality, records, copies the host's username, shares the LIVE and sets the recording quality. The share sheet has Record too on Android 14 or later.	Менюто на Hushfeed сменя качеството на потока, записва, копира потребителското име на водещия, споделя LIVE и задава качеството на записа. На Android 14 или по-нов менюто за споделяне има и Запиши.
+# context: Heading in the menu a LIVE's small window opens, over the qualities the LIVE's stream comes in
+Stream quality	Качество на потока
+# context: Heading in that menu over the qualities a LIVE recording can be saved at
+Recording quality	Качество на записа
+# context: Short toast after picking a stream quality in that menu. %1$s is the quality's name, like 720p or Audio only
+Switched to %1$s	Превключено на %1$s
+# context: Short toast after picking a recording quality in that menu. %1$s is the choice's name, like 720p or Same as the room
+Recording quality: %1$s	Качество на записа: %1$s
+# context: Short toast when the stream quality picked in that menu couldn't be switched to. Two lines of about 28 characters at most
+Couldn't change the quality. Reopen the LIVE.	Качеството не се смени. Отвори LIVE отново.
+# context: Short toast when the button in a LIVE's small window can't find the LIVE the window shows. Two lines of about 28 characters at most
+No LIVE found. Reopen the LIVE.	Няма LIVE. Отвори LIVE отново.
+# context: A row in the menu a video's small picture-in-picture window opens: saves the video playing there, the way Hushfeed's download button does
+Save video	Запази видеото
+# context: Settings > Playback, a switch under Keep watching in a small window: puts a button in a video's small window that opens Hushfeed's own menu. Hushfeed is the app's name
+Hushfeed menu in the small window	Меню на Hushfeed в малкия прозорец
+# context: The last choice of Accent color and Lynx text color: opens an editor where any color can be typed or picked with sliders
+Custom	Персонализиран
+# context: Settings > App, a picker under Appearance: the color of the red words on pages TikTok draws with its Lynx engine, like the search suggestions. Lynx is a name, keep it
+Lynx text color	Цвят на текста в Lynx
+# context: Summary of Lynx text color. As patched is one of its choices
+The red words on TikTok's Lynx pages, like the suggested searches. As patched keeps the color picked while patching.	Червените думи в страниците на TikTok, направени с Lynx, като предложените търсения. Както при пачването запазва цвета, избран при пачването.
+# context: Shown under the color code field when what was typed isn't a color. Keep #2D7FF9 as it is
+Type a color code of six hex digits, like #2D7FF9.	Въведете цветови код от шест шестнайсетични цифри, например #2D7FF9.
+# context: A line under the color code field: TikTok can only show the colors patched into it, and %1$s is the color code it will show, like #2D7FF9
+TikTok shows %1$s, the closest color this build carries.	TikTok показва %1$s, най-близкия цвят в тази версия.
+# context: Label of a slider in the color editor that moves round the color wheel, next to the Brightness slider
+Hue	Оттенък
+# context: Downloads settings row (#597); tapping it saves every sticker on TikTok's Saved stickers page to the sticker download folder
+Save all saved stickers	Запазване на всички запазени стикери
+# context: Summary of the Save all saved stickers row (#597); moving ones means animated stickers
+Saves every sticker on your Saved stickers page to the sticker folder, moving ones included. Ones saved here before are skipped.	Запазва всеки стикер от страницата със запазени стикери в папката за стикери, включително движещите се. Запазените тук преди се пропускат.
+# context: Downloads settings switch (#597); each sticker the user adds to TikTok's Saved stickers is also downloaded to the sticker folder
+Save stickers as you save them	Запазване на стикерите в папката, щом ги запазите
+# context: Summary of the Save stickers as you save them switch (#597); Save media is TikTok's label for saving a sticker from a chat
+A sticker you add to Saved stickers is saved to the sticker folder too, like Save media does.	Стикер, който добавите към запазените стикери, се запазва и в папката за стикери, както прави „Запазване на медия“.
+# context: Toast (#597) when Save all saved stickers is tapped while a run is still going
+Already saving your stickers	Стикерите ви вече се запазват
+# context: Toast (#597) while the list of saved stickers is fetched before they are downloaded
+Reading your saved stickers	Четат се запазените ви стикери
+# context: Toast (#597) when TikTok's saved stickers list didn't load
+Couldn't read your saved stickers. Try again.	Стикерите не се прочетоха. Опитайте отново.
+# context: Toast (#597) when the Saved stickers page is empty
+You have no saved stickers	Нямате запазени стикери
+# context: Toast (#597) when every sticker of a Save all saved stickers run failed
+No sticker could be saved. Try again.	Не се запази нито един стикер. Опитайте отново.
+# context: Toast (#597) at the end of Save all saved stickers, one sticker saved
+Saved one sticker	Запазен е един стикер
+# context: Toast (#597) at the end of Save all saved stickers; %1$s is how many stickers were saved
+Saved %1$s stickers	Запазени са %1$s стикера
+# context: Privacy settings row title (#598) under Clean up your account; sets which items the whole-list removals take by date
+Date range	Период
+# context: Second line of the Date range row summary (#598): what each cleanup list is dated by
+Reposts and comments go by when you made them. Likes and Favorites go by the video's post date, since TikTok doesn't say when you liked or saved one.	Повторните публикации и коментарите се преценяват по това кога сте ги направили. Харесванията и „Любими“ се преценяват по датата на публикуване на видеото, защото TikTok не казва кога сте харесали или запазили видео.
+# context: Date range choice and summary (#598): the cleanups take every item, as before the setting existed
+Everything	Всичко
+# context: Date range choice (#598): only items made before a picked day
+Older than a date	По-стари от дата
+# context: Date range choice (#598): only items made after a picked day
+Newer than a date	По-нови от дата
+# context: Date range choice (#598): only items made from one picked day to another, both included
+Between two dates	Между две дати
+# context: Date range row summary (#598); %1$s is a day in the phone's date format
+Older than %1$s	По-стари от %1$s
+# context: Date range row summary (#598); %1$s is a day in the phone's date format
+Newer than %1$s	По-нови от %1$s
+# context: Date range row summary (#598); first and last day, both included
+From %1$s to %2$s	От %1$s до %2$s
+# context: Title of the date picker for Older than a date and Newer than a date (#598)
+Pick a day	Изберете ден
+# context: Title of the first date picker for Between two dates (#598)
+Pick the first day	Изберете първия ден
+# context: Title of the second date picker for Between two dates (#598)
+Pick the last day	Изберете последния ден
+# context: Second line of the Likes or Favorites cleanup countdown banner with a date range (#598)
+Only videos posted before %1$s	Само видеа, публикувани преди %1$s
+# context: Second line of the Likes or Favorites cleanup countdown banner with a date range (#598)
+Only videos posted after %1$s	Само видеа, публикувани след %1$s
+# context: Second line of the Likes or Favorites cleanup countdown banner with a date range (#598); both days included
+Only videos posted %1$s to %2$s	Само видеа, публикувани от %1$s до %2$s
+# context: Second line of the reposts or comments cleanup countdown banner with a date range (#598)
+Only ones older than %1$s	Само по-старите от %1$s
+# context: Second line of the reposts or comments cleanup countdown banner with a date range (#598)
+Only ones newer than %1$s	Само по-новите от %1$s
+# context: Second line of the reposts or comments cleanup countdown banner with a date range (#598); both days included
+Only ones from %1$s to %2$s	Само тези от %1$s до %2$s
+# context: Reposts cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing reposts in %1$d	Премахване на повторни публикации след %1$d
+# context: Likes cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing likes in %1$d	Премахване на харесвания след %1$d
+# context: Comments cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing comments in %1$d	Премахване на коментари след %1$d
+# context: Favorites cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing Favorites in %1$d	Премахване от „Любими“ след %1$d
+# context: Toast line after a cleanup with a date range (#598): one item had no time in TikTok's list, so it stayed
+Skipped one with no date	Пропуснат е един без дата
+# context: Toast line after a cleanup with a date range (#598): items with no time in TikTok's list stayed; %1$s is the count
+Skipped %1$s with no date	Пропуснати са %1$s без дата
+# context: Toast after a stream quality tap in the LIVE small window's menu when the player still plays the old quality; %1$s is the quality it plays, like 720p or Original
+The LIVE stayed at %1$s	LIVE остана на %1$s
+# context: A row under Stream quality in the menu a LIVE's small window opens, marked while TikTok picks the stream's quality on its own. TikTok's own quality picker calls it Auto
+Auto	Автоматично
+# context: Summary of the switch Hushfeed menu in the small window. Previous and Next are the small window's previous and next video buttons; Save video, Copy username and Share are the menu's rows
+Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.	Поставя в малкия прозорец на видеото бутон, който отваря менюто на Hushfeed със „Запази видеото“, „Копирай потребителското име“ и „Споделяне“. „Предишно видео“ отива в менюто, а когато прозорецът е най-малък, и „Следващо видео“. Видеото продължава да се възпроизвежда в прозореца.
+# context: Shown over a LIVE's small window after its next or previous arrow moved to another LIVE whose video hasn't started yet; it goes once the video shows
+No picture from this LIVE yet	Все още няма картина от този LIVE
+# context: Settings > App, a picker under Appearance: the color of the heart on a liked video, changed here without patching again
+Like color	Цвят на харесването
+# context: Summary of the row above. As patched is a choice of the row
+The heart on a video you liked and its animation. As patched keeps the color picked while patching.	Сърцето на видео, което си харесал, и анимацията му. Както при пачването запазва цвета, избран при пачването.
+# context: Settings > App, a picker under Appearance: the color of the bookmark on a video saved to Favorites, changed here without patching again
+Save color	Цвят на запазването
+# context: Summary of the row above. Favorites is TikTok's own name for the saved videos list
+The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.	Отметката на видео, което си запазил в Любими, и анимацията ѝ. Както при пачването запазва цвета, избран при пачването.
+# context: A choice of Save color: TikTok's own yellow bookmark
+TikTok yellow	Жълто на TikTok
+# context: Settings > Downloads in TikTok Lite, summary of Remove watermark: videos saved with Lite's own download come without TikTok's watermark, and a change reaches the videos Lite loads after it
+Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.	Видеата, които запазваш в TikTok Lite, са без воден знак. Промяната важи за видеата, които Lite зарежда след нея.

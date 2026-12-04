@@ -150,6 +150,8 @@ public final class M3NavigationFilter {
             new IntegerSetting("morphe_music_m3_navigation_search_rotation_sec", 50);
     public static final IntegerSetting BLUR_RADIUS_DP =
             new IntegerSetting("morphe_music_m3_navigation_blur_radius_dp", 40);
+    public static final IntegerSetting SEARCH_BLUR_RADIUS_DP =
+            new IntegerSetting("morphe_music_m3_navigation_search_blur_radius_dp", 40);
     public static final IntegerSetting AMBIENT_INTENSITY_PCT =
             new IntegerSetting("morphe_music_m3_navigation_ambient_intensity_pct", 65);
     public static final IntegerSetting MINI_ART_RADIUS_DP =
@@ -188,6 +190,7 @@ public final class M3NavigationFilter {
     static int prefSearchLobePermille = 30;
     static int prefSearchRotationSec = 50;
     static int prefBlurRadiusDp = 40;
+    static int prefSearchBlurRadiusDp = 40;
     static int prefAmbientIntensityPct = 65;
     static int prefMiniArtRadiusDp = 8;
 
@@ -350,8 +353,11 @@ public final class M3NavigationFilter {
     private static long lastElapsedTickTimeMs = 0L;
 
     private static WeakReference<M3NavCapsulesView> overlayViewRef = new WeakReference<>(null);
+    @Nullable private static RenderNode sharedBackdropSourceNode = null;
     @Nullable private static RenderNode sharedBackdropBlurNode = null;
+    @Nullable private static RenderNode searchBackdropBlurNode = null;
     private static int lastConfiguredBlurDp = -1;
+    private static int lastConfiguredSearchBlurDp = -1;
     private static int sharedBlurTopY = 0;
 
     private static boolean isScrollHidden = false;
@@ -419,8 +425,18 @@ public final class M3NavigationFilter {
         prefSearchLobePermille = SEARCH_LOBE_PERMILLE.get();
         prefSearchRotationSec = SEARCH_ROTATION_SEC.get();
         prefBlurRadiusDp = BLUR_RADIUS_DP.get();
+        prefSearchBlurRadiusDp = SEARCH_BLUR_RADIUS_DP.get();
         prefAmbientIntensityPct = AMBIENT_INTENSITY_PCT.get();
         prefMiniArtRadiusDp = MINI_ART_RADIUS_DP.get();
+
+        M3NavCapsulesView liveOverlay = overlayViewRef.get();
+        if (liveOverlay != null) {
+            liveOverlay.invalidate();
+        }
+        MiniBlurBackdropView liveMiniBlur = miniBlurViewRef.get();
+        if (liveMiniBlur != null) {
+            liveMiniBlur.invalidate();
+        }
 
         if (!prefAmbientMode || prefAmbientIntensityPct <= 0) {
             NowPlayingAmbientView existingAmbient = ambientViewRef.get();
@@ -689,6 +705,7 @@ public final class M3NavigationFilter {
         SEARCH_LOBE_PERMILLE.resetToDefault();
         SEARCH_ROTATION_SEC.resetToDefault();
         BLUR_RADIUS_DP.resetToDefault();
+        SEARCH_BLUR_RADIUS_DP.resetToDefault();
         AMBIENT_INTENSITY_PCT.resetToDefault();
         MINI_ART_RADIUS_DP.resetToDefault();
         if (wasEnabled && !ENABLED.get()) {
@@ -1438,10 +1455,19 @@ public final class M3NavigationFilter {
         float searchScrollShiftY = searchScrollP * searchHideDistance;
         float searchScrollAlpha = Math.max(0f, 1f - (searchScrollP * 1.15f));
 
-        // Record shared frosted glass blur once per frame when bar is visible
-        if (prefBlurRadiusDp > 0 && collapseRatio > 0.72f && browseContent != null && browseContent.isShown()
-                && (barScrollAlpha > 0.02f || searchScrollAlpha > 0.02f)) {
-            recordSharedBackdropBlur(overlay, browseContent, Math.min(rowTop + barScrollShiftY, searchT + searchScrollShiftY));
+        // Record frosted glass backdrop blur once per frame when nav bar and/or Search button is visible
+        boolean needBarBlur = prefBlurRadiusDp > 0 && barScrollAlpha > 0.02f;
+        boolean needSearchBlur = prefSearchBlurRadiusDp > 0 && searchScrollAlpha > 0.02f;
+        if ((needBarBlur || needSearchBlur) && collapseRatio > 0.72f && browseContent != null && browseContent.isShown()) {
+            float blurTopEdge;
+            if (needBarBlur && needSearchBlur) {
+                blurTopEdge = Math.min(rowTop + barScrollShiftY, searchT + searchScrollShiftY);
+            } else if (needBarBlur) {
+                blurTopEdge = rowTop + barScrollShiftY;
+            } else {
+                blurTopEdge = searchT + searchScrollShiftY;
+            }
+            recordSharedBackdropBlur(overlay, browseContent, blurTopEdge, needBarBlur, needSearchBlur);
         }
 
         boolean isPlaying = !showFallbackMini && isMusicCurrentlyPlaying(overlay.getContext());
@@ -3000,18 +3026,55 @@ public final class M3NavigationFilter {
         if (v != null && v.getVisibility() != vis) v.setVisibility(vis);
     }
 
-    private static void recordSharedBackdropBlur(View anchorView, View browseContent, float topEdge) {
+    private static void applyFrostedBlurEffect(RenderNode node, int radiusDp) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        if (sharedBackdropBlurNode == null) {
-            sharedBackdropBlurNode = new RenderNode("MorpheM3NavigationBlur");
+        float px = Math.max(1f, dpToPx(radiusDp));
+        node.setRenderEffect(RenderEffect.createChainEffect(
+                RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(FROSTED_BLUR_MATRIX)),
+                RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP)
+        ));
+    }
+
+    @Nullable
+    private static RenderNode resolveSearchBlurNode() {
+        if (prefSearchBlurRadiusDp <= 0) return null;
+        if (prefBlurRadiusDp > 0 && prefSearchBlurRadiusDp == prefBlurRadiusDp) {
+            return sharedBackdropBlurNode;
         }
-        if (prefBlurRadiusDp != lastConfiguredBlurDp) {
-            lastConfiguredBlurDp = prefBlurRadiusDp;
-            float px = Math.max(1f, dpToPx(prefBlurRadiusDp));
-            sharedBackdropBlurNode.setRenderEffect(RenderEffect.createChainEffect(
-                    RenderEffect.createColorFilterEffect(new ColorMatrixColorFilter(FROSTED_BLUR_MATRIX)),
-                    RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP)
-            ));
+        return searchBackdropBlurNode;
+    }
+
+    private static void recordSharedBackdropBlur(
+            View anchorView,
+            View browseContent,
+            float topEdge,
+            boolean needBarBlur,
+            boolean needSearchBlur
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        if (!needBarBlur && !needSearchBlur) return;
+
+        boolean useSharedForSearch = prefBlurRadiusDp > 0 && prefSearchBlurRadiusDp == prefBlurRadiusDp;
+        boolean recordBarNode = useSharedForSearch || needBarBlur;
+        boolean recordSearchNode = !useSharedForSearch && needSearchBlur;
+
+        if (recordBarNode) {
+            if (sharedBackdropBlurNode == null) {
+                sharedBackdropBlurNode = new RenderNode("MorpheM3NavigationBlur");
+            }
+            if (prefBlurRadiusDp != lastConfiguredBlurDp) {
+                lastConfiguredBlurDp = prefBlurRadiusDp;
+                applyFrostedBlurEffect(sharedBackdropBlurNode, prefBlurRadiusDp);
+            }
+        }
+        if (recordSearchNode) {
+            if (searchBackdropBlurNode == null) {
+                searchBackdropBlurNode = new RenderNode("MorpheM3SearchBlur");
+            }
+            if (prefSearchBlurRadiusDp != lastConfiguredSearchBlurDp) {
+                lastConfiguredSearchBlurDp = prefSearchBlurRadiusDp;
+                applyFrostedBlurEffect(searchBackdropBlurNode, prefSearchBlurRadiusDp);
+            }
         }
 
         int w = anchorView.getWidth();
@@ -3030,12 +3093,50 @@ public final class M3NavigationFilter {
 
         isRecordingBlur = true;
         try {
-            sharedBackdropBlurNode.setPosition(0, 0, w, blurH);
-            RecordingCanvas rc = sharedBackdropBlurNode.beginRecording(w, blurH);
-            rc.drawColor(pageBg);
-            rc.translate(-dx, -dy);
-            browseContent.draw(rc);
-            sharedBackdropBlurNode.endRecording();
+            if (recordBarNode && recordSearchNode) {
+                // Record browseContent ONCE into an unblurred source RenderNode, then draw it into
+                // each independently blurred node so nav bar and Search can use different blur radii
+                // without traversing the view hierarchy twice.
+                if (sharedBackdropSourceNode == null) {
+                    sharedBackdropSourceNode = new RenderNode("MorpheM3BackdropSource");
+                }
+                sharedBackdropSourceNode.setPosition(0, 0, w, blurH);
+                RecordingCanvas srcCanvas = sharedBackdropSourceNode.beginRecording(w, blurH);
+                try {
+                    srcCanvas.drawColor(pageBg);
+                    srcCanvas.translate(-dx, -dy);
+                    browseContent.draw(srcCanvas);
+                } finally {
+                    sharedBackdropSourceNode.endRecording();
+                }
+
+                sharedBackdropBlurNode.setPosition(0, 0, w, blurH);
+                RecordingCanvas barCanvas = sharedBackdropBlurNode.beginRecording(w, blurH);
+                try {
+                    barCanvas.drawRenderNode(sharedBackdropSourceNode);
+                } finally {
+                    sharedBackdropBlurNode.endRecording();
+                }
+
+                searchBackdropBlurNode.setPosition(0, 0, w, blurH);
+                RecordingCanvas searchCanvas = searchBackdropBlurNode.beginRecording(w, blurH);
+                try {
+                    searchCanvas.drawRenderNode(sharedBackdropSourceNode);
+                } finally {
+                    searchBackdropBlurNode.endRecording();
+                }
+            } else {
+                RenderNode targetNode = recordBarNode ? sharedBackdropBlurNode : searchBackdropBlurNode;
+                targetNode.setPosition(0, 0, w, blurH);
+                RecordingCanvas rc = targetNode.beginRecording(w, blurH);
+                try {
+                    rc.drawColor(pageBg);
+                    rc.translate(-dx, -dy);
+                    browseContent.draw(rc);
+                } finally {
+                    targetNode.endRecording();
+                }
+            }
         } catch (Throwable ignored) {
         } finally {
             isRecordingBlur = false;
@@ -4612,14 +4713,14 @@ public final class M3NavigationFilter {
             canvas.drawPath(playTrianglePath, playIconPaint);
         }
 
-        private void drawClippedBlur(Canvas canvas, Path clipTarget) {
-            if (prefBlurRadiusDp <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-                    || sharedBackdropBlurNode == null || !sharedBackdropBlurNode.hasDisplayList()
+        private void drawClippedBlur(Canvas canvas, Path clipTarget, @Nullable RenderNode blurNode, int blurRadiusDp) {
+            if (blurRadiusDp <= 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+                    || blurNode == null || !blurNode.hasDisplayList()
                     || !canvas.isHardwareAccelerated()) return;
             int save = canvas.save();
             canvas.clipPath(clipTarget);
             canvas.translate(0, sharedBlurTopY);
-            canvas.drawRenderNode(sharedBackdropBlurNode);
+            canvas.drawRenderNode(blurNode);
             canvas.restoreToCount(save);
         }
 
@@ -4628,7 +4729,7 @@ public final class M3NavigationFilter {
             radii[4] = br; radii[5] = br; radii[6] = bl; radii[7] = bl;
             shapePath.reset();
             shapePath.addRoundRect(rect, radii, Path.Direction.CW);
-            drawClippedBlur(canvas, shapePath);
+            drawClippedBlur(canvas, shapePath, sharedBackdropBlurNode, prefBlurRadiusDp);
             canvas.drawPath(shapePath, fillPaint);
         }
 
@@ -4649,7 +4750,7 @@ public final class M3NavigationFilter {
                 if (i == 0) wavyCirclePath.moveTo(px, py); else wavyCirclePath.lineTo(px, py);
             }
             wavyCirclePath.close();
-            drawClippedBlur(canvas, wavyCirclePath);
+            drawClippedBlur(canvas, wavyCirclePath, resolveSearchBlurNode(), prefSearchBlurRadiusDp);
             canvas.drawPath(wavyCirclePath, fillPaint);
         }
 

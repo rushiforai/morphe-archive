@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "scope": "Read-only original to private final Weather 26.11.32 resource-table comparison after observed CI startup difference",
+  "original_inputs": [
+    {
+      "file": "ru.yandex.weatherplugin-26.11.32.apk",
+      "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+      "size_bytes": 122065942
+    }
+  ],
+  "patched_input": {
+    "file": "ru.yandex.weatherplugin-26.11.32-beta3.apk",
+    "sha256": "9614ec413a1bd0d40822333cb8a237835b1cfceeeb7b55b408215f710a4521e2",
+    "size_bytes": 123483352
+  },
+  "original_configuration_count": 43539,
+  "patched_configuration_count": 43539,
+  "missing": 0,
+  "added": 0,
+  "source_conflicts": 0,
+  "changed_resource_values": 0,
+  "changed_resource_names": 19,
+  "name_change": {
+    "resource_id": "0x7f1306bc",
+    "before": "space_design_fav_сancel",
+    "after": "string_0x7f1306bc",
+    "locales": 19,
+    "numeric_id_preserved": true,
+    "all_values_preserved": true
+  },
+  "full_private_comparison_sha256": "bedb21b03a2829b166466f767da8cce8fbb4f647e81ebd1a9803ffa1eef11327",
+  "scope_limitations": [
+    "The tested private output is not the separately signed CI APK.",
+    "A resource name change may affect dynamic name lookup; unchanged IDs and values do not prove all resource behavior identical.",
+    "No causal relationship to SplashActivity is established by this comparison."
+  ]
+}

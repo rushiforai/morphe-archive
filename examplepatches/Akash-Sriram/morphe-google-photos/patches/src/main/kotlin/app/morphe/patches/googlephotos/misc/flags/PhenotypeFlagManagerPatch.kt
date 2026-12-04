@@ -145,6 +145,7 @@ val phenotypeFlagManagerPatch = bytecodePatch(
                 if-eqz v0, :cond_morphe_str
                 return-object v0
                 :cond_morphe_str
+                nop
                 """.trimIndent()
             )
         }

@@ -222,7 +222,8 @@ public class SettingsHeaderLookTest {
         assertEquals("My Gram", SettingsHeader.cleanName("  My \n  Gram  "));
         assertEquals("", SettingsHeader.cleanName(null));
         assertEquals(24, SettingsHeader.MAX_NAME);
-        assertEquals("abcdefghij abcdefghij ab", SettingsHeader.cleanName("abcdefghij abcdefghij abcdefghij abcdefghij"));
+        String longName = "abcdefghij abcdefghij abcdefghij abcdefghij";
+        assertEquals("cut at 24 characters", longName.substring(0, 24), SettingsHeader.cleanName(longName));
         assertEquals("a cut that lands on a space drops it", "abcdefghijk abcdefghijk",
                 SettingsHeader.cleanName("abcdefghijk abcdefghijk xyz"));
 
@@ -316,8 +317,10 @@ public class SettingsHeaderLookTest {
         assertNotNull(logo);
         PreferenceGroup entry = (PreferenceGroup) logo.getParent();
         assertEquals("Settings entry", entry.getTitle().toString());
-        int look = indexIn(entry, page.findPreference(Settings.SETTINGS_INSTAGRAM_LOOK.key));
+        // Material 3 switches (#923) is the last of the look switches.
+        int look = indexIn(entry, page.findPreference(Settings.SETTINGS_MATERIAL_SWITCHES.key));
         assertTrue(look >= 0);
+        assertEquals(indexIn(entry, page.findPreference(Settings.SETTINGS_INSTAGRAM_LOOK.key)) + 1, look);
         assertEquals("right under the look switches", look + 1, indexIn(entry, logo));
         assertEquals(look + 2, indexIn(entry, name));
         assertEquals(look + 3, indexIn(entry, reset));
@@ -330,7 +333,7 @@ public class SettingsHeaderLookTest {
         assertEquals("HUSHGRAM", logos.getValue());
         assertEquals("HushGram's logo shows at the top of this page.", logos.getSummary().toString());
         assertEquals("Settings page name", name.getTitle().toString());
-        assertEquals("HushGram shows at the top of this page.", name.getSummary().toString());
+        assertEquals("The top of HushGram's main page says " + SettingsHeader.DEFAULT_NAME + ".", bare(name.getSummary()));
         assertEquals("Reset the settings page header", reset.getTitle().toString());
 
         // Your picture opens the picker and changes nothing until a picture comes back.
@@ -380,6 +383,9 @@ public class SettingsHeaderLookTest {
         open();
         HushgramPreferenceFragment.SettingsNameRow row =
                 (HushgramPreferenceFragment.SettingsNameRow) page.findPreference(Settings.SETTINGS_HEADER_NAME.key);
+        // In category view the row sits on Settings entry's own page, so it names the page it changes (#951).
+        assertTrue(String.valueOf(row.getDialogMessage()),
+                row.getDialogMessage().toString().startsWith("A name of your own at the top of HushGram's main page,"));
         row.showDialog(null);
         AlertDialog dialog = (AlertDialog) row.getDialog();
         row.getEditText().setText("  Quiet   Gram ");
@@ -387,14 +393,14 @@ public class SettingsHeaderLookTest {
         finish();
         assertFalse(dialog.isShowing());
         assertEquals("Quiet Gram", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("The top of this page says Quiet Gram.", bare(row.getSummary()));
+        assertEquals("The top of HushGram's main page says Quiet Gram.", bare(row.getSummary()));
         assertEquals("Quiet Gram", nameIn(pageHeader()));
 
         Preference reset = page.findPreference(HushgramPreferenceFragment.RESET_SETTINGS_HEADER_KEY);
         reset.getOnPreferenceClickListener().onPreferenceClick(reset);
         finish();
         assertEquals("", Settings.SETTINGS_HEADER_NAME.savedValue());
-        assertEquals("HushGram shows at the top of this page.", row.getSummary().toString());
+        assertEquals("The top of HushGram's main page says " + SettingsHeader.DEFAULT_NAME + ".", bare(row.getSummary()));
         assertEquals(SettingsHeader.DEFAULT_NAME, nameIn(pageHeader()));
     }
 

@@ -7,6 +7,8 @@ import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettingsFeature;
+import dev.jason.gboardpatches.extension.keyeffects.GboardCustomSoundsSettingsFeature;
+import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettingsFeature;
 import dev.jason.gboardpatches.extension.toolbarroundchips.GboardSmoothSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsSettingsFeature;
 import dev.jason.gboardpatches.extension.accesspointsmenu.GboardAccessPointsMenuSettingsFeature;
@@ -50,7 +52,9 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardToolbarRoundChipsSettingsFeature(context),
                         new GboardCustomThemeSettingsFeature(context),
                         new GboardFrostedGlassSettingsFeature(context),
-                        new GboardSmoothSuggestionsSettingsFeature(context)));
+                        new GboardSmoothSuggestionsSettingsFeature(context),
+                        new GboardKeyEffectsSettingsFeature(context),
+                        new GboardCustomSoundsSettingsFeature(context)));
     }
 
     @Override

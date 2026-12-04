@@ -12,10 +12,10 @@ package app.privacy.patches.vpn
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.shared.*
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -32,10 +32,8 @@ private val PROXY_PROPERTY_KEYS = setOf(
 
 /**
  * `System.getProperty(String)` is a generic JVM API used for dozens of unrelated
- * properties (`os.name`, `java.version`, ...), so this is only safe to patch when gated
- * strictly on one of the proxy-specific property-name literals immediately preceding
- * the call — unlike SpoofVpnStatusPatch's TRANSPORT_VPN literal (a narrow int constant),
- * a bare `getProperty` match without this string gate would be far too broad.
+ * properties (`os.name`, `java.version`, ...). The actual argument must resolve to
+ * a proxy key; an unrelated literal near the call is not evidence about that argument.
  */
 private fun MethodReference.isSystemGetProperty() = definingClass == SYSTEM &&
     name == "getProperty" &&
@@ -43,52 +41,54 @@ private fun MethodReference.isSystemGetProperty() = definingClass == SYSTEM &&
     parameterTypes[0].toString() == "Ljava/lang/String;" &&
     returnType == "Ljava/lang/String;"
 
-private fun List<Instruction>.hasProxyPropertyKeyBefore(index: Int): Boolean {
-    for (candidateIndex in index - 1 downTo maxOf(0, index - 6)) {
-        val string = this[candidateIndex].stringReferenceOrNull() ?: continue
-        if (string in PROXY_PROPERTY_KEYS) return true
+/** Plan against the original method, including aliases and control-flow barriers. */
+internal fun Method.proxyPropertyEdits(): List<Pair<Int, Int>> {
+    val instructions = instructionsOrNull?.toList() ?: return emptyList()
+    val flow by lazy { VpnInstructionFlow(this, instructions) }
+    return instructions.mapIndexedNotNull { index, instruction ->
+        if (instruction.opcode !in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) {
+            return@mapIndexedNotNull null
+        }
+        val reference = instruction.methodReferenceOrNull() ?: return@mapIndexedNotNull null
+        if (!reference.isSystemGetProperty()) return@mapIndexedNotNull null
+        val argument = instruction.invokeRegisters().singleOrNull() ?: return@mapIndexedNotNull null
+        val key = (flow.valueBefore(index, argument) as? VpnValue.Text)?.value
+        if (key !in PROXY_PROPERTY_KEYS) return@mapIndexedNotNull null
+        val result = instructions.getOrNull(index + 1) as? OneRegisterInstruction
+            ?: return@mapIndexedNotNull null
+        if (result.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapIndexedNotNull null
+        index + 1 to result.registerA
     }
-    return false
 }
 
-private fun Method.hasProxyPropertyTarget(): Boolean {
-    val instructions = instructionsOrNull?.toList() ?: return false
-    return instructions.withIndex().any { (index, instruction) ->
-        val reference = instruction.methodReferenceOrNull() ?: return@any false
-        reference.isSystemGetProperty() && instructions.hasProxyPropertyKeyBefore(index)
-    }
+internal fun MutableMethod.applyProxyPropertyEdits(edits: List<Pair<Int, Int>>) {
+    edits.forEach { (index, register) -> replaceInstruction(index, intConstant(register)) }
 }
 
 @Suppress("unused")
 val spoofProxyDetectionPatch = bytecodePatch(
     name = "Spoof system proxy properties",
     description = "Makes System.getProperty(\"http.proxyHost\") and the other JVM-level " +
-        "proxy property keys return null, as if no proxy/VPN-provided proxy were configured.",
+        "proxy property keys return null when the actual argument is proven. " +
+        "Preserves unrelated or unknown property reads and original call exceptions.",
     default = false,
 ) {
     execute {
         var patchedCalls = 0
 
         classDefForEach { classDef ->
-            if (classDef.methods.none { it.hasProxyPropertyTarget() }) return@classDefForEach
-
-            mutableClassDefBy(classDef).methods.forEach { method ->
-                if (!method.hasProxyPropertyTarget()) return@forEach
-
-                val instructions = method.instructionsOrNull?.toList() ?: return@forEach
-                instructions.forEachIndexed { index, instruction ->
-                    val reference = instruction.methodReferenceOrNull() ?: return@forEachIndexed
-                    if (!reference.isSystemGetProperty() || !instructions.hasProxyPropertyKeyBefore(index)) {
-                        return@forEachIndexed
-                    }
-
-                    val moveResult = instructions.getOrNull(index + 1) as? OneRegisterInstruction
-                        ?: return@forEachIndexed
-                    if (moveResult.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
-
-                    method.replaceInstruction(index + 1, intConstant(moveResult.registerA))
-                    patchedCalls++
+            val planned = classDef.methods.mapNotNull { method ->
+                method.proxyPropertyEdits().takeIf { it.isNotEmpty() }?.let { method to it }
+            }
+            if (planned.isEmpty()) return@classDefForEach
+            val mutable = mutableClassDefBy(classDef)
+            planned.forEach { (original, edits) ->
+                val method = mutable.methods.single {
+                    it.name == original.name && it.parameterTypes == original.parameterTypes &&
+                        it.returnType == original.returnType
                 }
+                method.applyProxyPropertyEdits(edits)
+                patchedCalls += edits.size
             }
         }
 

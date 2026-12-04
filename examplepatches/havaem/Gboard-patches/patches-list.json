@@ -1,5 +1,5 @@
 {
-  "version": "4.6.0-dev.5",
+  "version": "4.7.1",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -314,6 +314,18 @@
       "options": []
     },
     {
+      "name": "Hide Long-Press Accents",
+      "description": "在拉丁字母長按彈窗中隱藏重音字母，保留符號與長按編輯快捷鍵\nHide accented Latin letter variants in long-press popups while keeping symbols and editing shortcuts.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Incognito Mode Toggle",
       "description": "在 Access Point 工具列新增無痕模式切換按鈕，並可設定無痕模式下是否啟用剪貼簿與語音輸入\nAdd an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
       "use": true,
@@ -548,6 +560,18 @@
     {
       "name": "Use Bluetooth Microphone",
       "description": "啟用 語音輸入 -> 使用藍芽麥克風\nEnable Voice typing -> Use Bluetooth microphone.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Vietnamese Tone Style",
+      "description": "選擇越南語 oa、oe、uy 的聲調位置（舊式 hòa 或新式 hoà）。\nChoose where Vietnamese tone marks go in oa, oe and uy: old style hòa or new style hoà.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

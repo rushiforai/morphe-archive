@@ -1,0 +1,181 @@
+package app.morphe.patches.youtube.privacy
+
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.youtube.misc.FirebaseCollectionToggleFingerprint
+import app.morphe.util.addInstructions
+import app.morphe.util.getReference
+import app.morphe.util.indexOfFirstInstructionOrThrow
+import app.morphe.util.indexOfFirstStringInstructionOrThrow
+import app.morphe.util.returnEarly
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import org.w3c.dom.Element
+
+private const val AD_ID_PERMISSION = "com.google.android.gms.permission.AD_ID"
+private const val AD_ID_NOTIFICATION_PERMISSION = "com.google.android.gms.permission.AD_ID_NOTIFICATION"
+private const val ADSERVICES_AD_ID_PERMISSION = "android.permission.ACCESS_ADSERVICES_AD_ID"
+private const val ADSERVICES_ATTRIBUTION_PERMISSION = "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+
+internal object LogSamplerEnabledFingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/libraries/youtube/logging/sampling/LogSamplerImpl;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+internal object CopyLinkCommandFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    strings = listOf(
+        "sectionListController",
+        "com.google.android.libraries.youtube.innertube.endpoint.tag",
+        "clipboard",
+        "text/plain",
+    ),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+    ),
+)
+
+internal object ThumbnailShareCopyFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.SYNTHETIC),
+    returnType = "V",
+    strings = listOf("GeneratedThumbnailsSelectorFragment", "clipboard"),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/content/ClipData;", name = "newPlainText"),
+    ),
+)
+
+internal object ShareImageIntentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL, AccessFlags.SYNTHETIC),
+    returnType = "V",
+    strings = listOf(
+        "YTShare_Logging_Share_Intent_Endpoint_Byte_Array",
+        "android.intent.action.SEND",
+        "android.intent.extra.TEXT",
+    ),
+)
+
+internal object ShareSubjectTextIntentFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Landroid/content/Intent;",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Landroid/net/Uri;",
+    ),
+    strings = listOf("android.intent.extra.SUBJECT", "android.intent.extra.TEXT"),
+)
+
+private fun MutableMethod.sanitizeArgBeforeCall(
+    invokeIdx: Int,
+    argIndex: Int,
+    helperMethod: String,
+    valueType: String,
+) {
+    val invokeInsn = instructions[invokeIdx]
+    val reg = when (invokeInsn) {
+        is RegisterRangeInstruction -> invokeInsn.startRegister + argIndex
+        is FiveRegisterInstruction -> {
+            val regs = listOf(
+                invokeInsn.registerC,
+                invokeInsn.registerD,
+                invokeInsn.registerE,
+                invokeInsn.registerF,
+                invokeInsn.registerG,
+            ).take(invokeInsn.registerCount)
+            regs.getOrNull(argIndex)
+                ?: throw PatchException("Missing arg $argIndex in $definingClass->$name")
+        }
+        else -> throw PatchException("Unexpected invoke format at $invokeIdx in $definingClass->$name")
+    }
+    addInstructions(
+        invokeIdx,
+        """
+            invoke-static/range { v$reg .. v$reg }, $SHARE_PRIVACY_HELPER_DESCRIPTOR->$helperMethod($valueType)$valueType
+            move-result-object v$reg
+        """.trimIndent(),
+    )
+}
+
+private fun Fingerprint.sanitizeClipboardNewPlainText() {
+    val match = this
+    val idx = match.instructionMatches.first().index
+    match.method.sanitizeArgBeforeCall(idx, 1, "sanitizeCharSequence", "Ljava/lang/CharSequence;")
+}
+
+private fun MutableMethod.sanitizeExtraTextPutExtra() {
+    val extraTextIdx = indexOfFirstStringInstructionOrThrow("android.intent.extra.TEXT")
+    val putIdx = indexOfFirstInstructionOrThrow(extraTextIdx + 1) {
+        getReference<MethodReference>()?.let {
+            it.definingClass == "Landroid/content/Intent;" &&
+                it.name == "putExtra" &&
+                it.parameterTypes.size == 2 &&
+                it.parameterTypes[0].toString() == "Ljava/lang/String;"
+        } == true
+    }
+    val insns = instructions.toList()
+
+    val valueType = insns[putIdx].getReference<MethodReference>()!!.parameterTypes[1].toString()
+    val helperName = if (valueType == "Ljava/lang/CharSequence;") {
+        "sanitizeCharSequence"
+    } else {
+        "sanitizeShareText"
+    }
+    sanitizeArgBeforeCall(putIdx, 2, helperName, valueType)
+}
+
+@Suppress("unused")
+val disableAnalyticsPatch = patch(
+    name = "Disable analytics and telemetry",
+    description = "Stops YouTube from enabling Firebase Analytics collection, disables server-configured " +
+        "native log sampling, strips Advertising ID permissions from `AndroidManifest.xml`, and removes " +
+        "tracking parameters (`si`, `pp`, `feature`, `utm_*`) from copied and shared links.",
+    default = true,
+) {
+    category("Privacy")
+    compatibleWith(*AppCompatibilities.youtube())
+    extendWith(::sharePrivacyHelperDex)
+
+    execute {
+        FirebaseCollectionToggleFingerprint.method.returnEarly()
+        LogSamplerEnabledFingerprint.method.returnEarly(false)
+
+        CopyLinkCommandFingerprint.sanitizeClipboardNewPlainText()
+        ThumbnailShareCopyFingerprint.sanitizeClipboardNewPlainText()
+        ShareImageIntentFingerprint.method.sanitizeExtraTextPutExtra()
+        ShareSubjectTextIntentFingerprint.method.sanitizeExtraTextPutExtra()
+
+        document("AndroidManifest.xml").use { xml ->
+            val manifest = xml.documentElement
+            val permissions = manifest.getElementsByTagName("uses-permission")
+            val toRemove = mutableListOf<Element>()
+            for (i in 0 until permissions.length) {
+                val elem = permissions.item(i) as? Element ?: continue
+                if (elem.getAttribute("android:name") in setOf(
+                        AD_ID_PERMISSION,
+                        AD_ID_NOTIFICATION_PERMISSION,
+                        ADSERVICES_AD_ID_PERMISSION,
+                        ADSERVICES_ATTRIBUTION_PERMISSION,
+                    )
+                ) {
+                    toRemove += elem
+                }
+            }
+            toRemove.forEach { manifest.removeChild(it) }
+        }
+    }
+}

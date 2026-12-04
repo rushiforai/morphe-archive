@@ -153,6 +153,20 @@ object Constants {
         ),
     )
 
+    const val OPEN_FM_4_5_1 = "4.5.1"
+
+    /**
+     * Open FM is a WebView shell around open.fm with a native player for Android Auto, distributed as a
+     * single universal APK. The patches find their targets by strings and platform calls.
+     */
+    val COMPATIBILITY_OPEN_FM = Compatibility(
+        name = "Open FM",
+        packageName = "pl.wp.android.openfm",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xE8112D,
+        targets = listOf(AppTarget(version = OPEN_FM_4_5_1, versionCode = 2013813133)),
+    )
+
     const val VULCAN_26_08_00 = "26.08.00 (G)"
 
     val COMPATIBILITY_VULCAN = Compatibility(

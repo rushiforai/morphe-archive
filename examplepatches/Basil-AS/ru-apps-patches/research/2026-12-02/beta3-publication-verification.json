@@ -1,0 +1,146 @@
+{
+  "result": "PASS",
+  "source_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+  "tree_sha": "5429a61c6b852b1324158584f849e6068e96b5b6",
+  "version": "1.5.0-beta.3",
+  "mpp_sha256": "864b073d8ddc9a1c0b822eabe64b61318df4bc2cb97da60783b40e7090af710a",
+  "release": {
+    "id": 466886446,
+    "tag_name": "v1.5.0-beta.3",
+    "target_commitish": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+    "draft": false,
+    "prerelease": true,
+    "html_url": "https://github.com/Basil-AS/ru-apps-patches/releases/tag/v1.5.0-beta.3",
+    "created_at": "2026-12-02T20:56:02Z",
+    "published_at": "2026-12-02T21:00:49Z"
+  },
+  "tag_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+  "publication_workflow": {
+    "id": 46969610637,
+    "name": "Beta release",
+    "head_sha": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+    "head_branch": "beta",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "run_attempt": 1,
+    "html_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46969610637"
+  },
+  "publication_job_id": 143780236604,
+  "source_ci": {
+    "run_id": 46968823378,
+    "job_id": 143777340957,
+    "patch_bundle_artifact_id": 15653793707,
+    "verification_sha256": "63301cd84850cfc4f9ee0c4227d18b55bfed60b5b6a5fa40ea0f5cee7c441922"
+  },
+  "assets": [
+    {
+      "id": 824082295,
+      "name": "beta-status.md",
+      "size_bytes": 21317,
+      "sha256": "407fd11eb4719a0ed81d51ca0e2f4db6b22b58c71735eac9ba80cd4468c779d2",
+      "browser_download_url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.3/beta-status.md",
+      "http_status": 200,
+      "api_digest_matches": true,
+      "byte_identical_to_final_ci": true
+    },
+    {
+      "id": 824082291,
+      "name": "patches-1.5.0-beta.3.mpp",
+      "size_bytes": 1427082,
+      "sha256": "864b073d8ddc9a1c0b822eabe64b61318df4bc2cb97da60783b40e7090af710a",
+      "browser_download_url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.3/patches-1.5.0-beta.3.mpp",
+      "http_status": 200,
+      "api_digest_matches": true,
+      "byte_identical_to_final_ci": true
+    },
+    {
+      "id": 824082293,
+      "name": "patches-bundle.json",
+      "size_bytes": 733,
+      "sha256": "76a78cc2d6ea0bcd86291160bfe8a7117b9344a284a1a8769b41a34b69743e6a",
+      "browser_download_url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.3/patches-bundle.json",
+      "http_status": 200,
+      "api_digest_matches": true,
+      "byte_identical_to_final_ci": true
+    },
+    {
+      "id": 824082292,
+      "name": "patches-list.json",
+      "size_bytes": 228712,
+      "sha256": "9a46d0042254cc562a0ea4a94718fbd316c5e6fcfcd5583236c819dfb4d60478",
+      "browser_download_url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.3/patches-list.json",
+      "http_status": 200,
+      "api_digest_matches": true,
+      "byte_identical_to_final_ci": true
+    },
+    {
+      "id": 824082294,
+      "name": "SHA256SUMS",
+      "size_bytes": 342,
+      "sha256": "7e178593313d273f87c4fd6bd7f29ab8f1d31c0a48e63049131e471ca39db015",
+      "browser_download_url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.3/SHA256SUMS",
+      "http_status": 200,
+      "api_digest_matches": true,
+      "byte_identical_to_final_ci": true
+    }
+  ],
+  "release_allowlist_exact": true,
+  "apk_assets_present": false,
+  "checksum_manifest_verified": true,
+  "feed_branches": [
+    {
+      "branch": "dev",
+      "head_commit": "2a935c821dd57f95ac0d823733c00c06811a96bd",
+      "parent_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+      "tree_sha": "65fb6d1abac9ea21f4192ec1151e1bdd179fd16a",
+      "url": "https://raw.githubusercontent.com/Basil-AS/ru-apps-patches/dev/patches-bundle.json",
+      "http_status": 200,
+      "sha256": "76a78cc2d6ea0bcd86291160bfe8a7117b9344a284a1a8769b41a34b69743e6a",
+      "byte_identical_to_release_json": true,
+      "cache_busting_used": false
+    },
+    {
+      "branch": "beta",
+      "head_commit": "b34f3960aca1cb986b21471c78805da3b3acc335",
+      "parent_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+      "tree_sha": "65fb6d1abac9ea21f4192ec1151e1bdd179fd16a",
+      "url": "https://raw.githubusercontent.com/Basil-AS/ru-apps-patches/beta/patches-bundle.json",
+      "http_status": 200,
+      "sha256": "76a78cc2d6ea0bcd86291160bfe8a7117b9344a284a1a8769b41a34b69743e6a",
+      "byte_identical_to_release_json": true,
+      "cache_busting_used": false
+    }
+  ],
+  "created_at_contract": {
+    "parser": "java.time.LocalDateTime.parse(value).toInstant(ZoneOffset.UTC).toEpochMilli()",
+    "default_timezone": "Pacific/Honolulu",
+    "source_commit_utc": "2026-12-02T20:56:02Z",
+    "source_commit_epoch_seconds": 1796244962,
+    "no_offset_or_Z": true,
+    "results": [
+      {
+        "input": "release",
+        "created_at": "2026-12-02T20:56:02",
+        "utc_epoch_milliseconds": 1796244962000,
+        "matches_source_commit": true,
+        "exit_code": 0
+      },
+      {
+        "input": "dev",
+        "created_at": "2026-12-02T20:56:02",
+        "utc_epoch_milliseconds": 1796244962000,
+        "matches_source_commit": true,
+        "exit_code": 0
+      },
+      {
+        "input": "beta",
+        "created_at": "2026-12-02T20:56:02",
+        "utc_epoch_milliseconds": 1796244962000,
+        "matches_source_commit": true,
+        "exit_code": 0
+      }
+    ]
+  },
+  "scope": "Read-only verification of published release, immutable tag, download bytes and normal raw dev/beta feeds. Main archived feed is intentionally outside this promotion. No refs, releases, issues or code changed; no APK execution or test-suite rerun."
+}

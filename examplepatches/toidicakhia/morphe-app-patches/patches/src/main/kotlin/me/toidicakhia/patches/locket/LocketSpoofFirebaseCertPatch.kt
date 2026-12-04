@@ -19,9 +19,7 @@ private val SHA1_HEX = Regex("^[0-9A-Fa-f]{40}$")
 @Suppress("unused")
 val locketSpoofFirebaseCertPatch = bytecodePatch(
     name = "Spoof Firebase signing certificate",
-    description = "Sends Locket's original signing-certificate SHA-1 to Firebase Installations, " +
-        "Remote Config, App Check and Auth. Required after repackaging: Morphe re-signs the APK, " +
-        "and Google otherwise rejects the requests with HTTP 403.",
+    description = "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

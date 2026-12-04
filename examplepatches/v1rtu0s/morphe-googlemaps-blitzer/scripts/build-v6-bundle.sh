@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+DST_MPP="$ROOT_DIR/bundles/patches-2.9.9-blitzer-v7.mpp"
+rm -f "$ROOT_DIR/bundles/patches-2.9.9-blitzer-v6.mpp"
+if [[ -f "$DST_MPP" ]] && [[ "$(stat -c%s "$DST_MPP" 2>/dev/null || echo 0)" -gt 200000 ]]; then
+  echo "Bundle already exists: $DST_MPP"
+  exit 0
+fi
+
+TC_DIR="/tmp/tc-v7"
+B6_DIR="/tmp/b7-work"
+rm -rf "$TC_DIR" "$B6_DIR"
+mkdir -p "$TC_DIR/jdk21" "$B6_DIR/stub_classes" "$B6_DIR/ext_classes" "$B6_DIR/ext_dex" "$B6_DIR/mpp_classes" "$B6_DIR/kt_out" "$B6_DIR/root_dex" "$ROOT_DIR/bundles"
+
+echo "[1/5] Downloading base v2.9.9.mpp & lean toolchain..."
+curl -fsSL "https://github.com/bearinmindcat/morphe-patches/releases/download/v2.9.9/patches-2.9.9.mpp" -o "$TC_DIR/base.mpp"
+curl -fsSL "https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jdk/hotspot/normal/eclipse" \
+  | tar -xz -C "$TC_DIR/jdk21" --strip-components=1 \
+      --exclude='*/jmods/*' \
+      --exclude='*/lib/src.zip' \
+      --exclude='*/man/*' \
+      --exclude='*/demo/*' \
+      --exclude='*/include/*'
+
+curl -fsSL "https://dl.google.com/android/repository/build-tools_r35_linux.zip" -o "$TC_DIR/bt.zip"
+python3 -c "
+import zipfile
+with zipfile.ZipFile('$TC_DIR/bt.zip') as z:
+    for n in z.namelist():
+        if n.endswith('/lib/d8.jar'):
+            open('$TC_DIR/d8.jar', 'wb').write(z.read(n))
+            break
+" && rm -f "$TC_DIR/bt.zip"
+
+curl -fsSL "https://dl.google.com/android/repository/platform-35_r02.zip" -o "$TC_DIR/plat.zip"
+python3 -c "
+import zipfile
+with zipfile.ZipFile('$TC_DIR/plat.zip') as z:
+    for n in z.namelist():
+        if n.endswith('/android.jar'):
+            open('$TC_DIR/android.jar', 'wb').write(z.read(n))
+            break
+with zipfile.ZipFile('$TC_DIR/android.jar', 'r') as zin, zipfile.ZipFile('$TC_DIR/android_compile.jar', 'w') as zout:
+    for info in zin.infolist():
+        if not info.filename.startswith(('java/', 'javax/', 'jdk/', 'sun/')):
+            zout.writestr(info, zin.read(info.filename))
+" && rm -f "$TC_DIR/plat.zip"
+
+curl -fsSL "https://github.com/MorpheApp/morphe-desktop/releases/download/v2.2.0/morphe-desktop-2.2.0-all.jar" -o "$TC_DIR/morphe-cli-all.jar"
+curl -fsSL "https://github.com/JetBrains/kotlin/releases/download/v2.1.10/kotlin-compiler-2.1.10.zip" -o "$TC_DIR/kc.zip"
+python3 -c "
+import zipfile, os
+with zipfile.ZipFile('$TC_DIR/kc.zip') as z:
+    for n in z.namelist():
+        if n.startswith('kotlinc/lib/') and n.endswith('.jar'):
+            os.makedirs('$TC_DIR/kotlinc/lib', exist_ok=True)
+            open('$TC_DIR/' + n, 'wb').write(z.read(n))
+" && rm -f "$TC_DIR/kc.zip"
+
+export JAVA_HOME="$TC_DIR/jdk21"
+export PATH="$JAVA_HOME/bin:$PATH"
+
+echo "[2/5] Compiling & dexing extensions/extension.mpe (raw DEX, --min-api 29)..."
+javac -J-Xmx384m --release 11 -classpath "$TC_DIR/android_compile.jar" \
+  -d "$B6_DIR/stub_classes" \
+  extensions/extension/stub/src/main/java/org/chromium/net/*.java
+
+jar -J-Xmx256m --create --file "$B6_DIR/stub_cp.jar" -C "$B6_DIR/stub_classes" .
+
+javac -J-Xmx512m --release 11 \
+  -classpath "$TC_DIR/android_compile.jar:$B6_DIR/stub_cp.jar" \
+  -d "$B6_DIR/ext_classes" \
+  extensions/extension/src/main/java/org/ungoogled/ui/*.java
+
+find "$B6_DIR/ext_classes" -name "*.class" | sort > "$B6_DIR/ext_class_list.txt"
+java -Xmx512m -cp "$TC_DIR/d8.jar" com.android.tools.r8.D8 \
+  --release \
+  --min-api 29 \
+  --lib "$TC_DIR/android.jar" \
+  --classpath "$B6_DIR/stub_cp.jar" \
+  --output "$B6_DIR/ext_dex" \
+  @"$B6_DIR/ext_class_list.txt"
+
+rm -rf "$B6_DIR/ext_classes" "$B6_DIR/stub_classes" "$B6_DIR/stub_cp.jar"
+
+echo "[3/5] Extracting Google Maps patches only & compiling MobileSpeedCamerasPatch.kt..."
+python3 - <<PY
+import zipfile, os
+
+ALLOWED_SHARED_PREFIXES = (
+    'org/ungoogled/patches/shared/Constants',
+    'org/ungoogled/patches/shared/InstructionsKt',
+    'org/ungoogled/patches/shared/MicrogRe',
+    'org/ungoogled/patches/shared/Png',
+)
+
+def keep_class(fn: str) -> bool:
+    if fn.endswith('.kotlin_module'):
+        return True
+    if not fn.endswith('.class'):
+        return False
+    if 'MobileSpeedCamerasPatch' in fn or 'SharedCameraCallerFingerprint' in fn:
+        return False
+    if fn.startswith('org/ungoogled/patches/maps/'):
+        return True
+    stem = fn[:-6]
+    for pref in ALLOWED_SHARED_PREFIXES:
+        if stem == pref or stem.startswith(pref + '\$'):
+            return True
+    return False
+
+kept = 0
+with zipfile.ZipFile('$TC_DIR/base.mpp') as z:
+    for info in z.infolist():
+        if keep_class(info.filename):
+            dest = os.path.join('$B6_DIR/mpp_classes', info.filename)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            with open(dest, 'wb') as f:
+                f.write(z.read(info.filename))
+            kept += 1
+print(f"Kept {kept} Google Maps + shared helper entries from base.mpp")
+PY
+
+jar -J-Xmx256m --create --file "$B6_DIR/upstream_patches.jar" -C "$B6_DIR/mpp_classes" .
+
+java -Xmx512m \
+  -cp "$TC_DIR/kotlinc/lib/kotlin-preloader.jar" \
+  org.jetbrains.kotlin.preloading.Preloader \
+  -cp "$TC_DIR/kotlinc/lib/kotlin-compiler.jar" \
+  org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+  -jvm-target 11 \
+  -module-name patches \
+  -Xfriend-paths="$B6_DIR/upstream_patches.jar" \
+  -Xskip-metadata-version-check \
+  -no-stdlib \
+  -cp "$TC_DIR/morphe-cli-all.jar:$B6_DIR/upstream_patches.jar:$TC_DIR/android_compile.jar" \
+  patches/src/main/kotlin/org/ungoogled/patches/maps/ui/speed/MobileSpeedCamerasPatch.kt \
+  -d "$B6_DIR/kt_out"
+
+python3 -c "
+import os
+for root, dirs, files in os.walk('$B6_DIR/kt_out'):
+    for f in sorted(files):
+        if f.endswith('.class'):
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, '$B6_DIR/kt_out').replace('\\\\', '/')
+            dest = os.path.join('$B6_DIR/mpp_classes', rel)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            open(dest, 'wb').write(open(full, 'rb').read())
+"
+rm -rf "$TC_DIR/kotlinc" "$TC_DIR/android_compile.jar" "$B6_DIR/upstream_patches.jar" "$B6_DIR/kt_out"
+
+echo "[4/5] Dexing Google-Maps-only root classes.dex (--min-api 26)..."
+find "$B6_DIR/mpp_classes" -name "*.class" | sort > "$B6_DIR/root_class_list.txt"
+java -Xmx640m -cp "$TC_DIR/d8.jar" com.android.tools.r8.D8 \
+  --release \
+  --min-api 26 \
+  --lib "$TC_DIR/android.jar" \
+  --classpath "$TC_DIR/morphe-cli-all.jar" \
+  --output "$B6_DIR/root_dex" \
+  @"$B6_DIR/root_class_list.txt"
+
+echo "[5/5] Assembling Google-Maps-only $DST_MPP..."
+python3 - <<PY
+import zipfile, os, time
+
+src_mpp = '$TC_DIR/base.mpp'
+dst_mpp = '$DST_MPP'
+tmp_dst = dst_mpp + '.tmp'
+root_dex = open('$B6_DIR/root_dex/classes.dex', 'rb').read()
+ext_mpe = open('$B6_DIR/ext_dex/classes.dex', 'rb').read()
+
+assert root_dex[:8] == b'dex\n038\x00'
+assert ext_mpe[:8] == b'dex\n039\x00'
+
+with zipfile.ZipFile(src_mpp, 'r') as zin, zipfile.ZipFile(tmp_dst, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zout:
+    orig_mf = zin.read('META-INF/MANIFEST.MF').decode('utf-8')
+    lines = []
+    now_ms = str(int(time.time() * 1000))
+    skip_desc_cont = False
+    for line in orig_mf.splitlines():
+        if skip_desc_cont:
+            if line.startswith(' '):
+                continue
+            skip_desc_cont = False
+        if line.startswith('Name:'):
+            lines.append('Name: Ungoogled Maps patches')
+        elif line.startswith('Description:'):
+            lines.append('Description: Ungoogled Maps and microG Maps: de-Googling, privacy, UI,')
+            lines.append(' and live speed camera patches for Google Maps.')
+            skip_desc_cont = True
+        elif line.startswith('Version:'):
+            lines.append('Version: 2.9.9-blitzer.7')
+        elif line.startswith('Timestamp:'):
+            lines.append(f'Timestamp: {now_ms}')
+        else:
+            lines.append(line)
+    zout.writestr('META-INF/MANIFEST.MF', '\r\n'.join(lines) + '\r\n')
+    zout.writestr('classes.dex', root_dex)
+
+    # Keep only the Kotlin module metadata and extensions/extension.mpe (no other apps' extensions or assets)
+    for info in zin.infolist():
+        fn = info.filename
+        if fn.startswith('META-INF/') and fn.endswith('.kotlin_module'):
+            zout.writestr(fn, zin.read(fn))
+
+    zout.writestr('extensions/extension.mpe', ext_mpe)
+
+    base = '$B6_DIR/mpp_classes'
+    for root, dirs, files in os.walk(base):
+        dirs.sort()
+        files.sort()
+        for f in files:
+            if not f.endswith('.class'):
+                continue
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, base).replace('\\\\', '/')
+            zout.writestr(rel, open(full, 'rb').read())
+
+os.replace(tmp_dst, dst_mpp)
+print("Built", dst_mpp, "size =", os.path.getsize(dst_mpp))
+
+import datetime, json
+created_at = datetime.datetime.fromtimestamp(int(now_ms) / 1000, tz=datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+date_only = created_at[:10]
+bundle_json_path = os.path.join('$ROOT_DIR', 'patches-bundle.json')
+bundle_filename = os.path.basename(dst_mpp)
+bundle_meta = {
+    'created_at': created_at,
+    'description': (
+        f'## [2.9.9-blitzer.7] ({date_only})\n\n'
+        'Ungoogled Maps and microG Maps: de-Googling, privacy, UI, and live Blitzer.de speed camera patches for Google Maps.'
+    ),
+    'download_url': f'https://raw.githubusercontent.com/v1rtu0s/morphe-googlemaps-blitzer/main/bundles/{bundle_filename}',
+    'signature_download_url': '',
+    'version': '2.9.9-blitzer.7',
+}
+with open(bundle_json_path, 'w', encoding='utf-8') as jf:
+    json.dump(bundle_meta, jf, indent=2, ensure_ascii=False)
+    jf.write('\n')
+print("Updated", bundle_json_path)
+PY
+
+echo "[verify] Listing patches loaded by Morphe CLI..."
+java -Xmx384m -jar "$TC_DIR/morphe-cli-all.jar" list-patches --patches="$DST_MPP" --with-packages || true
+
+rm -rf "$B6_DIR" "$TC_DIR"

@@ -65,6 +65,13 @@ repos:
         entry: shellcheck -S error
         language: system
         types: [shell]
+      - id: catalog-pages
+        name: Catalog app pages
+        # prek's Python, from .python-version: the catalog scripts need tomllib (3.11 or later).
+        language: python
+        entry: python scripts/catalog/render.py --check
+        files: ^(catalog/|scripts/catalog/|docs/[^/]+\.md$)
+        pass_filenames: false
       - id: no-apps-or-bundles
         name: No APKs, bundles or keystores
         language: fail

@@ -25,8 +25,7 @@ val netMonsterUnlockPremiumPatch = bytecodePatch(
         key = "mapsApiKey",
         default = "",
         title = "Google Maps API key",
-        description = "Optional. Google Maps API key for the map view. Repackaging changes the " +
-            "APK signature, so the bundled key stops working. Leave empty to keep the app's own key."
+        description = "Optional. Google Maps API key; leave empty to keep the app's own key."
     )
 
     execute {

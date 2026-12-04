@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import java.nio.file.Files
@@ -128,6 +129,7 @@ private val brandingTitleResources = rawResourcePatch {
         // Image NG is applied only if its independently selected native resource was staged.
         // This runs after the existing full-hash and branding checks, before the NG finalizer.
         if (get(ImageNgAot.nativePath, copy = false).isFile) ImageNgAot.applyVerifiedBranding(bytes)
+        if (get(SettingsSearchAot.indexPath, copy = false).isFile) SettingsSearchAot.applyVerified(bytes)
         val stamp = Files.getLastModifiedTime(lib.toPath())
         lib.writeBytes(bytes)
         if (Files.getLastModifiedTime(lib.toPath()) == stamp)
@@ -138,7 +140,7 @@ private val brandingTitleResources = rawResourcePatch {
 @Suppress("unused")
 val brandingPatch = resourcePatch(
     name = "futatabi branding",
-    description = "Use the futatabi launcher and stats icons, rename the home title, and tailor the settings and feedback entry. Optional.",
+    description = "Choose the futatabi or original launcher icon, retain futatabi branding, and tailor the settings and feedback entry. Optional.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -146,15 +148,23 @@ val brandingPatch = resourcePatch(
         targets = listOf(AppTarget(version = "3.1.1", versionCodes = mapOf(app.morphe.patcher.patch.SupportedAbi.ARM64_V8A to 65))),
     ))
     dependsOn(brandingTitleResources)
+    val useFutatabiLauncherIcon = booleanOption(
+        key = "useFutatabiLauncherIcon",
+        default = true,
+        title = "Use futatabi launcher icon",
+        description = "ON: futatabi icon. OFF: original futatter launcher icon. Other branding stays unchanged.",
+        required = true,
+    )
     execute {
         // Separate names keep the original icon and Restore launcher icon independent,
         // regardless of the order in which the two optional patches execute.
-        val files = mutableListOf(
-            "res/mipmap-anydpi-v26/futatabi_launcher.xml",
-        )
-        for (density in listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")) {
-            files += "res/drawable-$density-v4/futatabi_launcher_foreground.png"
-            files += "res/mipmap-$density-v4/futatabi_launcher.png"
+        val files = mutableListOf<String>()
+        if (useFutatabiLauncherIcon.value == true) {
+            files += "res/mipmap-anydpi-v26/futatabi_launcher.xml"
+            for (density in listOf("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")) {
+                files += "res/drawable-$density-v4/futatabi_launcher_foreground.png"
+                files += "res/mipmap-$density-v4/futatabi_launcher.png"
+            }
         }
         for (path in files) {
             val destination = get(path, copy = false)
@@ -177,14 +187,16 @@ val brandingPatch = resourcePatch(
             val app = doc.documentElement.getElementsByTagName("application").item(0) as? Element
                 ?: throw PatchException("futatabi: application manifest element missing")
             app.setAttribute("android:label", "futatabi")
-            app.setAttribute("android:icon", "@mipmap/futatabi_launcher")
-            app.setAttribute("android:roundIcon", "@mipmap/futatabi_launcher")
+            if (useFutatabiLauncherIcon.value == true) {
+                app.setAttribute("android:icon", "@mipmap/futatabi_launcher")
+                app.setAttribute("android:roundIcon", "@mipmap/futatabi_launcher")
+            }
             val activities = app.getElementsByTagName("activity")
             val main = (0 until activities.length).map { activities.item(it) as Element }
                 .singleOrNull { it.getAttribute("android:name") == "com.Nanasaki.ftutter.MainActivity" }
                 ?: throw PatchException("futatabi: original launcher activity missing")
             main.setAttribute("android:label", "futatabi")
-            main.setAttribute("android:icon", "@mipmap/futatabi_launcher")
+            if (useFutatabiLauncherIcon.value == true) main.setAttribute("android:icon", "@mipmap/futatabi_launcher")
             // The internal bridge home has no separate launcher registration.
         }
     }

@@ -90,24 +90,37 @@ public final class RamblerAtMentionStore {
         public final int deleteCount;
         public final boolean emailDomainContext;
         public final PrefixKind kind;
+        public final String emailLocalPart;
 
         public ActivePrefix(String prefix, int deleteCount, boolean emailDomainContext) {
             this(prefix, deleteCount, emailDomainContext,
-                    emailDomainContext ? PrefixKind.EMAIL_DOMAIN : PrefixKind.AT_MENTION);
+                    emailDomainContext ? PrefixKind.EMAIL_DOMAIN : PrefixKind.AT_MENTION, null);
         }
 
         public ActivePrefix(
                 String prefix, int deleteCount, boolean emailDomainContext, PrefixKind kind) {
+            this(prefix, deleteCount, emailDomainContext, kind, null);
+        }
+
+        public ActivePrefix(
+                String prefix,
+                int deleteCount,
+                boolean emailDomainContext,
+                PrefixKind kind,
+                String emailLocalPart) {
             this.prefix = prefix;
             this.deleteCount = deleteCount;
             this.emailDomainContext = emailDomainContext;
             this.kind = kind;
+            this.emailLocalPart = emailLocalPart;
         }
     }
 
     private static final Object LOCK = new Object();
     private static Map<String, Entry> cachedEntries;
     private static boolean cacheLoaded;
+    private static SharedPreferences cachedPrefs;
+    private static boolean cacheLoadedFromFallbackDe;
 
     private RamblerAtMentionStore() {
     }
@@ -150,6 +163,11 @@ public final class RamblerAtMentionStore {
      * </ul>
      */
     public static ActivePrefix extractActivePrefix(CharSequence textBeforeCursor) {
+        return extractActivePrefix(textBeforeCursor, false);
+    }
+
+    public static ActivePrefix extractActivePrefix(
+            CharSequence textBeforeCursor, boolean emailInputField) {
         if (textBeforeCursor == null || textBeforeCursor.length() == 0) {
             return null;
         }
@@ -174,10 +192,23 @@ public final class RamblerAtMentionStore {
             if (!(atIndex + 1 < end && textBeforeCursor.charAt(atIndex + 1) == '.')) {
                 boolean emailDomainContext = false;
                 boolean validAtBoundary = true;
+                String emailLocalPart = null;
                 if (atIndex > 0) {
                     char beforeAt = textBeforeCursor.charAt(atIndex - 1);
                     if (isEmailLocalChar(beforeAt)) {
                         emailDomainContext = true;
+                        int localStart = atIndex;
+                        while (localStart > minStart
+                                && isEmailLocalChar(textBeforeCursor.charAt(localStart - 1))) {
+                            localStart--;
+                        }
+                        if (localStart < atIndex
+                                && (localStart == 0
+                                        || isTokenBoundaryChar(
+                                                textBeforeCursor.charAt(localStart - 1)))) {
+                            emailLocalPart = textBeforeCursor
+                                    .subSequence(localStart, atIndex).toString();
+                        }
                     } else if (!isTokenBoundaryChar(beforeAt)) {
                         validAtBoundary = false;
                     }
@@ -188,13 +219,14 @@ public final class RamblerAtMentionStore {
                             prefix,
                             prefix.length(),
                             emailDomainContext,
-                            emailDomainContext ? PrefixKind.EMAIL_DOMAIN : PrefixKind.AT_MENTION);
+                            emailDomainContext ? PrefixKind.EMAIL_DOMAIN : PrefixKind.AT_MENTION,
+                            emailLocalPart);
                 }
             }
         }
 
         // 2. Check active non-boundary token for digit-prefix ("1", "11", "11m") or
-        //    email-local prefix ("user.n").
+        //    email-local prefix ("user.n", "alex42", or any 2+ letter prefix in an email field).
         int start = end;
         while (start > minStart && isEmailLocalChar(textBeforeCursor.charAt(start - 1))) {
             start--;
@@ -210,9 +242,17 @@ public final class RamblerAtMentionStore {
         if (isDigit(first)) {
             return new ActivePrefix(token, token.length(), false, PrefixKind.DIGIT_PREFIX);
         }
-        if (isAsciiLetter(first) && token.length() >= 3
-                && (token.indexOf('.') > 0 || token.indexOf('_') > 0 || token.indexOf('+') > 0)) {
-            return new ActivePrefix(token, token.length(), false, PrefixKind.EMAIL_LOCAL_PREFIX);
+        if (isAsciiLetter(first)) {
+            if (emailInputField && token.length() >= 2) {
+                return new ActivePrefix(token, token.length(), false, PrefixKind.EMAIL_LOCAL_PREFIX);
+            }
+            if (token.length() >= 3
+                    && (token.indexOf('.') > 0
+                            || token.indexOf('_') > 0
+                            || token.indexOf('+') > 0
+                            || containsDigit(token))) {
+                return new ActivePrefix(token, token.length(), false, PrefixKind.EMAIL_LOCAL_PREFIX);
+            }
         }
         return null;
     }
@@ -336,6 +376,101 @@ public final class RamblerAtMentionStore {
     }
 
     /**
+     * Records all valid entries from manual Settings input, including explicit numeric IDs
+     * and phone numbers that are excluded from passive auto-learning.
+     */
+    public static int recordManualTokensFromText(Context context, CharSequence text) {
+        List<String> tokens = extractAllTokens(text);
+        int recorded = 0;
+        for (String token : tokens) {
+            recordToken(context, token);
+            recorded++;
+        }
+        return recorded;
+    }
+
+    /**
+     * Extracts a complete, learnable unterminated token touching the end of {@code textBeforeCursor}
+     * (full email {@code alice@example.com}, {@code @handle}, or digit ID {@code 42alex}) with
+     * trailing punctuation stripped, so flushing on submit/hide/switch learns the whole token.
+     */
+    public static String extractPendingToken(CharSequence textBeforeCursor) {
+        if (textBeforeCursor == null || textBeforeCursor.length() == 0) {
+            return null;
+        }
+        int end = textBeforeCursor.length();
+        int minStart = Math.max(0, end - MAX_TOKEN_LENGTH);
+        int start = end;
+        int atCount = 0;
+        while (start > minStart) {
+            char ch = textBeforeCursor.charAt(start - 1);
+            if (ch == '@') {
+                if (atCount > 0) {
+                    break;
+                }
+                atCount++;
+                start--;
+            } else if (isEmailLocalChar(ch)) {
+                start--;
+            } else {
+                break;
+            }
+        }
+        if (start >= end) {
+            return null;
+        }
+        if (start > 0 && !isTokenBoundaryChar(textBeforeCursor.charAt(start - 1))) {
+            return null;
+        }
+        String raw = textBeforeCursor.subSequence(start, end).toString();
+        int trimmedEnd = trimTrailingStrip(raw, 1, raw.length());
+        String candidate = raw.substring(0, trimmedEnd);
+        if (candidate.startsWith("@")) {
+            return (candidate.length() >= 3 && isValidAtToken(candidate, false)) ? candidate : null;
+        }
+        if (candidate.indexOf('@') > 0) {
+            return isValidFullEmail(candidate) ? candidate : null;
+        }
+        if (!candidate.isEmpty() && isDigit(candidate.charAt(0))) {
+            return isValidAutoLearnedDigitId(candidate) ? candidate : null;
+        }
+        return null;
+    }
+
+    /**
+     * Records a pending token (normalizing trailing punctuation). When a full email is learned,
+     * its {@code @domain.tld} is also recorded.
+     */
+    public static int recordPendingToken(Context context, String rawPending) {
+        if (rawPending == null) {
+            return 0;
+        }
+        String trimmed = rawPending.trim();
+        if (trimmed.isEmpty()) {
+            return 0;
+        }
+        trimmed = trimmed.substring(0, trimTrailingStrip(trimmed, 1, trimmed.length()));
+        if (isValidFullEmail(trimmed)) {
+            recordToken(context, trimmed);
+            String domain = trimmed.substring(trimmed.indexOf('@'));
+            if (isValidAtToken(domain, true)) {
+                recordToken(context, domain);
+                return 2;
+            }
+            return 1;
+        }
+        if (trimmed.startsWith("@") && trimmed.length() >= 3 && isValidAtToken(trimmed, false)) {
+            recordToken(context, trimmed);
+            return 1;
+        }
+        if (isValidAutoLearnedDigitId(trimmed)) {
+            recordToken(context, trimmed);
+            return 1;
+        }
+        return 0;
+    }
+
+    /**
      * Returns whether {@code candidate} is a valid pending token suitable for learning
      * when a field is submitted or dismissed without a trailing space.
      */
@@ -373,6 +508,59 @@ public final class RamblerAtMentionStore {
 
         List<Entry> matchedLearned = new ArrayList<Entry>();
         Map<String, Boolean> seenLower = new LinkedHashMap<String, Boolean>();
+        List<String> results = new ArrayList<String>(Math.min(maxResults, 12));
+
+        // When typing "local@", prioritize the domain(s) from learned full emails matching "local".
+        if (active.kind == PrefixKind.EMAIL_DOMAIN
+                && active.emailLocalPart != null
+                && !active.emailLocalPart.isEmpty()
+                && learnedEntries != null) {
+            List<Entry> matchingEmails = new ArrayList<Entry>();
+            for (Entry entry : learnedEntries) {
+                if (entry == null || !entry.isFullEmail()) {
+                    continue;
+                }
+                int at = entry.token.indexOf('@');
+                if (at <= 0) {
+                    continue;
+                }
+                String local = entry.token.substring(0, at);
+                if (!local.equalsIgnoreCase(active.emailLocalPart)) {
+                    continue;
+                }
+                String domain = entry.token.substring(at);
+                String lowerDomain = domain.toLowerCase(Locale.US);
+                if (!lowerDomain.startsWith(lowerPrefix) || lowerDomain.equals(lowerPrefix)) {
+                    continue;
+                }
+                matchingEmails.add(entry);
+            }
+            Collections.sort(matchingEmails, new Comparator<Entry>() {
+                @Override
+                public int compare(Entry a, Entry b) {
+                    int countCmp = Integer.compare(b.count, a.count);
+                    if (countCmp != 0) {
+                        return countCmp;
+                    }
+                    int recencyCmp = Long.compare(b.lastUsedMs, a.lastUsedMs);
+                    if (recencyCmp != 0) {
+                        return recencyCmp;
+                    }
+                    return a.token.compareToIgnoreCase(b.token);
+                }
+            });
+            for (Entry entry : matchingEmails) {
+                if (results.size() >= maxResults) {
+                    return results;
+                }
+                String domain = entry.token.substring(entry.token.indexOf('@'));
+                String lowerDomain = domain.toLowerCase(Locale.US);
+                if (seenLower.put(lowerDomain, Boolean.TRUE) == null) {
+                    results.add(domain);
+                }
+            }
+        }
+
         if (learnedEntries != null) {
             for (Entry entry : learnedEntries) {
                 if (entry == null || entry.token == null) {
@@ -439,7 +627,6 @@ public final class RamblerAtMentionStore {
             }
         });
 
-        List<String> results = new ArrayList<String>(Math.min(maxResults, 12));
         for (Entry entry : matchedLearned) {
             if (results.size() >= maxResults) {
                 return results;
@@ -477,7 +664,22 @@ public final class RamblerAtMentionStore {
     public static List<Entry> readEntries(Context context) {
         synchronized (LOCK) {
             ensureLoadedLocked(context);
-            return new ArrayList<Entry>(cachedEntries.values());
+            List<Entry> list = new ArrayList<Entry>(cachedEntries.values());
+            Collections.sort(list, new Comparator<Entry>() {
+                @Override
+                public int compare(Entry a, Entry b) {
+                    int recencyCmp = Long.compare(b.lastUsedMs, a.lastUsedMs);
+                    if (recencyCmp != 0) {
+                        return recencyCmp;
+                    }
+                    int countCmp = Integer.compare(b.count, a.count);
+                    if (countCmp != 0) {
+                        return countCmp;
+                    }
+                    return a.token.compareToIgnoreCase(b.token);
+                }
+            });
+            return list;
         }
     }
 
@@ -493,7 +695,7 @@ public final class RamblerAtMentionStore {
     }
 
     static void recordToken(Context context, String rawToken, long nowMs) {
-        if (rawToken == null) {
+        if (rawToken == null || !isCredentialStorageAvailable(context)) {
             return;
         }
         String token = rawToken.trim();
@@ -513,7 +715,7 @@ public final class RamblerAtMentionStore {
     }
 
     public static boolean forgetToken(Context context, String rawToken) {
-        if (rawToken == null) {
+        if (rawToken == null || !isCredentialStorageAvailable(context)) {
             return false;
         }
         String key = rawToken.trim().toLowerCase(Locale.US);
@@ -531,6 +733,8 @@ public final class RamblerAtMentionStore {
         synchronized (LOCK) {
             cachedEntries = new LinkedHashMap<String, Entry>();
             cacheLoaded = true;
+            cachedPrefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            cacheLoadedFromFallbackDe = !isCredentialStorageAvailable(context);
             persistLocked(context);
         }
     }
@@ -539,6 +743,8 @@ public final class RamblerAtMentionStore {
         synchronized (LOCK) {
             cachedEntries = new LinkedHashMap<String, Entry>();
             cacheLoaded = true;
+            cachedPrefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+            cacheLoadedFromFallbackDe = !isCredentialStorageAvailable(context);
             if (entries != null) {
                 for (Entry e : entries) {
                     if (e == null || e.token == null) {
@@ -561,6 +767,8 @@ public final class RamblerAtMentionStore {
         synchronized (LOCK) {
             cachedEntries = null;
             cacheLoaded = false;
+            cachedPrefs = null;
+            cacheLoadedFromFallbackDe = false;
         }
     }
 
@@ -618,13 +826,35 @@ public final class RamblerAtMentionStore {
         return out;
     }
 
+    private static boolean isCredentialStorageAvailable(Context context) {
+        if (context == null) {
+            return true;
+        }
+        Context app = context.getApplicationContext();
+        Context base = app != null ? app : context;
+        try {
+            base.getSharedPreferences(RamblerEnhancementsSettings.PREF_FILE, Context.MODE_PRIVATE);
+            return true;
+        } catch (IllegalStateException directBootLocked) {
+            return false;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
     private static void ensureLoadedLocked(Context context) {
-        if (cacheLoaded && cachedEntries != null) {
+        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        boolean ceAvailable = isCredentialStorageAvailable(context);
+        if (cacheLoaded && cachedEntries != null
+                && (prefs == null
+                        || (!cacheLoadedFromFallbackDe && cachedPrefs == prefs)
+                        || (cacheLoadedFromFallbackDe && !ceAvailable))) {
             return;
         }
         cachedEntries = new LinkedHashMap<String, Entry>();
         cacheLoaded = true;
-        SharedPreferences prefs = RamblerEnhancementsSettings.preferencesOrNull(context);
+        cachedPrefs = prefs;
+        cacheLoadedFromFallbackDe = !ceAvailable;
         if (prefs != null) {
             try {
                 String data = prefs.getString(PREF_KEY_ENTRIES_JSON, "");
@@ -870,9 +1100,21 @@ public final class RamblerAtMentionStore {
 
     private static boolean isTokenBoundaryChar(char ch) {
         return Character.isWhitespace(ch)
-                || ch == '(' || ch == '[' || ch == '{' || ch == '<'
+                || ch == '(' || ch == ')' || ch == '[' || ch == ']'
+                || ch == '{' || ch == '}' || ch == '<' || ch == '>'
                 || ch == '"' || ch == '\'' || ch == ',' || ch == ';'
-                || ch == ':' || ch == '/';
+                || ch == ':' || ch == '/' || ch == '|'
+                || ch == '\u0964' || ch == '\u2013' || ch == '\u2014'
+                || ch == '\u2018' || ch == '\u2019' || ch == '\u201c' || ch == '\u201d';
+    }
+
+    private static boolean containsDigit(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            if (isDigit(s.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isTrailingStripChar(char ch) {

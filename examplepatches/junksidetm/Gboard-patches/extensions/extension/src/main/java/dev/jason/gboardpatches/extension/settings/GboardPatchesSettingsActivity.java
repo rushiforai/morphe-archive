@@ -4170,6 +4170,11 @@ public final class GboardPatchesSettingsActivity extends Activity
                     hasDecoration = true;
                 }
             }
+            String entryBadge = feature.getEntryBadge();
+            if (entryBadge != null && !entryBadge.isEmpty()) {
+                decoration.badge(entryBadge);
+                hasDecoration = true;
+            }
             if (hasDecoration) {
                 navigationRow.setDecoration(decoration);
             }
@@ -4376,7 +4381,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithBadge(textColumn, titleView, rowModel.getDecoration());
         textColumn.addView(summaryView);
         addPreviewBelowSummary(textColumn, rowModel);
         row.addView(textColumn);
@@ -4407,7 +4412,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithBadge(textColumn, titleView, decoration);
         textColumn.addView(summaryView);
         addPreviewBelowSummary(textColumn, rowModel);
         row.addView(textColumn);
@@ -4453,7 +4458,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithBadge(textColumn, titleView, rowModel.getDecoration());
         textColumn.addView(summaryView);
         navigationPart.addView(textColumn);
         navigationPart.setOnClickListener(view -> {
@@ -4508,7 +4513,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithBadge(textColumn, titleView, rowModel.getDecoration());
         textColumn.addView(summaryView);
         addPreviewBelowSummary(textColumn, rowModel);
         row.addView(textColumn);
@@ -4549,7 +4554,7 @@ public final class GboardPatchesSettingsActivity extends Activity
         LinearLayout textColumn = buildRowTextColumn(true);
         TextView titleView = buildRowTitle(rowModel.getTitle());
         TextView summaryView = buildRowSummary(rowModel.getSummary(), false);
-        textColumn.addView(titleView);
+        addRowTitleWithBadge(textColumn, titleView, rowModel.getDecoration());
         textColumn.addView(summaryView);
         addPreviewBelowSummary(textColumn, rowModel);
         row.addView(textColumn);
@@ -4871,6 +4876,43 @@ public final class GboardPatchesSettingsActivity extends Activity
         textColumn.setLayoutParams(textParams);
         textColumn.setPadding(0, 0, trailingSpacing ? dp(16) : 0, 0);
         return textColumn;
+    }
+
+    private void addRowTitleWithBadge(LinearLayout textColumn, TextView titleView,
+            GboardPatchesSettingsContract.RowDecoration decoration) {
+        String badgeText = decoration == null ? null : decoration.getBadgeText();
+        if (TextUtils.isEmpty(badgeText)) {
+            textColumn.addView(titleView);
+            return;
+        }
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        titleView.setLayoutParams(titleParams);
+        titleRow.addView(titleView);
+
+        TextView badgeView = new TextView(this);
+        badgeView.setText(badgeText);
+        badgeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+        badgeView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        badgeView.setTextColor(palette.accent);
+        badgeView.setIncludeFontPadding(false);
+        badgeView.setPadding(dp(7), dp(2), dp(7), dp(2));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(99));
+        bg.setColor(blendAlpha(palette.accent, 0.16f));
+        badgeView.setBackground(bg);
+        LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeParams.leftMargin = dp(8);
+        titleRow.addView(badgeView, badgeParams);
+        textColumn.addView(titleRow);
     }
 
     private TextView buildRowTitle(CharSequence text) {

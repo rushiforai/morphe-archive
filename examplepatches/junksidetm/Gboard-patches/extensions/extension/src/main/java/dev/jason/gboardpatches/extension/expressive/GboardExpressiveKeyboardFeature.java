@@ -29,7 +29,7 @@ public final class GboardExpressiveKeyboardFeature
                 "Expressive Keyboard");
         this.summary = textOrFallback(context, R.string.gboard_patches_expressive_summary,
                 "Material 3 Expressive styles, Liquid Glass, shapes, physics, sounds & JS mods");
-        this.badge = textOrFallback(context, R.string.gboard_patches_header_badge, "GBOARD");
+        this.badge = "BETA";
         this.toggleTitle = textOrFallback(context,
                 R.string.gboard_patches_expressive_enable_title,
                 "Enable Expressive Keyboard");
@@ -48,6 +48,11 @@ public final class GboardExpressiveKeyboardFeature
     @Override
     public String getEntrySummary() {
         return summary;
+    }
+
+    @Override
+    public String getEntryBadge() {
+        return "BETA";
     }
 
     @Override

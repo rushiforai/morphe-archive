@@ -29,7 +29,9 @@ import com.facebook.graphql.model.GraphQLComment;
 import com.facebook.graphql.model.GraphQLPagesYouMayLikeFeedUnit;
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphservice.tree.TreeJNI;
+import com.facebook.timeline.api.RelationshipType;
 import com.facebook.timeline.dashboard.tab.TimelineTab;
+import com.facebook.timeline.fragment.ProfileFragment;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -554,6 +556,8 @@ public class PausedHooksTest {
                 ReturnRefresh::holdStalePost,
                 ReturnRefresh::holdTabAutoRefresh,
                 ReturnRefresh::holdTabEntryHotLoad,
+                // A friend's profile left as it is when your own picture syncs (#637).
+                () -> ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"),
                 () -> {
                     // A Back on a scrolled Home (#247), past the last one's two seconds so it's a first Back.
                     SystemClock.sleep(3_000);
@@ -604,6 +608,8 @@ public class PausedHooksTest {
                 () -> !PostPrompts.showPostX(true),
                 // So is the Reels row's header in the feed.
                 () -> !PostPrompts.showReelsRowX(true),
+                // A group reel's author line hears its Join button's flag is off (#649).
+                () -> PostPrompts.reelJoinButton(1) == 0,
                 PostPrompts::hidePostCounts,
                 // The reaction preview is left undrawn only while the patch runs.
                 PostPrompts::hideReactionPreview,
@@ -629,11 +635,13 @@ public class PausedHooksTest {
                 // So is the line naming who reacted.
                 PostPrompts::hideReactorNames));
         // A post header gets no person to draw a picture from, a comment row no picture to add, and a
-        // reel's author line takes Facebook's no-picture layout.
+        // reel's author line takes Facebook's no-picture layout. A group reel's member picture gets a
+        // Page's corner.
         probes.put(PatchFamily.PROFILE_PICTURES, Arrays.asList(
                 () -> ProfilePictures.feedPicture("person") == null,
                 () -> ProfilePictures.commentPicture("picture") == null,
-                () -> ProfilePictures.reelPictureHidden(false)));
+                () -> ProfilePictures.reelPictureHidden(false),
+                () -> ProfilePictures.reelGroupPictureCorner() != 0));
         // A post the store remembers is dropped by the feed guard while the switch is on.
         probes.put(PatchFamily.SEEN_POSTS, Collections.singletonList(SeenPostsForTests::hidesARememberedPost));
         // The pill socket's yes for Meta AI's questions is answered as a no, so it draws no row for
@@ -654,6 +662,8 @@ public class PausedHooksTest {
                 () -> !FullPostText.allowTruncation(true),
                 () -> FullPostText.reelCaptionExpanded(false),
                 () -> app.morphe.extension.facebook.feed.CaptionBackdrop.forCaption(Integer.MAX_VALUE, "Sunset at the lake") != null,
+                // A long reel name keeps all its letters (#649).
+                () -> app.morphe.extension.facebook.feed.CaptionBackdrop.reelNameChars("Aurora Borealis Observatory", 16) != 16,
                 // A bold heading loses its bold (#639).
                 () -> {
                     Spannable heading = new SpannableString("So Beautiful");
@@ -729,6 +739,7 @@ public class PausedHooksTest {
                 app.morphe.extension.facebook.stories.StoryViewerCleanup::hideFollow,
                 app.morphe.extension.facebook.stories.StoryViewerCleanup::hideReplyBar,
                 () -> !app.morphe.extension.facebook.stories.StoryViewerCleanup.showUpNext(true),
+                app.morphe.extension.facebook.stories.StoryViewerCleanup::hideUpNextChooser,
                 () -> !app.morphe.extension.facebook.stories.StoryViewerCleanup.hideTime(true),
                 () -> app.morphe.extension.facebook.stories.StoryViewerCleanup.showsTimeLine("10h"),
                 app.morphe.extension.facebook.stories.StoryViewerCleanupForTests::dropsACreateCard,
@@ -884,6 +895,8 @@ public class PausedHooksTest {
                 () -> !ReelDeclutter.showsSoundButton(true),
                 // And the footer's speaker, when the footer builds it.
                 () -> ReelDeclutter.soundButton(new Object()) == null,
+                // The rewind and forward buttons beside a paused reel's play button stay out (#665).
+                () -> !app.morphe.extension.facebook.reels.PausedReelButtons.showsSkipButtons(1),
                 // Move the speaker above the three dots hands it from the corner to the side column.
                 () -> {
                     Object reel = new Object();
@@ -916,7 +929,9 @@ public class PausedHooksTest {
                 // The next video isn't held back to ask "Are you still watching?" (#427).
                 () -> !StillWatching.idle(1),
                 // A reel Facebook would fit between black bars fills the screen (#453).
-                ReelFillForTests::fillsAFullScreenReel));
+                ReelFillForTests::fillsAFullScreenReel,
+                // A reel filled taller than its player sits in the middle instead of Facebook's place (#654).
+                ReelFillForTests::centersATallFilledReel));
         // A reel that would get the interest prompt is answered as one that doesn't.
         probes.put(PatchFamily.REEL_PROMPTS, Collections.singletonList(() -> !ReelPrompts.keep(true)));
         // The Reels batcher's send of the reels you watched never reaches its executor.
@@ -1012,6 +1027,8 @@ public class PausedHooksTest {
                     }
                 },
                 () -> TapToPlay.showReelPlayButton(false),
+                // A reel paused because its three-dot menu opened plays on (#475).
+                TapToPlayForTests::keepsAReelPlayingUnderItsMenu,
                 // A full screen video starts with its details and comments folded away (#242).
                 CenteredFullscreenForTests::centersAVideo));
         // A long video left at 5:00 is saved, and its next start seeks back there.
@@ -1404,11 +1421,13 @@ public class PausedHooksTest {
         // opened video's long watch with sound puts the feed's own sound back.
         probes.put(PatchFamily.KEEP_FEED_VIDEOS_MUTED, Arrays.asList(() -> !FeedSound.sessionSound(true),
                 () -> !FeedSound.soundChange(null, true, false), () -> FeedSound.viewerSoundTime(60_000L) != 60_000L));
-        // A reel's bar is kept full size, a full-screen video sets no fade timer, a press off the
+        // A reel's bar is kept full size, a full-screen video sets no fade timer, a playing reel's
+        // caption gets room above the bar with the time off, a press off the
         // bar's thumb is held as a tap to seek, the next reel's bar starts over, a bar still in
         // Facebook's thin look takes the kept look, and the bar's seek on a live video goes through.
         probes.put(PatchFamily.PROGRESS_BAR, Arrays.asList(ProgressBar::keepsReelBar, ProgressBar::keepsControls,
-                ProgressBar::liftsFooter, ProgressBar::noFadedBar, PausedHooksTest::holdsATapOnTheBar,
+                ProgressBar::liftsFooter, PausedHooksTest::givesAPlayingCaptionRoom, ProgressBar::noFadedBar,
+                PausedHooksTest::holdsATapOnTheBar,
                 PausedHooksTest::startsTheNextReelOver, PausedHooksTest::givesAThinBarTheKeptLook,
                 PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek));
         // A tab asked for shows without its slide.
@@ -1509,6 +1528,20 @@ public class PausedHooksTest {
             return RecentlyWatchedScreen.menuRowWanted();
         } finally {
             PatchFamily.inBuildForTests = before;
+        }
+    }
+
+    /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
+    private enum FooterStatus { HIDDEN }
+
+    /** A playing reel's footer column with Show a reel's time off, where Facebook adds no lift. */
+    private static boolean givesAPlayingCaptionRoom() {
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        try {
+            ProgressBar.footerStatus(FooterStatus.HIDDEN);
+            return ProgressBar.playingRoom(45f) != 0f;
+        } finally {
+            Settings.KEEP_PROGRESS_BAR_TIME.save(true);
         }
     }
 

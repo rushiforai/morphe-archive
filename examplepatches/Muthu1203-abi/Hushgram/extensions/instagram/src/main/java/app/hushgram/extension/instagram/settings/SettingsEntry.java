@@ -56,10 +56,12 @@ import app.hushgram.extension.instagram.feed.ReelCorners;
 import app.hushgram.extension.instagram.feed.StoryCorners;
 import app.hushgram.extension.instagram.media.BackgroundPlay;
 import app.hushgram.extension.instagram.metaai.MuseCard;
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.misc.MediaCache;
 import app.hushgram.extension.instagram.misc.RefreshRate;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.hushgram.extension.instagram.misc.VideoFrameRate;
+import app.hushgram.extension.instagram.misc.GlassScreens;
 import app.hushgram.extension.instagram.misc.PureBlackNav;
 import app.hushgram.extension.instagram.misc.StoryBands;
 import app.hushgram.extension.instagram.misc.TabIcons;
@@ -68,6 +70,7 @@ import app.hushgram.extension.instagram.direct.GlassChat;
 import app.hushgram.extension.instagram.download.CallRecorder;
 import app.hushgram.extension.instagram.reels.BurnInGuard;
 import app.hushgram.extension.instagram.reels.FullScreenBars;
+import app.hushgram.extension.instagram.reels.ReelButtonRow;
 import app.hushgram.extension.instagram.reels.ReelsTopBar;
 import app.hushgram.extension.instagram.reels.ScrollBreak;
 import app.hushgram.extension.instagram.reels.TabStart;
@@ -168,8 +171,10 @@ public final class SettingsEntry {
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not watch activities", ex);
         }
+        BackgroundWork.install(context);
         if (SettingsStatus.liquidGlassNavBar()) LiquidGlassNavBarPatch.install(context);
         GlassChat.install(context);
+        GlassScreens.install(context);
         CenterChatName.install(context);
         CallRecorder.install(context);
         FullScreenBars.install(context);
@@ -178,6 +183,7 @@ public final class SettingsEntry {
         ReelsTopBar.install(context);
         BurnInGuard.install(context);
         ReelColumnFit.install(context);
+        ReelButtonRow.install(context);
         TabIcons.install(context);
         ScrollBreak.install(context);
         TabStart.install(context);

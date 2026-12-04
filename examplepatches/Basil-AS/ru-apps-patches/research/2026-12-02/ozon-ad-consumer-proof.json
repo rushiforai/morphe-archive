@@ -1,0 +1,3152 @@
+{
+  "apk_sha256": "21e88d4f4f9220e0a42272d5c79a39d5bb394e995afa141949373d4d6e5400d5",
+  "mapper_hierarchy": {
+    "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/single/AdvBannerV4PlainSingleViewMapper;": {
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;",
+      "interfaces": []
+    },
+    "Lru/ozon/app/android/ads/widgets/advPageStay/presentation/AdvPageStayViewMapper;": {
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/overlay/OverlayWidgetScreenViewItemMapper2;",
+      "interfaces": []
+    },
+    "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2NewViewMapper;": {
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;",
+      "interfaces": []
+    },
+    "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/AdvBannerV4PlainViewMapper;": {
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;",
+      "interfaces": []
+    },
+    "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;": {
+      "superclass": "Lru/ozon/app/android/composer/widgets/base/WidgetViewMapper;",
+      "interfaces": [
+        "Lru/ozon/app/android/composer/widgets/v2/ViewMapper2;"
+      ]
+    },
+    "Lru/ozon/app/android/composer/widgets/v2/overlay/OverlayWidgetScreenViewItemMapper2;": {
+      "superclass": "Lrx2/n;",
+      "interfaces": [
+        "Lru/ozon/app/android/composer/widgets/v2/ViewMapper2;"
+      ]
+    },
+    "Lru/ozon/app/android/composer/widgets/base/WidgetViewMapper;": {
+      "superclass": "Lru/ozon/composer/ui/widget/g;",
+      "interfaces": []
+    },
+    "Lru/ozon/app/android/composer/widgets/v2/ViewMapper2;": {
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [
+        "Lby2/a;"
+      ]
+    },
+    "Lrx2/n;": {
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [
+        "Lby2/a;",
+        "Lxu2/e;"
+      ]
+    },
+    "Lru/ozon/composer/ui/widget/g;": {
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [
+        "Lby2/a;",
+        "Lxu2/e;",
+        "Lru/ozon/composer/ui/widget/e;"
+      ]
+    },
+    "Lby2/a;": {
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": []
+    },
+    "Lxu2/e;": {
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [
+        "Lby2/a;"
+      ]
+    },
+    "Lru/ozon/composer/ui/widget/e;": {
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [
+        "Lby2/a;"
+      ]
+    }
+  },
+  "methods": [
+    {
+      "dex": "classes.dex",
+      "class": "Lkotlin/collections/v;",
+      "superclass": "Lkotlin/collections/i0;",
+      "interfaces": [],
+      "method": "Lkotlin/collections/v;->S(Ljava/lang/Iterable;)Ljava/util/ArrayList;",
+      "access_flags": 9,
+      "registers": 3,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "<this>"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "invoke-static",
+          "registers": [
+            2,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 2,
+          "address_code_units": 5,
+          "opcode": "new-instance",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 7,
+          "opcode": "invoke-direct",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>()V"
+        },
+        {
+          "index": 4,
+          "address_code_units": 10,
+          "opcode": "invoke-interface",
+          "registers": [
+            2
+          ],
+          "reference": "Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 5,
+          "address_code_units": 13,
+          "opcode": "move-result-object",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 6,
+          "address_code_units": 14,
+          "opcode": "invoke-interface",
+          "registers": [
+            2
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 7,
+          "address_code_units": 17,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 8,
+          "address_code_units": 18,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 30
+        },
+        {
+          "index": 9,
+          "address_code_units": 20,
+          "opcode": "invoke-interface",
+          "registers": [
+            2
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 10,
+          "address_code_units": 23,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 11,
+          "address_code_units": 24,
+          "opcode": "check-cast",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 12,
+          "address_code_units": 26,
+          "opcode": "invoke-static",
+          "registers": [
+            1,
+            0
+          ],
+          "reference": "Lkotlin/collections/v;->q(Ljava/lang/Iterable;Ljava/util/Collection;)V"
+        },
+        {
+          "index": 13,
+          "address_code_units": 29,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 14
+        },
+        {
+          "index": 14,
+          "address_code_units": 30,
+          "opcode": "return-object",
+          "registers": [
+            0
+          ]
+        }
+      ],
+      "canonical_sha256": "3110e8a3127bcef1cad0d6709924962eb9d54bd0288807312675857276d4ec97"
+    },
+    {
+      "dex": "classes.dex",
+      "class": "Lkotlin/collections/v;",
+      "superclass": "Lkotlin/collections/i0;",
+      "interfaces": [],
+      "method": "Lkotlin/collections/v;->q(Ljava/lang/Iterable;Ljava/util/Collection;)V",
+      "access_flags": 9,
+      "registers": 3,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "<this>"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "invoke-static",
+          "registers": [
+            2,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 2,
+          "address_code_units": 5,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "elements"
+        },
+        {
+          "index": 3,
+          "address_code_units": 7,
+          "opcode": "invoke-static",
+          "registers": [
+            1,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 4,
+          "address_code_units": 10,
+          "opcode": "instance-of",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Ljava/util/Collection;"
+        },
+        {
+          "index": 5,
+          "address_code_units": 12,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 20
+        },
+        {
+          "index": 6,
+          "address_code_units": 14,
+          "opcode": "check-cast",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/Collection;"
+        },
+        {
+          "index": 7,
+          "address_code_units": 16,
+          "opcode": "invoke-interface",
+          "registers": [
+            2,
+            1
+          ],
+          "reference": "Ljava/util/Collection;->addAll(Ljava/util/Collection;)Z"
+        },
+        {
+          "index": 8,
+          "address_code_units": 19,
+          "opcode": "return-void",
+          "registers": []
+        },
+        {
+          "index": 9,
+          "address_code_units": 20,
+          "opcode": "invoke-interface",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 10,
+          "address_code_units": 23,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 11,
+          "address_code_units": 24,
+          "opcode": "invoke-interface",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 12,
+          "address_code_units": 27,
+          "opcode": "move-result",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 13,
+          "address_code_units": 28,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 38
+        },
+        {
+          "index": 14,
+          "address_code_units": 30,
+          "opcode": "invoke-interface",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 15,
+          "address_code_units": 33,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 16,
+          "address_code_units": 34,
+          "opcode": "invoke-interface",
+          "registers": [
+            2,
+            0
+          ],
+          "reference": "Ljava/util/Collection;->add(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 17,
+          "address_code_units": 37,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 24
+        },
+        {
+          "index": 18,
+          "address_code_units": 38,
+          "opcode": "return-void",
+          "registers": []
+        }
+      ],
+      "canonical_sha256": "e211d6e92d2ad9122c14a1ff8a0f245781ce30b8591f250d9a124a8e20e8878d"
+    },
+    {
+      "dex": "classes8.dex",
+      "class": "Lfv2/h;",
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [],
+      "method": "Lfv2/h;->b(Ljava/lang/Object;Ljv2/m;Lay2/d;Ljava/util/HashMap;Ljava/util/Map;Luv2/a;)Ljava/util/List;",
+      "access_flags": 18,
+      "registers": 18,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "invoke-virtual",
+          "registers": [
+            13
+          ],
+          "reference": "Ljv2/m;->h()Ljava/lang/String;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 3,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "invoke-virtual",
+          "registers": [
+            13
+          ],
+          "reference": "Ljv2/m;->f()J"
+        },
+        {
+          "index": 3,
+          "address_code_units": 7,
+          "opcode": "move-result-wide",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 4,
+          "address_code_units": 8,
+          "opcode": "iget-object",
+          "registers": [
+            13,
+            11
+          ],
+          "reference": "Lfv2/h;->a:Lcy2/k;"
+        },
+        {
+          "index": 5,
+          "address_code_units": 10,
+          "opcode": "invoke-interface",
+          "registers": [
+            13,
+            0,
+            1,
+            2
+          ],
+          "reference": "Lcy2/k;->getViewMappers(Ljava/lang/String;J)Ljava/util/Collection;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 13,
+          "opcode": "move-result-object",
+          "registers": [
+            13
+          ]
+        },
+        {
+          "index": 7,
+          "address_code_units": 14,
+          "opcode": "if-eqz",
+          "registers": [
+            13
+          ],
+          "target_code_units": 121
+        },
+        {
+          "index": 8,
+          "address_code_units": 16,
+          "opcode": "invoke-interface",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/util/Collection;->isEmpty()Z"
+        },
+        {
+          "index": 9,
+          "address_code_units": 19,
+          "opcode": "move-result",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 10,
+          "address_code_units": 20,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 23
+        },
+        {
+          "index": 11,
+          "address_code_units": 22,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 121
+        },
+        {
+          "index": 12,
+          "address_code_units": 23,
+          "opcode": "check-cast",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 13,
+          "address_code_units": 25,
+          "opcode": "new-instance",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 14,
+          "address_code_units": 27,
+          "opcode": "invoke-direct",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>()V"
+        },
+        {
+          "index": 15,
+          "address_code_units": 30,
+          "opcode": "invoke-interface",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 16,
+          "address_code_units": 33,
+          "opcode": "move-result-object",
+          "registers": [
+            13
+          ]
+        },
+        {
+          "index": 17,
+          "address_code_units": 34,
+          "opcode": "invoke-interface",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 18,
+          "address_code_units": 37,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 19,
+          "address_code_units": 38,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 61
+        },
+        {
+          "index": 20,
+          "address_code_units": 40,
+          "opcode": "invoke-interface",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 21,
+          "address_code_units": 43,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 22,
+          "address_code_units": 44,
+          "opcode": "move-object",
+          "registers": [
+            2,
+            1
+          ]
+        },
+        {
+          "index": 23,
+          "address_code_units": 45,
+          "opcode": "check-cast",
+          "registers": [
+            2
+          ],
+          "reference": "Lcy2/f;"
+        },
+        {
+          "index": 24,
+          "address_code_units": 47,
+          "opcode": "invoke-virtual",
+          "registers": [
+            2
+          ],
+          "reference": "Lcy2/f;->b()Lby2/a;"
+        },
+        {
+          "index": 25,
+          "address_code_units": 50,
+          "opcode": "move-result-object",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 26,
+          "address_code_units": 51,
+          "opcode": "invoke-interface",
+          "registers": [
+            2,
+            12
+          ],
+          "reference": "Lby2/a;->canMap(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 27,
+          "address_code_units": 54,
+          "opcode": "move-result",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 28,
+          "address_code_units": 55,
+          "opcode": "if-eqz",
+          "registers": [
+            2
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 29,
+          "address_code_units": 57,
+          "opcode": "invoke-virtual",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 30,
+          "address_code_units": 60,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 34
+        },
+        {
+          "index": 31,
+          "address_code_units": 61,
+          "opcode": "new-instance",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 32,
+          "address_code_units": 63,
+          "opcode": "const/16",
+          "registers": [
+            1
+          ],
+          "literal": 10
+        },
+        {
+          "index": 33,
+          "address_code_units": 65,
+          "opcode": "invoke-static",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Lkotlin/collections/v;->E(Ljava/lang/Iterable;I)I"
+        },
+        {
+          "index": 34,
+          "address_code_units": 68,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 35,
+          "address_code_units": 69,
+          "opcode": "invoke-direct",
+          "registers": [
+            13,
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>(I)V"
+        },
+        {
+          "index": 36,
+          "address_code_units": 72,
+          "opcode": "invoke-virtual",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 37,
+          "address_code_units": 75,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 38,
+          "address_code_units": 76,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 39,
+          "address_code_units": 79,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 40,
+          "address_code_units": 80,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 110
+        },
+        {
+          "index": 41,
+          "address_code_units": 82,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 42,
+          "address_code_units": 85,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 43,
+          "address_code_units": 86,
+          "opcode": "move-object",
+          "registers": [
+            5,
+            1
+          ]
+        },
+        {
+          "index": 44,
+          "address_code_units": 87,
+          "opcode": "check-cast",
+          "registers": [
+            5
+          ],
+          "reference": "Lcy2/f;"
+        },
+        {
+          "index": 45,
+          "address_code_units": 89,
+          "opcode": "invoke-virtual",
+          "registers": [
+            5
+          ],
+          "reference": "Lcy2/f;->b()Lby2/a;"
+        },
+        {
+          "index": 46,
+          "address_code_units": 92,
+          "opcode": "move-result-object",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 47,
+          "address_code_units": 93,
+          "opcode": "new-instance",
+          "registers": [
+            2
+          ],
+          "reference": "Lfv2/f;"
+        },
+        {
+          "index": 48,
+          "address_code_units": 95,
+          "opcode": "move-object",
+          "registers": [
+            4,
+            11
+          ]
+        },
+        {
+          "index": 49,
+          "address_code_units": 96,
+          "opcode": "move-object",
+          "registers": [
+            7,
+            12
+          ]
+        },
+        {
+          "index": 50,
+          "address_code_units": 97,
+          "opcode": "move-object",
+          "registers": [
+            8,
+            14
+          ]
+        },
+        {
+          "index": 51,
+          "address_code_units": 98,
+          "opcode": "move-object",
+          "registers": [
+            10,
+            15
+          ]
+        },
+        {
+          "index": 52,
+          "address_code_units": 99,
+          "opcode": "move-object/from16",
+          "registers": [
+            9,
+            16
+          ]
+        },
+        {
+          "index": 53,
+          "address_code_units": 101,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            17
+          ]
+        },
+        {
+          "index": 54,
+          "address_code_units": 103,
+          "opcode": "invoke-direct/range",
+          "registers": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ],
+          "reference": "Lfv2/f;-><init>(Lby2/a;Lfv2/h;Lcy2/f;Luv2/a;Ljava/lang/Object;Lay2/d;Ljava/util/Map;Ljava/util/HashMap;)V"
+        },
+        {
+          "index": 55,
+          "address_code_units": 106,
+          "opcode": "invoke-virtual",
+          "registers": [
+            13,
+            2
+          ],
+          "reference": "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 56,
+          "address_code_units": 109,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 76
+        },
+        {
+          "index": 57,
+          "address_code_units": 110,
+          "opcode": "iget-object",
+          "registers": [
+            12,
+            11
+          ],
+          "reference": "Lfv2/h;->b:Lfv2/e;"
+        },
+        {
+          "index": 58,
+          "address_code_units": 112,
+          "opcode": "invoke-virtual",
+          "registers": [
+            12,
+            13
+          ],
+          "reference": "Lfv2/e;->a(Ljava/util/ArrayList;)Ljava/util/ArrayList;"
+        },
+        {
+          "index": 59,
+          "address_code_units": 115,
+          "opcode": "move-result-object",
+          "registers": [
+            12
+          ]
+        },
+        {
+          "index": 60,
+          "address_code_units": 116,
+          "opcode": "invoke-static",
+          "registers": [
+            12
+          ],
+          "reference": "Lkotlin/collections/v;->S(Ljava/lang/Iterable;)Ljava/util/ArrayList;"
+        },
+        {
+          "index": 61,
+          "address_code_units": 119,
+          "opcode": "move-result-object",
+          "registers": [
+            12
+          ]
+        },
+        {
+          "index": 62,
+          "address_code_units": 120,
+          "opcode": "return-object",
+          "registers": [
+            12
+          ]
+        },
+        {
+          "index": 63,
+          "address_code_units": 121,
+          "opcode": "sget-object",
+          "registers": [
+            12
+          ],
+          "reference": "Lkotlin/collections/k0;->a:Lkotlin/collections/k0;"
+        },
+        {
+          "index": 64,
+          "address_code_units": 123,
+          "opcode": "return-object",
+          "registers": [
+            12
+          ]
+        }
+      ],
+      "canonical_sha256": "f0c53540de531ea68a41f937434ae0ec413139bcfa9d4119ab9cd55dc6e91092"
+    },
+    {
+      "dex": "classes8.dex",
+      "class": "Lfv2/h;",
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [],
+      "method": "Lfv2/h;->a(Ljv2/j;Ljv2/a;Luv2/a;Liv2/d;)Ljava/util/List;",
+      "access_flags": 17,
+      "registers": 21,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            19
+          ]
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "move-object/from16",
+          "registers": [
+            5,
+            20
+          ]
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "widget"
+        },
+        {
+          "index": 3,
+          "address_code_units": 6,
+          "opcode": "move-object/from16",
+          "registers": [
+            1,
+            17
+          ]
+        },
+        {
+          "index": 4,
+          "address_code_units": 8,
+          "opcode": "invoke-static",
+          "registers": [
+            1,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 5,
+          "address_code_units": 11,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string_sha256": "4a88c8e5dbe6123c4aed497f4812b0d56ff084bcc1c8a736817c068ad0505308"
+        },
+        {
+          "index": 6,
+          "address_code_units": 13,
+          "opcode": "invoke-static",
+          "registers": [
+            6,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 7,
+          "address_code_units": 16,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "widgetMetricsCollector"
+        },
+        {
+          "index": 8,
+          "address_code_units": 18,
+          "opcode": "invoke-static",
+          "registers": [
+            5,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 9,
+          "address_code_units": 21,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1
+          ],
+          "reference": "Ljv2/j;->a()Ljv2/m;"
+        },
+        {
+          "index": 10,
+          "address_code_units": 24,
+          "opcode": "move-result-object",
+          "registers": [
+            7
+          ]
+        },
+        {
+          "index": 11,
+          "address_code_units": 25,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1
+          ],
+          "reference": "Ljv2/j;->b()Ljava/lang/Object;"
+        },
+        {
+          "index": 12,
+          "address_code_units": 28,
+          "opcode": "move-result-object",
+          "registers": [
+            8
+          ]
+        },
+        {
+          "index": 13,
+          "address_code_units": 29,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1
+          ],
+          "reference": "Ljv2/j;->c()Ljava/util/Map;"
+        },
+        {
+          "index": 14,
+          "address_code_units": 32,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 15,
+          "address_code_units": 33,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1
+          ],
+          "reference": "Ljv2/j;->d()Ljava/util/Map;"
+        },
+        {
+          "index": 16,
+          "address_code_units": 36,
+          "opcode": "move-result-object",
+          "registers": [
+            9
+          ]
+        },
+        {
+          "index": 17,
+          "address_code_units": 37,
+          "opcode": "invoke-static",
+          "registers": [],
+          "reference": "Lib/a;->b()Z"
+        },
+        {
+          "index": 18,
+          "address_code_units": 40,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 19,
+          "address_code_units": 41,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 46
+        },
+        {
+          "index": 20,
+          "address_code_units": 43,
+          "opcode": "invoke-virtual",
+          "registers": [
+            7
+          ],
+          "reference": "Ljava/lang/Object;->getClass()Ljava/lang/Class;"
+        },
+        {
+          "index": 21,
+          "address_code_units": 46,
+          "opcode": "invoke-interface",
+          "registers": [
+            5,
+            7
+          ],
+          "reference": "Liv2/d;->d(Ljv2/m;)V"
+        },
+        {
+          "index": 22,
+          "address_code_units": 49,
+          "opcode": "new-instance",
+          "registers": [
+            10
+          ],
+          "reference": "Lay2/d;"
+        },
+        {
+          "index": 23,
+          "address_code_units": 51,
+          "opcode": "move-object/from16",
+          "registers": [
+            3,
+            18
+          ]
+        },
+        {
+          "index": 24,
+          "address_code_units": 53,
+          "opcode": "invoke-direct",
+          "registers": [
+            10,
+            7,
+            3
+          ],
+          "reference": "Lay2/d;-><init>(Ljv2/m;Ljv2/a;)V"
+        },
+        {
+          "index": 25,
+          "address_code_units": 56,
+          "opcode": "invoke-virtual",
+          "registers": [
+            6,
+            10
+          ],
+          "reference": "Luv2/a;->c(Lay2/d;)V"
+        },
+        {
+          "index": 26,
+          "address_code_units": 59,
+          "opcode": "new-instance",
+          "registers": [
+            11
+          ],
+          "reference": "Ljava/util/HashMap;"
+        },
+        {
+          "index": 27,
+          "address_code_units": 61,
+          "opcode": "invoke-direct",
+          "registers": [
+            11
+          ],
+          "reference": "Ljava/util/HashMap;-><init>()V"
+        },
+        {
+          "index": 28,
+          "address_code_units": 64,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Map;->isEmpty()Z"
+        },
+        {
+          "index": 29,
+          "address_code_units": 67,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 30,
+          "address_code_units": 68,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 73
+        },
+        {
+          "index": 31,
+          "address_code_units": 70,
+          "opcode": "move-object/from16",
+          "registers": [
+            0,
+            16
+          ]
+        },
+        {
+          "index": 32,
+          "address_code_units": 72,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 176
+        },
+        {
+          "index": 33,
+          "address_code_units": 73,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Map;->entrySet()Ljava/util/Set;"
+        },
+        {
+          "index": 34,
+          "address_code_units": 76,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 35,
+          "address_code_units": 77,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Set;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 36,
+          "address_code_units": 80,
+          "opcode": "move-result-object",
+          "registers": [
+            12
+          ]
+        },
+        {
+          "index": 37,
+          "address_code_units": 81,
+          "opcode": "invoke-interface",
+          "registers": [
+            12
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 38,
+          "address_code_units": 84,
+          "opcode": "move-result",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 39,
+          "address_code_units": 85,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 70
+        },
+        {
+          "index": 40,
+          "address_code_units": 87,
+          "opcode": "invoke-interface",
+          "registers": [
+            12
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 41,
+          "address_code_units": 90,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 42,
+          "address_code_units": 91,
+          "opcode": "check-cast",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Map$Entry;"
+        },
+        {
+          "index": 43,
+          "address_code_units": 93,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Map$Entry;->getKey()Ljava/lang/Object;"
+        },
+        {
+          "index": 44,
+          "address_code_units": 96,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 45,
+          "address_code_units": 97,
+          "opcode": "move-object",
+          "registers": [
+            13,
+            1
+          ]
+        },
+        {
+          "index": 46,
+          "address_code_units": 98,
+          "opcode": "check-cast",
+          "registers": [
+            13
+          ],
+          "reference": "Ljava/lang/String;"
+        },
+        {
+          "index": 47,
+          "address_code_units": 100,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Map$Entry;->getValue()Ljava/lang/Object;"
+        },
+        {
+          "index": 48,
+          "address_code_units": 103,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 49,
+          "address_code_units": 104,
+          "opcode": "check-cast",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/List;"
+        },
+        {
+          "index": 50,
+          "address_code_units": 106,
+          "opcode": "check-cast",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 51,
+          "address_code_units": 108,
+          "opcode": "new-instance",
+          "registers": [
+            14
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 52,
+          "address_code_units": 110,
+          "opcode": "const/16",
+          "registers": [
+            1
+          ],
+          "literal": 10
+        },
+        {
+          "index": 53,
+          "address_code_units": 112,
+          "opcode": "invoke-static",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Lkotlin/collections/v;->E(Ljava/lang/Iterable;I)I"
+        },
+        {
+          "index": 54,
+          "address_code_units": 115,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 55,
+          "address_code_units": 116,
+          "opcode": "invoke-direct",
+          "registers": [
+            14,
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>(I)V"
+        },
+        {
+          "index": 56,
+          "address_code_units": 119,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 57,
+          "address_code_units": 122,
+          "opcode": "move-result-object",
+          "registers": [
+            15
+          ]
+        },
+        {
+          "index": 58,
+          "address_code_units": 123,
+          "opcode": "invoke-interface",
+          "registers": [
+            15
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 59,
+          "address_code_units": 126,
+          "opcode": "move-result",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 60,
+          "address_code_units": 127,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 154
+        },
+        {
+          "index": 61,
+          "address_code_units": 129,
+          "opcode": "invoke-interface",
+          "registers": [
+            15
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 62,
+          "address_code_units": 132,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 63,
+          "address_code_units": 133,
+          "opcode": "move-object",
+          "registers": [
+            2,
+            0
+          ]
+        },
+        {
+          "index": 64,
+          "address_code_units": 134,
+          "opcode": "check-cast",
+          "registers": [
+            2
+          ],
+          "reference": "Ljv2/j;"
+        },
+        {
+          "index": 65,
+          "address_code_units": 136,
+          "opcode": "new-instance",
+          "registers": [
+            0
+          ],
+          "reference": "Lfv2/g;"
+        },
+        {
+          "index": 66,
+          "address_code_units": 138,
+          "opcode": "move-object/from16",
+          "registers": [
+            1,
+            16
+          ]
+        },
+        {
+          "index": 67,
+          "address_code_units": 140,
+          "opcode": "move-object",
+          "registers": [
+            4,
+            6
+          ]
+        },
+        {
+          "index": 68,
+          "address_code_units": 141,
+          "opcode": "invoke-direct/range",
+          "registers": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "reference": "Lfv2/g;-><init>(Lfv2/h;Ljv2/j;Ljv2/a;Luv2/a;Liv2/d;)V"
+        },
+        {
+          "index": 69,
+          "address_code_units": 144,
+          "opcode": "invoke-virtual",
+          "registers": [
+            14,
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 70,
+          "address_code_units": 147,
+          "opcode": "move-object/from16",
+          "registers": [
+            3,
+            18
+          ]
+        },
+        {
+          "index": 71,
+          "address_code_units": 149,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            19
+          ]
+        },
+        {
+          "index": 72,
+          "address_code_units": 151,
+          "opcode": "move-object/from16",
+          "registers": [
+            5,
+            20
+          ]
+        },
+        {
+          "index": 73,
+          "address_code_units": 153,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 123
+        },
+        {
+          "index": 74,
+          "address_code_units": 154,
+          "opcode": "move-object/from16",
+          "registers": [
+            0,
+            16
+          ]
+        },
+        {
+          "index": 75,
+          "address_code_units": 156,
+          "opcode": "iget-object",
+          "registers": [
+            1,
+            0
+          ],
+          "reference": "Lfv2/h;->b:Lfv2/e;"
+        },
+        {
+          "index": 76,
+          "address_code_units": 158,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1,
+            14
+          ],
+          "reference": "Lfv2/e;->a(Ljava/util/ArrayList;)Ljava/util/ArrayList;"
+        },
+        {
+          "index": 77,
+          "address_code_units": 161,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 78,
+          "address_code_units": 162,
+          "opcode": "invoke-static",
+          "registers": [
+            1
+          ],
+          "reference": "Lkotlin/collections/v;->S(Ljava/lang/Iterable;)Ljava/util/ArrayList;"
+        },
+        {
+          "index": 79,
+          "address_code_units": 165,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 80,
+          "address_code_units": 166,
+          "opcode": "invoke-virtual",
+          "registers": [
+            11,
+            13,
+            1
+          ],
+          "reference": "Ljava/util/HashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+        },
+        {
+          "index": 81,
+          "address_code_units": 169,
+          "opcode": "move-object/from16",
+          "registers": [
+            3,
+            18
+          ]
+        },
+        {
+          "index": 82,
+          "address_code_units": 171,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            19
+          ]
+        },
+        {
+          "index": 83,
+          "address_code_units": 173,
+          "opcode": "move-object/from16",
+          "registers": [
+            5,
+            20
+          ]
+        },
+        {
+          "index": 84,
+          "address_code_units": 175,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 81
+        },
+        {
+          "index": 85,
+          "address_code_units": 176,
+          "opcode": "instance-of",
+          "registers": [
+            1,
+            8
+          ],
+          "reference": "Ljava/util/List;"
+        },
+        {
+          "index": 86,
+          "address_code_units": 178,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 233
+        },
+        {
+          "index": 87,
+          "address_code_units": 180,
+          "opcode": "check-cast",
+          "registers": [
+            8
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 88,
+          "address_code_units": 182,
+          "opcode": "invoke-static",
+          "registers": [
+            8
+          ],
+          "reference": "Lkotlin/collections/v;->N(Ljava/lang/Iterable;)Ljava/util/ArrayList;"
+        },
+        {
+          "index": 89,
+          "address_code_units": 185,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 90,
+          "address_code_units": 186,
+          "opcode": "new-instance",
+          "registers": [
+            8
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 91,
+          "address_code_units": 188,
+          "opcode": "invoke-direct",
+          "registers": [
+            8
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>()V"
+        },
+        {
+          "index": 92,
+          "address_code_units": 191,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 93,
+          "address_code_units": 194,
+          "opcode": "move-result-object",
+          "registers": [
+            12
+          ]
+        },
+        {
+          "index": 94,
+          "address_code_units": 195,
+          "opcode": "invoke-interface",
+          "registers": [
+            12
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 95,
+          "address_code_units": 198,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 96,
+          "address_code_units": 199,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 226
+        },
+        {
+          "index": 97,
+          "address_code_units": 201,
+          "opcode": "invoke-interface",
+          "registers": [
+            12
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 98,
+          "address_code_units": 204,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 99,
+          "address_code_units": 205,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            19
+          ]
+        },
+        {
+          "index": 100,
+          "address_code_units": 207,
+          "opcode": "move-object",
+          "registers": [
+            2,
+            7
+          ]
+        },
+        {
+          "index": 101,
+          "address_code_units": 208,
+          "opcode": "move-object",
+          "registers": [
+            5,
+            9
+          ]
+        },
+        {
+          "index": 102,
+          "address_code_units": 209,
+          "opcode": "move-object",
+          "registers": [
+            3,
+            10
+          ]
+        },
+        {
+          "index": 103,
+          "address_code_units": 210,
+          "opcode": "move-object",
+          "registers": [
+            4,
+            11
+          ]
+        },
+        {
+          "index": 104,
+          "address_code_units": 211,
+          "opcode": "move-object/from16",
+          "registers": [
+            7,
+            20
+          ]
+        },
+        {
+          "index": 105,
+          "address_code_units": 213,
+          "opcode": "invoke-direct/range",
+          "registers": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "reference": "Lfv2/h;->b(Ljava/lang/Object;Ljv2/m;Lay2/d;Ljava/util/HashMap;Ljava/util/Map;Luv2/a;)Ljava/util/List;"
+        },
+        {
+          "index": 106,
+          "address_code_units": 216,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 107,
+          "address_code_units": 217,
+          "opcode": "check-cast",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 108,
+          "address_code_units": 219,
+          "opcode": "invoke-static",
+          "registers": [
+            1,
+            8
+          ],
+          "reference": "Lkotlin/collections/v;->q(Ljava/lang/Iterable;Ljava/util/Collection;)V"
+        },
+        {
+          "index": 109,
+          "address_code_units": 222,
+          "opcode": "move-object/from16",
+          "registers": [
+            0,
+            16
+          ]
+        },
+        {
+          "index": 110,
+          "address_code_units": 224,
+          "opcode": "move-object",
+          "registers": [
+            7,
+            2
+          ]
+        },
+        {
+          "index": 111,
+          "address_code_units": 225,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 195
+        },
+        {
+          "index": 112,
+          "address_code_units": 226,
+          "opcode": "move-object",
+          "registers": [
+            2,
+            7
+          ]
+        },
+        {
+          "index": 113,
+          "address_code_units": 227,
+          "opcode": "move-object/from16",
+          "registers": [
+            7,
+            20
+          ]
+        },
+        {
+          "index": 114,
+          "address_code_units": 229,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            19
+          ]
+        },
+        {
+          "index": 115,
+          "address_code_units": 231,
+          "opcode": "move-object",
+          "registers": [
+            3,
+            10
+          ]
+        },
+        {
+          "index": 116,
+          "address_code_units": 232,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 246
+        },
+        {
+          "index": 117,
+          "address_code_units": 233,
+          "opcode": "move-object/from16",
+          "registers": [
+            6,
+            19
+          ]
+        },
+        {
+          "index": 118,
+          "address_code_units": 235,
+          "opcode": "move-object",
+          "registers": [
+            2,
+            7
+          ]
+        },
+        {
+          "index": 119,
+          "address_code_units": 236,
+          "opcode": "move-object",
+          "registers": [
+            1,
+            8
+          ]
+        },
+        {
+          "index": 120,
+          "address_code_units": 237,
+          "opcode": "move-object",
+          "registers": [
+            5,
+            9
+          ]
+        },
+        {
+          "index": 121,
+          "address_code_units": 238,
+          "opcode": "move-object",
+          "registers": [
+            3,
+            10
+          ]
+        },
+        {
+          "index": 122,
+          "address_code_units": 239,
+          "opcode": "move-object",
+          "registers": [
+            4,
+            11
+          ]
+        },
+        {
+          "index": 123,
+          "address_code_units": 240,
+          "opcode": "move-object/from16",
+          "registers": [
+            7,
+            20
+          ]
+        },
+        {
+          "index": 124,
+          "address_code_units": 242,
+          "opcode": "invoke-direct/range",
+          "registers": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "reference": "Lfv2/h;->b(Ljava/lang/Object;Ljv2/m;Lay2/d;Ljava/util/HashMap;Ljava/util/Map;Luv2/a;)Ljava/util/List;"
+        },
+        {
+          "index": 125,
+          "address_code_units": 245,
+          "opcode": "move-result-object",
+          "registers": [
+            8
+          ]
+        },
+        {
+          "index": 126,
+          "address_code_units": 246,
+          "opcode": "invoke-virtual",
+          "registers": [
+            6,
+            3
+          ],
+          "reference": "Luv2/a;->b(Lay2/d;)V"
+        },
+        {
+          "index": 127,
+          "address_code_units": 249,
+          "opcode": "invoke-interface",
+          "registers": [
+            7,
+            2
+          ],
+          "reference": "Liv2/d;->c(Ljv2/m;)V"
+        },
+        {
+          "index": 128,
+          "address_code_units": 252,
+          "opcode": "return-object",
+          "registers": [
+            8
+          ]
+        }
+      ],
+      "canonical_sha256": "a6cbca562d18c376cba9d37b91cb8c0d5feb667128c840f9ee7a372e759888a6"
+    },
+    {
+      "dex": "classes8.dex",
+      "class": "Lfv2/g;",
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [
+        "Ljava/util/concurrent/Callable;"
+      ],
+      "method": "Lfv2/g;->call()Ljava/lang/Object;",
+      "access_flags": 17,
+      "registers": 6,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "iget-object",
+          "registers": [
+            0,
+            5
+          ],
+          "reference": "Lfv2/g;->d:Luv2/a;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "iget-object",
+          "registers": [
+            1,
+            5
+          ],
+          "reference": "Lfv2/g;->e:Liv2/d;"
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "iget-object",
+          "registers": [
+            2,
+            5
+          ],
+          "reference": "Lfv2/g;->a:Lfv2/h;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 6,
+          "opcode": "iget-object",
+          "registers": [
+            3,
+            5
+          ],
+          "reference": "Lfv2/g;->b:Ljv2/j;"
+        },
+        {
+          "index": 4,
+          "address_code_units": 8,
+          "opcode": "iget-object",
+          "registers": [
+            4,
+            5
+          ],
+          "reference": "Lfv2/g;->c:Ljv2/a;"
+        },
+        {
+          "index": 5,
+          "address_code_units": 10,
+          "opcode": "invoke-virtual",
+          "registers": [
+            2,
+            3,
+            4,
+            0,
+            1
+          ],
+          "reference": "Lfv2/h;->a(Ljv2/j;Ljv2/a;Luv2/a;Liv2/d;)Ljava/util/List;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 13,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 7,
+          "address_code_units": 14,
+          "opcode": "return-object",
+          "registers": [
+            0
+          ]
+        }
+      ],
+      "canonical_sha256": "eeb7eea966f89cb1f272fb481acbf395441bcc6a2259214bf83f77c1321e2381"
+    },
+    {
+      "dex": "classes8.dex",
+      "class": "Lfv2/e;",
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [],
+      "method": "Lfv2/e;->a(Ljava/util/ArrayList;)Ljava/util/ArrayList;",
+      "access_flags": 17,
+      "registers": 4,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "tasks"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "invoke-static",
+          "registers": [
+            3,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 2,
+          "address_code_units": 5,
+          "opcode": "iget-object",
+          "registers": [
+            0,
+            2
+          ],
+          "reference": "Lfv2/e;->a:Ljava/util/concurrent/ForkJoinPool;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 7,
+          "opcode": "invoke-virtual",
+          "registers": [
+            0,
+            3
+          ],
+          "reference": "Ljava/util/concurrent/ForkJoinPool;->invokeAll(Ljava/util/Collection;)Ljava/util/List;"
+        },
+        {
+          "index": 4,
+          "address_code_units": 10,
+          "opcode": "move-result-object",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 5,
+          "address_code_units": 11,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "invokeAll(...)"
+        },
+        {
+          "index": 6,
+          "address_code_units": 13,
+          "opcode": "invoke-static",
+          "registers": [
+            3,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullExpressionValue(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 7,
+          "address_code_units": 16,
+          "opcode": "check-cast",
+          "registers": [
+            3
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 8,
+          "address_code_units": 18,
+          "opcode": "new-instance",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 9,
+          "address_code_units": 20,
+          "opcode": "const/16",
+          "registers": [
+            1
+          ],
+          "literal": 10
+        },
+        {
+          "index": 10,
+          "address_code_units": 22,
+          "opcode": "invoke-static",
+          "registers": [
+            3,
+            1
+          ],
+          "reference": "Lkotlin/collections/v;->E(Ljava/lang/Iterable;I)I"
+        },
+        {
+          "index": 11,
+          "address_code_units": 25,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 12,
+          "address_code_units": 26,
+          "opcode": "invoke-direct",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>(I)V"
+        },
+        {
+          "index": 13,
+          "address_code_units": 29,
+          "opcode": "invoke-interface",
+          "registers": [
+            3
+          ],
+          "reference": "Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 14,
+          "address_code_units": 32,
+          "opcode": "move-result-object",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 15,
+          "address_code_units": 33,
+          "opcode": "invoke-interface",
+          "registers": [
+            3
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 16,
+          "address_code_units": 36,
+          "opcode": "move-result",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 17,
+          "address_code_units": 37,
+          "opcode": "if-eqz",
+          "registers": [
+            1
+          ],
+          "target_code_units": 53
+        },
+        {
+          "index": 18,
+          "address_code_units": 39,
+          "opcode": "invoke-interface",
+          "registers": [
+            3
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 19,
+          "address_code_units": 42,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 20,
+          "address_code_units": 43,
+          "opcode": "check-cast",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/concurrent/Future;"
+        },
+        {
+          "index": 21,
+          "address_code_units": 45,
+          "opcode": "invoke-interface",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/concurrent/Future;->get()Ljava/lang/Object;"
+        },
+        {
+          "index": 22,
+          "address_code_units": 48,
+          "opcode": "move-result-object",
+          "registers": [
+            1
+          ]
+        },
+        {
+          "index": 23,
+          "address_code_units": 49,
+          "opcode": "invoke-virtual",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 24,
+          "address_code_units": 52,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 33
+        },
+        {
+          "index": 25,
+          "address_code_units": 53,
+          "opcode": "return-object",
+          "registers": [
+            0
+          ]
+        }
+      ],
+      "canonical_sha256": "a7d090e646c47a061cfb1a70ef22ea21fe4e2ea933975c89e580f8d05c6b7899"
+    },
+    {
+      "dex": "classes8.dex",
+      "class": "Lfv2/d;",
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [],
+      "method": "Lfv2/d;->e(Ljv2/f;Ljv2/a;Luv2/a;Liv2/d;)Ljv2/d;",
+      "access_flags": 18,
+      "registers": 11,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "invoke-virtual",
+          "registers": [
+            7
+          ],
+          "reference": "Ljv2/f;->b()Ljava/lang/Object;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 3,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "check-cast",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/List;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 6,
+          "opcode": "if-nez",
+          "registers": [
+            0
+          ],
+          "target_code_units": 20
+        },
+        {
+          "index": 4,
+          "address_code_units": 8,
+          "opcode": "new-instance",
+          "registers": [
+            8
+          ],
+          "reference": "Ljv2/d;"
+        },
+        {
+          "index": 5,
+          "address_code_units": 10,
+          "opcode": "sget-object",
+          "registers": [
+            9
+          ],
+          "reference": "Lkotlin/collections/k0;->a:Lkotlin/collections/k0;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 12,
+          "opcode": "invoke-virtual",
+          "registers": [
+            7
+          ],
+          "reference": "Ljv2/f;->a()Ljava/util/List;"
+        },
+        {
+          "index": 7,
+          "address_code_units": 15,
+          "opcode": "move-result-object",
+          "registers": [
+            7
+          ]
+        },
+        {
+          "index": 8,
+          "address_code_units": 16,
+          "opcode": "invoke-direct",
+          "registers": [
+            8,
+            9,
+            7
+          ],
+          "reference": "Ljv2/d;-><init>(Ljava/util/List;Ljava/util/Collection;)V"
+        },
+        {
+          "index": 9,
+          "address_code_units": 19,
+          "opcode": "return-object",
+          "registers": [
+            8
+          ]
+        },
+        {
+          "index": 10,
+          "address_code_units": 20,
+          "opcode": "invoke-virtual",
+          "registers": [
+            7
+          ],
+          "reference": "Ljv2/f;->a()Ljava/util/List;"
+        },
+        {
+          "index": 11,
+          "address_code_units": 23,
+          "opcode": "move-result-object",
+          "registers": [
+            7
+          ]
+        },
+        {
+          "index": 12,
+          "address_code_units": 24,
+          "opcode": "invoke-static",
+          "registers": [
+            7
+          ],
+          "reference": "Lkotlin/collections/v;->d1(Ljava/util/Collection;)Ljava/util/ArrayList;"
+        },
+        {
+          "index": 13,
+          "address_code_units": 27,
+          "opcode": "move-result-object",
+          "registers": [
+            7
+          ]
+        },
+        {
+          "index": 14,
+          "address_code_units": 28,
+          "opcode": "check-cast",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 15,
+          "address_code_units": 30,
+          "opcode": "new-instance",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;"
+        },
+        {
+          "index": 16,
+          "address_code_units": 32,
+          "opcode": "invoke-direct",
+          "registers": [
+            1
+          ],
+          "reference": "Ljava/util/ArrayList;-><init>()V"
+        },
+        {
+          "index": 17,
+          "address_code_units": 35,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;"
+        },
+        {
+          "index": 18,
+          "address_code_units": 38,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 19,
+          "address_code_units": 39,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Iterator;->hasNext()Z"
+        },
+        {
+          "index": 20,
+          "address_code_units": 42,
+          "opcode": "move-result",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 21,
+          "address_code_units": 43,
+          "opcode": "if-eqz",
+          "registers": [
+            2
+          ],
+          "target_code_units": 86
+        },
+        {
+          "index": 22,
+          "address_code_units": 45,
+          "opcode": "invoke-interface",
+          "registers": [
+            0
+          ],
+          "reference": "Ljava/util/Iterator;->next()Ljava/lang/Object;"
+        },
+        {
+          "index": 23,
+          "address_code_units": 48,
+          "opcode": "move-result-object",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 24,
+          "address_code_units": 49,
+          "opcode": "check-cast",
+          "registers": [
+            2
+          ],
+          "reference": "Ljv2/j;"
+        },
+        {
+          "index": 25,
+          "address_code_units": 51,
+          "opcode": "iget-object",
+          "registers": [
+            3,
+            6
+          ],
+          "reference": "Lfv2/d;->b:Lfv2/h;"
+        },
+        {
+          "index": 26,
+          "address_code_units": 53,
+          "opcode": "invoke-virtual",
+          "registers": [
+            3,
+            2,
+            8,
+            9,
+            10
+          ],
+          "reference": "Lfv2/h;->a(Ljv2/j;Ljv2/a;Luv2/a;Liv2/d;)Ljava/util/List;"
+        },
+        {
+          "index": 27,
+          "address_code_units": 56,
+          "opcode": "move-result-object",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 28,
+          "address_code_units": 57,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 80
+        },
+        {
+          "index": 29,
+          "address_code_units": 58,
+          "opcode": "move-exception",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 30,
+          "address_code_units": 59,
+          "opcode": "sget-object",
+          "registers": [
+            4
+          ],
+          "reference": "Lfv2/d$b;->b:Lfv2/d$b;"
+        },
+        {
+          "index": 31,
+          "address_code_units": 61,
+          "opcode": "invoke-static",
+          "registers": [
+            3,
+            4
+          ],
+          "reference": "Lwu2/c;->b(Ljava/lang/Throwable;Lkotlin/jvm/functions/Function0;)V"
+        },
+        {
+          "index": 32,
+          "address_code_units": 64,
+          "opcode": "new-instance",
+          "registers": [
+            4
+          ],
+          "reference": "Lhv2/d;"
+        },
+        {
+          "index": 33,
+          "address_code_units": 66,
+          "opcode": "invoke-virtual",
+          "registers": [
+            2
+          ],
+          "reference": "Ljv2/j;->f()Ljv2/m;"
+        },
+        {
+          "index": 34,
+          "address_code_units": 69,
+          "opcode": "move-result-object",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 35,
+          "address_code_units": 70,
+          "opcode": "sget-object",
+          "registers": [
+            5
+          ],
+          "reference": "Lfv2/m;->MAP:Lfv2/m;"
+        },
+        {
+          "index": 36,
+          "address_code_units": 72,
+          "opcode": "invoke-direct",
+          "registers": [
+            4,
+            2,
+            5,
+            3
+          ],
+          "reference": "Lhv2/d;-><init>(Ljv2/m;Lfv2/m;Ljava/lang/Exception;)V"
+        },
+        {
+          "index": 37,
+          "address_code_units": 75,
+          "opcode": "invoke-virtual",
+          "registers": [
+            7,
+            4
+          ],
+          "reference": "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 38,
+          "address_code_units": 78,
+          "opcode": "sget-object",
+          "registers": [
+            2
+          ],
+          "reference": "Lkotlin/collections/k0;->a:Lkotlin/collections/k0;"
+        },
+        {
+          "index": 39,
+          "address_code_units": 80,
+          "opcode": "check-cast",
+          "registers": [
+            2
+          ],
+          "reference": "Ljava/lang/Iterable;"
+        },
+        {
+          "index": 40,
+          "address_code_units": 82,
+          "opcode": "invoke-static",
+          "registers": [
+            2,
+            1
+          ],
+          "reference": "Lkotlin/collections/v;->q(Ljava/lang/Iterable;Ljava/util/Collection;)V"
+        },
+        {
+          "index": 41,
+          "address_code_units": 85,
+          "opcode": "goto",
+          "registers": [],
+          "target_code_units": 39
+        },
+        {
+          "index": 42,
+          "address_code_units": 86,
+          "opcode": "invoke-virtual",
+          "registers": [
+            9
+          ],
+          "reference": "Luv2/a;->a()Luv2/a$a;"
+        },
+        {
+          "index": 43,
+          "address_code_units": 89,
+          "opcode": "move-result-object",
+          "registers": [
+            8
+          ]
+        },
+        {
+          "index": 44,
+          "address_code_units": 90,
+          "opcode": "if-eqz",
+          "registers": [
+            8
+          ],
+          "target_code_units": 97
+        },
+        {
+          "index": 45,
+          "address_code_units": 92,
+          "opcode": "check-cast",
+          "registers": [
+            8
+          ],
+          "reference": "Lru/ozon/composer/ui/widget/m;"
+        },
+        {
+          "index": 46,
+          "address_code_units": 94,
+          "opcode": "invoke-virtual",
+          "registers": [
+            8,
+            1
+          ],
+          "reference": "Lru/ozon/composer/ui/widget/m;->b(Ljava/util/ArrayList;)V"
+        },
+        {
+          "index": 47,
+          "address_code_units": 97,
+          "opcode": "new-instance",
+          "registers": [
+            8
+          ],
+          "reference": "Ljv2/d;"
+        },
+        {
+          "index": 48,
+          "address_code_units": 99,
+          "opcode": "invoke-direct",
+          "registers": [
+            8,
+            1,
+            7
+          ],
+          "reference": "Ljv2/d;-><init>(Ljava/util/List;Ljava/util/Collection;)V"
+        },
+        {
+          "index": 49,
+          "address_code_units": 102,
+          "opcode": "return-object",
+          "registers": [
+            8
+          ]
+        }
+      ],
+      "canonical_sha256": "b61d156e1d305a5539a5e0fc8be985a2f0a70612165677fe428a4fb36c6418e8"
+    },
+    {
+      "dex": "classes8.dex",
+      "class": "Lfv2/d;",
+      "superclass": "Ljava/lang/Object;",
+      "interfaces": [],
+      "method": "Lfv2/d;->c(Ljv2/j;Ljv2/a;Luv2/a;)Ljava/util/List;",
+      "access_flags": 17,
+      "registers": 7,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string": "rawWidget"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "invoke-static",
+          "registers": [
+            4,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 2,
+          "address_code_units": 5,
+          "opcode": "const-string",
+          "registers": [
+            0
+          ],
+          "string_sha256": "4a88c8e5dbe6123c4aed497f4812b0d56ff084bcc1c8a736817c068ad0505308"
+        },
+        {
+          "index": 3,
+          "address_code_units": 7,
+          "opcode": "invoke-static",
+          "registers": [
+            6,
+            0
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->checkNotNullParameter(Ljava/lang/Object;Ljava/lang/String;)V"
+        },
+        {
+          "index": 4,
+          "address_code_units": 10,
+          "opcode": "new-instance",
+          "registers": [
+            0
+          ],
+          "reference": "Liv2/e;"
+        },
+        {
+          "index": 5,
+          "address_code_units": 12,
+          "opcode": "iget-object",
+          "registers": [
+            1,
+            3
+          ],
+          "reference": "Lfv2/d;->d:Lvv2/b;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 14,
+          "opcode": "iget-object",
+          "registers": [
+            2,
+            3
+          ],
+          "reference": "Lfv2/d;->e:Lvv2/a;"
+        },
+        {
+          "index": 7,
+          "address_code_units": 16,
+          "opcode": "invoke-direct",
+          "registers": [
+            0,
+            1,
+            2
+          ],
+          "reference": "Liv2/e;-><init>(Lvv2/b;Lvv2/a;)V"
+        },
+        {
+          "index": 8,
+          "address_code_units": 19,
+          "opcode": "iget-object",
+          "registers": [
+            1,
+            3
+          ],
+          "reference": "Lfv2/d;->b:Lfv2/h;"
+        },
+        {
+          "index": 9,
+          "address_code_units": 21,
+          "opcode": "invoke-virtual",
+          "registers": [
+            1,
+            4,
+            5,
+            6,
+            0
+          ],
+          "reference": "Lfv2/h;->a(Ljv2/j;Ljv2/a;Luv2/a;Liv2/d;)Ljava/util/List;"
+        },
+        {
+          "index": 10,
+          "address_code_units": 24,
+          "opcode": "move-result-object",
+          "registers": [
+            4
+          ]
+        },
+        {
+          "index": 11,
+          "address_code_units": 25,
+          "opcode": "return-object",
+          "registers": [
+            4
+          ]
+        }
+      ],
+      "canonical_sha256": "c1a366a15f35cfd017848c02e56a676b69be3490a8b1db105d7d326c9acb3d7b"
+    }
+  ],
+  "schema_version": 1,
+  "package": "ru.ozon.app.android",
+  "version_name": "19.45.0",
+  "version_code": 2733,
+  "runtime_observed": false,
+  "finding": "All four advertising mappers implement by2/a. Its only canMap callsite filters mappers into an ArrayList; zero matches flow through an empty task list and flatten into an ordinary empty result. The enclosing composer aggregates results with addAll and does not require a first mapper.",
+  "checked_paths": [
+    {
+      "method_prefix": "Lfv2/h;->b(",
+      "instructions": [
+        26,
+        28,
+        58,
+        60,
+        62,
+        63,
+        64
+      ],
+      "behavior": "canMap false returns to iterator at code-unit 34. No selected mapper means an empty task ArrayList passed to executor; absent/empty registry returns Kotlin empty list directly."
+    },
+    {
+      "method_prefix": "Lfv2/e;->a(",
+      "instructions": [
+        3,
+        15,
+        17,
+        21,
+        25
+      ],
+      "behavior": "invokeAll receives the task collection. Empty futures skip the iteration and Future.get, returning a new empty ArrayList."
+    },
+    {
+      "method_prefix": "Lkotlin/collections/v;->S(",
+      "instructions": [
+        2,
+        6,
+        8,
+        14
+      ],
+      "behavior": "Flattening an empty Iterable returns a new empty ArrayList."
+    },
+    {
+      "method_prefix": "Lfv2/h;->a(",
+      "instructions": [
+        105,
+        108,
+        124,
+        128
+      ],
+      "behavior": "List DTOs aggregate mapper results; a single DTO result is returned after original metrics callbacks."
+    },
+    {
+      "method_prefix": "Lfv2/d;->e(",
+      "instructions": [
+        26,
+        40,
+        48,
+        49
+      ],
+      "behavior": "Mapped widget lists are aggregated with addAll into composer result jv2/d. Empty lists are accepted; no no-match first/get(0)/exception path."
+    }
+  ],
+  "limitations": [
+    "Static control-flow proof for the SHA-identified original only, not Android execution or full checkout testing.",
+    "Other ad surfaces, nested DTO side effects and server behavior are not removed or proven by this profile."
+  ]
+}

@@ -20,7 +20,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	ปรับตามอัตราเฟรมของวิดีโอ
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	ขณะที่วิดีโอเล่น จะบอก Android ถึงอัตราเฟรมของวิดีโอและขออัตรารีเฟรชที่เป็นผลคูณของอัตรานั้น เช่น 60 Hz สำหรับรีล 30 fps เมื่อเปิด ใช้อัตรารีเฟรชสูงสุด อยู่ จะขออัตราที่เร็วที่สุดที่ลงตัว
 Back	ย้อนกลับ
-Before you sign in	ก่อนที่คุณจะเข้าสู่ระบบ
 Cancel	ยกเลิก
 Chat saved in Downloads/HushGram.	บันทึกแชทใน Downloads/HushGram แล้ว
 Chat saved in the app's Download folder.	บันทึกแชทในโฟลเดอร์ดาวน์โหลดของแอปแล้ว
@@ -113,7 +112,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	กำลังรวมภาพและเสียงเข้าด้วยกัน
 Licenses	ใบอนุญาต
 Link expired. Reopen the item and try again.	ลิงก์หมดอายุแล้ว โปรดเปิดรายการใหม่อีกครั้งและลองใหม่
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	ไม่มีใครภายนอก Meta ทราบแน่ชัดว่าอะไรเป็นสาเหตุให้บัญชีถูกระงับ Instagram ที่แพตช์แล้วจะไม่ผ่านการตรวจสอบของ Google ว่าดาวน์โหลดมาจาก Play Store หรือไม่ และไม่มีแพตช์ใดแก้ไขข้อนี้ได้ หากคุณไม่อยากเสี่ยงให้บัญชีของคุณมีปัญหา ให้ลองใช้บัญชีสำรองก่อน การติดตั้งการอัปเดตทับโดยใช้คีย์ลงชื่อเดียวกันจะช่วยรักษาข้อมูล Instagram และการเข้าสู่ระบบของคุณไว้ สำหรับโทรศัพท์ที่รูทแล้ว การติดตั้งแบบ Root Mount จะรักษาการเข้าสู่ระบบที่คุณมีอยู่แล้วไว้
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	ไม่มีแอปที่สามารถเปิดลิงก์นี้ได้
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -149,8 +147,6 @@ Hide Instagram Plus prompts	ซ่อนข้อความแจ้งเต�
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	ลบข้อเสนอของ Instagram ที่ให้ทดลองใช้ Plus ออกจากแชท, สตอรี่ และเมนูต่างๆ โดยไม่มีฟีเจอร์ใดที่มาพร้อมกับ Plus ถูกเปิดใช้งาน
 Stays in while paused	ยังคงทำงานอยู่ขณะหยุดชั่วคราว
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	ลบแท็กติดตามออกจากลิงก์ที่คุณคัดลอกหรือแชร์ และเปิดลิงก์ในประวัติโดยไม่มีตัวติดตามการคลิกของ Instagram โดยลิงก์จะยังคงเปิดโพสต์, รีลส์ หรือโปรไฟล์เดิมเหมือนเดิม
-Tap to hide this.	แตะเพื่อซ่อนสิ่งนี้
-Couldn't hide this notice. Try again.	ไม่สามารถซ่อนการแจ้งเตือนนี้ได้ โปรดลองอีกครั้ง
 Tap to turn it back on.	แตะเพื่อเปิดใช้งานอีกครั้ง
 The report isn't saved yet. Try again in a moment.	รายงานยังไม่ได้ถูกบันทึก โปรดลองอีกครั้งในอีกสักครู่
 Couldn't save the diagnostic report. Try again.	ไม่สามารถบันทึกรายงานการวินิจฉัยได้ โปรดลองอีกครั้ง
@@ -812,7 +808,7 @@ Tap a category to show or hide its settings on this page.	แตะหมวด�
 Categories on their own page	แสดงหมวดหมู่ในหน้าของตัวเอง
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	เมื่อเปิดใช้งาน "หมวดหมู่ที่ขยายได้" การแตะจะเปิดหมวดหมู่ในหน้าของตัวเอง ปุ่มย้อนกลับจะนำคุณกลับไปยังรายการ
 Descriptions behind an info button	ซ่อนคำอธิบายไว้หลังปุ่มข้อมูล
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะไอคอน i ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะไอคอน ? ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
 Expanded	ขยายแล้ว
 Collapsed	ยุบแล้ว
 Hide the HushGram row in Instagram's menu	ซ่อนแถว HushGram ในเมนูของ Instagram
@@ -1517,7 +1513,7 @@ Turn it back on in HushGram settings.	เปิดกลับคืนได้
 Download failed. Check your connection and try again.	การดาวน์โหลดล้มเหลว ตรวจสอบการเชื่อมต่อของคุณแล้วลองอีกครั้ง
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	การดาวน์โหลดไม่เสร็จสมบูรณ์ ตรวจสอบการเชื่อมต่อและพื้นที่จัดเก็บข้อมูลว่างของคุณ แล้วลองอีกครั้ง
-Some changes apply when Instagram restarts. Tap to restart it now.	การเปลี่ยนแปลงบางอย่างจะมีผลเมื่อ Instagram รีสตาร์ท แตะเพื่อรีสตาร์ททันที
+Tap to apply changes	แตะเพื่อใช้การเปลี่ยนแปลง
 Still saving or exporting. Restart once it's done.	ยังคงกำลังบันทึกหรือส่งออกอยู่ โปรดรีสตาร์ทเมื่อดำเนินการเสร็จสิ้น
 Couldn't restart Instagram. Close it and open it again.	ไม่สามารถรีสตาร์ท Instagram ได้ โปรดปิดแล้วเปิดใหม่อีกครั้ง
 Already saved. Download again within 30 seconds for a copy.	บันทึกแล้ว ดาวน์โหลดอีกครั้งภายใน 30 วินาทีเพื่อสร้างสำเนา
@@ -2870,7 +2866,7 @@ A tap on a playing reel shows a pause button and the reel keeps playing. Tap the
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	ปุ่มลอยเมื่อกดค้าง
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	การกดค้างที่รีลส์จะแสดงปุ่มกลมรอบนิ้วของคุณแทนเมนูของ Instagram แตะปุ่มเพื่อใช้งาน แตะที่อื่นหรือกดย้อนกลับเพื่อปิดปุ่ม เมนูที่มีมากกว่าที่ปุ่มแสดงได้จะเปิดเหมือนเดิม
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	การกดค้างที่รีลส์จะหยุดรีลส์ไว้ชั่วคราวและแสดงปุ่มกลมรอบนิ้วของคุณแทนเมนูของ Instagram แตะปุ่มเพื่อใช้งาน แตะที่อื่นหรือกดย้อนกลับเพื่อปิดปุ่ม เมื่อปุ่มปิด รีลส์จะเล่นต่อ เว้นแต่คุณหยุดไว้ก่อนแล้ว เมนูที่มีมากกว่าที่ปุ่มแสดงได้จะเปิดเหมือนเดิม
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	รายงาน
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3503,9 +3499,8 @@ Turn on Move story controls off the story to use this choice.	เปิดใช
 Vibrate when you tap Download	สั่นเมื่อแตะดาวน์โหลด
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	สั่นสั้นๆ เมื่อคุณแตะไอคอนดาวน์โหลดของ HushGram ข้างโพสต์หรือรีลส์ บนสตอรี่ หรือบนหน้าเพลง การตั้งค่าการตอบสนองแบบสัมผัสของโทรศัพท์ยังคงเป็นตัวกำหนดว่าคุณจะรู้สึกถึงการสั่นหรือไม่
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	ไม่มีไฟล์อีโมจิในโทรศัพท์เครื่องนี้ จึงแสดงอีโมจิของโทรศัพท์แทน การสำรองการตั้งค่าไม่ได้รวมไฟล์นี้ไว้ ให้เลือกอีกครั้งที่นี่
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	ไม่มีแอประบบในโทรศัพท์เครื่องนี้ที่ให้ฟอนต์อีโมจิแก่ Instagram ข้อความจึงยังใช้อีโมจิของโทรศัพท์ ในโทรศัพท์ส่วนใหญ่แอปนั้นคือบริการ Google Play
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	นั่นไม่ใช่ไฟล์รูปภาพหรือวิดีโอ
 Android can't play that video.	Android เล่นวิดีโอนั้นไม่ได้
@@ -3584,3 +3579,57 @@ Leaves the wide, horizontal videos out of the Explore grid, and the rest of the 
 Only at the sides	เฉพาะด้านข้าง
 # context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
 Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	กดค้างที่หนึ่งในสามด้านซ้ายหรือขวาเพื่อเล่น 2 เท่า กดค้างตรงกลางจะหยุดสตอรี่ชั่วคราวเหมือนที่ Instagram ทำ
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	ปัดดูรีลส์ที่บันทึกไว้
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	รีลที่คุณเปิดใน Reels จากโพสต์ที่บันทึกไว้หรือคอลเลกชัน ด้วยปุ่มดูรีลส์เพิ่มเติมหรือการแตะ จะปัดไปตามรีลส์ที่คุณบันทึกไว้ในนั้นแทนรีลส์ที่ Instagram เลือก และหยุดที่รีลสุดท้าย
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
+Open Saved with a tab long press	เปิด "บันทึกแล้ว" ด้วยการกดค้างที่แท็บ
+# context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
+Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทน
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	กดค้างที่ %1$s เพื่อเปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้หรือ "รายการโปรด" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
+Shortcut chat set	ตั้งแชทลัดแล้ว
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
+Shortcut chat removed	นำแชทลัดออกแล้ว
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	เปิดแชทไม่ได้
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	เปิดแชทลัดด้วยการกดค้างที่แท็บ
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดแชทลัดของคุณแทน
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	กดค้างที่ %1$s เพื่อเปิดแชทลัดของคุณแทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้ "รายการโปรด" หรือ "บันทึกแล้ว" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	แชทลัด
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ แชทลัด
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	เลือกแชทก่อน กดแชทค้างไว้ในกล่องข้อความ แล้วแตะ "แชทลัด"
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	ไม่มีแอประบบในโทรศัพท์เครื่องนี้ที่ให้ฟอนต์อีโมจิแก่ Instagram ข้อความบางส่วนจึงยังใช้อีโมจิของโทรศัพท์ ในโทรศัพท์ส่วนใหญ่แอปนั้นคือบริการ Google Play
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	บัญชีของคุณอาจถูกแบน
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลงแบบนี้ และอาจระงับหรือแบนบัญชีที่ใช้งาน บางครั้งก็แบนถาวร สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปส่งไปยัง Meta บริษัทเจ้าของ Instagram ดังนั้น Meta จึงรู้ได้ว่าสวิตช์เหล่านั้นเปิดอยู่ ปิดไว้หากคุณกังวล ถ้าบัญชีของคุณสำคัญมาก ให้ลองใช้ HushGram กับบัญชีสำรองก่อน
+If your account gets suspended	หากบัญชีของคุณถูกระงับ
+What to do and how to appeal	สิ่งที่ควรทำและวิธียื่นอุทธรณ์
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	เปิด Instagram หรือ instagram.com ในเบราว์เซอร์ ลงชื่อเข้าใช้ แล้วทำตามขั้นตอนบนหน้าจอแจ้งการระงับ ประกาศจะบอกว่าคุณมีเวลายื่นอุทธรณ์นานเท่าใด โดยปกติคือ 180 วัน
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	ระบบอาจขอวิดีโอเซลฟี่หรือรูปถ่ายบัตรประจำตัว นี่คือการตรวจสอบตามปกติของ Meta
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	อย่าสร้างบัญชีใหม่ระหว่างรอ และอย่าสนใจใครก็ตามที่เสนอจะกู้บัญชีของคุณคืนโดยเรียกเงิน
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	เมื่อกลับเข้าใช้ได้แล้ว ให้ปิดสวิตช์ที่มีเครื่องหมาย ! สีแดง หากคุณไม่อยากเสี่ยงอีก
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	หากต้องการลดความเสี่ยงตั้งแต่แรก ให้ลองใช้บัญชีสำรองก่อน การติดตั้งการอัปเดตทับโดยใช้คีย์ลงชื่อเดียวกันจะรักษาข้อมูล Instagram และการเข้าสู่ระบบของคุณไว้ และบนโทรศัพท์ที่รูทแล้ว การติดตั้งแบบ Root Mount จะรักษาการเข้าสู่ระบบที่คุณมีอยู่แล้วไว้
+Open Instagram's help page	เปิดหน้าความช่วยเหลือของ Instagram
+Meta can see this. Using it can get your account suspended.	Meta มองเห็นสิ่งนี้ได้ การใช้งานอาจทำให้บัญชีของคุณถูกระงับ
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	เข้าใจแล้ว
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	รีเซ็ตเป็นค่าเริ่มต้น
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	เลิกทำ
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	หน้านี้กลับเป็นค่าเริ่มต้นแล้ว
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	หน้านี้เป็นค่าเริ่มต้นอยู่แล้ว
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	กู้คืนแล้ว การเปลี่ยนแปลงล่าสุดของคุณยังอยู่

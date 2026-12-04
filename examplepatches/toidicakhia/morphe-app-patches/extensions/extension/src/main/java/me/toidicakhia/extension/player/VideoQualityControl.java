@@ -16,6 +16,7 @@ import android.view.SearchEvent;
 import android.view.SurfaceView;
 import android.view.TextureView;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -45,9 +46,10 @@ import java.util.regex.Pattern;
  * no public API that lets a Java extension add a widget to that tree, so the
  * extension does not draw another button on top of the player. Instead it
  * watches taps on the Flutter quality list (the nodes are exposed through the
- * Flutter semantics bridge), applies the 1080p track limits directly to
- * BetterPlayer and dismisses the premium upsell that the app would show for
- * the same selection.
+ * Flutter semantics bridge) and redirects a FullHD tap to the free "Tự động"
+ * row. Flutter then closes the menu through its usual path and never selects
+ * the locked row, so the premium upsell is not shown at all. The 1080p track
+ * limits are applied to BetterPlayer by the same tap.
  *
  * For VTV live channels the free master playlist is upgraded to the paid
  * master, which keeps 720p/480p/360p and adds the 1080p variants. Every row the
@@ -92,7 +94,6 @@ public final class VideoQualityControl {
             HANDLER.postDelayed(this, 1000);
         }
     };
-    private static final int MAX_DISMISS_ATTEMPTS = 30;
     private static final Pattern FREE_LIVE_MASTER = Pattern.compile(
         "(/hls/vtv/live/[^/]+)/free/(master\\.m3u8)"
     );
@@ -100,6 +101,7 @@ public final class VideoQualityControl {
 
     private static WeakReference<Activity> activityRef = new WeakReference<>(null);
     private static volatile boolean preferFullHd;
+    private static boolean pendingFullHd;
     private static final Map<String, Long> REPREPARED = new ConcurrentHashMap<>();
     private static final long REPREPARE_QUIET_MS = 3000;
 
@@ -112,6 +114,7 @@ public final class VideoQualityControl {
     private static final List<Rect> otherQualityRows = new ArrayList<>();
     private static volatile long autoRowSelectedAt;
     private static final long AUTO_GRACE_MS = 1500;
+    private static final int MAX_DISMISS_ATTEMPTS = 200;
     private static final Rect upsellDismiss = new Rect();
     private static int dismissAttempts;
     private static boolean loginPrompt;
@@ -275,6 +278,12 @@ public final class VideoQualityControl {
 
         private final Window.Callback delegate;
         private WeakReference<Activity> activityRef;
+        private boolean redirecting;
+        private float redirectDx;
+        private float redirectDy;
+        private float downX;
+        private float downY;
+        private boolean moved;
 
         TouchCallback(Window.Callback delegate, Activity activity) {
             this.delegate = delegate;
@@ -290,10 +299,51 @@ public final class VideoQualityControl {
                 || activity.isInPictureInPictureMode()) {
                 return delegate.dispatchTouchEvent(event);
             }
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                observeTap(activity, event);
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                pendingFullHd = false;
+                Rect target = observeTap(activity, event);
+                redirecting = target != null;
+                downX = event.getRawX();
+                downY = event.getRawY();
+                moved = false;
+                if (redirecting) {
+                    redirectDx = target.centerX() - downX;
+                    redirectDy = target.centerY() - downY;
+                }
+            } else if (action == MotionEvent.ACTION_MOVE && !moved) {
+                int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+                moved = Math.abs(event.getRawX() - downX) > slop
+                    || Math.abs(event.getRawY() - downY) > slop;
             }
-            return delegate.dispatchTouchEvent(event);
+            boolean ended = action == MotionEvent.ACTION_UP
+                || action == MotionEvent.ACTION_CANCEL;
+            try {
+                if (!redirecting) {
+                    return delegate.dispatchTouchEvent(event);
+                }
+                MotionEvent redirected = MotionEvent.obtain(event);
+                redirected.setLocation(
+                    event.getX() + redirectDx,
+                    event.getY() + redirectDy
+                );
+                try {
+                    return delegate.dispatchTouchEvent(redirected);
+                } finally {
+                    redirected.recycle();
+                }
+            } finally {
+                if (ended) {
+                    // A scroll that starts on a quality row is not a choice,
+                    // so the FullHD limits are only committed for a real tap.
+                    boolean commit = pendingFullHd && !moved;
+                    pendingFullHd = false;
+                    redirecting = false;
+                    if (commit) {
+                        applyToAll(FULL_HD_WIDTH, FULL_HD_HEIGHT);
+                    }
+                }
+            }
         }
 
         @Override
@@ -424,42 +474,54 @@ public final class VideoQualityControl {
     /**
      * The app's quality list is a Flutter overlay, not an Android dialog. Its
      * rows are clickable semantics nodes, so the extension can recognise the
-     * FullHD row without changing the widget tree. The tap is allowed to reach
-     * Flutter so the app closes the list normally; the quality override is
-     * applied on the side and the premium sheet that follows is dismissed.
+     * FullHD row without changing the widget tree.
+     *
+     * Returns the row the touch should be redirected to, or null to let it
+     * through untouched. A FullHD tap is redirected to the free "Tự động" row:
+     * Flutter then closes the menu through its normal path, while the resolve
+     * hook forces the automatic selection to 1080p. The app never selects its
+     * locked FullHD row, so the upgrade sheet is never opened.
      */
-    private static void observeTap(Activity activity, MotionEvent event) {
+    private static Rect observeTap(Activity activity, MotionEvent event) {
         boolean active = hasActivePlayer();
         if (!active) {
-            return;
+            return null;
         }
         readNodes(activity);
         int x = (int) event.getRawX();
         int y = (int) event.getRawY();
         if (fullHdRow.contains(x, y)) {
             preferFullHd = true;
-            applyToAll(FULL_HD_WIDTH, FULL_HD_HEIGHT);
+            pendingFullHd = true;
+            if (!autoRow.isEmpty()) {
+                autoRowSelectedAt = SystemClock.elapsedRealtime();
+                return new Rect(autoRow);
+            }
+            // No automatic row to redirect to: let the app show its sheet and
+            // close it from the semantics tree.
             scheduleUpsellDismiss();
-            return;
+            return null;
         }
         for (Rect row : otherQualityRows) {
             if (row.contains(x, y)) {
                 // The app applies the limits of the row the user picked, so the
                 // only state to drop here is the pending FullHD preference.
                 preferFullHd = false;
+                pendingFullHd = false;
                 if (autoRow.contains(x, y)) {
                     autoRowSelectedAt = SystemClock.elapsedRealtime();
                 }
-                return;
+                return null;
             }
         }
+        return null;
     }
 
     private static void scheduleUpsellDismiss() {
         dismissAttempts = 0;
         upsellDismiss.setEmpty();
         HANDLER.removeCallbacks(DISMISS_UPSELL);
-        HANDLER.postDelayed(DISMISS_UPSELL, 120);
+        HANDLER.postDelayed(DISMISS_UPSELL, 40);
     }
 
     private static void dismissUpsell() {
@@ -471,16 +533,21 @@ public final class VideoQualityControl {
             return;
         }
         readNodes(activity);
-        if (loginPrompt || premiumPrompt) {
-            sendBack(activity);
-            return;
-        }
-        if (upsellDismiss.isEmpty()) {
+        // Press the sheet's own dismiss button first. Back only closes it when
+        // the Flutter sheet is a route; a plain overlay ignores it.
+        if (!upsellDismiss.isEmpty()) {
+            tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
             HANDLER.postDelayed(DISMISS_UPSELL, 100);
             return;
         }
-        tap(activity, upsellDismiss.centerX(), upsellDismiss.centerY());
-        HANDLER.postDelayed(DISMISS_UPSELL, 180);
+        if (loginPrompt || premiumPrompt) {
+            sendBack(activity);
+            // Verify on the next pass: another back is only sent while the
+            // prompt is still on screen.
+            HANDLER.postDelayed(DISMISS_UPSELL, 150);
+            return;
+        }
+        HANDLER.postDelayed(DISMISS_UPSELL, 50);
     }
 
     private static void sendBack(Activity activity) {
@@ -551,10 +618,19 @@ public final class VideoQualityControl {
                     if (text.contains("Bạn phải đăng nhập")) {
                         loginPrompt = true;
                     }
-                    if (text.contains("Nâng cấp gói dịch vụ") || text.equals("Nâng cấp ngay")) {
+                    if (text.contains("Nâng cấp gói dịch vụ")
+                        || text.contains("Nâng cấp để xem")
+                        || text.contains("Upgrade your service package")
+                        || text.contains("Upgrade to watch")
+                        || text.equals("Nâng cấp ngay")) {
                         premiumPrompt = true;
                     }
-                    if (text.equals("Để sau")) {
+                    if (text.equals("Để sau")
+                        || text.equals("Bỏ qua")
+                        || text.equals("Đóng")
+                        || text.equals("Later")
+                        || text.equals("Skip")
+                        || text.equals("Close")) {
                         upsellDismiss.set(rect);
                     }
                     if (!node.isClickable()) {

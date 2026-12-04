@@ -18,6 +18,7 @@ import android.graphics.ColorFilter;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -36,6 +37,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
 import kotlin.jvm.functions.Function1;
 
@@ -96,6 +98,7 @@ public class ReelDownloadButtonTest {
         Drawable drawable;
         CharSequence description;
         Function1<Object, Object> click;
+        Function1<Object, Object> hold;
         long size;
         long margin;
         int moreTop;
@@ -129,6 +132,12 @@ public class ReelDownloadButtonTest {
             this.size = size;
             this.margin = margin;
             return made;
+        }
+
+        @Override public Object heldIcon(Drawable drawable, CharSequence description, Function1<Object, Object> click,
+                                         Function1<Object, Object> hold, long size, long margin) {
+            this.hold = hold;
+            return icon(drawable, description, click, size, margin);
         }
     }
 
@@ -191,6 +200,10 @@ public class ReelDownloadButtonTest {
             for (CharSequence label : labels) this.labels.add(String.valueOf(label));
             this.runs = runs;
         }
+
+        @Override public String mediaId(Object media) {
+            return String.valueOf(media);
+        }
     }
 
     @Before
@@ -210,6 +223,9 @@ public class ReelDownloadButtonTest {
         ReelDownloadButton.resetForTests();
         Settings.REEL_DOWNLOAD_BUTTON_ASKS.resetToDefault();
         Settings.FEED_DOWNLOAD_ALL_PAGES.resetToDefault();
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.resetToDefault();
+        Settings.DOWNLOAD_PHOTOS.resetToDefault();
+        Settings.DOWNLOAD_BUTTON_TICK.resetToDefault();
         Settings.REEL_DOWNLOAD_BUTTON.resetToDefault();
         Settings.DOWNLOAD_REELS.resetToDefault();
         BaseSettings.PAUSED.save(false);
@@ -292,6 +308,105 @@ public class ReelDownloadButtonTest {
         ColorFilter instagrams = new PorterDuffColorFilter(0xFF262626, PorterDuff.Mode.SRC_IN);
         assertSame(bridge.made, ReelDownloadButton.litho(column, instagrams, 120, 30));
         assertSame("Instagram's own tint where it has one", instagrams, bridge.drawable.getColorFilter());
+    }
+
+    /** #792: Mark what you've saved puts the green dot on the icon beside a reel saved before, and only there. */
+    @Test
+    public void aReelSavedBeforeGetsTheGreenDotWithMarkWhatYouveSavedOn() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.forgetForTests();
+        try {
+            assertFalse("starts off", Settings.DOWNLOAD_SAVED_MARK.defaultValue);
+            assertEquals(Collections.singletonList(Settings.DOWNLOAD_SKIP_SAVED),
+                    Settings.DOWNLOAD_SAVED_MARK.getParentSettings());
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            DownloadHistory.remember(application, DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"),
+                    DownloadHistory.Kind.VIDEO), "file:///saved.mp4", null, null);
+
+            ColorFilter instagrams = new PorterDuffColorFilter(0xFF262626, PorterDuff.Mode.SRC_IN);
+            assertSame(bridge.made, ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), instagrams, 120, 30));
+            assertTrue("the reel saved before gets the dot, its <pk>_<owner> id read as the pk a save keeps",
+                    bridge.drawable instanceof SavedDot);
+            assertTrue(((SavedDot) bridge.drawable).icon instanceof FeedDownloadButton.Glyph);
+            assertSame("Instagram's tint still reaches the icon under it", instagrams, bridge.drawable.getColorFilter());
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
+            assertFalse("a reel never saved has none", bridge.drawable instanceof SavedDot);
+
+            Settings.DOWNLOAD_SAVED_MARK.save(false);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456")), null, 120, 30);
+            assertFalse("none with the switch off", bridge.drawable instanceof SavedDot);
+
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            Settings.DOWNLOAD_SKIP_SAVED.save(false);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456")), null, 120, 30);
+            assertFalse("none without Skip what's already saved, which keeps the list", bridge.drawable instanceof SavedDot);
+        } finally {
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
+    }
+
+    /**
+     * #792: both switches turned on mid-session, with no restart. The first reel drawn after the flip
+     * asks for the list to be read off the main thread, and that read can wait its turn behind other
+     * background work. A save meanwhile reads the list itself and writes the reel down, so the reel
+     * gets its dot on its next draw, whether that read has run yet or not.
+     */
+    @Test
+    public void markTurnedOnMidSessionDotsTheReelSavedNext() throws Exception {
+        Context application = activity.getApplicationContext();
+        DownloadHistory.clear(application);
+        DownloadHistory.forgetForTests();
+        List<Runnable> waiting = new ArrayList<>();
+        DownloadHistory.background = waiting::add;
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.reset();
+        try {
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertFalse("both switches off", bridge.drawable instanceof SavedDot);
+            assertTrue("nothing read with them off", waiting.isEmpty());
+
+            Settings.DOWNLOAD_SKIP_SAVED.save(true);
+            Settings.DOWNLOAD_SAVED_MARK.save(true);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertFalse("not saved yet", bridge.drawable instanceof SavedDot);
+            assertEquals("the list is asked for off the main thread", 1, waiting.size());
+
+            // The save, as MediaSave runs it on its own thread: its check reads the list, then it's written down.
+            String key = DownloadHistory.key(DownloadHistory.owner(), PostDetails.of("3456"), DownloadHistory.Kind.VIDEO);
+            assertFalse("never saved", DownloadHistory.saved(application, key));
+            DownloadHistory.remember(application, key, "file:///saved.mp4", null, null);
+            DownloadHistory.release(key);
+
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertTrue("the dot on the next draw while that read still waits", bridge.drawable instanceof SavedDot);
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "7890")), null, 120, 30);
+            assertFalse("none beside it", bridge.drawable instanceof SavedDot);
+
+            for (Runnable read : new ArrayList<>(waiting)) read.run();
+            ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "3456_12")), null, 120, 30);
+            assertTrue("and once it has run", bridge.drawable instanceof SavedDot);
+
+            List<String> lines = new ArrayList<>();
+            for (ShadowLog.LogItem item : ShadowLog.getLogs()) {
+                if (item.msg != null && item.msg.contains("Saved dot: ")) lines.add(item.msg.substring(item.msg.indexOf("Saved dot: ")));
+            }
+            assertEquals("a line each time a reel's answer is new, no ids", List.of(
+                    "Saved dot: list not read yet",
+                    "Saved dot: saved before, the list holds 1 save",
+                    "Saved dot: not saved before, the list holds 1 save",
+                    "Saved dot: saved before, the list holds 1 save"), lines);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+            Settings.DOWNLOAD_SAVED_MARK.resetToDefault();
+            Settings.DOWNLOAD_SKIP_SAVED.resetToDefault();
+            DownloadHistory.clear(application);
+            DownloadHistory.forgetForTests();
+        }
     }
 
     @Test
@@ -473,6 +588,27 @@ public class ReelDownloadButtonTest {
         assertEquals(Collections.singletonList("save " + ReelDownload.PHOTO_OPTION + " song"), recorder.calls);
     }
 
+    /** D#980: Save photos with music as photos takes a tap on a photo with music as a photo, and a hold still asks. */
+    @Test
+    public void savePhotosWithMusicAsPhotosSkipsTheChoiceOnATapOnly() {
+        Settings.DOWNLOAD_PHOTOS.save(true);
+        Settings.MUSIC_PHOTOS_AS_PHOTOS.save(true);
+        recorder.music.add("song");
+        Column column = new Column(new Item(Kind.ORGANIC, "song"));
+        ReelDownloadButton.litho(column, null, 120, 30);
+        bridge.click.invoke(new View(activity));
+        assertEquals(Collections.singletonList("save " + ReelDownload.PHOTO_OPTION + " song"), recorder.calls);
+
+        recorder.calls.clear();
+        bridge.hold.invoke(new View(activity));
+        assertEquals(Collections.singletonList("choose"), recorder.calls);
+
+        recorder.calls.clear();
+        Settings.DOWNLOAD_PHOTOS.save(false);
+        bridge.click.invoke(new View(activity));
+        assertEquals("with Download feed photos off it asks as before", Collections.singletonList("choose"), recorder.calls);
+    }
+
     /** The switch leaves a single reel with no music to Ask what to save, since it has no pages to take. */
     @Test
     public void saveEveryPageStillLetsASingleReelAsk() {
@@ -579,6 +715,90 @@ public class ReelDownloadButtonTest {
         bridge.click.invoke(new View(activity));
         assertEquals("a photo with music keeps its video or photo choice", Collections.singletonList("choose"),
                 recorder.calls);
+    }
+
+    /**
+     * #792: a press and hold on the icon asks what to save, the reel, its cover, its sound and its
+     * whole song, with Ask what to save off, and takes the press so Save's own hold doesn't run. A
+     * tap still saves at once.
+     */
+    @Test
+    public void aPressAndHoldAsksWhatToSave() {
+        recorder.covers.add("reel");
+        recorder.sounds.add("reel");
+        recorder.songs.add("reel");
+        assertSame(bridge.made, ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "reel")), null, 120, 30));
+        assertNotNull("the icon is made with a press and hold", bridge.hold);
+        assertEquals(Boolean.TRUE, bridge.hold.invoke(new View(activity)));
+        assertEquals(Collections.singletonList("pick"), recorder.calls);
+        assertEquals(java.util.Arrays.asList("Download", "Download cover", "Download audio", "Download full song"),
+                recorder.labels);
+        recorder.runs.get(1).run();
+        assertEquals(java.util.Arrays.asList("pick", "save " + ReelDownload.COVER_OPTION + " reel"), recorder.calls);
+
+        recorder.calls.clear();
+        bridge.click.invoke(new View(activity));
+        assertEquals("a tap still saves the reel", Collections.singletonList("save null reel"), recorder.calls);
+    }
+
+    /**
+     * #792: a hold on a photo with music asks video or photo even with Save every page on, a reel
+     * with nothing but itself saves it, one with nothing to save says so, and an icon whose switch
+     * went off takes the press and does nothing. A failure never throws.
+     */
+    @Test
+    public void aPressAndHoldWithNothingToPickSavesOrSaysSo() {
+        Settings.FEED_DOWNLOAD_ALL_PAGES.save(true);
+        recorder.music.add("photo");
+        Column column = new Column(new Item(Kind.ORGANIC, "photo"));
+        ReelDownloadButton.litho(column, null, 120, 30);
+        Function1<Object, Object> hold = bridge.hold;
+        hold.invoke(new View(activity));
+        assertEquals(Collections.singletonList("choose"), recorder.calls);
+
+        recorder.calls.clear();
+        column.item = new Item(Kind.ORGANIC, "bare");
+        hold.invoke(new View(activity));
+        assertEquals(Collections.singletonList("save null bare"), recorder.calls);
+
+        recorder.calls.clear();
+        recorder.empty.add("bare");
+        hold.invoke(new View(activity));
+        assertEquals(Collections.singletonList("nothing"), recorder.calls);
+
+        recorder.calls.clear();
+        Settings.REEL_DOWNLOAD_BUTTON.save(false);
+        assertEquals(Boolean.TRUE, hold.invoke(new View(activity)));
+        assertTrue(recorder.calls.isEmpty());
+
+        Settings.REEL_DOWNLOAD_BUTTON.save(true);
+        bridge.failure = new IllegalStateException("unreadable");
+        assertEquals(Boolean.TRUE, hold.invoke(new View(activity)));
+        assertEquals(Boolean.TRUE, hold.invoke(null));
+        assertTrue(recorder.calls.isEmpty());
+    }
+
+    /** #792: with Tap feedback on Download on, a tap ticks; a hold gets Android's own long press tick, not a second one. */
+    @Test
+    public void aTapTicksWithTapFeedbackOn() {
+        ReelDownloadButton.litho(new Column(new Item(Kind.ORGANIC, "reel")), null, 120, 30);
+        TickedImageView icon = new TickedImageView(activity);
+        bridge.click.invoke(icon);
+        assertEquals("off at first", 0, icon.ticks);
+
+        Settings.DOWNLOAD_BUTTON_TICK.save(true);
+        bridge.click.invoke(icon);
+        assertEquals(1, icon.ticks);
+        assertEquals(HapticFeedbackConstants.VIRTUAL_KEY, icon.last);
+        bridge.hold.invoke(icon);
+        assertEquals(1, icon.ticks);
+
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        bridge.click.invoke(icon);
+        PauseForTests.resume();
+        Settings.REEL_DOWNLOAD_BUTTON.save(false);
+        bridge.click.invoke(icon);
+        assertEquals("paused or with the icon's switch off since, no tick", 1, icon.ticks);
     }
 
     @Test

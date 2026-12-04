@@ -53,6 +53,37 @@ internal val COMPATIBILITY_GBOARD = Compatibility(
         ),
     ),
 )
+/**
+ * Compatibility for the Rambler patches that have been proven to apply on the 18.8.1 fork target.
+ *
+ * [COMPATIBILITY_GBOARD] keeps 18.8.1 experimental, and the published inventory only lists stable
+ * targets when a compatibility has any, so patches using it advertise 18.5.4 alone. These patches
+ * resolve their targets dynamically and apply on 18.8.1, so 18.8.1 is stable here; 18.8.0 stays
+ * experimental and 18.5.4 remains the verified upstream target.
+ */
+internal val FORK_COMPATIBILITY_GBOARD = Compatibility(
+    name = "Gboard",
+    packageName = GBOARD_PACKAGE,
+    appIconColor = 0x1A73E8,
+    targets = listOf(
+        AppTarget(
+            version = VERIFIED_GBOARD_VERSION,
+            isExperimental = false,
+            description = "Verified target (works alongside Gboard Patches / GboardWu).",
+        ),
+        AppTarget(
+            version = EXPERIMENTAL_GBOARD_VERSION,
+            isExperimental = true,
+            description = "Experimental standalone target (without Gboard Patches).",
+        ),
+        AppTarget(
+            version = "18.8.1.1022711984-beta-arm64-v8a",
+            isExperimental = false,
+            description = "Glyphchemy 18.8.1 fork target.",
+        ),
+    ),
+)
+
 internal const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 internal const val OPEN_SETTINGS_ACTION = "dev.abotmaker.ramblerenhancements.OPEN_SETTINGS"
 internal const val SETTINGS_ACTIVITY_CLASS =

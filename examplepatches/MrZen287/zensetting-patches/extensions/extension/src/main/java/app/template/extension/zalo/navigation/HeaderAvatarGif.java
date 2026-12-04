@@ -36,23 +36,35 @@ public final class HeaderAvatarGif extends Fragment {
         return new File(context.getNoBackupFilesDir(), "zen-header-avatar.gif");
     }
 
-    static void showOptions(View anchor, Runnable refresh) {
+    public static void showOptions(View anchor, Runnable refresh) {
         Context context = anchor.getContext();
         if (Build.VERSION.SDK_INT < 28) {
             Toast.makeText(context, "Avatar GIF cần Android 9 trở lên", Toast.LENGTH_SHORT).show();
             return;
         }
         AnchoredPopover menu = new AnchoredPopover(anchor);
-        String[] actions = {"Chọn ảnh GIF", "Dùng avatar Zalo"};
+        boolean dark = app.template.extension.zalo.ui.ZaloUi.isDarkMode(context, anchor);
+        String[] actions = {"Chọn ảnh GIF", "Chọn ảnh này", "Dùng avatar Zalo"};
         for (int index = 0; index < actions.length; index++) {
             final int action = index;
             android.widget.Button button = new android.widget.Button(context, null, android.R.attr.borderlessButtonStyle);
             button.setText(actions[index]);
             button.setAllCaps(false);
+            int iconId = action == 0 ? android.R.drawable.ic_menu_gallery
+                : action == 1 ? android.R.drawable.ic_menu_slideshow : android.R.drawable.ic_menu_revert;
+            Drawable icon = context.getDrawable(iconId);
+            if (icon != null) {
+                icon = icon.mutate();
+                int iconSize = AnchoredPopover.dp(context, 20);
+                icon.setBounds(0, 0, iconSize, iconSize);
+                icon.setTint(dark ? android.graphics.Color.WHITE : 0xFF192532);
+                button.setCompoundDrawablesRelative(icon, null, null, null);
+                button.setCompoundDrawablePadding(AnchoredPopover.dp(context, 9));
+            }
             button.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             int inset = AnchoredPopover.dp(context, 14);
             button.setPaddingRelative(inset, 0, inset, 0);
-            button.setTextColor(app.template.extension.zalo.ui.ZaloUi.isDarkMode(context) ? 0xFFF1F4FA : 0xFF192532);
+            button.setTextColor(dark ? 0xFFF1F4FA : 0xFF192532);
             menu.content.addView(button, new android.widget.LinearLayout.LayoutParams(-1, AnchoredPopover.dp(context, 46)));
             button.setOnClickListener(view -> {
                 menu.dismiss();
@@ -75,6 +87,23 @@ public final class HeaderAvatarGif extends Fragment {
                 if (!manager.isStateSaved() && manager.findFragmentByTag(TAG) == null) {
                     manager.beginTransaction().add(new HeaderAvatarGif(), TAG).commit();
                 }
+            }
+        } else if (action == 1) {
+            File temporary = null;
+            try {
+                File target = gifFile(context);
+                temporary = File.createTempFile("zen-avatar-", ".gif", target.getParentFile());
+                try (FileOutputStream out = new FileOutputStream(temporary)) {
+                    HeaderAvatarPreset.writeTo(out);
+                }
+                decode(temporary, 160);
+                Files.move(temporary.toPath(), target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                refresh.run();
+            } catch (IOException | RuntimeException invalid) {
+                Toast.makeText(context, "Không áp dụng được ảnh GIF", Toast.LENGTH_SHORT).show();
+            } finally {
+                if (temporary != null) temporary.delete();
             }
         } else {
             File file = gifFile(context);
@@ -179,7 +208,9 @@ public final class HeaderAvatarGif extends Fragment {
         void refresh() {
             if (Build.VERSION.SDK_INT < 28) return;
             File file = gifFile(getContext());
-            long stamp = file.lastModified(), bytes = file.length();
+            boolean useGif = app.template.extension.zalo.settings.NezumiPrefs.bool(getContext(),
+                app.template.extension.zalo.settings.NezumiPrefs.MESSAGES_AVATAR_GIF, true);
+            long stamp = useGif ? file.lastModified() : 0, bytes = useGif ? file.length() : 0;
             if (stamp == modified && bytes == length) return;
             modified = stamp;
             length = bytes;

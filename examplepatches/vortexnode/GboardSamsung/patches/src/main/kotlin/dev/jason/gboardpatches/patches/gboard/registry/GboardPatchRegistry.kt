@@ -75,6 +75,8 @@ import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpa
 import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.longpressquickactions.gboardWhatsAppEnterFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardCustomSoundsFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.keyeffects.gboardKeyEffectsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardSmoothSuggestionsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.toolbarroundchips.gboardToolbarRoundChipsSoftKeyPatch
@@ -315,8 +317,8 @@ val gboardTextShortcutsPatch = gboardPublicResourcePatch(
 val gboardSmoothSuggestionsPatch = gboardPublicResourcePatch(
     featureId = "smooth_suggestions",
     name = "Smooth Suggestion Animations",
-    description = "Add silky smooth animations when predicted words update in Gboard's top suggestion strip.\n" +
-        "Добавляет мягкую плавную анимацию обновления слов в верхней строке подсказок Gboard.",
+    description = "Add 6 selectable Keys Cafe-style animations (Soft wave, Bounce, Shrink pop, Zoom pop, Wobble, Slide wave) with a live visual picker when predicted words update in Gboard's top suggestion strip.\n" +
+        "Добавляет 6 стилей анимации обновления слов в верхней строке подсказок Gboard в духе Keys Cafe (Мягкая волна, Прыжок, Сжатие, Увеличение, Покачивание, Сдвиг) с живым визуальным превью.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -325,6 +327,39 @@ val gboardSmoothSuggestionsPatch = gboardPublicResourcePatch(
         gboardPatchesSettingsPatch,
         gboardSmoothSuggestionsFeatureMarkerPatch,
         gboardToolbarRoundChipsSoftKeyPatch,
+    )
+}
+
+
+@Suppress("unused")
+val gboardKeyEffectsPatch = gboardPublicResourcePatch(
+    featureId = "key_press_effects",
+    name = "Key Press Visual Effects",
+    description = "Inspired by Samsung Keys Cafe and faithfully recreated for Gboard as closely as possible: 2-layer visual key press effects (8 underlay effects rendered beneath the key grid and suggestion strip, plus 6 keycap color effects behind crisp letters) with independent color palettes, a visual 4-color HSV picker, and live-animated studio previews.\n" +
+        "Вдохновлено плагином Samsung Keys Cafe и перенесено на Gboard максимально точно: 2-слойные визуальные эффекты нажатия (8 эффектов подложки под сеткой клавиш и строкой подсказок + 6 эффектов цвета клавиши под буквой) с раздельными палитрами, визуальным HSV-пикером на 4 цвета и живым анимированным превью.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardKeyEffectsFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
+val gboardCustomSoundsPatch = gboardPublicResourcePatch(
+    featureId = "custom_key_sounds",
+    name = "Custom Key Press Sounds",
+    description = "Inspired by Samsung Keys Cafe: standalone custom key press sound engine with .zip sound pack import (separate key, backspace, and function key roles), a dedicated volume slider, automatic muting of stock Gboard keypress sound, and full Backup & Restore support for imported sound packs.\n" +
+        "Вдохновлено Samsung Keys Cafe: отдельный движок кастомных звуков нажатия с импортом .zip-паков (раздельные звуки обычных клавиш, Backspace и функциональных клавиш), своим ползунком громкости, автоотключением штатного звука Gboard и сохранением звуков в бэкап.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardCustomSoundsFeatureMarkerPatch,
     )
 }
 
@@ -845,6 +880,8 @@ object GboardPublishedPatchCatalog {
         gboardToolbarRoundChipsPatch,
         gboardTextShortcutsPatch,
         gboardSmoothSuggestionsPatch,
+        gboardKeyEffectsPatch,
+        gboardCustomSoundsPatch,
         gboardWhatsAppEnterKeyPatch,
         gboardCustomAppIconPatch,
         gboardAdvancedVoiceTypingPatch,

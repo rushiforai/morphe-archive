@@ -18,7 +18,6 @@ All images reuse published, unedited evidence with synthetic data. Each pair nam
 | Finamp 1.0.1 | [Keep player output controls accessible](#keep-player-output-controls-accessible) |
 | Finamp 1.0.1 | [Fix quick settings banner contrast](#fix-quick-settings-banner-contrast) |
 | Finamp 1.0.1 | [Show album and track information](#show-album-and-track-information) |
-| Feeder 2.25.0 · project GitHub F-Droid APK | [Zoom article images](#zoom-article-images) |
 | Infinity+ 8.3.4 | [Configure custom OAuth for Infinity+](#configure-custom-oauth-for-infinity) |
 | Fossify Calendar 1.12.0 | [Readable Calendar descriptions](#readable-calendar-descriptions) |
 | Fossify Calendar 1.12.0 | [Separate all-day reminder defaults](#separate-all-day-reminder-defaults) |
@@ -251,7 +250,9 @@ Keep the quick-settings banner readable with a custom accent. Its text uses the 
 
 <a id="zoom-article-images"></a>
 
-## Zoom article images
+## Zoom article images (historical)
+
+Feeder includes image zoom from [2.26.0](https://github.com/spacecowboy/Feeder/releases/tag/2.26.0). These captures document the Penguin v1.9.3 backport.
 
 **Feeder 2.25.0 · project GitHub F-Droid APK** · [Setup & patch details](FEEDER.md)
 

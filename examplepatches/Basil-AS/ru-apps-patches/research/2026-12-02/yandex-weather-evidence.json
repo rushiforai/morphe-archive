@@ -1,0 +1,1030 @@
+{
+  "schema_version": 1,
+  "analysis_date": "2026-12-02",
+  "status": "static_source_sink_analysis; resigning_alone_blocks_startup_on_API36; specific_mechanism_unknown; ad_functionality_unverified",
+  "inputs": [
+    {
+      "file": "ru.yandex.weatherplugin-26.11.32.apk",
+      "size_bytes": 122065942,
+      "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+      "package": "ru.yandex.weatherplugin",
+      "version_name": "26.11.32",
+      "version_code": "260110032",
+      "min_sdk": "26",
+      "target_sdk": "36",
+      "certificate_sha256": [
+        "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+      ],
+      "signature_schemes_present": {
+        "v1": true,
+        "v2": true,
+        "v3": true,
+        "v31": false
+      }
+    },
+    {
+      "file": "ru.yandex.weatherplugin_250080020_rs.apk",
+      "size_bytes": 38291467,
+      "sha256": "d362d53b283cb0d068e37b5c292326fac6dd04b6884001ce2df2b3e7f4bd1cab",
+      "package": "ru.yandex.weatherplugin",
+      "version_name": "25.8.20",
+      "version_code": "250080020",
+      "min_sdk": "26",
+      "target_sdk": "35",
+      "certificate_sha256": [
+        "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+      ],
+      "signature_schemes_present": {
+        "v1": true,
+        "v2": true,
+        "v3": true,
+        "v31": false
+      }
+    }
+  ],
+  "fingerprint_format": "appInterfaceCanonical-v1: method descriptor; access:registers:instruction_count; each instruction opcode/registers/literal/reference/branch-index; all try boundaries/handlers. No selected patch method contains a switch or array payload.",
+  "methods": [
+    {
+      "version": "26.11.32",
+      "role": "native_enabled_sync",
+      "descriptor": "Ltq;->isEnabled()Z",
+      "dex": "classes3.dex",
+      "method_sha256": "934015fc7320ecbd9e9dde7b2bf9f1c8c4a75e2f91109d703ed5bdb7700bdde8",
+      "canonical": "Ltq;->isEnabled()Z\n17:6:29\n0|INVOKE_VIRTUAL|5||Ltq;->c()Lew;|\n1|MOVE_RESULT_OBJECT|0|||\n2|IF_NEZ|0|||4\n3|GOTO||||25\n4|IGET_BOOLEAN|1,0||Lew;->e:Z|\n5|IF_NEZ|1|||7\n6|GOTO||||25\n7|IGET_OBJECT|1,5||Ltq;->d:Lgv;|\n8|IGET_OBJECT|1,1||Lgv;->a:Ljava/lang/Object;|\n9|CHECK_CAST|1||Ltdb;|\n10|IGET|0,0||Lew;->g:I|\n11|IGET_OBJECT|1,1||Ltdb;->a:Lsaj;|\n12|IGET_OBJECT|1,1||Lsaj;->b:Lsnh;|\n13|IGET_OBJECT|1,1||Lsnh;->a:Llll;|\n14|INVOKE_INTERFACE|1||Llll;->getValue()Ljava/lang/Object;|\n15|MOVE_RESULT_OBJECT|1|||\n16|CHECK_CAST|1||Lgaj;|\n17|INSTANCE_OF|2,1||Lgaj$a;|\n18|IF_EQZ|2|||27\n19|CHECK_CAST|1||Lgaj$a;|\n20|IGET_WIDE|1,1||Lgaj$a;->a:J|\n21|INT_TO_LONG|3,0|||\n22|CMP_LONG|0,1,3|||\n23|IF_LTZ|0|||25\n24|GOTO||||27\n25|CONST_4|0|0||\n26|RETURN|0|||\n27|CONST_4|0|1||\n28|RETURN|0|||\n"
+    },
+    {
+      "version": "26.11.32",
+      "role": "native_enabled_suspend",
+      "descriptor": "Lsq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "65bfddc781fadb845cc38b3f3af6af15c5f6e750782d6dce1f2bb2babcd508f1",
+      "canonical": "Lsq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;\n17:8:32\n0|SGET_OBJECT|0||Le55;->a:Le55;|\n1|INVOKE_STATIC|7||Lu8i;->b(Ljava/lang/Object;)V|\n2|IGET_OBJECT|7,6||Lsq;->a:Ltq;|\n3|INVOKE_VIRTUAL|7||Ltq;->c()Lew;|\n4|MOVE_RESULT_OBJECT|0|||\n5|CONST_4|1|0||\n6|IF_NEZ|0|||8\n7|GOTO||||29\n8|IGET_OBJECT|7,7||Ltq;->d:Lgv;|\n9|IGET_BOOLEAN|2,0||Lew;->e:Z|\n10|IF_NEZ|2|||12\n11|GOTO||||29\n12|IGET_OBJECT|7,7||Lgv;->a:Ljava/lang/Object;|\n13|CHECK_CAST|7||Ltdb;|\n14|IGET|0,0||Lew;->g:I|\n15|IGET_OBJECT|7,7||Ltdb;->a:Lsaj;|\n16|IGET_OBJECT|7,7||Lsaj;->b:Lsnh;|\n17|IGET_OBJECT|7,7||Lsnh;->a:Llll;|\n18|INVOKE_INTERFACE|7||Llll;->getValue()Ljava/lang/Object;|\n19|MOVE_RESULT_OBJECT|7|||\n20|CHECK_CAST|7||Lgaj;|\n21|INSTANCE_OF|2,7||Lgaj$a;|\n22|IF_EQZ|2|||28\n23|CHECK_CAST|7||Lgaj$a;|\n24|IGET_WIDE|2,7||Lgaj$a;->a:J|\n25|INT_TO_LONG|4,0|||\n26|CMP_LONG|7,2,4|||\n27|IF_LTZ|7|||29\n28|CONST_4|1|1||\n29|INVOKE_STATIC|1||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|\n30|MOVE_RESULT_OBJECT|7|||\n31|RETURN_OBJECT|7|||\n"
+    },
+    {
+      "version": "26.11.32",
+      "role": "web_map_domain_gate",
+      "descriptor": "Lcd8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "d339ef344e68bc4f67f4d03e446dc20239c4ed7ddb7a7c72dc807479c5b0232b",
+      "canonical": "Lcd8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;\n17:3:20\n0|CHECK_CAST|2||Lzv;|\n1|IGET_OBJECT|0,1||Lon2;->receiver:Ljava/lang/Object;|\n2|CHECK_CAST|0||Lzi4;|\n3|INVOKE_VIRTUAL|0||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n4|IF_NEZ|2|||7\n5|CONST_4|2|0||\n6|RETURN_OBJECT|2|||\n7|IGET_BOOLEAN|0,2||Lzv;->a:Z|\n8|IF_NEZ|0|||11\n9|SGET_OBJECT|2||Lyv$a;->a:Lyv$a;|\n10|RETURN_OBJECT|2|||\n11|NEW_INSTANCE|0||Lyv$b;|\n12|IGET_OBJECT|2,2||Lzv;->b:Ljava/lang/Integer;|\n13|IF_EQZ|2|||17\n14|INVOKE_VIRTUAL|2||Ljava/lang/Integer;->intValue()I|\n15|MOVE_RESULT|2|||\n16|GOTO||||18\n17|CONST_4|2|0||\n18|INVOKE_DIRECT|0,2||Lyv$b;-><init>(I)V|\n19|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "version": "26.11.32",
+      "role": "map_dto_identity",
+      "descriptor": "Lzv;->toString()Ljava/lang/String;",
+      "dex": "classes3.dex",
+      "method_sha256": "6f36e20ea191546c76a53278434e43514b45bba4ef7c34592cf5ac8aa64924c6",
+      "canonical": "Lzv;->toString()Ljava/lang/String;\n17:3:14\n0|NEW_INSTANCE|0||Ljava/lang/StringBuilder;|\n1|CONST_STRING|1||\"AdsOnMapConfigDto(isEnabled=\"|\n2|INVOKE_DIRECT|0,1||Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V|\n3|IGET_BOOLEAN|1,2||Lzv;->a:Z|\n4|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;|\n5|CONST_STRING|1||\", onlyStartingFromSession=\"|\n6|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n7|IGET_OBJECT|1,2||Lzv;->b:Ljava/lang/Integer;|\n8|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;|\n9|CONST_STRING|1||\")\"|\n10|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n11|INVOKE_VIRTUAL|0||Ljava/lang/StringBuilder;->toString()Ljava/lang/String;|\n12|MOVE_RESULT_OBJECT|0|||\n13|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "version": "26.11.32",
+      "role": "native_dto_identity",
+      "descriptor": "Lew;->toString()Ljava/lang/String;",
+      "dex": "classes3.dex",
+      "method_sha256": "180ba962b9561bdab613cc596bf105e0381b5a85ec0dad701d05309d9531cda1",
+      "canonical": "Lew;->toString()Ljava/lang/String;\n17:6:29\n0|NEW_INSTANCE|0||Ljava/lang/StringBuilder;|\n1|CONST_STRING|1||\"Advert(id=\"|\n2|INVOKE_DIRECT|0,1||Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V|\n3|IGET_OBJECT|1,5||Lew;->a:Ljava/lang/String;|\n4|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n5|CONST_STRING|1||\", type=\"|\n6|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n7|IGET_OBJECT|1,5||Lew;->b:Ljava/lang/Integer;|\n8|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;|\n9|CONST_STRING|1||\", height=\"|\n10|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n11|IGET_OBJECT|1,5||Lew;->c:Ljava/lang/Integer;|\n12|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/Object;)Ljava/lang/StringBuilder;|\n13|CONST_STRING|1||\", adType=\"|\n14|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n15|IGET_OBJECT|1,5||Lew;->d:Ljava/lang/String;|\n16|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n17|CONST_STRING|1||\", enabled=\"|\n18|INVOKE_VIRTUAL|0,1||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|\n19|CONST_STRING|1||\", spaceFeedEnabled=\"|\n20|CONST_STRING|2||\", onlyStartingFromSession=\"|\n21|IGET_BOOLEAN|3,5||Lew;->e:Z|\n22|IGET_BOOLEAN|4,5||Lew;->f:Z|\n23|INVOKE_STATIC|0,3,1,4,2||Lm5e;->a(Ljava/lang/StringBuilder;ZLjava/lang/String;ZLjava/lang/String;)V|\n24|CONST_STRING|1||\")\"|\n25|IGET|2,5||Lew;->g:I|\n26|INVOKE_STATIC|2,1,0||Ldm0;->a(ILjava/lang/String;Ljava/lang/StringBuilder;)Ljava/lang/String;|\n27|MOVE_RESULT_OBJECT|0|||\n28|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "version": "26.11.32",
+      "role": "legacy_key_delete",
+      "descriptor": "Luyd$b;->a(Lcwl;)V",
+      "dex": "classes3.dex",
+      "method_sha256": "a76a0ef22f616e7e5e9704eb30c5b1fc73d09e8048f4b75372f97bacf06dea0a",
+      "canonical": "Luyd$b;->a(Lcwl;)V\n17:3:5\n0|CONST_STRING|0||\"db\"|\n1|INVOKE_STATIC|2,0||Lccb;->i(Ljava/lang/Object;Ljava/lang/String;)V|\n2|CONST_STRING|0||\"DELETE FROM ConfigBooleanEntity WHERE key_id = \\'app_ads_enabled\\'\"|\n3|INVOKE_INTERFACE|2,0||Lcwl;->O(Ljava/lang/String;)V|\n4|RETURN_VOID||||\n"
+    },
+    {
+      "version": "26.11.32",
+      "role": "map_parameter_sink",
+      "descriptor": "Lkbf;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "eea853bbcc305d71ed46c24f5cb47eceb5dbd98e3a43db48f3faf18d5b239bf4",
+      "instruction_windows": [
+        "391|IGET_BOOLEAN|4,5||Lkbf;->k:Z|",
+        "392|IF_NEZ|4|||428",
+        "393|INVOKE_INTERFACE_RANGE|19||Lpa8;->l()Lsnh;|",
+        "394|MOVE_RESULT_OBJECT|4|||",
+        "395|IGET_OBJECT|4,4||Lsnh;->a:Llll;|",
+        "396|INVOKE_INTERFACE|4||Llll;->getValue()Ljava/lang/Object;|",
+        "397|MOVE_RESULT_OBJECT|4|||",
+        "398|CHECK_CAST|4||Lyv;|",
+        "399|SGET_OBJECT|6||Lyv$a;->a:Lyv$a;|",
+        "400|INVOKE_STATIC|4,6||Lccb;->e(Ljava/lang/Object;Ljava/lang/Object;)Z|",
+        "401|MOVE_RESULT|6|||",
+        "402|IF_EQZ|6|||404",
+        "403|GOTO||||428",
+        "404|INSTANCE_OF|6,4||Lyv$b;|",
+        "405|IF_EQZ|6|||423",
+        "406|IGET_OBJECT|6,0||Llbf;->i:Ltdb;|",
+        "407|CHECK_CAST|4||Lyv$b;|",
+        "408|IGET|4,4||Lyv$b;->a:I|",
+        "409|IGET_OBJECT|6,6||Ltdb;->a:Lsaj;|",
+        "410|IGET_OBJECT|6,6||Lsaj;->b:Lsnh;|",
+        "411|IGET_OBJECT|6,6||Lsnh;->a:Llll;|",
+        "412|INVOKE_INTERFACE|6||Llll;->getValue()Ljava/lang/Object;|",
+        "413|MOVE_RESULT_OBJECT|6|||",
+        "414|CHECK_CAST|6||Lgaj;|",
+        "415|INSTANCE_OF|7,6||Lgaj$a;|",
+        "416|IF_EQZ|7|||430",
+        "417|CHECK_CAST|6||Lgaj$a;|",
+        "418|IGET_WIDE|6,6||Lgaj$a;->a:J|",
+        "419|INT_TO_LONG|12,4|||",
+        "420|CMP_LONG|4,6,12|||",
+        "421|IF_LTZ|4|||428",
+        "422|GOTO||||430",
+        "423|IF_NEZ|4|||425",
+        "424|GOTO||||430",
+        "425|NEW_INSTANCE|0||Lq1f;|",
+        "426|INVOKE_DIRECT|0||Ljava/lang/RuntimeException;-><init>()V|",
+        "427|THROW|0|||",
+        "428|CONST_STRING|4||\"hide_ads\"|",
+        "429|INVOKE_INTERFACE|2,4,11||Ljava/util/Map;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;|",
+        "430|IGET_OBJECT|4,5||Lkbf;->l:Ljava/lang/Integer;|",
+        "431|IGET_OBJECT|6,5||Lkbf;->m:Ljava/lang/Integer;|",
+        "432|INVOKE_INTERFACE|10,2,4,6||Lxef;->b(Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/Integer;)V|"
+      ]
+    },
+    {
+      "version": "26.11.32",
+      "role": "primary_request_gate",
+      "descriptor": "Lmr;->h(Lxr;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "35c6f3b77e2f3c3ab849efeecb3fc6d3698cfbf3601f6380d9fde28635860958",
+      "instruction_windows": [
+        "69|INVOKE_STATIC|1||Lu8i;->b(Ljava/lang/Object;)V|",
+        "70|MOVE_OBJECT_FROM16|1,18|||",
+        "71|IPUT_OBJECT|1,2||Lkr;->a:Lxr;|",
+        "72|IGET_OBJECT|4,0||Lmr;->a:Lpq;|",
+        "73|IPUT_OBJECT|4,2||Lkr;->b:Ljava/lang/Object;|",
+        "74|IPUT|9,2||Lkr;->c:I|",
+        "75|IPUT|8,2||Lkr;->i:I|",
+        "76|INVOKE_INTERFACE|4,2||Lpq;->b(Lzw4;)Ljava/lang/Object;|",
+        "77|MOVE_RESULT_OBJECT|11|||",
+        "78|IF_NE|11,3|||80",
+        "79|GOTO_16||||158",
+        "80|CHECK_CAST|11||Ljava/lang/Boolean;|",
+        "81|INVOKE_VIRTUAL|11||Ljava/lang/Boolean;->booleanValue()Z|",
+        "82|MOVE_RESULT|11|||",
+        "83|IF_EQZ|11|||85",
+        "84|GOTO||||86",
+        "85|MOVE_OBJECT|4,10|||",
+        "86|IF_EQZ|4|||179",
+        "87|IPUT_OBJECT|1,2||Lkr;->a:Lxr;|",
+        "88|IPUT_OBJECT|10,2||Lkr;->b:Ljava/lang/Object;|",
+        "89|IPUT|9,2||Lkr;->c:I|",
+        "90|IPUT|7,2||Lkr;->i:I|",
+        "91|IGET_OBJECT|11,0||Lmr;->g:Lqqe;|",
+        "92|INVOKE_VIRTUAL|0,1,4,11,2||Lmr;->b(Lxr;Lpq;Lqqe;Lzw4;)Ljava/lang/Object;|",
+        "93|MOVE_RESULT_OBJECT|4|||",
+        "94|IF_NE|4,3|||96",
+        "176|INVOKE_STATIC|11||Lu8i;->a(Ljava/lang/Throwable;)Lp8i$a;|",
+        "177|MOVE_RESULT_OBJECT|1|||",
+        "178|RETURN_OBJECT|1|||",
+        "179|NEW_INSTANCE|1||Ljava/lang/RuntimeException;|",
+        "180|INVOKE_DIRECT|1||Ljava/lang/RuntimeException;-><init>()V|",
+        "181|INVOKE_STATIC|1||Lu8i;->a(Ljava/lang/Throwable;)Lp8i$a;|",
+        "182|MOVE_RESULT_OBJECT|1|||"
+      ]
+    },
+    {
+      "version": "26.11.32",
+      "role": "fallback_request_gate",
+      "descriptor": "Lmr;->i(Lxr;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "28ff0cf3414d1f9d33acb655f509c9ec38a4e4196a16ce97d15903581bbd4243",
+      "instruction_windows": [
+        "79|INVOKE_STATIC|1||Lu8i;->b(Ljava/lang/Object;)V|",
+        "80|IGET_OBJECT|12,0||Lmr;->b:Lpq;|",
+        "81|IF_EQZ|12|||207",
+        "82|MOVE_OBJECT_FROM16|1,18|||",
+        "83|IPUT_OBJECT|1,2||Llr;->a:Lxr;|",
+        "84|IPUT_OBJECT|12,2||Llr;->b:Ljava/lang/Object;|",
+        "85|IPUT_OBJECT|12,2||Llr;->c:Lpq;|",
+        "86|IPUT|11,2||Llr;->d:I|",
+        "87|IPUT|10,2||Llr;->j:I|",
+        "88|IGET_OBJECT|4,0||Lmr;->a:Lpq;|",
+        "89|INVOKE_INTERFACE|4,2||Lpq;->b(Lzw4;)Ljava/lang/Object;|",
+        "90|MOVE_RESULT_OBJECT|4|||",
+        "91|IF_NE|4,3|||93",
+        "92|GOTO_16||||186",
+        "93|MOVE_OBJECT|14,1|||",
+        "94|MOVE_OBJECT|1,4|||",
+        "95|MOVE_OBJECT|4,12|||",
+        "96|MOVE_OBJECT|13,4|||",
+        "97|MOVE|12,11|||",
+        "98|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "99|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "100|MOVE_RESULT|1|||",
+        "101|IF_EQZ|1|||120",
+        "102|IPUT_OBJECT|14,2||Llr;->a:Lxr;|",
+        "103|IPUT_OBJECT|4,2||Llr;->b:Ljava/lang/Object;|",
+        "104|IPUT_OBJECT|9,2||Llr;->c:Lpq;|",
+        "105|IPUT|12,2||Llr;->d:I|",
+        "106|IPUT|8,2||Llr;->j:I|",
+        "107|INVOKE_INTERFACE|13,2||Lpq;->b(Lzw4;)Ljava/lang/Object;|",
+        "108|MOVE_RESULT_OBJECT|1|||",
+        "109|IF_NE|1,3|||111",
+        "110|GOTO_16||||186",
+        "111|MOVE_OBJECT|12,14|||",
+        "112|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "113|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "114|MOVE_RESULT|1|||",
+        "115|IF_EQZ|1|||119",
+        "116|MOVE|1,10|||",
+        "117|MOVE_OBJECT|14,12|||",
+        "118|GOTO||||121",
+        "119|MOVE_OBJECT|14,12|||",
+        "120|MOVE|1,11|||",
+        "121|IF_EQZ|1|||123",
+        "122|GOTO||||124",
+        "123|MOVE_OBJECT|4,9|||",
+        "124|IF_EQZ|4|||207",
+        "125|IPUT_OBJECT|14,2||Llr;->a:Lxr;|",
+        "126|IPUT_OBJECT|9,2||Llr;->b:Ljava/lang/Object;|",
+        "127|IPUT_OBJECT|9,2||Llr;->c:Lpq;|",
+        "128|IPUT|11,2||Llr;->d:I|",
+        "129|IPUT|7,2||Llr;->j:I|",
+        "130|IGET_OBJECT|1,0||Lmr;->g:Lqqe;|",
+        "131|INVOKE_VIRTUAL|0,14,4,1,2||Lmr;->b(Lxr;Lpq;Lqqe;Lzw4;)Ljava/lang/Object;|",
+        "204|INVOKE_STATIC|9||Lu8i;->a(Ljava/lang/Throwable;)Lp8i$a;|",
+        "205|MOVE_RESULT_OBJECT|1|||",
+        "206|RETURN_OBJECT|1|||",
+        "207|NEW_INSTANCE|1||Ljava/lang/RuntimeException;|",
+        "208|INVOKE_DIRECT|1||Ljava/lang/RuntimeException;-><init>()V|",
+        "209|INVOKE_STATIC|1||Lu8i;->a(Ljava/lang/Throwable;)Lp8i$a;|",
+        "210|MOVE_RESULT_OBJECT|1|||"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_disabled_flag",
+      "descriptor": "LT7;-><init>(LPS2;Z)V",
+      "dex": "classes3.dex",
+      "method_sha256": "aee3e840f4ca663e4d65b757590ec0c2e11a4c196756f548b07e73241eca3da9",
+      "canonical": "LT7;-><init>(LPS2;Z)V\n65537:4:6\n0|CONST_STRING|0||\"settingsDao\"|\n1|INVOKE_STATIC|2,0||Lsu1;->f(Ljava/lang/Object;Ljava/lang/String;)V|\n2|INVOKE_DIRECT|1||Ljava/lang/Object;-><init>()V|\n3|IPUT_OBJECT|2,1||LT7;->a:LPS2;|\n4|IPUT_BOOLEAN|3,1||LT7;->b:Z|\n5|RETURN_VOID||||\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_getter_guard",
+      "descriptor": "LT7;->a(LBY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "d8bdba7a350f6161ce2f7c3d2913e0dba63c6d1c4ff11fb17a8a5ff09a1baca3",
+      "canonical": "LT7;->a(LBY;)Ljava/lang/Object;\n17:6:66\n0|INSTANCE_OF|0,5||LS7;|\n1|IF_EQZ|0|||11\n2|MOVE_OBJECT|0,5|||\n3|CHECK_CAST|0||LS7;|\n4|IGET|1,0||LS7;->n:I|\n5|CONST_HIGH16|2|-2147483648||\n6|AND_INT|3,1,2|||\n7|IF_EQZ|3|||11\n8|SUB_INT_2ADDR|1,2|||\n9|IPUT|1,0||LS7;->n:I|\n10|GOTO||||13\n11|NEW_INSTANCE|0||LS7;|\n12|INVOKE_DIRECT|0,4,5||LS7;-><init>(LT7;LBY;)V|\n13|IGET_OBJECT|5,0||LS7;->l:Ljava/lang/Object;|\n14|SGET_OBJECT|1||LOZ;->b:LOZ;|\n15|IGET|2,0||LS7;->n:I|\n16|CONST_4|3|1||\n17|IF_EQZ|2|||27\n18|IF_NE|2,3|||23\n19|INVOKE_STATIC|5||LnG2;->b(Ljava/lang/Object;)V|\n20|GOTO||||35\n21|MOVE_EXCEPTION|5|||\n22|GOTO||||51\n23|NEW_INSTANCE|5||Ljava/lang/IllegalStateException;|\n24|CONST_STRING|0||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n25|INVOKE_DIRECT|5,0||Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V|\n26|THROW|5|||\n27|INVOKE_STATIC|5||LnG2;->b(Ljava/lang/Object;)V|\n28|IGET_OBJECT|5,4||LT7;->a:LPS2;|\n29|CONST_STRING|2||\"app_ads_enabled\"|\n30|IPUT|3,0||LS7;->n:I|\n31|INVOKE_VIRTUAL|5,2,0||LPS2;->a(Ljava/lang/String;LBY;)Ljava/lang/Object;|\n32|MOVE_RESULT_OBJECT|5|||\n33|IF_NE|5,1|||35\n34|RETURN_OBJECT|1|||\n35|CHECK_CAST|5||Ljava/lang/Boolean;|\n36|IF_EQZ|5|||40\n37|INVOKE_VIRTUAL|5||Ljava/lang/Boolean;->booleanValue()Z|\n38|MOVE_RESULT|5|||\n39|GOTO||||41\n40|MOVE|5,3|||\n41|IF_EQZ|5|||45\n42|IGET_BOOLEAN|5,4||LT7;->b:Z|\n43|IF_NEZ|5|||45\n44|GOTO||||46\n45|CONST_4|3|0||\n46|INVOKE_STATIC|3||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|\n47|MOVE_RESULT_OBJECT|5|||\n48|NEW_INSTANCE|0||LjG2$b;|\n49|INVOKE_DIRECT|0,5||LjG2$b;-><init>(Ljava/lang/Object;)V|\n50|GOTO||||55\n51|INSTANCE_OF|0,5||Ljava/util/concurrent/CancellationException;|\n52|IF_NEZ|0|||65\n53|INVOKE_STATIC|5||LnG2;->a(Ljava/lang/Throwable;)LiG2$a;|\n54|MOVE_RESULT_OBJECT|0|||\n55|INVOKE_STATIC|0||LiG2;->a(Ljava/lang/Object;)Ljava/lang/Throwable;|\n56|MOVE_RESULT_OBJECT|5|||\n57|IF_NEZ|5|||59\n58|GOTO||||64\n59|NEW_INSTANCE|0||LjG2$a;|\n60|NEW_INSTANCE|1||LQ7$a;|\n61|CONST_16|2|30||\n62|INVOKE_DIRECT|1,5,2||LQ7$a;-><init>(Ljava/lang/Throwable;I)V|\n63|INVOKE_DIRECT|0,1||LjG2$a;-><init>(LyH2;)V|\n64|RETURN_OBJECT|0|||\n65|THROW|5|||\ntry|19|20|null:21,\ntry|28|50|null:21,\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_flow_guard",
+      "descriptor": "LT7$a$a;->emit(Ljava/lang/Object;LyY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "239514bf3b39c8757daee100386f8ec114e96279b207b0733329d1174d38ce47",
+      "canonical": "LT7$a$a;->emit(Ljava/lang/Object;LyY;)Ljava/lang/Object;\n17:7:46\n0|INSTANCE_OF|0,6||LT7$a$a$a;|\n1|IF_EQZ|0|||11\n2|MOVE_OBJECT|0,6|||\n3|CHECK_CAST|0||LT7$a$a$a;|\n4|IGET|1,0||LT7$a$a$a;->m:I|\n5|CONST_HIGH16|2|-2147483648||\n6|AND_INT|3,1,2|||\n7|IF_EQZ|3|||11\n8|SUB_INT_2ADDR|1,2|||\n9|IPUT|1,0||LT7$a$a$a;->m:I|\n10|GOTO||||13\n11|NEW_INSTANCE|0||LT7$a$a$a;|\n12|INVOKE_DIRECT|0,4,6||LT7$a$a$a;-><init>(LT7$a$a;LyY;)V|\n13|IGET_OBJECT|6,0||LT7$a$a$a;->l:Ljava/lang/Object;|\n14|SGET_OBJECT|1||LOZ;->b:LOZ;|\n15|IGET|2,0||LT7$a$a$a;->m:I|\n16|CONST_4|3|1||\n17|IF_EQZ|2|||25\n18|IF_NE|2,3|||21\n19|INVOKE_STATIC|6||LnG2;->b(Ljava/lang/Object;)V|\n20|GOTO||||44\n21|NEW_INSTANCE|5||Ljava/lang/IllegalStateException;|\n22|CONST_STRING|6||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n23|INVOKE_DIRECT|5,6||Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V|\n24|THROW|5|||\n25|INVOKE_STATIC|6||LnG2;->b(Ljava/lang/Object;)V|\n26|CHECK_CAST|5||Ljava/lang/Boolean;|\n27|INVOKE_VIRTUAL|5||Ljava/lang/Boolean;->booleanValue()Z|\n28|MOVE_RESULT|5|||\n29|IF_EQZ|5|||35\n30|IGET_OBJECT|5,4||LT7$a$a;->c:LT7;|\n31|IGET_BOOLEAN|5,5||LT7;->b:Z|\n32|IF_NEZ|5|||35\n33|MOVE|5,3|||\n34|GOTO||||36\n35|CONST_4|5|0||\n36|INVOKE_STATIC|5||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|\n37|MOVE_RESULT_OBJECT|5|||\n38|IPUT|3,0||LT7$a$a$a;->m:I|\n39|IGET_OBJECT|6,4||LT7$a$a;->b:LvY0;|\n40|INVOKE_INTERFACE|6,5,0||LvY0;->emit(Ljava/lang/Object;LyY;)Ljava/lang/Object;|\n41|MOVE_RESULT_OBJECT|5|||\n42|IF_NE|5,1|||44\n43|RETURN_OBJECT|1|||\n44|SGET_OBJECT|5||LTv3;->a:LTv3;|\n45|RETURN_OBJECT|5|||\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_about_switch_visibility",
+      "descriptor": "Lcj0;-><init>(LYw1;LqU0;)V",
+      "dex": "classes3.dex",
+      "method_sha256": "3c2c2281c1e758fc019a014039d98a32faf76336a494f427e0c419a1741faed7",
+      "canonical": "Lcj0;-><init>(LYw1;LqU0;)V\n65537:3:14\n0|INVOKE_DIRECT|0,1,2||Lx1;-><init>(LYw1;LqU0;)V|\n1|NEW_INSTANCE|1||LMU0;|\n2|CONST_4|2|1||\n3|INVOKE_DIRECT|1,2||LMU0;-><init>(Z)V|\n4|IPUT_OBJECT|1,0||Lcj0;->c:LMU0;|\n5|CONST_STRING|1||\"\\u0412\\u044b\\u043a\\u043b\\u044e\\u0447\\u0430\\u0442\\u0435\\u043b\\u044c \\u0440\\u0435\\u043a\\u043b\\u0430\\u043c\\u044b \\u0432 \\u041f\\u043e\\u0433\\u043e\\u0434\\u0435\"|\n6|IPUT_OBJECT|1,0||Lcj0;->d:Ljava/lang/String;|\n7|CONST_STRING|1||\"show_disable_ads_in_about\"|\n8|IPUT_OBJECT|1,0||Lcj0;->e:Ljava/lang/String;|\n9|CONST_STRING|1||\"\\u0412\\u043e\\u0437\\u043c\\u043e\\u0436\\u043d\\u043e\\u0441\\u0442\\u044c \\u0432\\u044b\\u043a\\u043b\\u044e\\u0447\\u0438\\u0442\\u044c \\u0440\\u0435\\u043a\\u043b\\u0430\\u043c\\u0443 \\u043d\\u0430 \\u044d\\u043a\\u0440\\u0430\\u043d\\u0435 \\u041e \\u043f\\u0440\\u0438\\u043b\\u043e\\u0436\\u0435\\u043d\\u0438\\u0438\"|\n10|IPUT_OBJECT|1,0||Lcj0;->f:Ljava/lang/String;|\n11|SGET_OBJECT|1||Lcj0;->h:Lks1;|\n12|IPUT_OBJECT|1,0||Lcj0;->g:Lks1;|\n13|RETURN_VOID||||\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_ui_setter",
+      "descriptor": "Lh03;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "42d95d0c6ee32e4600437e1bcbd8acd189053f6467600228727a215bbc5f1a9e",
+      "instruction_windows": [
+        "24|IGET_BOOLEAN|1,8||Lh03;->n:Z|",
+        "25|IF_EQZ|1|||28",
+        "26|CONST_STRING|7||\"EnableAd\"|",
+        "27|GOTO||||29",
+        "28|CONST_STRING|7||\"DisableAd\"|",
+        "29|INVOKE_VIRTUAL|9||Ljava/lang/Object;->getClass()Ljava/lang/Class;|",
+        "30|INVOKE_STATIC|7||LdZ1;->c(Ljava/lang/String;)V|",
+        "31|IPUT|6,8||Lh03;->m:I|",
+        "32|IGET_OBJECT|9,2||Ld03;->g:LV7;|",
+        "33|IGET_OBJECT|9,9||LV7;->b:LPR2;|",
+        "34|INVOKE_VIRTUAL|9,1,8||LPR2;->a(ZLBY;)Ljava/lang/Object;|",
+        "35|MOVE_RESULT_OBJECT|9|||",
+        "36|IF_NE|9,0|||38",
+        "37|GOTO||||53",
+        "38|IGET_OBJECT|1,2||Ld03;->h:LGU2;|",
+        "39|IPUT_OBJECT|1,8||Lh03;->l:LGU2;|",
+        "40|IPUT|5,8||Lh03;->m:I|",
+        "41|SGET_OBJECT|9||LDj0;->a:LLc0;|",
+        "42|NEW_INSTANCE|5||Le03;|",
+        "43|INVOKE_DIRECT|5,2,3||Le03;-><init>(Ld03;LyY;)V|",
+        "44|INVOKE_STATIC|9,5,8||LZC;->E(LAZ;LP31;LyY;)Ljava/lang/Object;|"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_setter_delegate",
+      "descriptor": "LPR2;->a(ZLBY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "18ea89d51d1768c3da41b66733ac3e90e450eda680d78fef7647e61dddcebf2e",
+      "instruction_windows": [
+        "25|INVOKE_STATIC|6||LnG2;->b(Ljava/lang/Object;)V|",
+        "26|IPUT|3,0||LOR2;->n:I|",
+        "27|IGET_OBJECT|6,4||LPR2;->a:LR7;|",
+        "28|INVOKE_INTERFACE|6,5,0||LR7;->c(ZLBY;)Ljava/lang/Object;|",
+        "29|MOVE_RESULT_OBJECT|6|||",
+        "30|IF_NE|6,1|||32",
+        "31|RETURN_OBJECT|1|||",
+        "32|CHECK_CAST|6||LjG2;|"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_db_setter",
+      "descriptor": "LT7;->c(ZLBY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "9483cdffe2114c8ffcf2624a1551fc21f47ae2f7ef16200513446d7e28e0236a",
+      "instruction_windows": [
+        "27|INVOKE_STATIC|6||LnG2;->b(Ljava/lang/Object;)V|",
+        "28|IGET_OBJECT|6,4||LT7;->a:LPS2;|",
+        "29|CONST_STRING|2||\"app_ads_enabled\"|",
+        "30|IPUT|3,0||LU7;->n:I|",
+        "31|INVOKE_VIRTUAL|6,2,5,0||LPS2;->f(Ljava/lang/String;ZLBY;)Ljava/lang/Object;|",
+        "32|MOVE_RESULT_OBJECT|5|||",
+        "33|IF_NE|5,1|||35",
+        "34|RETURN_OBJECT|1|||",
+        "35|SGET_OBJECT|5||LTv3;->a:LTv3;|",
+        "36|NEW_INSTANCE|6||LjG2$b;|",
+        "37|INVOKE_DIRECT|6,5||LjG2$b;-><init>(Ljava/lang/Object;)V|",
+        "38|GOTO||||43",
+        "39|INSTANCE_OF|6,5||Ljava/util/concurrent/CancellationException;|",
+        "40|IF_NEZ|6|||53"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_native_state_sink",
+      "descriptor": "LL4$a;->emit(Ljava/lang/Object;LyY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "4682e4253b3626147b706c06adb74b86ac4fdf985ad32c56856171876b346c86",
+      "canonical": "LL4$a;->emit(Ljava/lang/Object;LyY;)Ljava/lang/Object;\n17:3:8\n0|CHECK_CAST|1||Ljava/lang/Boolean;|\n1|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|\n2|MOVE_RESULT|1|||\n3|IGET_OBJECT|2,0||LL4$a;->b:LO4;|\n4|IGET_OBJECT|2,2||LO4;->e:Ljava/util/concurrent/atomic/AtomicBoolean;|\n5|INVOKE_VIRTUAL|2,1||Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V|\n6|SGET_OBJECT|1||LTv3;->a:LTv3;|\n7|RETURN_OBJECT|1|||\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_native_state_read",
+      "descriptor": "LO4;->isEnabled()Z",
+      "dex": "classes3.dex",
+      "method_sha256": "e9aa651b3eb94695d12a5198c6d4a5c3157d174b131a7a664014e2f23927a4cc",
+      "canonical": "LO4;->isEnabled()Z\n17:4:14\n0|INVOKE_VIRTUAL|3||LO4;->c()Lx7;|\n1|MOVE_RESULT_OBJECT|0|||\n2|CONST_4|1|0||\n3|IF_NEZ|0|||5\n4|RETURN|1|||\n5|IGET_OBJECT|2,3||LO4;->e:Ljava/util/concurrent/atomic/AtomicBoolean;|\n6|INVOKE_VIRTUAL|2||Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z|\n7|MOVE_RESULT|2|||\n8|IF_EQZ|2|||13\n9|IGET_BOOLEAN|0,0||Lx7;->e:Z|\n10|IF_EQZ|0|||13\n11|CONST_4|0|1||\n12|RETURN|0|||\n13|RETURN|1|||\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_native_suspend_gate",
+      "descriptor": "LN4;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "e2a66ba4f50aa723bea13674061a17d614e7e805a5163c534d23cc8c0c6fc0ff",
+      "instruction_windows": [
+        "19|IPUT_OBJECT|1,3||LN4;->l:Lx7;|",
+        "20|IPUT|2,3||LN4;->m:I|",
+        "21|IGET_OBJECT|4,4||LO4;->d:LV7;|",
+        "22|IGET_OBJECT|4,4||LV7;->c:Lg61;|",
+        "23|INVOKE_VIRTUAL|4,3||Lg61;->a(LBY;)Ljava/lang/Object;|",
+        "24|MOVE_RESULT_OBJECT|4|||",
+        "25|IF_NE|4,0|||27",
+        "26|RETURN_OBJECT|0|||",
+        "27|MOVE_OBJECT|0,1|||",
+        "28|CHECK_CAST|4||LjG2;|",
+        "29|INVOKE_STATIC|4||LoG2;->a(LjG2;)Ljava/lang/Object;|",
+        "30|MOVE_RESULT_OBJECT|4|||",
+        "31|SGET_OBJECT|1||Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;|",
+        "32|INVOKE_STATIC|4,1||Lsu1;->b(Ljava/lang/Object;Ljava/lang/Object;)Z|",
+        "33|MOVE_RESULT|4|||",
+        "34|IF_NEZ|4|||38",
+        "35|IGET_BOOLEAN|4,0||Lx7;->e:Z|",
+        "36|IF_EQZ|4|||38",
+        "37|GOTO||||39",
+        "38|CONST_4|2|0||",
+        "39|INVOKE_STATIC|2||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|",
+        "40|MOVE_RESULT_OBJECT|4|||",
+        "41|RETURN_OBJECT|4|||"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_map_inverts_enabled",
+      "descriptor": "LUc2;->l(LUc2;Lru/yandex/weatherplugin/content/data/LocationData;Ljava/util/HashMap;Lvc2;LPk3;LBY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "94bac120f4bf41623dcd5227d6b653dfb178e47e970124590b2ab774b72f76dd",
+      "instruction_windows": [
+        "79|IGET_OBJECT|9,0||LUc2;->q:LV7;|",
+        "80|IGET_OBJECT|9,9||LV7;->c:Lg61;|",
+        "81|INVOKE_VIRTUAL|9,11||Lg61;->a(LBY;)Ljava/lang/Object;|",
+        "82|MOVE_RESULT_OBJECT|9|||",
+        "83|IF_NE|9,2|||85",
+        "84|GOTO_16||||160",
+        "85|MOVE_OBJECT|14,9|||",
+        "86|MOVE|9,1|||",
+        "87|MOVE_OBJECT|1,14|||",
+        "88|MOVE_OBJECT|14,3|||",
+        "89|MOVE_OBJECT|3,15|||",
+        "90|MOVE|15,6|||",
+        "91|CHECK_CAST|1||LjG2;|",
+        "92|MOVE_FROM16|22,5|||",
+        "93|INSTANCE_OF|5,1||LjG2$b;|",
+        "94|IF_EQZ|5|||106",
+        "95|CHECK_CAST|1||LjG2$b;|",
+        "96|IGET_OBJECT|1,1||LjG2$b;->a:Ljava/lang/Object;|",
+        "97|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "98|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "99|MOVE_RESULT|1|||",
+        "100|XOR_INT_LIT8|1,1|1||",
+        "101|INVOKE_STATIC|1||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|",
+        "102|MOVE_RESULT_OBJECT|1|||",
+        "103|NEW_INSTANCE|5||LjG2$b;|",
+        "104|INVOKE_DIRECT|5,1||LjG2$b;-><init>(Ljava/lang/Object;)V|",
+        "118|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "119|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "120|MOVE_RESULT|1|||",
+        "121|IPUT_OBJECT|13,11||LKc2;->l:Lrc2;|",
+        "122|IPUT_OBJECT|13,11||LKc2;->m:Lru/yandex/weatherplugin/content/data/LocationData;|",
+        "123|IPUT_OBJECT|13,11||LKc2;->n:Ljava/util/LinkedHashMap;|",
+        "124|IPUT_OBJECT|13,11||LKc2;->o:Lvc2;|",
+        "125|IPUT_OBJECT|13,11||LKc2;->p:LPk3;|",
+        "126|IPUT_BOOLEAN|15,11||LKc2;->q:Z|",
+        "127|IPUT|4,11||LKc2;->v:I|",
+        "128|MOVE|5,6|||",
+        "129|MOVE_OBJECT|6,10|||",
+        "130|MOVE_OBJECT|4,14|||",
+        "131|MOVE|10,1|||",
+        "132|INVOKE_VIRTUAL_RANGE|3,4,5,6,7,8,9,10,11||Lrc2;->b(Lru/yandex/weatherplugin/content/data/LocationData;ZLjava/util/Map;Lvc2;LPk3;ZZLBY;)Ljava/lang/Object;|",
+        "133|MOVE_RESULT_OBJECT|1|||"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_map_builder_forward",
+      "descriptor": "Lrc2;->b(Lru/yandex/weatherplugin/content/data/LocationData;ZLjava/util/Map;Lvc2;LPk3;ZZLBY;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "3be2679469559c5ad540660e1e2263144361f91992706b589a9981f5f24291b5",
+      "instruction_windows": [
+        "26|INVOKE_STATIC|0||LnG2;->b(Ljava/lang/Object;)V|",
+        "27|SGET_OBJECT|0||LDj0;->a:LLc0;|",
+        "28|SGET_OBJECT|0||Lmc0;->d:Lmc0;|",
+        "29|NEW_INSTANCE|2||Lqc2;|",
+        "30|CONST_4|11|0||",
+        "31|MOVE_OBJECT|4,14|||",
+        "32|MOVE_OBJECT|5,15|||",
+        "33|MOVE_FROM16|6,16|||",
+        "34|MOVE_OBJECT_FROM16|3,17|||",
+        "35|MOVE_OBJECT_FROM16|7,18|||",
+        "36|MOVE_OBJECT_FROM16|8,19|||",
+        "37|MOVE_FROM16|9,20|||",
+        "38|MOVE_FROM16|10,21|||",
+        "39|INVOKE_DIRECT_RANGE|2,3,4,5,6,7,8,9,10,11||Lqc2;-><init>(Ljava/util/Map;Lrc2;Lru/yandex/weatherplugin/content/data/LocationData;ZLvc2;LPk3;ZZLyY;)V|",
+        "40|IPUT|13,1||Lpc2;->n:I|",
+        "41|INVOKE_STATIC|0,2,1||LZC;->E(LAZ;LP31;LyY;)Ljava/lang/Object;|",
+        "42|MOVE_RESULT_OBJECT|0|||"
+      ]
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_map_flag_capture",
+      "descriptor": "Lqc2;-><init>(Ljava/util/Map;Lrc2;Lru/yandex/weatherplugin/content/data/LocationData;ZLvc2;LPk3;ZZLyY;)V",
+      "dex": "classes3.dex",
+      "method_sha256": "054c6cf3c93f11615ce7b2d52ab70ca04297163f73f39f20fabacb828011869a",
+      "canonical": "Lqc2;-><init>(Ljava/util/Map;Lrc2;Lru/yandex/weatherplugin/content/data/LocationData;ZLvc2;LPk3;ZZLyY;)V\n65537:10:11\n0|IPUT_OBJECT|1,0||Lqc2;->p:Ljava/util/Map;|\n1|IPUT_OBJECT|2,0||Lqc2;->q:Lrc2;|\n2|IPUT_OBJECT|3,0||Lqc2;->r:Lru/yandex/weatherplugin/content/data/LocationData;|\n3|IPUT_BOOLEAN|4,0||Lqc2;->s:Z|\n4|IPUT_OBJECT|5,0||Lqc2;->t:Lvc2;|\n5|IPUT_OBJECT|6,0||Lqc2;->u:LPk3;|\n6|IPUT_BOOLEAN|7,0||Lqc2;->v:Z|\n7|IPUT_BOOLEAN|8,0||Lqc2;->w:Z|\n8|CONST_4|1|2||\n9|INVOKE_DIRECT|0,1,9||Lvi3;-><init>(ILyY;)V|\n10|RETURN_VOID||||\n"
+    },
+    {
+      "version": "25.8.20",
+      "role": "legacy_map_hide_ads",
+      "descriptor": "Lqc2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "b4796876817fe1ce4dccddaf7035bff5cc50010dd6d356a14a1d2fadc010bc18",
+      "instruction_windows": [
+        "489|IGET_BOOLEAN|1,0||Lqc2;->w:Z|",
+        "490|IF_EQZ|1|||493",
+        "491|CONST_STRING|1||\"hide_ads\"|",
+        "492|INVOKE_VIRTUAL|2,1,7||Landroid/net/Uri$Builder;->appendQueryParameter(Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri$Builder;|",
+        "493|INVOKE_VIRTUAL|2||Landroid/net/Uri$Builder;->toString()Ljava/lang/String;|",
+        "494|MOVE_RESULT_OBJECT|1|||",
+        "495|RETURN_OBJECT|1|||",
+        "496|NOP||||",
+        "497|PACKED_SWITCH_PAYLOAD|||||SWITCH:0:91|SWITCH:1:85|SWITCH:2:79|SWITCH:3:70|SWITCH:4:61|SWITCH:5:52|SWITCH:6:43|SWITCH:7:34|SWITCH:8:25|SWITCH:9:19|SWITCH:10:13|SWITCH:11:9"
+      ]
+    }
+  ],
+  "weather_key_portability": [
+    {
+      "file": "ru.yandex.yandexmaps-31.1.5.apk",
+      "sha256": "d853b06f66b1503d1cedb17a979dc469bfc873c919e99822c3deef46cb2d84fc",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [],
+        "ads_enabled": [],
+        "AdsDisabled": [],
+        "hide_ads": [],
+        "isAdvertDisabled": [],
+        "app_ads_enabled": []
+      }
+    },
+    {
+      "file": "ru.yandex.weatherplugin_250080020_rs.apk",
+      "sha256": "d362d53b283cb0d068e37b5c292326fac6dd04b6884001ce2df2b3e7f4bd1cab",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 43747
+          }
+        ],
+        "ads_enabled": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 31252
+          }
+        ],
+        "AdsDisabled": [],
+        "hide_ads": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 36558
+          }
+        ],
+        "isAdvertDisabled": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 37267
+          }
+        ],
+        "app_ads_enabled": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 31546
+          }
+        ]
+      }
+    },
+    {
+      "file": "ru.yandex.taxi-5.98.6.apk",
+      "sha256": "7ee7decdf8dd6390e83088d19a9a537a9feeeb8974d32204d0ba2e6d05bc3692",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [],
+        "ads_enabled": [],
+        "AdsDisabled": [],
+        "hide_ads": [],
+        "isAdvertDisabled": [],
+        "app_ads_enabled": []
+      }
+    },
+    {
+      "file": "ru.yandex.weatherplugin-26.11.32.apk",
+      "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [],
+        "ads_enabled": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 37838
+          }
+        ],
+        "AdsDisabled": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 6377
+          }
+        ],
+        "hide_ads": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 43810
+          }
+        ],
+        "isAdvertDisabled": [],
+        "app_ads_enabled": [
+          {
+            "dex": "classes3.dex",
+            "string_index": 38205
+          }
+        ]
+      }
+    },
+    {
+      "file": "ru.yandex.music-2026.11.3__173.1rur.apk",
+      "sha256": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [],
+        "ads_enabled": [],
+        "AdsDisabled": [],
+        "hide_ads": [],
+        "isAdvertDisabled": [],
+        "app_ads_enabled": []
+      }
+    },
+    {
+      "file": "ru.yandex.rasp-3.75.0.apk",
+      "sha256": "7ca408d3f23c605bc15442e5abc743880d20ce6cca71ed27f73e0d66633a361c",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [],
+        "ads_enabled": [],
+        "AdsDisabled": [],
+        "hide_ads": [],
+        "isAdvertDisabled": [],
+        "app_ads_enabled": []
+      }
+    },
+    {
+      "file": "ru.yandex.mail-9.33.0.apk",
+      "sha256": "699e94e1773e3d483a1bceccea3154fbbb4485b8ef4a39797bfb05301af04827",
+      "key_occurrences": {
+        "show_disable_ads_in_about": [],
+        "ads_enabled": [],
+        "AdsDisabled": [],
+        "hide_ads": [],
+        "isAdvertDisabled": [],
+        "app_ads_enabled": []
+      }
+    }
+  ],
+  "other_yandex_sdk_sinks": [
+    {
+      "apk_file": "ru.yandex.mail-9.33.0.apk",
+      "sha256": "699e94e1773e3d483a1bceccea3154fbbb4485b8ef4a39797bfb05301af04827",
+      "class_count": 68856,
+      "method_count": 309938,
+      "ad_sdk_call_sites": [
+        {
+          "dex": "classes4.dex",
+          "method": "Lcom/yandex/mail/ads/NativeAdsProviderBase$loadAdWithListenerBridge$job$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+          "instruction_index": 27,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes4.dex",
+          "method": "Lcom/yandex/mail/ads/c;->a(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mail/ads/entity/AdKind;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+          "instruction_index": 50,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Ll26;)Ljava/lang/Object;"
+        },
+        {
+          "dex": "classes4.dex",
+          "method": "Lcom/yandex/mail/ads/h;->b()Lhy;",
+          "instruction_index": 103,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes4.dex",
+          "method": "Lcom/yandex/mail/ads/loader/source/a;->c(Llr;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+          "instruction_index": 48,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes4.dex",
+          "method": "Lcom/yandex/mail/ads/loader/source/a;->d(Llr;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+          "instruction_index": 39,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Ll26;)Ljava/lang/Object;"
+        },
+        {
+          "dex": "classes7.dex",
+          "method": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Ll26;)Ljava/lang/Object;",
+          "instruction_index": 5,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdOptions;Ll26;)Ljava/lang/Object;"
+        },
+        {
+          "dex": "classes7.dex",
+          "method": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V",
+          "instruction_index": 5,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdOptions;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes7.dex",
+          "method": "Lcom/yandex/mobile/ads/nativeads/a;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+          "instruction_index": 7,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdOptions;Ll26;)Ljava/lang/Object;"
+        }
+      ]
+    },
+    {
+      "apk_file": "ru.yandex.music-2026.11.3__173.1rur.apk",
+      "sha256": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+      "class_count": 58896,
+      "method_count": 246266,
+      "ad_sdk_call_sites": []
+    },
+    {
+      "apk_file": "ru.yandex.rasp-3.75.0.apk",
+      "sha256": "7ca408d3f23c605bc15442e5abc743880d20ce6cca71ed27f73e0d66633a361c",
+      "class_count": 99801,
+      "method_count": 541391,
+      "ad_sdk_call_sites": [
+        {
+          "dex": "classes7.dex",
+          "method": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V",
+          "instruction_index": 5,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdOptions;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes11.dex",
+          "method": "Lru/yandex/rasp/feature/ads/impl/YandexNativeAdLoader;->f(Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)Lkotlin/Unit;",
+          "instruction_index": 4,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes11.dex",
+          "method": "Lru/yandex/rasp/util/interstitialad/YandexAdfoxInterstitialAdLoader$getIInterstitialAd$1;->show(Landroid/app/Activity;)V",
+          "instruction_index": 3,
+          "reference": "Lcom/yandex/mobile/ads/interstitial/InterstitialAd;->show(Landroid/app/Activity;)V"
+        },
+        {
+          "dex": "classes11.dex",
+          "method": "Lru/yandex/rasp/util/interstitialad/YandexAdfoxInterstitialAdLoader;->k(Landroid/location/Location;Ljava/lang/Long;)V",
+          "instruction_index": 27,
+          "reference": "Lcom/yandex/mobile/ads/interstitial/InterstitialAdLoader;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;Lcom/yandex/mobile/ads/interstitial/InterstitialAdLoadListener;)V"
+        },
+        {
+          "dex": "classes11.dex",
+          "method": "Lru/yandex/rasp/util/nativead/YandexMobileAd;->initialize()V",
+          "instruction_index": 10,
+          "reference": "Lcom/yandex/mobile/ads/common/YandexAds;->initialize(Landroid/content/Context;Lcom/yandex/mobile/ads/common/InitializationListener;)V"
+        }
+      ]
+    },
+    {
+      "apk_file": "ru.yandex.taxi-5.98.6.apk",
+      "sha256": "7ee7decdf8dd6390e83088d19a9a537a9feeeb8974d32204d0ba2e6d05bc3692",
+      "class_count": 213801,
+      "method_count": 923032,
+      "ad_sdk_call_sites": [
+        {
+          "dex": "classes10.dex",
+          "method": "Lcom/yandex/mobile/ads/common/MobileAdsConfigurator;->initialize(Lm1u;)V",
+          "instruction_index": 14,
+          "reference": "Lcom/yandex/mobile/ads/common/YandexAds;->initialize(Landroid/content/Context;Lcom/yandex/mobile/ads/common/InitializationListener;)V"
+        },
+        {
+          "dex": "classes10.dex",
+          "method": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Ljava/lang/String;Ljava/lang/String;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V",
+          "instruction_index": 5,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Ljava/lang/String;Ljava/lang/String;Lcom/yandex/mobile/ads/nativeads/NativeAdOptions;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        },
+        {
+          "dex": "classes16.dex",
+          "method": "Lcom/yandex/go/ads/mobile_ads_sdk/MobileAdsInitializer$initializeMobileAds$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+          "instruction_index": 11,
+          "reference": "Lcom/yandex/mobile/ads/common/MobileAdsConfigurator;->initialize(Lm1u;)V"
+        },
+        {
+          "dex": "classes16.dex",
+          "method": "Lcom/yandex/go/ads/mobile_ads_sdk/presentation/divkit/native_banner/MobileAdsNativeBannerView;->loadAd(Lkj40;)V",
+          "instruction_index": 16,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Ljava/lang/String;Ljava/lang/String;Lcom/yandex/mobile/ads/nativeads/NativeAdLoadListener;)V"
+        }
+      ]
+    },
+    {
+      "apk_file": "ru.yandex.yandexmaps-31.1.5.apk",
+      "sha256": "d853b06f66b1503d1cedb17a979dc469bfc873c919e99822c3deef46cb2d84fc",
+      "class_count": 200939,
+      "method_count": 874212,
+      "ad_sdk_call_sites": [
+        {
+          "dex": "classes3.dex",
+          "method": "Lwb6;-><init>(Landroid/content/Context;)V",
+          "instruction_index": 5,
+          "reference": "Lcom/yandex/mobile/ads/common/MobileAds;->initialize(Landroid/content/Context;Lcom/yandex/mobile/ads/common/InitializationListener;)V"
+        },
+        {
+          "dex": "classes4.dex",
+          "method": "Lj330;->d(Lj330;Lcom/yandex/mobile/ads/nativeads/NativeAdRequestConfiguration;Lmkb1;)V",
+          "instruction_index": 7,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/nativeads/NativeAdRequestConfiguration;)V"
+        },
+        {
+          "dex": "classes4.dex",
+          "method": "Lr241;->a(Lr241;Ljava/lang/String;Lmkb1;)V",
+          "instruction_index": 28,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/nativeads/NativeAdRequestConfiguration;)V"
+        },
+        {
+          "dex": "classes6.dex",
+          "method": "Lru/yandex/yandexmaps/placecard/items/advertisement/AdvertPlacecardBannerItemView;->e(Ly01;)V",
+          "instruction_index": 28,
+          "reference": "Lcom/yandex/mobile/ads/banner/BannerAdView;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;)V"
+        },
+        {
+          "dex": "classes7.dex",
+          "method": "Lqkn;->j(Lmkb1;)V",
+          "instruction_index": 28,
+          "reference": "Lcom/yandex/mobile/ads/banner/BannerAdView;->loadAd(Lcom/yandex/mobile/ads/common/AdRequest;)V"
+        },
+        {
+          "dex": "classes10.dex",
+          "method": "Lcom/yandex/alice/ui/ads/b;->a(Ljava/lang/String;)V",
+          "instruction_index": 48,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/nativeads/NativeAdRequestConfiguration;)V"
+        },
+        {
+          "dex": "classes10.dex",
+          "method": "Lcom/yandex/alice/ui/ads/b;->h()V",
+          "instruction_index": 19,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/nativeads/NativeAdRequestConfiguration;)V"
+        },
+        {
+          "dex": "classes10.dex",
+          "method": "Lru/yandex/searchplugin/dialog/ui/b;->R(Lyap;)V",
+          "instruction_index": 25,
+          "reference": "Lcom/yandex/mobile/ads/nativeads/NativeAdLoader;->loadAd(Lcom/yandex/mobile/ads/nativeads/NativeAdRequestConfiguration;)V"
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Source APKs supplied by the user; certificate extraction alone does not cryptographically verify signatures. See corpus signature evidence for verification.",
+    "DEX references establish static reachability and contracts, not actual network requests or runtime stability.",
+    "An absent Weather key does not prove that another app has no equivalent feature.",
+    "No billing, subscription or account entitlement value is changed.",
+    "No full APK or user-specific local path is embedded."
+  ],
+  "mutation_validation": {
+    "date": "2026-12-02",
+    "kind": "production_DexBacked_method_mutation_audit",
+    "toolchain": {
+      "kotlin": "2.4.10",
+      "morphe_patcher": "1.15.1",
+      "smali": "d92701d947"
+    },
+    "result": "pass",
+    "verified_invariants": [
+      "method identity and access flags",
+      "register count",
+      "all untouched instructions and operands",
+      "all branch destinations using instruction indices",
+      "all try and handler boundaries"
+    ],
+    "android_runtime": false,
+    "dex_serialization_roundtrip": false,
+    "version": "26.11.32",
+    "methods": [
+      "Ltq;->isEnabled()Z",
+      "Lsq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "Lcd8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;"
+    ]
+  },
+  "serialized_dex_validation": {
+    "kind": "serialized_beta3_DexBacked_method_comparison",
+    "date": "2026-12-02",
+    "result": "pass",
+    "android_runtime": false,
+    "methods": [
+      {
+        "descriptor": "Ltq;->isEnabled()Z",
+        "instruction_count": 29,
+        "expected_canonical_sha256": "e676bac9cee6c6687910e722a5e8da14685a9dd5cc6c15ccac268d69610cc1ce",
+        "actual_canonical_sha256": "e676bac9cee6c6687910e722a5e8da14685a9dd5cc6c15ccac268d69610cc1ce",
+        "exact_canonical_match": true
+      },
+      {
+        "descriptor": "Lsq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "instruction_count": 32,
+        "expected_canonical_sha256": "b0789ae221c1cd08284c9e272a661a8d01be498d9fc445cc537d7f9cf92bd1df",
+        "actual_canonical_sha256": "b0789ae221c1cd08284c9e272a661a8d01be498d9fc445cc537d7f9cf92bd1df",
+        "exact_canonical_match": true
+      },
+      {
+        "descriptor": "Lcd8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+        "instruction_count": 20,
+        "expected_canonical_sha256": "d4fc21e0c74df4229af195b69d2c512a43fa4d1d0b8ff42b405665e6f4170657",
+        "actual_canonical_sha256": "d4fc21e0c74df4229af195b69d2c512a43fa4d1d0b8ff42b405665e6f4170657",
+        "exact_canonical_match": true
+      }
+    ],
+    "patched_apk_sha256": "9614ec413a1bd0d40822333cb8a237835b1cfceeeb7b55b408215f710a4521e2",
+    "patched_apk_file": "ru.yandex.weatherplugin-26.11.32-beta3.apk",
+    "toolchain": {
+      "kotlin": "2.4.10",
+      "morphe_patcher": "1.15.1",
+      "smali": "d92701d947"
+    }
+  },
+  "android_startup_comparison": {
+    "date": "2026-12-02",
+    "classification": "modified_profile_did_not_reach_original_container_within_60_seconds",
+    "workflow_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46959818238/job/143744342691",
+    "pull_request_head_commit": "7252394921a51871893e999c709708df2309cafb",
+    "checkout_merge_commit": "0abbcd2bbfcdd1c7f0beee019f7158c335d4185c",
+    "bundle_source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+    "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+    "artifact_id": 15649416721,
+    "artifact_zip_sha256": "8a96735d1a07ed1818c0b6825dd59d1b730dce5f7f1b4b40923a8cc692a6e5da",
+    "sanitized_report": "yandex-original-patched-api36.json",
+    "sanitized_report_sha256": "15be130eb8ea42793cae06dbb694660adbf45dd5edc87f0d4de9c1a3bf7ae8c8",
+    "coinstall_verdict": "confirmed_conflict_and_patched_coinstallation",
+    "all_five_expected_install_results_observed": true,
+    "system_server_unchanged_in_all_cases": true,
+    "original_classification": "process_survived_60_seconds",
+    "patched_classification": "process_survived_60_seconds",
+    "original_foreground_components": [
+      "ru.yandex.weatherplugin/.newui.container.ContainerActivity"
+    ],
+    "patched_foreground_components": [
+      "ru.yandex.weatherplugin/.ui.common.activity.SplashActivity"
+    ],
+    "original_ui": {
+      "classification": "captured",
+      "node_count": 16,
+      "label_count": 9,
+      "label_categories": [
+        "accept_or_agree",
+        "continue_or_start",
+        "location_permission",
+        "permission_choice",
+        "privacy_or_terms"
+      ],
+      "weather_nodes_present": true,
+      "system_permission_nodes_present": false,
+      "arbitrary_text_exported": false
+    },
+    "patched_ui": {
+      "classification": "dump_unreadable",
+      "timeout": false
+    },
+    "original_crash_buffer": {
+      "cleared": true,
+      "clear_exit_code": 0,
+      "clear_timeout": false,
+      "read_succeeded": true,
+      "read_exit_code": 0,
+      "read_timeout": false
+    },
+    "patched_crash_buffer": {
+      "cleared": true,
+      "clear_exit_code": 0,
+      "clear_timeout": false,
+      "read_succeeded": true,
+      "read_exit_code": 0,
+      "read_timeout": false
+    },
+    "working_startup_confirmed_for_modified_profile": false,
+    "causal_attribution_isolated": false,
+    "functional_tested": false,
+    "ads_visual_check": false,
+    "sso_tested": false,
+    "limitations": [
+      "The observed difference is between the vendor original and a newly signed APK with the six selected patches; signature, permission and patch effects have not yet been separated.",
+      "Process survival is not evidence that the modified application completed startup.",
+      "The patched UI dump was unreadable; this does not establish that the screen was blank.",
+      "Forecast operation, account login, ads and ARM64-device stability were not verified."
+    ]
+  },
+  "latest_android_startup_validation": {
+    "classification": "resigning_alone_blocks_startup",
+    "report": "weather-resigning-startup-api36.json",
+    "report_sha256": "a79d3469e8d75e8d0db5f47b5dfb3caf13ac5fe4e8c55417532503a048f5a79e",
+    "provenance": "weather-resigning-startup-provenance.json",
+    "workflow_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46965801485/job/143766269749",
+    "pull_request_head_commit": "74dd3a6b038a21b6ef29578bc58273a734c313a4",
+    "checkout_merge_commit": "752e89782fc931fc180611dd60e173e2eacddc20",
+    "executed_cases": [
+      {
+        "name": "original_no_music",
+        "apk_sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+        "startup_outcome": "container_reached",
+        "music_owner_present": false
+      },
+      {
+        "name": "resigned_no_music",
+        "apk_sha256": "d26cac220d92907ff54bff7bd00fad4962dfd2206a02fb2ce0f047297745dffd",
+        "startup_outcome": "splash_persisted",
+        "music_owner_present": false
+      }
+    ],
+    "strict_non_signature_payload": {
+      "scope": "Every non-directory ZIP entry except exact JAR signature filenames; manifest, ARSC, DEX and SDK META-INF included",
+      "original": {
+        "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+        "entries": 5104,
+        "sdk_meta_inf_entries": 155
+      },
+      "resigned": {
+        "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+        "entries": 5104,
+        "sdk_meta_inf_entries": 155
+      },
+      "identical": true
+    },
+    "prepared_but_not_launched": [
+      "permission_only",
+      "rebuild_only",
+      "without_analytics",
+      "ads_permission",
+      "vpn_permission",
+      "full_profile"
+    ],
+    "operation_boundary": "Startup blocker reproduced after resigning without DEX, resource, manifest or permission patches and without Music.",
+    "specific_mechanism_identified": false,
+    "sdk_certificate_or_server_cause_proven": false,
+    "local_packaging_audit": {
+      "file": "weather-resigning-packaging-audit.json",
+      "local_apk_sha256": "7e9ee2cfe13f0bd794aa2061417358f6929aa7dc95a63a6dd8ebcd669b8e2df9",
+      "is_the_executed_ci_apk": false,
+      "native_entries": 36,
+      "native_offsets_and_16k_alignment_preserved": true
+    },
+    "working_modified_application_confirmed": false,
+    "functional_tested": false,
+    "ads_visual_check": false,
+    "sso_tested": false
+  }
+}

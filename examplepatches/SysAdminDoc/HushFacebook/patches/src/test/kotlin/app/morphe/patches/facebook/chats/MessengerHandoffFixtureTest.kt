@@ -13,7 +13,6 @@ import app.morphe.patches.facebook.notifications.BUILDER_PARAMETER
 import app.morphe.patches.facebook.notifications.TRAY_MANAGER
 import app.morphe.patches.facebook.notifications.TRAY_NOTIFICATION
 import app.morphe.patches.facebook.notifications.isPostMethod
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -104,7 +103,8 @@ class MessengerHandoffFixtureTest {
         val kinds = ExtensionDex.classDef(handoffClass).methods.flatMap { method ->
             method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
                 .orEmpty()
-        }.filter { it.startsWith("com.facebook.") }.map { "L" + it.replace('.', '/') + ";" }.toSet()
+        }.filter { it.startsWith("com.facebook.") && it.substringAfterLast('.').first().isUpperCase() } // a class, not Messenger's package
+            .map { "L" + it.replace('.', '/') + ";" }.toSet()
         assertEquals("chat kinds the extension leaves to Messenger: $kinds", 5, kinds.size)
         return kinds
     }
@@ -125,7 +125,7 @@ class MessengerHandoffFixtureTest {
 
     @Test
     fun `each declared build has two VOIP handlers, one ring parse and one chat dispatcher, each with a local to borrow`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val kinds = extensionChatKinds()
         val pushKinds = extensionChatPushKinds()

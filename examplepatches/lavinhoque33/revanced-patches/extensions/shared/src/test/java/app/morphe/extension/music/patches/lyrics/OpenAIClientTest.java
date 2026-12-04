@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4439
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -249,6 +251,30 @@ public class OpenAIClientTest {
         String response = "1. SKIP\n2. SKIP";
         List<String> source = List.of("hello", "world");
         assertNull(OpenAIClient.mapResponse(response, source));
+    }
+
+    @Test
+    public void skipsEveryLineTrueWhenEachLineIsSkip() {
+        List<String> source = List.of("hello", "world");
+        assertTrue(OpenAIClient.skipsEveryLine("1. SKIP\n2. SKIP\n", source));
+        assertTrue(OpenAIClient.skipsEveryLine("SKIP\n\nSKIP", source));
+    }
+
+    @Test
+    public void skipsEveryLineFalseWhenALineIsAnswered() {
+        assertFalse(OpenAIClient.skipsEveryLine("1. SKIP\n2. mundo", List.of("hello", "world")));
+    }
+
+    @Test
+    public void skipsEveryLineFalseWhenLinesAreMissing() {
+        assertFalse(OpenAIClient.skipsEveryLine("1. SKIP", List.of("hello", "world")));
+        assertFalse(OpenAIClient.skipsEveryLine("1.\n2.", List.of("hello", "world")));
+    }
+
+    @Test
+    public void skipsEveryLineFalseWithoutAnswer() {
+        assertFalse(OpenAIClient.skipsEveryLine(null, List.of("hello")));
+        assertFalse(OpenAIClient.skipsEveryLine("", List.of("hello")));
     }
 
     @Test

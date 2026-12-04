@@ -37,7 +37,6 @@ public final class GboardTopRowSwipePageReconciliationTest {
                 GboardTopRowSwipeRuntime.settingsSnapshotFromProviderValues(
                         Boolean.TRUE,
                         Boolean.TRUE,
-                        Boolean.TRUE,
                         Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, "slot"),
                         Collections.nCopies(GboardTopRowSwipeSettings.SLOT_COUNT, "slot"),
                         now);

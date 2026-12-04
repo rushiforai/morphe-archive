@@ -14,7 +14,6 @@ import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -45,7 +44,7 @@ private const val NAVIGATE_TO_CARD = "StoryViewerNavigationDelegate.navigateToCa
  */
 class StorySeenMarkingFixtureTest {
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -280,9 +279,13 @@ class StorySeenMarkingFixtureTest {
         val same = code[static("Z", STORY_BUCKET, STORY_BUCKET).single()] as FiveRegisterInstruction
         val compare = code[static("Z", STORY_CARD, STORY_CARD).single()] as FiveRegisterInstruction
         val lookups = static("I", STORY_BUCKET, STORY_CARD)
-        val first = code[swap.replacing - 2] as FiveRegisterInstruction
-        assertEquals("$name: the first hook follows the first lookup of the old card", lookups.first(), swap.replacing - 2)
-        assertEquals("$name: the first lookup's result", Opcode.MOVE_RESULT, code[swap.replacing - 1].opcode)
+        val first = code[lookups.first()] as FiveRegisterInstruction
+        val lookedUp = code[lookups.first() + 1]
+        assertEquals("$name: the first lookup's result", Opcode.MOVE_RESULT, lookedUp.opcode)
+        // The first hook follows the first lookup of the old card, or, where that lookup writes its
+        // index over the old bucket or card (589), comes right before it.
+        val overwrites = (lookedUp as OneRegisterInstruction).registerA in setOf(same.registerD, first.registerD)
+        assertEquals("$name: the first hook's place", lookups.first() + if (overwrites) 0 else 2, swap.replacing)
         assertTrue("$name: the old card is looked up again after the card check", lookups.any { it > swap.check && (code[it] as FiveRegisterInstruction).registerD == swap.card })
         val move = code[swap.navigate] as FiveRegisterInstruction
         val navigate = code[swap.navigate].call!!

@@ -90,10 +90,9 @@ Choose how song credits appear, keep Output reachable with hidden player buttons
 
 [Player output](#preview-keep-player-output-controls-accessible) · [Title validation](#preview-fix-section-title-validation) · [Artist-page loading](#preview-load-artist-pages-faster) · [Offline artists](#preview-fix-offline-artist-tracks) · [Alphabet jumps](#preview-fix-track-alphabet-navigation)
 
-| Feeder | Infinity+ |
-| :--- | :--- |
-| **Get closer to article images.** Tap to open a separate viewer; pinch, pan and double-tap to inspect the details. | **Use your own Reddit OAuth client.** Open the existing sign-in flow without the app's subscription gate. Reddit API approval/access is still required. |
-| [Explore the Feeder patch →](docs/FEEDER.md) · [Before / after](#preview-zoom-article-images) | [Set up Infinity+ →](docs/INFINITY.md) · [Before / after](#preview-configure-custom-oauth-for-infinity) |
+**Infinity+** supports your own Reddit OAuth client. Reddit API approval/access is still required. [Setup](docs/INFINITY.md) · [Before / after](#preview-configure-custom-oauth-for-infinity)
+
+Feeder includes article image zoom [since 2.26.0](https://github.com/spacecowboy/Feeder/releases/tag/2.26.0). The [Feeder 2.25.0 backport](docs/FEEDER.md) remains available in Penguin v1.9.3.
 
 <a id="patch-previews"></a>
 
@@ -377,7 +376,7 @@ Show the artwork embedded in the current track rather than reusing another track
 
 <a id="previews-com-nononsenseapps-feeder"></a>
 
-### <img src="https://raw.githubusercontent.com/spacecowboy/Feeder/846b19d39b932b1a9864b4317365034f36fc4856/fastlane/metadata/android/en-US/images/icon.png" alt="Feeder app icon" width="24" height="24"> Feeder · 1 patch
+### <img src="https://raw.githubusercontent.com/spacecowboy/Feeder/846b19d39b932b1a9864b4317365034f36fc4856/fastlane/metadata/android/en-US/images/icon.png" alt="Feeder app icon" width="24" height="24"> Feeder · v1.9.3 archive
 
 <a id="preview-zoom-article-images"></a>
 

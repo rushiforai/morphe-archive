@@ -220,6 +220,7 @@ public final class SwipeFullscreenPatch {
 
     private static void haptic(Context c, int kind) {
         try {
+            if (!SwipeSettings.enabled(SwipeSettings.HAPTIC)) return;
             Vibrator v = (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;
             VibrationEffect fx;
@@ -452,7 +453,7 @@ public final class SwipeFullscreenPatch {
         @Override
         public Object invoke(Object proxy, Method m, Object[] args) throws Throwable {
             if ("dispatchTouchEvent".equals(m.getName()) && args != null && args.length == 1
-                    && args[0] instanceof MotionEvent) {
+                    && args[0] instanceof MotionEvent && SwipeSettings.enabled(SwipeSettings.SWIPE)) {
                 try {
                     if (onTouch((MotionEvent) args[0])) return Boolean.TRUE;
                 } catch (Throwable t) {

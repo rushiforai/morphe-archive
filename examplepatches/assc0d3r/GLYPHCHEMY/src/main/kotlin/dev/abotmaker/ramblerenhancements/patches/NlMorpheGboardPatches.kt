@@ -52,7 +52,7 @@ val gboardClipboardReorderPatch = bytecodePatch(
         "stationary long-press Pin/Delete popup, swipe-to-delete with Undo, and a live Settings toggle.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
@@ -73,7 +73,7 @@ val ramblerToolbarExtrasPatch = bytecodePatch(
         "quick-paste. Ported from nl-morphe-patches for Gboard 18.5.4.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
@@ -94,7 +94,7 @@ val gboardHiddenFlagsOverridePatch = bytecodePatch(
         "nl-morphe-patches for Gboard 18.5.4.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
@@ -116,7 +116,7 @@ val ramblerAtMentionSuggestionsPatch = bytecodePatch(
         "fields for Gboard 18.5.4.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,

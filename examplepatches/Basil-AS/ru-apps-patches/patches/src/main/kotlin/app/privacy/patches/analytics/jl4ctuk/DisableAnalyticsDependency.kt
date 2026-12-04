@@ -189,11 +189,62 @@ private val BETA_PRIVACY_TARGETS = mapOf(
     "com.wildberries.ru" to AppTarget(isExperimental = true, version = "7.9.1000-rustore", versionCode = 61101, minSdk = 26),
 )
 
+// December APK corpus: exact build identities; all targets remain experimental.
+private val CORPUS_PRIVACY_TARGETS = mapOf(
+    "ru.dublgis.dgismobile" to listOf(
+        AppTarget(isExperimental = true, version = "7.32.0.641.22", versionCode = 282010641, minSdk = 28),
+    ),
+    "ru.megafon.mlk" to listOf(
+        AppTarget(isExperimental = true, version = "4.71.0", versionCode = 42400552, minSdk = 23),
+    ),
+    "ru.mts.mymts" to listOf(
+        AppTarget(isExperimental = true, version = "6.81", versionCode = 150810035, minSdk = 24),
+    ),
+    "ru.nspk.mirpay" to listOf(
+        AppTarget(isExperimental = true, version = "1.66.5.350", versionCode = 415, minSdk = 24),
+    ),
+    "ru.ozon.app.android" to listOf(
+        AppTarget(isExperimental = true, version = "19.45.0", versionCode = 2733, minSdk = 26),
+    ),
+    "ru.ozon.fintech.finance" to listOf(
+        AppTarget(isExperimental = true, version = "19.45.0", versionCode = 16030356, minSdk = 26),
+    ),
+    "ru.rostel" to listOf(
+        AppTarget(isExperimental = true, version = "28.0.1.9934-rustore", versionCode = 9934, minSdk = 26),
+    ),
+    "ru.sberbankmobile" to listOf(
+        AppTarget(isExperimental = true, version = "17.15.0", versionCode = 2026062517, minSdk = 26),
+    ),
+    "ru.vtb24.mobilebanking.android" to listOf(
+        AppTarget(isExperimental = true, version = "20.22.0.3", versionCode = 2090141620, minSdk = 26),
+    ),
+    "ru.yandex.mail" to listOf(
+        AppTarget(isExperimental = true, version = "9.33.0", versionCode = 127238, minSdk = 26),
+    ),
+    "ru.yandex.music" to listOf(
+        AppTarget(isExperimental = true, version = "2026.11.3 #173.1rur", versionCode = 24026582, minSdk = 24),
+    ),
+    "ru.yandex.rasp" to listOf(
+        AppTarget(isExperimental = true, version = "3.75.0", versionCode = 35000067, minSdk = 24),
+    ),
+    "ru.yandex.taxi" to listOf(
+        AppTarget(isExperimental = true, version = "5.98.6", versionCode = 30128766, minSdk = 29),
+    ),
+    "ru.yandex.weatherplugin" to listOf(
+        AppTarget(isExperimental = true, version = "25.8.20", versionCode = 250080020, minSdk = 26),
+        AppTarget(isExperimental = true, version = "26.11.32", versionCode = 260110032, minSdk = 26),
+    ),
+    "ru.yandex.yandexmaps" to listOf(
+        AppTarget(isExperimental = true, version = "31.1.5", versionCode = 739740290, minSdk = 26),
+    ),
+)
+
 internal val DISABLE_ANALYTICS_COMPATIBILITY = LEGACY_ANALYTICS_MANIFEST_COMPATIBILITY.map { legacy ->
     Compatibility(
         packageName = requireNotNull(legacy.packageName),
         name = requireNotNull(legacy.name),
-        targets = legacy.targets + listOfNotNull(BETA_PRIVACY_TARGETS[legacy.packageName]),
+        targets = legacy.targets + listOfNotNull(BETA_PRIVACY_TARGETS[legacy.packageName]) +
+            CORPUS_PRIVACY_TARGETS[legacy.packageName].orEmpty(),
     )
 }.toTypedArray()
 
@@ -322,14 +373,8 @@ private val disableAnalyticsCollectionFlagsPatch = resourcePatch {
             mapOf(
                 "io.appmetrica.analytics.auto_tracking_enabled" to "false",
                 "io.appmetrica.analytics.location_tracking_enabled" to "false",
-                "firebase_analytics_collection_enabled" to "false",
-                "firebase_crashlytics_collection_enabled" to "false",
-                "firebase_performance_collection_enabled" to "false",
-                "firebase_performance_logcat_enabled" to "false",
-                "firebase_data_collection_default_enabled" to "false",
-                "google_analytics_adid_collection_enabled" to "false",
-                "google_analytics_deferred_deep_link_enabled" to "false",
             ).forEach { (name, value) -> application.setApplicationMetaData(name, value) }
+            application.disableFirebaseAnalyticsCollection()
         }
     }
 }

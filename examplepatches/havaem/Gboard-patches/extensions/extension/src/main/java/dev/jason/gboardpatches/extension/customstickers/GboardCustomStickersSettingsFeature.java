@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.customstickers;
 import static dev.jason.gboardpatches.extension.customstickers.GboardCustomStickersUi.runSafely;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.Locale;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 /** Custom Stickers root screen: pack list, import, keyboard options and usage. */
@@ -99,6 +101,23 @@ public final class GboardCustomStickersSettingsFeature
                     packs.isEmpty() ? null
                             : ui.text(R.string.gboard_patches_custom_stickers_pack_list_hint, ""),
                     GboardPatchesSettingsContract.SectionStyle.DEFAULT, packRows));
+            SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(hostContext);
+            sections.add(new GboardPatchesSettingsContract.Section(
+                    ui.text(R.string.gboard_patches_custom_stickers_section_typing, "While typing"),
+                    Collections.singletonList(new GboardPatchesSettingsContract.ToggleRow(
+                            ui.text(R.string.gboard_patches_custom_stickers_suggestions_title,
+                                    "Suggest stickers while typing"),
+                            ui.text(R.string.gboard_patches_custom_stickers_suggestions_summary,
+                                    ""),
+                            preferences != null,
+                            GboardCustomStickersSuggestions.enabled(preferences),
+                            value -> {
+                                if (!preferences.edit().putBoolean(
+                                        GboardCustomStickersSuggestions.PREF_ENABLED, value)
+                                        .commit()) {
+                                    throw new IllegalStateException("Unable to save stickers");
+                                }
+                            }))));
             sections.add(new GboardPatchesSettingsContract.Section(
                     ui.text(R.string.gboard_patches_custom_stickers_usage_title, "How to use"),
                     Collections.singletonList(new GboardPatchesSettingsContract.InfoRow(

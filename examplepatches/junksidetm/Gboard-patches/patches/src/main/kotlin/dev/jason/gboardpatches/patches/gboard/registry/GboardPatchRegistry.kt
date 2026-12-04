@@ -443,8 +443,8 @@ val gboardRoundedKeyboardPanelPatch = gboardPublicResourcePatch(
 @Suppress("unused")
 val gboardExpressiveKeyboardPatch = gboardPublicResourcePatch(
     featureId = "expressive_keyboard",
-    name = "Expressive Keyboard",
-    description = "Add Expressive Keyboard styles, Material 3 Expressive shapes, AGSL Liquid Glass, sounds, OpenGL shaders, and QuickJS mods to Gboard.",
+    name = "Expressive Keyboard (Beta)",
+    description = "[Beta] Add Expressive Keyboard styles, Material 3 Expressive shapes, AGSL Liquid Glass, sounds, OpenGL shaders, and QuickJS mods to Gboard.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

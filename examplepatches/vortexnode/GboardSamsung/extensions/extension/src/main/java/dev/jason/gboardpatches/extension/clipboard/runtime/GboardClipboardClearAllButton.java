@@ -11,7 +11,11 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+
+import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsRuntime;
 import android.net.Uri;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -34,7 +38,7 @@ import java.util.Locale;
  */
 final class GboardClipboardClearAllButton {
     static final String BUTTON_TAG = "gboard_patches_clipboard_clear_all_btn";
-    private static final int BUTTON_SIZE_DP = 40;
+    private static final int BUTTON_SIZE_DP = 38;
     private static final int ICON_PADDING_DP = 9;
 
     private GboardClipboardClearAllButton() {
@@ -70,6 +74,7 @@ final class GboardClipboardClearAllButton {
                     icon.setColor(iconColor);
                     button.invalidate();
                 }
+                applySiblingChipStyle(headerContainer, button, iconColor);
                 if (button.getParent() != headerContainer) {
                     if (button.getParent() instanceof ViewGroup oldParent) {
                         oldParent.removeView(button);
@@ -81,6 +86,7 @@ final class GboardClipboardClearAllButton {
             }
             ImageButton button = createButton(context, iconColor,
                     () -> clearUnpinnedItems(context, recycler, support));
+            applySiblingChipStyle(headerContainer, button, iconColor);
             attachButton(headerContainer, button);
         } catch (Throwable ignored) {
             // Never disrupt Gboard's stock clipboard layout.
@@ -188,12 +194,98 @@ final class GboardClipboardClearAllButton {
         return button;
     }
 
+    private static void applySiblingChipStyle(
+            ViewGroup headerContainer, ImageButton button, int iconColor) {
+        Context context = headerContainer.getContext();
+        if (GboardToolbarRoundChipsRuntime.isToolbarChipsEnabled(context)) {
+            int chipColor = GboardToolbarRoundChipsRuntime.resolveToolbarChipColor(headerContainer);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(chipColor);
+            button.setBackground(circle);
+            return;
+        }
+        TypedValue outValue = new TypedValue();
+        if (context.getTheme() != null && context.getTheme().resolveAttribute(
+                android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
+            button.setBackgroundResource(outValue.resourceId);
+        } else {
+            button.setBackgroundColor(Color.TRANSPARENT);
+        }
+    }
+
+    private static Drawable findSiblingChipBackground(ViewGroup headerContainer) {
+        for (int i = headerContainer.getChildCount() - 1; i >= 0; i--) {
+            View child = headerContainer.getChildAt(i);
+            if (child == null || BUTTON_TAG.equals(child.getTag())
+                    || child.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            Drawable cloned = extractClonableBackground(child);
+            if (cloned != null) {
+                return cloned;
+            }
+        }
+        return null;
+    }
+
+    private static Drawable extractClonableBackground(View view) {
+        Drawable bg = view.getBackground();
+        if (bg != null && !isTransparentColor(bg)) {
+            Drawable.ConstantState state = bg.getConstantState();
+            if (state != null) {
+                return state.newDrawable(view.getResources()).mutate();
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Drawable nested = extractClonableBackground(group.getChildAt(i));
+                if (nested != null) {
+                    return nested;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isTransparentColor(Drawable drawable) {
+        return drawable instanceof ColorDrawable cd && Color.alpha(cd.getColor()) == 0;
+    }
+
+    private static View findReferenceSibling(ViewGroup headerContainer) {
+        for (int i = headerContainer.getChildCount() - 1; i >= 0; i--) {
+            View child = headerContainer.getChildAt(i);
+            if (child != null && !BUTTON_TAG.equals(child.getTag())
+                    && child.getVisibility() == View.VISIBLE && child.isClickable()) {
+                return child;
+            }
+        }
+        return null;
+    }
+
     private static void attachButton(ViewGroup headerContainer, ImageButton button) {
         int sizePx = dpToPx(headerContainer.getContext(), BUTTON_SIZE_DP);
+        View sibling = findReferenceSibling(headerContainer);
+        if (sibling != null) {
+            int sw = sibling.getWidth();
+            int sh = sibling.getHeight();
+            if (sw > 0 && sh > 0 && Math.abs(sw - sh) <= dpToPx(headerContainer.getContext(), 6)) {
+                sizePx = Math.min(sw, sh);
+            } else if (sibling.getLayoutParams() != null
+                    && sibling.getLayoutParams().width > 0
+                    && sibling.getLayoutParams().height > 0
+                    && Math.abs(sibling.getLayoutParams().width - sibling.getLayoutParams().height)
+                    <= dpToPx(headerContainer.getContext(), 6)) {
+                sizePx = Math.min(sibling.getLayoutParams().width, sibling.getLayoutParams().height);
+            }
+        }
         ViewGroup.LayoutParams params;
         if (headerContainer instanceof LinearLayout) {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(sizePx, sizePx);
             lp.gravity = Gravity.CENTER_VERTICAL;
+            int sideMargin = dpToPx(headerContainer.getContext(), 4);
+            lp.setMarginStart(sideMargin);
+            lp.setMarginEnd(sideMargin);
             params = lp;
         } else {
             params = new ViewGroup.LayoutParams(sizePx, sizePx);

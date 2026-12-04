@@ -5,11 +5,14 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4267
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics;
 
 import app.morphe.extension.music.patches.lyrics.ui.LyricsPanelView;
+import app.morphe.extension.music.patches.lyrics.ui.PlayerLiveLyricsView;
 
 import android.app.Activity;
 import android.content.Context;
@@ -54,6 +57,9 @@ public final class LyricsPanelInstaller {
     /** Holds the tab strip and the pages of the player tabs. */
     private static final String TABBED_VIEW_ID = "bottom_sheet_tabbed_view";
 
+    /** The action bar under the player, which holds the Lyrics button of a player that has no Lyrics tab. */
+    private static final String ACTION_BAR_ID = "video_action_bar";
+
     static final int TAB_CONTENT_ID = ResourceUtils.getIdentifier(
             ResourceType.ID, "elements_component_holder");
 
@@ -67,8 +73,8 @@ public final class LyricsPanelInstaller {
 
     /** How long the panel is waited for before the attempt is given up. */
     private static final long INSTALL_TIMEOUT_MILLISECONDS = 2000;
-    private static final long[] ENABLE_BUTTON_DELAYS_MS = {0, 150, 500, 1000, 2000};
-    private static final long ENABLE_BUTTON_MIN_INTERVAL_MS = 2000;
+    private static final long[] ENABLE_TAB_DELAYS_MS = {0, 150, 500, 1000, 2000};
+    private static final long ENABLE_TAB_MIN_INTERVAL_MS = 2000;
     /** Collapses the many component callbacks of one panel opening into one attempt. */
     private static boolean installPending;
     private static WeakReference<LyricsPanelView> panelReference = new WeakReference<>(null);
@@ -91,8 +97,10 @@ public final class LyricsPanelInstaller {
                 Utils.runOnMainThread(() -> onLyricsSettingChanged(key));
             };
     private static boolean settingsListenerRegistered;
-    private static long lastEnableButtonWalkUptimeMs;
-    private static boolean enableButtonWalkPending;
+    private static long lastEnableTabUptimeMs;
+    private static boolean enableTabPending;
+    /** Scratch rectangle of {@link #isLyricsPanelVisible()}; main thread only. */
+    private static final Rect tabVisibleRect = new Rect();
 
     private LyricsPanelInstaller() {
     }
@@ -119,6 +127,11 @@ public final class LyricsPanelInstaller {
                     DeviceLyricsTab.removeTabs();
                 }
                 MiniPlayerLyrics.onSettingsChanged();
+                PlayerLiveLyricsView.onSettingsChanged();
+                return;
+            }
+            if (Settings.LYRICS_PLAYER_LIVE.key.equals(key)) {
+                PlayerLiveLyricsView.onSettingsChanged();
                 return;
             }
             if (Settings.LYRICS_SOURCE.key.equals(key)
@@ -625,6 +638,20 @@ public final class LyricsPanelInstaller {
     }
 
     /**
+     * Unlike {@link #isLyricsPanelOpen()}, a panel kept in a tab page that is scrolled away or covered
+     * does not count: this asks whether the user can see the lyrics.
+     */
+    public static boolean isLyricsPanelVisible() {
+        final LyricsPanelView panelView = panelReference.get();
+        if (isInTab(panelView)) {
+            return panelView.getParent() instanceof View content
+                    && content.getGlobalVisibleRect(tabVisibleRect)
+                    && tabVisibleRect.height() * 2 >= content.getHeight();
+        }
+        return isCurrentPanelLyrics();
+    }
+
+    /**
      * Answered by identity only, which keeps it cheap enough for the frequent overlay checks.
      *
      * @return Whether another engagement panel, such as the comments, holds the container.
@@ -780,88 +807,159 @@ public final class LyricsPanelInstaller {
         }
     }
 
-    public static void enableLyricsButton() {
+    /**
+     * The server disables the Lyrics tab of the player when it has no lyrics for the track, and the
+     * app then disables and dims the tab. The tab is enabled again so it can show third-party lyrics.
+     * The tabs can be updated after the lyrics are loaded, so it is tried more than once.
+     */
+    public static void enableLyricsTab() {
         try {
-            walkForLyricsButton();
+            if (enableTabPending) {
+                return;
+            }
+            final long now = SystemClock.uptimeMillis();
+            if (now - lastEnableTabUptimeMs < ENABLE_TAB_MIN_INTERVAL_MS) {
+                return;
+            }
+            enableTabPending = true;
+            lastEnableTabUptimeMs = now;
+            scheduleEnableLyricsTab(0);
         } catch (Exception ex) {
-            Logger.printException(() -> "enableLyricsButton failure", ex);
-            enableButtonWalkPending = false;
+            Logger.printException(() -> "enableLyricsTab failure", ex);
+            enableTabPending = false;
         }
     }
 
-    private static void walkForLyricsButton() {
-        if (enableButtonWalkPending) {
-            return;
-        }
-        final long now = SystemClock.uptimeMillis();
-        if (now - lastEnableButtonWalkUptimeMs < ENABLE_BUTTON_MIN_INTERVAL_MS) {
-            return;
-        }
-        Activity activity = Utils.getActivity();
-        if (activity == null) {
-            return;
-        }
-        String title = lyricsTitle(activity);
-        if (title == null) {
-            return;
-        }
-        final View root = activity.getWindow().getDecorView();
-        enableButtonWalkPending = true;
-        lastEnableButtonWalkUptimeMs = now;
-        scheduleEnableButtonPass(root, title, 0);
-    }
-
-    private static void scheduleEnableButtonPass(final View root, final String title, final int step) {
+    private static void scheduleEnableLyricsTab(final int step) {
         final long delay = step == 0
-                ? ENABLE_BUTTON_DELAYS_MS[0]
-                : ENABLE_BUTTON_DELAYS_MS[step] - ENABLE_BUTTON_DELAYS_MS[step - 1];
+                ? ENABLE_TAB_DELAYS_MS[0]
+                : ENABLE_TAB_DELAYS_MS[step] - ENABLE_TAB_DELAYS_MS[step - 1];
         Utils.runOnMainThreadDelayed(() -> {
             boolean scheduledNext = false;
             try {
-                final String normTitle = normalizeTitle(title);
-                boolean matched = enableLyricsButtonPass(root, title, normTitle);
-                if (!matched && step + 1 < ENABLE_BUTTON_DELAYS_MS.length) {
-                    scheduleEnableButtonPass(root, title, step + 1);
+                if (!findAndEnableLyricsTab() && step + 1 < ENABLE_TAB_DELAYS_MS.length) {
+                    scheduleEnableLyricsTab(step + 1);
                     scheduledNext = true;
                 }
             } catch (Exception ex) {
-                Logger.printException(() -> "enableLyricsButton pass failure", ex);
+                Logger.printException(() -> "enableLyricsTab pass failure", ex);
             } finally {
                 if (!scheduledNext) {
-                    enableButtonWalkPending = false;
+                    enableTabPending = false;
                 }
             }
         }, delay);
     }
 
-    private static boolean enableLyricsButtonPass(View view, String title, String normTitle) {
-        if (view.getVisibility() != View.VISIBLE) {
+    /**
+     * @return Whether the Lyrics tab was found.
+     */
+    private static boolean findAndEnableLyricsTab() {
+        return findAndEnableLyricsTabView(Utils.getActivity()) != null;
+    }
+
+    /**
+     * @return Whether the player has something that opens the lyrics: the Lyrics tab, or the Lyrics button of
+     * the action bar on a version whose player has no such tab.
+     */
+    public static boolean canOpenLyricsTab() {
+        Activity activity = Utils.getActivity();
+        return findAndEnableLyricsTabView(activity) != null || findActionBarLyricsButton(activity) != null;
+    }
+
+    /**
+     * Opens the lyrics by selecting the Lyrics tab of the player, or by pressing the Lyrics button of the
+     * action bar when the player has no such tab.
+     *
+     * @return Whether the tab or the button was found and clicked.
+     */
+    public static boolean openLyricsTab() {
+        try {
+            Activity activity = Utils.getActivity();
+            View target = findAndEnableLyricsTabView(activity);
+            if (target == null) {
+                target = findActionBarLyricsButton(activity);
+            }
+            return target != null && target.performClick();
+        } catch (Exception ex) {
+            Logger.printException(() -> "openLyricsTab failure", ex);
             return false;
         }
-        boolean matched = false;
-        CharSequence description = view.getContentDescription();
-        if (description != null) {
-            String desc = description.toString();
-            String normDesc = normalizeTitle(desc);
-            final boolean matches = isSameTitle(title, desc)
-                    || (!normTitle.isEmpty() && (normDesc.contains(normTitle) || normTitle.contains(normDesc)))
-                    || normDesc.contains("lyric");
-            if (matches) {
-                view.setEnabled(true);
-                view.setClickable(true);
-                view.setAlpha(1.0f);
-                Logger.printDebug(() -> "Enabling lyrics button: " + view.getClass().getSimpleName()
-                        + " content description: '" + desc + "'");
-                matched = true;
-            }
+    }
+
+    @Nullable
+    private static View findActionBarLyricsButton(@Nullable Activity activity) {
+        if (activity == null) {
+            return null;
+        }
+        final int actionBarId = ResourceUtils.getIdentifier(ResourceType.ID, ACTION_BAR_ID);
+        String title = lyricsTitle(activity);
+        if (actionBarId == 0 || title == null
+                || !(activity.findViewById(actionBarId) instanceof ViewGroup actionBar)) {
+            return null;
+        }
+        return findClickableWithTitle(actionBar, title);
+    }
+
+    /** The buttons of the action bar are drawn by the app, so the title may only be on their accessibility node. */
+    @Nullable
+    private static View findClickableWithTitle(View view, String title) {
+        if (view.isClickable() && view.getVisibility() == View.VISIBLE && hasTitle(view, title)) {
+            return view;
         }
         if (view instanceof ViewGroup group) {
             for (int i = 0, count = group.getChildCount(); i < count; i++) {
-                if (enableLyricsButtonPass(group.getChildAt(i), title, normTitle)) {
-                    matched = true;
+                View match = findClickableWithTitle(group.getChildAt(i), title);
+                if (match != null) {
+                    return match;
                 }
             }
         }
-        return matched;
+        return null;
+    }
+
+    private static boolean hasTitle(View view, String title) {
+        if (isSameTitle(title, view.getContentDescription())
+                || view instanceof TextView text && isSameTitle(title, text.getText())) {
+            return true;
+        }
+        var nodeInfo = view.createAccessibilityNodeInfo();
+        return nodeInfo != null && (isSameTitle(title, nodeInfo.getContentDescription())
+                || isSameTitle(title, nodeInfo.getText()));
+    }
+
+    @Nullable
+    private static View findAndEnableLyricsTabView(@Nullable Activity activity) {
+        if (activity == null) {
+            return null;
+        }
+        if (!(activity.findViewById(ResourceUtils.getIdentifier(ResourceType.ID, TABBED_VIEW_ID))
+                instanceof ViewGroup tabbedView) || tabbedView.getChildCount() == 0) {
+            return null;
+        }
+        String title = lyricsTitle(activity);
+        return title != null ? enableTabWithTitle(tabbedView.getChildAt(0), title) : null;
+    }
+
+    @Nullable
+    private static View enableTabWithTitle(View view, String title) {
+        if (isSameTitle(title, view.getContentDescription())) {
+            if (!view.isEnabled()) {
+                Logger.printDebug(() -> "Enabling Lyrics tab");
+                view.setEnabled(true);
+                view.setClickable(true);
+                view.setAlpha(1.0f);
+            }
+            return view;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                View match = enableTabWithTitle(group.getChildAt(i), title);
+                if (match != null) {
+                    return match;
+                }
+            }
+        }
+        return null;
     }
 }

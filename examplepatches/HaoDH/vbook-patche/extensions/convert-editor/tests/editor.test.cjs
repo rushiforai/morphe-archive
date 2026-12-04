@@ -41,7 +41,7 @@ function host(settings={}) {
     Response:{success:data=>({code:0,data}),error:data=>({code:1,data})},
     localConfig:{getItem:k=>state.settings[k]??null},
     localBook:{getInfo:()=>({id:state.book,lastReadChapterIndex:state.position??0}),getTableOfContent:()=>state.toc,
-      getChapterContent:p=>state.chapters[p]===undefined?null:{content:{raw:state.chapters[p]}}},
+      getChapterContent:p=>state.chapters[p]===undefined?null:{content:{raw:state.chapters[p]}},getNames:()=>state.names||{}},
     localDatabase:{get:(b,t,k)=>state.rows.get(b+'|'+t+'|'+k)??null,
       count:(b,t)=>[...state.rows.keys()].filter(key=>key.startsWith(b+'|'+t+'|')).length,
       list:(b,t,offset=0,limit=100000)=>[...state.rows.entries()].filter(([key])=>key.startsWith(b+'|'+t+'|')).slice(offset,offset+limit).map(([key,value])=>({key:key.slice((b+'|'+t+'|').length),value})),
@@ -732,9 +732,10 @@ test('shared helpers stay byte-identical with the Local extension',()=>{
   for(const name of ['ceLoadMemory','ceHasTerm','ceCountTerm','ceMemoryContext','ceTermOk','ceRemember','ceExportMemory','ceImportMemory','ceConfig','ceBook',
     'ceStylePrompt','cePlainText','ceKey','ceCached','ceDefaultSystemPrompt','cePrompt','ceError','ceCheckOutput','ceFewShot','ceTemperature','ceSplitText',
     'ceAcquire','ceRowHash','ceCacheRow','ceCached','ceClearCache','ceChapterHeading','ceKeepHeading','ceNativeMenuSupported','ceRecordError','ceLastErrorSummary',
-    'ceParsePlain','ceSendPrompt','ceSendTermsHint','ceTts','ceNormalizeNames','ceReplaceTerm','ceHeadingNumber','ceChapterContext','ceStoreTail','ceLoadAddress','ceAddressContext','ceRememberAddress'])
+    'ceParsePlain','ceSendPrompt','ceSendTermsHint','ceTts','ceNormalizeNames','ceReplaceTerm','ceHeadingNumber','ceChapterContext','ceStoreTail','ceLoadAddress','ceAddressContext','ceRememberAddress',
+    'ceLoadPeople','ceNameInText','cePeopleContext','ceRememberPerson','ceParseNameList','ceMemoryHas','ceImportNameList','ceBookExtras','ceTitleHeading','ceTocNames','ceApplyNames'])
     assert.equal(fn(local,name),fn(cloud,name),'diverged: '+name+' — apply the same change to both extensions');
-  for(const name of ['CE_ADDRESS_TABLE','CE_ADDRESS_HINT','CE_TERMS_MARK','CE_JSON_CONTRACT','CE_PLAIN_CONTRACT','CE_TAIL_SIZE','CE_MEMORY_TABLES','CE_STYLES','CE_STYLE_NAMES','CE_NUMBER_WORDS','CE_HEADING','CE_FEW_SHOT','CE_SMALL_MODEL_PROVIDERS'])
+  for(const name of ['CE_ADDRESS_TABLE','CE_ADDRESS_HINT','CE_PEOPLE_TABLE','CE_PEOPLE_HINT','CE_NAME_KINDS','CE_SAMPLE_MAX','CE_TERMS_MARK','CE_JSON_CONTRACT','CE_PLAIN_CONTRACT','CE_TAIL_SIZE','CE_MEMORY_TABLES','CE_STYLES','CE_STYLE_NAMES','CE_NUMBER_WORDS','CE_HEADING','CE_FEW_SHOT','CE_SMALL_MODEL_PROVIDERS'])
     assert.equal(v(local,name),v(cloud,name),'diverged: '+name);
 });
 
@@ -798,7 +799,7 @@ const run=(h,text)=>h.run('translate.js',text,'vi','qaa','chapterContent');
 const cacheRows=h=>[...h.rows.entries()].filter(([k])=>k.includes('|edited_chapters|')).map(([,v])=>JSON.parse(v));
 
 test('listening mode cleans text for TTS on display only and can be turned off',()=>{
-  const h=host();h.respond=()=>'Hắn hét！！！ Tăng 50% sức mạnh, đi 3~5 km...... Thật sao???\n=====\nĐạt tầng IX 😀 & cấp V.';
+  const h=host({tts_friendly:'true'});h.respond=()=>'Hắn hét！！！ Tăng 50% sức mạnh, đi 3~5 km...... Thật sao???\n=====\nĐạt tầng IX 😀 & cấp V.';
   const shown=run(h,'Nội dung gốc.').data;
   assert.equal(shown,'Hắn hét! Tăng 50 phần trăm sức mạnh, đi 3 đến 5 ki-lô-mét… Thật sao?\n\nĐạt tầng 9 và cấp 5.');
   assert.match(cacheRows(h)[0].text,/！！！/);   // cache keeps the AI text
@@ -946,4 +947,66 @@ test('address memory is learned from the reply and sent only when both character
   h.rawContent=undefined;h.respond=input=>input;
   run(h,'Lâm Động gặp Tiêu Viêm lần nữa.');assert.match(h.calls[1].body.messages[0].content,/XƯNG HÔ ĐÃ DÙNG[\s\S]*Lâm Động nói với Tiêu Viêm: ta – ngươi/);
   run(h,'Lâm Động đi một mình.');assert.ok(!h.calls[2].body.messages[0].content.includes('XƯNG HÔ ĐÃ DÙNG'));
+});
+
+test('listening mode is off by default: the edited text is shown exactly as the AI wrote it',()=>{
+  const h=host();h.respond=()=>'Tăng 50% sức mạnh, tầng IX！！！';
+  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').data,'Tăng 50% sức mạnh, tầng IX！！！');
+});
+
+// ---- 1.12.0: name list import, gender/role memory, style sample, chapter titles, TOC names ----
+test('name list import overwrites learned names, fills gaps from vBook Names and reports bad lines',()=>{
+  const h=host({'name_list_book-1':'lâm động=Lâm Động; thanh vân tông => Thanh Vân Tông = place\n# ghi chú\ndòng sai\nTiêu viêm=Tiêu Viêm=xyz'});
+  h.rows.set('book-1|ce_characters|lâm động','Lâm Đông');h.rows.set('book-1|ce_characters|Mục trần','Mục Trần');
+  h.names={'Mục trần':'Mục Thần','Ngô hạo':'Ngô Hạo','萧炎':'Tiêu Viêm'};
+  assert.ok(h.run('action.js').data.import_names);
+  const r=h.run('import-names.js');assert.equal(r.code,0);
+  assert.match(r.data,/thêm 1 tên, sửa 1 tên đã có, lấy 1 tên từ từ điển Names của vBook, bỏ qua 2 dòng sai dạng/);
+  assert.equal(h.rows.get('book-1|ce_characters|lâm động'),'Lâm Động');assert.equal(h.rows.get('book-1|ce_places|thanh vân tông'),'Thanh Vân Tông');
+  assert.equal(h.rows.get('book-1|ce_characters|Mục trần'),'Mục Trần');assert.equal(h.rows.get('book-1|ce_characters|Ngô hạo'),'Ngô Hạo');
+  assert.equal(h.rows.get('book-1|ce_characters|萧炎'),undefined);assert.equal(h.calls.length,0);
+  assert.match(h.run('import-names.js').data,/2 tên đã đúng sẵn/);
+  const empty=host();assert.equal(empty.run('import-names.js').code,1);
+  assert.ok(h.run('config.js').data['name_list_book-1']);
+});
+
+test('gender/role memory is learned once and sent only for characters in the chapter',()=>{
+  const h=host();h.rows.set('book-1|ce_characters|Lâm thanh','Lâm Thanh');
+  h.rawContent='Lâm Thanh mỉm cười.\n@@TERMS@@\n[["person","Lâm Thanh","Nữ","sư tỷ của Tiêu Viêm"],["person","Lâm Thanh","nam",""],["person","Ai Đó","nam",""],["person","Mộ Dung","không rõ",""]]';
+  run(h,'Lâm thanh mỉm cười.');assert.equal(h.rows.get('book-1|ce_people|Lâm Thanh'),'nữ, sư tỷ của Tiêu Viêm');
+  assert.equal([...h.rows.keys()].filter(k=>k.includes('|ce_people|')).length,1);
+  assert.match(h.calls[0].body.messages[0].content,/"person"/);
+  h.rawContent=undefined;h.respond=input=>input;
+  run(h,'Lâm thanh rút kiếm.');assert.match(h.calls[1].body.messages[0].content,/NHÂN VẬT ĐÃ BIẾT[\s\S]*Lâm Thanh: nữ, sư tỷ của Tiêu Viêm/);
+  run(h,'Tiêu Viêm đi một mình.');assert.ok(!h.calls[2].body.messages[0].content.includes('NHÂN VẬT ĐÃ BIẾT'));
+  assert.ok(h.run('config.js').data.ce_people===undefined);assert.ok(host({ce_advanced:'true'}).run('config.js').data.ce_people);
+});
+
+test('style sample goes into the prompt only when set, before the output contract, and keys its own cache',()=>{
+  const h=host();h.respond=input=>input;run(h,'Một chương.');assert.ok(!h.calls[0].body.messages[0].content.includes('VĂN MẪU'));
+  h.settings['style_sample_book-1']='Gió lạnh lùa qua khe cửa. '+'x'.repeat(3000);
+  run(h,'Một chương.');assert.equal(h.calls.length,2);const sys=h.calls[1].body.messages[0].content;
+  assert.match(sys,/VĂN MẪU CỦA TRUYỆN[\s\S]*Gió lạnh lùa qua khe cửa\./);assert.ok(!sys.includes('x'.repeat(1600)));
+  assert.ok(sys.indexOf('VĂN MẪU')<sys.indexOf('Chỉ trả toàn văn')||sys.indexOf('VĂN MẪU')<sys.indexOf('Trả JSON'));
+  delete h.settings['style_sample_book-1'];run(h,'Một chương.');assert.equal(h.calls.length,2);
+});
+
+test('edit_titles sends the title and keeps the AI title only when the chapter number matches',()=>{
+  const src='Chương 12: Lâm động xuất quan\nNội dung.';
+  const off=host();off.respond=input=>input;run(off,src);assert.equal(off.calls[0].body.messages[1].content,'Nội dung.');
+  const h=host({edit_titles:'true'});h.respond=()=>'Chương 12: Lâm Động xuất quan\n\nNội dung đã sửa.';
+  assert.equal(run(h,src).data,'Chương 12: Lâm Động xuất quan\n\nNội dung đã sửa.');assert.equal(h.calls[0].body.messages[1].content,src);
+  assert.match(h.calls[0].body.messages[0].content,/biên tập cả tiêu đề/);
+  assert.equal(run(h,src).data,'Chương 12: Lâm Động xuất quan\n\nNội dung đã sửa.');assert.equal(h.calls.length,1);
+  const bad=host({edit_titles:'true'});bad.respond=()=>'Chương 13: Sai số\n\nNội dung đã sửa.';
+  assert.equal(run(bad,src).data,'Chương 12: Lâm động xuất quan\n\nNội dung đã sửa.');
+  const none=host({edit_titles:'true'});none.respond=()=>'Nội dung đã sửa.';
+  assert.equal(run(none,src).data,'Chương 12: Lâm động xuất quan\n\nNội dung đã sửa.');
+});
+
+test('table of contents gets remembered names without an AI call',()=>{
+  const h=host();h.rows.set('book-1|ce_characters|Lâm động','Lâm Động');h.rows.set('book-1|ce_terms|đấu khí','Đấu Khí');
+  assert.equal(h.run('translate.js','Chương 1: Lâm động xuất quan, luyện đấu khí','vi','qaa','tableOfContent').data,'Chương 1: Lâm Động xuất quan, luyện đấu khí');
+  assert.equal(h.calls.length,0);
+  h.settings.toc_names='false';assert.equal(h.run('translate.js','Chương 1: Lâm động','vi','qaa','tableOfContent').data,'Chương 1: Lâm động');
 });

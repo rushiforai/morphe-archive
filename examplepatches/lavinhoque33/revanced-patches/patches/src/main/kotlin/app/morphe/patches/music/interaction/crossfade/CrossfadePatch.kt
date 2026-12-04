@@ -259,6 +259,7 @@ val crossfadePatch = bytecodePatch(
             )
         }
         if (!installPcmCrossfade(native.pcm)) return@execute
+        val playbackFades = installPlaybackFades(native.pcm)
         with(native) {
             queuePublication.installMediaNextHook(publicationEdits)
             log.info(native.summary())
@@ -406,6 +407,12 @@ val crossfadePatch = bytecodePatch(
                         "true",
                         setSummary = true,
                     )
+                    if (playbackFades) {
+                        addCrossfadeSwitch("morphe_music_fade_on_pause_resume", "false", setSummary = true)
+                        addCrossfadeListPreference("morphe_music_fade_on_pause_resume_duration")
+                        addCrossfadeSwitch("morphe_music_crossfade_on_seek", "false", setSummary = true)
+                        addCrossfadeListPreference("morphe_music_crossfade_on_seek_duration")
+                    }
                     adoptChild(ResourceUtils.PREFERENCE_SCREEN_TAG_NAME) {
                         setAttribute("android:key", "morphe_music_crossfade_about")
                         setAttribute("android:title", "@string/morphe_music_crossfade_about_title")

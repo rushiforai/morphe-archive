@@ -7,6 +7,7 @@
  *
  * Written by lavinhoque33, 2026-11-12
  * Modified by lavinhoque33, 2026-11-13.
+ * Modified by lavinhoque33, 2026-12-03.
  */
 
 package app.morphe.extension.music.patches.crossfade;
@@ -123,6 +124,10 @@ public final class PcmGainProcessor {
 
     public void pause(boolean paused) {
         this.paused = paused;
+    }
+
+    public boolean isPaused() {
+        return paused;
     }
 
     public synchronized float gain() {

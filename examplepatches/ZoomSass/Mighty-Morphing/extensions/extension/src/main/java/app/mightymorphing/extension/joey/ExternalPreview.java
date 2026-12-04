@@ -169,6 +169,8 @@ final class ExternalPreview {
         JSONObject root = new JSONObject(http("https://api.streamable.com/videos/" + id, null));
         String thumb = root.optString("thumbnail_url", "");
         if (thumb.isEmpty()) return null;
+        // Streamable returns the address without a protocol ("//cdn..."), which cannot load.
+        if (thumb.startsWith("//")) thumb = "https:" + thumb;
         ExternalPreview preview = new ExternalPreview(true, false);
         preview.images.add(thumb);
         return preview;

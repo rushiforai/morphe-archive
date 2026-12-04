@@ -1,3 +1,14 @@
+# [1.6.1](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.6.0...v1.6.1) (2026-12-03)
+
+### Features
+
+* **Block Blast:** the patches are for Block Blast 11.0.8 now, in place of 10.8.1, thanks to @amfakh (#42)
+
+### Bug Fixes
+
+* **Chess.com:** Game Review by Local Stockfish or Lichess works again on 4.10.29. chess.com changed how a review is put together, so every review stopped at 99% and failed
+* **Chess.com:** Stockfish no longer shows on the analysis board of a daily game you're still playing, where chess.com itself has no engine
+
 # [1.6.0](https://github.com/ImNoammm/Noams-Morphe-Patches/compare/v1.5.2...v1.6.0) (2026-11-27)
 
 ### Features

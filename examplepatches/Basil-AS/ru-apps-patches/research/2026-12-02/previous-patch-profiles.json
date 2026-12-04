@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "private_paths": false,
+  "source_attachment_count": 20,
+  "distinct_input_hash_count": 20,
+  "sets": [
+    {
+      "package": "com.avito.android",
+      "version_name": "238.5",
+      "version_code": 3653,
+      "min_sdk": 28,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "id": "com.avito.android-3653",
+      "inputs": [
+        {
+          "size_bytes": 378758186,
+          "sha256": "2efae517a7a911736751dc0f121233c5ca86164758f2cc31ca443a34b62b14c3",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "daacf92a79e66ecb221976ff4f0c06441608461826717dc593925c18a3268f9a"
+          ],
+          "file": "com.avito.android-238.5.apk"
+        }
+      ],
+      "requires_merge": false,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "com.idamob.tinkoff.android",
+      "version_name": "8.7.1",
+      "version_code": 13463,
+      "min_sdk": 29,
+      "target_sdk": 35,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "id": "com.idamob.tinkoff.android-13463",
+      "inputs": [
+        {
+          "size_bytes": 268186475,
+          "sha256": "2d80d33b9cd07fa9913da45b14f1d336a4696d91c5b800d2634906d1736fc0da",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "5df281c2e6e94a80d769679a32c0318df6855c90f511785676ebfe892b40d9d8"
+          ],
+          "file": "com.idamob.tinkoff.android-8.7.1.apk"
+        }
+      ],
+      "requires_merge": false,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask app VPN interface checks"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "com.punicapp.whoosh",
+      "version_name": "4.3.0",
+      "version_code": 428360,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "id": "com.punicapp.whoosh-428360",
+      "inputs": [
+        {
+          "size_bytes": 22209528,
+          "sha256": "d1e15447dcc195a81a1c597330dce1e5583923b4699790eaa7bbec340cd922a5",
+          "split": "config.arm64_v8a",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "file": "com.punicapp.whoosh-4.3.0-2.apk"
+        },
+        {
+          "size_bytes": 3312006,
+          "sha256": "39f5767c07c9c6792cd2d29ca41ecdf9c09e22b7159b787d8cd96a211412ee10",
+          "split": "config.xxxhdpi",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "file": "com.punicapp.whoosh-4.3.0-3.apk"
+        },
+        {
+          "size_bytes": 155994,
+          "sha256": "2a409df018b9bb64cc161e8aff3bdc4eb2b72941568a804dc6d0b6937d4c7e1f",
+          "split": "config.ru",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "file": "com.punicapp.whoosh-4.3.0-4.apk"
+        },
+        {
+          "size_bytes": 55285564,
+          "sha256": "961d0202dfb82ab5cf39ce7672eb807290d973ef4541032e3c32e1d02e3495fd",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "12607a1082202feafaa03ac22a3814f9ec770d731d87c667ce9fca7b164f6bae"
+          ],
+          "file": "com.punicapp.whoosh-4.3.0.apk"
+        }
+      ],
+      "requires_merge": true,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "com.vk.vkvideo",
+      "version_name": "2.0",
+      "version_code": 57450,
+      "min_sdk": 28,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "id": "com.vk.vkvideo-57450",
+      "inputs": [
+        {
+          "size_bytes": 34680128,
+          "sha256": "ddd6f9acebfc44550b8825f9f904301f0230279776c0bdc7ff77f499f8ebaa26",
+          "split": "config.arm64_v8a",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "file": "com.vk.vkvideo-2.0-2.apk"
+        },
+        {
+          "size_bytes": 5777829,
+          "sha256": "d5545a4dd8e4bc71469f5bf56ab53066b7b2f856ca5100f565c29e2b957bc49e",
+          "split": "config.xxxhdpi",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "file": "com.vk.vkvideo-2.0-3.apk"
+        },
+        {
+          "size_bytes": 1130842,
+          "sha256": "b54b2e2b74ec845b3c6f69a13c3bc7be983e552fd13fc4db6987876f3996c1c7",
+          "split": "config.ru",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "file": "com.vk.vkvideo-2.0-4.apk"
+        },
+        {
+          "size_bytes": 160359377,
+          "sha256": "d0a68d1c24c0fe523e4d6ff0bc7454cbeae9385586c6374847cb03118f48a985",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "057d974412032066f1b5edb1fdb550f71854189815c806b27c4d486fb4f1ef32"
+          ],
+          "file": "com.vk.vkvideo-2.0.apk"
+        }
+      ],
+      "requires_merge": true,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged.",
+        "Native signature bypass is not included in this beta3 APK profile. Startup compatibility is not established."
+      ]
+    },
+    {
+      "package": "com.yandex.bank",
+      "version_name": "0.248.2",
+      "version_code": 12255,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "id": "com.yandex.bank-12255",
+      "inputs": [
+        {
+          "size_bytes": 78055387,
+          "sha256": "1460afd22fd1f6a0f161590e2b76770119ff38ae6ef72e18b1cb0e1623c9c548",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "com.yandex.bank-0.248.2.apk"
+        }
+      ],
+      "requires_merge": false,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Fix Yandex credential permission conflict"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ],
+      "credential_declaration_validation": {
+        "name": "com.yandex.permission.READ_CREDENTIALS",
+        "protection_level": "0x00000002",
+        "declaration_count": 1,
+        "requests_and_component_gates_preserved": true,
+        "runtime_status": "unverified"
+      }
+    },
+    {
+      "package": "com.zvooq.openplay",
+      "version_name": "4.121.0rs",
+      "version_code": 512100181,
+      "min_sdk": 28,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "id": "com.zvooq.openplay-512100181",
+      "inputs": [
+        {
+          "size_bytes": 66384427,
+          "sha256": "d3866fd6f044084c28d47b08b6b0a1daa2af3cd6ded05fff6e483275e5b347db",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "a17e9fed433688971fdc6837b841b32e058c5bc171df553543042393b5c0fa77"
+          ],
+          "file": "com.zvooq.openplay-4.121.0rs.apk"
+        }
+      ],
+      "requires_merge": false,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask app VPN interface checks"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "ru.alfabank.mobile.android",
+      "version_name": "12.63.37",
+      "version_code": 2042633700,
+      "min_sdk": 28,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "id": "ru.alfabank.mobile.android-2042633700",
+      "inputs": [
+        {
+          "size_bytes": 162898640,
+          "sha256": "934e53b927b3d7268041fc74465f8b357a3f8022ead8f2c35dcb7f48d9567ea7",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "58bfa7d6fa3aa0d4e8de8a3e6ca8d5a33b376fc48b2176d37bbe58ea8cbc7a23"
+          ],
+          "file": "ru.alfabank.mobile.android-12.63.37.apk"
+        }
+      ],
+      "requires_merge": false,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "ru.aliexpress.buyer",
+      "version_name": "8.93.5.3726643",
+      "version_code": 855,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "id": "ru.aliexpress.buyer-855",
+      "inputs": [
+        {
+          "size_bytes": 22099615,
+          "sha256": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+          "split": "config.arm64_v8a",
+          "origin": "restored_user_attachment",
+          "certificate_sha256": [
+            "799e365da4af55dcd2e1744ca724f3c2079ffe2324de97b4d4f2a318684bf106"
+          ],
+          "file": "ru.aliexpress.buyer-8.93.5.3726643-2.apk"
+        },
+        {
+          "size_bytes": 14583313,
+          "sha256": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+          "split": "config.xxxhdpi",
+          "origin": "restored_user_attachment",
+          "certificate_sha256": [
+            "799e365da4af55dcd2e1744ca724f3c2079ffe2324de97b4d4f2a318684bf106"
+          ],
+          "file": "ru.aliexpress.buyer-8.93.5.3726643-3.apk"
+        },
+        {
+          "size_bytes": 60153847,
+          "sha256": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376",
+          "split": null,
+          "origin": "restored_user_attachment",
+          "certificate_sha256": [
+            "799e365da4af55dcd2e1744ca724f3c2079ffe2324de97b4d4f2a318684bf106"
+          ],
+          "file": "ru.aliexpress.buyer-8.93.5.3726643.apk"
+        }
+      ],
+      "requires_merge": true,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "ru.beeline.services",
+      "version_name": "5.52.5",
+      "version_code": 4419,
+      "min_sdk": 26,
+      "target_sdk": 37,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "id": "ru.beeline.services-4419",
+      "inputs": [
+        {
+          "size_bytes": 21226653,
+          "sha256": "5a040e1dce48647b8cee292431179c6fdede12beb3f0d1a7160a509aba14a7a9",
+          "split": "config.arm64_v8a",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "68eb7323fcffc2da329b3453b5bf59bf8443f24e1df392bd4d3f6cd681112a04"
+          ],
+          "file": "ru.beeline.services-5.52.5-2.apk"
+        },
+        {
+          "size_bytes": 20759791,
+          "sha256": "1dd8c7f1c54e482548783bac696eb26410916d89915ec416d65054fd440c4541",
+          "split": "config.xxxhdpi",
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "68eb7323fcffc2da329b3453b5bf59bf8443f24e1df392bd4d3f6cd681112a04"
+          ],
+          "file": "ru.beeline.services-5.52.5-3.apk"
+        },
+        {
+          "size_bytes": 203615217,
+          "sha256": "be22e7d1dbe35da95f2a4a9cce8ec87fae48cfbae6d66b7cfdb2073aa7d23909",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "68eb7323fcffc2da329b3453b5bf59bf8443f24e1df392bd4d3f6cd681112a04"
+          ],
+          "file": "ru.beeline.services-5.52.5.apk"
+        }
+      ],
+      "requires_merge": true,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask app VPN interface checks"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    },
+    {
+      "package": "com.wildberries.ru",
+      "version_name": "7.9.1000-rustore",
+      "version_code": 61101,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "id": "com.wildberries.ru-61101",
+      "inputs": [
+        {
+          "size_bytes": 387948704,
+          "sha256": "d71eb22b122a60badef7faa188a63ed33fd667e40bf344b681af838160199948",
+          "split": null,
+          "origin": "verified_official_download",
+          "certificate_sha256": [
+            "9588950fff4e9598e2b23eeb999bf58a033f7c54badf6a8acda22dcd79e164bc"
+          ],
+          "file": "com.wildberries.ru-7.9.1000-rustore.apk"
+        }
+      ],
+      "requires_merge": false,
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "runtime_status": "unverified",
+      "exclusions": [
+        "All original native libraries must be preserved unchanged."
+      ]
+    }
+  ]
+}

@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	탭 바 항상 표시
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	Facebook이 탭 바를 밀어서 숨기는 계정에서도 스크롤하는 동안 하단 탭 바가 그대로 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	Facebook이 탭 바를 밀어서 숨기는 계정에서도 스크롤하는 동안 탭 바가 그대로 있어요. 탭이 위에 있으면 상단 바도 함께 그대로 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	상단 바 항상 표시
 # context: description of that switch
@@ -354,6 +354,10 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 Hold back camera roll processing	카메라 롤 처리 보류
 # context: description of that switch; the report is a count of the photos and videos on the phone
 Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	"공유 추천"을 위한 카메라 롤 처리를 막아요. 이 처리는 사진과 동영상을 살펴보고 사진과 관련 정보를 업로드해요. 사진과 동영상 개수 보고도 막아요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
+Hold back motion sensors	동작 센서 보류
+# context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
+Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.	Facebook이 열려 있는 동안 흔들어서 신고하기와 휴대폰 움직임 정보 수집을 위해 동작 센서를 계속 붙잡고 있지 않게 해서, 흔들어 손전등 켜기 같은 휴대폰 제스처가 계속 작동합니다. 흔들어서 신고하기는 작동하지 않습니다. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 # context: switch title under Privacy; link history is Facebook's own name for its list of links you opened in its built-in browser, so use Facebook's wording in your language if you know it
 Stop link history in Facebook's browser	Facebook 브라우저의 링크 기록 중지
 # context: description of that switch; Facebook's own browser is the one built into the app
@@ -1973,6 +1977,12 @@ Hide the speaker button on reels	릴스의 스피커 버튼 숨기기
 Takes the speaker button off the bottom of the side of reels. A change shows from the next reel.	릴스 옆쪽 맨 아래의 스피커 버튼을 없애요. 변경 사항은 다음 릴스부터 적용돼요.
 Move the speaker above the three dots	스피커를 점 3개 위로 이동
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	스피커 버튼을 릴스 옆쪽 버튼 열의 점 3개 바로 위에 놓아요. 변경 사항은 다음 릴스부터 적용돼요.
+Speaker above the play button	재생 버튼 위에 스피커
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	스피커 버튼을 릴스를 탭하면 나오는 다른 버튼들과 함께 재생 버튼 바로 위에 놓아요. 변경 사항은 다음 릴스부터 적용돼요.
+Hide the circles behind video buttons	동영상 버튼 뒤의 원 숨기기
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	일시 정지된 릴스나 동영상 위의 재생, 건너뛰기, 스피커 버튼에서 회색 원을 없애요. 변경 사항은 다음 동영상부터 적용돼요.
+Hide the rewind and forward buttons	뒤로 감기와 앞으로 감기 버튼 숨기기
+Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	재생 버튼 옆의 뒤로 감기와 앞으로 감기 버튼을 없애요. 양쪽 어디든 두 번 탭하면 여전히 건너뛰어요. 변경 사항은 다음 동영상부터 적용돼요.
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	게시물의 감정 표현 미리보기 숨기기
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
@@ -2774,12 +2784,16 @@ Show Posts in search	검색에 게시물 표시
 Show Videos in search	검색에 동영상 표시
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	검색 결과 위 줄의 릴스 뒤에 게시물을 다시 넣어서 검색한 내용의 게시물만 볼 수 있어요.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	검색 결과 위 줄의 게시물 옆에 동영상을 넣어, 검색한 내용의 동영상만 볼 수 있어요.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	검색에서 Meta AI 탭 숨기기
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	검색 결과 위 줄에서 Meta AI를 빼요.
 Saved button in search	검색의 저장됨 버튼
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	검색창 끝에 저장됨 버튼을 넣어서 저장한 게시물과 동영상을 한 번에 열 수 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Restore feed sound after opened videos	연 동영상을 닫으면 피드 소리 복원
 A video you open plays with its sound as usual. Back in the feed, the sound is what it was before you opened it, even after a long watch.	연 동영상은 평소처럼 소리와 함께 재생돼요. 피드로 돌아오면 오래 시청한 후에도 동영상을 열기 전의 소리 상태로 돌아가요.
 Hide the Join button on posts	게시물의 가입 버튼 숨기기
-Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. A change shows on the posts drawn after it.	가입하지 않은 그룹의 게시물에서 그룹 이름 옆의 가입 버튼과 동영상 아래의 그룹 가입 바를 숨겨요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. On a group's reel, the Join or Joined button next to its name goes too. A change shows on the posts drawn after it.	가입하지 않은 그룹의 게시물에서 그룹 이름 옆의 가입 버튼과 동영상 아래의 그룹 가입 바를 숨겨요. 그룹 릴스에서도 이름 옆의 가입 또는 가입됨 버튼이 사라져요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 Hide the X on posts	게시물의 X 숨기기
 Takes the X off the top corner of posts in your feed. The three-dot menu next to it stays. A change shows on the posts drawn after it.	피드 게시물 위쪽 모서리의 X를 없애요. 옆의 점 3개 메뉴는 그대로 남아요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
 Hide friends' reactions on photos and videos	사진과 동영상의 친구 감정 표현 숨기기
@@ -2916,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	공유된 릴스의 친구 추가 팝
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	아직 친구가 아닌 사람이 보낸 릴스를 열어도 친구로 추가하라는 시트가 더 이상 나타나지 않아요. 변경 사항은 다음에 공유된 릴스부터 적용돼요.
 Light bars on the Reels tab	릴스 탭의 밝은 바
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	라이트 모드에서 릴스 탭이 상태 표시줄, 상단 바, 탭 바를 어둡게 바꾸지 않고 다른 탭과 같은 밝은 색으로 유지해요.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	다크 모드에서 밝은 탭 바
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	다크 모드에서도 탭 바가 라이트 모드 모습 그대로 어두운 아이콘과 함께 유지돼요. 반투명 바를 켜면 밝은 젖빛 유리처럼 보여요. 릴스 탭은 어두운 탭 바를 그대로 유지해요.
 Bar opacity	바 불투명도
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	반투명 바가 유지할 색의 정도를 %1$s~%2$s 사이의 퍼센트로 입력하세요. 낮을수록 피드와 흐림 효과가 더 많이 비쳐요. 비워 두면 %3$s, 흐림 효과 위에서는 %4$s(으)로 설정돼요.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	바가 색의 %1$s퍼센트를 유지하며, 흐림 효과 위에서는 %2$s퍼센트를 유지해요. 바꾸려면 숫자를 입력하세요.
@@ -3014,6 +3032,10 @@ Resume this reel	이 릴스 재개
 Cancel this reel	이 릴스 취소
 Hide stories you scrolled past	스크롤하며 지나간 스토리 숨기기
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	스토리 영역에서 스크롤하며 지나간 스토리는 보지 않았더라도 다음에 Facebook을 열 때 사라져요. 새 스토리가 올라오면 그 사람이 다시 나타나요.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	본 스토리 회색으로 표시
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	이미 본 스토리는 홈의 스토리 줄에서 흐린 회색으로 표시되어 새 스토리가 눈에 띄어요. 스토리 몰래보기와도 함께 작동해요. 다음에 홈에서 스토리를 불러올 때 적용돼요.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Hushfacebook 로고 사용
 # context: summary under Use the Hushfacebook logo
@@ -3278,6 +3300,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	이 릴스 리믹스하기
 Hold the profile tab for Activity log	프로필 탭을 길게 눌러 활동 로그 열기
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	프로필 탭을 길게 누르면 계정 전환 대신 활동 로그가 열려요. 그 자리에 메뉴 탭이 있는 계정에서는 메뉴 탭이 그렇게 해요. 계정 전환은 메뉴에서 계속할 수 있어요.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	홈 탭을 길게 눌러 Hushfacebook 설정 열기
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	홈 탭을 길게 누르면 이 설정이 열려요. 홈을 탭하면 예전처럼 작동해요. 이 기능이 꺼져 있으면 Facebook은 홈을 길게 누르는 것을 탭으로 처리해요.
 React to this comment?	이 댓글에 감정 표현을 남길까요?
 Hide reactions on a held comment	댓글을 길게 누를 때 반응 숨기기
 Hide Reply on a held comment	댓글을 길게 누를 때 답글 달기 숨기기
@@ -3335,7 +3360,7 @@ The comment box loses its sticker and avatar buttons, and the panel its GIF butt
 Facebook was closed. Import the file again.	Facebook이 닫혔어요. 파일을 다시 가져오세요.
 Hide suggested groups in Discover	둘러보기의 추천 그룹 숨기기
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	그룹 탭의 둘러보기 페이지를 비워 두어 추천 그룹을 실수로 누를 일이 없어요.
-No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	이 탭과 메뉴 맨 위 이름 옆 화살표에 점이나 숫자가 표시되지 않아요. 메뉴를 열면 새 소식은 그대로 보여요.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.	이 탭과 메뉴 및 내 프로필 맨 위 이름 옆 화살표에 점이나 숫자가 표시되지 않아요. 메뉴를 열면 새 소식은 그대로 보여요.
 Hide Message on profiles	프로필에서 메시지 숨기기
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	프로필과 페이지 상단에서 메시지 버튼을 없애요. 메시지 보내기도 포함돼요. 다음에 프로필을 열 때부터 적용돼요.
 Hide Add friend on profiles	프로필에서 친구 추가 숨기기
@@ -3359,6 +3384,9 @@ Pictures on reels show at Facebook's size.	릴스의 사진이 Facebook 크기�
 Pictures on reels show at %1$s dp.	릴스의 사진이 %1$s dp로 보여요.
 Hide profile pictures on reels	릴스의 프로필 사진 숨기기
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	릴스 하단의 프로필 사진을 없애서 사진이 있던 자리부터 작성자 이름이 시작돼요. 변경 사항은 다음 릴스부터 적용돼요.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	릴스의 네모난 프로필 사진
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	릴스 하단의 프로필 사진을 Facebook이 페이지 사진에 쓰는 둥근 네모 모양으로 그리고, 스토리나 라이브 테두리도 같은 모양으로 맞춰요. 변경 사항은 다음 릴스부터 적용돼요.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	게시물의 "번역 보기" 숨기기
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	다른 언어로 된 게시물 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요.
@@ -3382,3 +3410,27 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	문자 메시지(SMS)
 More (Android share menu)	더 보기(Android 공유 메뉴)
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	반투명 유리 게시물 메뉴
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	게시물의 점 3개 메뉴가 뒤의 피드를 흐리게 비추는 반투명 유리로 바뀌어요. 다크 모드와 라이트 모드 모두 돼요. 반투명 바와 같은 바 불투명도와 흐림 강도를 써요.
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	스크롤을 멈춘 길게 누르기 무시
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	스크롤 중인 피드를 손가락으로 멈추거나 끌고 나서 그대로 누르고 있어도 감정 표현이 열리지 않아요. 좋아요에서도, "피드 사진을 길게 눌러 감정 표현"에서도 마찬가지예요. 멈춰 있는 피드에서 길게 누르면 전처럼 작동해요.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	릴스 탭 글자 크기
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	글자 크기와 같게
+Text on the Reels tab follows Text size, like the rest of Facebook.	릴스 탭의 글자는 Facebook의 다른 부분처럼 글자 크기 설정을 따라요.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	릴스 탭의 글자가 글자 크기 설정과 상관없이 휴대폰 글꼴 크기 설정의 %1$s 크기로 표시돼요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+Text on the Reels tab will follow Text size.	릴스 탭의 글자가 글자 크기 설정을 따라요.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	릴스 탭의 글자가 휴대폰 글꼴 크기 설정의 %1$s 크기로 표시돼요.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	메뉴가 열려도 릴스 계속 재생
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	릴스의 점 3개 메뉴를 보는 동안 메뉴를 닫을 때까지 일시정지되지 않고 계속 재생돼요. "탭하여 재생"이 켜져 있든 꺼져 있든 작동해요.
+# context: switch title on the tab bar page, under Hold the Home tab for Hushfacebook settings; a long press on the Home tab shows a short list of post ages, the choices of Hide posts older than
+Hold the Home tab to pick a post age	홈 탭을 길게 눌러 게시물 기간 고르기
+# context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
+Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	홈 탭을 길게 누르면 피드 위에 뜨는 짧은 목록에서 %1$s 값을 고를 수 있고, 홈이 그 값으로 다시 로드돼요. 홈을 길게 눌러 이 설정도 열리게 해 두었다면 목록의 마지막 줄이 설정이에요.
+# context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
+Post age: %1$s	게시물 기간: %1$s

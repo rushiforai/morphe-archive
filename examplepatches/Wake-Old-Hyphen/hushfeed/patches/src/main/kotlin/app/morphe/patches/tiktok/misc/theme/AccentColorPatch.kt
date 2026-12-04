@@ -10,7 +10,6 @@ import app.morphe.patcher.patch.listDecodableFiles
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.packageMetadata
-import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.colorOption
@@ -19,6 +18,7 @@ import app.morphe.patches.tiktok.misc.branding.readXml
 import app.morphe.patches.tiktok.misc.diagnostics.BUILD_DETAILS_ASSET
 import app.morphe.patches.tiktok.misc.diagnostics.BuildDetails
 import app.morphe.patches.tiktok.misc.diagnostics.buildDetailsPatch
+import app.morphe.patches.tiktok.misc.settings.configurableResourcePatch as resourcePatch
 import app.morphe.util.releaseResourceTable
 import java.io.File
 import java.util.Locale
@@ -45,14 +45,16 @@ internal val ACCENT_PRESETS: Map<String, String> = linkedMapOf(
 )
 
 @Suppress("unused")
-val accentColorPatch = patch(
+val accentColorPatch = resourcePatch(
     name = "Accent color",
     description = "Swaps the red of TikTok's main buttons and red text for blue, green, purple, " +
         "orange, teal or a color code you type in this patch's options, or for the color of the " +
         "phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. " +
         "Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save " +
-        "bookmark can take colors of their own. It's built in while patching, so only patching " +
-        "again without it undoes it.",
+        "bookmark can take colors of their own. The buttons and red text can switch between " +
+        "TikTok's red, the five colors and a color of your own later in Hushfeed settings > App, " +
+        "without patching again, and so can the follow plus, the unread dots, the like heart, the " +
+        "save bookmark and the text on Lynx pages.",
     default = false,
 ) {
     category("Interface")
@@ -92,8 +94,32 @@ val accentColorPatch = patch(
             "Android 11 and older keep TikTok's red. The soft see-through reds stay as they are.",
         required = false,
     )
-    // The text on Lynx pages, the search page's suggested words among them, carries its own colors (#163).
-    dependsOn(lynxTextAccentPatch { followWallpaper == true || solidAccent(accent) != TIKTOK_ACCENT })
+    val inAppPicker by booleanOption(
+        key = "inAppPicker",
+        default = true,
+        title = "Picker in Hushfeed settings",
+        description = "Adds Accent color, Lynx text color, Like color and Save color to Hushfeed " +
+            "settings > App, so the buttons, the red text, the follow plus, the unread dots, the text " +
+            "on Lynx pages, the like heart and the save bookmark can take TikTok's red, one of the five " +
+            "colors or a color of your own without patching again. Turn this off if a 32-bit Morphe " +
+            "Manager runs out of memory: the colors above then stay.",
+        required = false,
+    )
+    // The text on Lynx pages, the search page's suggested words among them, carries its own colors
+    // (#163). With the picker its hooks are in whatever was picked here, for Lynx text color (#591).
+    dependsOn(lynxTextAccentPatch { followWallpaper == true || solidAccent(accent) != TIKTOK_ACCENT || inAppPicker != false })
+    // The picker in Hushfeed settings rides AMOLED dark mode's theme hooks (#591).
+    dependsOn(accentPickSwitchPatch { inAppPicker != false })
+    // The like heart, the save bookmark, the follow plus and the unread badges aren't theme tokens,
+    // so the picker recolors their files as TikTok loads them, from the colors patched here (#591).
+    dependsOn(reactionPickPatch({ inAppPicker != false }) { version ->
+        reactionPickFacts(
+            version,
+            checkedAccent(likeColor, "Like color"),
+            checkedAccent(saveColor, "Save color"),
+            if (followWallpaper == true) null else checkedAccent(accent),
+        )
+    })
     execute {
         // Checked before anything is read or written, so a refused color changes nothing.
         val target = checkedAccent(accent)
@@ -110,6 +136,8 @@ val accentColorPatch = patch(
             isDecoded = { name -> name in decodable || decodedRoots.any { it.resolve(name).isFile } },
         )
         if (collisions.isNotEmpty()) throw PatchException(renamedPathsRefusal(collisions.size, "Accent color"))
+        // The picker's tokens, read before anything is written (#591): a refusal changes nothing.
+        val pickTokens = if (inAppPicker != false) checkAccentPick() else null
         // The like heart and the save bookmark (#369), recolored in memory before anything is written.
         val reactionPictures = mutableListOf<Pair<File, ByteArray>>()
         for (reaction in reactionRecolors(packageMetadata.versionName, likeTarget, saveTarget)) {
@@ -141,7 +169,8 @@ val accentColorPatch = patch(
                 reactionPictures += animation to json.toByteArray(Charsets.UTF_8)
             }
         }
-        if (wallpaper || target != TIKTOK_ACCENT) {
+        val recolor = wallpaper || target != TIKTOK_ACCENT
+        if (recolor) {
             // This build's accent tokens, or a refusal: a name carried over from another build is a guess.
             val tokens = accentTokens(packageMetadata.versionName)
             val iconNames = accentIcons(packageMetadata.versionName)
@@ -186,6 +215,8 @@ val accentColorPatch = patch(
             val (lynxPlain, lynxSystem) = lynxColorEntries(wallpaper, target)
             for (file in files) {
                 document(file.relativeTo(resourceFile(".")).invariantSeparatorsPath).use {
+                    // The picker's shades come from TikTok's own values, so they go in before the recolor.
+                    if (pickTokens != null) addAccentPickSiblings(it, pickTokens)
                     recolorAccentItems(it, tokens, accentRecolor(wallpaper, target, wallpaperLiterals))
                 }
             }
@@ -209,6 +240,14 @@ val accentColorPatch = patch(
             // The names the Lynx text hook looks up when a page asks for one of these reds.
             appendColorEntries(lynxFiles.first, lynxPlain)
             if (lynxSystem != null) appendColorEntries(lynxFiles.second, lynxSystem)
+        }
+        if (pickTokens != null) {
+            if (!recolor) {
+                for (file in accentStyleFiles()) {
+                    document(file.relativeTo(resourceFile(".")).invariantSeparatorsPath).use { addAccentPickSiblings(it, pickTokens) }
+                }
+            }
+            writeAccentPickResources(pickTokens)
         }
         for ((file, bytes) in reactionPictures) file.writeBytes(bytes)
         BuildDetails.applied(resourceFile(BUILD_DETAILS_ASSET), "accentColor")

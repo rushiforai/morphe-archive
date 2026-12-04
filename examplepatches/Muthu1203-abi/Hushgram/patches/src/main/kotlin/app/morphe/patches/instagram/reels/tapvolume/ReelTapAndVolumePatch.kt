@@ -39,6 +39,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.speed.RESUME_PLAYER_TRACE
 import app.morphe.patches.instagram.reels.speed.reelsResumePlayers
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -131,6 +132,8 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * A no goes on to the pause as before, so Instagram's default and Pause are Instagram's own tap.
  * Keep playing still lets a tap on the play icon over a reel pause it: every touch on
  * IgFragmentActivity goes to the extension first, which notes one that lands on the icon (#554).
+ * The same touches tell the extension when each gesture ended, so a long press on a reel that
+ * arrives after its finger lifted or moved away returns before Instagram acts on it (#992).
  *
  * Found and checked before anything changes: a build that differs stops the patch naming what it
  * couldn't find.
@@ -153,10 +156,16 @@ val reelTapAndVolumePatch = bytecodePatch(
         val volumeSite = findVolumeSite()
         val speakerSite = findSpeakerSite(tapSite, volumeSite)
         val touch = findPlayIconTouch()
+        // The long press buttons (#943) are optional: a build whose sheet the patch can't read keeps Instagram's sheet.
+        val longPress = findLongPressButtons()
+        // A reel's long press is checked against the finger (#992) only where the touch hook sees every gesture.
+        val longPresses = if (touch != null) findReelLongPress() else null
         applyReelTap(tapSite)
         applyKeepMuted(volumeSite)
         speakerSite?.let { applySpeaker(it) }
         touch?.let { applyPlayIconTouch(it) }
+        longPress?.let { applyLongPressButtons(it) }
+        longPresses?.let { applyReelLongPress(it) }
         enableStatus("reelTapAndVolume")
     }
 }
@@ -839,7 +848,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

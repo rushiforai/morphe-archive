@@ -5,6 +5,8 @@
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
+ * Modified by lavinhoque33, 2026-12-03.
+ *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
 
@@ -30,18 +32,23 @@ import app.morphe.patches.youtube.utils.extension.Constants.SPANS_PATH
 import app.morphe.patches.youtube.utils.fix.litho.lithoLayoutPatch
 import app.morphe.patches.youtube.utils.patch.PatchList.HIDE_COMMENTS_COMPONENTS
 import app.morphe.patches.youtube.utils.playertype.playerTypeHookPatch
+import app.morphe.patches.youtube.utils.playservice.is_21_46_or_greater
+import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.resourceid.sharedResourceIdPatch
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.util.Utils.printWarn
+import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.getWalkerMethod
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
 import app.morphe.util.injectHideViewCall
+import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -68,6 +75,7 @@ val commentsComponentPatch = bytecodePatch(
         lazilyConvertedElementHookPatch,
         playerTypeHookPatch,
         sharedResourceIdPatch,
+        versionCheckPatch,
         commentsPanelPatch,
     )
 
@@ -154,6 +162,37 @@ val commentsComponentPatch = bytecodePatch(
             printWarn(
                 "Live chat scroll to bottom button not found. 'Hide live chat scroll to bottom button' will not work."
             )
+        }
+
+        // endregion
+
+        // region hide live chat gift button
+
+        // Newer app targets can also inflate the button container from a view stub, or use a placeholder view,
+        // so the container returned is hidden instead of the view found by its id.
+        JewelsButtonContainerFingerprint.matchAll().forEach { match ->
+            match.method.apply {
+                findInstructionIndicesReversedOrThrow(Opcode.RETURN_OBJECT).forEach { index ->
+                    val register = getInstruction<OneRegisterInstruction>(index).registerA
+
+                    addInstructionsAtControlFlowLabel(
+                        index,
+                        "invoke-static { v$register }, " +
+                                "$COMMENTS_FILTER_CLASS_DESCRIPTOR->hideLiveChatGiftButton(Landroid/view/View;)V"
+                    )
+                }
+            }
+        }
+
+        // 21.46+ can show the button as an overlay above a placeholder, and the placeholder keeps its space
+        // in the chat input bar. Use the inline button container instead.
+        if (is_21_46_or_greater) {
+            LiveChatJewelsButtonOverlayFeatureFlagFingerprint.let {
+                it.method.insertLiteralOverride(
+                    it.instructionMatches.first().index,
+                    "$COMMENTS_FILTER_CLASS_DESCRIPTOR->useLiveChatGiftButtonOverlay(Z)Z"
+                )
+            }
         }
 
         // endregion

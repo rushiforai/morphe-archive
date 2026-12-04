@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T20:34:00",
-  "description": "## [0.9.5](https://github.com/stivencop-lab/PatchLab/compare/v0.9.4...v0.9.5) (2026-12-02)\n\n### 🐛 Bug Fixes\n\n* **youtube:** remove experimental flag from all targets ([#15](https://github.com/stivencop-lab/PatchLab/issues/15)) ([15a177e](https://github.com/stivencop-lab/PatchLab/commit/15a177eb472987e40b4c9ffc32d859db8c89a2e7))",
-  "download_url": "https://github.com/stivencop-lab/PatchLab/releases/download/v0.9.5/patches-0.9.5.mpp",
+  "created_at": "2026-12-03T10:46:44",
+  "description": "## [0.11.1](https://github.com/stivencop-lab/PatchLab/compare/v0.11.0...v0.11.1) (2026-12-03)\n\n### 🐛 Bug Fixes\n\n* **youtube:** restore exact Smali labels in SpoofVideoStreamsHelper ([43dfee8](https://github.com/stivencop-lab/PatchLab/commit/43dfee8d86d72704f017e8b77fd4488e9b8a61fb))",
+  "download_url": "https://github.com/stivencop-lab/PatchLab/releases/download/v0.11.1/patches-0.11.1.mpp",
   "signature_download_url": "",
-  "version": "0.9.5"
+  "version": "0.11.1"
 }

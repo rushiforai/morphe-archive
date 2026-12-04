@@ -172,6 +172,8 @@ final class GboardCustomStickersViews {
             String label = String.format(Locale.ROOT, labels.item, i + 1);
             if (isCover) label += ", " + labels.cover;
             if (isSelected) label += ", " + labels.selected;
+            String tags = pack.tagsOf(fileName);
+            if (!tags.isEmpty()) label += ", " + tags;
             cell.setContentDescription(label);
             cell.setClickable(true);
             cell.setFocusable(true);
@@ -197,6 +199,11 @@ final class GboardCustomStickersViews {
                         FrameLayout.LayoutParams.WRAP_CONTENT,
                         FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
             }
+            if (!tags.isEmpty()) {
+                cell.addView(badge(context, density, "#", accent), new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END));
+            }
             TextView photo = badge(context, density, labels.photo, 0xCC5F6368);
             photo.setVisibility(View.GONE);
             cell.addView(photo, new FrameLayout.LayoutParams(
@@ -221,6 +228,59 @@ final class GboardCustomStickersViews {
         }
         loadThumbnails(images, files, photoBadges);
         return grid;
+    }
+
+    /** One row per sticker: its picture and its tags, or {@code noTags}. Tap to edit. */
+    static View createTagList(Context context, GboardCustomStickersStore.Pack pack,
+            String noTags, StickerClick click) {
+        float density = density(context);
+        int primary = resolveColor(context, android.R.attr.textColorPrimary,
+                isNight(context) ? Color.WHITE : Color.BLACK);
+        int secondary = resolveColor(context, android.R.attr.textColorSecondary,
+                isNight(context) ? 0xFFBDBDBD : 0xFF5F6368);
+        LinearLayout list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        List<ImageView> images = new ArrayList<>();
+        List<File> files = new ArrayList<>();
+        for (int i = 0; i < pack.stickers.size(); i++) {
+            String fileName = pack.stickers.get(i);
+            int position = i;
+            String tags = pack.tagsOf(fileName);
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(px(density, 64));
+            row.setPadding(px(density, 16), px(density, 6), px(density, 16), px(density, 6));
+            row.setBackgroundResource(selectableBackground(context));
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(view -> click.onClick(fileName, position));
+
+            ImageView image = new ImageView(context);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int inset = px(density, 4);
+            image.setPadding(inset, inset, inset, inset);
+            image.setBackground(tile(density, 0, 0));
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(image, new LinearLayout.LayoutParams(px(density, 48), px(density, 48)));
+
+            TextView text = new TextView(context);
+            text.setText(tags.isEmpty() ? noTags : tags);
+            text.setTextSize(TypedValue.COMPLEX_UNIT_SP, tags.isEmpty() ? 14f : 16f);
+            text.setTextColor(tags.isEmpty() ? secondary : primary);
+            text.setMaxLines(2);
+            text.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            textParams.setMarginStart(px(density, 16));
+            row.addView(text, textParams);
+
+            list.addView(row);
+            images.add(image);
+            files.add(GboardCustomStickersStore.stickerFile(context, pack.id, fileName));
+        }
+        loadThumbnails(images, files, null);
+        return list;
     }
 
     private static TextView badge(Context context, float density, String text, int color) {

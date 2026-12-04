@@ -2,7 +2,8 @@
 
 package app.edbfi.extension.shared.imgur;
 
-import android.net.Uri;
+import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -10,21 +11,19 @@ import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+/** The apps' hooks into the Imgur rules of {@code behaviour/app/imgur/api}, and Imgur's API over HTTPS. */
 public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-    private static final Pattern TITLED_ALBUM_PATH = Pattern.compile("/(a|gallery)/[^/]+-([A-Za-z0-9]{1,32})/*");
+    // Covers give up sooner than the album viewer, which waits as long as rif's own requests.
+    private static final int COVER_TIMEOUT_MS = 4000;
 
     private Imgur() {}
 
@@ -60,50 +59,26 @@ public final class Imgur {
         }
     }
 
+    /** Called by the app's Imgur ID cleanup with one path segment, before it cuts the segment at the first dash. */
     @Export
-    public static String albumUrl(String link) {
-        URI page = page(link);
-        return albumEndpoint(id(link), page != null && page.getRawPath().startsWith("/gallery/"));
+    public static String withoutTitle(String segment) {
+        return ImgurLinks.withoutTitle(segment);
     }
 
-    @Export
-    public static Uri albumUri(String link, boolean gallery) {
-        return Uri.parse(albumEndpoint(id(link), gallery));
-    }
-
-    @Export
-    public static String imageUrl(String link) {
-        return API + "image/" + id(link);
-    }
-
-    @Export
-    public static String normalizeAlbumLink(String link) {
-        URI parsed = page(link);
-        if (parsed == null) {
-            return link;
+    /** The thumbnail of this size of the album's cover for an Imgur album link, or null for none. */
+    public static String cover(String link, String clientId, String size) {
+        String album = ImgurLinks.albumIdOrNull(link);
+        if (album == null) {
+            return null;
         }
-        String path = parsed.getRawPath();
-        boolean gallery = path.startsWith("/gallery/");
-        if (!gallery && !path.startsWith("/a/")) {
-            return link;
+        try {
+            return ImgurAlbums.thumbnail(ImgurAlbums.cover(album, api(clientId)), size);
+        } catch (IOException | JSONException | RuntimeException noCover) {
+            return null;
         }
-        String id = id(link);
-        return id.isEmpty() ? link : "https://imgur.com" + (gallery ? "/gallery/" : "/a/") + id;
     }
 
-    @Export
-    public static String titledCommentCoverModel(String link, String stockModel) {
-        URI parsed = page(link);
-        if (parsed == null) {
-            return stockModel;
-        }
-        Matcher titled = TITLED_ALBUM_PATH.matcher(parsed.getRawPath());
-        if (!titled.matches() || !isId(titled.group(2))) {
-            return stockModel;
-        }
-        return "https://imgur.com/" + titled.group(1) + "/" + titled.group(2);
-    }
-
+    /** A post's cover model: for a thumbnail-less post that links an Imgur album, the album's page. */
     @Export
     public static String postCoverModel(JSONObject post, String original) {
         if (original != null || post == null || post.optBoolean("over_18") || post.optBoolean("spoiler")) {
@@ -114,158 +89,60 @@ public final class Imgur {
             return original;
         }
         String url = post.optString("url");
-        URI parsed = page(url);
-        if (parsed == null || !isAlbumPath(parsed.getRawPath()) || id(url).isEmpty()) {
-            return original;
-        }
-        return normalizeAlbumLink(url);
+        String album = ImgurLinks.isPage(url) ? ImgurLinks.albumIdOrNull(url) : null;
+        return album == null ? original : "https://imgur.com/a/" + album;
     }
 
+    /** An image model for Glide: an Imgur album page becomes its cover's thumbnail; anything else stays. */
     @Export
     public static String resolveCoverModel(String url, String clientId) {
-        URI parsed = page(url);
-        if (parsed == null || !isAlbumPath(parsed.getRawPath())) {
+        if (!ImgurLinks.isPage(url) || ImgurLinks.albumIdOrNull(url) == null) {
             return url;
         }
-        String cover = coverUrl(url, parsed.getRawPath().startsWith("/gallery/"), clientId, true);
+        String cover = cover(url, clientId, "m");
         return cover != null ? cover : url;
     }
 
-    @Export
-    public static String coverUrl(Uri page, boolean gallery, String clientId) {
-        return coverUrl(page.toString(), gallery, clientId, false);
+    /** Imgur's API with this client ID, over HTTPS on the calling thread, with the covers' timeouts. */
+    public static ImgurAlbums.Api api(String clientId) {
+        return api(clientId, COVER_TIMEOUT_MS);
     }
 
-    private static String coverUrl(String page, boolean gallery, String clientId, boolean retryImage) {
-        String albumId = id(page);
-        if (albumId.isEmpty()) {
-            return null;
-        }
-        try {
-            String album = readMetadata(albumEndpoint(albumId, gallery), clientId);
-            if (album != null) {
-                return coverFromJson(album);
-            }
-            if (retryImage) {
-                String image = readMetadata(API + "image/" + albumId, clientId);
-                if (image != null) {
-                    return imageCoverFromJson(image);
-                }
-            }
-        } catch (IOException | JSONException ignored) {
-            // The original Glide model remains available when metadata cannot be resolved.
-        }
-        return null;
+    /** Imgur's API with this client ID, over HTTPS on the calling thread. */
+    public static ImgurAlbums.Api api(String clientId, int timeoutMs) {
+        return path -> get(API + path, clientId, timeoutMs);
     }
 
-    // Only a missing album can be a gallery submission containing a single image.
-    private static String readMetadata(String url, String clientId) throws IOException {
+    private static ImgurAlbums.Reply get(String url, String clientId, int timeoutMs) throws IOException {
         HttpsURLConnection request = (HttpsURLConnection) new URL(url).openConnection();
         try {
             request.setInstanceFollowRedirects(false);
-            request.setConnectTimeout(4000);
-            request.setReadTimeout(4000);
+            request.setConnectTimeout(timeoutMs);
+            request.setReadTimeout(timeoutMs);
+            request.setUseCaches(false);
             request.setRequestProperty("Authorization", "Client-ID " + clientId);
             request.setRequestProperty("Accept", "application/json");
             int status = request.getResponseCode();
-            if (status == 404) {
-                return null;
-            }
-            if (status != 200) {
-                throw new IOException("Imgur metadata returned HTTP " + status);
-            }
-            try (InputStream body = request.getInputStream()) {
-                return readResponse(body);
-            }
+            InputStream body = status >= 400 ? request.getErrorStream() : request.getInputStream();
+            return new ImgurAlbums.Reply(status, body == null ? new byte[0] : readResponse(body));
         } finally {
             request.disconnect();
         }
     }
 
-    static String imageCoverFromJson(String json) throws JSONException {
-        JSONObject data = new JSONObject(json).optJSONObject("data");
-        Object id = data == null ? null : data.opt("id");
-        return id instanceof String && isId((String) id) ? "https://i.imgur.com/" + id + "m.jpg" : null;
-    }
-
-    static String coverFromJson(String json) throws JSONException {
-        JSONObject data = new JSONObject(json).optJSONObject("data");
-        if (data == null) {
-            return null;
-        }
-        String cover = data.optString("cover");
-        if (isId(cover)) {
-            return "https://i.imgur.com/" + cover + "m.jpg";
-        }
-        JSONArray images = data.optJSONArray("images");
-        if (images == null) {
-            return null;
-        }
-        for (int index = 0; index < images.length(); index++) {
-            JSONObject image = images.optJSONObject(index);
-            String id = image == null ? "" : image.optString("id");
-            if (isId(id)) {
-                return "https://i.imgur.com/" + id + "m.jpg";
+    private static byte[] readResponse(InputStream input) throws IOException {
+        try (InputStream stream = input) {
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[8192];
+            int count;
+            while ((count = stream.read(chunk)) >= 0) {
+                if (buffer.size() + count > MAX_RESPONSE_BYTES) {
+                    // Imgur answered: IOException means no answer (ImgurAlbums.Api).
+                    throw new IllegalStateException("Imgur response exceeded the size limit");
+                }
+                buffer.write(chunk, 0, count);
             }
+            return buffer.toByteArray();
         }
-        return null;
-    }
-
-    static String id(String link) {
-        if (link == null) {
-            return "";
-        }
-        String segment = link;
-        URI parsed = page(link);
-        if (parsed != null) {
-            String path = parsed.getRawPath().replaceFirst("/+$", "");
-            segment = path.substring(path.lastIndexOf('/') + 1);
-        }
-        segment = segment.substring(segment.lastIndexOf('-') + 1)
-                .replaceFirst("(?i)\\.(jpg|jpeg|png|gifv?|mp4|webp)$", "");
-        return isId(segment) ? segment : "";
-    }
-
-    private static boolean isAlbumPath(String path) {
-        return path.startsWith("/a/") || path.startsWith("/gallery/");
-    }
-
-    private static boolean isId(String value) {
-        return value.matches("[A-Za-z0-9]{1,32}") && !value.equals("null");
-    }
-
-    private static URI page(String link) {
-        if (link == null) {
-            return null;
-        }
-        try {
-            URI uri = new URI(link);
-            String host = uri.getHost();
-            if (("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
-                    && ("imgur.com".equalsIgnoreCase(host) || "www.imgur.com".equalsIgnoreCase(host)
-                    || "i.imgur.com".equalsIgnoreCase(host)) && uri.getPort() == -1 && uri.getRawUserInfo() == null) {
-                return uri;
-            }
-        } catch (URISyntaxException ignored) {
-            // A bare ID is resolved separately.
-        }
-        return null;
-    }
-
-    private static String albumEndpoint(String id, boolean gallery) {
-        return API + (gallery ? "gallery/album/" : "album/") + id;
-    }
-
-    private static String readResponse(InputStream input) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        byte[] chunk = new byte[8192];
-        int count;
-        while ((count = input.read(chunk)) >= 0) {
-            if (buffer.size() + count > MAX_RESPONSE_BYTES) {
-                throw new IOException("Imgur album response exceeded the size limit");
-            }
-            buffer.write(chunk, 0, count);
-        }
-        return new String(buffer.toByteArray(), StandardCharsets.UTF_8);
     }
 }

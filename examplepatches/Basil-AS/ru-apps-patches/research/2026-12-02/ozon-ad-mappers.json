@@ -1,0 +1,630 @@
+{
+  "schema_version": 1,
+  "package": "ru.ozon.app.android",
+  "version_name": "19.45.0",
+  "version_code": 2733,
+  "apk_sha256": "21e88d4f4f9220e0a42272d5c79a39d5bb394e995afa141949373d4d6e5400d5",
+  "canonical_format": "Method.appInterfaceCanonical, full method range; reproduced by scripts/java/ApkCorpusScan.java",
+  "mutation": "Replace each return with const-zero in its original instruction location, followed by return of the same register. Preserve all original getters and branch destinations.",
+  "runtime_observed": false,
+  "methods": [
+    {
+      "dex": "classes7.dex",
+      "class": "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/AdvBannerV4PlainViewMapper;",
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;",
+      "method": "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/AdvBannerV4PlainViewMapper;->canMap(Ljava/lang/Object;)Z",
+      "access_flags": 1,
+      "registers": 4,
+      "try_count": 0,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "instance-of",
+          "registers": [
+            0,
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "check-cast",
+          "registers": [
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 6,
+          "opcode": "invoke-virtual",
+          "registers": [
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;->getDesignType()Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO$DesignTypeDTO;"
+        },
+        {
+          "index": 4,
+          "address_code_units": 9,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 5,
+          "address_code_units": 10,
+          "opcode": "invoke-virtual",
+          "registers": [
+            0
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO$DesignTypeDTO;->getType()Ljava/lang/String;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 13,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 7,
+          "address_code_units": 14,
+          "opcode": "const-string",
+          "registers": [
+            1
+          ],
+          "string": "PLAIN1"
+        },
+        {
+          "index": 8,
+          "address_code_units": 16,
+          "opcode": "invoke-static",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->d(Ljava/lang/Object;Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 9,
+          "address_code_units": 19,
+          "opcode": "move-result",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 10,
+          "address_code_units": 20,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 11,
+          "address_code_units": 22,
+          "opcode": "invoke-virtual",
+          "registers": [
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;->getItems()Ljava/util/List;"
+        },
+        {
+          "index": 12,
+          "address_code_units": 25,
+          "opcode": "move-result-object",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 13,
+          "address_code_units": 26,
+          "opcode": "invoke-interface",
+          "registers": [
+            3
+          ],
+          "reference": "Ljava/util/List;->size()I"
+        },
+        {
+          "index": 14,
+          "address_code_units": 29,
+          "opcode": "move-result",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 15,
+          "address_code_units": 30,
+          "opcode": "const/4",
+          "registers": [
+            0
+          ],
+          "literal": 1
+        },
+        {
+          "index": 16,
+          "address_code_units": 31,
+          "opcode": "if-le",
+          "registers": [
+            3,
+            0
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 17,
+          "address_code_units": 33,
+          "opcode": "return",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 18,
+          "address_code_units": 34,
+          "opcode": "const/4",
+          "registers": [
+            3
+          ],
+          "literal": 0
+        },
+        {
+          "index": 19,
+          "address_code_units": 35,
+          "opcode": "return",
+          "registers": [
+            3
+          ]
+        }
+      ],
+      "canonical_sha256": "fbebe839607dd4db8874e6525cfb98bedf7bf1b33a5df66d38d3c8addbcf4c14"
+    },
+    {
+      "dex": "classes7.dex",
+      "class": "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/single/AdvBannerV4PlainSingleViewMapper;",
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;",
+      "method": "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/single/AdvBannerV4PlainSingleViewMapper;->canMap(Ljava/lang/Object;)Z",
+      "access_flags": 1,
+      "registers": 4,
+      "try_count": 0,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "instance-of",
+          "registers": [
+            0,
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "check-cast",
+          "registers": [
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 6,
+          "opcode": "invoke-virtual",
+          "registers": [
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;->getDesignType()Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO$DesignTypeDTO;"
+        },
+        {
+          "index": 4,
+          "address_code_units": 9,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 5,
+          "address_code_units": 10,
+          "opcode": "invoke-virtual",
+          "registers": [
+            0
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO$DesignTypeDTO;->getType()Ljava/lang/String;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 13,
+          "opcode": "move-result-object",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 7,
+          "address_code_units": 14,
+          "opcode": "const-string",
+          "registers": [
+            1
+          ],
+          "string": "PLAIN1"
+        },
+        {
+          "index": 8,
+          "address_code_units": 16,
+          "opcode": "invoke-static",
+          "registers": [
+            0,
+            1
+          ],
+          "reference": "Lkotlin/jvm/internal/Intrinsics;->d(Ljava/lang/Object;Ljava/lang/Object;)Z"
+        },
+        {
+          "index": 9,
+          "address_code_units": 19,
+          "opcode": "move-result",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 10,
+          "address_code_units": 20,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 11,
+          "address_code_units": 22,
+          "opcode": "invoke-virtual",
+          "registers": [
+            3
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advBanner/v4/data/AdvBannerV4DTO;->getItems()Ljava/util/List;"
+        },
+        {
+          "index": 12,
+          "address_code_units": 25,
+          "opcode": "move-result-object",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 13,
+          "address_code_units": 26,
+          "opcode": "invoke-interface",
+          "registers": [
+            3
+          ],
+          "reference": "Ljava/util/List;->size()I"
+        },
+        {
+          "index": 14,
+          "address_code_units": 29,
+          "opcode": "move-result",
+          "registers": [
+            3
+          ]
+        },
+        {
+          "index": 15,
+          "address_code_units": 30,
+          "opcode": "const/4",
+          "registers": [
+            0
+          ],
+          "literal": 1
+        },
+        {
+          "index": 16,
+          "address_code_units": 31,
+          "opcode": "if-ne",
+          "registers": [
+            3,
+            0
+          ],
+          "target_code_units": 34
+        },
+        {
+          "index": 17,
+          "address_code_units": 33,
+          "opcode": "return",
+          "registers": [
+            0
+          ]
+        },
+        {
+          "index": 18,
+          "address_code_units": 34,
+          "opcode": "const/4",
+          "registers": [
+            3
+          ],
+          "literal": 0
+        },
+        {
+          "index": 19,
+          "address_code_units": 35,
+          "opcode": "return",
+          "registers": [
+            3
+          ]
+        }
+      ],
+      "canonical_sha256": "57e388bfccfa8f7b81c8a71872b9e56a2ba1d45efee18c04eca697c3da4e20d4"
+    },
+    {
+      "dex": "classes7.dex",
+      "class": "Lru/ozon/app/android/ads/widgets/advPageStay/presentation/AdvPageStayViewMapper;",
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/overlay/OverlayWidgetScreenViewItemMapper2;",
+      "method": "Lru/ozon/app/android/ads/widgets/advPageStay/presentation/AdvPageStayViewMapper;->canMap(Ljava/lang/Object;)Z",
+      "access_flags": 1,
+      "registers": 2,
+      "try_count": 0,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "instance-of",
+          "registers": [
+            1,
+            1
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advPageStay/data/AdvPageStayDTO;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "return",
+          "registers": [
+            1
+          ]
+        }
+      ],
+      "canonical_sha256": "b7e01812f14b5c4212cd77c64ec90b280595f3311ed7fbc4864f54abee347028"
+    },
+    {
+      "dex": "classes7.dex",
+      "class": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2NewViewMapper;",
+      "superclass": "Lru/ozon/app/android/composer/widgets/v2/WidgetViewMapper2;",
+      "method": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2NewViewMapper;->canMap(Ljava/lang/Object;)Z",
+      "access_flags": 1,
+      "registers": 3,
+      "try_count": 0,
+      "instructions": [
+        {
+          "index": 0,
+          "address_code_units": 0,
+          "opcode": "instance-of",
+          "registers": [
+            0,
+            2
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2DTO;"
+        },
+        {
+          "index": 1,
+          "address_code_units": 2,
+          "opcode": "if-eqz",
+          "registers": [
+            0
+          ],
+          "target_code_units": 16
+        },
+        {
+          "index": 2,
+          "address_code_units": 4,
+          "opcode": "check-cast",
+          "registers": [
+            2
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2DTO;"
+        },
+        {
+          "index": 3,
+          "address_code_units": 6,
+          "opcode": "invoke-virtual",
+          "registers": [
+            2
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2DTO;->getProductType()Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/ProductType;"
+        },
+        {
+          "index": 4,
+          "address_code_units": 9,
+          "opcode": "move-result-object",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 5,
+          "address_code_units": 10,
+          "opcode": "sget-object",
+          "registers": [
+            0
+          ],
+          "reference": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/ProductType;->INVALID:Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/ProductType;"
+        },
+        {
+          "index": 6,
+          "address_code_units": 12,
+          "opcode": "if-eq",
+          "registers": [
+            2,
+            0
+          ],
+          "target_code_units": 16
+        },
+        {
+          "index": 7,
+          "address_code_units": 14,
+          "opcode": "const/4",
+          "registers": [
+            2
+          ],
+          "literal": 1
+        },
+        {
+          "index": 8,
+          "address_code_units": 15,
+          "opcode": "return",
+          "registers": [
+            2
+          ]
+        },
+        {
+          "index": 9,
+          "address_code_units": 16,
+          "opcode": "const/4",
+          "registers": [
+            2
+          ],
+          "literal": 0
+        },
+        {
+          "index": 10,
+          "address_code_units": 17,
+          "opcode": "return",
+          "registers": [
+            2
+          ]
+        }
+      ],
+      "canonical_sha256": "f3d142252c96e52e3106cea2a2e40951fad5dc27f38fc3ffaec7692510a5f224"
+    }
+  ],
+  "consumer_evidence": "ozon-ad-consumer-proof.json",
+  "no_match_behavior": "Ordinary empty result; statically traced through fv2/h.b, fv2/e.a, kotlin.collections.v.S, fv2/h.a and fv2/d.e.",
+  "production_dex_mutation_validation": {
+    "kind": "production_DexBacked_method_mutation_audit",
+    "date": "2026-12-02",
+    "result": "pass",
+    "methods": [
+      {
+        "descriptor": "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/AdvBannerV4PlainViewMapper;->canMap(Ljava/lang/Object;)Z",
+        "original_instruction_count": 20,
+        "new_instruction_count": 22,
+        "changed_returns": [
+          [
+            17,
+            0
+          ],
+          [
+            19,
+            3
+          ]
+        ],
+        "original_fingerprint": "fbebe839607dd4db8874e6525cfb98bedf7bf1b33a5df66d38d3c8addbcf4c14",
+        "patched_fingerprint": "f06bf791f125cc72e519a439c0e74d1d86d07d0dd956400a00ac29f2fc7ba322",
+        "all_untouched_instructions_preserved": true,
+        "all_branch_targets_preserved": true,
+        "try_regions_preserved": true,
+        "register_count_preserved": true,
+        "android_runtime": false,
+        "serialized_dex_test": false
+      },
+      {
+        "descriptor": "Lru/ozon/app/android/ads/widgets/advBanner/v4/presentation/plain/single/AdvBannerV4PlainSingleViewMapper;->canMap(Ljava/lang/Object;)Z",
+        "original_instruction_count": 20,
+        "new_instruction_count": 22,
+        "changed_returns": [
+          [
+            17,
+            0
+          ],
+          [
+            19,
+            3
+          ]
+        ],
+        "original_fingerprint": "57e388bfccfa8f7b81c8a71872b9e56a2ba1d45efee18c04eca697c3da4e20d4",
+        "patched_fingerprint": "d4cf483b136a7a4a81897ccac45974548eed6168963d098af62650f3a699d58c",
+        "all_untouched_instructions_preserved": true,
+        "all_branch_targets_preserved": true,
+        "try_regions_preserved": true,
+        "register_count_preserved": true,
+        "android_runtime": false,
+        "serialized_dex_test": false
+      },
+      {
+        "descriptor": "Lru/ozon/app/android/ads/widgets/advPageStay/presentation/AdvPageStayViewMapper;->canMap(Ljava/lang/Object;)Z",
+        "original_instruction_count": 2,
+        "new_instruction_count": 3,
+        "changed_returns": [
+          [
+            1,
+            1
+          ]
+        ],
+        "original_fingerprint": "b7e01812f14b5c4212cd77c64ec90b280595f3311ed7fbc4864f54abee347028",
+        "patched_fingerprint": "93abd44a808abffa9936d738baa0a670fd49030754dfefd7e1eebe47edcf150f",
+        "all_untouched_instructions_preserved": true,
+        "all_branch_targets_preserved": true,
+        "try_regions_preserved": true,
+        "register_count_preserved": true,
+        "android_runtime": false,
+        "serialized_dex_test": false
+      },
+      {
+        "descriptor": "Lru/ozon/app/android/ads/widgets/advVideoBannerV2/data/AdvVideoBannerV2NewViewMapper;->canMap(Ljava/lang/Object;)Z",
+        "original_instruction_count": 11,
+        "new_instruction_count": 13,
+        "changed_returns": [
+          [
+            8,
+            2
+          ],
+          [
+            10,
+            2
+          ]
+        ],
+        "original_fingerprint": "f3d142252c96e52e3106cea2a2e40951fad5dc27f38fc3ffaec7692510a5f224",
+        "patched_fingerprint": "07686d57d958801e43a2428eb1396bd26988e38b73533095ed722685e7ddefcf",
+        "all_untouched_instructions_preserved": true,
+        "all_branch_targets_preserved": true,
+        "try_regions_preserved": true,
+        "register_count_preserved": true,
+        "android_runtime": false,
+        "serialized_dex_test": false
+      }
+    ],
+    "toolchain": {
+      "kotlin": "2.4.10",
+      "morphe_patcher": "1.15.1",
+      "smali": "d92701d947"
+    }
+  }
+}

@@ -31,8 +31,8 @@ import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
- * Turns the recorder's temporary WAV into an m4a in Music/ZaloRecordings, or a video recording into an mp4 in
- * Movies/ZaloRecordings, or either into the chosen folder (WAV copy on failure).
+ * Turns the recorder's temporary WAV into an m4a (or an Opus ogg) in Music/ZaloRecordings, or a video
+ * recording into an mp4 in Movies/ZaloRecordings, or either into the chosen folder (WAV copy on failure).
  */
 final class RecordingSaver {
     private RecordingSaver() { }
@@ -89,22 +89,26 @@ final class RecordingSaver {
         long when;
         long minDurationMs;
         long peerUid;          // the call peer's Zalo uid, or 0 when unknown
+        RecordingProgress.Job progress; // what the progress popup shows for this recording
     }
 
     /**
-     * Encodes the WAV to m4a in the cache, leaving out paused ranges (WAV kept as-is on failure). For a
-     * video recording the audio is then muxed with the video into an mp4; if that fails the m4a is saved
-     * instead. The result is copied into the chosen folder or Music/ZaloRecordings (Movies/ZaloRecordings
-     * for mp4), then the cache copy goes to {@link RecordingSender} for auto-send.
+     * Encodes the WAV to m4a (ogg when Opus is chosen; AAC again if Opus fails) in the cache, leaving out
+     * paused ranges (WAV kept as-is on failure). For a video recording the audio is always AAC and is then
+     * muxed with the video into an mp4; if that fails the m4a is saved instead. The result is copied into the
+     * chosen folder or Music/ZaloRecordings (Movies/ZaloRecordings for mp4), then the cache copy goes to
+     * {@link RecordingSender} for auto-send.
      */
     static void save(Job job) {
         Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+        RecordingProgress.Job progress = job.progress;
         File wav = job.wav;
         boolean haveWav = wav != null && wav.isFile();
         if (context == null || (!haveWav && job.video == null)) {
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "nothing to save");
             deleteAll(wav, job.video);
-            CallRecorder.toast("Không có dữ liệu ghi âm");
+            progress.noData();
+            RecordingProgressUi.toastIfHidden("Không có dữ liệu ghi âm");
             return;
         }
         Wav info = null;
@@ -125,25 +129,54 @@ final class RecordingSaver {
             if (durationMs < job.minDurationMs) {
                 NezumiLog.i(Patch.CALL_RECORDING, TAG, "too short (" + durationMs + " ms), dropped");
                 deleteAll(wav, job.video);
+                progress.dropped();
                 return;
             }
         } else if (job.recordedMs >= 0 && job.recordedMs < job.minDurationMs) {
             NezumiLog.i(Patch.CALL_RECORDING, TAG, "too short (" + job.recordedMs + " ms), dropped");
             deleteAll(wav, job.video);
+            progress.dropped();
             return;
         } else if (job.video == null && wav.length() < 44 + 16000L * 2 * 2) { // unparsable and under ~2 s at 16 kHz
             deleteAll(wav);
+            progress.dropped();
             return;
         }
         File audio = null;
+        String audioExtension = "m4a";
         if (info != null) {
-            try {
-                audio = File.createTempFile("nezumi-recording-", ".m4a", context.getCacheDir());
-                encode(wav, info, segments, new MediaMuxer(audio.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4));
-            } catch (Throwable failure) {
-                NezumiLog.e(Patch.CALL_RECORDING, TAG, "m4a encode failed, falling back to wav", failure);
-                deleteAll(audio);
-                audio = null;
+            progress.start(RecordingProgress.Step.ENCODE);
+            // Opus (ogg) only for audio-only recordings; audio that goes into a video's mp4 stays AAC.
+            boolean opusFailed = false;
+            if (job.video == null && RecordingCodecs.OPUS.equals(CodecSupport.storedAudioCodec(context))) {
+                int kbps = CodecSupport.audioKbps(context, RecordingCodecs.OPUS);
+                try {
+                    if (!CodecSupport.canEncodeOpus()) throw new IOException("no Opus encoder (API " + Build.VERSION.SDK_INT + ")");
+                    audio = File.createTempFile("nezumi-recording-", ".ogg", context.getCacheDir());
+                    encode(wav, info, segments, new MediaMuxer(audio.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG),
+                        opusPlan(info, kbps), progress);
+                    audioExtension = "ogg";
+                } catch (Throwable failure) {
+                    NezumiLog.e(Patch.CALL_RECORDING, TAG, "opus encode failed, falling back to aac", failure);
+                    deleteAll(audio);
+                    audio = null;
+                    opusFailed = true;
+                    progress.start(RecordingProgress.Step.ENCODE); // the AAC pass starts the percent over
+                }
+            }
+            if (audio == null) {
+                try {
+                    audio = File.createTempFile("nezumi-recording-", ".m4a", context.getCacheDir());
+                    encode(wav, info, segments, new MediaMuxer(audio.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4),
+                        aacPlan(info, CodecSupport.audioKbps(context, RecordingCodecs.AAC)), progress);
+                    audioExtension = "m4a";
+                    if (opusFailed) progress.codecFallback(RecordingProgress.Step.ENCODE);
+                } catch (Throwable failure) {
+                    NezumiLog.e(Patch.CALL_RECORDING, TAG, "m4a encode failed, falling back to wav", failure);
+                    deleteAll(audio);
+                    audio = null;
+                    progress.warn(RecordingProgress.Step.ENCODE);
+                }
             }
         }
         boolean videoLost = job.videoFailed;
@@ -155,15 +188,17 @@ final class RecordingSaver {
                 extension = "mp4";
             } else if (audio != null) {
                 File muxed = null;
+                progress.start(RecordingProgress.Step.MUX);
                 try {
                     muxed = File.createTempFile("nezumi-recording-", ".mp4", context.getCacheDir());
-                    remux(job.video, audio, muxed);
+                    remux(job.video, audio, muxed, progress);
                     source = muxed;
                     extension = "mp4";
                 } catch (Throwable failure) {
                     NezumiLog.e(Patch.CALL_RECORDING, TAG, "mp4 mux failed, saving the audio only", failure);
                     deleteAll(muxed);
                     videoLost = true;
+                    progress.warn(RecordingProgress.Step.MUX);
                 }
             } else {
                 videoLost = true;
@@ -171,17 +206,22 @@ final class RecordingSaver {
         }
         if (source == null) {
             source = audio != null ? audio : wav;
-            extension = audio != null ? "m4a" : "wav";
+            extension = audio != null ? audioExtension : "wav";
         }
-        String mime = "mp4".equals(extension) ? "video/mp4" : "m4a".equals(extension) ? "audio/mp4" : "audio/x-wav";
+        String mime = mimeOf(extension);
         String name = fileBase(job.peerName, job.outgoing, job.when) + "." + extension;
         Saved saved = null;
         String savedNote = null;
+        String folder = relativePath(mime);
         Uri tree = RecordingFolder.tree(context);
+        if (videoLost && !"mp4".equals(extension)) progress.markVideoLost();
+        progress.folder(tree != null ? describeFolder(context, folder) : folder);
+        progress.start(RecordingProgress.Step.SAVE);
         if (tree != null) {
             try {
                 Uri document = RecordingFolder.write(context, tree, source, name, RecordingFolder.mimeFor(extension, mime));
                 saved = new Saved(document, null, name);
+                folder = describeFolder(context, folder);
             } catch (Throwable failure) {
                 NezumiLog.e(Patch.CALL_RECORDING, TAG, "writing to the chosen folder failed, using the default folder", failure);
                 boolean vietnamese = ZaloEnv.isVietnamese(Patch.CALL_RECORDING, context);
@@ -198,25 +238,47 @@ final class RecordingSaver {
                 if (source != wav) deleteAll(source);
                 if (source != audio) deleteAll(audio);
                 if (source != job.video) deleteAll(job.video);
-                CallRecorder.toast("Lưu bản ghi thất bại (giữ tại " + (haveWav ? wav : source).getAbsolutePath() + ")");
+                String kept = (haveWav ? wav : source).getAbsolutePath();
+                progress.saveFailed(kept);
+                RecordingProgressUi.toastIfHidden("Lưu bản ghi thất bại (giữ tại " + kept + ")");
                 return;
             }
         }
+        progress.saved(name, folder, saved, savedNote != null);
         if (videoLost && !"mp4".equals(extension)) {
-            CallRecorder.toast("Không ghi được hình, đã lưu âm thanh");
+            RecordingProgressUi.toastIfHidden("Không ghi được hình, đã lưu âm thanh");
         } else {
-            CallRecorder.toast(savedNote != null ? savedNote
+            RecordingProgressUi.toastIfHidden(savedNote != null ? savedNote
                 : !"wav".equals(extension) ? "Đã lưu: " + name : "Không chuyển được m4a, đã lưu WAV: " + name);
         }
         if (source != wav) deleteAll(wav);
         if (source != audio) deleteAll(audio);
         if (source != job.video) deleteAll(job.video);
         // The sender takes over the cache copy (moves or deletes it).
-        RecordingSender.sendIfEnabled(context, source, name, extension, job.peerUid, saved);
+        RecordingSender.sendIfEnabled(context, source, name, extension, job.peerUid, saved, progress);
+    }
+
+    /** MIME type of a saved recording by its extension (mp4, m4a, ogg, wav). */
+    static String mimeOf(String extension) {
+        if ("mp4".equals(extension)) return "video/mp4";
+        if ("m4a".equals(extension)) return "audio/mp4";
+        if ("ogg".equals(extension)) return "audio/ogg";
+        return "audio/x-wav";
     }
 
     private static String relativePath(String mime) {
         return mime.startsWith("video/") ? VIDEO_RELATIVE_PATH : RELATIVE_PATH;
+    }
+
+    /** The chosen folder's display path, or {@code fallback} when it cannot be read. */
+    private static String describeFolder(Context context, String fallback) {
+        try {
+            String described = RecordingFolder.describe(context);
+            return described != null ? described : fallback;
+        } catch (RuntimeException failure) {
+            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "chosen folder name unavailable", failure);
+            return fallback;
+        }
     }
 
     /**
@@ -405,15 +467,51 @@ final class RecordingSaver {
         }
     }
 
-    // ---- PCM16 -> AAC/m4a ----
+    // ---- PCM16 -> AAC/m4a or Opus/ogg ----
 
-    /** Encodes the kept {@code segments} ({offset, length} pairs in the data chunk) back to back. */
-    private static void encode(File wav, Wav info, long[] segments, MediaMuxer muxer) throws IOException {
-        MediaFormat format = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, info.sampleRate, info.channels);
-        format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
-        format.setInteger(MediaFormat.KEY_BIT_RATE, info.channels == 1 ? 64000 : 96000);
+    /** Encoder settings of one audio pass. */
+    private static final class AudioPlan {
+        String mime;
+        int sampleRate;  // encoder input rate; differs from the WAV's when resampling
+        int channels;
+        int bitRate;
+    }
+
+    private static AudioPlan aacPlan(Wav info, int kbps) {
+        AudioPlan plan = new AudioPlan();
+        plan.mime = MediaFormat.MIMETYPE_AUDIO_AAC;
+        plan.sampleRate = info.sampleRate;
+        plan.channels = info.channels;
+        plan.bitRate = RecordingCodecs.aacBitRate(kbps, info.channels);
+        return plan;
+    }
+
+    private static AudioPlan opusPlan(Wav info, int kbps) {
+        AudioPlan plan = new AudioPlan();
+        plan.mime = MediaFormat.MIMETYPE_AUDIO_OPUS;
+        plan.sampleRate = RecordingCodecs.opusSampleRate(info.sampleRate, kbps);
+        plan.channels = info.channels;
+        plan.bitRate = kbps * 1000;
+        return plan;
+    }
+
+    /**
+     * Encodes the kept {@code segments} ({offset, length} pairs in the data chunk) back to back,
+     * resampling linearly when the plan's rate differs from the WAV's.
+     */
+    private static void encode(File wav, Wav info, long[] segments, MediaMuxer muxer, AudioPlan plan,
+            RecordingProgress.Job progress) throws IOException {
+        MediaFormat format = MediaFormat.createAudioFormat(plan.mime, plan.sampleRate, plan.channels);
+        if (MediaFormat.MIMETYPE_AUDIO_AAC.equals(plan.mime)) {
+            format.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+        }
+        format.setInteger(MediaFormat.KEY_BIT_RATE, plan.bitRate);
         format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
-        MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
+        RecordingCodecs.Resampler resampler = plan.sampleRate == info.sampleRate ? null
+            : new RecordingCodecs.Resampler(info.channels, info.sampleRate, plan.sampleRate);
+        NezumiLog.i(Patch.CALL_RECORDING, TAG, "encode " + plan.mime + " " + plan.bitRate / 1000 + "kbps "
+            + info.channels + "ch " + info.sampleRate + (resampler != null ? "->" + plan.sampleRate : "") + "Hz");
+        MediaCodec codec = MediaCodec.createEncoderByType(plan.mime);
         boolean muxerStarted = false;
         boolean codecStarted = false;
         try (RandomAccessFile in = new RandomAccessFile(wav, "r")) {
@@ -423,9 +521,16 @@ final class RecordingSaver {
             int segment = 0;
             long remaining = segments.length >= 2 ? segments[1] : 0;
             if (segments.length >= 2) in.seek(info.dataOffset + segments[0]);
-            long bytesPerSecond = (long) info.sampleRate * info.channels * 2;
-            long fed = 0;
+            int frameBytes = info.channels * 2;
+            long bytesPerSecond = (long) plan.sampleRate * frameBytes; // of the encoder input
+            long fed = 0;   // encoder input bytes
+            long read = 0;  // WAV bytes, for the percent
+            long total = 0;
+            for (int index = 1; index < segments.length; index += 2) total += segments[index];
             byte[] chunk = new byte[8192];
+            byte[] pending = chunk; // encoder input not queued yet: pending[pendingAt, pendingEnd)
+            int pendingAt = 0;
+            int pendingEnd = 0;
             MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
             int track = -1;
             boolean inputDone = false;
@@ -436,22 +541,42 @@ final class RecordingSaver {
                     if (index >= 0) {
                         ByteBuffer buffer = codec.getInputBuffer(index);
                         buffer.clear();
-                        while (remaining <= 0 && segment + 3 < segments.length) {
-                            segment += 2;
-                            in.seek(info.dataOffset + segments[segment]);
-                            remaining = segments[segment + 1];
+                        if (pendingAt >= pendingEnd) {
+                            while (remaining <= 0 && segment + 3 < segments.length) {
+                                segment += 2;
+                                in.seek(info.dataOffset + segments[segment]);
+                                remaining = segments[segment + 1];
+                            }
+                            int want = (int) Math.min(chunk.length, remaining);
+                            int got = want > 0 ? readUpTo(in, chunk, want) : 0;
+                            got -= got % frameBytes; // only short at the end of the file
+                            if (got > 0) {
+                                remaining -= got;
+                                read += got;
+                                if (resampler != null) {
+                                    pending = resampler.process(chunk, 0, got);
+                                } else {
+                                    pending = chunk;
+                                }
+                                pendingAt = 0;
+                                pendingEnd = resampler != null ? pending.length : got;
+                                if (total > 0) progress.progress(RecordingProgress.Step.ENCODE, (double) read / total);
+                            } else {
+                                pendingAt = 0;
+                                pendingEnd = 0;
+                                codec.queueInputBuffer(index, 0, 0, fed * 1_000_000L / bytesPerSecond,
+                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                                inputDone = true;
+                            }
                         }
-                        int want = (int) Math.min(Math.min(chunk.length, buffer.capacity()), remaining);
-                        int read = want > 0 ? in.read(chunk, 0, want) : -1;
-                        if (read <= 0) {
-                            codec.queueInputBuffer(index, 0, 0, fed * 1_000_000L / bytesPerSecond,
-                                MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                            inputDone = true;
-                        } else {
-                            buffer.put(chunk, 0, read);
-                            codec.queueInputBuffer(index, 0, read, fed * 1_000_000L / bytesPerSecond, 0);
-                            fed += read;
-                            remaining -= read;
+                        if (!inputDone) {
+                            int size = Math.min(pendingEnd - pendingAt, buffer.capacity());
+                            size -= size % frameBytes;
+                            if (size <= 0 && pendingEnd > pendingAt) throw new IOException("encoder input buffer too small");
+                            buffer.put(pending, pendingAt, size);
+                            codec.queueInputBuffer(index, 0, size, fed * 1_000_000L / bytesPerSecond, 0);
+                            pendingAt += size;
+                            fed += size;
                         }
                     }
                 }
@@ -490,10 +615,21 @@ final class RecordingSaver {
         }
     }
 
+    /** Reads until {@code want} bytes are in {@code into} or the file ends; returns the count. */
+    private static int readUpTo(RandomAccessFile in, byte[] into, int want) throws IOException {
+        int got = 0;
+        while (got < want) {
+            int read = in.read(into, got, want - got);
+            if (read <= 0) break;
+            got += read;
+        }
+        return got;
+    }
+
     // ---- video-only mp4 + m4a -> mp4 ----
 
     /** Copies the video track of {@code video} and the audio track of {@code audio} into {@code out}. */
-    private static void remux(File video, File audio, File out) throws IOException {
+    private static void remux(File video, File audio, File out, RecordingProgress.Job progress) throws IOException {
         MediaExtractor videoIn = new MediaExtractor();
         MediaExtractor audioIn = new MediaExtractor();
         MediaMuxer muxer = null;
@@ -505,6 +641,7 @@ final class RecordingSaver {
             int audioTrack = selectTrack(audioIn, "audio/");
             MediaFormat videoFormat = videoIn.getTrackFormat(videoTrack);
             MediaFormat audioFormat = audioIn.getTrackFormat(audioTrack);
+            long totalUs = Math.max(durationUs(videoFormat), durationUs(audioFormat));
             muxer = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             int videoOut = muxer.addTrack(videoFormat);
             int audioOut = muxer.addTrack(audioFormat);
@@ -540,6 +677,7 @@ final class RecordingSaver {
                 info.set(0, size, in.getSampleTime(), flags);
                 muxer.writeSampleData(takeVideo ? videoOut : audioOut, buffer, info);
                 in.advance();
+                if (totalUs > 0) progress.progress(RecordingProgress.Step.MUX, (double) Math.min(videoTime, audioTime) / totalUs);
             }
         } finally {
             videoIn.release();
@@ -563,6 +701,10 @@ final class RecordingSaver {
             }
         }
         throw new IOException("no " + mimePrefix + " track");
+    }
+
+    private static long durationUs(MediaFormat format) {
+        return format.containsKey(MediaFormat.KEY_DURATION) ? format.getLong(MediaFormat.KEY_DURATION) : 0;
     }
 
     private static int maxInput(MediaFormat format) {

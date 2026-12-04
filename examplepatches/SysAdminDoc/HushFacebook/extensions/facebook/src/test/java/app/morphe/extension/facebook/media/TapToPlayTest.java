@@ -822,6 +822,39 @@ public class TapToPlayTest {
         assertEquals(log, TapToPlay.PARTWAY_LOGGED - 1, occurrences(log, "Tap to play: a reel's start came 9000 ms in, allowed"));
     }
 
+    /**
+     * D#655: a paused reel that a BY_USER start played again, with no start let through on its player
+     * before, is logged once a process with the frames that sent it, under the patch's own. Anything
+     * else never even builds the frames.
+     */
+    @Test
+    public void aPausedReelPlayedByAUserStartNamesItsSenderOnce() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        java.util.function.Supplier<StackTraceElement[]> never = () -> {
+            throw new AssertionError("frames built for a start that isn't logged");
+        };
+        TapToPlay.noteUserResume("BY_USER", true, true, 4_066, never);
+        TapToPlay.noteUserResume("BY_USER", false, false, 4_066, never);
+        TapToPlay.noteUserResume("BY_AUTOPLAY", false, true, 4_066, never);
+        TapToPlay.noteUserResume("BY_USER", false, true, TapToPlay.PARTWAY_MS - 1, never);
+        TapToPlay.noteUserResume("BY_USER", false, true, TapToPlay.NO_POSITION, never);
+        TapToPlay.noteUserResume(null, false, true, 4_066, never);
+        StackTraceElement[] frames = {
+                new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allow", "TapToPlay.java", 1),
+                new StackTraceElement("app.morphe.extension.facebook.media.TapToPlay", "allowStart", "TapToPlay.java", 2),
+                new StackTraceElement("com.facebook.video.player.FbGrootPlayer", "play", null, -1),
+                new StackTraceElement("X.09IA", "A04", null, -1),
+                new StackTraceElement("X.08n7", "A0X", null, -1),
+        };
+        TapToPlay.noteUserResume("BY_USER", false, true, 4_066, () -> frames);
+        TapToPlay.noteUserResume("BY_USER", false, true, 5_000, () -> frames);
+        String log = LogBufferManager.buildExportText();
+        assertEquals(log, 1, occurrences(log, "Tap to play: a paused reel's BY_USER start came"));
+        assertEquals(log, 1, occurrences(log, "Tap to play: a paused reel's BY_USER start came 4066 ms in, "
+                + "sent by com.facebook.video.player.FbGrootPlayer.play < X.09IA.A04 < X.08n7.A0X"));
+    }
+
     /** No answer, an answer that isn't an enum, or an enum with no OFF: Facebook's own answer stands. */
     @Test
     public void anAnswerItCantReadStands() {
@@ -1178,6 +1211,77 @@ public class TapToPlayTest {
     }
 
     /**
+     * #655: a feed reel's Comment button can open Facebook's split screen, the reel above its
+     * comments, in a screen of its own, and the split screen starts the reel with BY_AUTOPLAY. That
+     * tap was for the comments, so the reel waits, whichever of the screen and the player opened
+     * first. A tap on the reel there still plays it, and the next tile tap plays its reel as before.
+     */
+    @Test
+    public void aCommentTapLeavesTheSplitScreensReelWaiting() {
+        long now = 100_000;
+        tapAt(now - 300);
+        TapToPlay.commentsOpened(now - 250, false);
+        Activity split = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(split, now - 100);
+        TapToPlay.feedVideoOpened(now - 90);
+        TapToPlay.activityResumed(split);
+        Object reel = new Object();
+        assertFalse("the reel the split screen starts", reelAt(reel, now + 1_500));
+        assertFalse("or a plain video it starts", plainVideoAt(new Object(), now + 1_600));
+        tapAt(now + 3_000);
+        assertTrue("a tap on the reel itself", decide(reel, Trigger.BY_USER, now + 3_050));
+
+        tapAt(now + 20_000);
+        Activity viewer = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(viewer, now + 20_100);
+        TapToPlay.feedVideoOpened(now + 20_150);
+        TapToPlay.commentsOpened(now + 20_200, false);
+        TapToPlay.activityResumed(viewer);
+        assertFalse("comments opening after the screen still take its reel", reelAt(new Object(), now + 21_500));
+        assertFalse("and the player's start", plainVideoAt(new Object(), now + 21_600));
+
+        tapAt(now + 40_000);
+        Activity tile = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(tile, now + 40_100);
+        TapToPlay.activityResumed(tile);
+        assertTrue("the comment tap before doesn't reach a tile's reel", reelAt(new Object(), now + 41_500));
+    }
+
+    /**
+     * A video already playing when a tap opens its comments carries on in the split screen, so that
+     * screen's reel plays. A comments mark with no tap, or over two seconds after one, is no mark.
+     */
+    @Test
+    public void commentsOpenedOverAPlayingVideoOrWithNoTapChangeNothing() {
+        long now = 100_000;
+        tapAt(now - 300);
+        TapToPlay.commentsOpened(now - 250, true);
+        Activity split = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(split, now - 100);
+        TapToPlay.activityResumed(split);
+        assertTrue("the reel that was already playing", reelAt(new Object(), now + 1_500));
+
+        TapToPlay.commentsOpened(now + 10_000 + TapToPlay.SCREEN_AFTER_TAP_MS + 1_000, false);
+        tapAt(now + 20_000);
+        TapToPlay.commentsOpened(now + 20_000 + TapToPlay.SCREEN_AFTER_TAP_MS + 1, false);
+        TapToPlay.screenCreated(split, now + 20_100);
+        TapToPlay.activityResumed(split);
+        assertTrue("a late comments mark leaves the tap's screen", reelAt(new Object(), now + 21_500));
+    }
+
+    /** Open comments at full height's split screen hook tells Tap to play, whatever its own switch says. */
+    @Test
+    public void theSplitScreenHookTellsTapToPlayCommentsOpened() {
+        long now = SystemClock.uptimeMillis();
+        tapAt(now - 100);
+        app.morphe.extension.facebook.comments.FullHeightComments.skipSplitScreen();
+        Activity split = Robolectric.buildActivity(Activity.class).setup().get();
+        TapToPlay.screenCreated(split, now + 50);
+        TapToPlay.activityResumed(split);
+        assertFalse("the split screen's reel waits", reelAt(new Object(), now + 1_000));
+    }
+
+    /**
      * Clean up Reels' hooks tell it a feed video opened its player whatever that patch's own switch
      * says, and only for a video opened from a feed.
      */
@@ -1381,6 +1485,64 @@ public class TapToPlayTest {
             assertTrue(TapToPlay.armed(next));
         } finally {
             Settings.TAP_TO_PLAY_SEARCH.resetToDefault();
+        }
+    }
+
+    /** Stands in for the EventTriggerType constants a menu over a reel pauses it with, and one it doesn't. */
+    private enum PauseTrigger { BY_DIALOG, BY_PLAYER_FOOTER_SETTINGS, BY_SHORT_FORM_VIDEO_ONPAUSE }
+
+    /**
+     * #475: with the switch on, a menu's pause is turned down for a reel and for a feed video (a reel
+     * shown in the feed plays in a player that isn't marked as a reel), and every other pause goes ahead.
+     */
+    @Test
+    public void aVideoPlaysOnUnderItsMenuWithTheSwitchOn() {
+        assertFalse("the switch doesn't start off", Settings.KEEP_REELS_PLAYING_UNDER_MENU.defaultValue);
+        assertFalse("a reel played on with the switch off", TapToPlay.refusesPause("BY_DIALOG", true));
+        assertFalse("a feed video played on with the switch off", TapToPlay.refusesPause("BY_DIALOG", false));
+        assertTrue("a pause was turned down with the switch off", TapToPlay.allowPause(new Object(), PauseTrigger.BY_DIALOG));
+        Settings.TAP_TO_PLAY.save(false);
+        Settings.KEEP_REELS_PLAYING_UNDER_MENU.save(true);
+        try {
+            assertTrue("the menu's dialog pause, with Tap to play off", TapToPlay.refusesPause("BY_DIALOG", true));
+            assertTrue("the footer sheet's pause", TapToPlay.refusesPause("BY_PLAYER_FOOTER_SETTINGS", true));
+            assertTrue("a feed video under its post's menu", TapToPlay.refusesPause("BY_DIALOG", false));
+            assertFalse("a reel swiped away", TapToPlay.refusesPause("BY_SHORT_FORM_VIDEO_ONPAUSE", true));
+            assertFalse("a feed video scrolled away", TapToPlay.refusesPause("BY_NEWSFEED_OCCLUSION", false));
+            assertFalse("a pause with no trigger", TapToPlay.refusesPause(null, false));
+            // The tests' players carry no params, so each one counts as a feed video.
+            Object player = new Object();
+            assertFalse("a feed video's menu pause went ahead", TapToPlay.allowPause(player, PauseTrigger.BY_DIALOG));
+            assertTrue("a trigger that isn't an enum", TapToPlay.allowPause(player, "BY_DIALOG"));
+            assertTrue(TapToPlay.allowPause(player, PauseTrigger.BY_SHORT_FORM_VIDEO_ONPAUSE));
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(TapToPlay.KEPT_PLAYING + " 4"));
+        } finally {
+            Settings.KEEP_REELS_PLAYING_UNDER_MENU.resetToDefault();
+        }
+    }
+
+    /** #475: a reel's other pauses are logged one by one up to a cap, so a phone run names a menu's. */
+    @Test
+    public void aReelsOtherPausesAreLoggedUpToACap() {
+        BaseSettings.DEBUG.save(true);
+        LogBufferManager.clearLogBuffer();
+        Settings.KEEP_REELS_PLAYING_UNDER_MENU.save(true);
+        try {
+            for (int pause = 0; pause < TapToPlay.REEL_PAUSES_LOGGED + 5; pause++) {
+                assertFalse(TapToPlay.refusesPause(PauseTrigger.BY_SHORT_FORM_VIDEO_ONPAUSE.name(), true));
+            }
+            TapToPlay.refusesPause("BY_DIALOG", true);
+            TapToPlay.refusesPause("BY_NEWSFEED_OCCLUSION", false);
+            TapToPlay.refusesPause("BY_DIALOG", false);
+            String log = LogBufferManager.buildExportText();
+            assertEquals(log, TapToPlay.REEL_PAUSES_LOGGED, occurrences(log,
+                    "Keep reels playing under their menu: a reel paused with BY_SHORT_FORM_VIDEO_ONPAUSE, which isn't a menu's"));
+            assertEquals("past the cap", 0, occurrences(log, "a video paused with BY_NEWSFEED_OCCLUSION"));
+            assertEquals(log, 1, occurrences(log, "Keep reels playing under their menu: turned down a reel's BY_DIALOG pause"));
+            assertEquals(log, 1, occurrences(log, "Keep reels playing under their menu: turned down a video's BY_DIALOG pause"));
+        } finally {
+            Settings.KEEP_REELS_PLAYING_UNDER_MENU.resetToDefault();
         }
     }
 

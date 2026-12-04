@@ -1,6 +1,6 @@
 # futatabi
 
-**正式版 v0.4.4** — [ダウンロード](https://github.com/rikunode/futatabi/releases/tag/v0.4.4) ／ [リリースノート](docs/release-v0.4.4.md)
+**正式版 v0.4.5** — [ダウンロード](https://github.com/rikunode/futatabi/releases/tag/v0.4.5) ／ [リリースノート](docs/release-v0.4.5.md)
 
 **ふたったー 3.1.1（`com.Nanasaki.ftutter`、versionCode 65）専用の非公式 Morphe パッチセット。** arm64-v8a（64bit）専用です。armeabi-v7a（32bit）は非対応。64bit端末でも32bit版APKやARM64分割APKの欠落は対象外です。GPL-3.0。元アプリの使い勝手を保ちながら、標準6板の閲覧・投稿に対応します。
 
@@ -10,14 +10,14 @@
 
 1. [Google Play](https://play.google.com/store/apps/details?id=com.Nanasaki.ftutter) からふたったーをインストールし、バージョンが **3.1.1** であることを確認します。[Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases) も用意します。
 2. スマートフォンで **[ふたたびをMorpheに追加](https://morphe.software/add-source?github=rikunode/futatabi)** を開きます。Morphe公式案内では、Managerにリポジトリが渡され、追加前に確認画面が表示されます。追加を承認してください。
-3. リンクからManagerに移動できない場合は、Managerの Sources → + → Remote に https://github.com/rikunode/futatabi を入力して追加します。ソースの版が **0.4.4** であることを確認します。
+3. リンクからManagerに移動できない場合は、Managerの Sources → + → Remote に https://github.com/rikunode/futatabi を入力して追加します。ソースの版が **0.4.5** であることを確認します。
 4. Expert mode の「Select other apps」からインストール済みのふたったーを選択し、ふたたびのソースからパッチを選択して適用します。Manager の案内に沿って署名・インストールします。既定では元のアプリと共存するクローンになります。
 
 このリンクは公開作業時にHTTP 200を確認しました。URL追加とRemoteの手順は [Morphe公式のパッチソース案内](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patch-sources.md) に基づきます。このリンクからの実端末での登録・パッチ適用・インストールの一連の操作は今回未検証です。Managerの版やリンクの関連付けにより操作が異なる場合があります。
 
 ### .mppを手動で追加（予備）
 
-[Releases](https://github.com/rikunode/futatabi/releases/tag/v0.4.4) から .mpp と SHA256SUMS を取得し、SHA-256を照合してください。Managerの Sources → + → Local から .mpp を選択し、上記4の手順で適用します。公式案内ではLocalソースは自動更新されないため、更新時は新しいファイルを指定します。
+[Releases](https://github.com/rikunode/futatabi/releases/tag/v0.4.5) から .mpp と SHA256SUMS を取得し、SHA-256を照合してください。Managerの Sources → + → Local から .mpp を選択し、上記4の手順で適用します。公式案内ではLocalソースは自動更新されないため、更新時は新しいファイルを指定します。
 
 Google Play で対象版を入手できない場合は [APKPure の 3.1.1 XAPK](https://apkpure.net/jp/%E3%81%B5%E3%81%9F%E3%81%A3%E3%81%9F%E3%83%BC-%E3%81%B5%E3%81%9F%E3%81%B0%E5%B0%82%E7%94%A8%E3%82%A2%E3%83%97%E3%83%AA/com.Nanasaki.ftutter/download) が予備の入手先です。Manager の[公式案内](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patching-process.md)ではスプリット APK の統合に対応していますが、このアプリのインストール済みスプリット／XAPK からの一連の操作は Manager の版・端末構成によって異なり、ここでは実機での再検証は行っていません。手動マージを必須とはしていません。[インストール済みアプリの選択に関する公式案内](https://github.com/MorpheApp/morphe-manager/blob/main/docs/home-screen.md)。
 
@@ -30,11 +30,15 @@ Google Play で対象版を入手できない場合は [APKPure の 3.1.1 XAPK](
 | Append futatabi version to device info | ON | 端末情報の先頭は純正名、末尾にパッチ版を付記 |
 | Board login button | ON | あいもげ・めぶきちゃんねるのカタログの広告ボタンをログインボタンに置換 |
 | Clone app | ON | 元アプリと共存するパッケージ名へ変更 |
+| Compress video attachments | ON | 動画添付の圧縮 |
+| Image NG (experimental) | OFF | 画像NG（適用時に明示的にON） |
+| Settings search | ON | 設定ラベル検索・既存設定への移動 |
+| Thumbnail attachment picker | ON | 写真・コレクションのサムネイル選択 |
 | Default dark mode | ON | テーマ未設定の場合のみダークモード。保存済み設定を保持 |
 | Local board bridge | ON | 板一覧の補完・閲覧・投稿、スレ内画像サイズ統一 |
 | Manage viewing cache | ON | 起動時の閲覧キャッシュ整理（Android 8.0以降） |
 | Restore launcher icon | OFF | 公式アダプティブアイコンの不足する前景を APK 内の公式原画で補完 |
-| futatabi branding | ON | ランチャー名は futatabi、ホーム左上のタイトルは「ふたたび」、独自ランチャーアイコン、統計情報の版数、Issues導線、葉っぱ付きブランドカラー |
+| futatabi branding | ON | ランチャー名は futatabi、ホーム左上のタイトルは「ふたたび」、独自／純正ランチャーアイコン選択、統計情報の版数、Issues導線、葉っぱ付きブランドカラー |
 
 ## 設定バックアップ・画像表示
 

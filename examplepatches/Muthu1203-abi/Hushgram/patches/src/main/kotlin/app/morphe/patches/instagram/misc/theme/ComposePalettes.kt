@@ -4,9 +4,11 @@
  */
 package app.morphe.patches.instagram.misc.theme
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.misc.extension.classesLoading
+import app.morphe.patches.instagram.misc.extension.classesTouching
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -136,6 +138,104 @@ internal fun BytecodePatchContext.swapComposeSurfaces() {
         }
         for (at in returns.asReversed()) setUp.addInstructionsAtControlFlowLabel(at, repaint)
     }
+}
+
+internal const val DARK_SCHEME_SURFACE = "$ACCENT_THEME->darkSchemeSurface(J)J"
+internal const val LIGHT_SCHEME_SURFACE = "$ACCENT_THEME->lightSchemeSurface(J)J"
+
+/** The [PALETTE_SURFACES] fields a light screen paints with. The others are the grays a dark one does. */
+internal val LIGHT_PALETTE_SURFACES = setOf("WHITE", "GRAY_1", "GRAY_0200", "GRAY_0300")
+
+/**
+ * The fewest of the fills a screen of its kind paints with that a static initializer reads to be taken
+ * for a color scheme's set-up. 457's dark scheme reads 50 dark grays and its light one 13 whites and
+ * light grays. The next most of either is 3.
+ */
+private const val SCHEME_READS = 10
+
+/**
+ * A Compose color scheme's set-up, [method], for dark screens or light ones, and the indexes of its
+ * `sget-wide`s of the fills a screen of that kind paints with: a palette's dark grays, or its white
+ * and light grays.
+ */
+internal class ColorScheme(val method: Method, val dark: Boolean, val reads: List<Int>) {
+    /** The extension method each of [reads] goes through. */
+    val hook: String get() = if (dark) DARK_SCHEME_SURFACE else LIGHT_SCHEME_SURFACE
+}
+
+/**
+ * The set-ups of Instagram's Compose color schemes (#683). Its screens' message list, search band and
+ * headers take their fills from a scheme built once, in a static initializer, out of the palettes'
+ * colors, with a flag picking BasePrismColorsV2's or BasePrismColors' for each slot. A dark scheme's
+ * set-up is a static initializer reading at least [SCHEME_READS] of the palettes' dark grays and three
+ * times as many of them as of the white and light grays. A light scheme's reads at least
+ * [SCHEME_READS] of those, and about as many dark grays, its text. The classes read are the ones the
+ * index names for reading a dark gray, which both read. Refuses without one of each, or without the
+ * extension's hooks.
+ */
+internal fun BytecodePatchContext.findColorSchemes(): List<ColorScheme> {
+    val classes = PALETTE_SURFACES.flatMap { (type, fields) ->
+        fields.filter { it !in LIGHT_PALETTE_SURFACES }.flatMap { classesTouching(type, it) }
+    }.distinctBy { it.type }
+    val schemes = classes.flatMap { classDef -> classDef.methods.filter { it.name == "<clinit>" } }.mapNotNull { setUp ->
+        val (dark, light) = setUp.surfaceReads()
+        when {
+            dark.size >= SCHEME_READS && dark.size >= light.size * 3 -> ColorScheme(setUp, true, dark)
+            light.size >= SCHEME_READS -> ColorScheme(setUp, false, light)
+            else -> null
+        }
+    }
+    if (schemes.none { it.dark }) refuse("no dark Compose color scheme is built from the palettes' grays")
+    if (schemes.none { !it.dark }) refuse("no light Compose color scheme is built from the palettes' whites")
+    val declared = classDefByOrNull(ACCENT_THEME)?.methods
+        ?.filter { AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags) }
+        ?.map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+        .orEmpty()
+    for (hook in listOf(DARK_SCHEME_SURFACE, LIGHT_SCHEME_SURFACE)) {
+        if (hook !in declared) refuse("the extension has no public static $hook")
+    }
+    return schemes
+}
+
+/**
+ * Each fill [schemes] read for a screen of its kind goes through AccentTheme.darkSchemeSurface or
+ * lightSchemeSurface right after the read, in the same register, so a dark scheme holds the accent's
+ * dark shades even when it was built on a light screen and a light scheme its light ones after a dark
+ * start (#683). The hook goes in after the read and not at the next instruction's label: the flag's
+ * other branch reads its own color and jumps back onto that next instruction, past this hook, and is
+ * hooked after its own read. Each set-up is read again as it stands now, in case another patch changed it.
+ */
+internal fun BytecodePatchContext.hookColorSchemes(schemes: List<ColorScheme> = findColorSchemes()) {
+    for (scheme in schemes.distinctBy { it.method.definingClass }) {
+        val type = scheme.method.definingClass
+        val setUp = mutableClassDefBy(type).methods.single { it.name == "<clinit>" }
+        val reads = setUp.surfaceReads().let { if (scheme.dark) it.first else it.second }
+        if (reads.isEmpty()) refuse("$type's set-up no longer reads a ${if (scheme.dark) "dark gray" else "white"}")
+        val code = setUp.implementation!!.instructions.toList()
+        for (at in reads.asReversed()) {
+            val register = (code[at] as OneRegisterInstruction).registerA
+            setUp.addInstructions(
+                at + 1,
+                """
+                    invoke-static/range { v$register .. v${register + 1} }, ${scheme.hook}
+                    move-result-wide v$register
+                """,
+            )
+        }
+    }
+}
+
+/** The indexes of this method's `sget-wide`s of a palette's dark gray, then of its white and light grays. */
+internal fun Method.surfaceReads(): Pair<List<Int>, List<Int>> {
+    val dark = ArrayList<Int>()
+    val light = ArrayList<Int>()
+    for ((at, instruction) in implementation?.instructions?.withIndex() ?: emptyList()) {
+        if (instruction.opcode != Opcode.SGET_WIDE) continue
+        val field = (instruction as ReferenceInstruction).reference as FieldReference
+        if (PALETTE_SURFACES[field.definingClass]?.contains(field.name) != true) continue
+        if (field.name in LIGHT_PALETTE_SURFACES) light += at else dark += at
+    }
+    return dark to light
 }
 
 /** The accent blues this method stores into its own class's static longs as Compose colors, in order. */

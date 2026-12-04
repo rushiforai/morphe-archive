@@ -53,7 +53,7 @@ final class PlaybackCategory {
             }
             if (build.contains(PatchFamily.REEL_SOUND)) {
                 playback.addPreference(toggle(context, Settings.START_REELS_WITH_SOUND, L10n.t("Start reels with sound"),
-                        L10n.t("A reel you open from the Reels tab, a profile or a post on Home plays with sound, and Home is muted "
+                        L10n.t("A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted "
                                 + "again when you go back. Your phone's ringer and volume still count.")));
                 playback.addPreference(toggle(context, Settings.START_REELS_MUTED, L10n.t("Start reels muted"),
                         L10n.t("Every reel starts silent, wherever you open it from. The volume keys or the speaker "
@@ -88,6 +88,10 @@ final class PlaybackCategory {
                         L10n.t("Picture in picture for stories"),
                         L10n.t("Leaving Instagram while a story plays shrinks it into a small window over your other "
                                 + "apps, where it keeps going through the stories.")));
+                playback.addPreference(toggle(context, Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF,
+                        L10n.t("Keep the window playing with the screen off"),
+                        L10n.t("A reel or story playing in its small window keeps going when you turn the screen off. "
+                                + "A notification lets you pause or stop it.")));
             }
             if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
                 playback.addPreference(toggle(context, Settings.RESUME_LONG_VIDEOS, L10n.t("Resume long videos"),

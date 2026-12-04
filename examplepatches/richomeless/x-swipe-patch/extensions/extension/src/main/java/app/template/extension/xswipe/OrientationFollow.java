@@ -103,7 +103,7 @@ public final class OrientationFollow {
     /** Sensor callback: if the phone is held landscape but the activity is pinned to the other one, fix it (debounced). */
     private static void scheduleLive() {
         try {
-            if (!installed || livePending || zone() == 0) return;
+            if (!installed || livePending || zone() == 0 || !SwipeSettings.enabled(SwipeSettings.ROTATION)) return;
             Activity a = current.get();
             if (a == null) return;
             int r = a.getRequestedOrientation();
@@ -142,7 +142,7 @@ public final class OrientationFollow {
     /** Called by the swipe patch just before the fullscreen (landscape) toggle. */
     static void beforeEnter(Activity a) {
         try {
-            if (!installed || a == null || !rightSideDown()) return;
+            if (!installed || a == null || !rightSideDown() || !SwipeSettings.enabled(SwipeSettings.ROTATION)) return;
             log("right side down (" + degrees + "): reverse landscape");
             a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
             target = new WeakReference<>(a);

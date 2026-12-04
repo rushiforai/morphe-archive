@@ -7,8 +7,9 @@ package app.morphe.patches.facebook.misc.externalbrowser
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.isStringTable
+import app.morphe.patches.facebook.feed.tableStringsAsked
 import app.morphe.patches.facebook.layout.theme.branchTargets
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -35,7 +36,7 @@ import org.junit.Test
 class LinkHistoryWritersFixtureTest {
     @Test
     fun `each declared build has one factory per link history writer, and each can answer null`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -68,7 +69,7 @@ class LinkHistoryWritersFixtureTest {
 
     @Test
     fun `each declared build has one link history upload, and the hook returns before it sends`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -116,7 +117,7 @@ class LinkHistoryWritersFixtureTest {
 
     @Test
     fun `each declared build has one of each autofill report, and the hook returns before it logs`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -168,7 +169,7 @@ class LinkHistoryWritersFixtureTest {
 
     @Test
     fun `each declared build has one ad event callback, and the hook returns before it logs`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -183,8 +184,12 @@ class LinkHistoryWritersFixtureTest {
                 println("$name: ad event callback ${callback.definingClass}->${callback.name}")
                 // Positive control, from the 586 dex read: the attention events and the call button's
                 // render and tap each ask isSampled, and the confirm dialog's steps go to the
-                // click-to-call app state logger.
-                val strings = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+                // click-to-call app state logger. 589 asks a string table for the attention events' name.
+                val strings = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string } +
+                    tableStringsAsked(callback) { call ->
+                        FixtureDex.classes(bundle, setOf(call.definingClass)).values.singleOrNull()
+                            ?.methods?.singleOrNull { it.name == call.name && isStringTable(it) }
+                    }
                 assertTrue("$name: no attention events", "ATTENTION_FRAMEWORK" in strings)
                 assertTrue("$name: no call button tap", "CALL_EXTENSION_CTA_CLICKED" in strings)
                 val calls = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
@@ -226,7 +231,7 @@ class LinkHistoryWritersFixtureTest {
 
     @Test
     fun `each declared build has one integrity callback, and the hook asks with the event's name before anything else`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {
@@ -292,7 +297,7 @@ class LinkHistoryWritersFixtureTest {
 
     @Test
     fun `each declared build has one browser event logger, and every sampling answer goes through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()
         for (version in versions) {

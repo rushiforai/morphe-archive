@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4002
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -12,6 +14,7 @@ import android.os.SystemClock;
 import androidx.annotation.Nullable;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import app.morphe.extension.music.patches.lyrics.ArtistLineCycle;
 import app.morphe.extension.music.patches.lyrics.Lyrics;
@@ -53,6 +56,9 @@ public final class LyricsPresentation {
     private static List<LyricsLine> sharedRomanizedLines;
     private static boolean sharedShowTranslation;
     private static boolean sharedShowRomanization;
+
+    private static final String INSTRUMENTAL_NOTE = "\u266A";
+    private static final Pattern WHITESPACE_RUN = Pattern.compile("\\s+");
 
     private LyricsPresentation() {
     }
@@ -127,10 +133,20 @@ public final class LyricsPresentation {
      */
     @Nullable
     private static String onlyModeOverride(LyricsLine line, int index) {
+        OnlyModeText onlyMode = onlyModeText(line, index);
+        return onlyMode == null ? null : onlyMode.main();
+    }
+
+    /**
+     * The two slots of the current only/dual mode; null when the panel is in neither.
+     * In single modes only the main slot is filled. The main slot stays null when the mode has
+     * nothing for the line, so the original is shown.
+     */
+    @Nullable
+    private static OnlyModeText onlyModeText(LyricsLine line, int index) {
         if (!sharedShowTranslation && !sharedShowRomanization) {
             return null;
         }
-        final boolean swap = Settings.LYRICS_SWAP_TRANS_ROMA.get();
         String translation = sharedShowTranslation
                 ? LyricsSpanBuilder.translationAt(line, index, sharedTranslatedLines) : null;
         String romanization = sharedShowRomanization
@@ -138,14 +154,18 @@ public final class LyricsPresentation {
         if (romanization != null && romanization.isEmpty()) {
             romanization = null;
         }
-        if (sharedShowTranslation && sharedShowRomanization) {
-            // Swap puts the translation or the reading first; only that main slot is mirrored.
-            boolean mainIsRoma = !swap;
-            return mainIsRoma
-                    ? (romanization != null ? romanization : translation)
-                    : (translation != null ? translation : romanization);
+        if (isDualMode()) {
+            // Swap puts the translation or the reading first.
+            final boolean mainIsRoma = !Settings.LYRICS_SWAP_TRANS_ROMA.get();
+            String first = mainIsRoma ? romanization : translation;
+            String second = mainIsRoma ? translation : romanization;
+            return first != null ? new OnlyModeText(first, second) : new OnlyModeText(second, null);
         }
-        return translation != null ? translation : romanization;
+        return new OnlyModeText(translation != null ? translation : romanization, null);
+    }
+
+    private static boolean isDualMode() {
+        return sharedShowTranslation && sharedShowRomanization;
     }
 
     /** Advances the track format frames along with the lyric, and returns the lyric. */
@@ -167,16 +187,12 @@ public final class LyricsPresentation {
     @Nullable
     public static String miniLine(Lyrics lyrics, long durationMs, long positionMs,
                                   @Nullable String title, @Nullable String artist) {
-        if (timeline == null || lyrics != timelineLyrics || durationMs != timelineDurationMs) {
-            timeline = new MiniLyricsTimeline(lyrics.lines(), durationMs);
-            timelineLyrics = lyrics;
-            timelineDurationMs = durationMs;
-        }
+        MiniLyricsTimeline lineTimeline = timelineFor(lyrics, durationMs);
 
         List<LyricsLine> lines = lyrics.lines();
         final long position = MiniLyricsFormatter.selectionPosition(positionMs,
                 Settings.LYRICS_MINI_NEXT_OFFSET_MS.get());
-        MiniLyricsTimeline.Selection selection = timeline.at(position);
+        MiniLyricsTimeline.Selection selection = lineTimeline.at(position);
 
         MiniLyricsTimeline.Vocal vocal = selection.vocal();
         if (vocal != null) {
@@ -195,6 +211,70 @@ public final class LyricsPresentation {
         return present(MiniLyricsFormatter.instrumental(Settings.LYRICS_MINI_INSTRUMENTAL.get(),
                 gap.startMs(), gap.endMs(), position, title, artist,
                 previousText == null ? title : previousText), null, title, artist);
+    }
+
+    /** The miniplayer, the media session and the strip share one timeline of the lyrics on hand. */
+    private static synchronized MiniLyricsTimeline timelineFor(Lyrics lyrics, long durationMs) {
+        if (timeline == null || lyrics != timelineLyrics || durationMs != timelineDurationMs) {
+            timeline = new MiniLyricsTimeline(lyrics.lines(), durationMs);
+            timelineLyrics = lyrics;
+            timelineDurationMs = durationMs;
+        }
+        return timeline;
+    }
+
+    /**
+     * The frame of the full-player strip at a playback position. It follows the miniplayer's
+     * timeline: an instrumental break is a note, and a pause between two lines keeps the line sung
+     * before it. Unlike the miniplayer, it shows the whole line and ignores the miniplayer's
+     * formats and look-ahead.
+     */
+    public static StripFrame stripFrame(Lyrics lyrics, long durationMs, long positionMs) {
+        MiniLyricsTimeline.Selection selection = timelineFor(lyrics, durationMs).at(positionMs);
+
+        StripFrame frame;
+        if (selection.vocal() != null) {
+            frame = stripFrameOf(selection.vocal());
+        } else if (selection.gap() != null) {
+            frame = StripFrame.INSTRUMENTAL;
+        } else if (selection.previous() != null) {
+            frame = stripFrameOf(selection.previous());
+        } else {
+            frame = StripFrame.BLANK;
+        }
+
+        // Dual mode keeps its second row, so a line without a second reading does not resize the strip.
+        return isDualMode() && frame.secondary() == null ? frame.withSecondary("") : frame;
+    }
+
+    private static StripFrame stripFrameOf(MiniLyricsTimeline.Vocal vocal) {
+        final LyricsLine line = vocal.line();
+        OnlyModeText onlyMode = onlyModeText(line, vocal.index());
+
+        String main = onlyMode == null ? null : stripText(onlyMode.main());
+        if (main == null || main.isEmpty()) {
+            main = stripText(originalText(line));
+        }
+        if (main == null || main.isEmpty()) {
+            return StripFrame.BLANK;
+        }
+
+        String secondary = onlyMode == null ? null : stripText(onlyMode.secondary());
+        return new StripFrame(main, secondary == null || secondary.isEmpty() ? null : secondary, false);
+    }
+
+    /** The text of the line as the panel draws it: a background vocal loses its brackets. */
+    private static String originalText(LyricsLine line) {
+        final String text = line.text();
+        return line.isBG() || LyricsBracketSplitter.isBracketedVocal(text)
+                ? LyricsBracketSplitter.stripAllBrackets(text)
+                : text;
+    }
+
+    /** The strip is one row high per slot, so line breaks and runs of spaces are folded. */
+    @Nullable
+    private static String stripText(@Nullable String text) {
+        return text == null ? null : WHITESPACE_RUN.matcher(formatText(text)).replaceAll(" ").trim();
     }
 
     private static String vocalText(List<LyricsLine> lines, MiniLyricsTimeline.Vocal vocal, long positionMs) {
@@ -230,6 +310,28 @@ public final class LyricsPresentation {
 
         return MiniLyricsFormatter.current(chunks, positionMs, Settings.LYRICS_MINI_ENCAPSULATION.get(),
                 MiniLyricsFormatter.repeatCount(lines, vocal.index()));
+    }
+
+    private record OnlyModeText(@Nullable String main, @Nullable String secondary) {
+    }
+
+    /**
+     * What the full-player strip shows at one position.
+     *
+     * @param secondary Null when the strip has no second row. Empty when dual mode keeps the row
+     *                  but the line has no second reading.
+     * @param instrumental The main text is the note of an instrumental break, not a lyric.
+     */
+    public record StripFrame(String main, @Nullable String secondary, boolean instrumental) {
+
+        /** Synced lyrics apply, but no line is sung or kept on screen at this position. */
+        static final StripFrame BLANK = new StripFrame("", null, false);
+
+        static final StripFrame INSTRUMENTAL = new StripFrame(INSTRUMENTAL_NOTE, null, true);
+
+        StripFrame withSecondary(@Nullable String text) {
+            return new StripFrame(main, text, instrumental);
+        }
     }
 
     /** The lyric shown with a track format frame. The line tells apart repeats of the same text. */

@@ -95,11 +95,19 @@ public class Settings extends BaseSettings {
             }
     );
     public static final BooleanSetting FOLDABLE_SPLIT_VIEW = new BooleanSetting("foldable_split_view", FALSE, true);
-    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP = new IntegerSetting("foldable_split_view_min_width_dp", 600, true).withRange(320, 1600);
+    // The rows under Comments beside the video do nothing while it's off, so they follow it (#589).
+    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP = new IntegerSetting("foldable_split_view_min_width_dp", 600, true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(320, 1600);
     /** The side the split's comments sit on (#589): TikTok's own (the end of the reading direction), right or left. */
-    public static final StringSetting FOLDABLE_SPLIT_VIEW_PANEL_SIDE = new StringSetting("foldable_split_view_panel_side", "tiktok", true);
-    /** The split's comments panel in percent of the window's width (#589). 0 leaves TikTok's width. */
-    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_PANEL_WIDTH = new IntegerSetting("foldable_split_view_panel_width", 0, true).withRange(0, 80);
+    public static final StringSetting FOLDABLE_SPLIT_VIEW_PANEL_SIDE = new StringSetting("foldable_split_view_panel_side", "tiktok", true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW));
+    /**
+     * The split's comments panel in percent of the window's width (#589). 0 leaves TikTok's width;
+     * FoldableSplitView.panelShare holds anything else to 35 to 65. The top is written out, since
+     * scripts/gen-patch-defaults.ps1 reads it from this line; it's FoldableSplitView.MOST_PANEL_PERCENT.
+     */
+    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_PANEL_WIDTH = new IntegerSetting("foldable_split_view_panel_width", 0, true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(0, 65);
     public static final BooleanSetting DOWNLOAD_SUBTITLES = new BooleanSetting("download_subtitles", FALSE);
     // Each value below is read only while the switch above it is on, so its row greys with it
     // and says which switch to turn on, instead of taking a choice that does nothing.
@@ -158,6 +166,10 @@ public class Settings extends BaseSettings {
     public static final StringSetting ACCENT_PICK = new StringSetting("accent_pick", "patched", true);
     // The color of the red text on Lynx pages (#591), picked the same way. Read as TikTok starts.
     public static final StringSetting LYNX_TEXT_PICK = new StringSetting("lynx_text_pick", "patched", true);
+    // The liked heart's color and the saved bookmark's (#591), picked the same way; Save color also
+    // takes "yellow", TikTok's own. Read as TikTok starts.
+    public static final StringSetting LIKE_PICK = new StringSetting("like_pick", "patched", true);
+    public static final StringSetting SAVE_PICK = new StringSetting("save_pick", "patched", true);
     // TikTok Lite only: its own dark theme, which nothing in Lite lets you pick (#543). Off leaves
     // Lite on the mode it saved, light unless something saved another.
     public static final BooleanSetting LITE_DARK_MODE = new BooleanSetting("lite_dark_mode", FALSE, true);
@@ -170,6 +182,10 @@ public class Settings extends BaseSettings {
     public static final StringSetting SETTINGS_THEME = new StringSetting("settings_theme", "tiktok");
     /** Moving colors on the row titles here and your own profile name: off, gradient or rainbow (#549). */
     public static final StringSetting ANIMATED_TEXT = new StringSetting("animated_text", "off");
+    /** Animated text's colors on the text of comments too (#606). */
+    public static final BooleanSetting ANIMATED_TEXT_COMMENTS = new BooleanSetting("animated_text_comments", FALSE);
+    /** Animated text's colors on the counts under a video's buttons and on profile grids' view counts (#606). */
+    public static final BooleanSetting ANIMATED_TEXT_COUNTS = new BooleanSetting("animated_text_counts", FALSE);
     /** The language of Hushfeed's settings and messages: TikTok's, or one picked under Hushfeed language (#431). */
     public static final StringSetting HUSHFEED_LANGUAGE = new StringSetting(L10n.PICK_KEY, "tiktok");
     /** Hushfeed's notices (a finished save, a block's Undo) under the status bar, not above the tab bar (#545). */
@@ -2117,6 +2133,8 @@ public class Settings extends BaseSettings {
     // Read each time TikTok builds a video's caption strips, so no restart.
     public static final BooleanSetting HIDE_CREATION_TAGS = new BooleanSetting("hide_creation_tags", FALSE);
     public static final BooleanSetting HIDE_SEARCH_SUGGESTIONS = new BooleanSetting("hide_search_suggestions", FALSE);
+    // Answered each time the search page's Lynx card asks, so no restart (#610).
+    public static final BooleanSetting HIDE_SEARCH_POPULAR_LIVE = new BooleanSetting("hide_search_popular_live", FALSE);
     // The Discover page checks it before each draw, so no restart (#338).
     public static final BooleanSetting DISCOVER_SEARCH_BAR_ONLY = new BooleanSetting("discover_search_bar_only", FALSE);
     public static final BooleanSetting STOP_SEARCH_AUTOPLAY = new BooleanSetting("stop_search_autoplay", FALSE);
@@ -2295,6 +2313,9 @@ public class Settings extends BaseSettings {
     // An Edit on this phone button on someone else's profile: counts, a profile picture and a cover
     // drawn only on this phone, kept by account ID (#549). The counts stay out of settings backups.
     public static final BooleanSetting LOCAL_OTHER_PROFILES = new BooleanSetting("local_other_profiles", FALSE);
+    // Builds whose profile share sheet has Hushfeed's rows get Edit on this phone there; this puts
+    // it back under the @username too (#599).
+    public static final BooleanSetting LOCAL_OTHER_PROFILE_BUTTON = new BooleanSetting("local_other_profile_button", FALSE);
     public static final StringSetting LOCAL_OTHER_PROFILE_VALUES =
             new StringSetting("local_other_profile_values", "", false, false);
     // Long-press a bio to copy it, and copy buttons for a profile's or a video's IDs on the share sheet.

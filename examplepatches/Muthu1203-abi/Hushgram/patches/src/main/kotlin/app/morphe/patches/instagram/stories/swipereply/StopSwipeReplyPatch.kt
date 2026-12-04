@@ -24,6 +24,7 @@ import app.morphe.patches.instagram.misc.extension.requireLocals
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -77,12 +78,20 @@ internal val GESTURE_PARAMETERS = listOf(MOTION_EVENT, MOTION_EVENT, "Ljava/lang
  * On 455 the composer's listener (0EjU on 386113969) only asks the reply controller it keeps in a
  * field (0EhV), and the controller's method (A0O) focuses the box. The viewer's own scroll handler
  * (0oOb.GVb) asks that method too, so the guard goes first in it and stops both swipes.
+ *
+ * Its story tap switches (#887), Stop story side taps, Tap the middle to pause, Double tap to skip
+ * on stories and Previous and next story buttons, put [KEEPS_FORWARD_TAP] and [KEEPS_BACK_TAP] first
+ * in the viewer's tap forward and tap back handlers and fill StoryTapsReader's stubs to call them
+ * (StorySideTaps.kt). Both halves are found before either changes.
  */
 @Suppress("unused")
 val stopSwipeReplyPatch = bytecodePatch(
     name = "Stop swipe up to reply",
     description = "Stops a swipe up on someone's story from opening the reply box and its reactions. Tapping " +
-        "Send message still replies. Starts off. Turn it on in HushGram settings > Stories.",
+        "Send message still replies. More switches stop a tap on the left or right of a story from moving to " +
+        "the one before or after, pause a story with a tap in the middle, skip through a video story with a " +
+        "double tap and add previous and next story buttons. The last three need Seek bar on stories. All " +
+        "start off. Turn them on in HushGram settings > Stories.",
     default = true,
 ) {
     category("Stories")
@@ -91,12 +100,15 @@ val stopSwipeReplyPatch = bytecodePatch(
 
     execute {
         requireStatusMethod("storySwipeReply")
-        stopSwipeReply()
+        val swipe = findSwipeReply()
+        val taps = findTapHandlers()
+        hookSwipeReply(swipe)
+        stopSideTaps(taps)
         enableStatus("storySwipeReply")
     }
 }
 
-/** Finds everything first, so a build missing any of it changes nothing, then puts both guards in. */
+/** The swipe half alone: finds everything first, so a build missing any of it changes nothing, then puts both guards in. */
 internal fun BytecodePatchContext.stopSwipeReply() = hookSwipeReply(findSwipeReply())
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
@@ -310,7 +322,7 @@ private fun Method.isScrollHandler() = !isStatic() && parameters() == GESTURE_PA
 
 private fun Method.key() = "$definingClass->$name(${parameters().joinToString("")})$returnType"
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Method.parameters(): List<String> = parameterTypes.map(CharSequence::toString)
 

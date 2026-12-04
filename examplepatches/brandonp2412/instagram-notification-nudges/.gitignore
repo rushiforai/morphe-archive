@@ -136,3 +136,4 @@ local.properties
 # Local Morphe CLI and build outputs
 /tools/
 /dist/
+/AGENTS.md

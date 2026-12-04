@@ -57,6 +57,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean gmsCoreSupport() {
+        return false;
+    }
+
     public static boolean removeAdId() {
         return false;
     }
@@ -118,6 +122,10 @@ public final class SettingsStatus {
     }
 
     public static boolean storyFonts() {
+        return false;
+    }
+
+    public static boolean sharedPostLook() {
         return false;
     }
 
@@ -220,11 +228,19 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean searchMap() {
+        return false;
+    }
+
     public static boolean notesRow() {
         return false;
     }
 
     public static boolean splitNotesRow() {
+        return false;
+    }
+
+    public static boolean inboxTabs() {
         return false;
     }
 
@@ -275,6 +291,11 @@ public final class SettingsStatus {
 
     /** Rewritten by the Speed button on stories patch. */
     public static boolean storySpeed() {
+        return false;
+    }
+
+    /** Hold for 2x on video stories, the Speed button on stories patch's hold hooks, which a build can lack (#967). */
+    public static boolean storyHoldSpeed() {
         return false;
     }
 
@@ -537,6 +558,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide comments when the comment list's adds of its comments from Facebook row were found too. */
+    public static boolean commentFacebookRow() {
+        return false;
+    }
+
     public static boolean commentEmojiRow() {
         return false;
     }
@@ -551,6 +577,26 @@ public final class SettingsStatus {
     }
 
     public static boolean commentKeyboard() {
+        return false;
+    }
+
+    public static boolean commentPhotoBack() {
+        return false;
+    }
+
+    public static boolean commentTapReply() {
+        return false;
+    }
+
+    public static boolean commentGifFullScreen() {
+        return false;
+    }
+
+    public static boolean commentPhotoZoom() {
+        return false;
+    }
+
+    public static boolean autoTranslateComments() {
         return false;
     }
 
@@ -596,6 +642,11 @@ public final class SettingsStatus {
         return false;
     }
 
+    /** Rewritten by Hide captions when the comments sheet's caption argument was found too (#893). */
+    public static boolean reelCaptionInComments() {
+        return false;
+    }
+
     public static boolean expandCaptions() {
         return false;
     }
@@ -633,6 +684,16 @@ public final class SettingsStatus {
     }
 
     public static boolean storiesTray() {
+        return false;
+    }
+
+    /** Hide stories you've muted, Hide suggested stories' reader of the reel's muted flag, which a build can lack (#977). */
+    public static boolean trayMuted() {
+        return false;
+    }
+
+    /** Hide stories from business and creator accounts, Hide suggested stories' reader of the owner's account type, which a build can lack (#940). */
+    public static boolean trayPages() {
         return false;
     }
 
@@ -779,6 +840,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean savedReelsSwipe() {
+        return false;
+    }
+
     public static boolean swipeToProfile() {
         return false;
     }
@@ -877,6 +942,10 @@ public final class SettingsStatus {
     }
 
     public static boolean askBeforeLike() {
+        return false;
+    }
+
+    public static boolean ghostActions() {
         return false;
     }
 

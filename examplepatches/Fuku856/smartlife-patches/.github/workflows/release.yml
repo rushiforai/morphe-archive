@@ -41,6 +41,8 @@ jobs:
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The settings screen shows the plain version only for release builds.
+          RELEASE_BUILD: "true"
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'

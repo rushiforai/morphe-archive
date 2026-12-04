@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3852
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-03: songs come from the track shelf and its own continuations only.
+ * Modified by lavinhoque33, 2026-12-02: prefer the selected tab of a phone page.
  * Modified by lavinhoque33, 2026-11-14: read playlist/album tracks and shelf-owned native continuations.
  *
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork extension, version check and utility
@@ -16,6 +18,16 @@ import java.util.Collections;
 import java.util.List;
 
 final class AndroidAutoBrowseResponseParser {
+    /** The page parsed, but it holds no track shelf, such as a server-driven page whose tracks are entities. */
+    static final class UnrecognizedLayoutException extends IllegalArgumentException {
+        UnrecognizedLayoutException(String message) {
+            super(message);
+        }
+    }
+
+    /** The nesting of a response's field numbers that a log shows. */
+    private static final int OUTLINE_DEPTH = 12;
+
     // Protobuf field numbers for YTM's phone Home, Library, and search responses.
     private static final int BROWSE_CONTENTS = 9;
     private static final int BROWSE_CONTINUATION = 10;
@@ -23,6 +35,7 @@ final class AndroidAutoBrowseResponseParser {
     private static final int BROWSE_TABS = 1;
     static final int TAB = 58_174_010;
     static final int TAB_CONTENTS = 4;
+    private static final int TAB_SELECTED = 3;
 
     static final int SECTION_LIST = 49_399_797;
     static final int SECTION_LIST_CONTENTS = 1;
@@ -198,20 +211,32 @@ final class AndroidAutoBrowseResponseParser {
 
     // Response layouts shared by Home and Library.
 
-    private static ProtoMessage sectionList(byte[] response) {
+    static ProtoMessage sectionList(byte[] response) {
         ProtoMessage root = new ProtoMessage(response);
         // Home's later shelves arrive as a section-list continuation, without the initial tab wrapper.
         ProtoMessage continuedSections = root.messagePath(BROWSE_CONTINUATION, SECTION_LIST);
         if (!continuedSections.isEmpty()) return continuedSections;
         ProtoMessage pageContents = root.messageField(BROWSE_CONTENTS);
         ProtoMessage sectionList = pageContents.messageField(SECTION_LIST);
-        if (sectionList.isEmpty()) {
-            for (ProtoMessage tabWrapper : pageContents.messageField(SINGLE_COLUMN_BROWSE).repeatedMessageField(BROWSE_TABS)) {
-                sectionList = tabWrapper.messagePath(TAB, TAB_CONTENTS, SECTION_LIST);
-                if (!sectionList.isEmpty()) break;
+        if (sectionList.isEmpty()) sectionList = tabSectionList(pageContents.messageField(SINGLE_COLUMN_BROWSE));
+        if (sectionList.isEmpty()) throw new IllegalArgumentException("Unrecognized browse contents");
+        return sectionList;
+    }
+
+    /** Reads the section list of the selected tab, or of the first tab that has one when none is selected. */
+    private static ProtoMessage tabSectionList(ProtoMessage singleColumnBrowse) {
+        ProtoMessage sectionList = ProtoMessage.EMPTY;
+        boolean fromSelectedTab = false;
+        for (ProtoMessage tabWrapper : singleColumnBrowse.repeatedMessageField(BROWSE_TABS)) {
+            ProtoMessage tab = tabWrapper.messageField(TAB);
+            ProtoMessage tabSections = tab.messagePath(TAB_CONTENTS, SECTION_LIST);
+            if (tabSections.isEmpty()) continue;
+            boolean selected = tab.varintField(TAB_SELECTED) != 0;
+            if (sectionList.isEmpty() || (selected && !fromSelectedTab)) {
+                sectionList = tabSections;
+                fromSelectedTab = selected;
             }
         }
-        if (sectionList.isEmpty()) throw new IllegalArgumentException("Unrecognized browse contents");
         return sectionList;
     }
 
@@ -309,29 +334,34 @@ final class AndroidAutoBrowseResponseParser {
         ProtoMessage continued = root.messageField(BROWSE_CONTINUATION);
         ProtoMessage playlist = continued.messageField(PLAYLIST_SHELF);
         ProtoMessage music = continued.messageField(MUSIC_SHELF);
-        if (!playlist.isEmpty()) return trackShelfPage(playlist, true, "");
-        if (!music.isEmpty()) return trackShelfPage(music, false, "");
+        if (!playlist.isEmpty()) return trackShelfPage(playlist, true);
+        if (!music.isEmpty()) return trackShelfPage(music, false);
+        // The sections after the songs, such as Suggestions and Related playlists, arrive as section-list
+        // continuations. A music shelf in them is not an album's tracks.
+        if (!continued.isEmpty()) throw unrecognizedTracks(root);
 
         ProtoMessage sections = sectionList(response);
-        String continuation = nextToken(sections, SECTION_LIST_CONTINUATIONS);
         ProtoMessage firstMusic = ProtoMessage.EMPTY;
         for (ProtoMessage wrapper : sections.repeatedMessageField(SECTION_LIST_CONTENTS)) {
             ProtoMessage shelf = wrapper.messageField(PLAYLIST_SHELF);
-            if (!shelf.isEmpty()) return trackShelfPage(shelf, true, continuation);
+            if (!shelf.isEmpty()) return trackShelfPage(shelf, true);
             if (firstMusic.isEmpty()) firstMusic = wrapper.messageField(MUSIC_SHELF);
             for (ProtoMessage child : wrapper.messageField(ITEM_SECTION)
                     .repeatedMessageField(ITEM_SECTION_CONTENTS)) {
                 shelf = child.messageField(PLAYLIST_SHELF);
-                if (!shelf.isEmpty()) return trackShelfPage(shelf, true, continuation);
+                if (!shelf.isEmpty()) return trackShelfPage(shelf, true);
                 if (firstMusic.isEmpty()) firstMusic = child.messageField(MUSIC_SHELF);
             }
         }
-        if (!firstMusic.isEmpty()) return trackShelfPage(firstMusic, false, continuation);
-        throw new IllegalArgumentException("Unrecognized playlist track contents");
+        if (!firstMusic.isEmpty()) return trackShelfPage(firstMusic, false);
+        throw unrecognizedTracks(root);
     }
 
-    private static AndroidAutoPlaylistChildren.Page trackShelfPage(ProtoMessage shelf, boolean playlist,
-                                                                  String enclosingContinuation) {
+    private static UnrecognizedLayoutException unrecognizedTracks(ProtoMessage root) {
+        return new UnrecognizedLayoutException("Unrecognized playlist track contents " + root.outline(OUTLINE_DEPTH));
+    }
+
+    private static AndroidAutoPlaylistChildren.Page trackShelfPage(ProtoMessage shelf, boolean playlist) {
         List<AndroidAutoPlaylistChildren.Track> tracks = new ArrayList<>();
         String playlistId = "";
         for (ProtoMessage wrapper : shelf.repeatedMessageField(playlist
@@ -357,9 +387,9 @@ final class AndroidAutoBrowseResponseParser {
                     artwork(row.messagePath(SHELF_ITEM_IMAGE, THUMBNAIL, THUMBNAIL_CONTENTS)),
                     command.serializedBytes()));
         }
+        // The track shelf owns song pagination. The section list continues the page with its other sections,
+        // such as Suggestions and Related playlists, which are no songs of the playlist.
         String continuation = nextToken(shelf, playlist ? 10 : 13);
-        // The track shelf owns song pagination; enclosing sections may continue unrelated page sections.
-        if (continuation.isEmpty()) continuation = enclosingContinuation;
         return new AndroidAutoPlaylistChildren.Page(playlistId, List.copyOf(tracks), continuation);
     }
 

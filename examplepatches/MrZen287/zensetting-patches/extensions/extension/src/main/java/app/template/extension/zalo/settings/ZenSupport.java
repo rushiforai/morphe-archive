@@ -23,7 +23,7 @@ final class ZenSupport {
         }
         if (qr == null) return;
         View row = app.template.extension.zalo.ui.ZaloUi.row(context, "Mời Zen một ly cà phê",
-            new SteamingCoffee(darkMode), true, darkMode, null);
+            new SteamingCoffee(darkMode), true, darkMode, null, 44);
         android.widget.TextView label = app.template.extension.zalo.ui.ZaloUi.rowTitle(row);
         row.setBackgroundColor(app.template.extension.zalo.ui.ZaloUi.surface(context, darkMode));
         label.setTypeface(null, android.graphics.Typeface.BOLD);

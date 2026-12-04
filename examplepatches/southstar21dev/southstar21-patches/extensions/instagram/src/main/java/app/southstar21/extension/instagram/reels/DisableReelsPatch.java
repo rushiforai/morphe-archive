@@ -288,6 +288,20 @@ public final class DisableReelsPatch {
         return enabled;
     }
 
+    /**
+     * Called from ViewPager2.setUserInputEnabled right after it stored {@code enabled}. Turns the
+     * Reels player's pager off again if it has to stay locked; that call comes back here with
+     * false and stops.
+     */
+    public static void onPagerUserInputSet(View pager, boolean enabled) {
+        if (!enabled || pagerUserInputEnabled(pager, true)) return;
+        try {
+            setUserInputEnabled(pager, false);
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to keep reels pager locked", t);
+        }
+    }
+
     /** Called when the Reels player's view is created. Closes it again if it's blocked. */
     public static void onReelsViewerCreated(View view) {
         try {

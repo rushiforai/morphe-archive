@@ -131,6 +131,20 @@ for kt_group in "${KT_GROUPS[@]}"; do
         "${KT_SOURCES[@]}"
 done
 
+# 4c. Verify the published capability wiring against the product catalog. This runs on every build
+# so a published patch cannot silently bypass GboardContributionWiring/admission again (Samsung
+# Spacebar Gestures shipped that way once). See GboardCapabilityWiringVerifier.
+echo "Verifying Gboard capability wiring..."
+if [ "${CLASSPATH_SEP}" = ";" ]; then
+    VERIFIER_CLASSPATH="$(cygpath -w "${BUILD_DIR}");$(cygpath -w "${LIBS_DIR}/morphe-cli.jar");$(cygpath -w "${LIBS_DIR}/gson.jar");$(cygpath -w "${LIBS_DIR}/kotlin-stdlib-${KOTLIN_VERSION}.jar")"
+else
+    VERIFIER_CLASSPATH="${BUILD_DIR}${CLASSPATH_SEP}${LIBS_DIR}/morphe-cli.jar${CLASSPATH_SEP}${LIBS_DIR}/gson.jar${CLASSPATH_SEP}${LIBS_DIR}/kotlin-stdlib-${KOTLIN_VERSION}.jar"
+fi
+"${JAVA}" -cp "${VERIFIER_CLASSPATH}" \
+    dev.jason.gboardpatches.patches.gboard.registry.GboardCapabilityWiringVerifier \
+    "${SCRIPT_DIR}/src/main/resources/gboard/gboard-port-product-catalog.json"
+echo "Capability wiring verified."
+
 # 5a. Verify the Smart bar case swipe hook before anything is packaged: the invoke it injects
 # must pass the commit funnel's CharSequence parameter, never the flags int. Shipping the wrong
 # register builds and patches fine, then crashes the keyboard on every input field (VerifyError).

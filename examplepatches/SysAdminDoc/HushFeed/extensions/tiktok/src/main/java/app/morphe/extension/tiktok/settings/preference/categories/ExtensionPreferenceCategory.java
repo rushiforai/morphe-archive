@@ -35,6 +35,7 @@ import app.morphe.extension.tiktok.settings.preference.SwitchListPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 import app.morphe.extension.tiktok.theme.AccentColors;
 import app.morphe.extension.tiktok.theme.AccentPick;
+import app.morphe.extension.tiktok.theme.ReactionPick;
 
 /**
  * The app around the feed: its layout, search, the profile, posting and the system it runs on. The
@@ -69,11 +70,24 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         return values.toArray(new String[0]);
     }
 
+    /** Save color's choices: the color rows' with TikTok's own yellow second. */
+    static final String[] SAVE_LABELS = {"As patched", "TikTok yellow", "TikTok red", "Blue", "Green", "Purple", "Orange", "Teal"};
+
+    /** What Save color saves for each of {@link #SAVE_LABELS}. */
+    static String[] saveValues() {
+        List<String> values = new ArrayList<>();
+        values.add(AccentColors.AS_PATCHED);
+        values.add(ReactionPick.YELLOW);
+        values.addAll(AccentColors.PRESETS.keySet());
+        return values.toArray(new String[0]);
+    }
+
     public static boolean isAvailable() {
         return SettingsStatus.foldableSplitViewEnabled
                 || SettingsStatus.amoledDarkModeEnabled
                 || SettingsStatus.accentPickEnabled
                 || SettingsStatus.lynxTextPickEnabled
+                || SettingsStatus.reactionPickEnabled
                 || SettingsStatus.liteDarkModeEnabled
                 || SettingsStatus.systemFontEnabled
                 || SettingsStatus.smallerTextSizesEnabled
@@ -179,14 +193,21 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                         .withNote("Where the comments sit while they're beside the video."));
             }
             if (SettingsStatus.splitPanelWidthEnabled) {
+                // 1 left an 18 px panel and 80 a video too narrow for TikTok's top tabs, so the
+                // row saves a share past 0 only inside the range its summary gives.
                 addPreference(new app.morphe.extension.tiktok.settings.preference.NumberInputPreference(context,
-                        "Comment panel width", "How much of the window's width the comments take while they're "
-                                + "beside the video. 0 keeps TikTok's width. Restart TikTok to apply this.",
-                        Settings.FOLDABLE_SPLIT_VIEW_PANEL_WIDTH, "%1$s%%").zeroMeans("TikTok's width"));
+                        "Comment panel width", L10n.f(context, "How much of the window's width the comments take "
+                                + "while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. "
+                                + "Restart TikTok to apply this.",
+                                FoldableSplitView.LEAST_PANEL_PERCENT, FoldableSplitView.MOST_PANEL_PERCENT),
+                        Settings.FOLDABLE_SPLIT_VIEW_PANEL_WIDTH, "%1$s%%") {
+                    @Override protected int clamp(int value) { return FoldableSplitView.panelShare(value); }
+                }.zeroMeans("TikTok's width"));
             }
         }
         if (SettingsStatus.amoledDarkModeEnabled || SettingsStatus.accentPickEnabled
-                || SettingsStatus.lynxTextPickEnabled || SettingsStatus.liteDarkModeEnabled
+                || SettingsStatus.lynxTextPickEnabled || SettingsStatus.reactionPickEnabled
+                || SettingsStatus.liteDarkModeEnabled
                 || SettingsStatus.systemFontEnabled
                 || SettingsStatus.smallerTextSizesEnabled || SettingsStatus.uiScaleEnabled
                 || SettingsStatus.turnOffHapticsEnabled || SettingsStatus.screenTransitionsEnabled
@@ -217,8 +238,8 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
             // #591: the accent, switched without patching again. Custom lands on the nearest
             // color the build carries, and the editor says which.
             addPreference(new ColorPickPreference(context, "Accent color",
-                    "The color of TikTok's buttons and red text. As patched keeps the one picked "
-                            + "while patching. The follow plus and the unread dots keep that one either way.",
+                    "The color of TikTok's buttons and red text, the follow plus and the unread "
+                            + "dots. As patched keeps the one picked while patching.",
                     Settings.ACCENT_PICK, COLOR_LABELS, colorValues(), AccentPick::landsOn));
         }
         if (SettingsStatus.lynxTextPickEnabled) {
@@ -227,6 +248,18 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     "The red words on TikTok's Lynx pages, like the suggested searches. As patched "
                             + "keeps the color picked while patching.",
                     Settings.LYNX_TEXT_PICK, COLOR_LABELS, colorValues(), null));
+        }
+        if (SettingsStatus.reactionPickEnabled) {
+            // #591: the liked heart and the saved bookmark, recolored as TikTok loads them, so a
+            // typed color shows exactly.
+            addPreference(new ColorPickPreference(context, "Like color",
+                    "The heart on a video you liked and its animation. As patched keeps the color "
+                            + "picked while patching.",
+                    Settings.LIKE_PICK, COLOR_LABELS, colorValues(), null));
+            addPreference(new ColorPickPreference(context, "Save color",
+                    "The bookmark on a video you saved to Favorites and its animation. As patched "
+                            + "keeps the color picked while patching.",
+                    Settings.SAVE_PICK, SAVE_LABELS, saveValues(), null));
         }
         if (SettingsStatus.smallerTextSizesEnabled) {
             // #476: the stops are on TikTok's own page, so this row only says where they are.
@@ -343,6 +376,12 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
             ));
             addPreference(new TogglePreference(
                     context,
+                    "Hide Popular LIVE on the search page",
+                    "Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.",
+                    Settings.HIDE_SEARCH_POPULAR_LIVE
+            ));
+            addPreference(new TogglePreference(
+                    context,
                     "Hide search rewards",
                     "Hide the points banner under the search box and the coin counter floating over search results, which TikTok shows in some regions. Searching works as before.",
                     Settings.HIDE_SEARCH_REWARDS
@@ -417,13 +456,26 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     "Show chosen counts on your own profile on this phone. Other people see the real counts.",
                     Settings.LOCAL_PROFILE_COUNTS));
             addPreference(new LocalProfileCountsPreference(context));
+            // With Hushfeed's share sheet rows patched in, the button lives in the sheet (#599).
             addPreference(new TogglePreference(context, "Local edits on other profiles",
-                    "Adds an Edit on this phone button under the @username on someone else's profile. "
+                    SettingsStatus.copyIdsEnabled
+                            ? "Adds Edit on this phone to the share sheet on someone else's profile. "
+                            + "Set their follower, following and likes counts, and pick a profile "
+                            + "picture and a cover for them. The cover shows as a banner at the top of "
+                            + "their profile, even if they never set one. It's all kept on this phone, nothing is sent to "
+                            + "TikTok, and Use TikTok's in the editor puts a profile back."
+                            : "Adds an Edit on this phone button under the @username on someone else's profile. "
                             + "Set their follower, following and likes counts, and pick a profile "
                             + "picture and a cover for them. The cover shows as a banner at the top of "
                             + "their profile, even if they never set one. It's all kept on this phone, nothing is sent to "
                             + "TikTok, and Use TikTok's in the editor puts a profile back.",
                     Settings.LOCAL_OTHER_PROFILES));
+            if (SettingsStatus.copyIdsEnabled) {
+                addPreference(new TogglePreference(context, "Edit button on profiles",
+                        "Also shows Edit on this phone under the @username on someone else's profile. "
+                                + "It's in their profile's share sheet either way.",
+                        Settings.LOCAL_OTHER_PROFILE_BUTTON));
+            }
             addPreference(new TogglePreference(context, "Local verified badge",
                     "Show a verified badge on your own profile on this phone. Other people see your real status.",
                     Settings.LOCAL_PROFILE_VERIFIED_BADGE));

@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "package": "ru.aliexpress.buyer",
+  "scope": "Read-only use of the existing RuStore and Google Play clients; no source APK or patch changes",
+  "upstream_clients": [
+    {
+      "repository": "Basil-AS/google-play-downloader",
+      "commit": "be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a",
+      "path": "api-patch.js",
+      "size_bytes": 8040,
+      "sha256": "b720b50c5720096303a4540d50080c55e776951b1dc32bceed23ec2b08ad33ee",
+      "git_blob_sha": "8148a628bba0cb9f159487f26b5ed4dad0c52473",
+      "status": "downloaded",
+      "ref": "master",
+      "source_url": "https://github.com/Basil-AS/google-play-downloader/blob/be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a/api-patch.js",
+      "role": "executed_upstream_client"
+    },
+    {
+      "repository": "Basil-AS/google-play-downloader",
+      "commit": "be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a",
+      "path": "js/play-client.js",
+      "size_bytes": 18862,
+      "sha256": "baded78c136a084130850b4c00e93e30fcafe7f920d027a19080dc8cca180404",
+      "git_blob_sha": "4a320fc66f56df321b8dd7abd1f91d9c9ccb6191",
+      "status": "downloaded",
+      "ref": "master",
+      "source_url": "https://github.com/Basil-AS/google-play-downloader/blob/be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a/js/play-client.js",
+      "role": "executed_upstream_client"
+    },
+    {
+      "repository": "Basil-AS/google-play-downloader",
+      "commit": "be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a",
+      "path": "js/runtime-fixes.js",
+      "size_bytes": 18581,
+      "sha256": "ce222f66f47f8ae12d5768269b3596e157762e8c6bacd3fba065c1bcd22a9420",
+      "git_blob_sha": "c14e1efb4c86430671f5c62a2887602d5820eb5f",
+      "status": "downloaded",
+      "ref": "master",
+      "source_url": "https://github.com/Basil-AS/google-play-downloader/blob/be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a/js/runtime-fixes.js",
+      "role": "executed_upstream_client"
+    },
+    {
+      "repository": "Basil-AS/google-play-downloader",
+      "commit": "be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a",
+      "path": "scripts/resolve-live.mjs",
+      "size_bytes": 2717,
+      "sha256": "d7b21ccdd7ac147418e6d2c3c7159a5e1f728325ff9ad956bb0ddcb1ce643904",
+      "git_blob_sha": "9577998058fe32586550c625362dbefe95d78e12",
+      "status": "downloaded",
+      "ref": "master",
+      "source_url": "https://github.com/Basil-AS/google-play-downloader/blob/be50ac6c9a9f7f271d5b17d5ed1d67cd889b3a9a/scripts/resolve-live.mjs",
+      "role": "executed_upstream_client"
+    },
+    {
+      "repository": "Basil-AS/rustore-downloader",
+      "commit": "f435e6af7acf0ac3e45f7d5849a8d9cda8e0fc3e",
+      "path": "api-patch.js",
+      "size_bytes": 12568,
+      "sha256": "0b00d4369abf6f16ea4b831afaaec0c4c3bcc38619a1e5a1a940ec84b3f9dd49",
+      "git_blob_sha": "e7541c0e8b0db7d6f26f3145f7e4725b601ffe5b",
+      "status": "downloaded",
+      "ref": "main",
+      "source_url": "https://github.com/Basil-AS/rustore-downloader/blob/f435e6af7acf0ac3e45f7d5849a8d9cda8e0fc3e/api-patch.js",
+      "role": "read_only_upstream_contract_reference"
+    },
+    {
+      "repository": "Basil-AS/rustore-downloader",
+      "commit": "f435e6af7acf0ac3e45f7d5849a8d9cda8e0fc3e",
+      "path": "js/actions.js",
+      "size_bytes": 17868,
+      "sha256": "0545fea1c0fe89c47ccd78adcde43e94ee877199fddc47a31e362cd7b5e3833f",
+      "git_blob_sha": "311ee758916750772cbc740be7ef95c748f14267",
+      "status": "downloaded",
+      "ref": "main",
+      "source_url": "https://github.com/Basil-AS/rustore-downloader/blob/f435e6af7acf0ac3e45f7d5849a8d9cda8e0fc3e/js/actions.js",
+      "role": "read_only_upstream_contract_reference"
+    },
+    {
+      "repository": "Basil-AS/rustore-downloader",
+      "commit": "f435e6af7acf0ac3e45f7d5849a8d9cda8e0fc3e",
+      "path": "scripts/rustore-download.py",
+      "size_bytes": 8987,
+      "sha256": "fad6d8c2e91308093fb05ed44b5f8e801f29d948e9ba8884764b80ed5cfa0571",
+      "git_blob_sha": "7aa9ce0a4e7349b933866f5a588924e9f37874d8",
+      "status": "downloaded",
+      "ref": "main",
+      "source_url": "https://github.com/Basil-AS/rustore-downloader/blob/f435e6af7acf0ac3e45f7d5849a8d9cda8e0fc3e/scripts/rustore-download.py",
+      "role": "executed_upstream_client"
+    }
+  ],
+  "upstream_client_bytes_unmodified": true,
+  "delivery_protocol_reimplemented": false,
+  "validated_baseline": {
+    "version_name": "8.93.5.3726643",
+    "version_code": 855,
+    "native_abis": [
+      "arm64-v8a"
+    ],
+    "inputs": [
+      {
+        "file": "ru.aliexpress.buyer-8.93.5.3726643-2.apk",
+        "sha256": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+        "size_bytes": 22099615,
+        "split": "config.arm64_v8a"
+      },
+      {
+        "file": "ru.aliexpress.buyer-8.93.5.3726643-3.apk",
+        "sha256": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+        "size_bytes": 14583313,
+        "split": "config.xxxhdpi"
+      },
+      {
+        "file": "ru.aliexpress.buyer-8.93.5.3726643.apk",
+        "sha256": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376",
+        "size_bytes": 60153847,
+        "split": null
+      }
+    ],
+    "source_validation_sha256": "37b5fcc0b9419fa0890efda8abf40af610f68d137141efadea24b1c3f466c385",
+    "input_files_replaced": false
+  },
+  "rustore": {
+    "client": "scripts/rustore-download.py",
+    "function_used": "request(api, path, data)",
+    "overall_info_probe": {
+      "checked_at_utc": "2026-12-02T19:59:10Z",
+      "status": "http_error",
+      "http_status": 404,
+      "curl_exit_code": 22
+    },
+    "search_probes": [
+      {
+        "query": "ru.aliexpress.buyer",
+        "status": "metadata_received",
+        "result_count": 12,
+        "total_pages": 42,
+        "exact_matches": []
+      },
+      {
+        "query": "AliExpress",
+        "status": "metadata_received",
+        "result_count": 12,
+        "total_pages": 8,
+        "exact_matches": []
+      },
+      {
+        "query": "AliExpress",
+        "page_size_requested": 100,
+        "status": "metadata_received",
+        "result_count": 92,
+        "total_pages": 1,
+        "exact_package_matches": 0
+      }
+    ],
+    "confirmed_app_id": null,
+    "intended_v2_delivery_profile": {
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "sdkVersion": 36,
+      "screenDensity": 420,
+      "supportedLocales": [
+        "ru_RU",
+        "en_US"
+      ],
+      "mobileServices": [
+        "GMS",
+        "HMS"
+      ],
+      "firstInstall": true,
+      "withoutSplits": false,
+      "signatureFingerprint": null
+    },
+    "v2_download_link": {
+      "status": "not_attempted_missing_confirmed_app_id",
+      "profile_sent": false
+    },
+    "v1_download_link_fallback": {
+      "status": "not_attempted_missing_confirmed_app_id",
+      "upstream_body_shape": {
+        "appId": "confirmed app ID required",
+        "firstInstall": true
+      }
+    },
+    "direct_catalogue_page_probe": {
+      "source": "RuStore public catalogue page",
+      "package": "ru.aliexpress.buyer",
+      "status": "failed",
+      "http_status": 404,
+      "error_type": "HTTPError"
+    },
+    "full_fresh_apk_set_received": false,
+    "interpretation": "The selected API transport returned 404 for overallInfo; searches did not confirm the requested package. No app ID was guessed, and neither download endpoint is falsely reported as tested. This does not establish that the package is absent from every RuStore region or catalogue cache.",
+    "search_checked_at_utc": "2026-12-02T20:03:29.491957+00:00",
+    "extended_search_checked_at_utc": "2026-12-02T20:04:02.172660+00:00"
+  },
+  "google_play": {
+    "upstream_cli": "scripts/resolve-live.mjs",
+    "cli_run": {
+      "checked_at_utc": "2026-12-02T20:03:38.177291+00:00",
+      "cli": "scripts/resolve-live.mjs",
+      "package": "ru.aliexpress.buyer",
+      "country": "RU",
+      "profile": {
+        "arch": "arm64",
+        "sdk": 35,
+        "screen_density": 420
+      },
+      "elapsed_seconds": 19.43,
+      "exit_code": 1,
+      "events": [
+        {
+          "type": "worker-health",
+          "ok": true,
+          "authMode": "direct-google"
+        },
+        {
+          "type": "delivery-error",
+          "package": "ru.aliexpress.buyer",
+          "country": "RU",
+          "code": "ERR_ASSERTION",
+          "message": "APK download HTTP 403"
+        }
+      ],
+      "full_apk_download_performed": false,
+      "requested_range": "bytes=0-3",
+      "credential_or_download_url_values_recorded": false
+    },
+    "cli_package_identity_assertion_passed": true,
+    "cli_resolved_delivery_before_range_request": true,
+    "range_zip_prefix_verified": false,
+    "range_download_http_status": 403,
+    "metadata_only_resolve_probe": {
+      "exit_code": 1,
+      "results": [
+        {
+          "checked_at_utc": "2026-12-02T20:05:05.858Z",
+          "package": "ru.aliexpress.buyer",
+          "country": "RU",
+          "profile": {
+            "arch": "arm64",
+            "sdk": 35,
+            "screen_density": 420
+          },
+          "protocol_implementation": "unchanged upstream GooglePlayClient.resolve",
+          "full_apk_download_performed": false,
+          "download_request_performed": false,
+          "status": "failed",
+          "code": "PLAY_FALLBACK_FAILED",
+          "message": "Основная сессия: Региональное ограничение Google Play (restriction=2, выбранный регион: RU, delivery HTTP 200); альтернативная сессия: anonymous auth HTTP 502: error code: 502\n"
+        }
+      ]
+    },
+    "metadata_only_details_probe": {
+      "exit_code": 0,
+      "results": [
+        {
+          "checked_at_utc": "2026-12-02T20:06:38.905Z",
+          "package": "ru.aliexpress.buyer",
+          "country": "RU",
+          "profile": {
+            "arch": "arm64",
+            "sdk": 35,
+            "screen_density": 420
+          },
+          "protocol_implementation": "unchanged upstream GooglePlayClient.details",
+          "full_apk_download_performed": false,
+          "download_request_performed": false,
+          "status": "metadata_received",
+          "app": {
+            "package": "ru.aliexpress.buyer",
+            "title": "AliExpress - ваш маркетплейс",
+            "versionCode": 855,
+            "offerType": 1,
+            "availabilityRestriction": 2
+          },
+          "delivery_attempted": false
+        }
+      ]
+    },
+    "observed_version_code": 855,
+    "observed_availability_restriction": 2,
+    "version_code_matches_validated_input": true,
+    "full_fresh_split_set_comparison": "not_available",
+    "interpretation": "The unmodified CLI reached a resolved APK delivery but the Range request failed with HTTP 403. A separate metadata-only resolve observed restriction=2 plus anonymous-auth HTTP 502. A subsequent details-only call returned versionCode 855 with restriction=2. These are distinct observations, not a successful APK download or an established full-set match."
+  },
+  "execution": {
+    "node_version": "v24.22.3",
+    "full_apk_downloads": 0,
+    "validated_inputs_changed": false,
+    "patch_sources_changed": false,
+    "upstream_sources_changed": false,
+    "git_refs_changed": false,
+    "credentials_recorded": false,
+    "download_urls_recorded": false,
+    "timestamp_scope": "Diagnostic record times in UTC, not server timestamps; grouped search records share their completion timestamp."
+  },
+  "research_evidence_files": [
+    {
+      "file": "rustore-api-probe.json",
+      "sha256": "63a8582a528ed1c3dcdef207aac546d0fa4d78e13db31602ef3929c10ece40fc"
+    },
+    {
+      "file": "rustore-live-result.json",
+      "sha256": "b76483b0c7d6cec18985afee436d83cd214634e8bf2629b0b52b58915f55fc77"
+    },
+    {
+      "file": "rustore-search-candidates.json",
+      "sha256": "f6b114c9cc9b3793f0554e3f7310ce138e2bcfbb4d54e284765fa177c5f7fef5"
+    },
+    {
+      "file": "rustore-catalogue-metadata.json",
+      "sha256": "fcb121ae5670623b101aa27cbdec1c731324325e8d3a1f9a7fdbed13be270624"
+    },
+    {
+      "file": "google-play-live-result.json",
+      "sha256": "ddccf34a898212d5e9d9c69cfda6507a2e637429035b83bef9568cfecc8bc147"
+    },
+    {
+      "file": "google-play-metadata-result.json",
+      "sha256": "9ac948fb0797e913fccb99004801086d4232367e784f0ec3af0b3a2135ccd93b"
+    },
+    {
+      "file": "google-play-details-result.json",
+      "sha256": "61433bfea8a0ef81a6ed36de7347287949d854da55d27649f0634bac83fa7fe8"
+    }
+  ]
+}

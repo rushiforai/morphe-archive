@@ -7,15 +7,10 @@ import com.airbnb.lottie.LottieAnimationView
 
 @Suppress("unused")
 object AnimationFeedbackPatch {
+    private const val PAUSE_FEEDBACK = "pause_tap_feedback"
+    private const val PLAY_FEEDBACK = "play_tap_feedback"
+
     private val CURRENT_TYPE = Settings.ANIMATION_TYPE.get()
-
-    val pauseTapFeedbackHidden: Int by lazy {
-        ResourceUtils.getRawIdentifier("pause_tap_feedback_hidden")
-    }
-
-    val playTapFeedbackHidden: Int by lazy {
-        ResourceUtils.getRawIdentifier("play_tap_feedback_hidden")
-    }
 
     /**
      * Injection point.
@@ -47,16 +42,7 @@ object AnimationFeedbackPatch {
      */
     @JvmStatic
     fun setShortsPauseFeedback(lottieAnimationView: LottieAnimationView?) {
-        if (Settings.HIDE_SHORTS_PLAY_PAUSE_BUTTON_BACKGROUND.get()) {
-            if (pauseTapFeedbackHidden != 0) {
-                lottieAnimationView?.let {
-                    LottieAnimationViewPatch.setLottieAnimationRawResources(
-                        it,
-                        pauseTapFeedbackHidden
-                    )
-                }
-            }
-        }
+        setPlayPauseFeedback(lottieAnimationView, PAUSE_FEEDBACK)
     }
 
     /**
@@ -64,15 +50,23 @@ object AnimationFeedbackPatch {
      */
     @JvmStatic
     fun setShortsPlayFeedback(lottieAnimationView: LottieAnimationView?) {
-        if (Settings.HIDE_SHORTS_PLAY_PAUSE_BUTTON_BACKGROUND.get()) {
-            if (playTapFeedbackHidden != 0) {
-                lottieAnimationView?.let {
-                    LottieAnimationViewPatch.setLottieAnimationRawResources(
-                        it,
-                        playTapFeedbackHidden
-                    )
-                }
-            }
+        setPlayPauseFeedback(lottieAnimationView, PLAY_FEEDBACK)
+    }
+
+    private fun setPlayPauseFeedback(lottieAnimationView: LottieAnimationView?, feedback: String) {
+        if (lottieAnimationView == null) {
+            return
+        }
+
+        val rawName = PlayPauseFeedbackBackground.getRawName(
+            feedback,
+            Settings.HIDE_SHORTS_PLAY_PAUSE_BUTTON_BACKGROUND.get(),
+            Settings.SHORTS_PLAY_PAUSE_BUTTON_BACKGROUND_OPACITY.get()
+        ) ?: return
+
+        val rawRes = ResourceUtils.getRawIdentifier(rawName)
+        if (rawRes != 0) {
+            LottieAnimationViewPatch.setLottieAnimationRawResources(lottieAnimationView, rawRes)
         }
     }
 

@@ -16,7 +16,7 @@ Whenever you add, modify, or remove a patch:
 1. Update the `## Unreleased` section in `CHANGELOG.md` in the same change set.
 2. Group entries under a `### App Name` heading.
 3. Explain the user-visible behaviour change and its practical effect.
-4. Use concise bullets in this format: `- **Patch name:** What changed and what users will notice.`
+4. Use concise bullets in this format: `- **App Name - Patch name:** What changed and what users will notice.` The bold scope must start with the app's exact Morphe compatibility name (for example `Acode`, `Duolingo`, `Organic Maps`). Morphe matches that scope against the installed app to decide whether to show the "new patches" badge; a scope that names only the patch never matches, so no update badge appears.
 5. Record removals and compatibility changes when they affect users.
 6. Do not add entries for internal refactoring that has no user-visible effect.
 7. Do not invent behaviour, compatibility, or test results.

@@ -8,22 +8,20 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
-import java.net.MalformedURLException;
+import app.edbfi.behaviour.reddit.links.ShareLinks.Reply;
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URL;
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Opens Reddit share links ({@code reddit.com/r/<sub>/s/<id>}). The app reads the share ID as a post ID; Reddit
- * answers the share link with a redirect to the real post.
+ * answers the share link with a redirect to the real post. {@code app.edbfi.behaviour.reddit.links.ShareLinks} holds
+ * the rules.
  */
 public final class ShareLinks {
-    private static final Pattern SHARE_LINK =
-            Pattern.compile("^https?://(?:[a-z]+\\.)?reddit\\.com/(?:r|u|user)/[^/?#]+/s/[A-Za-z0-9]+/?(?:[?#].*)?$",
-                    Pattern.CASE_INSENSITIVE);
-    private static final Pattern REDDIT_URL =
-            Pattern.compile("^https://(?:[a-z]+\\.)?reddit\\.com/.*", Pattern.CASE_INSENSITIVE);
     private static final String LINK_HANDLER = "com.laurencedawson.reddit_sync.ui.activities.IntentActivity";
     // A link from another app reopens from the background, which Android allows only for a few seconds after
     // the app's last activity, so the redirect gets less time than other requests.
@@ -37,62 +35,43 @@ public final class ShareLinks {
      * reads the share ID as a post ID, so on failure it only reports the failure.
      */
     public static boolean open(Context context, String url, String userAgent) {
-        if (url == null || !isShareLink(url)) return false;
+        if (context == null || !app.edbfi.behaviour.reddit.links.ShareLinks.isShareLink(url)) return false;
         // The caller may be an activity that finishes right away, so the result opens from the application.
-        Context app = context.getApplicationContext();
+        Context application = context.getApplicationContext();
         new Thread(() -> {
             String target = null;
             try {
-                target = resolve(url, userAgent);
+                target = app.edbfi.behaviour.reddit.links.ShareLinks.resolve(url, request -> get(request, userAgent));
             } catch (Exception error) {
                 Log.w(VolleyHook.TAG, "Could not resolve " + url, error);
             }
             String opened = target;
-            new Handler(Looper.getMainLooper()).post(() -> openInApp(app, opened));
+            new Handler(Looper.getMainLooper()).post(() -> openInApp(application, opened));
         }, "edbfi-share-link").start();
         return true;
     }
 
-    static boolean isShareLink(String url) {
-        return SHARE_LINK.matcher(url).matches();
-    }
-
-    private static String resolve(String url, String userAgent) throws Exception {
-        String request = url.replaceFirst("(?i)^http:", "https:");
-        Map<String, String> headers = new HashMap<>();
-        headers.put("User-Agent", userAgent);
-        Http.Reply reply = Http.send("GET", request, headers, null, false, TIMEOUT_MS);
-        return target(request, reply.status, reply.header("Location"));
-    }
-
-    /** The Reddit URL a share link's redirect points to, without tracking parameters, or null. */
-    static String target(String request, int status, String location) {
-        if (status / 100 != 3 || location == null) return null;
-        String target;
+    /**
+     * One GET of the share link with the app's Reddit User-Agent, through the system's proxy, without following the
+     * redirect or reading the body.
+     */
+    private static Reply get(String url, String userAgent) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
-            target = new URL(new URL(request), location).toString();
-        } catch (MalformedURLException error) {
-            return null;
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("User-Agent", userAgent);
+            int status = connection.getResponseCode();
+            List<String> locations = new ArrayList<>();
+            for (Map.Entry<String, List<String>> header : connection.getHeaderFields().entrySet()) {
+                if ("Location".equalsIgnoreCase(header.getKey())) locations.addAll(header.getValue());
+            }
+            return new Reply(status, locations);
+        } finally {
+            connection.disconnect();
         }
-        return REDDIT_URL.matcher(target).matches() && !isShareLink(target) ? withoutTracking(target) : null;
-    }
-
-    /** Drops the share and campaign parameters Reddit adds to the redirect target. */
-    static String withoutTracking(String url) {
-        int fragmentAt = url.indexOf('#');
-        String fragment = fragmentAt >= 0 ? url.substring(fragmentAt) : "";
-        String rest = fragmentAt >= 0 ? url.substring(0, fragmentAt) : url;
-        int queryAt = rest.indexOf('?');
-        if (queryAt < 0) return url;
-        StringBuilder kept = new StringBuilder(rest.substring(0, queryAt));
-        char separator = '?';
-        for (String parameter : rest.substring(queryAt + 1).split("&")) {
-            String name = parameter.split("=", 2)[0];
-            if (parameter.isEmpty() || name.equals("share_id") || name.startsWith("utm_")) continue;
-            kept.append(separator).append(parameter);
-            separator = '&';
-        }
-        return kept.append(fragment).toString();
     }
 
     private static void openInApp(Context app, String target) {

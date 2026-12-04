@@ -1,22 +1,46 @@
 package app.southstar21.patches.instagram.layout.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.southstar21.patches.instagram.misc.extension.callThrough
 import app.southstar21.patches.instagram.misc.extension.extensionStub
 import app.southstar21.patches.instagram.misc.extension.hookReturnedObjects
 import app.southstar21.patches.instagram.misc.extension.markPatchIncluded
 import app.southstar21.patches.instagram.misc.extension.sharedExtensionPatch
 import app.southstar21.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private fun stub(name: String) = extensionStub(EXTENSION_CLASS, name)
+
+/**
+ * The one instruction of ViewPager2.setUserInputEnabled storing its parameter, as it came in, in
+ * a boolean field of the pager, or -1 if the method isn't shaped like that.
+ */
+private fun MutableMethod.userInputStore(): Int {
+    if (AccessFlags.STATIC.isSet(accessFlags)) return -1
+    val registers = implementation?.registerCount ?: return -1
+    val self = registers - 2
+    val enabled = registers - 1
+    val stores = instructions.withIndex().filter { (_, instruction) ->
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IPUT_BOOLEAN && field?.definingClass == definingClass && field.type == "Z" &&
+            (instruction as TwoRegisterInstruction).registerA == enabled && instruction.registerB == self
+    }
+    return stores.singleOrNull()?.index ?: -1
+}
 
 @Suppress("unused")
 val disableReelsPatch = bytecodePatch(
     name = "Disable Reels",
     description = "Removes reels from the home feed and Explore, " +
-            "and stops scrolling from one reel to the next. Each part is off until you switch it on in the settings.",
-    default = true
+        "and stops scrolling from one reel to the next. Each part is off until you switch it on in the settings.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
 
@@ -33,31 +57,56 @@ val disableReelsPatch = bytecodePatch(
         ParseFeedItemFingerprint.method.apply {
             hookReturnedObjects(
                 "$EXTENSION_CLASS->filterFeedItem(Ljava/lang/Object;)Ljava/lang/Object;",
-                returnType
+                returnType,
             )
         }
 
-        // Explore: drop grid sections holding a reel as they're parsed.
-        ParseExploreSectionFingerprint.method.hookReturnedObjects(
-            "$EXTENSION_CLASS->filterExploreSection(Ljava/lang/Object;)Ljava/lang/Object;"
-        )
+        // Explore: drop grid sections holding a reel as they're parsed. The hook goes on the
+        // parser's parseFromJsonParser, which every section is read through, and leaves the
+        // unsafeParseFromJson it calls as it is: other patch bundles (HushGram's Hide suggested
+        // posts) look for the section it builds right before its return. If the parser has no
+        // parseFromJsonParser of its own, it goes on unsafeParseFromJson as before.
+        val exploreFilter = "$EXTENSION_CLASS->filterExploreSection(Ljava/lang/Object;)Ljava/lang/Object;"
+        val sectionParser = ParseExploreSectionFingerprint.method
+        mutableClassDefBy(ParseExploreSectionFingerprint.originalClassDef).methods.singleOrNull {
+            it.name == "parseFromJsonParser" && it.returnType == sectionParser.returnType &&
+                it.parameterTypes.map(CharSequence::toString) ==
+                sectionParser.parameterTypes.map(CharSequence::toString) &&
+                it.implementation != null
+        }.let { (it ?: sectionParser).hookReturnedObjects(exploreFilter) }
 
         // Player.
         ClipsViewerFragmentOnViewCreatedFingerprint.method.addInstructions(
             0,
-            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onReelsViewerCreated(Landroid/view/View;)V"
+            "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->onReelsViewerCreated(Landroid/view/View;)V",
         )
         ViewPager2SetAdapterFingerprint.method.addInstructions(
             0,
-            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onPagerAdapterSet(Landroid/view/View;)V"
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->onPagerAdapterSet(Landroid/view/View;)V",
         )
-        ViewPager2SetUserInputEnabledFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->pagerUserInputEnabled(Landroid/view/View;Z)Z
-                move-result p1
-            """
-        )
+        // Right after the setter stores its value, the extension turns the pager's input back off
+        // if it has to stay locked. Nothing before the store changes, so other patch bundles that
+        // hook the same setter and need its parameter untouched up to there (HushGram's Stop Reels
+        // scrolling) still apply. A setter shaped differently gets its parameter swapped at the start.
+        ViewPager2SetUserInputEnabledFingerprint.method.apply {
+            val store = userInputStore()
+            if (store >= 0) {
+                val stored = instructions[store] as TwoRegisterInstruction
+                addInstructions(
+                    store + 1,
+                    "invoke-static { v${stored.registerB}, v${stored.registerA} }, " +
+                        "$EXTENSION_CLASS->onPagerUserInputSet(Landroid/view/View;Z)V",
+                )
+            } else {
+                addInstructions(
+                    0,
+                    """
+                        invoke-static/range { p0 .. p1 }, $EXTENSION_CLASS->pagerUserInputEnabled(Landroid/view/View;Z)Z
+                        move-result p1
+                    """,
+                )
+            }
+        }
 
         markPatchIncluded(EXTENSION_CLASS)
     }

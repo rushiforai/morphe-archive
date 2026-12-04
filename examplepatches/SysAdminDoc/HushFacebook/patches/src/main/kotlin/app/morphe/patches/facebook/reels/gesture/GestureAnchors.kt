@@ -13,9 +13,10 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
  *
  * - The Comment button on a reel's sidebar is one object per reel (arm64 LX/ARV;, armv7 LX/ATE;),
  *   public and final. Its static click handler (A00) takes the clicked view, the object and a
- *   boolean, and is the one method in either build with that shape holding "tap_comment_button" (the
- *   same click, logged "ufi_comment_tap", or "ufi_comment_count_tap" when the boolean says the
- *   count was tapped). The object has one constructor, made by the sidebar's builder, and takes the
+ *   boolean, and is the one method in either build with that shape holding "ufi_comment_tap" (the
+ *   click's log, or "ufi_comment_count_tap" when the boolean says the count was tapped). Up to 588
+ *   it held "tap_comment_button" too; 589 moved that mark into a method of another object the
+ *   handler calls (LX/07UG;->A01). The object has one constructor, made by the sidebar's builder, and takes the
  *   reel the sidebar draws: the one parameter whose type is the type the reel like helper's
  *   double-tap like takes first (arm64 LX/5mF;, armv7 LX/5me;). Pressing the handler with the
  *   gesture's own view and the reel's object opens the same sheet the button opens.
@@ -80,6 +81,17 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
  *   three arguments go in v1 to v3 (10 locals in 588). The tray's accessibility helper can't
  *   stand in: on a device without TalkBack it builds no reaction node (each has no label, so
  *   ExploreByTouchHelper throws), as the emulator showed.
+ * - The chosen reaction is clicked through the tray's accessibility helper (588 `LX/0iVu;`), whose
+ *   node n is place n of the tray's list (RopeStyleUFIDockView's one ImmutableList, 588 `A07`), and
+ *   which lists one more node after them, a label (-3) whose click does nothing. So the extension
+ *   asks what each place holds through a stub the patch fills (#607): the place (588 `LX/0jcB;`,
+ *   the class the picker's class makes taking the tray, an interface and an int) keeps what it shows
+ *   in its one field of that interface (588 `LX/0kpC;`, whose isPlaceholder says still loading);
+ *   the one class of it keeping a FeedbackReaction (588 `LX/05Gk;`, its `A01`) gives the reaction,
+ *   and the reaction's id is the one int its toString reads, written after "FeedbackReaction{id='"
+ *   (588 `LX/031o;->A07`; Like 1, Love 2, Wow 3, Haha 4, Sad 7, Angry 8, Care 16 in 588's own
+ *   table, `LX/03mT;`). Anything else in a place reads as no reaction, and a place past the list's
+ *   end as the end. All of it is public in 588 on both ABIs and the Android 9 build.
  *
  * What isn't covered: a feed post's double tap (every part of a post already reacts to a single tap,
  * so a second tap can't be waited for without delaying it), a reel with neither a Comment button
@@ -90,7 +102,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 internal const val GESTURE_PATCH = "Open comments with a gesture"
 
 /** The log name the Comment button's click handler holds. */
-internal const val COMMENT_TAP = "tap_comment_button"
+internal const val COMMENT_TAP = "ufi_comment_tap"
 
 /** The field name Kotlin gives the reel a lambda captured. */
 internal const val ITEM_FIELD = "\$shortFormVideoUnit"
@@ -139,6 +151,21 @@ internal const val DOCK_MADE = "$EXTENSION_PACKAGE/reels/ReactionHold;->dockMade
 /** Asked first with each touch the reaction tray's popup takes, so a press off a hold's tray closes it. */
 internal const val TRAY_TOUCHED =
     "$EXTENSION_PACKAGE/reels/ReactionHold;->trayTouched(Landroid/view/View;Landroid/view/MotionEvent;Landroid/graphics/drawable/Drawable;)Z"
+
+/**
+ * The extension's stub the patch fills to read what each place in a reaction tray's list holds: the
+ * FeedbackReaction id of the reaction there, so a chosen one is found by what it is (#607).
+ */
+internal const val REACTION_HOLD = "$EXTENSION_PACKAGE/reels/ReactionHold;"
+internal const val REACTION_KEY_STUB = "reactionKeyStub"
+internal const val REACTION_KEY_HELPER = "reactionKey"
+
+/** What FeedbackReaction's toString writes before the reaction's id. */
+internal const val FEEDBACK_REACTION_LABEL = "FeedbackReaction{id='"
+
+/** The tray's list of places, and what tells a place still loading its reaction. */
+internal const val TRAY_LIST = "Lcom/google/common/collect/ImmutableList;"
+internal const val PLACEHOLDER = "isPlaceholder"
 
 /** The tray's pill, a drawable the interceptor measures with getBounds. */
 internal const val DRAWABLE = "Landroid/graphics/drawable/Drawable;"

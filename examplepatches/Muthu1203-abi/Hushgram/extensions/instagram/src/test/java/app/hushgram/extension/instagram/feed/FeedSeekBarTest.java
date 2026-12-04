@@ -14,6 +14,8 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -21,6 +23,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -43,6 +46,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -79,6 +83,12 @@ public class FeedSeekBarTest {
         boolean viewThrows;
         boolean pauses = true;
         SeekSheet sheet;
+        /** The media_type of the post the player has, 0 for one that can't be told. */
+        int type;
+
+        @Override public int postType(Object of) {
+            return type;
+        }
 
         @Override public SeekSheet sheet(Object of) {
             return sheet;
@@ -174,6 +184,8 @@ public class FeedSeekBarTest {
         Settings.FEED_SEEK_TIME_LEFT.resetToDefault();
         Settings.FEED_SEEK_TIME_UNDER_TAGS.resetToDefault();
         Settings.FEED_SEEK_TIME_TOP.resetToDefault();
+        Settings.FEED_HIDE_COUNTDOWN.resetToDefault();
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -188,11 +200,13 @@ public class FeedSeekBarTest {
         Settings.FEED_SEEK_TIME_LEFT.resetToDefault();
         Settings.FEED_SEEK_TIME_UNDER_TAGS.resetToDefault();
         Settings.FEED_SEEK_TIME_TOP.resetToDefault();
+        Settings.FEED_HIDE_COUNTDOWN.resetToDefault();
         TabSwipe.forgetForTests();
         Settings.FEED_SEEK_BAR.resetToDefault();
         Settings.FEED_SEEK_BUTTON.resetToDefault();
         Settings.FEED_SEEK_BAR_LOOK.resetToDefault();
         Settings.FEED_SEEK_BAR_ON_EDGE.resetToDefault();
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -219,6 +233,116 @@ public class FeedSeekBarTest {
         tick();
         assertNull(FeedSeekBar.barForTests());
         assertEquals("only the video and its icons", 2, first.getChildCount());
+    }
+
+    /**
+     * With No seek bar on photos with music on (#912), the song of a photo post or a carousel gets no bar,
+     * no toggle button and no time, and the overlay says so once.
+     */
+    @Test
+    public void aPhotosSongGetsNoBarWithTheSwitchOn() {
+        assertEquals(Boolean.FALSE, Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.defaultValue);
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_BUTTON.save(true);
+        Settings.FEED_SEEK_TIME.save(true);
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.save(true);
+        for (int type : new int[] {1, 8}) {
+            stand.type = type;
+            FeedSeekBar.progress(player, 3000, 15000);
+            tick();
+            assertNull("type " + type, FeedSeekBar.barForTests());
+            assertNull("type " + type, FeedSeekBar.buttonForTests());
+            assertNull("type " + type, FeedSeekBar.timeForTests());
+            assertEquals("only the video and its icons", 2, first.getChildCount());
+        }
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains(FeedSeekBar.SONG_LEFT_BARE + " 1"));
+    }
+
+    /** Videos keep their bar with the switch on, and so does a post whose kind can't be told. */
+    @Test
+    public void videosKeepTheirBarWithTheSwitchOn() {
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.save(true);
+        stand.type = 2;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
+        FeedSeekBar.resetForTests();
+        FeedSeekBar.playerForTests(stand);
+        stand.type = 0;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
+        assertFalse(HookStatus.report().toString().contains(FeedSeekBar.SONG_LEFT_BARE));
+    }
+
+    /** With the switch off, a photo's song keeps the bar it always had. */
+    @Test
+    public void withTheSwitchOffAPhotosSongKeepsItsBar() {
+        Settings.FEED_SEEK_BAR.save(true);
+        stand.type = 1;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
+    }
+
+    /**
+     * With Instagram in the background (#890) the bar stops at once, even while Background play keeps
+     * the player's progress coming, and follows its video again as Instagram comes back. Android hides
+     * a stopped activity's content, as here.
+     */
+    @Test
+    public void theBarRestsWithInstagramBehindAndComesBackInFront() {
+        Settings.FEED_SEEK_BAR.save(true);
+        BackgroundWork.forgetForTests();
+        BackgroundWork.install(controller.get());
+        try {
+            FeedSeekBar.progress(player, 3000, 15000);
+            tick();
+            SeekBar seek = bar();
+            assertEquals(View.VISIBLE, seek.getVisibility());
+
+            controller.pause().stop();
+            View content = controller.get().getWindow().getDecorView();
+            content.setVisibility(View.INVISIBLE);
+            int reads = stand.reads;
+            for (int i = 1; i <= 40; i++) {
+                FeedSeekBar.progress(player, 3000 + i * 250, 15000);
+                tick();
+            }
+            assertEquals("nothing looks at the player with Instagram behind", reads, stand.reads);
+            assertEquals(1L, BackgroundWork.countForTests(BackgroundWork.FEED_SEEK_BAR));
+
+            content.setVisibility(View.VISIBLE);
+            controller.start().resume();
+            tick();
+            assertTrue("ticking again", stand.reads > reads);
+            assertSame(seek, FeedSeekBar.barForTests());
+            assertEquals(View.VISIBLE, seek.getVisibility());
+            FeedSeekBar.progress(player, 9000, 15000);
+            assertEquals(9000, seek.getProgress());
+        } finally {
+            BackgroundWork.forgetForTests();
+        }
+    }
+
+    /** The player moving from a video to a photo's song hides the bar it had, and moving back shows it. */
+    @Test
+    public void thePlayerMovingToAPhotosSongHidesItsBar() {
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_SKIP_MUSIC_PHOTOS.save(true);
+        stand.type = 2;
+        FeedSeekBar.progress(player, 3000, 15000);
+        tick();
+        SeekBar seek = bar();
+        assertEquals(View.VISIBLE, seek.getVisibility());
+        stand.type = 1;
+        tick();
+        assertEquals(View.GONE, seek.getVisibility());
+        stand.type = 2;
+        tick();
+        assertEquals(View.VISIBLE, bar().getVisibility());
     }
 
     /** The toggle button (#437) is a small view after the video, and its tap shows or hides the bar. */
@@ -678,6 +802,30 @@ public class FeedSeekBarTest {
         assertEquals(0, params.getMarginEnd());
     }
 
+    /**
+     * #788: with Hide Instagram's countdown on, Instagram's ask to show the countdown in a feed video's top
+     * corner gets a no, and a hide stays a hide. Off, paused or before the settings are read, Instagram's
+     * own answer goes through.
+     */
+    @Test
+    public void hideInstagramsCountdownAnswersNoToShowingIt() {
+        assertEquals(Boolean.FALSE, Settings.FEED_HIDE_COUNTDOWN.defaultValue);
+        assertTrue("off, Instagram shows it", FeedSeekBar.countdown(1));
+        assertFalse("off, Instagram hides it", FeedSeekBar.countdown(0));
+
+        Settings.FEED_HIDE_COUNTDOWN.save(true);
+        assertFalse("on, it stays hidden", FeedSeekBar.countdown(1));
+        assertFalse("on, a hide stays a hide", FeedSeekBar.countdown(0));
+        String report = HookStatus.report().toString();
+        assertTrue(report, report.contains("Counted: " + FeedSeekBar.COUNTDOWNS_HIDDEN + " 1"));
+
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertTrue("paused, Instagram's answer", FeedSeekBar.countdown(1));
+        PauseForTests.resume();
+        Settings.FEED_HIDE_COUNTDOWN.save(false);
+        assertTrue("off again, Instagram's answer", FeedSeekBar.countdown(1));
+    }
+
     /** #711: a row's buttons give the corner its inset from either side, read as the toggle reads them, right to left too. */
     @Test
     public void theCornerLinesUpWithTheRowsButtons() {
@@ -941,6 +1089,117 @@ public class FeedSeekBarTest {
         FeedSeekBar.progress(player, 5000, 15000);
         assertEquals("the post the bar left has both back", 0f, post.holder.getTranslationY(), 0f);
         assertEquals(0f, post.row.getTranslationY(), 0f);
+    }
+
+    /**
+     * The picture of someone who reposted a post, as Instagram shows it over the video's bottom start
+     * corner with a note over it (#891): an 80 px picture 30 px in and a 90 px note 20 px in, both
+     * ending 110 px in, in a holder of their own beside the post's row.
+     */
+    private static final class Reposter {
+        final FrameLayout holder;
+        final ImageView picture;
+        final TextView note;
+
+        Reposter(Activity activity) {
+            holder = new FrameLayout(activity);
+            picture = new ImageView(activity);
+            picture.setImageDrawable(new ColorDrawable(Color.GRAY));
+            FrameLayout.LayoutParams pictureAt = new FrameLayout.LayoutParams(80, 80, Gravity.BOTTOM | Gravity.START);
+            pictureAt.setMarginStart(30);
+            pictureAt.bottomMargin = 6;
+            holder.addView(picture, pictureAt);
+            note = new TextView(activity);
+            note.setText("ok");
+            FrameLayout.LayoutParams noteAt = new FrameLayout.LayoutParams(90, 40, Gravity.BOTTOM | Gravity.START);
+            noteAt.setMarginStart(20);
+            noteAt.bottomMargin = 90;
+            holder.addView(note, noteAt);
+        }
+    }
+
+    /**
+     * #891: a reposter's picture and note in the bottom start corner sat on the toggle and on the time
+     * under the tags button. Both now start a gap past them, and go back when the picture goes.
+     */
+    @Test
+    public void aRepostersPictureInTheCornerKeepsTheToggleAndTheTimeClear() {
+        Post post = post();
+        Reposter reposter = new Reposter(controller.get());
+        post.root.addView(reposter.holder, new FrameLayout.LayoutParams(200, 200, Gravity.BOTTOM | Gravity.START));
+        idle();
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_BUTTON.save(true);
+        FeedSeekBar.progress(player, 3000, 15000);
+        idle();
+        float density = post.video.getResources().getDisplayMetrics().density;
+        int gap = Math.round(FeedSeekBar.BUTTON_GAP_DP * density);
+        assertEquals("a gap past the picture and the note, not just the tags button", 110 + gap,
+                buttonAt().getMarginStart());
+
+        Settings.FEED_SEEK_TIME.save(true);
+        Settings.FEED_SEEK_TIME_UNDER_TAGS.save(true);
+        FeedSeekBar.progress(player, 4000, 15000);
+        idle();
+        TextView time = FeedSeekBar.timeForTests();
+        assertNotNull(time);
+        assertEquals("the time's text starts past them too", 110 + gap - time.getPaddingStart(),
+                ((FrameLayout.LayoutParams) time.getLayoutParams()).getMarginStart());
+
+        reposter.note.setVisibility(View.GONE);
+        reposter.picture.setImageDrawable(null);
+        FeedSeekBar.progress(player, 5000, 15000);
+        idle();
+        assertEquals("an empty picture draws nothing there: back past the tags button", 12 + 64 + gap,
+                buttonAt().getMarginStart());
+        assertEquals("and the time back under it", Math.max(0, 12 - time.getPaddingStart()),
+                ((FrameLayout.LayoutParams) time.getLayoutParams()).getMarginStart());
+
+        reposter.picture.setImageDrawable(new ColorDrawable(Color.GRAY));
+        reposter.holder.setLayoutParams(new FrameLayout.LayoutParams(200, 200, Gravity.BOTTOM | Gravity.END));
+        idle();
+        FeedSeekBar.progress(player, 6000, 15000);
+        idle();
+        assertEquals("a picture in the end corner leaves the start alone", 12 + 64 + gap, buttonAt().getMarginStart());
+    }
+
+    /**
+     * #891 with no row of Instagram's buttons: a picture in the corner moves the toggle past it, and the
+     * time past the toggle; right to left, the corner is on the right and is measured from there.
+     */
+    @Test
+    public void withoutARowTheToggleStillClearsAPictureInTheCorner() {
+        ImageView picture = new ImageView(controller.get());
+        picture.setImageDrawable(new ColorDrawable(Color.GRAY));
+        FrameLayout.LayoutParams pictureAt = new FrameLayout.LayoutParams(60, 60, Gravity.BOTTOM | Gravity.START);
+        pictureAt.setMarginStart(10);
+        first.addView(picture, pictureAt);
+        idle();
+        Settings.FEED_SEEK_BAR.save(true);
+        Settings.FEED_SEEK_BUTTON.save(true);
+        Settings.FEED_SEEK_TIME.save(true);
+        Settings.FEED_SEEK_TIME_UNDER_TAGS.save(true);
+        FeedSeekBar.progress(player, 3000, 15000);
+        idle();
+        float density = firstVideo.getResources().getDisplayMetrics().density;
+        int gap = Math.round(FeedSeekBar.BUTTON_GAP_DP * density);
+        int toggle = Math.max(Math.round(8 * density), 70 + gap);
+        assertEquals(toggle, buttonAt().getMarginStart());
+        TextView time = FeedSeekBar.timeForTests();
+        assertNotNull(time);
+        assertEquals("the time past the toggle", toggle + Math.round(FeedSeekBar.BUTTON_DP * density) + gap
+                - time.getPaddingStart(), ((FrameLayout.LayoutParams) time.getLayoutParams()).getMarginStart());
+
+        assertEquals(70, FeedSeekBar.startCornerEnd(first, Collections.emptyList(), FeedSeekBar.buttonForTests(), time,
+                FeedSeekBar.barForTests()));
+        first.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        first.requestLayout();
+        idle();
+        assertEquals("right to left, 70 in from the right", 70, FeedSeekBar.startCornerEnd(first,
+                Collections.emptyList(), FeedSeekBar.buttonForTests(), time, FeedSeekBar.barForTests()));
+        picture.setVisibility(View.GONE);
+        assertEquals("gone, nothing there", -1, FeedSeekBar.startCornerEnd(first, Collections.emptyList(),
+                FeedSeekBar.buttonForTests(), time, FeedSeekBar.barForTests()));
     }
 
     /** #472: like Instagram's own scrubber, the video pauses under the finger and plays on from where it lands. */

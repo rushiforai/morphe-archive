@@ -266,7 +266,9 @@ public final class InlineImages {
     public static void embed(SpannableStringBuilder body) {
         try {
             if (body == null) return;
-            if (!Settings.inlineImages()) return; // feature disabled in settings
+            // Images and videos are separate settings: skip only when both are off (load() keeps
+            // the kinds apart). Tables are InlineTables' own, run before this.
+            if (!Settings.inlineImages() && !Settings.inlineVideos()) return;
             if (Looper.myLooper() == Looper.getMainLooper()) return; // never block UI
             long batch = InlineLoader.batch(); // for every body, so batches follow rif's renders
 
@@ -321,7 +323,10 @@ public final class InlineImages {
                         continue;
                     }
                     String linkText = body.subSequence(start, end).toString();
-                    boolean bare = isBareLinkText(linkText, p.link.getURL()) || isHideableLinkText(linkText);
+                    // A bare link whose text the media replaces (the settings decide, per kind);
+                    // otherwise its text stays and the media goes on a line below.
+                    boolean bare = (isBareLinkText(linkText, p.link.getURL()) || isHideableLinkText(linkText))
+                            && (media.isVideo ? Settings.hideBareVideoLinks() : Settings.hideBareImageLinks());
                     if (!media.missing) {
                         Built built = build(media, p.link, bare);
                         if (built == null) continue;
@@ -331,17 +336,18 @@ public final class InlineImages {
                         } else {
                             setSpans(body, built, start, end);
                         }
-                    } else if (bare && !media.isVideo) {
+                    } else if (bare) {
                         // Bare URL (or "[gif]"): the placeholder replaces the link text
-                        // already, as the image will (a visible link would look like it
-                        // needs tapping). The link span under it still opens the link.
+                        // already, as the image or video will (a visible link would look like
+                        // it needs tapping). The link span under it still opens the link.
                         PlaceholderSpan box = new PlaceholderSpan(media.hintW, media.hintH);
                         body.setSpan(box, start, end, Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
                         p.bare = true;
                         p.marker = box;
                     } else {
-                        // [text](url) link or a video (also an imgur album already known to
-                        // hold one): the line below gets a placeholder box.
+                        // [text](url) link, or a bare link the settings keep visible (also an
+                        // imgur album already known to hold a video): the line below gets a
+                        // placeholder box.
                         PlaceholderSpan box = new PlaceholderSpan(media.hintW, media.hintH);
                         body.insert(end, "\n\uFFFC");
                         body.setSpan(box, end + 1, end + 2, Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
@@ -400,7 +406,11 @@ public final class InlineImages {
     private static Built build(Media media, URLSpan link, boolean bare) {
         if (media.video != null) {
             ImageSpan span = InlineVideos.newSpan(media, link);
-            return new Built(span, new ImageClickSpan(span, link), true);
+            // A video always needs its own tap handler (play, toggle the controls); the link
+            // span would open rif's player. Bare and hidden: it replaces the link text. [bare]
+            // can come from an image placeholder (an imgur album that holds a video), so the
+            // video setting is checked again here.
+            return new Built(span, new ImageClickSpan(span, link), !(bare && Settings.hideBareVideoLinks()));
         }
         Drawable drawable = media.takeDecoded();
         if (drawable == null) drawable = toDrawable(media.data);
@@ -699,8 +709,15 @@ public final class InlineImages {
         // Direct image links are used as-is; other known media hosts (imgur pages, redgifs,
         // reddit galleries, ...) are resolved to their image via the page's og:image tag.
         // Anything else stays a link.
+        // With images off only a video may embed, and only an imgur album can still turn out to be
+        // one (a single mp4 item): everything else stays a plain link, without a fetch.
+        boolean images = Settings.inlineImages();
+        if (!images && !Settings.inlineVideos()) return null;
         Album album = imgurAlbum(url, network);
-        if (album == Album.MISSING) return Media.missing(0, 0);
+        if (!images && album == null) return null;
+        // Not known yet: with images off only a video can come of it, so the placeholder (and the
+        // listing request) is the video kind's: it follows the video setting, not the image one.
+        if (album == Album.MISSING) return images ? Media.missing(0, 0) : Media.missingVideo(0, 0);
         String imageUrl = album != null ? album.urls.get(0) : resolveImageUrl(url, network);
         if (imageUrl == MISSING_URL) return Media.missing(0, 0);
         if (imageUrl == null) return null;
@@ -714,6 +731,7 @@ public final class InlineImages {
             }
             return video;
         }
+        if (!images) return null; // an image album or image: left as a link
         byte[] data = network ? fetch(imageUrl) : cached(imageUrl);
         if (data != null) return Media.image(data, imageUrl, album);
         if (!network && album != null && album.width > 0 && album.height > 0) {
@@ -1068,8 +1086,10 @@ public final class InlineImages {
     private static boolean onImage(TextView tv) {
         CharSequence text = tv.getText();
         if (!(text instanceof Spanned)) return false;
-        if (InlineTables.onTable(tv)) return true;
+        if (Settings.inlineTables() && InlineTables.onTable(tv)) return true;
         for (FitImageSpan span : ((Spanned) text).getSpans(0, text.length(), FitImageSpan.class)) {
+            // Only kinds that are switched on (a span can outlive its setting in rif's cached text).
+            if (span instanceof InlineVideos.VideoSpan ? !Settings.inlineVideos() : !Settings.inlineImages()) continue;
             if (!Float.isNaN(tapPosition(tv, span, span.width()))) return true;
         }
         return false;

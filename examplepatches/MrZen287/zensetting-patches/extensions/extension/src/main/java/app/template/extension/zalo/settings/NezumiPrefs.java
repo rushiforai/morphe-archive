@@ -27,6 +27,8 @@ public final class NezumiPrefs {
     public static final String HIDE_ONLINE_STATUS = "hide_online_status";
     public static final String HIDE_DISCOVERY = "hide_discovery";
     public static final String CALL_RECORDING = "call_recording_button";
+    public static final String AUTO_RECORD_VOICE = "auto_call_record_voice";
+    public static final String AUTO_RECORD_VIDEO = "auto_call_record_video";
     public static final String AUTO_CALL_RECORDING = "auto_call_recording";
     public static final String TRUE_BLACK_CALL_SCREEN = "true_black_call_screen";
     /** "Detailed logging": info and warning lines go to the bug-log file too. Keeps the key of the old on/off toggle. */
@@ -38,7 +40,6 @@ public final class NezumiPrefs {
 
     public static final String MUTE_ALL_IN_MUTED_GROUPS = "mute_mention_all_muted_groups";
     public static final String MUTE_ALL_GROUP_OVERRIDE = "mute_all_override:";
-    public static final String RICH_TEXT = "rich_text_toolbar";
     /** Whether the formatting toolbar above the composer is open; global, remembered across chats. */
     public static final String RICH_TEXT_TOOLBAR_OPEN = "rich_text_toolbar_open";
     /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */
@@ -118,8 +119,70 @@ public final class NezumiPrefs {
         return context != null && of(context).getBoolean(STOCK_APPEARANCE, false);
     }
 
+    public enum RecordingMode { OFF, AUTO, MANUAL }
+
+    private static String recordingModeKey(boolean video) {
+        return video ? "video_recording_mode" : "voice_recording_mode";
+    }
+
+    public static RecordingMode recordingMode(android.content.SharedPreferences prefs, boolean video) {
+        String saved = prefs.getString(recordingModeKey(video), null);
+        if (saved != null) {
+            if ("AUTO".equals(saved)) return RecordingMode.AUTO;
+            if ("MANUAL".equals(saved)) return RecordingMode.MANUAL;
+            return RecordingMode.OFF;
+        }
+        if (!prefs.getBoolean(AUTO_CALL_RECORDING, true)) return RecordingMode.MANUAL;
+        if (prefs.getBoolean(video ? AUTO_RECORD_VIDEO : AUTO_RECORD_VOICE, !video)) return RecordingMode.AUTO;
+        return video ? RecordingMode.MANUAL : RecordingMode.OFF;
+    }
+
+    static void setRecordingMode(android.content.SharedPreferences prefs, boolean video, RecordingMode mode) {
+        prefs.edit().putString(recordingModeKey(video), mode.name()).apply();
+    }
+
+    public static final String CUSTOM_AVATAR = "custom_avatar";
+    public static final String CHAT_HEADER_AVATAR = "chat_header_avatar";
+    public static final String MESSAGES_AVATAR = "messages_avatar";
+    public static final String MESSAGES_AVATAR_GIF = "messages_avatar_gif";
+
+    public static boolean customAvatar(Context context, String location) {
+        return !stockAppearance(context) && bool(context, CUSTOM_AVATAR, true) && bool(context, location, true);
+    }
+
+    static void enableStockAppearance(Context context) {
+        SharedPreferences settings = of(context);
+        if (settings.getBoolean(HIDE_ONLINE_STATUS, false) && settings.contains(SAVED_ONLINE_SHARING)) {
+            try {
+                app.template.extension.zalo.chat.OnlineStatus.applyOriginalOnlineSharing(
+                    settings.getBoolean(SAVED_ONLINE_SHARING, true));
+                app.template.extension.zalo.chat.OnlineStatus.publishOnlineState(103);
+            } catch (RuntimeException | LinkageError ignored) { }
+        }
+        SharedPreferences.Editor edit = settings.edit().putBoolean(STOCK_APPEARANCE, true)
+            .remove(SAVED_ONLINE_SHARING);
+        String[] switches = {SOFT_BLUR, LIQUID_GLASS_ENABLED, LIQUID_GLASS_NAV, LIQUID_GLASS_CHAT,
+            LIQUID_GLASS_TABS, LIQUID_GLASS_MESSAGES, CUSTOM_AVATAR, CHAT_HEADER_AVATAR, MESSAGES_AVATAR,
+            TRUE_BLACK_CALL_SCREEN, MUTE_ALL_IN_MUTED_GROUPS, HIDE_DISCOVERY, HIDE_ONLINE_STATUS,
+            HIDE_TYPING, HIDE_READ_RECEIPTS, SHOW_MARK_AS_READ_BUTTON, HIDE_DELIVERY_RECEIPTS,
+            KEEP_RECALLED_MESSAGES, CALL_RECORDING, LIQUID_GLASS_DROP, LIQUID_GLASS_DRAG, LIQUID_GLASS_PRESS,
+            app.template.extension.zalo.ui.ChatAvatarComet.MASTER_ENABLED,
+            app.template.extension.zalo.ui.ChatAvatarComet.ENABLED,
+            app.template.extension.zalo.ui.ChatAvatarComet.LIST_ENABLED};
+        for (String key : switches) edit.putBoolean(key, false);
+        edit.putString(recordingModeKey(false), RecordingMode.OFF.name());
+        edit.putString(recordingModeKey(true), RecordingMode.OFF.name());
+        edit.apply();
+        app.template.extension.zalo.navigation.ConversationFolders.setEnabled(context, false);
+        context.getSharedPreferences("zeldris_patch_settings", Context.MODE_PRIVATE).edit()
+            .putBoolean("hide_discovery", false).putBoolean("hide_timeline", false)
+            .putBoolean("hide_contacts", false).putBoolean("keep_recalled_messages", false).apply();
+        app.template.extension.zalo.buglog.NezumiLog.setOff(context, false);
+        app.template.extension.zalo.buglog.NezumiLog.setDetailed(context, false);
+    }
+
     public static boolean bool(Context context, String key, boolean fallback) {
-        if ((key.equals(RICH_TEXT) || key.equals(TRUE_BLACK_CALL_SCREEN) || key.equals(HIDE_DISCOVERY))
+        if ((key.equals(TRUE_BLACK_CALL_SCREEN) || key.equals(HIDE_DISCOVERY))
                 && ofStockAppearance(context)) return false;
         switch (key) {
             case REACTION:

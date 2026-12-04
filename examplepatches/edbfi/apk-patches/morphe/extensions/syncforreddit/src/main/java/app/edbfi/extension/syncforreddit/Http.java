@@ -59,6 +59,16 @@ final class Http {
 
     static Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
             int timeoutMs) throws IOException {
+        return send(method, url, headers, body, followRedirects, timeoutMs, Http::readAll);
+    }
+
+    /** Reads a reply's whole body; one may refuse too large a body. */
+    interface BodyReader {
+        byte[] read(InputStream in) throws IOException;
+    }
+
+    static Reply send(String method, String url, Map<String, String> headers, byte[] body, boolean followRedirects,
+            int timeoutMs, BodyReader reader) throws IOException {
         HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
             connection.setRequestMethod(method);
@@ -82,7 +92,7 @@ final class Http {
                 }
             }
             InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            return new Reply(status, in == null ? new byte[0] : readAll(in), replyHeaders);
+            return new Reply(status, in == null ? new byte[0] : reader.read(in), replyHeaders);
         } finally {
             connection.disconnect();
         }

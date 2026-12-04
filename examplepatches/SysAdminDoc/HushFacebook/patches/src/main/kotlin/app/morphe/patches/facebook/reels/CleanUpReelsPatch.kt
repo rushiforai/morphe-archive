@@ -100,7 +100,10 @@ private const val PATCH = "Clean up Reels"
  * ReelHashtags.kt); a build where that builder can't be found keeps them and only warns. A
  * thirty-third, also off, gives a reel posted in the feed a frame of its own shape instead of the
  * wider one Facebook cuts it to (#581, see FeedReelShape.kt); a build where that frame's helper can't
- * be found keeps Facebook's frame and only warns. With Debug logging on, it also reports whether a reel that ends
+ * be found keeps Facebook's frame and only warns. A thirty-fourth, which starts at Same as Text size,
+ * gives the Reels tab's text a size of its own through the resources of the context Facebook builds
+ * that tab in (#649, see ReelsTextSize.kt); a build where that context can't be found keeps Reels
+ * text at Text size and only warns. With Debug logging on, it also reports whether a reel that ends
  * is on the player the Reels auto-advance controller holds (see ReelBinding.kt), with no switch.
  *
  * Every anchor is a kept name or literal (see ReelAnchors.kt), and every one of them is required: a
@@ -116,7 +119,7 @@ val cleanUpReelsPatch = patch(
     name = "Clean up Reels",
     description = "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template " +
         "buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once " +
-        "instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
+        "instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
 ) {
     category("Reels")
     dependsOn(settingsPatch)
@@ -247,6 +250,17 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Move the speaker above the three dots leaves it where Facebook puts it.")
         }
+        // #665: the gray circle behind the buttons over a paused video, and the rewind and forward skips beside play.
+        try {
+            hideButtonCircles()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide the circles behind video buttons leaves them gray.")
+        }
+        try {
+            hideSkipButtons()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Hide the rewind and forward buttons leaves them.")
+        }
         // #161: a feed video's player asks for no more reels after it.
         keepFeedVideosAlone()
         // #403: Watch again at the end of a feed video, which opens the video in Reels, and #404: a video
@@ -309,6 +323,12 @@ val cleanUpReelsPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Fill the screen with reels leaves reels sized as Facebook fits them.")
         }
+        // #654: a reel filled taller than its player sits in the middle, not where Facebook's placement puts it.
+        try {
+            centerFilledReels()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so a reel Fill every reel makes taller than the screen sits where Facebook places it.")
+        }
         // #466: a pinch on a reel shows it whole or fills it, from the touch hook every screen shares.
         try {
             pinchReels()
@@ -320,6 +340,24 @@ val cleanUpReelsPatch = patch(
             uncropFeedReels()
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so Show feed reels uncropped leaves feed reels as Facebook frames them.")
+        }
+        // #581: a tall video posted as a plain feed video, held to the same wider shape by Facebook's
+        // shape clamp and cut by its feed video sizer's frame.
+        try {
+            uncropFeedVideoShapes()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves tall feed videos at Facebook's shape.")
+        }
+        try {
+            uncropFeedVideoFrames()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Show feed reels uncropped leaves tall feed videos in Facebook's frame.")
+        }
+        // #649: the Reels tab's themed context, whose resources give its text a size of its own.
+        try {
+            scaleReelsText()
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so Text size on the Reels tab leaves Reels text at Text size.")
         }
         enableStatus("reelDeclutter")
     }

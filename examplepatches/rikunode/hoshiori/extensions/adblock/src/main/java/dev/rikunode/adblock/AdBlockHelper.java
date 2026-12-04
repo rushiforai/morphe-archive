@@ -57,7 +57,9 @@ public final class AdBlockHelper {
     // them can invoke the publisher's full-page error report (TBS NEWS DIG).
     // Enforce this even with older cached filter snapshots.
     private static final Set<String> PAGE_LOADER_HOSTS = Collections.unmodifiableSet(
-            new HashSet<>(Arrays.asList("html-load.com", "css-load.com", "content-loader.com")));
+            new HashSet<>(Arrays.asList("html-load.com", "html-load.cc", "css-load.com",
+                    "js-load.com", "js-loader.com", "content-load.com",
+                    "content-loader.com", "img-load.com", "fs-loader.com")));
     private static final AtomicBoolean STARTED = new AtomicBoolean(false);
     private static final AtomicLong LAST_POLL = new AtomicLong(0L);
 
@@ -105,6 +107,21 @@ public final class AdBlockHelper {
                     new ByteArrayInputStream(new byte[0]));
         } catch (Throwable ignored) {
             return null; // Fail open, including malformed URLs, Android API errors and IO.
+        }
+    }
+
+    // Keep the article when Ad-Shield's error dialog attempts a top-level redirect.
+    public static boolean blockReportNavigation(WebView view, WebResourceRequest request) {
+        try {
+            if (view == null || request == null || !request.isForMainFrame()) return false;
+            if (!hoshioriEnabled(view.getContext(), "blockInAppBrowserAds")) return false;
+            android.net.Uri url = request.getUrl();
+            if (url == null) return false;
+            String scheme = url.getScheme();
+            return ("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))
+                    && "report.error-report.com".equals(normalizeHost(url.getHost()));
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

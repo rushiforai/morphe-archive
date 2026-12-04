@@ -34,6 +34,8 @@ import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
 import app.morphe.extension.tiktok.download.PlayerLayers;
 import app.morphe.extension.tiktok.feedfilter.LiveFilter;
+import app.morphe.extension.tiktok.live.LivePipRecord;
+import app.morphe.extension.tiktok.live.LiveWindowMenuActivity;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
@@ -86,6 +88,8 @@ public final class PictureInPicture {
     /** The window's arrows (#413): the video before or after this one in the same pager. */
     static final String ACTION_PREVIOUS = "app.morphe.extension.tiktok.PICTURE_IN_PICTURE_PREVIOUS";
     static final String ACTION_NEXT = "app.morphe.extension.tiktok.PICTURE_IN_PICTURE_NEXT";
+    /** The window's Hushfeed menu button (#413), with {@link Settings#PICTURE_IN_PICTURE_MENU} on. */
+    static final String ACTION_MENU = "app.morphe.extension.tiktok.PICTURE_IN_PICTURE_MENU";
 
     /** TikTok's own vertical pager, the one the feed and a video's own page swipe through. */
     static final String PAGER = "com.ss.android.ugc.aweme.common.widget.VerticalViewPager";
@@ -95,9 +99,11 @@ public final class PictureInPicture {
 
     /**
      * How wide a window has to be, in dp, to show three buttons whole. Android's are 48dp with a
-     * small gap between, and it cuts off whatever doesn't fit (emulator, Android 16: a tall
-     * video's 110dp window showed previous and pause, and next was gone, #413). Two fit the
-     * smallest window Android opens, 108dp.
+     * small gap between, and it cuts off whatever doesn't fit from the end (emulator, Android 16:
+     * a tall video's 110dp window showed previous and pause, and next was gone, #413). Two fit
+     * the smallest window Android opens, 108dp. Below this width a window gets two buttons at
+     * most: Android 12 and later grow a window too narrow for its buttons when it's tapped, from
+     * a 16:9 size of their own, which turned a tall video's window sideways (#413).
      */
     static final int THREE_BUTTONS_DP = 160;
 
@@ -142,6 +148,9 @@ public final class PictureInPicture {
     private static WeakReference<View> asideRoot = new WeakReference<>(null);
     private static WeakReference<View> keptOn = new WeakReference<>(null);
     private static BroadcastReceiver toggle;
+    /** Whether the window's buttons left Previous, and Next, to the menu, as last set (#413). */
+    private static boolean previousInMenu;
+    private static boolean nextInMenu;
 
     /** TikTok's own LIVE window while it's up and kept to the room's video (#413), or null. */
     private static WeakReference<Activity> liveWindow = new WeakReference<>(null);
@@ -177,6 +186,58 @@ public final class PictureInPicture {
     static final long SURFACE_CHECK_MS = 150;
     /** And this long after a hold, in case TikTok sized its player for the window after all. */
     static final long SURFACE_RECHECK_MS = 600;
+    /**
+     * The last room's videos as an arrow moves TikTok's LIVE window on (#554). They stay in the
+     * window only until the next room's video shows, so a page that comes in late isn't set
+     * aside beside the last room's frozen frame.
+     */
+    private static final Map<View, Boolean> OUTGOING = new WeakHashMap<>();
+    /**
+     * Reads whether a video in TikTok's LIVE window shows the next room's picture after an arrow
+     * (#554). A test stands in its own, since Robolectric draws no surface.
+     */
+    interface PictureReader {
+        void read(View video, Picture answer);
+    }
+
+    /** A {@link PictureReader}'s answer, on the main thread: whether the video shows a moving picture. */
+    interface Picture {
+        void shows(boolean picture);
+    }
+
+    static final PictureReader PIXEL_COPY = PictureInPicture::readPicture;
+    static PictureReader pictures = PIXEL_COPY;
+    /** How often the next room's video is read after an arrow, at first and after {@link #PICTURE_SLOW_AFTER_MS}. */
+    static final long PICTURE_CHECK_MS = 500;
+    static final long PICTURE_SLOW_CHECK_MS = 2000;
+    static final long PICTURE_SLOW_AFTER_MS = 10000;
+    /**
+     * With no picture from the next room this long after the arrow, by the clock, the window says
+     * so. TikTok's main thread can be busy for seconds as a room comes in, so the looks come late
+     * and a count of them ran to 5 s and more on the emulator (#554).
+     */
+    static final long NO_PICTURE_MS = 1500;
+    /** Each video's last read, so a picture counts only once it moves: a frozen frame never does. */
+    private static final Map<View, int[]> LAST_READ = new WeakHashMap<>();
+    private static final int READ_SIZE = 8;
+    /** The current watch for the next room's picture; a new one, or none, drops the last. */
+    private static int pictureWatch;
+    /** When the watched arrow moved the window: what the viewer waits from. */
+    private static long pictureWatchFrom;
+    /** When the last arrow moved the window, for the watch its room's settling starts. */
+    private static long arrowAt;
+    /** Whether the watch has gone to its slow looks, which log only a read that says something new. */
+    private static boolean watchSlowed;
+    private static String lastReadSaid;
+    /** The window's "no picture yet" line while it's up, and the last room's videos it hid. */
+    private static WeakReference<View> noPicture = new WeakReference<>(null);
+    private static final List<SetAside> HIDDEN_OUTGOING = new ArrayList<>();
+    /** Whether the LIVE window, turned sideways for a portrait LIVE, was asked upright again (#554). */
+    private static boolean uprightAsked;
+    /** How long after the nearby shape the window is asked for its own. */
+    static final long UPRIGHT_MS = 300;
+    /** How long after a window opens it's asked for a nearby shape and its own again (#413). */
+    static final long SETTLE_SHAPE_MS = 600;
     static final String HOOK_FAMILY = "Picture-in-picture";
 
     private PictureInPicture() {
@@ -194,6 +255,52 @@ public final class PictureInPicture {
 
     static boolean enabled() {
         return SettingsStatus.pictureInPictureEnabled && Settings.PICTURE_IN_PICTURE.get();
+    }
+
+    /** Whether the window shows the Hushfeed menu button (#413). */
+    static boolean menuWanted() {
+        return Settings.PICTURE_IN_PICTURE_MENU.get();
+    }
+
+    /**
+     * Whether the menu carries Previous: the window has the arrows and room for three buttons at
+     * most, so the menu button took Previous's place. With room for more, Previous keeps its own.
+     */
+    static boolean previousInMenu(boolean arrows, int room) {
+        return menuWanted() && arrows && (room == 2 || room == ROOM_FOR_ARROWS);
+    }
+
+    /**
+     * Whether the menu carries Next too: a window too narrow for three buttons, which shows only
+     * the menu and play or pause (#413).
+     */
+    static boolean nextInMenu(boolean arrows, int room) {
+        return menuWanted() && arrows && room == 2;
+    }
+
+    /** The activity whose video plays in the small window this class opened, or null. */
+    public static Activity windowActivity() {
+        return opened.get();
+    }
+
+    /** Whether the open window's menu should carry Previous, as its buttons were last set. */
+    public static boolean menuHasPrevious() {
+        return previousInMenu;
+    }
+
+    /** Whether the open window's menu should carry Next, as its buttons were last set. */
+    public static boolean menuHasNext() {
+        return nextInMenu;
+    }
+
+    /** Previous, from the window's menu once it took that button's place. */
+    public static void previousFromMenu() {
+        onMove(-1);
+    }
+
+    /** Next, from the window's menu in a window too narrow to be sure of showing it. */
+    public static void nextFromMenu() {
+        onMove(1);
     }
 
     /** Where the note that Hushfeed turned TikTok's own LIVE window on is kept. */
@@ -406,6 +513,7 @@ public final class PictureInPicture {
             // The buttons were picked before Android sized the window; these fit the window it opened.
             decor.addOnLayoutChangeListener(RESIZED);
             activity.setPictureInPictureParams(params(activity, videoView(decor), !readerPaused));
+            settleShapeSoon(activity);
             WeakReference<Activity> owner = new WeakReference<>(activity);
             for (long delay : RESUME_CHECKS_MS) {
                 Utils.runOnMainThreadDelayed(() -> keepPlaying(owner.get()), delay);
@@ -425,18 +533,22 @@ public final class PictureInPicture {
      * back when the window closes or grows back into the room. With it off the window is TikTok's.
      */
     private static void followLiveWindow(Activity activity, boolean inWindow) {
+        endPictureWatch();
         if (inWindow) {
             if (!enabled()) return;
             liveWindow = new WeakReference<>(activity);
             leftLiveWindow = new WeakReference<>(null);
             phoneLayoutKept = false;
+            OUTGOING.clear();
             View decor = activity.getWindow().getDecorView();
             keepAsideWhileUp(decor);
             holdLiveSurfaces(decor);
+            settleShapeSoon(activity);
             return;
         }
         releaseLiveSurfaces();
         unfitLiveVideos();
+        OUTGOING.clear();
         if (liveWindow.get() == activity) {
             bringBack();
             liveWindow = new WeakReference<>(null);
@@ -620,6 +732,7 @@ public final class PictureInPicture {
         try {
             View root = surfacesIn.get();
             if (root == null) return;
+            keepUpright(root);
             // An ordinary room's video can keep its full screen size in the window too (#554).
             fitLiveVideos(root);
             boolean changed = false;
@@ -630,6 +743,127 @@ public final class PictureInPicture {
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Picture-in-picture couldn't keep the LIVE whole", failure);
         }
+    }
+
+    /**
+     * Turns TikTok's LIVE window upright again when it went sideways for a portrait LIVE (#554).
+     * A tap on a window too small for its buttons has Android grow it to fit them, and once it
+     * did that with a stale wide shape: the window went 394x222 with the room frozen in its
+     * middle. Android takes a new shape only when it's more than 0.05 from the one it thinks the
+     * window has, which may already be the LIVE's, so the window is asked for a nearby portrait
+     * shape first and then for the video's own. Once each time it turns sideways.
+     */
+    private static void keepUpright(View root) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        int width = root.getWidth();
+        int height = root.getHeight();
+        if (width <= 0 || height <= 0) return;
+        if (width <= height) {
+            uprightAsked = false;
+            return;
+        }
+        Activity activity = liveWindow.get();
+        if (uprightAsked || activity == null || activity.getWindow().getDecorView() != root
+                || !activity.isInPictureInPictureMode() || activity.isFinishing()) {
+            return;
+        }
+        View video = videoView(root);
+        if (video == null) return;
+        int videoWidth = video.getWidth();
+        int videoHeight = video.getHeight();
+        if (videoHeight <= videoWidth || videoHeight <= height * OVERSIZE) return;
+        Rational upright = shape(videoWidth, videoHeight);
+        if (upright == null) return;
+        Rational nearby = nearby(upright);
+        uprightAsked = true;
+        Logger.printDebug(() -> "Picture-in-picture turns the LIVE window back upright: it showed " + width + "x"
+                + height + " for a " + videoWidth + "x" + videoHeight + " video, so it asks " + nearby
+                + " and then " + upright);
+        HookStatus.bound(HOOK_FAMILY, "LIVE window turned upright");
+        askShape(activity, nearby);
+        WeakReference<Activity> owner = new WeakReference<>(activity);
+        Utils.runOnMainThreadDelayed(() -> askShape(owner.get(), upright), UPRIGHT_MS);
+    }
+
+    /**
+     * A portrait shape near {@code shape}, wider for a tall one, which Android takes as a change
+     * of shape where an ask within 0.05 of the one it thinks the window has is ignored.
+     */
+    static Rational nearby(Rational shape) {
+        return shape.floatValue() < 0.6f
+                ? new Rational(shape.getNumerator() * 5, shape.getDenominator() * 4)
+                : new Rational(shape.getNumerator() * 4, shape.getDenominator() * 5);
+    }
+
+    /**
+     * Asks {@code activity}'s window, once it's up, for a nearby shape and then its own (#413).
+     * Android works out the sizes it keeps for a window, its normal one and the one a tap grows
+     * it to, as the window's shape changes, and a window that opened at its shape already kept the
+     * ones worked out for Android's 16:9 default: a 9:16 LIVE window's mNormalBounds and
+     * mExpandedBounds were 394x222, so a tap that grew it turned it sideways, and the window was
+     * then turned upright again by {@link #keepUpright}. A portrait window only.
+     */
+    private static void settleShapeSoon(Activity activity) {
+        WeakReference<Activity> owner = new WeakReference<>(activity);
+        Utils.runOnMainThreadDelayed(() -> settleShape(owner.get()), SETTLE_SHAPE_MS);
+    }
+
+    private static void settleShape(Activity activity) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            if (activity == null || activity.isFinishing() || !activity.isInPictureInPictureMode()) return;
+            boolean feed = activity == opened.get();
+            if (!feed && activity != liveWindow.get()) return;
+            View decor = activity.getWindow().getDecorView();
+            int width = decor.getWidth();
+            int height = decor.getHeight();
+            if (width <= 0 || height <= width) return;
+            // The video window was opened at its video's shape. TikTok opened the LIVE one at a
+            // shape of its own, which the window shows now.
+            Rational own = feed ? videoShape(videoView(decor)) : shape(width, height);
+            if (own == null || own.floatValue() >= 1f) return;
+            Rational nearby = nearby(own);
+            Logger.printDebug(() -> "Picture-in-picture asks the " + (feed ? "video" : "LIVE") + " window, up at "
+                    + width + "x" + height + ", for " + nearby + " and then its own " + own
+                    + ", so Android sizes it from that shape and not from its 16:9 default");
+            HookStatus.bound(HOOK_FAMILY, "Window sizes worked out from its own shape");
+            askShape(activity, nearby);
+            WeakReference<Activity> owner = new WeakReference<>(activity);
+            Utils.runOnMainThreadDelayed(() -> askShape(owner.get(), own), UPRIGHT_MS);
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't settle the window's shape", failure);
+        }
+    }
+
+    private static void askShape(Activity activity, Rational shape) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            if (activity == null || activity != liveWindow.get() && activity != opened.get()
+                    || activity.isFinishing() || !activity.isInPictureInPictureMode()) {
+                return;
+            }
+            activity.setPictureInPictureParams(new PictureInPictureParams.Builder().setAspectRatio(shape).build());
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't ask the window for its shape", failure);
+        }
+    }
+
+    /**
+     * The window's width as it stands upright: its height while it's wider than tall around a
+     * portrait video, else its width (#413). A tap grew a tall video's window sideways until it was
+     * turned back, and buttons laid out for that passing width were three in a window with room
+     * for two, so it showed Previous LIVE dimmed and the menu, without Next.
+     */
+    public static int uprightWidth(View decor) {
+        int width = decor.getWidth();
+        int height = decor.getHeight();
+        if (width <= height) return width;
+        View video = videoView(decor);
+        if (video == null || video.getHeight() <= video.getWidth()) return width;
+        Logger.printDebug(() -> "Picture-in-picture fits the window's buttons to its upright width, " + height
+                + " px: the window is " + width + "x" + height + " around a " + video.getWidth() + "x"
+                + video.getHeight() + " video");
+        return height;
     }
 
     /** Holds {@code view}'s surface at the size its player draws, or lets it go. True when that changed. */
@@ -678,6 +912,7 @@ public final class PictureInPicture {
             View watched = surfacesIn.get();
             if (watched != null) watched.removeOnLayoutChangeListener(LIVE_LAID_OUT);
             surfacesIn = new WeakReference<>(null);
+            uprightAsked = false;
             BEFORE.clear();
             for (Map.Entry<SurfaceView, int[]> entry : new ArrayList<>(HELD.entrySet())) {
                 if (entry.getKey() != null) release(entry.getKey(), entry.getValue());
@@ -724,11 +959,28 @@ public final class PictureInPicture {
      * An arrow in TikTok's LIVE window is about to move {@code pager} to another room (#413).
      * The room pages beside the one shown were set aside with the rest, so everything inside the
      * pager comes back for the next room to slide in, and frames stop setting things aside until
-     * {@link #liveRoomSettled} picks the new room's video. Main thread only. Never throws.
+     * {@link #liveRoomSettled} picks the new room's video. The last room's surfaces follow their
+     * views again and its videos lose their fit, so nothing of it stays held over the next room or
+     * in full screen, and its videos are kept only until the next room's shows (#554). Main
+     * thread only. Never throws.
      */
     public static void liveRoomMoving(Activity activity, View pager) {
         try {
             if (activity == null || pager == null || liveWindow.get() != activity) return;
+            endPictureWatch();
+            arrowAt = SystemClock.uptimeMillis();
+            OUTGOING.clear();
+            for (WeakReference<View> kept : asideKept) {
+                View view = kept.get();
+                if (view instanceof TextureView || view instanceof SurfaceView) OUTGOING.put(view, Boolean.TRUE);
+            }
+            int held = HELD.size();
+            int outgoing = OUTGOING.size();
+            releaseLiveSurfaces();
+            unfitLiveVideos();
+            Logger.printDebug(() -> "Picture-in-picture lets the last room go as the LIVE window moves: " + held
+                    + " held surface(s) follow their views again, and its " + outgoing
+                    + " video(s) stay only until the next room's shows");
             stopKeeping();
             asideKept = Collections.emptyList();
             for (Iterator<SetAside> entries = setAside.iterator(); entries.hasNext(); ) {
@@ -743,16 +995,36 @@ public final class PictureInPicture {
         }
     }
 
-    /** The arrow's room has settled in TikTok's LIVE window: its video is kept alone again. Never throws. */
+    /**
+     * The arrow's room has settled in TikTok's LIVE window: its video is kept alone again, and its
+     * surfaces are watched and fit for the window the way the first room's were (#554). Then the
+     * next room's video is read until it shows a moving picture; with none {@link #NO_PICTURE_MS}
+     * after the arrow the last room's videos go, view and all, and a black cover on top of the
+     * window says the room has no picture yet, so it never holds the last room's frozen frame.
+     * Never throws.
+     */
     public static void liveRoomSettled(Activity activity) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             if (activity == null || liveWindow.get() != activity || !enabled()) return;
             if (!activity.isInPictureInPictureMode() || activity.isFinishing()) return;
-            keepAsideWhileUp(activity.getWindow().getDecorView());
+            View decor = activity.getWindow().getDecorView();
+            keepAsideWhileUp(decor);
+            holdLiveSurfaces(decor);
+            if (!OUTGOING.isEmpty()) watchForPicture(activity);
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Picture-in-picture couldn't keep the LIVE alone", failure);
         }
+    }
+
+    /**
+     * An arrow whose room never moved, the end of the list or a refused move: the room shown is
+     * the one it was on, kept alone again with nothing to wait for. Never throws.
+     */
+    public static void liveRoomStayed(Activity activity) {
+        if (activity == null || liveWindow.get() != activity) return;
+        OUTGOING.clear();
+        liveRoomSettled(activity);
     }
 
     /** The LIVE's activity is going away, window and all. Never throws. */
@@ -760,12 +1032,281 @@ public final class PictureInPicture {
         try {
             if (activity != null && leftLiveWindow.get() == activity) leftLiveWindow = new WeakReference<>(null);
             if (activity == null || liveWindow.get() != activity) return;
+            endPictureWatch();
             releaseLiveSurfaces();
             bringBack();
+            OUTGOING.clear();
             liveWindow = new WeakReference<>(null);
         } catch (RuntimeException failure) {
             Logger.printException(() -> "Picture-in-picture couldn't let go of the LIVE window", failure);
         }
+    }
+
+    @RequiresApi(26)
+    private static void watchForPicture(Activity activity) {
+        long arrow = arrowAt;
+        endPictureWatch();
+        int watch = pictureWatch;
+        long now = SystemClock.uptimeMillis();
+        pictureWatchFrom = arrow > 0 && arrow <= now ? arrow : now;
+        arrowAt = 0;
+        watchSlowed = false;
+        lastReadSaid = null;
+        LAST_READ.clear();
+        long settled = now - pictureWatchFrom;
+        Logger.printDebug(() -> "Picture-in-picture watches the LIVE window for the next room's picture: the room"
+                + " settled " + settled + " ms after the arrow, and it looks every " + PICTURE_CHECK_MS
+                + " ms and covers the window once " + NO_PICTURE_MS + " ms have passed with none");
+        checkPicture(new WeakReference<>(activity), watch, 0, now);
+    }
+
+    /**
+     * One look at the next room's video, {@code due} when it was asked for: read it, and say there's
+     * no picture once the arrow is long enough ago by the clock, however late the look came.
+     */
+    @RequiresApi(26)
+    private static void checkPicture(WeakReference<Activity> owner, int watch, int check, long due) {
+        try {
+            Activity activity = owner.get();
+            if (watch != pictureWatch || activity == null || liveWindow.get() != activity
+                    || activity.isFinishing() || !activity.isInPictureInPictureMode()) {
+                return;
+            }
+            long now = SystemClock.uptimeMillis();
+            long waited = now - pictureWatchFrom;
+            View decor = activity.getWindow().getDecorView();
+            List<View> videos = videoViews(decor);
+            View incoming = null;
+            for (View video : videos) {
+                if (!OUTGOING.containsKey(video)) {
+                    incoming = video;
+                    break;
+                }
+            }
+            if (waited < PICTURE_SLOW_AFTER_MS) {
+                View look = incoming;
+                int count = videos.size();
+                long late = now - due;
+                Logger.printDebug(() -> "Picture-in-picture looks for the next room's picture, look " + (check + 1)
+                        + ", " + waited + " ms after the arrow and " + late + " ms after it was due: "
+                        + (look == null ? "none of the " + count + " video(s) shown is the next room's"
+                        : "reads " + describe(look) + ", one of " + count + " video(s) shown"));
+            } else if (!watchSlowed) {
+                watchSlowed = true;
+                Logger.printDebug(() -> "Picture-in-picture still has no picture from the next room " + waited
+                        + " ms after the arrow: it looks every " + PICTURE_SLOW_CHECK_MS
+                        + " ms now, and logs a read only when it says something new");
+            }
+            if (incoming != null) {
+                pictures.read(incoming, picture -> {
+                    if (picture) pictureCame(owner.get(), watch);
+                    else noPictureYet(owner.get(), watch);
+                });
+            } else {
+                noPictureYet(activity, watch);
+            }
+            if (watch != pictureWatch) return;
+            long next = waited < PICTURE_SLOW_AFTER_MS ? PICTURE_CHECK_MS : PICTURE_SLOW_CHECK_MS;
+            long nextDue = now + next;
+            Utils.runOnMainThreadDelayed(() -> checkPicture(owner, watch, check + 1, nextDue), next);
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't look for the next room's picture", failure);
+        }
+    }
+
+    /** A look found no picture from the next room: the window says so once the arrow is long enough ago. */
+    private static void noPictureYet(Activity activity, int watch) {
+        if (watch != pictureWatch || activity == null || liveWindow.get() != activity || activity.isFinishing()
+                || noPicture.get() != null) {
+            return;
+        }
+        if (SystemClock.uptimeMillis() - pictureWatchFrom >= NO_PICTURE_MS) coverLastRoom(activity);
+    }
+
+    /** The next room's video moves: the window shows it, without the "no picture yet" line. */
+    private static void pictureCame(Activity activity, int watch) {
+        if (watch != pictureWatch || activity == null || liveWindow.get() != activity) return;
+        pictureWatch++;
+        long after = SystemClock.uptimeMillis() - pictureWatchFrom;
+        boolean covered = noPicture.get() != null;
+        uncover();
+        keepAsideWhileUp(activity.getWindow().getDecorView());
+        Logger.printDebug(() -> "Picture-in-picture shows the next room's picture in the LIVE window after "
+                + after + " ms" + (covered ? ", and takes down its no picture cover" : ""));
+        HookStatus.bound(HOOK_FAMILY, "LIVE window showed the next room's picture");
+    }
+
+    /**
+     * The next room has shown no picture yet: the last room's videos are hidden themselves, which
+     * a parent set aside doesn't do for a SurfaceView's frame, and a black {@link NoPictureCover}
+     * on top of the window says so. Each video in the window, and what was done to it, is logged:
+     * no test can see what Android composes.
+     */
+    private static void coverLastRoom(Activity activity) {
+        View decor = activity.getWindow().getDecorView();
+        List<View> found = new ArrayList<>();
+        collect(decor, found);
+        StringBuilder seen = new StringBuilder();
+        for (View video : found) seen.append(seen.length() == 0 ? "" : "; ").append(describe(video));
+        StringBuilder hid = new StringBuilder();
+        for (View video : new ArrayList<>(OUTGOING.keySet())) {
+            if (video == null || video.getVisibility() != View.VISIBLE) continue;
+            HIDDEN_OUTGOING.add(new SetAside(video));
+            video.setVisibility(View.INVISIBLE);
+            hid.append(hid.length() == 0 ? "" : "; ").append(describe(video));
+        }
+        View content = activity.findViewById(android.R.id.content);
+        ViewGroup host = content instanceof ViewGroup ? (ViewGroup) content : (ViewGroup) decor;
+        NoPictureCover cover = new NoPictureCover(activity, L10n.t("No picture from this LIVE yet"), pictureWatchFrom);
+        host.addView(cover, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        keepInLiveWindow(cover);
+        noPicture = new WeakReference<>(cover);
+        long after = SystemClock.uptimeMillis() - pictureWatchFrom;
+        String in = idName(host) + " " + host.getWidth() + "x" + host.getHeight() + " as its child "
+                + (host.getChildCount() - 1) + " of " + host.getChildCount();
+        Logger.printDebug(() -> "Picture-in-picture covers the last room's frame in the LIVE window: the next"
+                + " room showed no moving picture " + after + " ms after the arrow, so it hides "
+                + (hid.length() == 0 ? "none of the last room's videos, none showing" : "the last room's " + hid)
+                + ", and adds its black no picture cover, its own surface set on top of the window and every"
+                + " video surface in it, to " + in + ". The window's videos were: "
+                + (seen.length() == 0 ? "none" : seen));
+        HookStatus.bound(HOOK_FAMILY, "LIVE window said the next room has no picture yet");
+    }
+
+    /** Takes down the "no picture yet" cover. */
+    private static void uncover() {
+        View cover = noPicture.get();
+        noPicture = new WeakReference<>(null);
+        if (cover == null) return;
+        OWN_LIVE_VIEWS.remove(cover);
+        if (cover.getParent() instanceof ViewGroup) ((ViewGroup) cover.getParent()).removeView(cover);
+    }
+
+    /**
+     * A video view as the log names it: kind, id, size, visibility, and for a SurfaceView whether it
+     * has a surface and a player layer under it. Android has no way to ask a SurfaceView's layer
+     * order, so that's left out.
+     */
+    static String describe(View view) {
+        int visibility = view.getVisibility();
+        StringBuilder said = new StringBuilder(view.getClass().getSimpleName()).append(' ').append(idName(view))
+                .append(' ').append(view.getWidth()).append('x').append(view.getHeight())
+                .append(visibility == View.VISIBLE ? " visible" : visibility == View.INVISIBLE ? " invisible" : " gone")
+                .append(view.isShown() ? " shown" : " not shown");
+        if (OUTGOING.containsKey(view)) said.append(" (the last room's)");
+        if (view instanceof SurfaceView) {
+            android.view.Surface surface = ((SurfaceView) view).getHolder().getSurface();
+            said.append(surface != null && surface.isValid() ? ", surface valid" : ", no surface");
+            PlayerLayers.Layer layer = PlayerLayers.under((SurfaceView) view);
+            said.append(layer != null ? ", player layer " + layer.width + "x" + layer.height : ", no player layer");
+        }
+        return said.toString();
+    }
+
+    private static String idName(View view) {
+        int id = view.getId();
+        if (id == View.NO_ID) return "(no id)";
+        try {
+            return "#" + view.getResources().getResourceEntryName(id);
+        } catch (RuntimeException unnamed) {
+            return "#" + Integer.toHexString(id);
+        }
+    }
+
+    /** Drops the watch, the line and the last room's videos it hid, which TikTok gets back as they were. */
+    private static void endPictureWatch() {
+        pictureWatch++;
+        uncover();
+        for (SetAside entry : HIDDEN_OUTGOING) {
+            View view = entry.view.get();
+            if (view != null && view.getVisibility() == View.INVISIBLE) view.setVisibility(entry.visibility);
+        }
+        HIDDEN_OUTGOING.clear();
+        LAST_READ.clear();
+    }
+
+    /**
+     * Reads a few pixels of {@code video}'s picture and answers yes once they differ from the
+     * last read: a frozen frame, or a surface with nothing drawn, never does. A LIVE drawn into a
+     * player layer under its SurfaceView is read from that layer.
+     */
+    private static void readPicture(View video, Picture answer) {
+        long asked = SystemClock.uptimeMillis();
+        try {
+            android.graphics.Bitmap read = android.graphics.Bitmap.createBitmap(READ_SIZE, READ_SIZE,
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            if (video instanceof TextureView) {
+                TextureView texture = (TextureView) video;
+                boolean drawn = texture.isAvailable() && texture.getBitmap(read) != null;
+                String outcome = drawn ? change(video, read) : "no frame drawn yet";
+                sayRead(video, "its texture", outcome, asked);
+                answer.shows(MOVED.equals(outcome));
+                return;
+            }
+            if (!(video instanceof SurfaceView) || Build.VERSION.SDK_INT < 24) {
+                sayRead(video, "nothing", "not a video this can read", asked);
+                answer.shows(false);
+                return;
+            }
+            PlayerLayers.Layer layer = PlayerLayers.under((SurfaceView) video);
+            android.view.Surface surface = layer != null ? layer.surface : ((SurfaceView) video).getHolder().getSurface();
+            String from = layer != null ? "its player layer " + layer.width + "x" + layer.height : "its own surface";
+            if (surface == null || !surface.isValid()) {
+                sayRead(video, from, "no surface to read", asked);
+                answer.shows(false);
+                return;
+            }
+            android.view.PixelCopy.request(surface, read, result -> {
+                String outcome = result == android.view.PixelCopy.SUCCESS ? change(video, read) : copyFailed(result);
+                sayRead(video, from, outcome, asked);
+                answer.shows(MOVED.equals(outcome));
+            }, new android.os.Handler(android.os.Looper.getMainLooper()));
+        } catch (RuntimeException gone) {
+            // PixelCopy turns down a surface that went away meanwhile.
+            sayRead(video, "its surface", "turned down: " + gone, asked);
+            answer.shows(false);
+        }
+    }
+
+    private static final String MOVED = "a picture that moved since the last read";
+
+    /** What a read of {@code video} found, the read kept for the next. Only {@link #MOVED} is a picture. */
+    private static String change(View video, android.graphics.Bitmap read) {
+        int[] pixels = new int[READ_SIZE * READ_SIZE];
+        read.getPixels(pixels, 0, READ_SIZE, 0, 0, READ_SIZE, READ_SIZE);
+        int[] last = LAST_READ.put(video, pixels);
+        if (last == null) return "a first frame, to compare the next read with";
+        return Arrays.equals(last, pixels) ? "the same frame as the last read" : MOVED;
+    }
+
+    /** PixelCopy's answer when it copied nothing. */
+    private static String copyFailed(int result) {
+        switch (result) {
+            case 2: // PixelCopy.ERROR_TIMEOUT
+                return "nothing, the copy timed out";
+            case 3: // PixelCopy.ERROR_SOURCE_NO_DATA
+                return "nothing, no frame was ever queued to it";
+            case 4: // PixelCopy.ERROR_SOURCE_INVALID
+                return "nothing, the surface is gone";
+            default:
+                return "nothing, the copy failed with " + result;
+        }
+    }
+
+    /**
+     * Logs one read of the next room's video, how long it took and what it found: each read for
+     * the watch's first {@link #PICTURE_SLOW_AFTER_MS}, and after that only one that found
+     * something new.
+     */
+    private static void sayRead(View video, String from, String outcome, long asked) {
+        long took = SystemClock.uptimeMillis() - asked;
+        long since = asked - pictureWatchFrom;
+        String said = from + outcome;
+        if (since >= PICTURE_SLOW_AFTER_MS && said.equals(lastReadSaid)) return;
+        lastReadSaid = said;
+        Logger.printDebug(() -> "Picture-in-picture read " + describe(video) + " from " + from + " " + since
+                + " ms after the arrow and found " + outcome + " (" + took + " ms)");
     }
 
     /**
@@ -1033,7 +1574,7 @@ public final class PictureInPicture {
     /**
      * Every TextureView and SurfaceView showing, the largest first, and in tree order where two are
      * the same size. The largest isn't always the one with a frame to read, so the Long press frame
-     * save reads down this list.
+     * save reads down this list. The LIVE window's {@link NoPictureCover} is never one.
      */
     public static List<View> videoViews(View root) {
         List<View> found = new ArrayList<>();
@@ -1054,7 +1595,8 @@ public final class PictureInPicture {
     }
 
     private static void collect(View view, List<View> found) {
-        if (view == null) return;
+        // The window's own cover holds a surface that's never a video.
+        if (view == null || view instanceof NoPictureCover) return;
         if (view instanceof TextureView || view instanceof SurfaceView) found.add(view);
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -1086,9 +1628,33 @@ public final class PictureInPicture {
             video.add(videos.get(0));
             return video;
         }
-        List<View> kept = liveKept(videos);
+        List<View> kept = roomVideos(videos);
         addOwnLiveViews(kept, root);
         return kept;
+    }
+
+    /**
+     * The room's videos to keep in TikTok's LIVE window ({@link #liveKept}), less the last room's
+     * after an arrow once another shows (#554). Only the last room's showing, they stay.
+     */
+    private static List<View> roomVideos(List<View> videos) {
+        List<View> kept = liveKept(videos);
+        if (OUTGOING.isEmpty()) return kept;
+        List<View> next = new ArrayList<>(kept.size());
+        for (View video : kept) {
+            if (!OUTGOING.containsKey(video)) next.add(video);
+        }
+        return next.isEmpty() ? kept : next;
+    }
+
+    /** Whether {@code kept} holds the last room's video while the next room's shows in {@code root}. */
+    private static boolean nextRoomShows(List<View> kept, View root) {
+        if (OUTGOING.isEmpty()) return false;
+        boolean last = false;
+        for (View view : kept) last |= OUTGOING.containsKey(view);
+        if (!last) return false;
+        List<View> now = roomVideos(videoViews(root));
+        return !now.isEmpty() && !OUTGOING.containsKey(now.get(0));
     }
 
     /**
@@ -1146,6 +1712,13 @@ public final class PictureInPicture {
             else gone = true;
         }
         if (liveWindow.get() != null) {
+            if (!gone && nextRoomShows(kept, root)) {
+                // The next room's page came in after the arrow's room settled (#554).
+                Logger.printDebug(() -> "Picture-in-picture keeps the next room's video in the LIVE window"
+                        + " and sets the last room's aside");
+                HookStatus.bound(HOOK_FAMILY, "LIVE window moved to the next room's video");
+                gone = true;
+            }
             if (gone || kept.isEmpty()) {
                 // TikTok swapped the room's player: everything comes back and the new one is
                 // kept, once it shows.
@@ -1252,14 +1825,17 @@ public final class PictureInPicture {
         Rational shape = videoShape(video);
         if (shape != null) builder.setAspectRatio(shape);
         View pager = pagerOf(video);
+        int room = room(activity);
+        previousInMenu = previousInMenu(pager != null, room);
+        nextInMenu = nextInMenu(pager != null, room);
         builder.setActions(actions(activity, playing, pager != null,
-                canMove(pager, -1), canMove(pager, 1), room(activity)));
+                canMove(pager, -1), canMove(pager, 1), room));
         return builder.build();
     }
 
     /**
      * How many buttons the window shows whole: as many as Android allows (one when it won't say),
-     * and in a window that's up, no more than its width holds.
+     * and in a window that's up, no more than its width holds, counted upright ({@link #uprightWidth}).
      */
     @RequiresApi(26)
     private static int room(Activity activity) {
@@ -1271,12 +1847,12 @@ public final class PictureInPicture {
         }
         if (!activity.isInPictureInPictureMode()) return most;
         float density = activity.getResources().getDisplayMetrics().density;
-        int width = activity.getWindow().getDecorView().getWidth();
+        int width = uprightWidth(activity.getWindow().getDecorView());
         return room(most, density > 0 ? width / density : 0);
     }
 
     /** {@code most} buttons, or two in a window narrower than three need; a width of 0 is unknown. */
-    static int room(int most, float widthDp) {
+    public static int room(int most, float widthDp) {
         if (widthDp <= 0 || widthDp >= THREE_BUTTONS_DP) return most;
         return Math.min(most, 2);
     }
@@ -1286,6 +1862,15 @@ public final class PictureInPicture {
      * sits in a pager and the window has room for three. With room for two, play or pause and the
      * next arrow, since moving on is what a feed is for. An arrow with no video its way, or held
      * by a lock, shows dimmed and does nothing, so the buttons don't shift between videos.
+     *
+     * <p>With the menu switch on (#413), the menu button takes Previous's place in a window of
+     * three, which the menu then carries, and comes after Next where Android allows a fourth.
+     * Beside play or pause alone it's the second button. A window with room for two, a feed
+     * video's default 110dp one on a 360dp phone, gets the menu and play or pause, and the menu
+     * carries Previous and Next. Never three there: from Android 12 a tap on a window narrower
+     * than its buttons need (48dp each) grows it to fit them, and Android grows it from the 16:9
+     * size it keeps as the window's normal one, so a tall video's window turned sideways over the
+     * screen (#413). With the menu off, play or pause and Next.
      */
     @RequiresApi(26)
     static List<RemoteAction> actions(Context context, boolean playing, boolean arrows,
@@ -1293,32 +1878,73 @@ public final class PictureInPicture {
         String label = playing ? L10n.t("Pause") : L10n.t("Play");
         RemoteAction toggle = action(context, ACTION_TOGGLE, 0,
                 playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, label);
-        if (!arrows || room < 2) return Collections.singletonList(toggle);
+        boolean menu = menuWanted();
+        if (!arrows || room < 2) {
+            if (!menu || room < 2) return Collections.singletonList(toggle);
+            List<RemoteAction> two = new ArrayList<>(2);
+            two.add(toggle);
+            two.add(menuAction(context));
+            return two;
+        }
         RemoteAction next = action(context, ACTION_NEXT, 2,
                 android.R.drawable.ic_media_next, L10n.t("Next video"));
         next.setEnabled(forward);
         if (room < ROOM_FOR_ARROWS) {
             List<RemoteAction> two = new ArrayList<>(2);
-            two.add(toggle);
-            two.add(next);
+            if (menu) {
+                two.add(menuAction(context));
+                two.add(toggle);
+            } else {
+                two.add(toggle);
+                two.add(next);
+            }
             return two;
         }
-        RemoteAction previous = action(context, ACTION_PREVIOUS, 1,
-                android.R.drawable.ic_media_previous, L10n.t("Previous video"));
-        previous.setEnabled(back);
-        List<RemoteAction> all = new ArrayList<>(ROOM_FOR_ARROWS);
-        all.add(previous);
+        List<RemoteAction> all = new ArrayList<>(ROOM_FOR_ARROWS + 1);
+        if (previousInMenu(arrows, room)) {
+            all.add(menuAction(context));
+        } else {
+            RemoteAction previous = action(context, ACTION_PREVIOUS, 1,
+                    android.R.drawable.ic_media_previous, L10n.t("Previous video"));
+            previous.setEnabled(back);
+            all.add(previous);
+        }
         all.add(toggle);
         all.add(next);
+        if (menu && room > ROOM_FOR_ARROWS) all.add(menuAction(context));
         return all;
     }
 
     @RequiresApi(26)
     private static RemoteAction action(Context context, String name, int code, int icon, String label) {
+        return new RemoteAction(Icon.createWithResource("android", icon), label, label, pending(context, name, code));
+    }
+
+    @RequiresApi(26)
+    private static RemoteAction menuAction(Context context) {
+        String label = L10n.t("Hushfeed menu");
+        return new RemoteAction(LivePipRecord.menuIcon(), label, label, pending(context, ACTION_MENU, 3));
+    }
+
+    private static PendingIntent pending(Context context, String name, int code) {
         Intent intent = new Intent(name).setPackage(context.getPackageName()).putExtra(EXTRA_TOKEN, TOKEN);
-        PendingIntent pending = PendingIntent.getBroadcast(context, code, intent,
+        return PendingIntent.getBroadcast(context, code, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new RemoteAction(Icon.createWithResource("android", icon), label, label, pending);
+    }
+
+    /**
+     * The window's menu button: Hushfeed's menu for the video playing there, in a task of its
+     * own so the window stays up and keeps playing (#413).
+     */
+    static void onMenu() {
+        Activity activity = opened.get();
+        Context context = activity != null ? activity.getApplicationContext() : Utils.getContext();
+        if (context == null) return;
+        try {
+            context.startActivity(LiveWindowMenuActivity.feedIntent(context));
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Could not open the menu for the small window", failure);
+        }
     }
 
     private static void listen(Activity activity) {
@@ -1330,6 +1956,7 @@ public final class PictureInPicture {
                 String action = intent.getAction();
                 if (ACTION_PREVIOUS.equals(action)) onMove(-1);
                 else if (ACTION_NEXT.equals(action)) onMove(1);
+                else if (ACTION_MENU.equals(action)) onMenu();
                 else onToggle();
             }
         };
@@ -1337,6 +1964,7 @@ public final class PictureInPicture {
         IntentFilter filter = new IntentFilter(ACTION_TOGGLE);
         filter.addAction(ACTION_PREVIOUS);
         filter.addAction(ACTION_NEXT);
+        filter.addAction(ACTION_MENU);
         if (Build.VERSION.SDK_INT >= 33) {
             app.registerReceiver(toggle, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {

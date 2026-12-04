@@ -1,0 +1,117 @@
+# Builds the Save Instants bundle and publishes it as a GitHub Release.
+#
+# Push a tag like v1.1.0 (it must equal "version" in gradle.properties, with a leading v), or run it
+# by hand from the Actions tab to just build. A tag publishes patches-<version>.mpp as a release and
+# commits the two files Morphe Manager reads from the repository root:
+#
+#   patches-bundle.json   where the bundle is downloaded from, and its version
+#   patches-list.json     the source's name and its patches. Without it Manager shows the source as
+#                         "unnamed" and says it couldn't find the patch metadata.
+#
+# This workflow has not been run yet: the first tag is its first test.
+
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(grep -E '^version\s*=' gradle.properties | head -n1 | sed -E 's/^version\s*=\s*//' | tr -d '\r ')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: The tag must match gradle.properties
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "v${{ steps.version.outputs.version }}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${{ steps.version.outputs.version }} in gradle.properties"
+            exit 1
+          fi
+
+      - name: Wiring check
+        run: python scripts/check-wiring.py
+
+      - name: Unit tests
+        run: ./gradlew :extensions:instagram:testDebugUnitTest --no-daemon --console=plain
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build the bundle
+        run: ./gradlew :patches:buildAndroid --no-daemon --console=plain
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate patches-list.json
+        run: ./gradlew :patches:generatePatchesList --no-daemon --console=plain
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check the list names the patch and this version
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          grep -q "\"version\": \"v${version}\"" patches-list.json || { echo "::error::patches-list.json is not for v${version}"; exit 1; }
+          grep -q '"name": "Save Instants"' patches-list.json || { echo "::error::patches-list.json does not list the Save Instants patch"; exit 1; }
+
+      - name: Write patches-bundle.json
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          {
+            echo '{'
+            echo '  "name": "Save Instants",'
+            echo "  \"created_at\": \"$(date -u +%Y-%m-%dT%H:%M:%S)\","
+            echo "  \"description\": \"Save Instants v${version}\","
+            echo "  \"download_url\": \"https://github.com/${{ github.repository }}/releases/download/v${version}/patches-${version}.mpp\","
+            echo '  "signature_download_url": "",'
+            echo "  \"version\": \"${version}\""
+            echo '}'
+          } > patches-bundle.json
+          cat patches-bundle.json
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: patches/build/libs/patches-${{ steps.version.outputs.version }}.mpp
+          generate_release_notes: true
+
+      - name: Commit the Manager metadata to main
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          # The two files are modified in this checkout, so they are set aside before switching to
+          # main (a plain checkout would refuse to overwrite them) and put back on top of it.
+          mkdir -p "$RUNNER_TEMP/meta"
+          cp patches-bundle.json patches-list.json "$RUNNER_TEMP/meta/"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -f -B main origin/main
+          cp "$RUNNER_TEMP/meta/patches-bundle.json" "$RUNNER_TEMP/meta/patches-list.json" .
+          git add patches-bundle.json patches-list.json
+          git diff --cached --quiet || { git commit -m "Update Manager metadata for ${GITHUB_REF_NAME}" && git push origin main; }

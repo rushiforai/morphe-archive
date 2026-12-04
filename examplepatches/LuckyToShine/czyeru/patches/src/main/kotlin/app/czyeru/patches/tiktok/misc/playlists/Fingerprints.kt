@@ -87,3 +87,9 @@ internal object CollectionContentBindViewHolderFingerprint : Fingerprint(
             classDef.methods.any { it.name == "onCreateBasicViewHolder" }
     },
 )
+
+/** Adds a page of a collection's videos to its state (`AwS141S0110000_39_I1.invoke$4` on 48.0.2). */
+internal object CollectionVideosPageLoadedFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("get videos in collection: cursor = "),
+)

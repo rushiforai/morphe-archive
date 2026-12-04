@@ -1,0 +1,595 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+  "workflow_run_id": 46950481132,
+  "workflow_run_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46950481132",
+  "workflow_name": "Android launch diagnosis",
+  "workflow_conclusion": "success",
+  "application": "ru.aliexpress.buyer",
+  "version_name": "8.93.5.3726643",
+  "version_code": 855,
+  "diagnostic_bundle_version": "1.5.0-beta.2",
+  "diagnostic_bundle_sha256": "4819995d57f73128e3fab83b0b3f68b6addffb1c3c3a3a5a25f96082046d4ebb",
+  "diagnostic_bundle_is_beta3": false,
+  "morphe_sha256": "273abfc788ea82aaab682827c9c7d79de9366d7b9dff5d57b2bcaf94c574b8b4",
+  "selected_patches": [
+    "Disable AppsFlyer",
+    "Disable analytics libraries",
+    "Spoof VPN status",
+    "Spoof VPN telemetry field"
+  ],
+  "forced_version": false,
+  "runs": [
+    {
+      "api": 30,
+      "environment": {
+        "ro.build.version.release": "11",
+        "ro.build.version.sdk": "30",
+        "ro.product.cpu.abilist": "x86_64,x86,arm64-v8a,armeabi-v7a,armeabi",
+        "ro.dalvik.vm.native.bridge": "libndk_translation.so"
+      },
+      "job_id": 143709966584,
+      "job_conclusion": "success",
+      "artifact": {
+        "id": 15644496863,
+        "name": "android-launch-diagnosis-api30-31284f954a57913df07caa4dc8f55b91aa314b57",
+        "archive_sha256": "7404b584000a3a986f978c98bccc7066e824681f4fabe041cbf36bf3c3bc319e",
+        "archive_sha256_verified": true,
+        "launches_json_sha256": "1d3fd246f34237a828c3defda9544e408827cc6cd170cecbe7b7fb86dfde9202",
+        "preparation_json_sha256": "766f65188cd1310e76c57da64469403c4ef338350138a41965e674c039c8c6e2"
+      },
+      "original_signatures_verified": true,
+      "verdict": "original_did_not_survive; emulator/backend/environment limitation, patched regression not isolated",
+      "cases": [
+        {
+          "name": "official_splits",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "ru.aliexpress.buyer-8.93.5.3726643-2.apk": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+            "ru.aliexpress.buyer-8.93.5.3726643-3.apk": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+            "ru.aliexpress.buyer-8.93.5.3726643.apk": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.04,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.05,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.07,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.03,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.04,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.05,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libndk_translation.so"
+            ]
+          }
+        },
+        {
+          "name": "resigned_splits",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "ru.aliexpress.buyer-8.93.5.3726643-2.apk": "53a270bb1c35588e1800f5f1aa7494aa3e56beb5d63c387081dc32fef42d2fdd",
+            "ru.aliexpress.buyer-8.93.5.3726643-3.apk": "9d61ad123e9572f41dbb09c20a5aba4412c70cbf55c70a310abcedf17ca1df4f",
+            "ru.aliexpress.buyer-8.93.5.3726643.apk": "f4779b3f95eae842ecd89b585ad2d69a1a0dd9312f9b3f7499698bcb12727215"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.09,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.1,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.12,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.04,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.06,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.1,
+                  "process_present": true
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libndk_translation.so"
+            ]
+          }
+        },
+        {
+          "name": "merged_unpatched",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "merged-signed.apk": "2a014b302ffacd295a3b7e8436da073f41f8caabfb4b6f50e2fd00c3b0eb27f6"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.06,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.12,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.13,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.09,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.11,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.13,
+                  "process_present": true
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libndk_translation.so"
+            ]
+          }
+        },
+        {
+          "name": "beta2_patched",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "patched-signed.apk": "9fe30529fa7cf2df5f42ff6a2c67d80b66cdd3e50c996ea2426722bfbcd3331b"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.06,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.08,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.12,
+                  "process_present": true
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.05,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.08,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.09,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libndk_translation.so"
+            ]
+          }
+        }
+      ],
+      "all_four_installed": true,
+      "original_survived_both_observation_windows": false
+    },
+    {
+      "api": 36,
+      "environment": {
+        "ro.build.version.release": "16",
+        "ro.build.version.sdk": "36",
+        "ro.product.cpu.abilist": "x86_64,arm64-v8a",
+        "ro.dalvik.vm.native.bridge": "libndk_translation.so"
+      },
+      "job_id": 143709967110,
+      "job_conclusion": "success",
+      "artifact": {
+        "id": 15644137011,
+        "name": "android-launch-diagnosis-api36-31284f954a57913df07caa4dc8f55b91aa314b57",
+        "archive_sha256": "e64afbca2f695553b2c402bfc9152722c6938b6ff55ceb09920962b227097f7e",
+        "archive_sha256_verified": true,
+        "launches_json_sha256": "ca16c081048027ad17bb2b0d43f4329abf9f4d47e1586977a0393eccc23fa960",
+        "preparation_json_sha256": "766f65188cd1310e76c57da64469403c4ef338350138a41965e674c039c8c6e2"
+      },
+      "original_signatures_verified": true,
+      "verdict": "original_did_not_survive; emulator/backend/environment limitation, patched regression not isolated",
+      "cases": [
+        {
+          "name": "official_splits",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "ru.aliexpress.buyer-8.93.5.3726643-2.apk": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+            "ru.aliexpress.buyer-8.93.5.3726643-3.apk": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+            "ru.aliexpress.buyer-8.93.5.3726643.apk": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.03,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.12,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.13,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.02,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.04,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.05,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libnative_bridge_vdso.so",
+              "libndk_translation.so",
+              "libsgmainso-6.7.260105.so"
+            ]
+          }
+        },
+        {
+          "name": "resigned_splits",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "ru.aliexpress.buyer-8.93.5.3726643-2.apk": "521b7894cf56d4c84203f6e7bfd0245c3d2444ef722c8ecefc321ef9aa9c9b0b",
+            "ru.aliexpress.buyer-8.93.5.3726643-3.apk": "763ead828b0f1b4b5f824a4218720e8ce4ad693c97b1a26ff5db1332096fe612",
+            "ru.aliexpress.buyer-8.93.5.3726643.apk": "c4b67d06ba473018035b8c2257adbb11120f6e395b00272b4408a6de15086e3b"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.03,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.04,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.06,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.02,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.04,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.05,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libnative_bridge_vdso.so",
+              "libndk_translation.so",
+              "libsgmainso-6.7.260105.so"
+            ]
+          }
+        },
+        {
+          "name": "merged_unpatched",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "merged-signed.apk": "f69e4d151d60e5cc298fa5fd0bfae202ed695a552e313caa72407b7a67c3860c"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.03,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.04,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.06,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.02,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.03,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.05,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libnative_bridge_vdso.so",
+              "libndk_translation.so",
+              "libsgmainso-6.7.260105.so"
+            ]
+          }
+        },
+        {
+          "name": "beta2_patched",
+          "install_exit_code": 0,
+          "install_success": true,
+          "input_sha256": {
+            "patched-signed.apk": "5ca89f147ff57dae2fa1eb8c8637b6374eba2dddea793da4aaa9c8673bcb2982"
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.02,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.03,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.05,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            },
+            {
+              "attempt": 2,
+              "launch_exit_code": 0,
+              "samples": [
+                {
+                  "after_wait_seconds": 10,
+                  "elapsed_observation_seconds": 10.03,
+                  "process_present": true
+                },
+                {
+                  "after_wait_seconds": 20,
+                  "elapsed_observation_seconds": 30.05,
+                  "process_present": false
+                },
+                {
+                  "after_wait_seconds": 30,
+                  "elapsed_observation_seconds": 60.06,
+                  "process_present": false
+                }
+              ],
+              "resumed_activity_observed": false
+            }
+          ],
+          "case_crash_evidence": {
+            "sigsegv": true,
+            "signal_code": "SEGV_ACCERR",
+            "thread": "ubw_thread",
+            "library_names": [
+              "libnative_bridge_vdso.so",
+              "libndk_translation.so",
+              "libsgmainso-6.7.260105.so"
+            ]
+          }
+        }
+      ],
+      "all_four_installed": true,
+      "original_survived_both_observation_windows": false
+    }
+  ],
+  "conclusion": "Diagnostic execution succeeded, but neither emulator supplied a stable original baseline. The observed native crash is not isolated to re-signing, merging or patching. It does not establish the cause of the reported real ARM64 device crash.",
+  "limitations": [
+    "These are Google APIs x86_64 emulators with ARM64 native translation, not a physical ARM64 device.",
+    "A process present at a sample may be a restarted process; PID continuity was not measured.",
+    "Crash logs are accumulated within each case and do not uniquely attribute every excerpt to one launch attempt.",
+    "No account, checkout, payment or VPN network scenario was tested.",
+    "The patched diagnostic case uses the prior beta.2 bundle; this is not beta.3 runtime validation."
+  ]
+}

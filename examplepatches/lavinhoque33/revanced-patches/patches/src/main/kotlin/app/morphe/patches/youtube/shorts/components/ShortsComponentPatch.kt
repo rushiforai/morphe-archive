@@ -18,7 +18,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-11-22.
+ * Modified by lavinhoque33, 2026-12-03.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -72,6 +72,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
@@ -164,6 +165,7 @@ import app.morphe.util.containsLiteralInstruction
 import app.morphe.util.containsStringInstruction
 import app.morphe.util.copyResources
 import app.morphe.util.doRecursively
+import app.morphe.util.findInstructionIndicesReversed
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.findMethodOrThrow
 import app.morphe.util.findMutableMethodOf
@@ -180,6 +182,7 @@ import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import app.morphe.util.indexOfFirstLiteralInstruction
 import app.morphe.util.indexOfFirstLiteralInstructionOrThrow
 import app.morphe.util.indexOfFirstStringInstructionOrThrow
+import app.morphe.util.inputStreamFromBundledResourceOrThrow
 import app.morphe.util.or
 import app.morphe.util.replaceLiteralInstructionCall
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -269,6 +272,85 @@ private fun hookShortsSpeedEducation(): Boolean {
     return true
 }
 
+private const val EXTENSION_SHORTS_MENU_ITEM_CLASS_DESCRIPTOR =
+    "$SHORTS_PATH/ShortsMenuItemPatch;"
+private const val EXTENSION_SHORTS_MENU_ICON_INTERFACE =
+    "$SHORTS_PATH/ShortsMenuItemPatch\$MenuIcon;"
+
+/**
+ * Lets the extension hide rows of the Shorts three-dot menu.
+ *
+ * The menu rows come from the bottom sheet menu item builder. It reads the icon of a row and then its title,
+ * and returns an absent row if the title is null. The extension is given the title and the icon type of the row.
+ *
+ * Nothing is changed and false is returned if the builder does not have the expected shape.
+ */
+context(context: BytecodePatchContext)
+private fun hookShortsMenuItemFilter(): Boolean {
+    val builder = bottomSheetMenuItemBuilderFingerprint.methodOrNull() ?: return false
+    val titleIndex = indexOfSpannedCharSequenceInstruction(builder)
+    // The icon is read by the call just before the title call: invoke-static, move-result-object.
+    if (titleIndex < 2 || builder.getInstruction(titleIndex - 2).opcode != Opcode.INVOKE_STATIC ||
+        builder.getInstruction(titleIndex - 1).opcode != Opcode.MOVE_RESULT_OBJECT ||
+        builder.getInstruction(titleIndex + 1).opcode != Opcode.MOVE_RESULT_OBJECT
+    ) {
+        return false
+    }
+
+    val iconType = builder.getInstruction<ReferenceInstruction>(titleIndex - 2)
+        .getReference<MethodReference>()?.returnType ?: return false
+    val iconRegister = builder.getInstruction<OneRegisterInstruction>(titleIndex - 1).registerA
+    val titleRegister = builder.getInstruction<OneRegisterInstruction>(titleIndex + 1).registerA
+    if (iconRegister == titleRegister || iconRegister > 15 || titleRegister > 15) {
+        return false
+    }
+
+    // The icon type number is the field that is read right before the icon type enum lookup.
+    val iconTypeFieldIndex = builder.indexOfFirstInstruction {
+        opcode == Opcode.IGET && getReference<FieldReference>()?.let {
+            it.definingClass == iconType && it.type == "I"
+        } == true
+    }
+    if (iconTypeFieldIndex < 0 || builder.getInstruction(iconTypeFieldIndex + 1).opcode != Opcode.INVOKE_STATIC) {
+        return false
+    }
+    val iconTypeField = builder.getInstruction<ReferenceInstruction>(iconTypeFieldIndex).reference
+
+    context.mutableClassDefBy(iconType).apply {
+        interfaces.add(EXTENSION_SHORTS_MENU_ICON_INTERFACE)
+        methods.add(
+            ImmutableMethod(
+                type,
+                "patch_getIconType",
+                listOf(),
+                "I",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                null,
+                null,
+                MutableMethodImplementation(2),
+            ).toMutable().apply {
+                addInstructions(
+                    0,
+                    """
+                        iget v0, p0, $iconTypeField
+                        return v0
+                    """
+                )
+            }
+        )
+    }
+
+    builder.addInstructions(
+        titleIndex + 2,
+        """
+            invoke-static { v$iconRegister, v$titleRegister }, $EXTENSION_SHORTS_MENU_ITEM_CLASS_DESCRIPTOR->hideMenuItem(Ljava/lang/Object;Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+            move-result-object v$titleRegister
+        """
+    )
+
+    return true
+}
+
 private fun MutableMethod.findFeedbackViewFieldReference(literal: Long): FieldReference {
     val literalIndex = indexOfFirstLiteralInstructionOrThrow(literal)
     val fieldIndex = indexOfFirstInstructionOrThrow(literalIndex) {
@@ -318,6 +400,85 @@ private fun MutableClass.injectShortsPlaybackStateHook(
     )
 }
 
+/**
+ * Whether the Shorts play and pause feedback views are hooked, so their background can be changed.
+ */
+private var isPlayPauseFeedbackHooked = false
+
+/**
+ * Calls the extension with every Shorts feedback view that this class binds from the resource [literal].
+ * Newer versions bind the views again after inflating a stub, so more than one method can bind them.
+ *
+ * @return Whether at least one binding was hooked.
+ */
+private fun MutableClass.hookFeedbackViewBindings(literal: Long, methodName: String): Boolean {
+    var hookCount = 0
+
+    methods.forEach { method ->
+        // In reverse order to keep the indices of the other bindings of this method valid.
+        method.findInstructionIndicesReversed {
+            (this as? WideLiteralInstruction)?.wideLiteral == literal
+        }.forEach literalLoop@{ literalIndex ->
+            // The binding is: const, findViewById, move-result-object, check-cast LottieAnimationView.
+            val findViewIndex = method.indexOfFirstInstruction(literalIndex) {
+                getReference<MethodReference>()?.name == "findViewById"
+            }
+            val castIndex = findViewIndex + 2
+            if (findViewIndex < 0 || findViewIndex - literalIndex > FEEDBACK_BINDING_MAX_DISTANCE ||
+                method.getInstruction(castIndex).opcode != Opcode.CHECK_CAST ||
+                method.getInstruction<ReferenceInstruction>(castIndex).reference.toString() !=
+                LOTTIE_ANIMATION_VIEW_CLASS_DESCRIPTOR
+            ) {
+                return@literalLoop
+            }
+
+            val viewRegister = method.getInstruction<OneRegisterInstruction>(castIndex).registerA
+            method.addInstruction(
+                castIndex + 1,
+                "invoke-static {v$viewRegister}, " +
+                        "$EXTENSION_ANIMATION_FEEDBACK_CLASS_DESCRIPTOR->$methodName" +
+                        "($LOTTIE_ANIMATION_VIEW_CLASS_DESCRIPTOR)V"
+            )
+            hookCount++
+        }
+    }
+
+    return hookCount > 0
+}
+
+private const val FEEDBACK_BINDING_MAX_DISTANCE = 4
+
+private const val FEEDBACK_RESOURCE_DIRECTORY = "youtube/shorts/feedback"
+
+/**
+ * Must match PlayPauseFeedbackBackground.STOCK_OPACITY and OPACITY_STEP.
+ */
+private const val FEEDBACK_STOCK_BACKGROUND_OPACITY = 60
+private const val FEEDBACK_OPACITY_STEP = 5
+
+/**
+ * Adds a copy of the stock Shorts play and pause feedback animation for each background opacity
+ * that can be selected, except for the stock opacity.
+ * The names must match PlayPauseFeedbackBackground.getRawName().
+ */
+private fun ResourcePatchContext.addPlayPauseFeedbackOpacityVariants() {
+    val rawDirectory = get("res/raw").apply { mkdirs() }
+
+    listOf("pause_tap_feedback", "play_tap_feedback").forEach { feedback ->
+        val template = inputStreamFromBundledResourceOrThrow(
+            FEEDBACK_RESOURCE_DIRECTORY,
+            "template/$feedback.json.tpl"
+        ).bufferedReader().use { it.readText() }
+
+        for (opacity in 0..100 step FEEDBACK_OPACITY_STEP) {
+            if (opacity == FEEDBACK_STOCK_BACKGROUND_OPACITY) continue
+
+            val name = "${feedback}_opacity_${opacity.toString().padStart(3, '0')}.json"
+            rawDirectory.resolve(name).writeText(template.replace("BACKGROUND_OPACITY", opacity.toString()))
+        }
+    }
+}
+
 private val shortsAnimationPatch = bytecodePatch(
     description = "shortsAnimationPatch"
 ) {
@@ -328,35 +489,22 @@ private val shortsAnimationPatch = bytecodePatch(
     )
 
     execute {
+        isPlayPauseFeedbackHooked = false
 
         reelFeedbackFingerprint.methodOrThrow().apply {
-            val maps = if (is_19_34_or_greater)
-                mapOf(reelFeedbackLike to "setShortsLikeFeedback")
-            else
-                mapOf(
-                    reelFeedbackLike to "setShortsLikeFeedback",
-                    reelFeedbackPause to "setShortsPauseFeedback",
-                    reelFeedbackPlay to "setShortsPlayFeedback",
-                )
-
-            maps.forEach { (literal, methodName) ->
-                val literalIndex = indexOfFirstLiteralInstructionOrThrow(literal)
-                val viewIndex = indexOfFirstInstructionOrThrow(literalIndex) {
-                    opcode == Opcode.CHECK_CAST &&
-                            (this as? ReferenceInstruction)?.reference?.toString() == LOTTIE_ANIMATION_VIEW_CLASS_DESCRIPTOR
-                }
-                val viewRegister = getInstruction<OneRegisterInstruction>(viewIndex).registerA
-                val methodCall = "invoke-static {v$viewRegister}, " +
-                        EXTENSION_ANIMATION_FEEDBACK_CLASS_DESCRIPTOR +
-                        "->" +
-                        methodName +
-                        "($LOTTIE_ANIMATION_VIEW_CLASS_DESCRIPTOR)V"
-
-                addInstruction(
-                    viewIndex + 1,
-                    methodCall
-                )
+            val likeLiteralIndex = indexOfFirstLiteralInstructionOrThrow(reelFeedbackLike)
+            val likeViewIndex = indexOfFirstInstructionOrThrow(likeLiteralIndex) {
+                opcode == Opcode.CHECK_CAST &&
+                        (this as? ReferenceInstruction)?.reference?.toString() == LOTTIE_ANIMATION_VIEW_CLASS_DESCRIPTOR
             }
+            val likeViewRegister = getInstruction<OneRegisterInstruction>(likeViewIndex).registerA
+
+            addInstruction(
+                likeViewIndex + 1,
+                "invoke-static {v$likeViewRegister}, " +
+                        "$EXTENSION_ANIMATION_FEEDBACK_CLASS_DESCRIPTOR->setShortsLikeFeedback" +
+                        "($LOTTIE_ANIMATION_VIEW_CLASS_DESCRIPTOR)V"
+            )
 
             val playFeedbackViewField = findFeedbackViewFieldReference(reelFeedbackPlay)
             val pauseFeedbackViewField = findFeedbackViewFieldReference(reelFeedbackPause)
@@ -377,6 +525,15 @@ private val shortsAnimationPatch = bytecodePatch(
                     pauseFeedbackViewField,
                     "onShortsPlaybackPaused"
                 )
+
+                // Both are always tried, even if one of them fails.
+                val isPauseHooked = hookFeedbackViewBindings(reelFeedbackPause, "setShortsPauseFeedback")
+                val isPlayHooked = hookFeedbackViewBindings(reelFeedbackPlay, "setShortsPlayFeedback")
+                isPlayPauseFeedbackHooked = isPauseHooked && isPlayHooked
+            }
+
+            if (!isPlayPauseFeedbackHooked) {
+                printWarn("Changing the Shorts Play & Pause button background is not supported on this YouTube version.")
             }
 
             if (likeTapFeedbackCairo != -1L) {
@@ -402,11 +559,11 @@ private val shortsAnimationPatch = bytecodePatch(
                 "like_tap_feedback_cairo.json",
                 "like_tap_feedback_heart.json",
                 "like_tap_feedback_heart_tint.json",
-                "like_tap_feedback_hidden.json",
-                "pause_tap_feedback_hidden.json",
-                "play_tap_feedback_hidden.json"
+                "like_tap_feedback_hidden.json"
             )
         )
+
+        getContext().addPlayPauseFeedbackOpacityVariants()
     }
 }
 
@@ -1401,10 +1558,12 @@ val shortsComponentPatch = bytecodePatch(
             settingArray += "SETTINGS: SHORTS_REPEAT_STATE_BACKGROUND"
         }
 
-        settingArray += if (is_19_34_or_greater && !is_20_18_or_greater) {
-            "SETTINGS: SHORTS_TIME_STAMP"
-        } else {
-            "SETTINGS: SHORTS_PLAY_PAUSE_BUTTON_BACKGROUND"
+        if (is_19_34_or_greater && !is_20_18_or_greater) {
+            settingArray += "SETTINGS: SHORTS_TIME_STAMP"
+        }
+
+        if (isPlayPauseFeedbackHooked) {
+            settingArray += "SETTINGS: SHORTS_PLAY_PAUSE_BUTTON_BACKGROUND"
         }
 
         if (!is_20_40_or_greater) settingArray += "SETTINGS: SHORTS_HIDE_TOOLBAR"
@@ -1413,6 +1572,12 @@ val shortsComponentPatch = bytecodePatch(
             settingArray += "SETTINGS: HIDE_SHORTS_SPEED_EDUCATION"
         } else {
             printWarn("Hiding the Shorts 2× tutorial is not supported on this YouTube version.")
+        }
+
+        if (hookShortsMenuItemFilter()) {
+            settingArray += "SETTINGS: SHORTS_MENU_ITEMS"
+        } else {
+            printWarn("Hiding Shorts menu items is not supported on this YouTube version.")
         }
 
         // region patch for hide comments button (non-litho)

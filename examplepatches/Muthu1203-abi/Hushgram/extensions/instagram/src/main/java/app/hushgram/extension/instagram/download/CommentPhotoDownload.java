@@ -75,6 +75,26 @@ public final class CommentPhotoDownload {
             this.height = height;
         }
 
+        /** The address of the rendition's GIF file, or null. */
+        public String gifAddress() {
+            return gif;
+        }
+
+        /** The address of the rendition's WebP file, or null. */
+        public String webpAddress() {
+            return webp;
+        }
+
+        /** The width the rendition states, 0 when it states none. */
+        public int width() {
+            return width;
+        }
+
+        /** The height the rendition states, 0 when it states none. */
+        public int height() {
+            return height;
+        }
+
         String address(Snapshot.Format format) {
             switch (format) {
                 case GIF: return gif;
@@ -210,7 +230,7 @@ public final class CommentPhotoDownload {
      */
     public static void save(Context context, List<MediaSave.Rendition> snapshot, PostDetails details) {
         try {
-            if (!MediaSave.savePhoto(context, snapshot, details)) failed(context);
+            if (!MediaSave.savePhoto(context, snapshot, fromComment(details))) failed(context);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.COMMENT_PHOTO, "save comment photo", t);
             failed(context);
@@ -234,20 +254,29 @@ public final class CommentPhotoDownload {
     public static void save(Context context, Snapshot snapshot, PostDetails details, Consumer<String> published) {
         try {
             boolean started;
+            PostDetails comment = fromComment(details);
             if (snapshot == null) {
                 started = false;
             } else if (snapshot.format == Snapshot.Format.PHOTO) {
-                started = MediaSave.savePhoto(context, snapshot.sizes, details);
+                started = MediaSave.savePhoto(context, snapshot.sizes, comment);
             } else if (snapshot.format == Snapshot.Format.MP4) {
-                started = MediaSave.saveVideo(context, snapshot.sizes, null, details);
+                started = MediaSave.saveVideo(context, snapshot.sizes, null, comment);
             } else {
-                started = MediaSave.savePictureBySize(context, snapshot.sizes, details, published);
+                started = MediaSave.savePictureBySize(context, snapshot.sizes, comment, published);
             }
             if (!started) failed(context);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.COMMENT_PHOTO, "save comment photo", t);
             failed(context);
         }
+    }
+
+    /**
+     * [details] marked as media saved from a comment, so Comment media folder can send it to a
+     * folder of its own (#959). Null is a save that knows nothing else.
+     */
+    static PostDetails fromComment(PostDetails details) {
+        return (details == null ? PostDetails.NONE : details).fromComment();
     }
 
     /** Download failed, in the phone's language. Never throws. */

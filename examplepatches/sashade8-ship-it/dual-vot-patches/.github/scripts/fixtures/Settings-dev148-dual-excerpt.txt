@@ -1,0 +1,44 @@
+    public static final BooleanSetting HIDE_GENERAL_ADS = new BooleanSetting("morphe_hide_general_ads", TRUE);
+
+    // Voice over translation
+    public static final BooleanSetting VOT_ENABLED = new BooleanSetting("morphe_vot_enabled", FALSE, true);
+    public static final BooleanSetting VOT_SESSION_ENABLED = new BooleanSetting("morphe_vot_session_enabled", FALSE);
+    public static final StringSetting VOT_CAPTION_LANGUAGE = new StringSetting("morphe_vot_caption_language", "app", parent(VOT_ENABLED));
+    public static final StringSetting VOT_TTS_VOICE_TYPE = new StringSetting("morphe_vot_tts_voice_type", "auto", parent(VOT_ENABLED));
+    public static final IntegerSetting VOT_ORIGINAL_AUDIO_VOLUME = new IntegerSetting("morphe_vot_original_audio_volume", 50, parent(VOT_ENABLED));
+    public static final IntegerSetting VOT_TRANSLATION_VOLUME = new IntegerSetting("morphe_vot_translation_volume", 100, parent(VOT_ENABLED));
+    public static final IntegerSetting VOT_MAX_SPEECH_RATE = new IntegerSetting("morphe_vot_max_speech_rate", 15, parent(VOT_ENABLED));
+    public static final StringSetting VOT_TRANSLATION_SERVICE = new StringSetting("morphe_vot_translation_service", "google", parent(VOT_ENABLED));
+    public static final StringSetting VOT_OPENROUTER_API_KEY = new StringSetting("morphe_vot_openrouter_api_key", "", new OpenRouterServiceAvailability());
+    public static final StringSetting VOT_OPENROUTER_MODEL = new StringSetting("morphe_vot_openrouter_model", "mistralai/mistral-nemo", new OpenRouterServiceAvailability());
+    public static final StringSetting VOT_MYMEMORY_EMAIL = new StringSetting("morphe_vot_mymemory_email", "", new MyMemoryServiceAvailability());
+    public static final BooleanSetting VOT_USE_NATIVE_TTS = new BooleanSetting("morphe_vot_use_native_tts", FALSE, parent(VOT_ENABLED));
+    public static final BooleanSetting VOT_SHOW_HTTP_ERROR_DIALOG = new BooleanSetting("morphe_vot_show_http_error_dialog", TRUE);
+    public static final BooleanSetting VOT_HIDE_EXPORT_WARNING = new BooleanSetting("morphe_vot_hide_export_warning", FALSE, false, false);
+
+    // Dual VoT - Yandex engine. Keep every key independent from the official
+    // caption-plus-TTS engine so users can enable both buttons safely.
+    public static final BooleanSetting DUAL_VOT_YANDEX_ENABLED = new BooleanSetting("dualvot_yandex_enabled", FALSE);
+    public static final StringSetting DUAL_VOT_YANDEX_TIMER_POSITION = new StringSetting("dualvot_yandex_timer_position", "inside", false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final BooleanSetting DUAL_VOT_YANDEX_PROGRESS_RING_ENABLED = new BooleanSetting("dualvot_yandex_progress_ring_enabled", TRUE, false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final StringSetting DUAL_VOT_YANDEX_PROGRESS_RING_COLOR = new StringSetting("dualvot_yandex_progress_ring_color", "#FFC107", false, parent(DUAL_VOT_YANDEX_PROGRESS_RING_ENABLED));
+    public static final IntegerSetting DUAL_VOT_YANDEX_PROGRESS_RING_THICKNESS = new IntegerSetting("dualvot_yandex_progress_ring_thickness", 2, false, parent(DUAL_VOT_YANDEX_PROGRESS_RING_ENABLED));
+    public static final StringSetting DUAL_VOT_YANDEX_SOURCE_LANGUAGE = new StringSetting("dualvot_yandex_source_language", "auto", false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final StringSetting DUAL_VOT_YANDEX_TARGET_LANGUAGE = new StringSetting("dualvot_yandex_target_language", "ru", false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final IntegerSetting DUAL_VOT_YANDEX_TRANSLATION_VOLUME = new IntegerSetting("dualvot_yandex_translation_volume", 100, false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final IntegerSetting DUAL_VOT_YANDEX_ORIGINAL_AUDIO_VOLUME = new IntegerSetting("dualvot_yandex_original_audio_volume", 30, false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final BooleanSetting DUAL_VOT_YANDEX_AUDIO_PROXY_ENABLED = new BooleanSetting("dualvot_yandex_audio_proxy_enabled", TRUE, false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final StringSetting DUAL_VOT_YANDEX_PROXY_URL = new StringSetting("dualvot_yandex_proxy_url", "vot-worker.eu.cc", false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final BooleanSetting DUAL_VOT_YANDEX_USE_LIVE_VOICES = new BooleanSetting("dualvot_yandex_use_live_voices", TRUE, false, parent(DUAL_VOT_YANDEX_ENABLED));
+    public static final StringSetting DUAL_VOT_YANDEX_OAUTH_TOKEN = new StringSetting("dualvot_yandex_oauth_token", "", false, parent(DUAL_VOT_YANDEX_ENABLED));
+
+        SeekBarPreference.register(new SeekBarConfig(VOT_ORIGINAL_AUDIO_VOLUME,
+                0, 100, 5, "%"));
+        SeekBarPreference.register(new SeekBarConfig(VOT_TRANSLATION_VOLUME,
+                0, 100, 5, "%"));
+        SeekBarPreference.register(new SeekBarConfig(DUAL_VOT_YANDEX_ORIGINAL_AUDIO_VOLUME,
+                0, 100, 1, "%"));
+        SeekBarPreference.register(new SeekBarConfig(DUAL_VOT_YANDEX_TRANSLATION_VOLUME,
+                0, 100, 1, "%"));
+        SeekBarPreference.register(new SeekBarConfig(DUAL_VOT_YANDEX_PROGRESS_RING_THICKNESS,
+                1, 6, 1, "dp"));

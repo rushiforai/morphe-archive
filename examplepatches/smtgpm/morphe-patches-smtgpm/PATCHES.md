@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.5.1** (`main`) · **11 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.0** (`main`) · **11 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -10,15 +10,15 @@
 
 | Patch | Details |
 |---|---|
-| **Claim daily wheel automatically** | Claims the free daily wheel spin in the background when it is ready, and the chip counter counts up. A wheel opened with a free spin spins, collects and closes by itself. |
-| **Claim missions automatically** | Claims daily missions as soon as they are done, even during a game, so the next one starts right away. |
-| **Fast game end** | Shows the result screen right after the last trick instead of one second later. |
-| **Fast startup on VPN** | Stops the loading screen from hanging when a download stalls, e.g. behind a VPN. |
+| **Browse the tricks of the round** | Adds arrows under the Last trick panel to look back at every trick played in the round. |
+| **Claim rewards automatically** | Claims the free daily wheel spin, opens every unopened card pack fast, and claims daily missions as soon as they are done. |
+| **Disable analytics and tracking** | Turns off Firebase Analytics, Adjust, Braze and the Facebook SDK's tracking, and hides the advertising ID. |
 | **Keep the game connection in the background** | Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table. |
 | **MicroG-RE support** | Allows Google sign-in through MicroG-RE (needed after patching). |
-| **Open packs automatically** | Opening "My packs" opens every unopened pack one after another, all cards at once and without pauses, star packs included. |
 | **Remove full-screen ads** | Removes every full-screen ad in the game. Optional reward videos stay. |
 | **Rotate in both landscape directions** | The game turns with the phone when it is held upside down in landscape. |
+| **Show win rates at the table** | Shows each player's win rate under their name at the table, without opening their profile. |
+| **Speed up the game** | Stops the loading screen from hanging when a download stalls, e.g. behind a VPN, and shows the result screen right after the last trick. |
 
 ---
 

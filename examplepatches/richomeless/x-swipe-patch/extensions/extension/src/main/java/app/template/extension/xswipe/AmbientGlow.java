@@ -94,6 +94,11 @@ public final class AmbientGlow extends View {
 
     static void onResume(Activity a) {
         try {
+            if (!SwipeSettings.enabled(SwipeSettings.AMBIENT)) {
+                AmbientGlow off = current.get();
+                if (off != null) off.stop();
+                return;
+            }
             AmbientGlow g = current.get();
             if (g == null || g.getContext() != a) {
                 ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();

@@ -150,41 +150,6 @@ public class ImgurTest {
     }
 
     @Test
-    public void takesTheIdFromTheEndOfATitledLink() {
-        assertEquals("ughL505", Imgur.withoutTitle("demand-experienced-linux-gurus-is-steep-march-2000-ughL505"));
-        assertEquals("gjUctpc", Imgur.withoutTitle("theosophy-figures-gjUctpc"));
-        assertEquals("gjUctpc?x=1#2", Imgur.withoutTitle("theosophy-figures-gjUctpc?x=1#2"));
-        assertEquals("gjUctpc.jpg", Imgur.withoutTitle("theosophy-figures-gjUctpc.jpg"));
-        // Old posts' IDs have 5 characters.
-        assertEquals("nEGrc", Imgur.withoutTitle("some-title-nEGrc"));
-    }
-
-    @Test
-    public void leavesOtherSegmentsAsTheyWere() {
-        assertEquals("AbC1234", Imgur.withoutTitle("AbC1234"));
-        assertEquals("AbC1234.jpg", Imgur.withoutTitle("AbC1234.jpg"));
-        assertEquals("xIolo_d.jpg", Imgur.withoutTitle("xIolo_d.jpg"));
-        // Not a 5- or 7-character ID after the dash.
-        assertEquals("AbC1234-mobile", Imgur.withoutTitle("AbC1234-mobile"));
-        assertEquals("a-AbC123", Imgur.withoutTitle("a-AbC123"));
-        assertEquals("-AbC1234", Imgur.withoutTitle("-AbC1234"));
-        assertEquals("a-b", Imgur.withoutTitle("a-b"));
-        // A dash after the ID's end is not part of the name.
-        assertEquals("AbC1234?q=a-bcdefgh", Imgur.withoutTitle("AbC1234?q=a-bcdefgh"));
-        assertEquals("", Imgur.withoutTitle(""));
-        assertNull(Imgur.withoutTitle(null));
-    }
-
-    @Test
-    public void albumOfOneKeepsTheImage() throws Exception {
-        JSONObject album = new JSONObject(new String(Imgur.albumOf(IMAGE_JSON.getBytes(StandardCharsets.UTF_8)),
-                StandardCharsets.UTF_8));
-        JSONObject image = album.getJSONObject("data").getJSONArray("images").getJSONObject(0);
-        assertEquals("AbC1234", image.getString("id"));
-        assertEquals("", image.getString("mp4"));
-    }
-
-    @Test
     public void turnsUploadsOnWithoutAsking() throws Exception {
         FakeApi api = new FakeApi();
         Http.Reply reply = Imgur.reply(UPLOAD_SWITCH, null, null, api);

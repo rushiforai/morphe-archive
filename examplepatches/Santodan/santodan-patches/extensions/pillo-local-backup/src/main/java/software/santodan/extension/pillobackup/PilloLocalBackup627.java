@@ -17,12 +17,18 @@ import java.util.*;
 /** Local backup UI plus an early, journaled restore before Pillo opens its stores. */
 public final class PilloLocalBackup627 {
     private static final String TAG = "santodan.local.backup";
-    static final String IDENTITY = "0b0400f334f4d39ec5f093b3c677e070";
     private static volatile boolean busy;
     private static volatile boolean restored;
     private static final ThreadLocal<Boolean> GOOGLE_ROUTE = new ThreadLocal<>();
     private static java.lang.ref.WeakReference<Activity> onboarding = new java.lang.ref.WeakReference<>(null);
     private PilloLocalBackup627() {}
+
+    /** Installed Pillo release; selects its Room identity, archive tag and restore sources. */
+    static String appVersion(Context context) throws Exception {
+        String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        if (!PilloRestoreMigration627.supported(version)) throw new IOException("Local backup does not support Pillo " + version + ".");
+        return version;
+    }
 
     static File work(Context context) { return context.getDir("santodan-local-backup", Context.MODE_PRIVATE); }
     static Map<String, File> roots(Context context) {
@@ -58,7 +64,7 @@ public final class PilloLocalBackup627 {
 
     /** Injected before even LocaleManager reads preferences and before content providers initialize. */
     public static void beforeAttach(Context base) {
-        // 0.6.27 has a separate crash-report process; only the app process owns restore.
+        // 0.6.27+ has a separate crash-report process; only the app process owns restore.
         if (!mainProcess(base)) return;
         File work = work(base), journal = new File(work, "restore-journal.json"), pending = new File(work, "restore-ready");
         try {
@@ -284,9 +290,10 @@ public final class PilloLocalBackup627 {
                             if (input == null) throw new IOException("Cannot read backup file.");
                             LocalArchive.transfer(input, output, LocalArchive.MAX_BYTES + 64 * 1024 * 1024);
                         }
-                        JSONObject manifest = LocalArchive.extract(archive, stage, "0.6.27", "0.6.20");
-                        PilloRestoreMigration627.prepare(activity, new File(stage, "data/database"), manifest.getString("appVersion"));
-                        validateDatabase(new File(stage, "data/database"));
+                        String installed = appVersion(activity);
+                        JSONObject manifest = LocalArchive.extract(archive, stage, PilloRestoreMigration627.sources(installed));
+                        PilloRestoreMigration627.prepare(activity, new File(stage, "data/database"), manifest.getString("appVersion"), installed);
+                        validateDatabase(activity, new File(stage, "data/database"));
                         targets(activity, manifest); // Require mounted storage before offering restore.
                         activity.runOnUiThread(() -> {
                             if (progress != null) progress.dismiss(); progress = null;
@@ -315,9 +322,12 @@ public final class PilloLocalBackup627 {
         }
         private void showConfirmation() {
             Activity current = getActivity(); if (current == null || current.isFinishing() || confirmation != null) return;
+            String installed;
+            try { installed = appVersion(current); }
+            catch (Exception error) { cancelPreview(current); message("Restore unavailable: " + reason(error)); return; }
             confirmation = new AlertDialog.Builder(current).setTitle("Replace all Pillo data?")
-                .setMessage((preview != null && "0.6.20".equals(preview.optString("appVersion"))
-                    ? "This backup has been upgraded for Pillo 0.6.27. " : "")
+                .setMessage((preview != null && !installed.equals(preview.optString("appVersion"))
+                    ? "This backup has been upgraded for Pillo " + installed + ". " : "")
                     + "This restores the backup's profiles, medicines, reminders, history, settings and app-managed files. Current data will be replaced, and Pillo will restart. A local copy of your current data will be kept for recovery.")
                 .setNegativeButton("Cancel", (dialog, which) -> cancelPreview(current))
                 .setOnCancelListener(dialog -> cancelPreview(current))
@@ -333,7 +343,7 @@ public final class PilloLocalBackup627 {
             new Thread(() -> {
                 try {
                     File work = work(activity);
-                    validateDatabase(new File(stage, "data/database"));
+                    validateDatabase(activity, new File(stage, "data/database"));
                     // Capture the current state before any replacement, including its native DB snapshot.
                     capture(activity, new File(work, "pre-restore.zip"));
                     LocalArchive.prepare(stage, new File(work, "restore-journal.json"), targets(activity, manifest));
@@ -393,25 +403,27 @@ public final class PilloLocalBackup627 {
             helperClass.getMethod("doBackup", File.class, String.class, callbackClass)
                 .invoke(helperClass.getConstructor().newInstance(), work, snapshot.getName(), callback);
             if (!complete[0] || !success[0]) throw new IOException(failure[0]);
-            validateDatabase(snapshot);
+            validateDatabase(context, snapshot);
             // Flush queued SharedPreferences writes before copying XML files.
             File preferences = roots(context).get("preferences"); File[] xml = preferences.listFiles();
             if (xml != null) for (File file : xml) if (file.getName().endsWith(".xml"))
                 if (!context.getSharedPreferences(file.getName().substring(0, file.getName().length() - 4), 0).edit().commit())
                     throw new IOException("Cannot flush preferences.");
             Map<String, File> source = roots(context); source.put("database", snapshot);
-            LocalArchive.write(archive, source, "0.6.27");
+            LocalArchive.write(archive, source, appVersion(context));
         } finally { LocalArchive.delete(snapshot); }
     }
 
-    static void validateDatabase(File file) throws Exception {
+    static void validateDatabase(Context context, File file) throws Exception {
+        String installed = appVersion(context);
+        String identity = PilloRestoreMigration627.identity(installed);
         try (SQLiteDatabase database = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null,
                 SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS)) {
             try (Cursor cursor = database.rawQuery("PRAGMA quick_check", null)) {
                 if (!cursor.moveToFirst() || !"ok".equals(cursor.getString(0)) || cursor.moveToNext()) throw new IOException("Backup database is damaged.");
             }
             try (Cursor cursor = database.rawQuery("SELECT identity_hash FROM room_master_table WHERE id=42", null)) {
-                if (!cursor.moveToFirst() || !IDENTITY.equals(cursor.getString(0))) throw new IOException("Database schema does not match Pillo 0.6.27.");
+                if (!cursor.moveToFirst() || !identity.equals(cursor.getString(0))) throw new IOException("Database schema does not match Pillo " + installed + ".");
             }
         }
     }

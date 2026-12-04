@@ -1,0 +1,15 @@
+# v2.3.2-dev.6 — restore audited pruning on Patcher 2.8.1
+
+SC-52D / Manager 2.10.1 / Patcher 2.8.1: dev.5 passed the initial SDK helper count check but failed at LateCastIntegration.kt:47. The earlier LegacyOkHttpPrune262.run version gate returns without pruning on modern patchers other than 2.7.0. The larger reference inventory was observed in this unpruned path, not an independently reviewed post-prune profile. Reject it.
+
+Compared tagged v2.7.0 and v2.8.1 upstream BytecodePatchContext, PatchClasses, DexReadWrite and PatcherConfig: the connector returned identical contents. Explicitly allow these two modern versions, preserving exact APK/DEX/inventory hashes, compiler-state checks, ownership/ordinal checks, audits and rollback. Require 11,424 classes, 527 legacy SDK classes, normalized hash and complete-rebuild state before Cast migration; log observed counts and retain skip/rollback logs. Keep exact reviewed 13-signature reference preflight/rewrite/postflight and the late Cast guard.
+
+Compile both host API generations; test explicit version policy, runtime reflection ABI, reviewed and negative profiles on both locked Desktop JARs. Reconstruct dev.2/dev.3 with historical sources. Compare dev.6 to exact dev.3, allowing only named host classes and version strings; preserve SDK digest, resources, unrelated classes and method delta. Two artifacts on successful CI. No original APK is available in this session, so full device application remains unverified. No release or minSdk change.
+
+References: https://github.com/MorpheApp/morphe-patcher/tree/v2.7.0 and https://github.com/MorpheApp/morphe-patcher/tree/v2.8.1
+
+## CI 47010640437 — strict packaging gate
+Both runtime ABI/profile checks passed for both host builds; CodeQL and source validation passed. The final comparison stopped at CastPublicCall.class after a new line was inserted into NicoidModPatch.kt above its otherwise unchanged declaration. The likely difference is compiler line metadata; the failed candidate class bytes were not retained for an independent binary diagnosis. Combine pruning and its mandatory verification in a Java runAudited wrapper and replace the original Kotlin call on the same source line. Assert the Kotlin source is identical to the historical dev.3 host except this single call. Keep all existing byte-for-byte and DEX comparison gates intact; do not allowlist CastPublicCall or skip verification. Keep dev.6 version, SDK, and two-artifact policy. Runtime APK validation remains outstanding.
+
+## Device validation — 2026-12-03
+User confirmed dev.6 patch and app operation on SC-52D / Android 16, Manager 2.10.1 / Patcher 2.8.1. 5,500 removed; 11,424 post-prune classes; 527 legacy SDK classes; 294 relocated references; 18,203 final classes; 12,845,479-byte APK; 10.204s elapsed, 320/484 MB heap. CI 47012319444 and CodeQL 47012319385 passed, exactly two artifacts. CI MPP SHA-256 e0f7101164ff4c8fa26ec8c67a8b633c5364abc55b488880cbb195cee0b92188; installed file hash not independently checked. Accept dev.6 within tested scope; real receiver coverage not separately established.

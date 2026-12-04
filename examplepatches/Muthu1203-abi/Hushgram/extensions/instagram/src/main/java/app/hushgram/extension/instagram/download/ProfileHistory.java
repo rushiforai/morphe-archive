@@ -20,14 +20,17 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
+import app.hushgram.extension.instagram.stories.StoryPriority;
 import app.hushgram.extension.shared.L10n;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
@@ -46,7 +49,8 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * comes with the full size. The list holds at most {@link #MAX_ACCOUNTS}
  * accounts and {@link #MAX_PER_FIELD} of each kind per account, in one small file in the app's own
  * storage, and it's left out of the settings backup. With its Save changed pictures switch on, a
- * picture that changed puts the old copy and the new one in the gallery, each once (#715).
+ * picture that changed puts the old copy and the new one in the gallery, each once (#715). With
+ * usernames in its Only these profiles list, only the profiles on it are kept (#966).
  */
 public final class ProfileHistory {
     /** What an entry keeps. */
@@ -220,8 +224,9 @@ public final class ProfileHistory {
     }
 
     /**
-     * A profile opened, with its User. Reads it here, on Instagram's thread, and notes it off that
-     * thread, since the first note reads a file. Does nothing while the switch is off. Never throws.
+     * A profile's bar bound, with its User. Reads it here, on Instagram's thread, and notes what it
+     * shows once its binds stop coming for {@link #SETTLE_MS}, off that thread, since the first note
+     * reads a file. Does nothing while the switch is off. Never throws.
      */
     public static void seen(@Nullable Object user) {
         try {
@@ -239,16 +244,69 @@ public final class ProfileHistory {
             if (context == null) return;
             long now = System.currentTimeMillis();
             Runnable note = () -> {
+                if (!listed(context, id, username)) {
+                    Logger.printDebug(() -> "Profile history: @" + username + " isn't on the list, not noted");
+                    return;
+                }
                 String told = record(context, id, username, bio.isEmpty() ? null : bio, url, full, fullWidth, now);
+                Logger.printDebug(() -> "Profile history: @" + username + " settled, " + (told == null ? "no change" : told));
                 if (told != null) say.say(told);
             };
-            if (!Utils.runOnBackgroundThread(note)) HookStatus.counted(FAMILY, NOT_NOTED);
+            synchronized (SETTLING) {
+                SETTLING.put(id, note);
+            }
+            Utils.runOnMainThreadDelayed(() -> settled(id, note), SETTLE_MS);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "profile history", failure);
         }
     }
 
+    /**
+     * How long a profile's bar has to go without binding again before what it shows is noted (#966).
+     * The bar binds more than once while a profile opens: first with what another screen last wrote
+     * into the one copy of the account Instagram keeps for every screen (a post, the inbox, a
+     * notification, which can still hold a picture or bio the account has since replaced), then
+     * again once the profile itself has loaded. Noting each bind took that first sight for a change
+     * and the profile's own load for another, on every visit.
+     */
+    static final long SETTLE_MS = 2000;
+
+    /** The note waiting for each account's bar to settle, by id: the one from its last bind. */
+    private static final Map<String, Runnable> SETTLING = new HashMap<>();
+
+    /** Notes [note] when it's still the last bind of [id]'s bar, so only what the profile settled on counts. */
+    private static void settled(String id, Runnable note) {
+        synchronized (SETTLING) {
+            if (SETTLING.get(id) != note) return;
+            SETTLING.remove(id);
+        }
+        if (!Utils.runOnBackgroundThread(note)) HookStatus.counted(FAMILY, NOT_NOTED);
+    }
+
     static final String NOT_NOTED = "profile history not noted, no worker free";
+
+    /**
+     * Whether a profile opened as [id], @[username], is one to keep (#966): every profile while
+     * the Only these profiles list is empty, otherwise one whose username now, or one it was kept
+     * with, is on the list, so a listed account that renames is still noted. Reads the file: call it
+     * on a worker thread.
+     */
+    static boolean listed(Context context, String id, String username) {
+        List<String> names = StoryPriority.accounts(Settings.PROFILE_HISTORY_ACCOUNTS.get());
+        if (names.isEmpty() || names.contains(username.toLowerCase(Locale.ROOT))) return true;
+        Context application = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        synchronized (LOCK) {
+            load(application);
+            // Not ACCOUNTS.get(id): a read moves the account to the end, as if it were seen now.
+            for (Account account : ACCOUNTS.values()) {
+                if (!account.id.equals(id)) continue;
+                for (Entry entry : account.entries) {
+                    if (entry.field == Field.USERNAME && names.contains(entry.value.toLowerCase(Locale.ROOT))) return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /**
      * Adds what changed since [id] was last seen, or everything on its first sighting, writes the file
@@ -788,6 +846,9 @@ public final class ProfileHistory {
             loadedFrom = null;
             swept = false;
             pictureCap = MAX_PICTURE_BYTES;
+        }
+        synchronized (SETTLING) {
+            SETTLING.clear();
         }
         UPGRADES.clear();
         reads = PATCHED;

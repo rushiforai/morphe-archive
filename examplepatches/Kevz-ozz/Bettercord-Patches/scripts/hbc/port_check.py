@@ -766,6 +766,17 @@ def audit_bootstrap_exports(B):
         exps = B.exports(mid)
         if exps and exp not in exps:
             errs.append(f"#{mid}.{exp} not in exports {exps[:8]}")
+    for m in re.finditer(r'(?<![\w.])serverStore\((\d{2,5})\)', src):
+        mid = int(m.group(1))
+        if (mid, "default") in seen:
+            continue
+        seen.add((mid, "default"))
+        if mid not in B.modules:
+            errs.append(f"serverStore(#{mid}): module not in bundle")
+            continue
+        exps = B.exports(mid)
+        if exps and "default" not in exps:
+            errs.append(f"serverStore(#{mid}) missing default export in {exps[:8]}")
     # Also audit ternary inspectedExport/bcIcon/rowIcon calls: fn(cond ? idA : idB, cond ? "NameA" : "NameB")
     for m in re.finditer(r'(?<![\w.])(?:inspectedExport|bcIcon|rowIcon)\(([^)]+\?[^)]+)\)', src):
         args = m.group(1)
@@ -882,6 +893,7 @@ def bootstrap_module_ids():
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../patches/src/main/resources/bettercord/bootstrap.js')).read()
     ids = set()
     for pattern in (r'(?<![\w.])(?:inspectedExport|bettercordIcon|bcIcon|rowIcon|global\.__r|serverStore|x)\((\d{2,5}),\s*["\w]',
+                    r'(?<![\w.])serverStore\((\d{2,5})\)',
                     r'selectModules\(\[([\d,\s]+)\]', r'\[(\d{3,5}),\s*"[A-Z]\w*Icon"\]', r'targetModules\[(\d+)\]\s*=\s*1',
                     r'INSTRUMENTED_MODULES\s*=\s*new Set\(\[([\d,\s]+)\]\)', r'id\s*[!=]==?\s*(\d{3,5})\b', r'\bcase\s+(\d{4,5})\s*:'):
         for match in re.findall(pattern, src):

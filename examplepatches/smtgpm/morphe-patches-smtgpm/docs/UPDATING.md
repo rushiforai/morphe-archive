@@ -80,7 +80,7 @@ Patch the new `.apkm` with Morphe Desktop, or push the change and let Morphe Man
 java -jar morphe-desktop.jar patch -p patches/build/libs/patches-<version>.mpp belote-NEW.apkm
 ```
 
-The patcher log line `Belote.com <version>: IL2CPP metadata v31, 50 targets, 38 edits, 0 not found`
+The patcher log line `Belote.com <version>: IL2CPP metadata v31, 111 targets, 38 edits, 0 not found`
 confirms everything resolved. A patch whose targets are missing stops with the same messages as
 `check_update.py`.
 
@@ -90,13 +90,13 @@ The checks prove the patches found the same code; only the game shows they still
 
 | Patch | How to test |
 |---|---|
-| Claim daily wheel automatically | Launch when the free spin is ready: no wheel, the chip counter counts up. Opening the wheel with a free spin: it spins, collects and closes |
-| Claim missions automatically | Finish a mission in a game: it is claimed and the next one appears (or at the next launch) |
-| Open packs automatically | Open "My packs" with several packs; exchange stars for a pack |
+| Claim rewards automatically | Launch when the free spin is ready: no wheel, the chip counter counts up. Open "My packs" with several packs: they all open fast. Finish a mission in a game: it is claimed and the next one appears |
 | Remove full-screen ads | Start a Solo game (with ad blocking off) |
-| Fast game end | The result screen appears right after the last trick |
+| Speed up the game | The result screen appears right after the last trick. Start the game behind a VPN: no "cannot sync" error loop |
 | Keep the game connection in the background | During an online game, switch to another app for a minute and come back: still at the table. A "Game still connected" notification shows meanwhile |
-| Fast startup on VPN | Start the game behind a VPN: no "cannot sync" error loop |
+| Show win rates at the table | Start a game: a small box with the win rate (the profile's overall win rate) appears above each real player's name, none for bots |
+| Browse the tricks of the round | After two tricks, "< 2/2" shows under the Last trick panel; the arrows show the earlier tricks |
+| Disable analytics and tracking | `adb logcat`: "App measurement deactivated via the manifest" and Braze "outbound network requests are now disabled" |
 | Rotate in both landscape directions | Turn the phone upside down |
 | MicroG-RE support | Log in with Google |
 

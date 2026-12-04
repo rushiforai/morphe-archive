@@ -1,3 +1,20 @@
+## [1.11.1](https://github.com/mmenzyns/morphe-patches/compare/v1.11.0...v1.11.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **alza:** price badge colours reflect fake vs plain price changes ([bda797d](https://github.com/mmenzyns/morphe-patches/commit/bda797d83dbc460c8ee61fda529a19d9a4108a9d))
+
+## [1.11.0](https://github.com/mmenzyns/morphe-patches/compare/v1.10.1...v1.11.0) (2026-12-02)
+
+### ✨ New Features
+
+* **alza:** add settings to skip Christmas splash and speed up animations ([e20ab24](https://github.com/mmenzyns/morphe-patches/commit/e20ab24dc793271f65227e2665109da4f8530507))
+* **alza:** AlzaPlus+ referral share dialog preview and toggle ([eca3940](https://github.com/mmenzyns/morphe-patches/commit/eca3940b76844a6036395c8235dc245bee5fe465))
+
+### 🐛 Bug Fixes
+
+* **alza:** offer Christmas splash setting only while seasonal mode is on ([9a26d65](https://github.com/mmenzyns/morphe-patches/commit/9a26d65a8b997f3989b295f7d3a76224e5ef3319))
+
 ## [1.10.1](https://github.com/mmenzyns/morphe-patches/compare/v1.10.0...v1.10.1) (2026-12-02)
 
 ### 🚀 Updated App Support

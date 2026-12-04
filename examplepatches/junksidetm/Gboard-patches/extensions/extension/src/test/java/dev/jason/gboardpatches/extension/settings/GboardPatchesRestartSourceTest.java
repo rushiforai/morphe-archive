@@ -91,8 +91,6 @@ public final class GboardPatchesRestartSourceTest {
 
         Assert.assertTrue(settingsText.contains(
                 ">Restart Gboard</string>"));
-        Assert.assertTrue(settingsText.contains(
-                ">重新啟動 Gboard</string>"));
         Assert.assertTrue(settingsText.contains("gboard_patches_restart_failed"));
     }
 

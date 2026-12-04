@@ -172,6 +172,11 @@ static int s_active_look_id = -999;
 static float s_last_c = -999.0f, s_last_s = -999.0f, s_last_h = -999.0f, s_last_v = -999.0f, s_last_t = -999.0f, s_last_w = -999.0f, s_last_sh = -999.0f;
 static int s_active_lut_valid = 0;
 
+static float tone_zone_weight(float position) {
+    float arch = 4.0f * position * (1.0f - position);
+    return arch * arch;
+}
+
 static void update_active_luts(int lookId) {
     if (s_active_lut_valid && s_active_look_id == lookId &&
         s_last_c == s_ft_contrast && s_last_s == s_ft_shadows &&
@@ -183,54 +188,21 @@ static void update_active_luts(int lookId) {
 
     const LookProfile* base_p = (lookId >= 0 && lookId < 13) ? &s_look_profiles[lookId] : &s_look_profiles[0];
 
-    // 1. Contrast: sigmoid exponent adjustment
-    float eff_contrast_p = base_p->contrast_p;
-    if (s_ft_contrast > 0.0f) {
-        eff_contrast_p += s_ft_contrast * 0.55f;
-    } else if (s_ft_contrast < 0.0f) {
-        eff_contrast_p += s_ft_contrast * 0.40f;
-    }
-    if (eff_contrast_p < 0.45f) eff_contrast_p = 0.45f;
-    if (eff_contrast_p > 2.50f) eff_contrast_p = 2.50f;
-
-    // Build Y (Luma) Tone Curve with continuous photographic zone adjustment
+    // Apply the sliders to the existing grade in output luminance space.
+    // The contrast pivot and both endpoints stay fixed. Shadows and highlights
+    // taper to zero on their own side of the midpoint.
+    const float contrast = fminf(1.0f, fmaxf(-1.0f, s_ft_contrast));
+    const float shadow_amount = 0.075f * fminf(1.0f, fmaxf(-1.0f, s_ft_shadows));
+    const float highlight_amount = 0.075f * fminf(1.0f, fmaxf(-1.0f, s_ft_highlights));
     for (int i = 0; i < 256; i++) {
-        float x = (float)i / 255.0f;
-        float sig;
-        if (x <= 0.0001f) {
-            sig = 0.0f;
-        } else if (x >= 0.9999f) {
-            sig = 1.0f;
-        } else {
-            float xp = powf(x, eff_contrast_p);
-            float omxp = powf(1.0f - x, eff_contrast_p);
-            sig = xp / (xp + omxp);
-        }
-        float y_base = base_p->black_lift + sig * (base_p->white_comp - base_p->black_lift);
-
-        // 2. Shadows photographic bell curve:
-        // Adjusts shadow zones (0.0 .. 0.60, peak at 0.30), anchored at 0.0 so deep blacks stay deep black
-        float delta_s = 0.0f;
-        if (x < 0.60f) {
-            float ts = x / 0.60f;
-            float ws = 4.0f * ts * (1.0f - ts); // Parabolic bell [0 at x=0, 1.0 at x=0.30, 0 at x=0.60]
-            delta_s = s_ft_shadows * 0.20f * ws * fminf(y_base / 0.25f, 1.0f);
-        }
-
-        // 3. Highlights photographic bell curve:
-        // Adjusts highlight zones (0.40 .. 1.0, peak at 0.70), anchored at 1.0 so specular whites stay clean
-        float delta_h = 0.0f;
-        if (x > 0.40f) {
-            float th = (x - 0.40f) / 0.60f;
-            float wh = 4.0f * th * (1.0f - th); // Parabolic bell [0 at x=0.40, 1.0 at x=0.70, 0 at x=1.0]
-            delta_h = s_ft_highlights * 0.20f * wh * fminf((1.0f - y_base) / 0.25f, 1.0f);
-        }
-
-        float y_out = y_base + delta_s + delta_h;
-        if (y_out < 0.0f) y_out = 0.0f;
-        if (y_out > 1.0f) y_out = 1.0f;
+        float y_base = s_lut_y[lookId][i] / 255.0f;
+        float contrast_delta = contrast * y_base * (1.0f - y_base) * (y_base - 0.5f);
+        float zone_delta = y_base < 0.5f
+                ? shadow_amount * tone_zone_weight(y_base * 2.0f)
+                : highlight_amount * tone_zone_weight((y_base - 0.5f) * 2.0f);
+        float y_out = y_base + contrast_delta + zone_delta;
         uint8_t mapped = clamp_u8((int)roundf(y_out * 255.0f));
-        s_active_lut_y[i] = i > 0 && mapped < s_active_lut_y[i - 1] ? s_active_lut_y[i - 1] : mapped;
+        s_active_lut_y[i] = mapped;
     }
 
     // Build Luminance-Weighted Split-Toning weights:
@@ -308,18 +280,13 @@ static void update_active_luts(int lookId) {
         }
     }
 
-    // 6. Still-Capture Luma Curve Mapping
-    // The software Looks and Original use the same editable tone curve as preview.
-    // - For Default non-zero Looks (1, 3, 4): preserve calibrated highlight roll-off.
+    // Original and software Looks use the same tone curve in preview and capture.
+    // Native Looks receive their slider values through Gcam's tone metadata.
     if (bypassed || lookId == 0) {
-        const int has_tone_adjustment = s_ft_contrast != 0.0f || s_ft_shadows != 0.0f || s_ft_highlights != 0.0f;
-        s_roll_off_active = bypassed || has_tone_adjustment;
-        memcpy(s_luma_roll_off, has_tone_adjustment ? s_active_lut_y : s_lut_y[lookId], sizeof(s_luma_roll_off));
-    } else if (lookId > 0) {
+        s_roll_off_active = bypassed || s_ft_contrast != 0.0f || s_ft_shadows != 0.0f || s_ft_highlights != 0.0f;
+        memcpy(s_luma_roll_off, s_active_lut_y, sizeof(s_luma_roll_off));
+    } else {
         s_roll_off_active = 1;
-        float peak_pull = 18.0f - (s_ft_highlights * 10.0f);
-        if (peak_pull < 4.0f) peak_pull = 4.0f;
-        if (peak_pull > 32.0f) peak_pull = 32.0f;
 
         for (int i = 0; i < 256; i++) {
             if (i <= 120) {
@@ -329,7 +296,7 @@ static void update_active_luts(int lookId) {
             } else {
                 float t = (float)(i - 120) / 135.0f;
                 float curve = sinf(3.14159265f * powf(t, 0.75f));
-                float pull = peak_pull * curve;
+                float pull = 18.0f * curve;
                 int val = (int)roundf((float)i - pull);
                 s_luma_roll_off[i] = clamp_u8(val);
             }
@@ -1625,6 +1592,79 @@ Java_com_google_android_patch_cameralooks_TomteInitHelper_nativeFinishJpeg(
     if (grain_strength) {
         add_jpeg_grain(pixels, width, height, channels, stride, grain_strength);
     }
+}
+
+// Map upright display coordinates to JPEG source coordinates using EXIF orientation.
+static inline void timestamp_source_pixel(int orientation, int width, int height,
+                                          int x, int y, int* source_x, int* source_y) {
+    switch (orientation) {
+        case 2: *source_x = width - 1 - x; *source_y = y; break;
+        case 3: *source_x = width - 1 - x; *source_y = height - 1 - y; break;
+        case 4: *source_x = x; *source_y = height - 1 - y; break;
+        case 5: *source_x = y; *source_y = x; break;
+        case 6: *source_x = y; *source_y = height - 1 - x; break;
+        case 7: *source_x = width - 1 - y; *source_y = height - 1 - x; break;
+        case 8: *source_x = width - 1 - y; *source_y = x; break;
+        default: *source_x = x; *source_y = y; break;
+    }
+}
+
+static inline uint8_t timestamp_blend(uint8_t original, int target, int alpha) {
+    return (uint8_t)((original * (255 - alpha) + target * alpha + 127) / 255);
+}
+
+JNIEXPORT void JNICALL
+Java_com_google_android_patch_cameralooks_TomtePhotoTimestamp_blend(
+    JNIEnv* env, jclass clazz, jlong ptr, jint width, jint height, jint channels, jint stride,
+    jlong chroma_ptr, jint chroma_stride, jint orientation, jint inset, jbyteArray mask,
+    jint mask_width, jint mask_height, jint mask_stride) {
+    (void)clazz;
+    if (!ptr || width <= 0 || height <= 0 || inset < 0 || orientation < 1 || orientation > 8 ||
+        (channels != 1 && channels != 3 && channels != 4) || width > stride / channels ||
+        !mask || mask_width <= 0 || mask_height <= 0 || mask_stride < mask_width ||
+        mask_height > (*env)->GetArrayLength(env, mask) / mask_stride) return;
+
+    int display_width = orientation >= 5 ? height : width;
+    int display_height = orientation >= 5 ? width : height;
+    if (mask_width > display_width - inset || mask_height > display_height - inset) return;
+    int top = display_height - inset - mask_height;
+    uint8_t* pixels = (uint8_t*)(uintptr_t)ptr;
+    uint8_t* chroma = (uint8_t*)(uintptr_t)chroma_ptr;
+    if (channels != 1 || chroma_stride / 2 < width / 2 + width % 2) chroma = NULL;
+
+    uint64_t luma_sum = 0;
+    uint64_t samples = 0;
+    for (int row = 0; row < mask_height; row += 4) {
+        for (int column = 0; column < mask_width; column += 4) {
+            int x, y;
+            timestamp_source_pixel(orientation, width, height, inset + column, top + row, &x, &y);
+            const uint8_t* pixel = pixels + (size_t)y * stride + (size_t)x * channels;
+            luma_sum += channels == 1 ? *pixel : (77 * pixel[0] + 150 * pixel[1] + 29 * pixel[2]) >> 8;
+            samples++;
+        }
+    }
+    int color = luma_sum >= 128 * samples ? 0 : 255;
+    const uint8_t* alpha_mask = (const uint8_t*)(*env)->GetByteArrayElements(env, mask, NULL);
+    if (!alpha_mask) return;
+    for (int row = 0; row < mask_height; row++) {
+        for (int column = 0; column < mask_width; column++) {
+            int alpha = alpha_mask[(size_t)row * mask_stride + column];
+            if (alpha == 0) continue;
+            int x, y;
+            timestamp_source_pixel(orientation, width, height, inset + column, top + row, &x, &y);
+            uint8_t* pixel = pixels + (size_t)y * stride + (size_t)x * channels;
+            pixel[0] = timestamp_blend(pixel[0], color, alpha);
+            if (channels > 1) {
+                pixel[1] = timestamp_blend(pixel[1], color, alpha);
+                pixel[2] = timestamp_blend(pixel[2], color, alpha);
+            } else if (chroma && ((x | y) & 1) == 0) {
+                uint8_t* uv = chroma + (size_t)(y / 2) * chroma_stride + x;
+                uv[0] = timestamp_blend(uv[0], 128, alpha);
+                uv[1] = timestamp_blend(uv[1], 128, alpha);
+            }
+        }
+    }
+    (*env)->ReleaseByteArrayElements(env, mask, (jbyte*)alpha_mask, JNI_ABORT);
 }
 
 // -----------------------------------------------------------------------------

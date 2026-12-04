@@ -8,6 +8,11 @@ package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.glassBlurRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeButtonsSideRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.info;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.mark;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.savedTabRow;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.shortcutChatTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.startTabRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabBarLayoutRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.tabIconSizeRow;
@@ -23,6 +28,9 @@ import app.hushgram.extension.shared.L10n;
 
 /** Builds the Tab bar category of HushGram settings. */
 final class TabBarCategory {
+    /** The key of the row saying Tab order and the tab switches come with Hide the Reels tab (#971). */
+    static final String TABS_HINT_ROW = "hushgram_tabs_hint_row";
+
     private TabBarCategory() { }
 
     /**
@@ -41,6 +49,19 @@ final class TabBarCategory {
         }
     }
 
+    /**
+     * Tab bar shows for Glass tab bar or Tab bar layout alone, while picking tabs, their order, Activity on the
+     * bar and Home's header buttons come only with Hide the Reels tab, which a reader skipped for its name (#971).
+     */
+    private static android.preference.Preference tabsHint(Context context) {
+        android.preference.Preference hint = info(context, L10n.t("Tab order isn't in this build"),
+                L10n.t("Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come "
+                        + "with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. "
+                        + "Its switches all start off, so Reels stays where it is."));
+        hint.setKey(TABS_HINT_ROW);
+        return mark(hint, SettingsIcons.TAB_BAR);
+    }
+
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         boolean liquidGlass = liquidGlassInBuild(build);
         if (liquidGlass || build.contains(PatchFamily.REELS_TAB)
@@ -49,6 +70,10 @@ final class TabBarCategory {
                     L10n.t("Pick your tabs, their order and how the bar looks."));
             // First, since it picks which bar the rows below work on (#356).
             if (build.contains(PatchFamily.TAB_BAR_LAYOUT)) glass.addPreference(tabBarLayoutRow(context));
+            // Next, where picking tabs (Activity too) and their order is seen, not under thirty switches (#971).
+            if (build.contains(PatchFamily.REELS_TAB)) glass.addPreference(page.tabOrderRow(context));
+            // Those and the switches below come with Hide the Reels tab, so a build without it says where to get them (#971).
+            else glass.addPreference(tabsHint(context));
             if (build.contains(PatchFamily.REELS_TAB)) {
                 glass.addPreference(toggle(context, Settings.HIDE_HOME_TAB, L10n.t("Hide the Home tab"),
                         L10n.t("Takes Home off the tab bar. Your Start tab opens wherever Home would, so pick one other than Home "
@@ -123,6 +148,7 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.CENTER_HOME_LOGO, L10n.t("Center the logo on Home's header"),
                         L10n.t("Puts Instagram's logo in the middle of the top of Home, even with header buttons hidden "
                                 + "or added. A feed's name shown there is centered too. Restart Instagram to see the change.")));
+                glass.addPreference(homeButtonsSideRow(context));
                 glass.addPreference(toggle(context, Settings.CENTER_PROFILE_NAME, L10n.t("Center the name on profiles"),
                         L10n.t("Puts the username in the middle of the bar at the top of a profile, yours and other "
                                 + "people's. The buttons stay where they are.")));
@@ -133,7 +159,6 @@ final class TabBarCategory {
                         L10n.t("Puts Instagram's logo and every bar's title at the start of the bar, where Instagram used "
                                 + "to show them. Turn it on if Instagram centers them for you. It wins over the centering "
                                 + "switches above. Restart Instagram to see the change on Home.")));
-                glass.addPreference(page.tabOrderRow(context));
                 glass.addPreference(startTabRow(context));
                 glass.addPreference(tabIconSizeRow(context));
                 glass.addPreference(toggle(context, Settings.FULL_SIZE_REELS_ICON, L10n.t("Full-size Reels icon"),
@@ -150,6 +175,11 @@ final class TabBarCategory {
                 glass.addPreference(toggle(context, Settings.GLASS_TAB_BAR_REELS_BEHIND, L10n.t("Run Reels behind the tab bar"),
                         L10n.t("The Reels video fills the screen behind the pill. Its caption, buttons and seek bar sit just above the pill.")));
             }
+            // Last, on any bar: what a tab's long press opens (discussion #988). Instagram's bar has no room
+            // for a tab of HushGram's own, so a tab's long press is the way in.
+            glass.addPreference(savedTabRow(context));
+            // The shortcut chat is picked from a chat's long press menu, which Lock your messages brings.
+            if (build.contains(PatchFamily.MESSAGES_LOCK)) glass.addPreference(shortcutChatTabRow(context));
         }
     }
 }

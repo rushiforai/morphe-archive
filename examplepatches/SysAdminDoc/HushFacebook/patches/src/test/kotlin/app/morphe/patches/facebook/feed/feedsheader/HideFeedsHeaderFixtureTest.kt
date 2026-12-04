@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -41,22 +40,25 @@ class HideFeedsHeaderFixtureTest {
      * not the controller, and its Android 9 build keeps the registers with types of its own. 588
      * hands the controller over in v5 and the container in v10, the ends of a range call, on both
      * phone ABIs, with one container type and a controller of each ABI's own (read 2026-11-18).
+     * 589's arm64 build moves both one register up, to v6 and v11 (read 2026-12-02).
      */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Triple("LX/01yH;", "LX/0XyT;", 5 to 10),
             "armeabi-v7a" to Triple("LX/01yH;", "LX/0XyV;", 5 to 10),
             "arm64-v8a-minapi28-storeless" to Triple("LX/01z9;", "LX/0jXj;", 5 to 10),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to Triple("LX/0290;", "LX/0Jr4;", 6 to 11)),
     )
 
     /** Each declared build's container controller and the runnable it posts with whether the filters show, by ABI. */
     private val room = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to ("LX/0YQC;" to "LX/0YcD;"),
             "armeabi-v7a" to ("LX/0YQE;" to "LX/0YcF;"),
             "arm64-v8a-minapi28-storeless" to ("LX/0k4h;" to "LX/0kGt;"),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to ("LX/0KA1;" to "LX/0KHW;")),
     )
 
     /**
@@ -64,11 +66,12 @@ class HideFeedsHeaderFixtureTest {
      * in, by ABI. 586 read it at 9; 587's and 588's run() read it at 4 on both phone ABIs (read 2026-11-18).
      */
     private val roomReadAt = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to (4 to 0),
             "armeabi-v7a" to (4 to 0),
             "arm64-v8a-minapi28-storeless" to (9 to 0),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to (4 to 0)),
     )
 
     private val frameInit = "Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V"
@@ -78,7 +81,7 @@ class HideFeedsHeaderFixtureTest {
     private val Instruction.reference: String? get() = (this as? ReferenceInstruction)?.reference?.toString()
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

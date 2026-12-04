@@ -1,10 +1,14 @@
 package app.bin0culars.extension.reddit;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Resources;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -22,6 +26,7 @@ public final class GlassSearch {
 
     static final float BUTTON_GAP_DP = 10f;
     static final float CIRCLE_EXTRA_DP = 8f;
+    private static final String TAG = "bin0culars";
     private static final String BOTTOM_NAV_SCREEN = "com.reddit.launch.bottomnav.BottomNavScreen";
     private static final String BOTTOM_SHEET_SCREEN = "com.reddit.screen.ComposeBottomSheetScreen";
     private static final String BUTTON_TAG = "bin0culars_glass_search_button";
@@ -78,6 +83,7 @@ public final class GlassSearch {
     private static volatile float lastSlideDownPx;
     private static volatile boolean barAutoHidden;
     private static volatile float lastCircleDiameterPx;
+    private static int lastButtonVisibility = View.GONE;
 
     private GlassSearch() {}
 
@@ -120,8 +126,20 @@ public final class GlassSearch {
         return lastCircleDiameterPx;
     }
 
+    static int tabletButtonClearancePx() {
+        GlassSearchButton button = buttonRef != null ? buttonRef.get() : null;
+        if (button == null || !isTablet(button.getContext()) || button.getVisibility() == View.GONE) {
+            return 0;
+        }
+        if (!(button.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+            return 0;
+        }
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) button.getLayoutParams();
+        return lp.bottomMargin + lp.height;
+    }
+
     static boolean isSearchButtonActive() {
-        return isSettingEnabled() && hooksApplied && !isTablet(getActivity());
+        return isSettingEnabled() && hooksApplied;
     }
 
     public static void setTabsHooksApplied() {
@@ -157,6 +175,14 @@ public final class GlassSearch {
     public static float headerTabsHeight(float original) {
         try {
             return GlassTopTabs.headerTabsHeight(original);
+        } catch (Throwable ignored) {
+            return original;
+        }
+    }
+
+    public static float tabBarHeight(float original) {
+        try {
+            return GlassTopTabs.tabBarHeight(original);
         } catch (Throwable ignored) {
             return original;
         }
@@ -494,8 +520,28 @@ public final class GlassSearch {
             Function0<?> action = getSearchAction();
             if (action != null) {
                 action.invoke();
+            } else {
+                openSearchScreen();
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void openSearchScreen() {
+        Activity activity = getActivity();
+        Context context = activity != null ? activity : GlassNavPatch.getApplicationContext();
+        if (context == null) {
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("reddit://reddit/search"));
+            intent.setPackage(context.getPackageName());
+            if (!(context instanceof Activity)) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            }
+            context.startActivity(intent);
+        } catch (ActivityNotFoundException ex) {
+            Log.e(TAG, "Search screen not found", ex);
         }
     }
 
@@ -516,10 +562,7 @@ public final class GlassSearch {
             if (button == null && fade == null) {
                 return;
             }
-            Context context = button != null ? button.getContext() : fade.getContext();
             boolean showFade = isSearchButtonActive()
-                    && !isTablet(context)
-                    && getSearchAction() != null
                     && bottomNavAttached
                     && showBottomNav
                     && OVERLAY_SCREENS.isEmpty();
@@ -531,6 +574,7 @@ public final class GlassSearch {
                 if (fade != null && fade.getVisibility() != View.GONE) {
                     fade.setVisibility(View.GONE);
                 }
+                notifyButtonVisibilityChanged(button);
                 return;
             }
             if (fade != null) {
@@ -560,7 +604,18 @@ public final class GlassSearch {
                     }
                 }
             }
+            notifyButtonVisibilityChanged(button);
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void notifyButtonVisibilityChanged(GlassSearchButton button) {
+        if (button != null && isTablet(button.getContext())) {
+            int visibility = button.getVisibility();
+            if (visibility != lastButtonVisibility) {
+                lastButtonVisibility = visibility;
+                FeedAutoScrollPatch.onSearchButtonChanged();
+            }
         }
     }
 

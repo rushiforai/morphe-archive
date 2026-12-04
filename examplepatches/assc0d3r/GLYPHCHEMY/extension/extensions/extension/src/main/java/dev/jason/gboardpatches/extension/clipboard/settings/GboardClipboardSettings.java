@@ -11,6 +11,8 @@ public final class GboardClipboardSettings {
     public static final int MAX_COUNT_TEN = 10;
     public static final int MAX_COUNT_ONE_HUNDRED = 100;
     public static final int INFINITE_MAX_COUNT = -1;
+    public static final int CLIPBOARD_COLUMN_COUNT_MIN = 1;
+    public static final int CLIPBOARD_COLUMN_COUNT_MAX = 10;
     public static final int CLIPBOARD_COLUMN_COUNT_ONE = 1;
     public static final int CLIPBOARD_COLUMN_COUNT_TWO = 2;
     public static final int CLIPBOARD_COLUMN_COUNT_THREE = 3;
@@ -39,6 +41,8 @@ public final class GboardClipboardSettings {
             "pref_clipboard_show_sensitive_content";
     public static final String PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED =
             "pref_clipboard_card_preview_limit_enabled";
+    public static final String PREF_KEY_CLIPBOARD_CLEAN_LINKS =
+            "pref_clipboard_clean_links";
     public static final String PREF_KEY_CLIPBOARD_ORDER_INDEX_MODE =
             "pref_clipboard_order_index_mode";
     public static final String PREF_KEY_CLIPBOARD_COLUMN_COUNT =
@@ -62,6 +66,7 @@ public final class GboardClipboardSettings {
     public static final boolean DEFAULT_CLIPBOARD_SHOW_ORDER_INDEX = true;
     public static final boolean DEFAULT_CLIPBOARD_SHOW_SENSITIVE_CONTENT = false;
     public static final boolean DEFAULT_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED = false;
+    public static final boolean DEFAULT_CLIPBOARD_CLEAN_LINKS = true;
     public static final String DEFAULT_CLIPBOARD_ORDER_INDEX_MODE =
             CLIPBOARD_ORDER_INDEX_MODE_NEWEST_FIRST;
     public static final int DEFAULT_CLIPBOARD_COLUMN_COUNT = CLIPBOARD_COLUMN_COUNT_TWO;
@@ -109,6 +114,9 @@ public final class GboardClipboardSettings {
         editor = putBooleanPreferenceIfMissing(editor, preferences,
                 PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED,
                 DEFAULT_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED);
+        editor = putBooleanPreferenceIfMissing(editor, preferences,
+                PREF_KEY_CLIPBOARD_CLEAN_LINKS,
+                DEFAULT_CLIPBOARD_CLEAN_LINKS);
         editor = putStringPreferenceIfMissing(editor, preferences,
                 PREF_KEY_CLIPBOARD_ORDER_INDEX_MODE,
                 DEFAULT_CLIPBOARD_ORDER_INDEX_MODE);
@@ -227,6 +235,17 @@ public final class GboardClipboardSettings {
                 preferences,
                 PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED,
                 DEFAULT_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED);
+    }
+
+    public static boolean readClipboardCleanLinks(Context context) {
+        SharedPreferences preferences = preferences(context);
+        ensureDefaults(preferences);
+        return readClipboardCleanLinks(preferences);
+    }
+
+    public static boolean readClipboardCleanLinks(SharedPreferences preferences) {
+        return readBooleanPreference(
+                preferences, PREF_KEY_CLIPBOARD_CLEAN_LINKS, DEFAULT_CLIPBOARD_CLEAN_LINKS);
     }
 
     public static String readClipboardOrderIndexMode(Context context) {
@@ -686,9 +705,7 @@ public final class GboardClipboardSettings {
     }
 
     private static int sanitizeClipboardColumnCount(int value) {
-        if (value == CLIPBOARD_COLUMN_COUNT_ONE
-                || value == CLIPBOARD_COLUMN_COUNT_TWO
-                || value == CLIPBOARD_COLUMN_COUNT_THREE) {
+        if (value >= CLIPBOARD_COLUMN_COUNT_MIN && value <= CLIPBOARD_COLUMN_COUNT_MAX) {
             return value;
         }
         return DEFAULT_CLIPBOARD_COLUMN_COUNT;

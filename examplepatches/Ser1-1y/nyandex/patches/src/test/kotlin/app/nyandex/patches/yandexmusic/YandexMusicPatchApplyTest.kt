@@ -412,11 +412,24 @@ class YandexMusicPatchApplyTest {
             "nyandexRefreshTabs does not run the tab collection",
         )
 
-        // The settings activity is declared in the manifest.
+        // The page is shown by an activity the stock manifest declares, so it opens on root
+        // (mounted) installs too, where the system keeps the stock manifest.
+        val host = classes.single { it.type == "Lru/yandex/music/debug/DebugSettingsActivity;" }
+        assertEquals(SETTINGS_ACTIVITY_TYPE, host.superclass, "The host activity does not extend the settings page")
+        assertTrue(
+            host.methods.filter { it.name == "<init>" }.all { constructor ->
+                calls(constructor).any { it.definingClass == SETTINGS_ACTIVITY_TYPE && it.name == "<init>" }
+            },
+            "The host activity's constructor does not call the settings page's",
+        )
         val manifest = aapt2("dump", "xmltree", "--file", "AndroidManifest.xml", apk.absolutePath)
         assertTrue(
+            manifest.contains("\"ru.yandex.music.debug.DebugSettingsActivity\""),
+            "The host activity is not declared in the manifest",
+        )
+        assertFalse(
             manifest.contains("\"app.nyandex.extension.yandexmusic.settings.NyandexSettingsActivity\""),
-            "NyandexSettingsActivity is not declared in the manifest",
+            "NyandexSettingsActivity is declared in the manifest, which root installs ignore",
         )
     }
 

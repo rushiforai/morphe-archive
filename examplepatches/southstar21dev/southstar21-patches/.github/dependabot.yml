@@ -17,6 +17,10 @@ updates:
       # version 10.x and later may not generate release notes correctly
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
+      # gradle-semantic-release-plugin 1.10.3 only accepts semantic-release 24 and 25 as a peer,
+      # so npm ci fails on 26. Drop this once the plugin supports it.
+      - dependency-name: "semantic-release"
+        versions: [">=26"]
 
   - package-ecosystem: gradle
     labels: []

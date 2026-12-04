@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
+import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -20,7 +21,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -134,6 +137,117 @@ class HideCommentLikesTest {
             assertEquals("$label: the row's own code is kept", stock.shape(), kept.shape())
         }
     }
+
+    /**
+     * #850: on every 457 build the Compose row's right column, the one method loading the dislike
+     * button's tag, asks CommentLikes.hidden first thing and returns on a yes, before it opens its
+     * group, and its own code follows whole.
+     */
+    @Test
+    fun eachBuildLeavesOutTheComposedColumn() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every ${Fixtures.VERSION} build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = bundle.name
+            val classes = (FixtureDex.classesLoading(bundle, COMMENT_DISLIKE_TAG) + FixtureDex.classesLoading(bundle, COMMENT_LIKE_COUNT_TAG)).distinctBy { it.type }
+            val holders = classes.flatMap { classDef -> classDef.methods.filter { m -> m.code().any { it.stringText() == COMMENT_DISLIKE_TAG } } }
+            assertEquals("$label: one method loads \"$COMMENT_DISLIKE_TAG\"", 1, holders.size)
+            val holder = holders.single()
+            assertTrue("$label: it loads the count's tag too", holder.code().any { it.stringText() == COMMENT_LIKE_COUNT_TAG })
+
+            val context = PatchContexts.of(classes)
+            val plan = context.findComposedRowLikes()
+            assertEquals("$label: the plan is that method", "${holder.definingClass}->${holder.name}${holder.parameterTypes}",
+                "${plan.type}->${plan.name}${plan.parameters}")
+            val column = context.mutableClassDefBy(plan.type).methods.single { it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters }
+            val stock = column.code()
+            assertTrue("$label: a static composable", AccessFlags.STATIC.isSet(column.accessFlags) && column.returnType == "V")
+            val key = (stock[0] as OneRegisterInstruction).registerA
+            val opens = stock.first { it.reference() is MethodReference }
+            val call = opens.reference() as MethodReference
+            assertEquals("$label: the composer opens the group with the key loaded first", listOf(column.parameterTypes.first().toString(), "(I)V", key.toString()),
+                listOf(call.definingClass, "(${call.parameterTypes.joinToString("")})${call.returnType}", opens.arguments()[1].toString()))
+            assertEquals("$label: nothing jumps onto the start", 0, stock.jumpsInto(0))
+
+            context.hideComposedRowLikes(plan)
+
+            val code = column.code()
+            assertEquals("$label: one hook", listOf(0), code.indices.filter { code[it].referenceText() == COMMENT_LIKES_HIDDEN })
+            assertEquals("$label: its answer goes in the key's register", Opcode.MOVE_RESULT to key, code[1].opcode to (code[1] as OneRegisterInstruction).registerA)
+            assertEquals("$label: a no goes on", Opcode.IF_EQZ to key, code[2].opcode to (code[2] as OneRegisterInstruction).registerA)
+            assertEquals("$label: to the stock start", 4, (code[2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$label: a yes returns", Opcode.RETURN_VOID, code[3].opcode)
+            assertEquals("$label: the column's own code follows", stock.shape(), code.drop(4).shape())
+        }
+    }
+
+    /**
+     * #850: on every 457 build the Compose comment's action row, the one composable loading both the
+     * message button's and the heart's tags, asks CommentLikes.hidden right before it branches on its
+     * flag for the heart, and a yes goes where a false flag goes, past the heart.
+     */
+    @Test
+    fun eachBuildLeavesTheHeartOffTheActionRow() {
+        val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
+        val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
+        assertEquals("every ${Fixtures.VERSION} build: ${bundles.map { it.name }}", Fixtures.BUILDS, bundles.size)
+        for (bundle in bundles) {
+            val label = bundle.name
+            val classes = (FixtureDex.classesLoading(bundle, COMMENT_MESSAGE_TAG) + FixtureDex.classesLoading(bundle, COMMENT_LIKE_TAG)).distinctBy { it.type }
+            val context = PatchContexts.of(classes)
+            val plan = context.findComposedActionRowLikes()
+            val row = context.mutableClassDefBy(plan.type).methods.single { it.name == plan.name && it.parameterTypes.map(CharSequence::toString) == plan.parameters }
+            val stock = row.code()
+            assertTrue("$label: a static composable", AccessFlags.STATIC.isSet(row.accessFlags) && row.returnType == "V")
+            val tags = { tag: String -> stock.indices.filter { context.stringLoadedAt(stock, it) == tag } }
+            val branch = stock[plan.branchAt]
+            assertEquals("$label: the branch", Opcode.IF_EQZ, branch.opcode)
+            val flag = (branch as OneRegisterInstruction).registerA
+            assertEquals("$label: where a false flag goes", plan.skipTo, (branch as BuilderOffsetInstruction).target.location.index)
+            assertTrue("$label: the message button comes first", tags(COMMENT_MESSAGE_TAG).any { it < plan.branchAt })
+            assertTrue("$label: a false flag skips the heart", tags(COMMENT_LIKE_TAG).any { it in plan.branchAt + 1 until plan.skipTo })
+            val firstParameter = row.implementation!!.registerCount - row.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 as Int }
+            val booleans = row.parameterTypes.runningFold(firstParameter) { register, type -> register + if (type.toString() == "J" || type.toString() == "D") 2 else 1 }
+                .zip(row.parameterTypes).filter { it.second.toString() == "Z" }.map { it.first }
+            assertTrue("$label: the flag is a copy of a boolean handed in", stock.take(plan.branchAt).any {
+                it.opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16) &&
+                    (it as TwoRegisterInstruction).registerA == flag && it.registerB in booleans
+            })
+            assertEquals("$label: nothing jumps onto the branch", 0, stock.jumpsInto(plan.branchAt))
+
+            context.hideComposedActionRowLikes(plan)
+
+            val code = row.code()
+            val at = plan.branchAt
+            assertEquals("$label: one hook, right before the branch", listOf(at), code.indices.filter { code[it].referenceText() == COMMENT_LIKES_HIDDEN })
+            assertEquals("$label: the hook", Opcode.INVOKE_STATIC to 0, code[at].opcode to (code[at] as FiveRegisterInstruction).registerCount)
+            val answer = (code[at + 1] as OneRegisterInstruction).registerA
+            assertEquals("$label: its answer", Opcode.MOVE_RESULT to plan.free, code[at + 1].opcode to answer)
+            assertTrue("$label: in a local, not the flag's", answer != flag && answer < firstParameter)
+            assertEquals("$label: a yes", Opcode.IF_NEZ to answer, code[at + 2].opcode to (code[at + 2] as OneRegisterInstruction).registerA)
+            assertEquals("$label: goes where a false flag goes", plan.skipTo + 3, (code[at + 2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$label: the stock branch follows", Opcode.IF_EQZ to flag, code[at + 3].opcode to (code[at + 3] as OneRegisterInstruction).registerA)
+            assertEquals("$label: and still lands there", plan.skipTo + 3, (code[at + 3] as BuilderOffsetInstruction).target.location.index)
+            assertEquals("$label: nothing jumps onto the hook", 0, code.jumpsInto(at))
+            assertEquals("$label: the row's own code is kept", stock.shape(), code.filterIndexed { index, _ -> index !in at..at + 2 }.shape())
+        }
+    }
+
+    /** Without the heart's tag in the row there's nothing to skip: the find stops, and the warning route answers null. */
+    @Test
+    fun withoutTheActionRowTheFindStops() {
+        val bundle = Fixtures.otherBuilds().first()
+        val classes = FixtureDex.classesLoading(bundle, COMMENT_MESSAGE_TAG)
+        val plan = PatchContexts.of((classes + FixtureDex.classesLoading(bundle, COMMENT_LIKE_TAG)).distinctBy { it.type }).findComposedActionRowLikes()
+        val without = classes.filter { it.type != plan.type }
+        val failure = runCatching { PatchContexts.of(without).findComposedActionRowLikes() }.exceptionOrNull()
+        assertTrue("the find went on: $failure", failure is PatchException)
+        assertTrue(failure!!.message!!, failure.message!!.startsWith("Hide comments: ") && failure.message!!.contains(COMMENT_MESSAGE_TAG))
+        assertNull(PatchContexts.of(without).findComposedActionRowLikesOrWarn())
+    }
+
+    private fun Instruction.stringText() = (reference() as? StringReference)?.string
 
     private fun firstBundle(): File {
         val version = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.first()

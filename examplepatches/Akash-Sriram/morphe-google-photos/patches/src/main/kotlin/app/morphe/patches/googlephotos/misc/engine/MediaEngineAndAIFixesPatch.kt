@@ -165,6 +165,7 @@ internal val mediaEngineAndAIFixesPatch = bytecodePatch {
                     move-result-object v0
                     return-object v0
                     :cond_skip_custom_font
+                    nop
                 """.trimIndent())
             }
         }

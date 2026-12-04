@@ -1777,7 +1777,7 @@ Open the Story when a creator is LIVE	Abrir o story quando alguém está em LIVE
 When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.	Se alguém que está em LIVE também tem um story, tocar na foto no perfil ou na conversa com essa pessoa na Caixa de entrada abre o story. Toque na foto de novo para entrar na LIVE.
 Writing	Escrita
 Lift text length limits	Remover os limites de tamanho do texto
-Let comments, repost notes and your bio run past the length TikTok's app stops at. TikTok's servers can still turn down a long one.	Deixa comentários, notas de repost e sua bio passarem do tamanho em que o app do TikTok para. Os servidores do TikTok ainda podem recusar um texto longo.
+Let comments, repost notes and your bio run past the length TikTok's app stops at, and captions carry more hashtags than its cap. TikTok's servers can still turn down a long text or a post with many hashtags.	Deixa comentários, notas de repost e sua bio passarem do tamanho em que o app do TikTok para, e legendas terem mais hashtags que o limite dele. Os servidores do TikTok ainda podem recusar um texto longo ou um post com muitas hashtags.
 Show only mutual friends on the Friends tab	Mostrar só amigos mútuos na aba Amigos
 On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.	Na aba Amigos, esconder posts, reposts e LIVEs de contas que não são seguidores mútuos, incluindo contas sugeridas. Seus próprios posts continuam.
 Latest first on Following	Mais recentes primeiro em Seguindo
@@ -2150,7 +2150,7 @@ Animated stickers and GIFs decode each frame as it's shown instead of a few ahea
 Stop on-device AI profiling	Parar o perfilamento por IA no aparelho
 Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	Impede que o mecanismo de IA embutido do TikTok seja iniciado, para que ele não receba uma cópia de tudo o que o TikTok registra sobre o seu uso. O TikTok funciona como se o mecanismo não existisse.
 Allow voice comments	Permitir comentários de voz
-Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. It hasn't been tried on a real account, so it may not work.	Mostra o botão do TikTok para gravar um comentário falado nas contas que ainda não o têm. Isso ainda não foi testado em uma conta real, então pode não funcionar.
+Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	Mostra o botão do TikTok para gravar um comentário falado nas contas que ainda não o têm. Outras pessoas podem ouvir o que você publicar.
 Sign in without a passkey	Entrar sem chave de acesso
 TikTok treats your phone as one without passkeys, so signing in asks for your password or a code by email or text instead. Password managers won't hand a passkey to a patched app. If TikTok's 2-step check still wants only a passkey, add email or text as a way to verify on tiktok.com or another phone first.	O TikTok trata seu celular como um aparelho sem chaves de acesso, então para entrar ele pede sua senha ou um código por e-mail ou SMS. Gerenciadores de senhas não entregam uma chave de acesso a um app modificado. Se a verificação em duas etapas do TikTok ainda pedir só uma chave de acesso, adicione antes e-mail ou SMS como forma de verificação no tiktok.com ou em outro celular.
 # context: opens the complete published changelog from the concise release summary dialog.
@@ -3411,7 +3411,7 @@ Adds an Edit on this phone button under the @username on someone else's profile.
 # context: Small button under the @username on someone else's profile; opens an editor whose changes show only on this phone
 Edit on this phone	Editar neste celular
 # context: Explanation at the top of the editor for someone else's profile counts and pictures
-Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.	Deixe um campo vazio para mostrar o número do TikTok. Só este celular mostra esses valores, e nada é enviado ao TikTok.
+Leave a field empty to show TikTok's own value. Only this phone shows these, and nothing is sent to TikTok.	Deixe um campo vazio para mostrar o valor do TikTok. Só este celular mostra esses valores, e nada é enviado ao TikTok.
 # context: Button in the editor for someone else's profile: choose a photo to show as their avatar on this phone
 Pick a profile picture	Escolher foto de perfil
 # context: Button in the editor for someone else's profile: choose a photo to show as their profile cover (background) on this phone
@@ -3569,7 +3569,7 @@ Left	Esquerda
 # context: Settings > Interface, a number under Comments beside the video: the comments panel's share of the window's width, in percent
 Comment panel width	Largura do painel de comentários
 # context: Summary of the row above
-How much of the window's width the comments take while they're beside the video. 0 keeps TikTok's width. Restart TikTok to apply this.	Quanto da largura da janela os comentários ocupam quando estão ao lado do vídeo. 0 mantém a largura do TikTok. Reinicie o TikTok para aplicar.
+How much of the window's width the comments take while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. Restart TikTok to apply this.	Quanto da largura da janela os comentários ocupam quando estão ao lado do vídeo. Use 0 para a largura do TikTok, ou de %1$d a %2$d por cento. Reinicie o TikTok para aplicar.
 # context: What Comment panel width shows when it's 0: TikTok picks the panel's width itself
 TikTok's width	Largura do TikTok
 # context: Feed tabs row title: a Search tab added after the last bottom tab that opens TikTok's search
@@ -3621,7 +3621,7 @@ Countries that keep their two letters with Three letters picked. Separate codes 
 # context: Settings > App, a picker under Appearance: the color of TikTok's buttons and red text, changed here without patching again
 Accent color	Cor de destaque
 # context: Summary of the row above. As patched is a choice of Accent color. The follow plus is the small plus on a creator's picture; the unread dots are the red dots on unread things
-The color of TikTok's buttons and red text. As patched keeps the one picked while patching. The follow plus and the unread dots keep that one either way.	A cor dos botões e do texto vermelho do TikTok. Como no patch mantém a escolhida ao aplicar o patch. O mais de seguir e os pontos de não lido mantêm essa cor de qualquer forma.
+The color of TikTok's buttons and red text, the follow plus and the unread dots. As patched keeps the one picked while patching.	A cor dos botões e do texto vermelho do TikTok, do mais de seguir e dos pontos de não lido. Como no patch mantém a escolhida ao aplicar o patch.
 # context: A choice of Accent color: keeps the color picked while patching
 As patched	Como no patch
 # context: A choice of Accent color: TikTok's own red
@@ -3762,3 +3762,39 @@ Auto	Automática
 Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.	Coloca na janela pequena de um vídeo um botão que abre o menu do Hushfeed com Salvar vídeo, Copiar nome de usuário e Compartilhar. Vídeo anterior passa para o menu, e Próximo vídeo também quando a janela está no menor tamanho. O vídeo continua tocando na janela.
 # context: Shown over a LIVE's small window after its next or previous arrow moved to another LIVE whose video hasn't started yet; it goes once the video shows
 No picture from this LIVE yet	Esta LIVE ainda não tem imagem
+# context: Settings > App, a picker under Appearance: the color of the heart on a liked video, changed here without patching again
+Like color	Cor da curtida
+# context: Summary of the row above. As patched is a choice of the row
+The heart on a video you liked and its animation. As patched keeps the color picked while patching.	O coração em um vídeo que você curtiu e a animação dele. Como no patch mantém a cor escolhida no patch.
+# context: Settings > App, a picker under Appearance: the color of the bookmark on a video saved to Favorites, changed here without patching again
+Save color	Cor do salvar
+# context: Summary of the row above. Favorites is TikTok's own name for the saved videos list
+The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.	O marcador em um vídeo que você salvou nos Favoritos e a animação dele. Como no patch mantém a cor escolhida no patch.
+# context: A choice of Save color: TikTok's own yellow bookmark
+TikTok yellow	Amarelo do TikTok
+# context: Settings > Downloads in TikTok Lite, summary of Remove watermark: videos saved with Lite's own download come without TikTok's watermark, and a change reaches the videos Lite loads after it
+Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.	Os vídeos que você salva no TikTok Lite vêm sem a marca d'água. Uma mudança vale para os vídeos que o Lite carregar depois dela.
+# context: Toast after Use TikTok's in Edit on this phone, when the open profile already shows TikTok's own values again
+Reset to TikTok's	Restaurado
+# context: Settings > App, a switch right under Local edits on other profiles: Edit on this phone also shows under the @username, not only in the profile's share sheet
+Edit button on profiles	Botão de editar nos perfis
+# context: Summary of the row above. The share sheet is the one a profile's share or more button opens
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.	Mostra Editar neste celular também abaixo do @usuário no perfil de outra pessoa. Ele continua no menu de compartilhar do perfil de qualquer jeito.
+# context: Summary of Local edits on other profiles in builds where Edit on this phone sits in a profile's share sheet
+Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	Adiciona Editar neste celular ao menu de compartilhar no perfil de outra pessoa. Defina os números de seguidores, seguindo e curtidas e escolha uma foto de perfil e uma capa para essa conta. A capa aparece como banner no topo do perfil, mesmo que a pessoa nunca tenha colocado um. Tudo fica neste celular, nada é enviado ao TikTok, e Valores do TikTok no editor deixa o perfil como era.
+# context: Settings home, a switch right under Animated text: its moving colors also go on the text of comments
+Animated comments	Comentários animados
+# context: Settings home, a switch right under Animated comments: its moving colors also go on the like, comment, save and share counts under a video's buttons (the Counts under the buttons of the right column) and on the view counts of profile grids
+Animated counts	Números animados
+# context: Summary of Animated comments
+Moves Animated text's colors along the text of comments too.	Move as cores de Texto animado também pelo texto dos comentários.
+# context: Summary of Animated counts in builds with both the video's buttons and profile grid counts
+Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.	Move as cores de Texto animado pelos números sob os botões de um vídeo e pelas visualizações nas grades de perfil.
+# context: Summary of Animated counts in builds with only the video's buttons
+Moves Animated text's colors along the counts under a video's buttons.	Move as cores de Texto animado pelos números sob os botões de um vídeo.
+# context: Summary of Animated counts in builds with only profile grid counts
+Moves Animated text's colors along the view counts on profile grids.	Move as cores de Texto animado pelas visualizações nas grades de perfil.
+# context: Settings, Search group, a switch right under Hide suggestions on the search page: hides TikTok's Popular LIVE section (accounts that are live right now, each with its photo) on the search page before you type
+Hide Popular LIVE on the search page	Ocultar LIVEs populares na página de pesquisa
+# context: Summary of Hide Popular LIVE on the search page
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.	Oculte a lista de LIVEs populares, com contas transmitindo agora, na página de pesquisa do TikTok antes de digitar. Seu histórico de pesquisa é mantido.

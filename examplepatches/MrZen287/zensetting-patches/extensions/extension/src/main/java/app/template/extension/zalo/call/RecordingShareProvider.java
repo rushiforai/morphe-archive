@@ -25,7 +25,7 @@ public final class RecordingShareProvider extends ContentProvider {
         List<String> segments = uri.getPathSegments();
         if (segments.size() != 1) throw new FileNotFoundException();
         String name = segments.get(0);
-        if (name.contains("/") || !(name.endsWith(".m4a") || name.endsWith(".wav"))) {
+        if (name.contains("/") || !(name.endsWith(".m4a") || name.endsWith(".wav") || name.endsWith(".mp4"))) {
             throw new FileNotFoundException();
         }
         try {
@@ -42,6 +42,7 @@ public final class RecordingShareProvider extends ContentProvider {
 
     @Override public String getType(Uri uri) {
         String name = uri.getLastPathSegment();
+        if (name != null && name.endsWith(".mp4")) return "video/mp4";
         return name != null && name.endsWith(".wav") ? "audio/wav" : "audio/mp4";
     }
 

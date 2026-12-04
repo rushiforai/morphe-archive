@@ -2,7 +2,7 @@
 
 How a Rambler Bangla release is built, verified, signed, and published.
 
-## Release checklist (`v33.x` Morphe Suite)
+## Release checklist (`v34.x` Morphe Suite)
 
 1. **Bump version & sync metadata:**
    - Update `version` in `gradle.properties`.

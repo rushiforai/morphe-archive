@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-03: the song pagination never follows the sections of the page.
  * Modified by lavinhoque33, 2026-11-14
  * Written by lavinhoque33, 2026-11-14.
  */
@@ -19,19 +20,19 @@ import static org.junit.Assert.*;
 
 /** Native wire field numbers verified against the 9.40/9.15 generated protobuf schemas, not JSON names. */
 public class AndroidAutoPlaylistParserTest {
-    private static final int PLAYLIST = 175_617_300;
-    private static final int MUSIC = 91_303_872;
+    static final int PLAYLIST = 175_617_300;
+    static final int MUSIC = 91_303_872;
     private static final int ITEM = 161_429_595;
-    private static final int SECTION = 49_399_797;
+    static final int SECTION = 49_399_797;
     private static final int WATCH = 48_687_757;
 
-    private static byte[] join(byte[]... fields) {
+    static byte[] join(byte[]... fields) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         for (byte[] field : fields) bytes.write(field, 0, field.length);
         return bytes.toByteArray();
     }
 
-    private static byte[] msg(int field, byte[]... fields) {
+    static byte[] msg(int field, byte[]... fields) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try {
             CodedOutputStream output = CodedOutputStream.newInstance(bytes);
@@ -43,7 +44,7 @@ public class AndroidAutoPlaylistParserTest {
         return bytes.toByteArray();
     }
 
-    private static byte[] text(int field, String value) {
+    static byte[] text(int field, String value) {
         return msg(field, value.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -59,21 +60,21 @@ public class AndroidAutoPlaylistParserTest {
         return bytes.toByteArray();
     }
 
-    private static byte[] command(String video, String playlist, int index) {
+    static byte[] command(String video, String playlist, int index) {
         return msg(WATCH, text(1, video), text(2, playlist), integer(3, index), text(40, "native-context"));
     }
 
-    private static byte[] row(String title, byte[] command) {
+    static byte[] row(String title, byte[] command) {
         return msg(ITEM, msg(3, msg(1, text(1, title))), msg(4, msg(1, text(1, "Artist • 3:25"))),
                 msg(5, command), msg(12, text(1, "playlist-set-id")),
                 msg(1, msg(164_480_666, msg(1, msg(1, text(1, "https://art/song"))))));
     }
 
-    private static byte[] next(int field, String token) {
+    static byte[] next(int field, String token) {
         return msg(field, msg(52_047_593, text(1, token)));
     }
 
-    private static byte[] initial(byte[] sections) {
+    static byte[] initial(byte[] sections) {
         return msg(9, msg(58_173_949, msg(1, msg(58_174_010, msg(4, msg(SECTION, sections))))));
     }
 
@@ -82,8 +83,9 @@ public class AndroidAutoPlaylistParserTest {
         byte[] available = row("First", watch);
         byte[] unavailable = row("Deleted song", new byte[0]);
         byte[] addSong = msg(ITEM, msg(3, msg(1, text(1, "Add a song"))), msg(5, msg(48_687_709, text(1, "search"))));
-        byte[] shelf = msg(PLAYLIST, msg(3, available), msg(3, unavailable), msg(3, available), msg(3, addSong));
-        var page = AndroidAutoBrowseResponseParser.playlistPage(initial(join(msg(1, shelf), next(2, "native-token"))));
+        byte[] shelf = msg(PLAYLIST, msg(3, available), msg(3, unavailable), msg(3, available), msg(3, addSong),
+                next(10, "native-token"));
+        var page = AndroidAutoBrowseResponseParser.playlistPage(initial(msg(1, shelf)));
         assertEquals("PLone", page.playlistId());
         assertEquals("native-token", page.continuation());
         assertEquals(List.of("first", "", "first"), page.tracks().stream().map(t -> t.videoId()).toList());
@@ -112,12 +114,9 @@ public class AndroidAutoPlaylistParserTest {
         assertEquals("album-next", continued.continuation());
     }
 
-    @Test public void sectionListContinuationAndDirectInitialSectionListAreBothRecognized() {
+    @Test public void directInitialSectionListIsRecognized() {
         byte[] shelf = msg(PLAYLIST, msg(3, row("Track", command("track", "PLone", 3))));
-        byte[] sections = join(msg(1, shelf), next(2, "next"));
-        assertEquals("next", AndroidAutoBrowseResponseParser.playlistPage(msg(10, msg(SECTION, sections)))
-                .continuation());
-        assertEquals("track", AndroidAutoBrowseResponseParser.playlistPage(msg(9, msg(SECTION, sections)))
+        assertEquals("track", AndroidAutoBrowseResponseParser.playlistPage(msg(9, msg(SECTION, msg(1, shelf))))
                 .tracks().get(0).videoId());
     }
 
@@ -157,12 +156,12 @@ public class AndroidAutoPlaylistParserTest {
         assertEquals("current-next", AndroidAutoBrowseResponseParser.playlistPage(msg(10, shelf)).continuation());
     }
 
-    @Test public void sectionNextIsOnlyAFallbackAndRepeatedSectionEntriesAreAccepted() {
+    @Test public void sectionNextIsNeverFollowedForSongs() {
         byte[] shelf = msg(PLAYLIST, msg(3, row("Track", command("track", "PLone", 0))),
                 msg(10, msg(60_487_319, text(1, "reload-not-next"))));
         var page = AndroidAutoBrowseResponseParser.playlistPage(initial(join(msg(1, shelf),
-                next(2, "old-outer"), next(2, "current-outer"), next(2, "current-outer"))));
-        assertEquals("current-outer", page.continuation());
+                next(2, "old-outer"), next(2, "current-outer"))));
+        assertEquals("", page.continuation());
         assertEquals("track", page.tracks().get(0).videoId());
     }
 
@@ -180,5 +179,30 @@ public class AndroidAutoPlaylistParserTest {
         byte[] unknown = initial(msg(1, msg(123, text(1, "unknown-renderer"))));
         assertThrows(IllegalArgumentException.class,
                 () -> AndroidAutoBrowseResponseParser.playlistPage(unknown));
+    }
+
+    /**
+     * What the server answered on 9.45.51 to the continuation request after an owned playlist's Suggestions: the
+     * section list goes on with the Related playlists carousel, which has no header and no songs. All text, ids and
+     * tokens of the capture are replaced.
+     */
+    @Test public void relatedPlaylistsContinuationHasNoTrackShelf() throws IOException {
+        assertThrows(AndroidAutoBrowseResponseParser.UnrecognizedLayoutException.class,
+                () -> AndroidAutoBrowseResponseParser.playlistPage(relatedPlaylistsContinuation()));
+    }
+
+    static byte[] relatedPlaylistsContinuation() throws IOException {
+        try (var input = AndroidAutoPlaylistParserTest.class
+                .getResourceAsStream("/androidauto/related-playlists-continuation-9.45.51.pb")) {
+            return input.readAllBytes();
+        }
+    }
+
+    /** The Suggestions of an owned playlist are a music shelf, as an album's songs are, in a section list. */
+    @Test public void musicShelfOfASectionListContinuationIsNoSongs() {
+        byte[] suggestions = msg(MUSIC, msg(2, row("Suggested", command("suggested", "PLother", 0))));
+        byte[] response = msg(10, msg(SECTION, msg(1, suggestions)));
+        assertThrows(AndroidAutoBrowseResponseParser.UnrecognizedLayoutException.class,
+                () -> AndroidAutoBrowseResponseParser.playlistPage(response));
     }
 }

@@ -1,0 +1,47 @@
+package dev.jason.gboardpatches.extension.settings;
+
+import org.junit.Assert;
+import org.junit.Test;
+
+import java.util.List;
+
+import dev.jason.gboardpatches.extension.keyeffects.GboardKeyEffectsSettings;
+import dev.jason.gboardpatches.extension.keyeffects.GboardKeySoundsEngine;
+
+public final class GboardV420UnitTest {
+
+    @Test
+    public void whatsNewResolvesAllMissedReleasesWhenSkippingVersions() {
+        List<GboardWhatsNewSheet.ReleaseEntry> from417 =
+                GboardWhatsNewSheet.resolveReleasesToDisplay("4.17.1");
+        Assert.assertEquals(3, from417.size());
+        Assert.assertEquals("4.20.0", from417.get(0).version);
+        Assert.assertEquals("4.19.0", from417.get(1).version);
+        Assert.assertEquals("4.18.0", from417.get(2).version);
+
+        List<GboardWhatsNewSheet.ReleaseEntry> from418 =
+                GboardWhatsNewSheet.resolveReleasesToDisplay("4.18.1");
+        Assert.assertEquals(2, from418.size());
+        Assert.assertEquals("4.20.0", from418.get(0).version);
+        Assert.assertEquals("4.19.0", from418.get(1).version);
+
+        List<GboardWhatsNewSheet.ReleaseEntry> from419 =
+                GboardWhatsNewSheet.resolveReleasesToDisplay("4.19.0");
+        Assert.assertEquals(1, from419.size());
+        Assert.assertEquals("4.20.0", from419.get(0).version);
+
+        List<GboardWhatsNewSheet.ReleaseEntry> fresh =
+                GboardWhatsNewSheet.resolveReleasesToDisplay(null);
+        Assert.assertEquals(1, fresh.size());
+        Assert.assertEquals("4.20.0", fresh.get(0).version);
+    }
+
+    @Test
+    public void customKeySoundPackAndCustomColorParsingWork() {
+        Assert.assertTrue(GboardKeySoundsEngine.isSupportedAudioName("key.ogg"));
+        Assert.assertTrue(GboardKeySoundsEngine.isSupportedAudioName("RETRO_BACK.WAV"));
+        Assert.assertFalse(GboardKeySoundsEngine.isSupportedAudioName("readme.txt"));
+        int[] colors = GboardKeyEffectsSettings.parseCustomColors("#FF0000, #00FF00, #0000FF, #FFFF00");
+        Assert.assertEquals(4, colors.length);
+    }
+}

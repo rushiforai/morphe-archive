@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "package": "ru.yandex.weatherplugin",
+  "version_name": "26.11.32",
+  "version_code": 260110032,
+  "input": {
+    "file": "ru.yandex.weatherplugin-26.11.32.apk",
+    "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+    "size_bytes": 122065942
+  },
+  "question": "Could the legacy AppsFlyer start return-void patch suppress a startup callback and leave Weather on its splash screen?",
+  "dex_scan": [
+    {
+      "file": "classes.dex",
+      "sha256": "6cd0087d760de31ae1f4528acf16e998f46f22a90dffff80fa49291352f00484",
+      "size_bytes": 9614692,
+      "class_definitions": 14694,
+      "method_id_entries": 65405,
+      "type_id_entries": 18345,
+      "appsflyer_class_definitions": [],
+      "appsflyer_type_references": [],
+      "appsflyer_method_references": [],
+      "appsflyer_lib_subclass_count": 0,
+      "request_listener_type_references": 0,
+      "conversion_listener_type_references": 0
+    },
+    {
+      "file": "classes2.dex",
+      "sha256": "a39a651b6fde9332757b63574cb911a558d88b8a8ce3c84f4fbdb4ea46c5835c",
+      "size_bytes": 9718628,
+      "class_definitions": 16509,
+      "method_id_entries": 64949,
+      "type_id_entries": 21181,
+      "appsflyer_class_definitions": [],
+      "appsflyer_type_references": [],
+      "appsflyer_method_references": [],
+      "appsflyer_lib_subclass_count": 0,
+      "request_listener_type_references": 0,
+      "conversion_listener_type_references": 0
+    },
+    {
+      "file": "classes3.dex",
+      "sha256": "a6df519c5ab676ca621c50f8e7bf9a775499e25ea4d8d64ad93f19f79cc8490a",
+      "size_bytes": 10549808,
+      "class_definitions": 13806,
+      "method_id_entries": 64531,
+      "type_id_entries": 18743,
+      "appsflyer_class_definitions": [],
+      "appsflyer_type_references": [],
+      "appsflyer_method_references": [],
+      "appsflyer_lib_subclass_count": 0,
+      "request_listener_type_references": 0,
+      "conversion_listener_type_references": 0
+    },
+    {
+      "file": "classes4.dex",
+      "sha256": "62f785aedeecae29d7ecc8ae6fb23135c033d90b90033fde077a633b570f2472",
+      "size_bytes": 7214560,
+      "class_definitions": 12689,
+      "method_id_entries": 44456,
+      "type_id_entries": 18288,
+      "appsflyer_class_definitions": [],
+      "appsflyer_type_references": [],
+      "appsflyer_method_references": [],
+      "appsflyer_lib_subclass_count": 0,
+      "request_listener_type_references": 0,
+      "conversion_listener_type_references": 0
+    }
+  ],
+  "summary": {
+    "dex_files_scanned": 4,
+    "class_definitions_scanned": 57698,
+    "method_id_entries_scanned": 239341,
+    "appsflyer_class_definitions": 0,
+    "appsflyer_type_references": 0,
+    "appsflyer_method_references": 0,
+    "appsflyer_lib_subclasses": 0,
+    "request_listener_type_references": 0,
+    "conversion_listener_type_references": 0,
+    "direct_app_owned_start_calls": 0
+  },
+  "actual_patch_execution": {
+    "bundle_sha256": "afb8920d59b423ad8b725071f79e801cb52792930ec1f06292fd624c47b4f475",
+    "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+    "output": {
+      "file": "ru.yandex.weatherplugin-26.11.32-beta3.apk",
+      "size_bytes": 123483352,
+      "sha256": "9614ec413a1bd0d40822333cb8a237835b1cfceeeb7b55b408215f710a4521e2"
+    },
+    "validation_sha256": "2bfd6996bfd994b9aad4a469c49164e8aa8fd9995d29db25f83ed0552ec4e4b9",
+    "patch_log_sha256": "2f22a96a7bbd082e5c557214a2261e2ab79e63aedc480f9c004307838446d492",
+    "log_excerpts": [
+      "Disable AppsFlyer: disabled 0 manifest components.",
+      "INFO: AppsFlyer: SDK not present — nothing to disable",
+      "INFO: Applied: Disable AppsFlyer"
+    ],
+    "disabled_appsflyer_manifest_components": [],
+    "removed_permissions": [],
+    "appsflyer_patch_effect": "no_op; no matching facade, subclass or start method; no manifest components/permission removed"
+  },
+  "conclusion": {
+    "specific_hypothesis_supported": false,
+    "reason": "The selected AppsFlyer patch performed no changes in this Weather APK. No AppsFlyer SDK method or listener type references exist in any packaged DEX, so its legacy return-void insertion cannot explain this splash observation.",
+    "non_null_appsflyer_listener_to_start_observed": false,
+    "appsflyer_startup_callback_wait_observed": false,
+    "splash_root_cause_established": false,
+    "scope": "Only the AppsFlyer no-op/callback hypothesis. No APK modifications, application execution, other SDK investigation or dynamic-code analysis was performed."
+  }
+}

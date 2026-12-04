@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	保持标签栏显示
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	在 Facebook 会收起底部标签栏的账号上，滚动时让它保持不动。重启 Facebook 后可看到更改。
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	在 Facebook 会收起标签栏的账号上，滚动时让它保持不动。标签在顶部时，顶部栏也会一起保持不动。重启 Facebook 后可看到更改。
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	保持顶部栏显示
 # context: description of that switch
@@ -354,6 +354,10 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 Hold back camera roll processing	限制相机胶卷处理
 # context: description of that switch; the report is a count of the photos and videos on the phone
 Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	停止为分享建议而进行的相机胶卷处理（它会遍历你的照片和视频，并上传照片及其详细信息），同时停止上报你有多少张照片和视频。重启 Facebook 后可看到更改。
+# context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
+Hold back motion sensors	限制动作传感器
+# context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
+Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.	阻止 Facebook 在打开期间一直占用动作传感器（用于摇一摇报告问题和收集手机移动信息），这样像摇动打开手电筒这类手机手势就能继续使用。摇一摇报告问题将停止工作。重启 Facebook 后可看到更改。
 # context: switch title under Privacy; link history is Facebook's own name for its list of links you opened in its built-in browser, so use Facebook's wording in your language if you know it
 Stop link history in Facebook's browser	停止 Facebook 浏览器中的链接历史记录
 # context: description of that switch; Facebook's own browser is the one built into the app
@@ -1968,6 +1972,12 @@ Hide the speaker button on reels	隐藏 Reels 上的扬声器按钮
 Takes the speaker button off the bottom of the side of reels. A change shows from the next reel.	去掉 Reels 侧边底部的扬声器按钮。更改会从下一个 Reels 开始显示。
 Move the speaker above the three dots	把扬声器移到三个点上方
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	把扬声器按钮放到 Reels 的侧边栏，就在三个点上方。更改会从下一个 Reels 开始显示。
+Speaker above the play button	扬声器放在播放按钮上方
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	把扬声器按钮放在播放按钮正上方，和点按 Reels 时出现的其他按钮在一起。更改会从下一个 Reels 开始显示。
+Hide the circles behind video buttons	隐藏视频按钮后的圆圈
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	去掉暂停的 Reels 或视频上播放、跳转和扬声器按钮后面的灰色圆圈。更改会从下一个视频开始显示。
+Hide the rewind and forward buttons	隐藏快进快退按钮
+Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	去掉播放按钮两侧的后退和前进按钮。在任意一侧点按两下仍可跳转。更改会从下一个视频开始显示。
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	隐藏帖子上的回应预览
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
@@ -2769,12 +2779,16 @@ Show Posts in search	在搜索中显示帖子
 Show Videos in search	在搜索中显示视频
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	把“帖子”放回搜索结果上方的那一行，排在 Reels 之后，这样你可以只看与搜索内容相关的帖子。
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	把“视频”放进搜索结果上方的那一行，排在“帖子”旁边，这样你可以只看搜索内容的视频。
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	隐藏搜索中的 Meta AI 标签
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	把 Meta AI 从搜索结果上方的那一行移除。
 Saved button in search	搜索中的收藏按钮
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	在搜索栏末尾放一个“收藏”按钮，点一下就能看到你收藏的帖子和视频。重启 Facebook 后可看到更改。
 Restore feed sound after opened videos	打开视频后恢复动态的声音
 A video you open plays with its sound as usual. Back in the feed, the sound is what it was before you opened it, even after a long watch.	你打开的视频照常带声音播放。回到动态后，声音会恢复到打开视频之前的状态，即使看了很久也一样。
 Hide the Join button on posts	隐藏帖子上的加入按钮
-Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. A change shows on the posts drawn after it.	隐藏来自你未加入的小组的帖子中，小组名称旁边的加入按钮，以及这些小组视频下方的“加入小组”栏。更改会在之后加载的帖子上生效。
+Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. On a group's reel, the Join or Joined button next to its name goes too. A change shows on the posts drawn after it.	隐藏来自你未加入的小组的帖子中，小组名称旁边的加入按钮，以及这些小组视频下方的“加入小组”栏。小组的短视频里，名称旁边的“加入”或“已加入”按钮也会隐藏。更改会在之后加载的帖子上生效。
 Hide the X on posts	隐藏帖子上的 X
 Takes the X off the top corner of posts in your feed. The three-dot menu next to it stays. A change shows on the posts drawn after it.	去掉动态中帖子右上角的 X，旁边的三点菜单保留。更改会在之后加载的帖子上生效。
 Hide friends' reactions on photos and videos	隐藏照片和视频上的好友回应
@@ -2911,6 +2925,10 @@ Hide the Add friend pop-up on shared reels	隐藏分享的 Reels 上的加好友
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	打开还不是好友的人分享的 Reels 时，不再弹出请你加对方为好友的窗口。从下一个分享的 Reels 起生效.
 Light bars on the Reels tab	Reels 标签页使用浅色栏
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	在浅色模式下，Reels 标签页保持与其他标签页相同的浅色状态栏、顶部栏和标签栏，而不是把它们变暗.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	深色模式下使用浅色标签栏
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	在深色模式下，标签栏保持浅色模式的样子，图标为深色。开启透明栏后，它会变成浅色磨砂玻璃。Reels 标签页保留深色标签栏.
 Bar opacity	栏的不透明度
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	透明栏保留自身颜色的百分比，范围 %1$s 到 %2$s。数值越低，越能透出动态消息及其模糊效果。留空则使用 %3$s，模糊时使用 %4$s.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	这些栏保留百分之 %1$s 的颜色，模糊时保留百分之 %2$s。输入数字即可更改.
@@ -3009,6 +3027,10 @@ Resume this reel	恢复这个 Reels
 Cancel this reel	取消这个 Reels
 Hide stories you scrolled past	隐藏划过的快拍
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	你在快拍栏中划过的快拍，下次打开 Facebook 时会从快拍栏中消失，即使你没看过。有新快拍时，这个人会重新出现。
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	灰显已看过的快拍
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	已看过的快拍会在主页顶部的快拍栏中变淡变灰，让新的快拍更显眼。开启匿名查看快拍时同样有效。下次主页加载快拍时生效。
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	使用 Hushfacebook 标志
 # context: summary under Use the Hushfacebook logo
@@ -3273,6 +3295,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	混剪这条 Reel
 Hold the profile tab for Activity log	长按个人主页标签打开活动日志
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	长按个人主页标签会打开你的活动日志，而不是切换账户。在该位置显示菜单标签的账户上，由菜单标签来做。你仍可以在菜单中切换账户.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	长按“主页”标签打开 Hushfacebook 设置
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	长按“主页”标签会打开这些设置。点按“主页”和以前一样。关闭时，Facebook 会把长按“主页”当作点按.
 React to this comment?	要回应这条评论吗？
 Hide reactions on a held comment	长按评论时隐藏心情
 Hide Reply on a held comment	长按评论时隐藏回复
@@ -3330,7 +3355,7 @@ The comment box loses its sticker and avatar buttons, and the panel its GIF butt
 Facebook was closed. Import the file again.	Facebook 已关闭。请重新导入文件。
 Hide suggested groups in Discover	隐藏“发现”中的推荐小组
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	让小组标签页的“发现”页面保持空白，这样就不会误点推荐小组。
-No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	此标签页和“菜单”顶部你名字旁的箭头上不显示圆点或数字。打开“菜单”时仍会显示新内容。
+No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.	此标签页以及“菜单”和你的个人主页顶部你名字旁的箭头上不显示圆点或数字。打开“菜单”时仍会显示新内容。
 Hide Message on profiles	隐藏个人主页上的发消息
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	从个人主页和公共主页顶部移除发消息按钮，包括发送消息。下次打开个人主页时生效。
 Hide Add friend on profiles	隐藏个人主页上的加好友
@@ -3354,6 +3379,9 @@ Pictures on reels show at Facebook's size.	Reels 上的头像按 Facebook 的大
 Pictures on reels show at %1$s dp.	Reels 上的头像显示为 %1$s dp.
 Hide profile pictures on reels	隐藏 Reels 中的头像
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	去掉 Reels 底部的头像，作者名字从头像原来的位置开始。更改会从下一个 Reels 开始显示。
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Reels 中的方形头像
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	把 Reels 底部的头像画成圆角方形，也就是 Facebook 给公共主页头像用的形状，快拍或直播的圆环也随之改变。更改会从下一个 Reels 开始显示。
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	隐藏帖子下方的查看翻译
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	去掉其他语言帖子下方 Facebook 的“查看翻译”链接，免得误点。同时打开关闭自动翻译后，每条帖子都按原文显示，没有链接.
@@ -3377,3 +3405,27 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	短信 (SMS)
 More (Android share menu)	更多（Android 分享菜单）
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	磨砂玻璃帖子菜单
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	帖子的三点菜单变成磨砂玻璃，背后的动态模糊可见，深色和浅色模式都适用。它使用与透明栏相同的栏的不透明度和模糊强度。
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	忽略停住滚动的长按
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	手指在动态消息滚动时将其停住，或拖动它，然后一直按住，不会打开心情选项，无论是在“赞”上，还是使用“长按动态消息照片来发表心情”时。在静止的动态消息上长按和以前一样。
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Reels 标签页文字大小
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	与“文字大小”相同
+Text on the Reels tab follows Text size, like the rest of Facebook.	Reels 标签页的文字跟随“文字大小”，与 Facebook 其他部分一样。
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Reels 标签页的文字为你手机字体大小设置所给大小的 %1$s，不受“文字大小”设置影响。重启 Facebook 后可看到更改。
+Text on the Reels tab will follow Text size.	Reels 标签页的文字将跟随“文字大小”。
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Reels 标签页的文字将为你手机字体大小设置所给大小的 %1$s。
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Reels 菜单打开时继续播放
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	查看 Reels 的三点菜单时，视频会继续播放，而不是暂停到你关闭菜单为止。无论“点按播放”开启还是关闭都有效。
+# context: switch title on the tab bar page, under Hold the Home tab for Hushfacebook settings; a long press on the Home tab shows a short list of post ages, the choices of Hide posts older than
+Hold the Home tab to pick a post age	长按“主页”标签选择帖子时长
+# context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
+Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	长按“主页”标签，可在动态上方的简短列表中选择%1$s的值，“主页”会按新的值重新加载。如果长按“主页”也会打开这些设置，设置位于列表最后一行.
+# context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
+Post age: %1$s	帖子时长：%1$s

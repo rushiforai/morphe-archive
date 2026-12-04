@@ -79,7 +79,19 @@ class AdblockFilterTests(unittest.TestCase):
     def test_cached_loader_hosts_are_allowed_at_runtime(self):
         helper = (Path(__file__).resolve().parents[1] /
                   "extensions/adblock/src/main/java/dev/rikunode/adblock/AdBlockHelper.java").read_text(encoding="utf-8")
-        self.assertIn('new HashSet<>(Arrays.asList("html-load.com", "css-load.com", "content-loader.com"))', helper)
+        family = {"html-load.com", "html-load.cc", "css-load.com", "js-load.com",
+                  "js-loader.com", "content-load.com", "content-loader.com",
+                  "img-load.com", "fs-loader.com"}
+        import re
+        declared = helper.split("PAGE_LOADER_HOSTS =", 1)[1].split(";", 1)[0]
+        self.assertEqual(set(re.findall(r'"([a-z.-]+)"', declared)), family)
+        protected = f.read_list(Path(__file__).resolve().parents[1] / "filter-lists/protected-hosts.txt")
+        self.assertTrue(family <= protected)
+        samples = {prefix + host for host in family for prefix in ("", "fb.", "12.s.")}
+        with patch.object(f, "MIN_HOSTS", 1):
+            doc, _ = f.convert(["\n".join("||"+h+"^" for h in samples | {"doubleclick.net", "example-load.com"})],
+                               set(), protected, "2026-12-04T00:00:00Z")
+        self.assertEqual(doc["hosts"], ["doubleclick.net", "example-load.com"])
         self.assertIn("matches(PAGE_LOADER_HOSTS, host)", helper)
         self.assertLess(helper.index("matches(PAGE_LOADER_HOSTS, host)"),
                         helper.index('return new WebResourceResponse("text/plain", "UTF-8",'))

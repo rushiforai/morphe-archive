@@ -1,0 +1,516 @@
+/* The settings list (Manager cards): rows, controls, option pills, switches, the list editor, dialogs, the tutorial and the screen menu.
+   Part of index.html's styles; files load in the order index.html lists them, and later files win. */
+/* ---------- list (Manager settings cards) ---------- */
+.list { padding: 4px 0 96px; }
+.sechead { padding: 18px 20px 8px; font-size: calc(13px * var(--tx, 1)); font-weight: 600; color: var(--m-primary); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; letter-spacing: .01em; }
+.sechead span { color: var(--m-on-var); font-weight: 400; font-size: calc(12px * var(--tx, 1)); }
+.secnote { padding: 0 20px 8px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.45; }
+.group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; }
+.gtitle { display: flex; align-items: center; gap: 6px; padding: 10px 16px 4px; font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-on-var); text-transform: uppercase; letter-spacing: .06em; }
+.gtitle svg { width: 14px; height: 14px; fill: currentColor; }
+.row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease), --sel 120ms ease-out; }
+/* The selected card's tint fades in fast and fades out when another card takes the selection (Max, Dec 1: it popped
+   in and out). Every design's selected look is drawn at strength --sel: a fresh card starts from its other state
+   (@starting-style), and a card that loses the selection keeps the look (.selout, list.js selOut) while it fades. */
+@property --sel { syntax: "<number>"; inherits: true; initial-value: 0; }
+.row.sel { --sel: 1; }
+@starting-style { .row.sel { --sel: 0; } .row.selout:not(.sel) { --sel: 1; } }
+.zgrid > .row.zprev { writing-mode: vertical-rl; transform: rotate(180deg); min-height: 0; width: 52px; padding: 12px 0; justify-content: center; align-items: center; border-left: 1px solid rgba(67,71,78,.55); }
+.zgrid > .row.zprev .txt { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; } .zgrid > .row.zprev .ttl { text-align: center; } .zgrid > .row.zprev .sum { display: none; }
+.zgrid { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .zgrid > .zcol { min-width: 0; }
+.group > * + .zgrid, .zgrid + * { border-top: 1px solid rgba(67,71,78,.55); }
+.row + .row, .unit + .row, .unit + .unit > .row:first-child, .row + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
+/* rows of one Morphe sub-screen ("Filter bar") in one card, its title once on top (shareCards) */
+.shared > .shead { padding: 12px 16px 0; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); letter-spacing: .02em; }
+.shared > .shead + .row { padding-top: 6px; }
+.shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
+.row:hover { background: rgba(227,226,230,.04); }
+.row:is(.sel, .selout) { background: rgba(164,201,255,calc(.12 * var(--sel))); }
+.row:is(.sel, .selout)::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--m-primary); opacity: var(--sel); }
+.row.dis .kind, .row.dis .ttl, .row.dis .sum:not(.need), .row.dis .ctl, .row.dis .state, .row.dis .sw { opacity: var(--disabled); }
+.row.pressing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; background: var(--yt-red); animation: bar var(--press-dur, .48s) linear forwards; }
+@keyframes bar { from { width: 0; } to { width: 100%; } }
+.row.unlock { animation: unlock 1.1s var(--ease); }
+.row.unlock .kind { animation: unlockicon 1.1s var(--ease); }
+@keyframes unlock { 0% { background: rgba(245,189,72,.0); } 25% { background: rgba(144,216,137,.22); } 100% { background: transparent; } }
+@keyframes unlockicon { 0% { transform: scale(1); } 30% { transform: scale(1.25) rotate(-8deg); } 60% { transform: scale(.95); } 100% { transform: none; } }
+.row .kind { width: 36px; height: 36px; border-radius: var(--r-m); background: var(--m-c-highest); display: grid; place-items: center; flex: none; position: relative; }
+.row .kind svg { width: 20px; height: 20px; fill: var(--m-on-var); }
+.row.live .kind svg { fill: var(--m-primary); }
+.row.offstate .kind svg { fill: var(--m-outline); }
+.row .txt { flex: 1; min-width: 0; }
+.row .ttl { font-size: calc(15px * var(--tx, 1)); line-height: 1.3; color: var(--m-on); }
+.row .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.4; margin-top: 2px; white-space: pre-line; overflow: hidden; max-height: 2.8em; transition: max-height 280ms var(--ease); }
+.row .sum.long:not(.open) { -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent 100%); mask-image: linear-gradient(180deg, #000 52%, transparent 100%); }
+/* the selected card's description unfolds to its real height, max-content, which the Chromium 138
+   minimum can animate (interpolate-size). It used to unfold to a height measured for every card on every
+   list redraw (--full); that height went stale when the card's width changed while it was open (the
+   preview resizing, the fonts arriving), and the text was cut off. */
+.row .sum { interpolate-size: allow-keywords; }
+.row .sum.open { max-height: max-content; }
+/* one card height for every setting with a description (title + two lines), one for those without */
+.row:has(> .txt > .sum) { min-height: 70px; }
+.row:not(:has(> .txt > .sum)) { min-height: 56px; }
+.row .state { min-width: 62px; text-align: center; }
+.kidbtn.kidoff { opacity: .55; cursor: pointer; }
+.kidbtn.kidoff[aria-expanded="true"] { opacity: .85; }
+.kidbtn.kidin { cursor: default; } /* a sub-option's own sub-options: shown under it, no folding */
+.kidbtn.kidoff svg { width: 12px; height: 12px; }
+.row .sum.need { color: var(--m-warning); display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; -webkit-line-clamp: unset; }
+.row .sum.part { max-height: none; flex-wrap: nowrap; align-items: flex-start; gap: 6px; }
+.row .sum.part .ico { width: 16px; height: 16px; flex: none; fill: currentColor; margin-top: 1px; }
+.goto { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 10px 0 12px; border-radius: 999px; border: 0; background: var(--m-primary-c); color: var(--m-on-primary-c); font-size: calc(12px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
+.goto svg { width: 14px; height: 14px; fill: currentColor; }
+html:not(.touchwait) .goto:active { transform: scale(.96); }
+.tag { display: inline-flex; align-items: center; gap: 3px; font-size: calc(10px * var(--tx, 1)); font-weight: 600; padding: 1px 6px 1px 4px; border-radius: 999px; background: rgba(164,201,255,.14); color: var(--m-primary); margin-left: 6px; vertical-align: 2px; text-transform: uppercase; letter-spacing: .04em; }
+.tag svg { width: 10px; height: 10px; fill: currentColor; }
+.tag.rs { background: rgba(245,189,72,.14); color: var(--m-warning); }
+.row .state { font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; padding: 3px 9px; border-radius: 999px; flex: none; background: var(--m-c-highest); color: var(--m-on-var); }
+.row .state.on { background: var(--on-green); color: var(--on-green-ink); } /* same tokens as toggles and picked options */
+.row .state.off { background: #5c2b2b; color: #ffd9d6; }
+.replay { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--m-c-highest); display: grid; place-items: center; cursor: pointer; flex: none; }
+.replay svg { width: 18px; height: 18px; fill: var(--m-primary); }
+.ctl { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* a number or colour box sits on the right of the card, where a toggle would be: no extra line */
+.row .txt:has(> .ctl.side) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.row .txt:has(> .ctl.side) > :not(.ctl) { grid-column: 1; }
+.row .ctl.side { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 1px; align-self: center; }
+/* the card is only as tall as its text: the side box takes no line of its own */
+.row:has(> .txt > .ctl.side) { min-height: 0; }
+/* no spinner arrows in number boxes: the value stays centred (type a number instead) */
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.row .ctl.side input[type=number] { width: 64px; height: 30px; text-align: center; padding: 0 8px; border-radius: 999px; }
+/* colour settings: a pill of the colour (a checkerboard shows through what is see-through); it opens colorPop (list.js) */
+.colpill { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 10px 10px; width: 44px; height: 26px; padding: 0; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; background: linear-gradient(var(--c), var(--c)), var(--chk); cursor: pointer; flex: none; }
+.colpill:disabled { opacity: .38; cursor: default; }
+.row .ctl.side .val { min-width: 0; text-align: center; font-size: calc(9.5px * var(--tx, 1)); line-height: 1.1; }
+.ctl .opt { border: 1px solid var(--m-outline-var); background: transparent; border-radius: 999px; height: auto; min-height: 30px; max-width: 100%; padding: 5px 12px; line-height: 1.2; overflow-wrap: anywhere; text-align: center; font-size: calc(12px * var(--tx, 1)); cursor: pointer; color: var(--m-on); transition: background var(--dur) var(--ease); }
+/* option pills sit in a grid whose columns fitOpts works out from the labels and the width */
+.ctl.optgrid, .fallback .ctl.optgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.ctl.optgrid .opt { padding: 2px 6px; height: auto; min-height: 30px; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.ctl.optgrid.tight .opt { font-size: var(--tight-fs); padding-left: 3px; padding-right: 3px; white-space: nowrap; overflow-wrap: normal; } /* fitPills: short values kept on one line */
+/* the picked option wears the colours of its side in the comparison: green like Show / On for any choice
+   other than the default, grey for the default, red for Off
+   or Hide (NEG_WORD), the same tokens as the toggles and the Off / On labels (.dl7 > span) */
+.ctl .opt[aria-pressed="true"] { background: var(--on-green); border-color: var(--on-green); color: var(--on-green-ink); }
+.ctl .opt[aria-pressed="true"]:is(.def, .offw) { background: #3a3a3a; border-color: #3a3a3a; color: #fff; } /* the default (Auto, Default): neutral, like its side in the comparison */
+.ctl .opt[aria-pressed="true"].neg { background: #5c2b2b; border-color: #5c2b2b; color: #ffd9d6; }
+/* optGlide: one thumb carries the pressed colour from the old pill to the new one */
+.ctl.optgrid { position: relative; isolation: isolate; }
+/* layers: pill borders, then the gliding colour, then the labels (Max, Nov 23: the colour over the borders) */
+.ctl.optgrid > .opt > .ol { position: relative; z-index: 2; }
+.ctl.optgrid.gliding > .opt[aria-pressed="true"] { background: transparent; border-color: transparent; transition: none; }
+.ctl input[type=range] { flex: 1; min-width: 120px; accent-color: var(--m-primary); }
+.ctl .val { font-family: var(--mono); font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); min-width: 44px; text-align: right; }
+/* Material 3 switch with check/close icon in the thumb (Manager ToggleSwitch) */
+.sw { width: 52px; height: 32px; border-radius: 16px; background: var(--m-c-highest); border: 2px solid var(--m-outline); position: relative; flex: none; cursor: pointer; padding: 0; transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.sw::after { content: ""; position: absolute; left: 4px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--m-outline) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23333537' d='M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'/%3E%3C/svg%3E") center/14px no-repeat; transition: left var(--dur) var(--ease), width var(--dur) var(--ease), background-color var(--dur) var(--ease); }
+.sw[aria-checked="true"] { background: var(--on-green); border-color: var(--on-green); }
+.sw[aria-checked="true"]::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-green-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%232b5c34' d='M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'/%3E%3C/svg%3E") center/16px no-repeat; }
+/* one look for every box in a setting card, with or without a live preview */
+.ctl select, .ctl input[type=text], .ctl input[type=number], .ctl textarea {
+  background: var(--m-c-highest); color: var(--m-on); border: 1px solid var(--m-outline-var); border-radius: var(--r-s); padding: 7px 10px; font: inherit; font-size: calc(13px * var(--tx, 1)); width: 100%; max-width: 100%;
+}
+/* a long list's button (choiceDialog), drawn like the boxes above, its choices in one of the editor's dialogs */
+.selbtn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; background: var(--m-c-highest); color: var(--m-on); border: 1px solid var(--m-outline-var); border-radius: var(--r-s); padding: 7px 10px; font: inherit; font-size: calc(13px * var(--tx, 1)); text-align: left; cursor: pointer; }
+.selbtn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selbtn svg { width: 18px; height: 18px; fill: currentColor; flex: none; opacity: .8; }
+.selbtn:disabled { opacity: .5; cursor: default; }
+/* a text setting's box (textDialog): the same box, a pencil instead of the arrow */
+.txtbtn svg { width: 16px; height: 16px; }
+.chlist { max-height: min(52vh, 420px); overflow-y: auto; margin: 4px -8px 12px; overscroll-behavior: contain; }
+.chopt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: var(--m-on); font: inherit; font-size: calc(15px * var(--tx, 1)); text-align: left; cursor: pointer; }
+.chopt .rad { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--m-on-var); box-sizing: border-box; position: relative; transition: border-color .15s; }
+.chopt[aria-selected="true"] .rad { border-color: var(--m-primary); }
+.chopt[aria-selected="true"] .rad::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--m-primary); animation: pop .22s var(--spring, ease-out); }
+.chopt:active { background: rgba(255,255,255,.06); }
+.theme-yt .chopt[aria-selected="true"] .rad { border-color: #3ea6ff; } .theme-yt .chopt[aria-selected="true"] .rad::after { background: #3ea6ff; }
+.theme-glass .chopt[aria-selected="true"] .rad { border-color: #fff; } .theme-glass .chopt[aria-selected="true"] .rad::after { background: #fff; }
+.ctl textarea { min-height: 54px; resize: vertical; font-family: var(--mono); font-size: calc(12px * var(--tx, 1)); }
+.fallback .ctl { flex-wrap: nowrap; }
+/* the shared list editor (speeds, filter words, whitelists): chips plus an add field */
+/* a list's names as toggles (listChoices in list.js), two to a line like a family of switches */
+.ctl.lch2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-top: 8px; }
+.ctl.lch2.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.lchc { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 34px; }
+.lchn { flex: 1; min-width: 0; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
+/* a list's name toggles keep the size of every other toggle (Max, Dec 2) */
+.ctl.lst, .fallback .ctl.lst { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; align-items: center; }
+/* every chip is as wide as the widest one (fitPills sets the columns); text centred, remove button at the end */
+.lchip { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; min-width: 0; height: 30px; padding: 0 2px 0 8px; border-radius: 15px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; overflow: hidden; }
+.lchip .lx { width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.lchip .lx svg { width: 14px; height: 14px; fill: var(--m-on-var); }
+.lchip .lx:hover { background: rgba(255,255,255,.08); }
+.ladd { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); display: inline-flex; align-items: center; height: 30px; border-radius: 15px; border: 1px dashed var(--m-outline); padding: 0 2px 0 11px; }
+.ctl .ladd input.lin { width: 92px; border: 0; background: transparent; padding: 0; height: 28px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); outline: none; }
+.ladd .lplus { width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--m-secondary-c); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ladd .lplus svg { width: 16px; height: 16px; fill: #D8E3F8; }
+.lst button:disabled, .lst input:disabled { opacity: .5; cursor: default; }
+/* a list card's Reset: the screen Reset's look (.resetbtn) in a pill, beside the title, never adding height */
+.ttlrow { display: flex; align-items: flex-start; gap: 8px; }
+.ttlrow > .ttl { flex: 1; min-width: 0; }
+.resetbtn.lreset { flex: none; height: 26px; margin: -3px 0; padding: 0 10px 0 7px; background: var(--m-c-highest); }
+.resetbtn.lreset:hover:not(:disabled) { background: var(--m-c-highest); filter: brightness(1.15); }
+.resetbtn.lreset:disabled { background: var(--m-c-highest); }
+/* a sole list's Reset under its switch's toggle (soleList in list.js): closed it takes no room (its margin
+   cancels the column's gap); it opens with the drop-down's own timing (.kids in workbench.css) while the
+   switch is on, and the column, centred in the row, lifts the toggle by half of it */
+.sreset { display: grid; grid-template-rows: 0fr; margin-top: -6px; opacity: 0; transition: grid-template-rows 280ms var(--ease), margin-top 280ms var(--ease), opacity 280ms var(--ease); }
+.sreset > div { min-height: 0; overflow: hidden; display: flex; justify-content: flex-end; }
+.sreset .resetbtn.lreset { margin: 0; }
+.unit:has(> .kids.open > .kin > .row.lsole:not(.dis):not(.hide)) > .row > .side > .sreset { grid-template-rows: 1fr; margin-top: 0; opacity: 1; }
+.lsole .ttl:empty { display: none; }
+.row > .side:has(> .sreset) { margin: -6px -6px -6px 0; align-items: center; } .row .side:has(> .sreset) > :is(.lt7, .sw) { margin-right: 0; } .sreset > div { justify-content: center; } /* Reset centred under its toggle (Max, Nov 30: Comments carousel filter); the toggle's overhang moves to the pair */ /* the pair may use the row's padding: a short card keeps its height and its toggle rises like the others */
+.lerr { grid-column: 1 / -1; flex-basis: 100%; font-size: calc(11.5px * var(--tx, 1)); color: var(--m-error); }
+/* the list editor's field (Max, Nov 30: Custom filter was not animated): it widens and lights up while typed in, its
+   + comes up once there is something to add, a message slides in under it (list.js listFlip/listNope move the chips) */
+.ladd { transition: border-color var(--dur, .2s) ease, background-color var(--dur, .2s) ease, box-shadow var(--dur, .2s) ease; }
+.ladd:focus-within { border-style: solid; border-color: var(--m-primary); background-color: color-mix(in srgb, var(--m-primary) 8%, transparent); }
+.ctl .ladd input.lin { transition: width var(--spring-dur) var(--spring); }
+.ctl .ladd:focus-within input.lin, .ctl .ladd.has input.lin { width: 148px; }
+.ladd .lplus { transition: transform var(--spring-dur) var(--spring), opacity var(--dur, .2s) ease, background-color var(--dur, .2s) ease; }
+.ladd:not(.has) .lplus { transform: scale(.78); opacity: .5; }
+.ladd.has .lplus { background-color: var(--m-primary); }
+.ladd.has .lplus svg { fill: var(--m-on-primary, #0b1d36); }
+.lerr { transition: opacity .2s ease, transform .28s var(--spring); }
+@starting-style { .lerr { opacity: 0; transform: translateY(-4px); } }
+.lchip.lghost { box-sizing: border-box; }
+.ctl a.opt.linkbtn { display: inline-flex; align-items: center; gap: 6px; color: var(--m-primary, #3ea6ff); text-decoration: none; width: max-content; } .ctl a.opt.linkbtn svg { width: 16px; height: 16px; fill: currentColor; } /* an info row's website (linkFor) */
+.ctl .opt.actbtn { display: inline-flex; align-items: center; gap: 6px; color: var(--m-primary, #3ea6ff); width: max-content; } .ctl .opt.actbtn svg { width: 16px; height: 16px; fill: currentColor; } /* a row that runs something in Morphe (actionFor) */
+.lhint { grid-column: 1 / -1; flex-basis: 100%; font-size: calc(12px * var(--tx, 1)); line-height: 1.35; color: var(--m-on-var, #aaa); } /* a list filled from somewhere else (channel whitelists): where to add to it */
+/* option pills always wrap onto new lines and grow with their text, so it never spills past the border */
+.fallback .ctl:has(.opt) { flex-wrap: wrap; }
+.search { margin: 12px 12px 0; display: flex; align-items: center; gap: 8px; background: var(--m-c-high); border-radius: 999px; padding: 0 16px; height: 48px; }
+.search svg { width: 20px; height: 20px; fill: var(--m-on-var); flex: none; }
+.search input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: none; }
+
+.snack { position: absolute; left: 12px; right: 12px; bottom: 14px; background: var(--m-on); color: #1A1C1E; border-radius: var(--r-s); padding: 10px 12px 10px 16px; font-size: calc(13px * var(--tx, 1)); display: flex; gap: 10px; align-items: center; z-index: 60; transform: translateY(140%); opacity: 0; transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease); box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+.snack.show { transform: none; opacity: 1; }
+.snack .m { flex: 1; min-width: 0; line-height: 1.35; }
+.snack code { font-family: var(--mono); font-size: calc(11px * var(--tx, 1)); color: #555; word-break: break-all; }
+.snack button { border: 0; background: transparent; color: #005FAC; font-weight: 600; cursor: pointer; padding: 6px 8px; }
+
+/* dialog (Manager AppDialog: 28dp corners, 0.95 scale-in, 220ms) */
+/* the scrim fades only its own colour, so a popup that grows out of its row (openDialog) is solid from
+   the first frame; .closing keeps it on screen while it shrinks back into the row */
+.dlgscrim { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px; visibility: hidden; pointer-events: none; transition: visibility 0s linear calc(var(--dur) / 1.5); --scrim: rgba(0,0,0,.55); }
+/* the dark layer fades by opacity (the compositor draws it), not by repainting a colour every frame */
+.dlgscrim::before { content: ""; position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity calc(var(--dur) / 1.5) var(--ease); }
+.dlgscrim.open { visibility: visible; pointer-events: auto; transition: none; }
+.dlgscrim.open::before { opacity: 1; }
+.dlgscrim.closing { visibility: visible; }
+.dlgscrim > .dlg { position: relative; will-change: transform, opacity; }
+.dlg { width: 100%; max-width: 380px; background: var(--m-c-high); border-radius: var(--r-xl); padding: 24px; opacity: 0; transform: scale(.95); transition: transform calc(var(--spring-dur) / 1.5) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); } /* 1.5x as fast (Max, Nov 24) */
+.dlgscrim.open .dlg { opacity: 1; transform: none; }
+.dlg .di { width: 40px; height: 40px; margin: 0 auto 12px; display: grid; place-items: center; }
+.dlg .di svg { width: 28px; height: 28px; fill: var(--m-warning); }
+.dlg h2 { margin: 0 0 8px; font-size: calc(22px * var(--tx, 1)); font-weight: 500; text-align: center; color: var(--m-on); text-wrap: balance; }
+.dlg p { margin: 0 0 12px; color: var(--m-on-var); font-size: calc(14px * var(--tx, 1)); line-height: 1.5; text-align: center; }
+.dlg ul { margin: 0 0 16px; padding: 10px 14px; list-style: none; background: var(--m-c); border-radius: var(--r-m); max-height: 160px; overflow: auto; display: grid; gap: 6px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); }
+.dlg .dbody { max-height: min(46vh, 340px); overflow: auto; margin: 0 0 16px; overscroll-behavior: contain; } /* Morphe's own dialog texts (confirmChange, the app's mirrored dialogs): long ones scroll inside the dialog */
+.dlg .dbody > :last-child { margin-bottom: 0; }
+.dlg .dbody ul { max-height: none; margin-bottom: 12px; text-align: left; }
+.dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
+.dlg .dbody textarea.ndin { min-height: 120px; resize: vertical; }
+.dlg .acts { display: grid; gap: 8px; }
+/* the buttons never touch what is above them (Max, Dec 2: a setting's pill in a popup sat right on Done); a text's own
+   margin below (12 to 16 px) collapses with this one, so dialogs that had their room keep it */
+.dlgscrim:not(.low) > .dlg > .acts { margin-top: 12px; }
+.dbtn { height: 52px; border-radius: 999px; border: 0; font-size: calc(14px * var(--tx, 1)); font-weight: 600; cursor: pointer; }
+.dbtn:disabled { opacity: .38; cursor: default; } /* a Reset or Default with nothing to reset (list.js resetGuard) */
+.dbtn.primary { background: var(--m-primary); color: var(--m-on-primary); }
+.dbtn.tonal { background: var(--m-secondary-c); color: #D8E3F8; }
+html:not(.touchwait) .dbtn:active { transform: scale(.98); }
+.dbtn.text { background: transparent; color: var(--m-primary); height: 44px; }
+.dbtn.text.neg { color: #ffb4ab; } /* resetting changes: the quiet, red-text choice */
+.dbtn.primary.neg { background: #8c1d18; color: #ffdad6; }
+.restarting { position: absolute; inset: 0; background: #000; z-index: 80; display: grid; place-items: center; opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+.restarting.on { opacity: 1; pointer-events: auto; }
+.restarting .logo { width: 72px; height: 72px; border-radius: 20px; background: linear-gradient(135deg, var(--m-brand-1), var(--m-brand-2)); }
+/* the logo pulses only while the restart screen is up: hidden, it kept the phone drawing frames forever (performance) */
+.restarting.on .logo { animation: pulse 0.9s var(--ease) infinite alternate; }
+@keyframes pulse { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.05); opacity: 1; } }
+.exitflash { animation: exitflash 700ms var(--ease); }
+@keyframes exitflash { 0% { transform: none; opacity: 1; } 45% { transform: translateX(40px); opacity: 0; } 55% { transform: translateX(-30px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* tutorial */
+.tut { position: absolute; inset: 0; z-index: 90; background: rgba(12,14,17,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; gap: 18px; opacity: 0; pointer-events: none; transition: opacity 300ms var(--ease); }
+.tut.on { opacity: 1; pointer-events: auto; }
+/* A short screen (a phone held sideways, a small window): the tutorial scrolls instead of being cut at
+   both ends. The auto margins centre it while it fits and let it start at the top when it doesn't
+   (centring alone pushes the title above the top, out of reach). */
+.tut { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; justify-content: flex-start; }
+.tut > * { flex-shrink: 0; } /* nothing is squeezed under its neighbour: the page scrolls */
+.tut > :first-child { margin-top: auto; }
+.tut > :last-child { margin-bottom: auto; }
+@media (max-height: 520px) { .tut { padding: 10px 16px; gap: 10px; } .tut h2 { font-size: calc(18px * var(--tx, 1)); } }
+.tut h2 { margin: 0; font-size: calc(22px * var(--tx, 1)); font-weight: 500; text-align: center; color: var(--m-on); }
+.tut .tsub { margin: -10px 0 0; font-size: calc(13px * var(--tx, 1)); color: var(--m-on-var); text-align: center; }
+.tut .tstage { position: relative; width: 300px; max-width: 100%; aspect-ratio: 16/9; border-radius: var(--r-l); overflow: hidden; background: linear-gradient(180deg,#2b4c7e 0%,#5a7fb5 55%,#2f5233 56%,#1d3320 100%); box-shadow: 0 0 0 1px #333; }
+.tut .tbtns { position: absolute; top: 10px; right: 10px; display: flex; }
+.tut .tb { width: 40px; height: 40px; margin-left: 6px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.35); transition: opacity 280ms var(--ease), width 280ms var(--ease), margin 280ms var(--ease), outline-color 200ms; outline: 2px solid transparent; outline-offset: 2px; position: relative; }
+.tut .tb svg { width: 24px; height: 24px; fill: #fff; }
+.tut .tb.sel { outline-color: var(--ring-on); }
+.tut .tb.off { opacity: 0; width: 0; margin-left: 0; outline-color: transparent; }
+.tut .tb.ghost { opacity: .6; outline: 1.5px dashed var(--yt-red); }
+.tut .tring { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--yt-red); clip-path: inset(0 100% 0 0); }
+.tut .tring.go { animation: press .48s linear forwards; }
+.tut .steps { display: flex; gap: 2px; }
+.tut .steps button { border: 0; background: transparent; padding: 10px 3px; cursor: pointer; }
+.tut .steps button i { display: block; width: 26px; height: 5px; border-radius: 3px; background: var(--m-c-highest); transition: background var(--dur), transform var(--dur-short); }
+.tut .steps button.done i { background: rgba(164,201,255,.4); }
+.tut .steps button.on i { background: var(--m-primary); transform: scaleY(1.3); }
+.tut .steps button:hover i { background: rgba(164,201,255,.7); }
+.tut .tlist { position: relative; width: 300px; max-width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--r-l); background: #2a2c31; overflow: hidden; transition: background var(--dur) var(--ease); }
+.tut .tlist.sel { background: var(--m-secondary-c); }
+.tut .tlist .state { font-size: calc(12px * var(--tx, 1)); font-weight: 500; padding: 3px 8px; border-radius: 6px; background: var(--on-green); color: var(--on-green-ink); }
+.tut .tlist .state.off { background: #5c2b2b; color: #ffd9d6; }
+.tut .tlist .lt7 { pointer-events: none; height: 26px; font-size: calc(11px * var(--tx, 1)); }
+.tut .tlist .lt7 { width: 92px; }
+.tut .tl-t { flex: 1; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
+.tut .tl-t small { display: block; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
+.tut .tl-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--yt-red); }
+.tut .tl-bar.go { animation: bar .48s linear var(--press-lead, 0ms) forwards; }
+.tut .tb.charging svg { opacity: .6; transition: opacity .48s linear; }
+.tut .tb.reveal { animation: revealk .34s var(--ease); }
+.tfinger { z-index: 95; }
+.tut .tcap { min-height: 44px; text-align: center; font-size: calc(16px * var(--tx, 1)); color: var(--m-on); max-width: 300px; line-height: 1.4; }
+.tut .tdemo { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 300px; max-width: 100%; }
+.tut .tbar7 { position: relative; display: none; align-items: center; gap: 6px; width: 100%; height: 34px; padding: 0 6px; border-radius: 10px; background: #2a2c31; }
+.tut .tbar7 { display: flex; } /* always there, as in the app */
+.tut .tpill { display: inline-flex; align-items: center; gap: 2px; font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: var(--m-on); padding: 4px 6px; border-radius: 8px; }
+.tut .tpill svg { width: 16px; height: 16px; fill: currentColor; }
+.tut .tsp { flex: 1; }
+.tut .tic { display: grid; place-items: center; width: 26px; height: 26px; }
+.tut .tic svg { width: 18px; height: 18px; fill: var(--m-on); }
+.tut .tseg { position: relative; display: grid; grid-template-columns: 1fr 1fr; border-radius: 999px; padding: 2px; background: #303134; isolation: isolate; }
+.tut .tseg::before { content: ""; position: absolute; z-index: -1; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px; background: var(--m-brand-1); transform: translateX(100%); transition: transform var(--spring-dur-l) var(--spring), background-color 300ms var(--ease); }
+.tut .tseg:has(#tOrig.on)::before { transform: none; background: var(--yt-red); }
+.tut .tseg b { font-size: calc(10px * var(--tx, 1)); font-weight: 600; padding: 3px 7px; text-align: center; border-radius: 999px; color: var(--m-on-var); transition: color 300ms var(--ease); }
+.tut .tseg #tOrig.on { color: #fff; }
+.tut .tseg #tMorphe.on { color: #fff; }
+.tut .tq { position: absolute; inset: 3px 3px 3px 3px; border-radius: 14px; background: var(--m-c-highest); color: var(--m-on); font-size: calc(13px * var(--tx, 1)); display: flex; align-items: center; padding: 0 10px; opacity: 0; pointer-events: none; clip-path: inset(0 var(--cr, 0px) 0 var(--cl, 50%) round 14px); transition: clip-path 300ms var(--ease), opacity 120ms linear 180ms; }
+.tut .tq.show { opacity: 1; clip-path: inset(0 round 14px); transition: clip-path 300ms var(--ease), opacity 80ms linear; }
+.tut .tq span { white-space: pre; overflow: hidden; }
+.tut .tq::after { content: ""; width: 1px; height: 14px; background: var(--m-primary); margin-left: 1px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.tut .tpick { position: absolute; inset: 8px; border-radius: 10px; background: rgba(28,30,34,.96); opacity: 0; transform: scale(.96); transition: opacity 200ms, transform 200ms; pointer-events: none; z-index: 5; }
+.tut .tpick { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 3px; padding: 6px; background: #212121; }
+.tut .tpg span { display: flex; align-items: center; gap: 6px; padding: 5px 6px; font-size: calc(10.5px * var(--tx, 1)); font-weight: 500; color: #f1f1f1; border-radius: 6px; }
+.tut .tpg span svg { width: 14px; height: 14px; fill: #f1f1f1; flex: none; }
+.tut .tpg span.hit { background: rgba(255,255,255,.14); }
+.tut .tpick.show { opacity: 1; transform: none; }
+.tut .tstage.stock { filter: saturate(.7); }
+/* the tabs keep their space when switched off, so nothing on the page moves */
+.tut .ttabs { display: flex; gap: 4px; width: 100%; overflow: hidden; opacity: 0; transform: translateY(-6px); transition: opacity .3s var(--ease), transform .3s var(--ease); }
+.tut .tdemo.grouped .ttabs { opacity: 1; transform: none; }
+.tut .tseek { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 3px; background: rgba(255,255,255,.3); }
+.tut .tseek > div { width: 30%; height: 3px; background: #ff0033; }
+.tut .tseek { opacity: .4; filter: grayscale(1); } /* like the editor: a part another tab changes is greyed */
+/* stand-ins for other screens: the watch page and its comments */
+.tut .tview { position: absolute; inset: 0; z-index: 3; background: #0f0f0f; opacity: 0; transition: opacity .3s var(--ease); display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
+.tut .tstage[data-view="watch"] .tview[data-v="watch"], .tut .tstage[data-view="comments"] .tview[data-v="comments"] { opacity: 1; }
+.tut .tv-vid { height: 56%; flex: none; background-size: cover !important; transition: height .3s var(--ease); }
+.tut .tv-vid.short { height: 34%; }
+.tut .tv-l { height: 7px; margin: 0 10px; border-radius: 4px; background: #3a3a3a; }
+.tut .tv-l.w80 { width: 75%; background: #e8e8e8; } .tut .tv-l.w50 { width: 45%; }
+.tut .tv-chips { display: flex; gap: 5px; margin: 2px 10px 0; } .tut .tv-chips i { width: 44px; height: 16px; border-radius: 8px; background: #272727; }
+.tut .tv-h { margin: 0 10px; font-size: calc(10px * var(--tx, 1)); font-weight: 600; color: #f1f1f1; }
+.tut .tv-c { display: flex; gap: 7px; align-items: center; margin: 0 10px; }
+.tut .tv-c b { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+.tut .tv-c span { display: grid; gap: 3px; flex: 1; } .tut .tv-c i { height: 5px; border-radius: 3px; background: #3a3a3a; } .tut .tv-c i.w40 { width: 35%; background: #8a8a8a; } .tut .tv-c i.w80 { width: 80%; }
+/* the screen menu, with its two settings at the end as in the app */
+.tut .tpick { display: flex; flex-direction: column; justify-content: space-between; }
+.tut .tpg { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.tut .tpg.many { grid-template-columns: 1fr 1fr 1fr; gap: 1px 3px; }
+.tut .tpg span.sm { font-size: calc(8.5px * var(--tx, 1)); padding: 3px 5px; }
+.tut .tpfoot { display: grid; gap: 3px; border-top: 1px solid #3a3a3a; padding-top: 4px; }
+.tut .tprow { display: flex; align-items: center; justify-content: space-between; font-size: calc(10px * var(--tx, 1)); color: #f1f1f1; padding: 0 4px; }
+.tut .tprow .sw { transform: scale(.55); transform-origin: right center; margin: -7px 0; }
+.tut .tseg3 { display: flex; border-radius: 999px; background: #303134; padding: 2px; }
+.tut .tseg3 b { font-size: calc(9px * var(--tx, 1)); font-weight: 600; padding: 2px 7px; border-radius: 999px; color: #aaa; transition: background .3s var(--ease), color .3s var(--ease); }
+.tut .tseg3 b.on { background: #3ea6ff; color: #0f0f0f; }
+/* the card appears once something is tapped, and morphs when the list design changes */
+.tut .tlist { transition: background var(--dur) var(--ease), opacity .35s var(--ease), transform .45s cubic-bezier(.3,1.35,.45,1); }
+.tut .tlist.pre { opacity: 0; transform: translateY(10px) scale(.96); }
+.tut .tlist.morph > * { animation: tmorph .35s var(--ease); }
+@keyframes tmorph { from { opacity: 0; transform: translateY(4px); } }
+.tut .ttabs span { flex: none; font-size: calc(11px * var(--tx, 1)); font-weight: 500; padding: 5px 9px; border-radius: 6px; background: #272727; color: #f1f1f1; transition: background var(--dur), color var(--dur); }
+.tut .ttabs span.on { background: #f1f1f1; color: #0f0f0f; }
+.tut .tlist { flex-wrap: wrap; }
+/* the last page: the real style choices, in place of the preview (the demo keeps its height) */
+.tut .tstyle { display: none; width: 100%; gap: 12px; padding: 14px; align-content: center; border-radius: var(--r-l); background: #2a2c31; }
+.tut .tdemo[data-page="style"] .tstyle { display: grid; }
+.tut .tdemo[data-page="style"] .tstage, .tut .tdemo[data-page="style"] .ttabs { display: none; }
+.tut .tsrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: var(--m-on); }
+.tut .tsrow .seg3 button { font-size: calc(11.5px * var(--tx, 1)); padding: 6px 10px; }
+.tut .tcap b { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--m-primary); color: var(--m-on-primary, #00315c); font-size: calc(13px * var(--tx, 1)); vertical-align: 2px; }
+.tut .tcap small { display: block; font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); margin-top: 2px; }
+.tut .ok { height: 48px; min-width: 160px; padding: 0 28px; border-radius: 999px; border: 0; font-size: calc(15px * var(--tx, 1)); font-weight: 600; color: #fff; background: linear-gradient(90deg, var(--m-brand-1), var(--m-brand-2)); cursor: pointer; opacity: 0; transform: translateY(8px); transition: opacity 300ms var(--ease), transform 300ms var(--ease); pointer-events: none; }
+.tut .ok.show { opacity: 1; transform: none; pointer-events: auto; }
+.tut .wait { font-size: calc(12px * var(--tx, 1)); color: var(--m-outline); height: 16px; }
+
+/* Import / Export, as Morphe's dialog (list.js importExportDialog) */
+/* a text setting's dialog field (textDialog), drawn like Import / Export's text */
+.dlg .dtext { display: block; resize: none; overflow: hidden; max-height: 40vh; word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
+.dlg .dtext:focus { outline-color: var(--m-primary); }
+/* a dialog's text field has the keyboard: the dialog rides up under the top bar and back (press.js dlgTypeLift) */
+.dlg { translate: 0 var(--dlg-type-y, 0px); }
+.dlg.dtyping { transition: translate var(--spring-dur) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); }
+.dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: 180px; max-height: 46vh; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
+.dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
+
+/* a row that runs something in Morphe (Clear saved loop counts, Import / Export): a compact pill on the
+   right of its card, where the toggles sit */
+.actpill { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 999px; border: 0; background: var(--m-c-high, #272727); color: var(--m-primary, #3ea6ff); font: inherit; font-size: calc(12.5px * var(--tx, 1)); font-weight: 500; cursor: pointer; white-space: nowrap; }
+.actpill svg { width: 15px; height: 15px; fill: currentColor; }
+.theme-yt .actpill { background: #272727; color: #3ea6ff; }
+.theme-glass .actpill { background-color: var(--g-ctl); box-shadow: var(--g-ctl-edge); }
+html:not(.touchwait) .actpill:active { filter: brightness(1.25); }
+/* Morphe design: the same card list as Glass (Max, Nov 24): every setting its own rounded card, a hair apart; rows that belong together (a unit, a shared sub-screen, a zone grid) stay one card */
+/* Morphe design = Morphe Manager's settings cards (Max, Nov 28): the fill is Manager's cardFill(), surface raised
+   3dp (surface #1A1C1E with its primary tint at 8%), and every card has Manager's 1dp edge (CardBorder: the outline
+   variant lifted to 2.5:1 contrast on the background) */
+.phone.theme-m3:not(.theme-glass) { --m-c: #252A30; --m-card-edge: #5B5E65; }
+.phone.theme-m3:not(.theme-glass) .group > :is(.row, .unit, .zgrid, .shared) { box-shadow: inset 0 0 0 1px var(--m-card-edge); }
+.theme-m3 .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards (Max, Dec 1) */
+.theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; }
+.theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
+.theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
+
+/* a focused field scrolled under the pinned preview hides its caret (list.js caretCheck) */
+#list .caretoff { caret-color: transparent !important; }
+
+/* ---------- value wheel (press.js wheelHTML): a drum of values turning about its level axis, upright at the
+   right side of the card and nearly as tall as it (it reaches into the card's padding), so the card keeps
+   the height its title and description give it ---------- */
+.ctl.whl { position: relative; }
+.row .ctl.side.whl { align-self: stretch; margin: -9px 0; }
+.ctl.whl .wsrc { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: 0; top: 0; }
+.ctl.whl .val { display: none; }
+.wheel { position: relative; width: 58px; height: 100%; min-height: 50px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline: none; border-radius: 14px;
+  background: var(--m-c-highest); -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(180deg, transparent, #000 22%, #000 78%, transparent); }
+.wheel.turning { cursor: grabbing; }
+.wheel.off { opacity: .45; cursor: default; }
+.wheel:focus-visible { box-shadow: 0 0 0 2px var(--m-primary); }
+.wheel .wlens { position: absolute; left: 4px; right: 4px; top: 50%; height: 22px; translate: 0 -50%; border-radius: 8px; background: var(--m-secondary-c); }
+.wheel .wtrack { position: absolute; inset: 0; }
+.wheel .wi { position: absolute; left: 0; right: 0; top: 50%; margin-top: -9px; height: 18px; line-height: 18px; text-align: center; font-size: calc(14px * var(--tx, 1)); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: color-mix(in srgb, var(--m-on) calc(var(--wn, 0) * 100%), var(--m-on-var)); font-weight: calc(400 + var(--wn, 0) * 200); will-change: transform, opacity; }
+.wheel .wi.gone { display: none; }
+.theme-yt .wheel { background: #272727; }
+.theme-yt .wheel .wlens { background: #3f3f3f; }
+.theme-yt .wheel .wi { color: color-mix(in srgb, #f1f1f1 calc(var(--wn, 0) * 100%), #aaa); }
+/* glass: the drum is a clear capsule, its middle a lens, the values blur as they turn away */
+.theme-glass .wheel { background: var(--g-ctl, rgba(255,255,255,.08)); box-shadow: var(--g-ctl-edge, none); }
+.theme-glass .wheel .wlens { background: var(--g-knob-paint-top), var(--g-knob-tint); box-shadow: var(--g-thumb-edge); }
+.theme-glass .wheel .wi { filter: blur(var(--wb, 0px)); }
+/* the edit pill above the keyboard */
+.vpill { position: absolute; left: 12px; right: 12px; bottom: 10px; z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 28px;
+  background: var(--m-c-highest); color: var(--m-on); box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.vpill .vpt { flex: 1; min-width: 0; display: grid; }
+.vpill .vpt b { font-size: calc(13px * var(--tx, 1)); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vpill .vpt span { font-size: calc(11px * var(--tx, 1)); color: var(--m-on-var); }
+.vpill .vpin { width: 92px; height: 40px; box-sizing: border-box; border-radius: 20px; border: 1.5px solid var(--m-primary); background: transparent; color: inherit; font: inherit; font-size: calc(17px * var(--tx, 1)); text-align: center; font-variant-numeric: tabular-nums; outline: none; }
+.vpill.bad .vpin { border-color: var(--m-error); color: var(--m-error); }
+.vpill .vpok { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--m-primary); display: grid; place-items: center; cursor: pointer; }
+.vpill .vpok svg { width: 22px; height: 22px; fill: var(--m-on-primary); }
+.theme-yt .vpill { background: #282828; }
+.theme-yt .vpill .vpin { border-color: #3ea6ff; }
+.theme-yt .vpill .vpok { background: #3ea6ff; }
+.theme-yt .vpill .vpok svg { fill: #0f0f0f; }
+.theme-glass .vpill { background: var(--gx-dlg, var(--g-dlg)); -webkit-backdrop-filter: var(--gx-dlg-fx, blur(24px)); backdrop-filter: var(--gx-dlg-fx, blur(24px)); box-shadow: var(--g-dlg-edge), 0 8px 28px rgba(0,0,0,.4); }
+.theme-glass .vpill .vpin { border-color: var(--g-fill); }
+.theme-glass .vpill .vpok { background: var(--g-fill); }
+/* (a class on body, not body:has(#app.vediting): that rule made every change anywhere in the page work out the styles of
+   the whole page again, about 40 % of what each tap on a toggle cost: tapping one quickly froze the page, Max, Dec 2) */
+body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
+/* a dialog never runs past the screen (Max, Nov 25: popups were cut off at the top and bottom in landscape):
+   it is at most as tall as the space inside the scrim, and its contents scroll */
+.dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+@media (orientation: landscape) and (max-height: 520px) { .dlgscrim { padding: 12px 24px; } }
+
+/* The colour picker (colorPop, list.js). .low: it sits under the preview, which stays in view and undimmed; beside the
+   preview (wide layouts) it sits over the list's column. */
+.dlgscrim.low { place-items: end center; padding-top: calc(var(--dlg-top, 0px) + 8px); padding-left: calc(var(--dlg-left, 0px) + 12px); padding-right: 12px; padding-bottom: calc(12px + var(--dlg-kb, 0px)); }
+/* (the dim keeps to below the preview even when a tall dialog rises over it, lowFit --dlg-dim: the preview stays bright
+   so a colour can still be followed live) */
+.dlgscrim.low::before { top: var(--dlg-dim, var(--dlg-top, 0px)); left: var(--dlg-left, 0px); }
+.dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
+.dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
+.dlgscrim.low > .dlg > .acts { flex: none; }
+/* short room under the preview: the colour square gives up height first, down to 96px; past that nothing is squashed
+   (the bars, the hex box and the buttons laid over each other on a narrow phone, Max, Dec 2): the dialog rises over
+   the preview's lower part instead (lowFit), as a popup only shows for a moment */
+.dlgscrim.low .cpk { flex: 0 1 auto; min-height: min-content; grid-template-rows: minmax(96px, 150px); grid-auto-rows: auto; }
+.dlgscrim.low .cpsv { height: auto; }
+.dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dlg .cpsv { position: relative; height: clamp(96px, 22vh, 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }
+.dlg .cpbar { position: relative; height: 22px; border-radius: 999px; cursor: pointer; }
+.dlg .cphue { background: linear-gradient(to right, red, #ff0 17%, lime 33%, cyan 50%, blue 67%, #f0f 83%, red); }
+.dlg .cpalpha { background: linear-gradient(to right, transparent, var(--rgb)), var(--chk); }
+.dlg .cpknob { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; box-sizing: border-box; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.4); background: var(--rgb); pointer-events: none; }
+.dlg .cpsv .cpknob { left: calc(var(--sx) * 100%); top: calc(var(--vy) * 100%); }
+.dlg .cphue .cpknob { left: calc(var(--hx) * 100%); top: 50%; background: var(--hue); }
+.dlg .cpalpha .cpknob { left: calc(var(--ax) * 100%); top: 50%; background: linear-gradient(var(--now), var(--now)), var(--chk); }
+.dlg .cprow { display: flex; align-items: center; gap: 10px; }
+.dlg .cpsw { width: 36px; height: 36px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); background: linear-gradient(var(--c), var(--c)), var(--chk); }
+.dlg .cpsw.now { --c: var(--now); margin-left: -18px; box-shadow: 0 0 0 3px var(--m-c-high), inset 0 0 0 1px rgba(255,255,255,.25); }
+.dlg .cphex { flex: 1 1 auto; min-width: 0; padding: 9px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: calc(15px * var(--tx, 1))/1.2 "Roboto Mono", ui-monospace, monospace; text-transform: uppercase; }
+.dlg .acts.cpacts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* buttons side by side in one row are one size (Max, Nov 29: OK, Cancel and Default differed) */
+.dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
+
+/* typing in the list (press.js typingLift; Max, Dec 1): the card of the box being typed in glides up to just under
+   the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
+.group.typinggroup { overflow: visible; }
+#list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (press.js typingFill) */
+#list .typing7.typeback { box-shadow: none; }
+#list .typing7.typestill { transition: none; }
+#scroller.typingon { overscroll-behavior: contain; }
+/* a channel whitelist's field takes a channel link or ID (Max, Dec 1), so it is wider; its hint sits under it */
+.ctl .ladd input.lin[data-lin$="_channel_whitelist"] { width: 132px; }
+.ctl .ladd:focus-within input.lin[data-lin$="_channel_whitelist"], .ctl .ladd.has input.lin[data-lin$="_channel_whitelist"] { width: 210px; }
+.ctl.lst .lhint { grid-column: 1 / -1; justify-self: start; margin-left: calc(-1 * var(--lcenter, 0px)); font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); }
+/* an info note (isNote, list.js; Max, Dec 1): Morphe's explaining text, drawn as plain text with an info icon between
+   the cards, never as a card or pill (those are for settings). Every design. */
+#list .row.note { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding-top: 4px; padding-bottom: 4px; }
+#list > .row.note::before, #list > .row.note::after { display: none; }
+#list .row.note .ttl { font-size: calc(13px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); }
+#list .row.note .sum { font-size: calc(12.5px * var(--tx, 1)); color: var(--m-on-var); }
+#list .row.note .noteico { width: calc(16px * var(--tx, 1)); height: calc(16px * var(--tx, 1)); fill: currentColor; flex: none; margin-right: 6px; vertical-align: -3px; opacity: .85; }
+#list .row.note .linkbtn { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; min-height: 0; color: var(--m-primary); text-decoration: underline; text-underline-offset: 2px; }
+#list .row.note .linkbtn svg { display: none; }
+/* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
+   lists them with Morphe's drag handles (list.js orderDialog) */
+/* (as wide as what it shows, not the card's width: Max, Dec 1, the empty space looked awkward) */
+.selbtn.ordbtn { width: auto; max-width: 100%; justify-content: flex-start; gap: 14px; }
+.ordbtn .ordic { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; }
+.ordbtn .ordic svg { width: 16px; height: 16px; flex: none; }
+.ordbtn .ordic b { font-size: 12px; font-weight: 500; }
+.ordbtn > svg { width: 18px; height: 18px; flex: none; }
+.ordlist { display: grid; max-height: min(60vh, 432px); overflow: auto; overscroll-behavior: contain; }
+.ordrow { display: flex; align-items: center; gap: 12px; min-height: 48px; position: relative; background: inherit; }
+.ordrow.dim .ordl { opacity: .5; }
+.ordrow.drag { opacity: .7; z-index: 1; }
+.ordl { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; font-size: 16px; }
+.ordl svg { width: 22px; height: 22px; flex: none; }
+.ordh { width: 48px; height: 48px; flex: none; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.ordh svg { width: 24px; height: 24px; }
+
+/* Settings menu filter (list.js menuFilterDialog): YouTube's settings items with a Hide / Show switch each */
+.mfrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.mfrow .mfl { flex: 1; min-width: 0; }
+.mfrow.cat .mfl { font-weight: 500; }
+.mfrow.kid { padding-left: 16px; }
+.mfrow.dim { opacity: .45; }
+.mfrow .lt7 { flex: none; }
+/* "New": a setting or list value Morphe added since the previews were reviewed (isNewKey, core.js; Max, Dec 2),
+   green in every design and theme (:not(#_) outranks the designs' own .tag colours) */
+.tag.new:not(#_) { background: color-mix(in srgb, var(--m-success) 18%, transparent); color: var(--m-success); padding: 1px 6px; }
+/* In a centred pill the value's name stays in the pill's middle and its New tag sits centred under it (Max, Dec 2:
+   Auto captions visibility, "Default" was not centred in its pill: name and tag were centred together, and a
+   pill has no room for a tag on both sides of the name) */
+.ctl.optgrid > .opt > .ol > .tag.new { display: flex; width: max-content; margin: 2px auto 0; vertical-align: 0; }

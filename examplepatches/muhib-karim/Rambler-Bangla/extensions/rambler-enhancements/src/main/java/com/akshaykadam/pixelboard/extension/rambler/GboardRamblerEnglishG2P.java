@@ -1,0 +1,951 @@
+package com.akshaykadam.pixelboard.extension.rambler;
+
+import java.util.ArrayList;
+import java.util.Set;
+
+/**
+ * Rule-based English Grapheme-to-Phoneme (G2P) to Bangladeshi Bengali phonological converter.
+ * Handles arbitrary unseen English words as well as {@code <English stem> + <Bengali suffix>}
+ * hybrids (e.g., {@code outpute -> আউটপুটে}, {@code keyboarde -> কিবোর্ডে},
+ * {@code projecter -> প্রজেক্টের}, {@code ramblarer -> রাম্বলারের}) without manual per-word patches.
+ */
+public final class GboardRamblerEnglishG2P {
+    private static final String[][] BN_ENCLITIC_SUFFIXES = new String[][] {
+            {"gulote", "গুলোতে"},
+            {"guloke", "গুলোকে"},
+            {"gulor", "গুলোর"},
+            {"gulo", "গুলো"},
+            {"gula", "গুলা"},
+            {"take", "টাকে"},
+            {"tate", "টাতে"},
+            {"tar", "টার"},
+            {"tai", "টাই"},
+            {"tao", "টাও"},
+            {"ta", "টা"},
+            {"ti", "টি"},
+            {"ke", "কে"},
+            {"te", "তে"},
+            {"er", "ের"},
+            {"ra", "রা"},
+            {"r", "র"},
+            {"e", "ে"}
+    };
+
+    private static final class Ph {
+        final String code;
+        final boolean isVowel;
+
+        Ph(String code, boolean isVowel) {
+            this.code = code;
+            this.isVowel = isVowel;
+        }
+    }
+
+    private GboardRamblerEnglishG2P() {
+    }
+
+    /** Returns true if {@code lo} is in {@code englishSet} or is an English stem + Bengali suffix. */
+    public static boolean isEnglishOrInflected(String lo, Set<String> englishSet) {
+        if (!isAsciiLower(lo)) {
+            return false;
+        }
+        if (englishSet != null && englishSet.contains(lo)) {
+            return true;
+        }
+        return findInflectedStem(lo, englishSet) != null;
+    }
+
+    /**
+     * Converts an unseen English word (or English stem + Bengali case suffix) to natural
+     * Bangladeshi Bengali loanword orthography.
+     */
+    public static String transliterate(String lo, Set<String> englishSet) {
+        if (!isAsciiLower(lo)) {
+            return null;
+        }
+        if (englishSet == null || !englishSet.contains(lo)) {
+            String[] split = findInflectedStem(lo, englishSet);
+            if (split != null) {
+                String stem = split[0];
+                String sufRom = split[1];
+                String sufBn = split[2];
+                String stemBn = resolveEnglishStem(stem, englishSet);
+                if (stemBn != null && !stemBn.isEmpty()) {
+                    String joined = GboardRamblerPhoneticDecoder.joinSuffix(stemBn, sufRom, sufBn);
+                    if (joined != null) {
+                        return joined;
+                    }
+                    if ("e".equals(sufRom) && !isBnConsonantChar(stemBn.charAt(stemBn.length() - 1))) {
+                        return stemBn + "\u09af\u09bc\u09c7"; // য়ে (NFC) after vowel-ending stems
+                    }
+                }
+            }
+        }
+        ArrayList<Ph> phones = englishToPhonemes(lo);
+        if (phones.isEmpty()) {
+            return null;
+        }
+        return phonemesToBangla(phones, lo);
+    }
+
+    private static String[] findInflectedStem(String lo, Set<String> englishSet) {
+        if (GboardRamblerScriptFix.EXCEPTIONS.containsKey(lo)) {
+            return null;
+        }
+        String t1 = GboardRamblerTier1.get(lo);
+        String bn = GboardRamblerLoanSpell.banglish(lo);
+        int n = lo.length();
+        boolean beamChecked = false;
+        String beamDecoded = null;
+        for (String[] pair : BN_ENCLITIC_SUFFIXES) {
+            String sufRom = pair[0];
+            String sufBn = pair[1];
+            int sufLen = sufRom.length();
+            if (n - sufLen < 4 || !lo.endsWith(sufRom)) {
+                continue;
+            }
+            String stem = lo.substring(0, n - sufLen);
+            boolean isEn = (englishSet != null && englishSet.contains(stem))
+                    || GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.containsKey(stem)
+                    || GboardRamblerLoanSpell.OVERRIDE.containsKey(stem);
+            if (!isEn) {
+                continue;
+            }
+            if (!beamChecked) {
+                beamChecked = true;
+                beamDecoded = GboardRamblerPhoneticDecoder.decodeWordBeam(lo, null, null);
+            }
+            if (t1 != null || bn != null || beamDecoded != null) {
+                String stemBn = resolveEnglishStem(stem, englishSet);
+                String joined = null;
+                if (stemBn != null && !stemBn.isEmpty()) {
+                    joined = GboardRamblerPhoneticDecoder.joinSuffix(stemBn, sufRom, sufBn);
+                    if (joined == null && "e".equals(sufRom)
+                            && !isBnConsonantChar(stemBn.charAt(stemBn.length() - 1))) {
+                        joined = stemBn + "\u09af\u09bc\u09c7";
+                    }
+                }
+                if (t1 != null && !t1.equals(joined)) {
+                    continue;
+                }
+                if (bn != null && !bn.equals(joined)) {
+                    continue;
+                }
+                if (beamDecoded != null && !beamDecoded.equals(joined)) {
+                    continue;
+                }
+            }
+            return new String[] {stem, sufRom, sufBn};
+        }
+        return null;
+    }
+
+    private static String resolveEnglishStem(String stem, Set<String> englishSet) {
+        String s = GboardRamblerLoanSpell.voice2(stem, stem);
+        if (s != null) {
+            return s;
+        }
+        s = GboardRamblerLoanSpell.CURATED_BANGLA_LOANS.get(stem);
+        if (s != null) {
+            return s;
+        }
+        s = GboardRamblerLoanSpell.OVERRIDE.get(stem);
+        if (s != null) {
+            return s;
+        }
+        ArrayList<Ph> phones = englishToPhonemes(stem);
+        return phones.isEmpty() ? null : phonemesToBangla(phones, stem);
+    }
+
+    private static ArrayList<Ph> englishToPhonemes(String w) {
+        ArrayList<Ph> out = new ArrayList<>(w.length() + 2);
+        int n = w.length();
+        int i = 0;
+
+        while (i < n) {
+            int rem = n - i;
+
+            // Latinate & derivational English suffixes
+            if (i > 0) {
+                if (rem == 5 && w.endsWith("stion")) {
+                    add(out, "S", false);
+                    add(out, "CH", false);
+                    add(out, "AH", true);
+                    add(out, "N", false);
+                    break;
+                }
+                if (rem == 5 && w.endsWith("ation")) {
+                    add(out, "EY", true);
+                    add(out, "SH", false);
+                    add(out, "AH", true);
+                    add(out, "N", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("tion")) {
+                    add(out, "SH", false);
+                    add(out, "AH", true);
+                    add(out, "N", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("sion")) {
+                    add(out, "SH", false);
+                    add(out, "AH", true);
+                    add(out, "N", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("ture")) {
+                    add(out, "CH", false);
+                    add(out, "AA", true);
+                    add(out, "R", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("sure")) {
+                    boolean afterV = isV(w.charAt(i - 1));
+                    add(out, afterV ? "JH" : "SH", false);
+                    add(out, "AA", true);
+                    add(out, "R", false);
+                    break;
+                }
+                if (rem == 4 && (w.endsWith("tial") || w.endsWith("cial"))) {
+                    add(out, "SH", false);
+                    add(out, "IY", true);
+                    add(out, "AA", true);
+                    add(out, "L", false);
+                    break;
+                }
+                if (rem == 4 && (w.endsWith("ious") || w.endsWith("eous"))) {
+                    add(out, "IY", true);
+                    add(out, "AH", true);
+                    add(out, "S", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("ment")) {
+                    add(out, "M", false);
+                    add(out, "EH", true);
+                    add(out, "N", false);
+                    add(out, "T", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("ness")) {
+                    add(out, "N", false);
+                    add(out, "EH", true);
+                    add(out, "S", false);
+                    break;
+                }
+                if (rem == 4 && w.endsWith("less")) {
+                    add(out, "L", false);
+                    add(out, "EH", true);
+                    add(out, "S", false);
+                    break;
+                }
+                if (rem == 3 && w.endsWith("ful")) {
+                    add(out, "F", false);
+                    add(out, "UH", true);
+                    add(out, "L", false);
+                    break;
+                }
+                if (rem == 4 && (w.endsWith("able") || w.endsWith("ible"))) {
+                    add(out, w.charAt(i) == 'a' ? "AE" : "EH", true);
+                    add(out, "B", false);
+                    add(out, "AH", true);
+                    add(out, "L", false);
+                    break;
+                }
+                if (rem == 3 && w.endsWith("ing") && n >= 5) {
+                    add(out, "IH", true);
+                    add(out, "NG", false);
+                    break;
+                }
+                if (rem == 2 && w.endsWith("ed") && n >= 4) {
+                    char prev = w.charAt(i - 1);
+                    if (prev == 't' || prev == 'd') {
+                        add(out, "EH", true);
+                        add(out, "D", false);
+                    } else {
+                        add(out, "D", false);
+                    }
+                    break;
+                }
+                if (rem == 3 && w.endsWith("ies") && n >= 4) {
+                    add(out, "IY", true);
+                    add(out, "JH", false);
+                    break;
+                }
+                if (rem == 2 && w.endsWith("ly") && n >= 4) {
+                    add(out, "L", false);
+                    add(out, "IY", true);
+                    break;
+                }
+                if (rem == 2 && w.endsWith("le") && !isV(w.charAt(i - 1)) && n >= 4) {
+                    add(out, "AH", true);
+                    add(out, "L", false);
+                    break;
+                }
+            }
+
+            // Consonant digraphs & clusters
+            if (rem >= 3 && w.startsWith("sch", i)) {
+                boolean soft = i + 3 < n && w.charAt(i + 3) == 'e';
+                if (soft) {
+                    add(out, "SH", false);
+                } else {
+                    add(out, "S", false);
+                    add(out, "K", false);
+                }
+                i += 3;
+                continue;
+            }
+            if (rem >= 3 && w.startsWith("tch", i)) {
+                add(out, "CH", false);
+                i += 3;
+                continue;
+            }
+            if (rem >= 3 && w.startsWith("dge", i)) {
+                add(out, "JH", false);
+                i += 3;
+                continue;
+            }
+            if (rem >= 3 && w.startsWith("igh", i)) {
+                add(out, "AY", true);
+                i += 3;
+                continue;
+            }
+            if (rem >= 4 && w.startsWith("ough", i)) {
+                add(out, "AO", true);
+                i += 4;
+                continue;
+            }
+            if (rem >= 4 && w.startsWith("augh", i)) {
+                add(out, "AO", true);
+                i += 4;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ck", i)) {
+                add(out, "K", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ph", i)) {
+                add(out, "F", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("gh", i)) {
+                if (i == 0) {
+                    add(out, "G", false);
+                }
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("wh", i)) {
+                if (i + 2 < n && w.charAt(i + 2) == 'o') {
+                    add(out, "HH", false);
+                } else {
+                    add(out, "HH", false);
+                    add(out, "OW", true);
+                    add(out, "Y_GLIDE", false);
+                }
+                i += 2;
+                continue;
+            }
+            if (i == 0 && rem >= 2 && w.startsWith("wr", i)) {
+                add(out, "R", false);
+                i += 2;
+                continue;
+            }
+            if (i == 0 && rem >= 2 && w.startsWith("kn", i)) {
+                add(out, "N", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("qu", i)) {
+                add(out, "K", false);
+                add(out, "OW", true);
+                add(out, "Y_GLIDE", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("sh", i)) {
+                add(out, "SH", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ch", i)) {
+                add(out, "CH", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("th", i)) {
+                boolean voiced = i == 0 && ("the".equals(w) || "this".equals(w) || "that".equals(w)
+                        || "they".equals(w) || "them".equals(w) || "then".equals(w)
+                        || "these".equals(w) || "those".equals(w));
+                add(out, voiced ? "DH" : "TH", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ng", i)) {
+                add(out, "NG", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("cc", i)) {
+                if (i + 2 < n && isFrontEiy(w.charAt(i + 2))) {
+                    add(out, "K", false);
+                    add(out, "S", false);
+                } else {
+                    add(out, "K", false);
+                }
+                i += 2;
+                continue;
+            }
+
+            // Vowel digraphs & r-controlled vowels
+            if (rem >= 2 && w.startsWith("ea", i)) {
+                if (i + 2 < n && w.charAt(i + 2) == 'd' && rem == 3) {
+                    add(out, "EH", true);
+                } else {
+                    add(out, "IY", true);
+                }
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ee", i)) {
+                add(out, "IY", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && (w.startsWith("ai", i) || w.startsWith("ay", i))) {
+                add(out, "EY", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ey", i)) {
+                if (i + 2 == n) {
+                    add(out, "EY", true);
+                } else if ("k".equals(i > 0 ? String.valueOf(w.charAt(i - 1)) : "")) {
+                    add(out, "IY", true); // keyboard -> কিবোর্ড
+                } else {
+                    add(out, "EY", true);
+                }
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && (w.startsWith("oi", i) || w.startsWith("oy", i))) {
+                add(out, "OY", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && (w.startsWith("ou", i) || w.startsWith("ow", i))) {
+                boolean isOwEnd = w.startsWith("ow", i) && i > 0 && rem == 2 && !isV(w.charAt(i - 1));
+                add(out, isOwEnd ? "OW" : "AW", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("oo", i)) {
+                boolean shortBook = i + 2 < n && w.charAt(i + 2) == 'k';
+                add(out, shortBook ? "UH" : "UW", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("oa", i)) {
+                add(out, "OW", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && (w.startsWith("au", i) || w.startsWith("aw", i))) {
+                add(out, "AO", true);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && (w.startsWith("ue", i) || w.startsWith("ew", i))) {
+                boolean needY = i > 0 && "ckmnfpbvdt".indexOf(w.charAt(i - 1)) >= 0;
+                if (needY) {
+                    add(out, "YU", true);
+                } else {
+                    add(out, "UW", true);
+                }
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("er", i) && (i + 2 == n || !isV(w.charAt(i + 2)))) {
+                add(out, "AA", true);
+                add(out, "R", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && (w.startsWith("ir", i) || w.startsWith("ur", i))
+                    && (i + 2 == n || !isV(w.charAt(i + 2)))) {
+                add(out, "AA", true);
+                add(out, "R", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("ar", i) && (i + 2 == n || !isV(w.charAt(i + 2)))) {
+                add(out, "AA", true);
+                add(out, "R", false);
+                i += 2;
+                continue;
+            }
+            if (rem >= 2 && w.startsWith("or", i) && (i + 2 == n || !isV(w.charAt(i + 2)))) {
+                add(out, "OW", true);
+                add(out, "R", false);
+                i += 2;
+                continue;
+            }
+
+            // Double consonants collapse to a single phoneme
+            char c = w.charAt(i);
+            if (!isV(c) && rem >= 2 && w.charAt(i + 1) == c && "bdfgklmnprstz".indexOf(c) >= 0) {
+                i++;
+                rem--;
+            }
+
+            switch (c) {
+                case 'a':
+                    if (isLongVCe(w, i, n)) {
+                        add(out, "EY", true);
+                    } else if (i == n - 1) {
+                        add(out, "AA", true);
+                    } else if (i + 1 < n && w.charAt(i + 1) == 'l' && (i + 2 == n || !isV(w.charAt(i + 2)))) {
+                        add(out, "AO", true);
+                    } else {
+                        add(out, "AE", true);
+                    }
+                    break;
+                case 'e':
+                    if ((i == n - 1 && n >= 3 && !isEOnlyVowelWord(w))
+                            || isSilentSuffixE(w, i, n)) {
+                        // silent final -e or silent VCe before derivational suffix
+                    } else if (i + 1 < n && isV(w.charAt(i + 1))) {
+                        add(out, "IY", true);
+                    } else {
+                        add(out, "EH", true);
+                    }
+                    break;
+                case 'i':
+                    if (isLongVCe(w, i, n)
+                            || (i + 2 < n && w.startsWith("nd", i + 1) && i + 3 == n)) {
+                        add(out, "AY", true);
+                    } else {
+                        add(out, "IH", true);
+                    }
+                    break;
+                case 'o':
+                    if (isLongVCe(w, i, n) || i == n - 1) {
+                        add(out, "OW", true);
+                    } else {
+                        add(out, "AO_SHORT", true);
+                    }
+                    break;
+                case 'u':
+                    if (isUhContext(w, i, n)) {
+                        add(out, "UH", true);
+                    } else if (i + 1 < n && isV(w.charAt(i + 1))) {
+                        add(out, "UW", true); // fluency -> ফ্লুয়েন্সি
+                    } else if (isOpenSyllableU(w, i, n) || isLongVCe(w, i, n)) {
+                        boolean plainUw = i > 0 && "slrj".indexOf(w.charAt(i - 1)) >= 0;
+                        add(out, plainUw ? "UW" : "YU", true);
+                    } else {
+                        add(out, "AH", true);
+                    }
+                    break;
+                case 'y':
+                    if (i == 0) {
+                        add(out, "Y_GLIDE", false);
+                    } else if (isLongVCe(w, i, n)) {
+                        add(out, "AY", true); // typed -> টাইপড
+                    } else if (i == n - 1 || !isV(w.charAt(i - 1))) {
+                        add(out, "IY", true);
+                    } else {
+                        add(out, "Y_GLIDE", false);
+                    }
+                    break;
+                case 'c':
+                    add(out, (i + 1 < n && isFrontEiy(w.charAt(i + 1))) ? "S" : "K", false);
+                    break;
+                case 'g':
+                    add(out, (i + 1 < n && isFrontEiy(w.charAt(i + 1)) && isRomanceSoftG(w, i))
+                            ? "JH"
+                            : "G", false);
+                    break;
+                case 'j':
+                    add(out, "JH", false);
+                    break;
+                case 'b':
+                    add(out, "B", false);
+                    break;
+                case 'd':
+                    add(out, "D", false);
+                    break;
+                case 'f':
+                    add(out, "F", false);
+                    break;
+                case 'h':
+                    add(out, "HH", false);
+                    break;
+                case 'k':
+                    add(out, "K", false);
+                    break;
+                case 'l':
+                    add(out, "L", false);
+                    break;
+                case 'm':
+                    add(out, "M", false);
+                    break;
+                case 'n':
+                    add(out, "N", false);
+                    break;
+                case 'p':
+                    add(out, "P", false);
+                    break;
+                case 'q':
+                    add(out, "K", false);
+                    break;
+                case 'r':
+                    add(out, "R", false);
+                    break;
+                case 's':
+                    add(out, "S", false);
+                    break;
+                case 't':
+                    add(out, "T", false);
+                    break;
+                case 'v':
+                    add(out, "V", false);
+                    break;
+                case 'w':
+                    add(out, "OW", true);
+                    add(out, "Y_GLIDE", false);
+                    break;
+                case 'x':
+                    if (i == 0) {
+                        add(out, "JH", false);
+                    } else {
+                        add(out, "K", false);
+                        add(out, "S", false);
+                    }
+                    break;
+                case 'z':
+                    add(out, "JH", false);
+                    break;
+                default:
+                    break;
+            }
+            i++;
+        }
+        return out;
+    }
+
+    private static String phonemesToBangla(ArrayList<Ph> phones, String srcWord) {
+        StringBuilder sb = new StringBuilder(phones.size() * 2 + 4);
+        int m = phones.size();
+        boolean prevConsonant = false;
+        boolean prevVowel = false;
+
+        for (int idx = 0; idx < m; idx++) {
+            Ph p = phones.get(idx);
+
+            if (!p.isVowel) {
+                String bnC = mapConsonant(p.code);
+                if (bnC == null) {
+                    continue;
+                }
+                if ("NG".equals(p.code)) {
+                    sb.append("\u0982"); // ং
+                    prevConsonant = false;
+                    prevVowel = false;
+                    continue;
+                }
+                if (prevConsonant && idx > 0) {
+                    Ph prev = phones.get(idx - 1);
+                    if (shouldConjunct(prev.code, p.code, idx + 1 == m, srcWord)) {
+                        sb.append('\u09cd');
+                    }
+                }
+                sb.append(bnC);
+                prevConsonant = true;
+                prevVowel = false;
+            } else {
+                if ("YU".equals(p.code)) {
+                    if (prevConsonant) {
+                        sb.append("\u09bf\u0989"); // িউ (accurate -> অ্যাকিউরেট)
+                    } else {
+                        sb.append("\u0987\u0989"); // ইউ (use -> ইউজ)
+                    }
+                    prevConsonant = false;
+                    prevVowel = true;
+                    continue;
+                }
+                if ("AE".equals(p.code)) {
+                    if (prevConsonant) {
+                        sb.append("\u09cd\u09af\u09be"); // ্যা
+                    } else {
+                        if (prevVowel) {
+                            sb.append("\u09af\u09bc");
+                        }
+                        sb.append("\u0985\u09cd\u09af\u09be"); // অ্যা
+                    }
+                    prevConsonant = false;
+                    prevVowel = true;
+                    continue;
+                }
+                if ("AO_SHORT".equals(p.code)) {
+                    if (!prevConsonant) {
+                        if (prevVowel) {
+                            sb.append("\u09af\u09bc");
+                        }
+                        sb.append('\u0985'); // অ (on, off, option)
+                        prevVowel = true;
+                    } else {
+                        // Closed short English 'o' after consonant uses inherent অ (block, stop, log, top)
+                        prevVowel = false;
+                    }
+                    prevConsonant = false;
+                    continue;
+                }
+                if ("AW".equals(p.code)) {
+                    if (prevConsonant) {
+                        sb.append("\u09be\u0989"); // াউ
+                    } else {
+                        if (prevVowel) {
+                            sb.append("\u09af\u09bc");
+                        }
+                        sb.append("\u0986\u0989"); // আউ (output -> আউটপুট)
+                    }
+                    prevConsonant = false;
+                    prevVowel = true;
+                    continue;
+                }
+                if ("AY".equals(p.code)) {
+                    if (prevConsonant) {
+                        sb.append("\u09be\u0987"); // াই (typed -> টাইপড)
+                    } else {
+                        if (prevVowel) {
+                            sb.append("\u09af\u09bc");
+                        }
+                        sb.append("\u0986\u0987"); // আই
+                    }
+                    prevConsonant = false;
+                    prevVowel = true;
+                    continue;
+                }
+                if ("OY".equals(p.code)) {
+                    if (prevConsonant) {
+                        sb.append("\u09af\u09bc");
+                    } else {
+                        sb.append("\u0985\u09af\u09bc");
+                    }
+                    prevConsonant = false;
+                    prevVowel = true;
+                    continue;
+                }
+
+                if (prevConsonant) {
+                    sb.append(mapMatra(p.code));
+                } else {
+                    if (prevVowel) {
+                        sb.append("\u09af\u09bc"); // glide য় (NFC) between vowels (fluency -> ফ্লুয়েন্সি)
+                    }
+                    sb.append(mapIndepVowel(p.code));
+                }
+                prevConsonant = false;
+                prevVowel = true;
+            }
+        }
+        return sb.toString();
+    }
+
+    private static boolean shouldConjunct(String c1, String c2, boolean c2AtWordEnd, String srcWord) {
+        if ("Y_GLIDE".equals(c1) || "Y_GLIDE".equals(c2)) {
+            return false;
+        }
+        // Final plural -s after consonants in loanwords is separate স (নাম্বারস, রাম্বলারস, কিবোর্ডস)
+        if (c2AtWordEnd && "S".equals(c2) && !"K".equals(c1)) {
+            return false;
+        }
+        // Past tense -d after p/k stays ড without virama (টাইপড, ক্লিকড)
+        if (c2AtWordEnd && "D".equals(c2) && ("P".equals(c1) || "K".equals(c1) || "R".equals(c1))) {
+            return false;
+        }
+        // Onset clusters Cr, Cl
+        if ("R".equals(c2) && "PBTDKGVF".indexOf(c1.charAt(0)) >= 0) {
+            return true;
+        }
+        if ("L".equals(c2) && "PBGKFVS".contains(c1)) {
+            return true;
+        }
+        // Reph r+C (except r+S at word end caught above)
+        if ("R".equals(c1) && !"R".equals(c2) && !"HH".equals(c2)) {
+            return true;
+        }
+        // s + stop/nasal/f
+        if ("S".equals(c1) && ("P".equals(c2) || "T".equals(c2) || "K".equals(c2)
+                || "M".equals(c2) || "N".equals(c2) || "F".equals(c2))) {
+            return true;
+        }
+        // Nasal + homorganic stop / s / z
+        if ("M".equals(c1) && ("P".equals(c2) || "B".equals(c2) || "F".equals(c2))) {
+            return true;
+        }
+        if ("N".equals(c1) && ("T".equals(c2) || "D".equals(c2) || "TH".equals(c2)
+                || "DH".equals(c2) || "JH".equals(c2) || "CH".equals(c2)
+                || "S".equals(c2) || "K".equals(c2) || "G".equals(c2))) {
+            return true;
+        }
+        // kt, ks, pt, gd, st
+        if ("K".equals(c1) && ("T".equals(c2) || "S".equals(c2))) {
+            return true;
+        }
+        if ("P".equals(c1) && "T".equals(c2) && !c2AtWordEnd) {
+            return true;
+        }
+        return false;
+    }
+
+    private static String mapConsonant(String c) {
+        switch (c) {
+            case "B": return "\u09ac"; // ব
+            case "CH": return "\u099a"; // চ
+            case "D": return "\u09a1"; // ড
+            case "DH": return "\u09a6"; // দ
+            case "F": return "\u09ab"; // ফ
+            case "G": return "\u0997"; // গ
+            case "HH": return "\u09b9"; // হ
+            case "JH": return "\u099c"; // জ
+            case "K": return "\u0995"; // ক
+            case "L": return "\u09b2"; // ল
+            case "M": return "\u09ae"; // ম
+            case "N": return "\u09a8"; // ন
+            case "P": return "\u09aa"; // প
+            case "R": return "\u09b0"; // র
+            case "S": return "\u09b8"; // স
+            case "SH": return "\u09b6"; // শ
+            case "T": return "\u099f"; // ট
+            case "TH": return "\u09a5"; // থ
+            case "V": return "\u09ad"; // ভ
+            case "Y_GLIDE": return "\u09af\u09bc"; // য় (NFC)
+            case "NG": return "\u0982";
+            default: return null;
+        }
+    }
+
+    private static String mapMatra(String v) {
+        switch (v) {
+            case "AA":
+            case "AH": return "\u09be"; // া
+            case "AO": return "\u09cb"; // ো
+            case "EH":
+            case "EY": return "\u09c7"; // ে
+            case "IH":
+            case "IY": return "\u09bf"; // ি
+            case "OW": return "\u09cb"; // ো
+            case "UH":
+            case "UW": return "\u09c1"; // ু
+            default: return "";
+        }
+    }
+
+    private static String mapIndepVowel(String v) {
+        switch (v) {
+            case "AA":
+            case "AH": return "\u0986"; // আ
+            case "AO": return "\u0985"; // অ
+            case "EH":
+            case "EY": return "\u098f"; // এ
+            case "IH":
+            case "IY": return "\u0987"; // ই
+            case "OW": return "\u0993"; // ও
+            case "UH":
+            case "UW": return "\u0989"; // উ
+            default: return "\u0985";
+        }
+    }
+
+    private static void add(ArrayList<Ph> list, String code, boolean isVowel) {
+        list.add(new Ph(code, isVowel));
+    }
+
+    private static boolean isLongVCe(String w, int i, int n) {
+        if (i + 2 >= n || isV(w.charAt(i + 1)) || w.charAt(i + 2) != 'e') {
+            return false;
+        }
+        if (i + 3 == n) {
+            return true;
+        }
+        // Handle -es, -ed, -ly after silent -e (e.g. accurately, updates, files, codes)
+        return (i + 4 == n && (w.charAt(i + 3) == 's' || w.charAt(i + 3) == 'd'))
+                || (i + 5 == n && w.endsWith("ly"));
+    }
+
+    private static boolean isSilentSuffixE(String w, int i, int n) {
+        if (i < 2 || i + 2 >= n || isV(w.charAt(i - 1))) {
+            return false;
+        }
+        return (i + 3 == n && w.endsWith("ly"))
+                || (i + 4 == n && w.endsWith("ful"))
+                || (i + 5 == n && (w.endsWith("ment") || w.endsWith("ness")));
+    }
+
+    private static boolean isOpenSyllableU(String w, int i, int n) {
+        if (i + 2 >= n) {
+            return false;
+        }
+        return !isV(w.charAt(i + 1)) && isV(w.charAt(i + 2));
+    }
+
+    private static boolean isUhContext(String w, int i, int n) {
+        if (i > 0 && i + 1 < n && w.charAt(i - 1) == 'p' && w.charAt(i + 1) == 't') {
+            return true; // put, output, input
+        }
+        if (i > 0 && i + 2 < n && w.charAt(i - 1) == 'p' && w.startsWith("ll", i + 1)) {
+            return true;
+        }
+        if (i > 0 && i + 2 < n && w.charAt(i - 1) == 'p' && w.startsWith("sh", i + 1)) {
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isRomanceSoftG(String w, int i) {
+        if (i == 0 && (w.startsWith("get") || w.startsWith("giv") || w.startsWith("gir")
+                || w.startsWith("gig") || w.startsWith("git"))) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean isEOnlyVowelWord(String w) {
+        int n = w.length();
+        for (int k = 0; k < n - 1; k++) {
+            if (isV(w.charAt(k))) {
+                return false;
+            }
+        }
+        return n > 0 && w.charAt(n - 1) == 'e';
+    }
+
+    private static boolean isFrontEiy(char c) {
+        return c == 'e' || c == 'i' || c == 'y';
+    }
+
+    private static boolean isV(char c) {
+        return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+    }
+
+    private static boolean isAsciiLower(String s) {
+        if (s == null || s.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < 'a' || c > 'z') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isBnConsonantChar(char c) {
+        return (c >= '\u0995' && c <= '\u09b9') || (c >= '\u09dc' && c <= '\u09df') || c == '\u09bc';
+    }
+}

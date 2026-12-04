@@ -40,6 +40,8 @@ public final class HoshioriSettingsActivity extends Activity {
         toggle("PR記事専用タブを表示", "showPrTab", false);
         description("読み込んだ記事一覧のPR記事だけを集約します。有効中は通常タブからPR記事を除外します。");
         group("記事の閲覧");
+        toggle("記事をスマホ表示に固定", "forceMobileArticleView", true);
+        description("幅600dp未満の記事ブラウザをスマホ表示にします。幅600dp以上では通常表示。次に記事ブラウザを開いたときから反映します。");
         toggle("記事内広告をブロック", "blockInAppBrowserAds", true);
         toggle("広告フィルターを自動更新", "updateAdBlockLists", true);
         toggle("Cookie・Webストレージを保持", "preserveArticleWebStorage", true);

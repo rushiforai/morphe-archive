@@ -199,7 +199,8 @@
           "Hide the Explore grid",
           "Don't save recent searches",
           "Show all recent searches",
-          "Explore without personalization"
+          "Explore without personalization",
+          "Map button on Search"
         ]
       },
       "anchors": [
@@ -229,6 +230,15 @@
               "Explore without personalization"
             ]
           }
+        },
+        {
+          "title": "Map button on Search",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Map button on Search"
+            ]
+          }
         }
       ]
     },
@@ -242,6 +252,7 @@
         "patches": [
           "Hide the notes row",
           "Split the notes row",
+          "Primary and General tabs",
           "Hide the search bar in Messages",
           "Hide suggested accounts in DMs",
           "Hide New message button and suggestions",
@@ -334,6 +345,7 @@
           "Blur the bars around Reels",
           "Keep Reels auto scroll on",
           "Stop Reels scrolling",
+          "Swipe through saved reels",
           "Swipe left to open the profile",
           "Keep the tab bar on a reel's profile",
           "Keep the tab bar on reel links",
@@ -394,6 +406,7 @@
           "Download any story",
           "Upload stories at full quality",
           "Story text fonts",
+          "iOS look for shared posts",
           "Keep story viewers"
         ]
       },
@@ -886,6 +899,24 @@
         },
         {
           "title": "Stop background feed refresh",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop background photo scans",
+          "when": {
+            "op": "any",
+            "patches": [
+              "Stop background wake-ups"
+            ]
+          }
+        },
+        {
+          "title": "Stop feed downloads after you leave",
           "when": {
             "op": "any",
             "patches": [

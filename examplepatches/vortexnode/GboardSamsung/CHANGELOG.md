@@ -1,3 +1,9 @@
+## [4.20.0](https://github.com/vortexnode/GboardSamsung/compare/v4.19.0...v4.20.0) (2026-12-03)
+
+### ✨ New Features
+
+* Keys Cafe-style key press effects, custom key sounds, 6 suggestion animations, 2D cursor veil & full README gallery ([#47](https://github.com/vortexnode/GboardSamsung/issues/47)) ([31f7387](https://github.com/vortexnode/GboardSamsung/commit/31f7387aef214e954883a806400a55ad52763734))
+
 ## [4.19.0](https://github.com/vortexnode/GboardSamsung/compare/v4.18.1...v4.19.0) (2026-11-30)
 
 ### ✨ New Features

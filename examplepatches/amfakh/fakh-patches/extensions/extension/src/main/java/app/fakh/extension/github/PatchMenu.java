@@ -11,6 +11,8 @@ import android.content.Intent;
 import android.util.Log;
 
 import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -33,6 +35,9 @@ public final class PatchMenu {
     static final String SETTINGS_ACTIVITY = "com.github.android.settings.SettingsActivity";
     private static final String SETTINGS_FRAGMENT = "com.github.android.settings.SettingsFragment";
     private static final String TAG = "FakhPatches";
+    /** The features of the theme patches, which the Theme page holds instead of a row each. */
+    private static final Set<String> THEME_FEATURES = new HashSet<>(Arrays.asList(
+            MaterialYou.MATERIAL_YOU, MaterialYou.AMOLED, ChoiceSheets.FILE_ICON_THEME, CodeThemes.KEY));
 
     private PatchMenu() {
     }
@@ -47,6 +52,10 @@ public final class PatchMenu {
     public static boolean build(Object screen, Context context) {
         String page = page(context);
         if (page == null) return false;
+        if (ChoiceSheets.THEME_PAGE.equals(page)) {
+            ThemePage.build(MaterialYou.activity(context));
+            return true;
+        }
         try {
             Method row = helper("fakhRow");
             if (page.isEmpty()) {
@@ -65,8 +74,20 @@ public final class PatchMenu {
             // What the rows go into: the screen, or the header of their group.
             Object parent = screen;
             String group = "";
+            boolean themeRow = false;
             for (Features.Feature feature : Features.all()) {
                 if (!feature.section.equals(page)) continue;
+                // The theme patches share one row, which opens the Theme page.
+                if (THEME_FEATURES.contains(feature.id)) {
+                    if (!themeRow) {
+                        parent = helper("fakhHeader").invoke(null, screen, I18n.tr("Theme"), false);
+                        group = "Theme";
+                        row.invoke(null, parent, ChoiceSheets.THEME, I18n.tr("Custom Themes"),
+                                ChoiceSheets.summary(ChoiceSheets.THEME), null);
+                    }
+                    themeRow = true;
+                    continue;
+                }
                 if (!feature.group.equals(group)) {
                     // A divider goes between two groups, not above the first.
                     parent = helper("fakhHeader").invoke(null, screen, I18n.tr(feature.group), !group.isEmpty());
@@ -97,6 +118,8 @@ public final class PatchMenu {
     public static String title(Context context, String original) {
         String page = page(context);
         if (page == null) return original;
+        // The Theme page is titled like the row that opens it.
+        if (ChoiceSheets.THEME_PAGE.equals(page)) return I18n.tr("Custom Themes");
         return page.isEmpty() ? TITLE : I18n.tr(page);
     }
 
@@ -107,9 +130,13 @@ public final class PatchMenu {
 
     /** Opens the page of the row {@code key} over the current screen. */
     static void open(Context context, String key) {
+        openPage(context, key.substring(OPENS.length()));
+    }
+
+    /** Opens the page named {@code page} over the current screen. */
+    static void openPage(Context context, String page) {
         try {
-            Intent intent = new Intent(context, Class.forName(SETTINGS_ACTIVITY))
-                    .putExtra(PAGE, key.substring(OPENS.length()));
+            Intent intent = new Intent(context, Class.forName(SETTINGS_ACTIVITY)).putExtra(PAGE, page);
             if (MaterialYou.activity(context) == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (ClassNotFoundException error) {

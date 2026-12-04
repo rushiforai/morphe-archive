@@ -22,6 +22,8 @@ class DefaultSelectionPolicyTest {
             "and every later build needs it too.",
         "Open developer options" to "Adds a way into Instagram's internal developer options, which can " +
             "change how the app behaves.",
+        "GmsCore support" to "Sends Instagram's Play services requests to microG-RE when you patch, so a phone " +
+            "without microG-RE may get no push notifications, with no switch to put Google's route back.",
         "Pure black dark mode" to "Rewrites Instagram's colors when you patch, with no switch to turn it off.",
         "View DM photos and videos anonymously" to "A test feature until the sender's side is checked " +
             "with two accounts.",

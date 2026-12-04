@@ -70,8 +70,6 @@ jobs:
           ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
   reseam:
-    # The release has its own Reseam build and signing jobs. Main CI gates the existing editions.
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read }
@@ -108,12 +106,5 @@ jobs:
     steps:
       - env:
           NEEDS: ${{ toJSON(needs) }}
-          EVENT: ${{ github.event_name }}
         run: |
-          allowed_skips=
-          if [[ "$EVENT" != pull_request ]]; then allowed_skips=reseam; fi
-          jq -e --arg skips "$allowed_skips" '
-            ($skips | split(",") | map(select(. != ""))) as $allowed
-            | length > 0 and all(to_entries[]; .value.result == "success"
-                or (.value.result == "skipped" and (.key | IN($allowed[]))))
-          ' <<<"$NEEDS" >/dev/null || { echo "::error::ci-ok failed: $(jq -c 'map_values(.result)' <<<"$NEEDS")"; exit 1; }
+          jq -e 'length > 0 and all(to_entries[]; .value.result == "success")' <<<"$NEEDS" >/dev/null || { echo "::error::ci-ok failed: $(jq -c 'map_values(.result)' <<<"$NEEDS")"; exit 1; }

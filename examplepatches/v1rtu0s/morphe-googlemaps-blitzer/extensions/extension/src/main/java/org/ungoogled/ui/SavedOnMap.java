@@ -1,0 +1,372 @@
+package org.ungoogled.ui;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+/**
+ * The places kept on the phone, on Maps' own map (issue #36). Signed in, Maps draws the account's
+ * personal places through one label generator: Home and Work, labels, and each saved place with
+ * its list's icon -- a heart for Favorites, a flag for Want to go, a suitcase for Travel plans, a
+ * star for Starred places, a pin for any other list. The patch routes that generator's place list
+ * through withLocal(), so Local saved is drawn the same way, among the map's own labels, and asks
+ * it to draw again whenever Local saved changes. A list set to "Hide on map" is left out.
+ *
+ * The speed cameras', Flock cameras' and Waze alerts' pins go the same way, in microG Maps too
+ * (issue #55) -- where the account's own places are Maps' to draw, so Local saved's copies of them
+ * are not added there.
+ *
+ * Upgraded in v7 with aggressive reference-stable instance caching for listInfo() and item(),
+ * coalesced redraws, and multi-generator tracking + Navigation mode persistence so GL map icons
+ * stay visible directly on the road throughout Turn-by-Turn Navigation.
+ */
+public final class SavedOnMap {
+    private SavedOnMap() {}
+
+    private static final int NONE = 0, HOME = 1, WORK = 2, LABEL = 3;
+    private static final int MAX_CACHED_ITEMS = 4096;
+    private static final int MAX_GENERATORS = 6;
+
+    private static final List<WeakReference<Object>> generators = new ArrayList<>(4);
+    /** Our synthetic places per generator instance: taken out before the next ones go in. */
+    private static final Map<Object, Set<Object>> oursByGenerator = new WeakHashMap<>();
+    private static final Map<String, Object> cachedListInfos = new HashMap<>();
+    private static final Map<String, Object> cachedItems = new HashMap<>();
+    private static final Map<Object, String> listInfoToKey = new IdentityHashMap<>();
+    private static final Handler main = new Handler(Looper.getMainLooper());
+    private static final RedrawRunnable REDRAW_RUNNABLE = new RedrawRunnable();
+    private static volatile boolean refreshPending;
+
+    private static final class RedrawRunnable implements Runnable {
+        @Override
+        public void run() {
+            refreshPending = false;
+            List<Object> live = liveGenerators();
+            for (int i = 0; i < live.size(); i++) {
+                Object labels = live.get(i);
+                if (labels == null) continue;
+                try {
+                    redraw(labels);
+                } catch (Throwable t) {
+                    android.util.Log.w("UA", "saved places on the map", t);
+                }
+            }
+        }
+    }
+
+    private static boolean trackGenerator(Object labels) {
+        if (labels == null) return false;
+        synchronized (oursByGenerator) {
+            boolean found = false;
+            Iterator<WeakReference<Object>> it = generators.iterator();
+            while (it.hasNext()) {
+                Object g = it.next().get();
+                if (g == null) {
+                    it.remove();
+                } else if (g == labels) {
+                    found = true;
+                }
+            }
+            if (!found) {
+                while (generators.size() >= MAX_GENERATORS) {
+                    generators.remove(0);
+                }
+                generators.add(new WeakReference<>(labels));
+            }
+            return !found;
+        }
+    }
+
+    private static List<Object> liveGenerators() {
+        synchronized (oursByGenerator) {
+            List<Object> out = new ArrayList<>(generators.size());
+            Iterator<WeakReference<Object>> it = generators.iterator();
+            while (it.hasNext()) {
+                Object g = it.next().get();
+                if (g == null) {
+                    it.remove();
+                } else if (!out.contains(g)) {
+                    out.add(g);
+                }
+            }
+            return out;
+        }
+    }
+
+    private static boolean hasLiveGenerator() {
+        synchronized (oursByGenerator) {
+            Iterator<WeakReference<Object>> it = generators.iterator();
+            while (it.hasNext()) {
+                if (it.next().get() != null) return true;
+                it.remove();
+            }
+            return false;
+        }
+    }
+
+    private static Set<Object> oursSetFor(Object labels) {
+        Set<Object> set = oursByGenerator.get(labels);
+        if (set == null) {
+            set = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+            oursByGenerator.put(labels, set);
+        }
+        return set;
+    }
+
+    private static boolean isOursEmpty(Object labels) {
+        synchronized (oursByGenerator) {
+            Set<Object> set = oursByGenerator.get(labels);
+            return set == null || set.isEmpty();
+        }
+    }
+
+    private static boolean isNavActiveNow() {
+        return MobileSpeedCameras.isNavOrDebugActive()
+                || (Shapes.NAV_CAM != null && Shapes.navShared() != null)
+                || (Shapes.navCamAt > 0L && (SystemClock.uptimeMillis() - Shapes.navCamAt) < 25_000L);
+    }
+
+    private static boolean shouldForceNavMarkers() {
+        return (Shapes.mobileSpeedCamerasPatched() && MobileSpeedCameras.ON && MobileSpeedCameras.NAV)
+                || (Shapes.speedCamerasPatched() && SpeedCameras.ON && SpeedCameras.MAP)
+                || (Shapes.wazeAlertsPatched() && WazeAlerts.ON && WazeAlerts.MAP);
+    }
+
+    /** Called after PersonalPlaceLabelGenerator construction so nav instances are captured immediately. */
+    public static void registerGenerator(Object labels) {
+        try {
+            boolean added = trackGenerator(labels);
+            if (isNavActiveNow() && shouldForceNavMarkers() && (added || isOursEmpty(labels))) {
+                refresh();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * From the start of PersonalPlaceLabelGenerator.<switch>(boolean): keeps native personal-place
+     * symbols ON throughout Turn-by-Turn Navigation whenever any road/camera overlay is active.
+     */
+    public static boolean overrideShown(Object labels, boolean on) {
+        try {
+            boolean added = trackGenerator(labels);
+            if (isNavActiveNow() && shouldForceNavMarkers()) {
+                if (added || isOursEmpty(labels)) {
+                    refresh();
+                }
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return on;
+    }
+
+    /** From the start of the generator's place setter: [places] (the account's) with the phone's added. */
+    public static Object withLocal(Object labels, Object places) {
+        try {
+            trackGenerator(labels);
+            List<Object> mine = Shapes.localSavedPatched() ? localPlaces() : Collections.emptyList();
+            List<Object> cameras = Shapes.speedCamerasPatched() ? SpeedCameras.mapItems() : Collections.emptyList();
+            List<Object> mobile = Shapes.mobileSpeedCamerasPatched() ? MobileSpeedCameras.mapItems() : Collections.emptyList();
+            List<Object> waze = Shapes.wazeAlertsPatched() ? WazeAlerts.mapItems() : Collections.emptyList();
+
+            List<Object> out = new ArrayList<>();
+            synchronized (oursByGenerator) {
+                Set<Object> ours = oursSetFor(labels);
+                if (places instanceof Iterable) {
+                    for (Object o : (Iterable<?>) places) {
+                        if (!ours.contains(o)) out.add(o);
+                    }
+                }
+                ours.clear();
+                ours.addAll(mine);
+                ours.addAll(cameras);
+                ours.addAll(mobile);
+                ours.addAll(waze);
+            }
+            out.addAll(mine);
+            out.addAll(cameras);
+            out.addAll(mobile);
+            out.addAll(waze);
+            return immutable(out);
+        } catch (Throwable t) {
+            android.util.Log.w("UA", "saved places on the map", t);
+            return places;
+        }
+    }
+
+    /** From the generator turning on or off, with the map: on, it draws the phone's places too. */
+    public static void shown(Object labels, boolean on) {
+        boolean isNew = trackGenerator(labels);
+        if (!on) {
+            if (isNavActiveNow() && shouldForceNavMarkers()) {
+                refresh();
+            }
+            return;
+        }
+        if (isNew || isOursEmpty(labels)) {
+            refresh();
+        }
+    }
+
+    /** Ensures live nav generators are refreshed if they currently hold zero synthetic items. */
+    static void refreshIfEmptyInNav() {
+        if (!isNavActiveNow() || !shouldForceNavMarkers()) return;
+        List<Object> live = liveGenerators();
+        for (int i = 0; i < live.size(); i++) {
+            if (isOursEmpty(live.get(i))) {
+                refresh();
+                return;
+            }
+        }
+    }
+
+    /** Draws the phone's places again: coalesced on the main thread so rapid updates never thrash. */
+    static void refresh() {
+        if (!hasLiveGenerator()) return;
+        if (refreshPending) return;
+        refreshPending = true;
+        main.removeCallbacks(REDRAW_RUNNABLE);
+        main.postDelayed(REDRAW_RUNNABLE, 45L);
+    }
+
+    /** Immediate redraw used when the user explicitly taps the Scan button, enters Nav, or scan finishes. */
+    static void refreshNow() {
+        if (!hasLiveGenerator()) return;
+        main.removeCallbacks(REDRAW_RUNNABLE);
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            REDRAW_RUNNABLE.run();
+        } else {
+            refreshPending = true;
+            main.post(REDRAW_RUNNABLE);
+        }
+    }
+
+    /** Rewritten by the patch: the generator draws its place list again (through withLocal). */
+    static void redraw(Object labels) {}
+
+    /** Rewritten by the patch: Maps' own immutable list of [places]. */
+    static Object immutable(List<Object> places) { return places; }
+
+    /**
+     * Rewritten by the patch: Maps' description of the list [id] -- [type] is its kind's name (FAVORITES,
+     * CUSTOM, ...); a CUSTOM list with an [emoji] is drawn with it.
+     */
+    static Object listInfo(String id, String type, String name, String emoji) { return null; }
+
+    /**
+     * Rewritten by the patch: one of Maps' personal places at [lat],[lng] with feature id [high]:[low]
+     * (0:0 for a bare spot), named [title]; [alias] Home, Work or a label, [list] a listInfo or null,
+     * [starred] for Starred places.
+     */
+    static Object item(long high, long low, double lat, double lng, String title, String subtitle, int alias, Object list, boolean starred) {
+        return null;
+    }
+
+    /** Cached wrapper around listInfo() so identical list descriptors share a single instance. */
+    static Object cachedListInfo(String id, String type, String name, String emoji) {
+        String key = (id != null ? id : "") + "|" + (type != null ? type : "") + "|"
+                + (name != null ? name : "") + "|" + (emoji != null ? emoji : "");
+        synchronized (cachedListInfos) {
+            Object existing = cachedListInfos.get(key);
+            if (existing != null) return existing;
+            Object created = listInfo(id, type, name, emoji);
+            if (created != null) {
+                cachedListInfos.put(key, created);
+                listInfoToKey.put(created, key);
+            }
+            return created;
+        }
+    }
+
+    /** Cached wrapper around item() so identical pins keep stable object identity across map pans. */
+    static Object cachedItem(long high, long low, double lat, double lng, String title, String subtitle, int alias, Object list, boolean starred) {
+        String listKey;
+        synchronized (cachedListInfos) {
+            listKey = list != null ? listInfoToKey.get(list) : "";
+            if (listKey == null) listKey = String.valueOf(System.identityHashCode(list));
+        }
+        long qLat = Math.round(lat * 1e6);
+        long qLng = Math.round(lng * 1e6);
+        String key = high + ":" + low + ":" + qLat + ":" + qLng + ":" + alias + ":" + (starred ? 1 : 0)
+                + ":" + listKey + ":" + (title != null ? title : "") + ":" + (subtitle != null ? subtitle : "");
+        synchronized (cachedItems) {
+            Object existing = cachedItems.get(key);
+            if (existing != null) return existing;
+            Object created = item(high, low, lat, lng, title, subtitle, alias, list, starred);
+            if (created != null) {
+                if (cachedItems.size() >= MAX_CACHED_ITEMS) {
+                    cachedItems.clear();
+                }
+                cachedItems.put(key, created);
+            }
+            return created;
+        }
+    }
+
+    /** Home, Work, the labels and every saved place in a list shown on the map, once each. */
+    private static List<Object> localPlaces() {
+        List<Object> out = new ArrayList<>();
+        Context c = Shapes.appContext();
+        if (c == null) return out;
+        SavedStore.load(c);
+        Set<String> drawn = new HashSet<>();
+        synchronized (SavedStore.class) {
+            if (SavedStore.home != null) add(out, drawn, SavedStore.home, "Home", HOME, null, null, null, false);
+            if (SavedStore.work != null) add(out, drawn, SavedStore.work, "Work", WORK, null, null, null, false);
+            for (Map.Entry<String, SavedStore.Place> e : SavedStore.labels.entrySet()) {
+                add(out, drawn, e.getValue(), e.getKey(), LABEL, null, null, null, false);
+            }
+            for (SavedStore.Place p : SavedStore.places.values()) {
+                String list = shownList(p);
+                if (list == null) continue;
+                String name = SavedStore.lists.get(list);
+                if (SavedStore.FAVOURITES.equals(list)) add(out, drawn, p, p.name, NONE, list, "FAVORITES", name, false);
+                else if (SavedStore.WANT_TO_GO.equals(list)) add(out, drawn, p, p.name, NONE, list, "WANT_TO_GO", name, false);
+                else if (SavedStore.TRAVEL.equals(list)) add(out, drawn, p, p.name, NONE, list, "TRAVEL_PLANS", name, false);
+                else if (SavedStore.STARRED.equals(list)) add(out, drawn, p, p.name, NONE, null, null, null, true);
+                else if (list.isEmpty()) add(out, drawn, p, p.name, NONE, "saved", "JUST_SAVE", "Saved", false);
+                else add(out, drawn, p, p.name, NONE, list, "CUSTOM", name, false);
+            }
+        }
+        return out;
+    }
+
+    /** The list [p] is drawn with: "" when it is saved in no list, null when all its lists are hidden. */
+    private static String shownList(SavedStore.Place p) {
+        if (p.lists.isEmpty()) return "";
+        for (String l : new String[]{SavedStore.FAVOURITES, SavedStore.WANT_TO_GO, SavedStore.TRAVEL, SavedStore.STARRED}) {
+            if (p.lists.contains(l) && !SavedStore.hiddenOnMap.contains(l)) return l;
+        }
+        for (String l : p.lists) if (!SavedStore.hiddenOnMap.contains(l) && SavedStore.lists.containsKey(l)) return l;
+        return null;
+    }
+
+    private static void add(List<Object> out, Set<String> drawn, SavedStore.Place p, String title, int alias,
+            String listId, String listType, String listName, boolean starred) {
+        if (p == null || !p.located() || !drawn.add(p.key())) return;
+        long high = 0, low = 0;
+        int colon = p.ftid == null ? -1 : p.ftid.indexOf(':');
+        if (colon > 2 && p.ftid.startsWith("0x") && p.ftid.startsWith("0x", colon + 1)) {
+            high = Long.parseUnsignedLong(p.ftid.substring(2, colon), 16);
+            low = Long.parseUnsignedLong(p.ftid.substring(colon + 3), 16);
+        }
+        String name = title != null && !title.isEmpty() ? title : p.name != null ? p.name : "";
+        String emoji = "CUSTOM".equals(listType) ? SavedStore.emojis.get(listId) : null;
+        Object list = listType == null ? null : cachedListInfo("ungoogled:" + listId, listType, listName != null ? listName : "", emoji);
+        Object item = cachedItem(high, low, p.lat, p.lng, name, name, alias, list, starred);
+        if (item != null) out.add(item);
+    }
+}

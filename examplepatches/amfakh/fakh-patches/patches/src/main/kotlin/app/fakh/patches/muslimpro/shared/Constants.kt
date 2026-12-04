@@ -15,6 +15,6 @@ object Constants {
         packageName = "com.bitsmedia.android.muslimpro",
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x2E7D32,
-        targets = listOf(AppTarget(version = "17.11", versionCode = 1711000201)),
+        targets = listOf(AppTarget(version = "17.12", versionCode = 1712000501)),
     )
 }

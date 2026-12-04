@@ -70,7 +70,7 @@ internal val commentFilterFingerprint = fingerprint {
 @Suppress("unused")
 val hideBlockedDistinguishedCommentsPatch = bytecodePatch(
     name = "Hide blocked mod comments",
-    description = "Adds a setting to hide mod comments from blocked users. Off by default.",
+    description = "Adds a setting to hide mod comments from blocked users (off by default).",
 ) {
     compatibleWith(*RIF_COMPATIBILITY)
     dependsOn(hideBlockedCommentsSettingsResourcePatch, revancedSettingsPatch)

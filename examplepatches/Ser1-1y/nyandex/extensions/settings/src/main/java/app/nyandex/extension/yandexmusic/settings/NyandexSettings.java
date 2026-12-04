@@ -19,6 +19,11 @@ import java.util.Locale;
 @SuppressWarnings("unused")
 public final class NyandexSettings {
     static final String TAG = "NyandexSettings";
+    /**
+     * The stock activity the patch turns into the settings page (see {@link NyandexSettingsActivity}).
+     * Keep in sync with {@code HOST_ACTIVITY} in NyandexSettingsPatch.
+     */
+    static final String HOST_ACTIVITY = "ru.yandex.music.debug.DebugSettingsActivity";
     static final String PREFERENCES = "nyandex";
     static final String HIDDEN_TAB_PREFIX = "hide_tab_";
     static final String TAB_TOUCH_AREA_KEY = "tab_touch_area";

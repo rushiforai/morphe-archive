@@ -94,7 +94,9 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * <p>With {@link Settings#ACCENT_TEXT} on under it, the picked color's text style goes on after the
  * icon style, wherever that does (#187). It points {@code igds_color_primary_text} and
  * {@code igds_color_text_and_icon_primary} at the same link shade, so names, captions and titles take
- * it. Secondary text stays gray.
+ * it. Secondary text stays gray unless {@link Settings#ACCENT_SUBTEXT} is on under it too, which lays
+ * the gray text style on after it: {@code igds_color_secondary_text} and
+ * {@code igds_color_text_and_icon_secondary} at the link shade with about 70% alpha (#8).
  *
  * <p>With {@link Settings#ACCENT_PILLS} on, Saved's filters take the picked color through
  * {@link #savedFilter} as each gets its background (#187): the outlined ones a border and title in the
@@ -186,6 +188,12 @@ public final class AccentTheme {
 
     /** Counted when Text in the accent color is on but the build has no text styles. */
     static final String TEXT_MISSING = "themes left with Instagram's text color, the text styles are missing";
+
+    /** Counted each time the gray text style goes onto a theme. */
+    static final String SUBTEXT = "themes given accent gray text";
+
+    /** Counted when Gray text in the accent color is on but the build has no gray text styles. */
+    static final String SUBTEXT_MISSING = "themes left with Instagram's gray text, the gray text styles are missing";
 
     /** Counted each time one of Saved's filters takes the accent. */
     static final String PILLS = "Saved filters given the accent color";
@@ -293,6 +301,9 @@ public final class AccentTheme {
 
     /** What's counted each time a color of Meta's own menus, the account switcher's among them, takes an accent shade (#187). */
     static final String DSP = "Meta menu colors given the accent";
+
+    /** What's counted each time a color a Bloks screen got from Instagram's server, the profile dashboard card's among them, takes an accent shade (#8). */
+    static final String BLOKS = "Bloks colors given the accent";
 
     /** What's counted each time a gray secondary button, Edit profile and Share profile among them, takes an accent background's shade (#187). */
     static final String SECONDARY_BUTTONS = "Secondary buttons given accent backgrounds";
@@ -511,21 +522,29 @@ public final class AccentTheme {
      * one's, leaving the last ones if any can't be read.
      */
     private static void rememberSurfaces(Resources resources, Resources.Theme theme, String app, boolean dark) {
+        int[] surfaces = surfacesOf(resources, theme, app);
+        if (surfaces == null) return;
+        if (dark) {
+            darkSurfaces = surfaces;
+        } else {
+            lightSurfaces = surfaces;
+        }
+    }
+
+    /** The shades [theme] holds for {@link #SURFACE_ATTRIBUTES}, or null if any can't be read. */
+    @Nullable
+    private static int[] surfacesOf(Resources resources, Resources.Theme theme, String app) {
         int[] surfaces = new int[SURFACE_ATTRIBUTES.length];
         TypedValue value = new TypedValue();
         for (int step = 0; step < surfaces.length; step++) {
             int attr = id(resources, SURFACE_ATTRIBUTES[step], "attr", app);
             if (attr == 0 || !theme.resolveAttribute(attr, value, true)
                     || value.type < TypedValue.TYPE_FIRST_COLOR_INT || value.type > TypedValue.TYPE_LAST_COLOR_INT) {
-                return;
+                return null;
             }
             surfaces[step] = value.data;
         }
-        if (dark) {
-            darkSurfaces = surfaces;
-        } else {
-            lightSurfaces = surfaces;
-        }
+        return surfaces;
     }
 
     /** Sets what {@link #rememberSurfaces} keeps for a dark theme, for tests. */
@@ -610,15 +629,7 @@ public final class AccentTheme {
         Context app = context != null ? context : Utils.getContext();
         if (app == null) return null;
         Resources resources = app.getResources();
-        String style = null;
-        if (Settings.CLASSIC_COLORS.get()) {
-            style = classicStyle(dark);
-        } else if (Settings.ACCENT_BACKGROUNDS.get() && showsDark(app) == dark) {
-            AccentHue hue = AccentColor.picked();
-            // A typed color's style holds stand-ins until its table is in the assets, as in applyAccent.
-            if (hue == AccentHue.CUSTOM && !CustomAccent.load(app, customNames)) hue = null;
-            if (hue != null) style = backgroundStyle(hue, dark);
-        }
+        String style = surfaceStyle(app, dark, customNames, false);
         if (style == null) return null;
         String pkg = Utils.resourcePackage(app);
         int id = id(resources, style, "style", pkg);
@@ -627,6 +638,97 @@ public final class AccentTheme {
         theme.applyStyle(id, true);
         rememberSurfaces(resources, theme, pkg, dark);
         return dark ? paintedSurfaces() : paintedLightSurfaces();
+    }
+
+    /**
+     * The style a [dark] theme or a light one takes its shades from: Classic colors' for either, or the
+     * picked color's backgrounds, which only for the kind of screen the app will show unless [whicheverShows].
+     * Null when none of that holds.
+     */
+    @Nullable
+    private static String surfaceStyle(Context app, boolean dark, @Nullable String customNames, boolean whicheverShows) {
+        if (Settings.CLASSIC_COLORS.get()) return classicStyle(dark);
+        if (!Settings.ACCENT_BACKGROUNDS.get() || !whicheverShows && showsDark(app) != dark) return null;
+        AccentHue hue = AccentColor.picked();
+        // A typed color's style holds stand-ins until its table is in the assets, as in applyAccent.
+        if (hue == AccentHue.CUSTOM && !CustomAccent.load(app, customNames)) hue = null;
+        return hue == null ? null : backgroundStyle(hue, dark);
+    }
+
+    /** The style and shades {@link #schemeSurface} last read while no theme of that kind was styled, or null. */
+    @Nullable
+    private static volatile Object[] schemeSurfaces;
+
+    /**
+     * Injected after each read of a dark gray in the set-up of Instagram's dark Compose color scheme,
+     * the one its dark screens' message list, search band and headers take their fills from. That
+     * scheme is built once, from the palettes as they stood, and {@link #composeSurface} gives the
+     * palettes the picked color's dark backgrounds only when a dark screen shows, since a light one
+     * writes its text in those grays. Instagram switches to dark without a restart (a dark mode
+     * schedule, the quick settings tile), so after a light start the scheme kept Instagram's black
+     * under a colored page and the Messages rows showed black until the next start (#683). This
+     * scheme only ever paints a dark screen, so a dark gray is answered as the dark theme's shade
+     * whichever screen shows, read from the style without keeping it while no dark theme is styled.
+     * Keeps the alpha. Answers [value] itself for any other color, with the switches off or anything
+     * thrown.
+     */
+    public static long darkSchemeSurface(long value) {
+        return schemeSurface(value, true, null);
+    }
+
+    /**
+     * {@link #darkSchemeSurface} for the light Compose color scheme's reads of the white page and the
+     * search fields' gray: after a dark start the palettes hold Instagram's white, and a live switch to
+     * light kept the Messages rows white on the accent's light page until the next start.
+     */
+    public static long lightSchemeSurface(long value) {
+        return schemeSurface(value, false, null);
+    }
+
+    /** {@link #darkSchemeSurface(long)} or, when not [dark], {@link #lightSchemeSurface(long)}, reading the style through [context] (the app's when null). */
+    static long schemeSurface(long value, boolean dark, @Nullable Context context) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            if ((value & 0xffffffffL) != 0) return value;
+            int argb = (int) (value >>> 32);
+            int step = dark ? surfaceStep(argb & 0xffffff) : lightStep(argb & 0xffffff);
+            if (step < 0) return value;
+            int[] surfaces = dark ? paintedSurfaces() : paintedLightSurfaces();
+            if (surfaces == null) surfaces = unstyledSurfaces(context, dark);
+            if (surfaces == null) return value;
+            HookStatus.counted(FamilyNames.ACCENT_COLOR, SURFACES);
+            return (long) (argb & 0xff000000 | surfaces[step] & 0xffffff) << 32;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, dark ? "Compose dark scheme" : "Compose light scheme", failure);
+            return value;
+        }
+    }
+
+    /** The shades the [dark] style or the light one holds for {@link #SURFACE_ATTRIBUTES}, read through [context] and not kept, or null. */
+    @Nullable
+    private static int[] unstyledSurfaces(@Nullable Context context, boolean dark) {
+        if (!Utils.settingsReady()) return null;
+        Context app = context != null ? context : Utils.getContext();
+        if (app == null) return null;
+        String style = surfaceStyle(app, dark, customColors(), true);
+        if (style == null) return null;
+        String pkg = Utils.resourcePackage(app);
+        String key = pkg + "/" + style;
+        Object[] last = schemeSurfaces;
+        if (last != null && key.equals(last[0])) return (int[]) last[1];
+        Resources resources = app.getResources();
+        int id = id(resources, style, "style", pkg);
+        if (id == 0) return null;
+        Resources.Theme theme = resources.newTheme();
+        theme.applyStyle(id, true);
+        int[] surfaces = surfacesOf(resources, theme, pkg);
+        if (surfaces != null) schemeSurfaces = new Object[]{key, surfaces};
+        return surfaces;
+    }
+
+    /** Forgets what {@link #schemeSurface} read, for tests. */
+    static void schemeSurfacesForTests() {
+        schemeSurfaces = null;
     }
 
     /**
@@ -718,6 +820,77 @@ public final class AccentTheme {
 
     /** Meta's blue on a light screen and on a dark one. */
     private static final int META_BLUE_ON_LIGHT = 0x0064e0, META_BLUE_ON_DARK = 0x0082fb;
+
+    /**
+     * Injected where a Bloks screen reads one of its themed colors for a light screen, with the color
+     * it parsed (#8). Bloks screens, the profile's dashboard card among them, get each color from
+     * Instagram's server as a pair of hex colors, one for a light screen and one for a dark one, so no
+     * theme style or color table reaches them. Answers Instagram's blues as the picked color's shades.
+     * With Text in the accent color on under Icons, Prism's primary text takes the link shade the text
+     * styles hold, and with Gray text on under it, Prism's gray text the gray text shade. With Classic
+     * colors or Backgrounds in the accent color on, the page and card grays take the painted shades.
+     * Meta's own colors go on to {@link #dspLight}. Keeps the alpha, and see-through grays stay.
+     * Answers [color] for any other color, with the switches off, HushGram paused or anything thrown.
+     */
+    public static int bloksLight(int color) {
+        return bloksColor(color, false);
+    }
+
+    /** The same as {@link #bloksLight} for the color a Bloks screen reads for a dark screen (#8). */
+    public static int bloksDark(int color) {
+        return bloksColor(color, true);
+    }
+
+    private static int bloksColor(int color, boolean dark) {
+        try {
+            HookStatus.invoked(FamilyNames.ACCENT_COLOR);
+            int rgb = color & 0xffffff;
+            AccentHue hue = AccentColor.picked();
+            if (hue != null) {
+                if (AccentColor.role(color) != AccentColor.Role.NONE) {
+                    int swapped = AccentColor.swap(color, hue);
+                    if (swapped != color) HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                    return swapped;
+                }
+                if (Settings.ACCENT_ICONS.get() && Settings.ACCENT_TEXT.get()) {
+                    int link = AccentColor.swap(dark ? LINK_ON_DARK : LINK_ON_LIGHT, hue) & 0xffffff;
+                    if (rgb == (dark ? PRISM_TEXT_ON_DARK : PRISM_TEXT_ON_LIGHT)) {
+                        HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                        return color & 0xff000000 | link;
+                    }
+                    if (Settings.ACCENT_SUBTEXT.get() && rgb == (dark ? PRISM_GRAY_TEXT_ON_DARK : PRISM_GRAY_TEXT_ON_LIGHT)) {
+                        HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                        return (color >>> 24) * SUBTEXT_ALPHA / 0xff << 24 | link;
+                    }
+                }
+            }
+            if (color >>> 24 == 0xff) {
+                int step = dark ? surfaceStep(rgb) : lightStep(rgb);
+                int[] surfaces = dark ? paintedSurfaces() : paintedLightSurfaces();
+                if (step >= 0 && surfaces != null) {
+                    HookStatus.counted(FamilyNames.ACCENT_COLOR, BLOKS);
+                    return 0xff000000 | surfaces[step] & 0xffffff;
+                }
+            }
+            return dspColor(color, dark);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.ACCENT_COLOR, "Bloks color", failure);
+            return color;
+        }
+    }
+
+    /** Prism's primary text on a light screen and on a dark one, as Bloks screens get it (#8). */
+    private static final int PRISM_TEXT_ON_LIGHT = 0x0c1014, PRISM_TEXT_ON_DARK = 0xf8f9f9;
+
+    /**
+     * Prism's gray text, gray_0900 on a light screen and gray_0700 on a dark one, the colors Instagram's
+     * gray text attributes hold, as Bloks screens get it: the profile dashboard card's "N views in the
+     * last 30 days" line among them (#8).
+     */
+    private static final int PRISM_GRAY_TEXT_ON_LIGHT = 0x686f78, PRISM_GRAY_TEXT_ON_DARK = 0xa2a9b4;
+
+    /** The alpha the gray text styles give the link shade, as the patch's SUBTEXT_ALPHA. */
+    private static final int SUBTEXT_ALPHA = 0xb3;
 
     /**
      * Injected where an opened chat hands its background to the view behind the messages, with the
@@ -1929,10 +2102,16 @@ public final class AccentTheme {
         return "HushGramAccentText_" + hue.name() + (dark ? "_dark" : "_light");
     }
 
+    /** The style pointing Instagram's gray text attributes at [hue]'s softer link shade for a dark theme or a light one (#8). */
+    static String subtextStyle(AccentHue hue, boolean dark) {
+        return "HushGramAccentSubtext_" + hue.name() + (dark ? "_dark" : "_light");
+    }
+
     /**
      * Lays [hue]'s text style for a [dark] theme or a light one onto [theme] right after its icon style
      * with Text in the accent color on (#187), counting it, or counting it missing on a build without
-     * the text styles.
+     * the text styles. With Gray text in the accent color on under it, the gray text style follows
+     * (#8), counted the same way.
      */
     private static void applyText(Resources resources, Resources.Theme theme, String app, AccentHue hue, boolean dark) {
         if (!Settings.ACCENT_TEXT.get()) return;
@@ -1943,6 +2122,14 @@ public final class AccentTheme {
         }
         theme.applyStyle(text, true);
         HookStatus.counted(FamilyNames.ACCENT_COLOR, TEXT);
+        if (!Settings.ACCENT_SUBTEXT.get()) return;
+        int subtext = id(resources, subtextStyle(hue, dark), "style", app);
+        if (subtext == 0) {
+            HookStatus.counted(FamilyNames.ACCENT_COLOR, SUBTEXT_MISSING);
+            return;
+        }
+        theme.applyStyle(subtext, true);
+        HookStatus.counted(FamilyNames.ACCENT_COLOR, SUBTEXT);
     }
 
     /** The style pointing the gradient Instagram's story rings read at [hue]'s shades (#187). */

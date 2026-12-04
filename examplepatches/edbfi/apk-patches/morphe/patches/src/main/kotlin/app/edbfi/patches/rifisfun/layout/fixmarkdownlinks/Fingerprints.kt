@@ -7,9 +7,10 @@ package app.edbfi.patches.rifisfun.layout.fixmarkdownlinks
 import app.morphe.patcher.Fingerprint
 
 /**
- * Every body the app shows (comments, posts, messages, wikis) goes from Reddit's HTML to text through one method,
- * which parses the HTML with TagSoup. R8 renamed it and its second parameter, a class of the app's, so this matches
- * on the parser's class name and the error it logs.
+ * The bodies the app shows as text (comments, self posts, inbox and modmail messages, sidebars, submission rules) go
+ * from Reddit's HTML to text through one method, which parses the HTML with TagSoup. Wiki pages and table popouts are
+ * shown in a WebView and never reach it. R8 renamed it and its second parameter, a class of the app's, so this
+ * matches on the parser's class name and the error it logs.
  */
 internal object ParseHtmlFingerprint : Fingerprint(
     isStatic = true,

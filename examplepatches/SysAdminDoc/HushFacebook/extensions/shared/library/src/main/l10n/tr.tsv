@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	Sekme çubuğunu ekranda tut
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	Alttaki sekme çubuğu, Facebook'un onu gizlediği hesaplarda da kaydırırken yerinde kalır. Değişikliği görmek için Facebook'u yeniden başlatın.
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	Sekme çubuğu, Facebook'un onu gizlediği hesaplarda da kaydırırken yerinde kalır. Sekmeler üstteyse üst çubuk da onlarla birlikte yerinde kalır. Değişikliği görmek için Facebook'u yeniden başlatın.
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	Üst çubuğu ekranda tut
 # context: description of that switch
@@ -354,6 +354,10 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 Hold back camera roll processing	Film rulosu işlemeyi beklet
 # context: description of that switch; the report is a count of the photos and videos on the phone
 Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Paylaşım önerileri için film rulosu işlemeyi durdurur. Bu işlem fotoğraflarınızı ve videolarınızı tarar, fotoğrafları ve onlarla ilgili ayrıntıları yükler. Kaç tane olduğunu bildiren rapor da durur. Değişikliği görmek için Facebook'u yeniden başlatın.
+# context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
+Hold back motion sensors	Hareket sensörlerini beklet
+# context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
+Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.	Facebook'un açık olduğu sürece hareket sensörünü sallayarak bildirme ve topladığı telefon hareketi bilgileri için meşgul tutmasını durdurur, böylece fener için sallama gibi telefon hareketleri çalışmaya devam eder. Sallayarak bildirme çalışmaz. Değişikliği görmek için Facebook'u yeniden başlatın.
 # context: switch title under Privacy; link history is Facebook's own name for its list of links you opened in its built-in browser, so use Facebook's wording in your language if you know it
 Stop link history in Facebook's browser	Facebook tarayıcısında bağlantı geçmişini durdur
 # context: description of that switch; Facebook's own browser is the one built into the app
@@ -1973,6 +1977,12 @@ Hide the speaker button on reels	Reels'te hoparlör düğmesini gizle
 Takes the speaker button off the bottom of the side of reels. A change shows from the next reel.	Reels'in yanının altındaki hoparlör düğmesini kaldırır. Değişiklik bir sonraki reel'den itibaren görünür.
 Move the speaker above the three dots	Hoparlörü üç noktanın üstüne taşı
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	Hoparlör düğmesini reels'in yan sütununa, üç noktanın hemen üstüne koyar. Değişiklik bir sonraki reel'den itibaren görünür.
+Speaker above the play button	Oynat düğmesinin üstünde hoparlör
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	Hoparlör düğmesini, bir reel'e dokununca çıkan diğer düğmelerle birlikte oynat düğmesinin hemen üstüne koyar. Değişiklik bir sonraki reel'den itibaren görünür.
+Hide the circles behind video buttons	Video düğmelerinin arkasındaki daireleri gizle
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	Duraklatılmış bir reel veya videonun üzerindeki oynat, atlama ve hoparlör düğmelerinden gri daireyi kaldırır. Değişiklik sonraki videodan itibaren görünür.
+Hide the rewind and forward buttons	Geri ve ileri sarma düğmelerini gizle
+Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	Oynat düğmesinin yanındaki geri ve ileri sarma düğmelerini kaldırır. Herhangi bir tarafa çift dokunmak yine atlar. Değişiklik sonraki videodan itibaren görünür.
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Gönderilerdeki tepki önizlemesini gizle
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
@@ -2774,12 +2784,16 @@ Show Posts in search	Aramada Gönderiler'i göster
 Show Videos in search	Aramada Videoları göster
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	Gönderiler'i arama sonuçlarının üstündeki sıraya, Reels'ten sonra geri koyar, böylece aradığın şey için yalnızca gönderileri görebilirsin.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	Arama sonuçlarının üstündeki satıra, Gönderiler'in yanına Videolar'ı koyar, böylece aradığın şeyin yalnızca videolarını görürsün.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	Aramada Meta AI sekmesini gizle
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	Meta AI'ı arama sonuçlarının üstündeki satırdan kaldırır.
 Saved button in search	Aramada Kaydedilenler düğmesi
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	Arama çubuğunun sonuna bir Kaydedilenler düğmesi koyar, böylece kaydettiğin gönderiler ve videolar bir dokunuş uzakta olur. Değişikliği görmek için Facebook'u yeniden başlatın.
 Restore feed sound after opened videos	Açılan videolardan sonra akışın sesini geri yükle
 A video you open plays with its sound as usual. Back in the feed, the sound is what it was before you opened it, even after a long watch.	Açtığın bir video her zamanki gibi sesli oynar. Akışa döndüğünde ses, videoyu açmadan önceki gibi olur, uzun süre izlesen bile.
 Hide the Join button on posts	Gönderilerde Katıl düğmesini gizle
-Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. A change shows on the posts drawn after it.	Üyesi olmadığın gruplardan gelen gönderilerde grup adının yanındaki Katıl düğmesini ve bu grupların videolarının altındaki Gruba katıl çubuğunu gizler. Değişiklik, sonradan yüklenen gönderilerde görünür.
+Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. On a group's reel, the Join or Joined button next to its name goes too. A change shows on the posts drawn after it.	Üyesi olmadığın gruplardan gelen gönderilerde grup adının yanındaki Katıl düğmesini ve bu grupların videolarının altındaki Gruba katıl çubuğunu gizler. Bir grubun reels videolarında adının yanındaki Katıl veya Katıldın düğmesi de gizlenir. Değişiklik, sonradan yüklenen gönderilerde görünür.
 Hide the X on posts	Gönderilerde X'i gizle
 Takes the X off the top corner of posts in your feed. The three-dot menu next to it stays. A change shows on the posts drawn after it.	Akışındaki gönderilerin üst köşesindeki X'i kaldırır. Yanındaki üç nokta menüsü kalır. Değişiklik, sonradan yüklenen gönderilerde görünür.
 Hide friends' reactions on photos and videos	Arkadaşların fotoğraf ve videolardaki tepkilerini gizle
@@ -2916,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Paylaşılan reel'lerde Arkadaş ekle
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Henüz arkadaşın olmayan birinden gelen bir reel'i açtığında, onu eklemeni isteyen pencere artık açılmaz. Değişiklik bir sonraki paylaşılan reel'den itibaren görünür.
 Light bars on the Reels tab	Reels sekmesinde açık çubuklar
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	Açık modda Reels sekmesi, durum çubuğunu, üst çubuğu ve sekme çubuğunu karartmak yerine diğer sekmelerdeki gibi açık tutar.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Koyu modda açık sekme çubuğu
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	Koyu modda sekme çubuğu, koyu simgelerle açık moddaki görünümünü korur. Saydam çubuklar açıkken açık renkli buzlu cama dönüşür. Reels sekmesi koyu sekme çubuğunu korur.
 Bar opacity	Çubuk opaklığı
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Saydam çubukların rengini yüzde kaç koruduğu, %1$s ile %2$s arası. Daha düşük değer akışın ve bulanıklığın daha çok görünmesini sağlar. %3$s için ya da bulanıklığın üzerinde %4$s için boş bırakın.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Çubuklar renginin yüzde %1$s kadarını, bulanıklığın üzerinde yüzde %2$s kadarını korur. Değiştirmek için bir sayı yazın.
@@ -3014,6 +3032,10 @@ Resume this reel	Bu reele devam et
 Cancel this reel	Bu reeli iptal et
 Hide stories you scrolled past	Kaydırıp geçtiğiniz hikayeleri gizle
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	Hikayeler çubuğunda kaydırıp geçtiğiniz bir hikaye, izlemeseniz bile Facebook'u bir sonraki açışınızda çubuktan kalkar. Yeni bir hikaye o kişiyi geri getirir.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	İzlenen hikayeleri gri göster
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	İzlediğin hikayeler, yenileri öne çıksın diye Ana sayfadaki hikaye satırında soluk ve gri görünür. Hikayeleri anonim olarak izle ile de çalışır. Ana sayfa hikayeleri bir sonraki yüklediğinde geçerli olur.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Hushfacebook logosunu kullan
 # context: summary under Use the Hushfacebook logo
@@ -3278,6 +3300,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Bu reeli remixle
 Hold the profile tab for Activity log	Etkinlik günlüğü için profil sekmesini basılı tut
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Hesap değiştirmek yerine Etkinlik günlüğünü açmak için profil sekmesini basılı tut. Onun yerinde Menü sekmesi olan hesaplarda bunu o sekme yapar. Hesap değiştirmeye Menü'den devam edebilirsin.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Hushfacebook ayarları için Ana Sayfa sekmesini basılı tut
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Bu ayarları açmak için Ana Sayfa sekmesini basılı tut. Ana Sayfa'ya dokunmak eskisi gibi çalışır. Bu kapalıyken Facebook, Ana Sayfa'yı basılı tutmayı dokunma gibi sayar.
 React to this comment?	Bu yoruma tepki verilsin mi?
 Hide reactions on a held comment	Basılı tutulan yorumda tepkileri gizle
 Hide Reply on a held comment	Basılı tutulan yorumda Yanıtla'yı gizle
@@ -3335,7 +3360,7 @@ The comment box loses its sticker and avatar buttons, and the panel its GIF butt
 Facebook was closed. Import the file again.	Facebook kapandı. Dosyayı yeniden içe aktar.
 Hide suggested groups in Discover	Keşfet'teki önerilen grupları gizle
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Gruplar sekmesindeki Keşfet sayfasını boş bırakır, böylece yanlışlıkla dokunulacak önerilen bir grup kalmaz.
-No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Bu sekmede ve Menü'nün üstünde adının yanındaki okta nokta ya da sayı yok. Menü açtığında yenilikleri yine gösterir.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.	Bu sekmede ve Menü'nün ve profilinin üstünde adının yanındaki okta nokta ya da sayı yok. Menü açtığında yenilikleri yine gösterir.
 Hide Message on profiles	Profillerde Mesaj'ı gizle
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Profillerin ve Sayfaların üstündeki Mesaj düğmesini, Mesaj gönder dahil, kaldırır. Bir profili bir sonraki açışınızda uygulanır.
 Hide Add friend on profiles	Profillerde Arkadaş ekle'yi gizle
@@ -3359,6 +3384,9 @@ Pictures on reels show at Facebook's size.	Reels'teki fotoğraflar Facebook'un b
 Pictures on reels show at %1$s dp.	Reels'teki fotoğraflar %1$s dp boyutunda görünür.
 Hide profile pictures on reels	Reels'teki profil resimlerini gizle
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Reels'in altındaki profil resmini kaldırır, böylece sahibinin adı resmin olduğu yerden başlar. Değişiklik bir sonraki reel'den itibaren görünür.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Reels'te kare profil fotoğrafları
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Reels'in altındaki profil fotoğrafını, Facebook'un bir Sayfanın fotoğrafına verdiği şekil olan yuvarlatılmış kare olarak çizer, hikâye veya CANLI halkası da ona uyar. Değişiklik bir sonraki reel'den itibaren görünür.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	Gönderilerde Çevirisini gör'ü gizle
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Başka dildeki gönderilerin altındaki Facebook'un Çevirisini gör bağlantısını kaldırır, böylece yanlışlıkla dokunmazsın. Otomatik çeviriyi kapat da açıksa her gönderi yazıldığı gibi, bağlantısız görünür.
@@ -3382,3 +3410,27 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	Kısa mesaj (SMS)
 More (Android share menu)	Daha fazla (Android paylaşım menüsü)
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	Buzlu cam gönderi menüsü
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	Bir gönderinin üç nokta menüsü buzlu cama dönüşür ve arkasındaki akış bulanık görünür. Koyu ve açık modda çalışır. Saydam çubuklar ile aynı Çubuk opaklığı ve Bulanıklık gücü değerlerini kullanır.
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	Kaydırmayı durduran basılı tutmaları yok say
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	Kayan akışı durduran ya da sürükleyen ve sonra basılı kalan bir parmak, ne Beğen'de ne de Tepki için akıştaki fotoğrafı basılı tut ile tepkileri açar. Duran bir akışta basılı tutmak eskisi gibi çalışır.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Reels sekmesinde metin boyutu
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	Metin boyutu ile aynı
+Text on the Reels tab follows Text size, like the rest of Facebook.	Reels sekmesindeki metin, Facebook'un geri kalanı gibi Metin boyutu ayarını izler.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Reels sekmesindeki metin, Metin boyutu ne olursa olsun telefonunuzun yazı boyutu ayarının verdiği boyutun %1$s kadarıdır. Değişikliği görmek için Facebook'u yeniden başlatın.
+Text on the Reels tab will follow Text size.	Reels sekmesindeki metin Metin boyutu ayarını izleyecek.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Reels sekmesindeki metin, telefonunun yazı tipi boyutu ayarının verdiği boyutun %1$s kadarı olacak.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Reel'ler menüsünün altında oynamaya devam eder
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Bir reel, üç nokta menüsüne bakarken siz kapatana kadar duraklamak yerine oynamaya devam eder. Dokunarak oynat açıkken de kapalıyken de çalışır.
+# context: switch title on the tab bar page, under Hold the Home tab for Hushfacebook settings; a long press on the Home tab shows a short list of post ages, the choices of Hide posts older than
+Hold the Home tab to pick a post age	Gönderi yaşı seçmek için Ana Sayfa sekmesini basılı tut
+# context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
+Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Ana Sayfa sekmesini basılı tutarak akışının üzerindeki kısa bir listeden %1$s ayarını seç, Ana Sayfa bu seçimle yeniden yüklenir. Ana Sayfa'yı basılı tutmak bu ayarları da açıyorsa, ayarlar listenin son satırıdır.
+# context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
+Post age: %1$s	Gönderi yaşı: %1$s

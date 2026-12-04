@@ -4,6 +4,7 @@
  *
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-03.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -14,6 +15,7 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -60,6 +62,9 @@ public class IconListPreference extends CustomDialogListPreference {
     static final float ICON_SIZE_DP = 48f;
     static final float ICON_CORNER_RADIUS_FRACTION = 0.22f;
 
+    private static final float TILE_OUTLINE_WIDTH_DP = 1f;
+    private static final int TILE_OUTLINE_ALPHA = 0x66;
+
     @Nullable
     private static String originalLauncherIconName;
 
@@ -97,6 +102,56 @@ public class IconListPreference extends CustomDialogListPreference {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, ICON_SIZE_DP, metrics));
+    }
+
+    /** Draws what a preview tile shows, on the square the tile has. */
+    protected interface TileContent {
+
+        /**
+         * @param canvas     The canvas of the tile, which has the app background drawn on it already.
+         * @param tileSizePx The edge in pixels of the tile.
+         */
+        void draw(Canvas canvas, int tileSizePx);
+    }
+
+    /**
+     * Draws the tile of a preview for the pickers that show artwork on the app background, such as the splash
+     * screen and the settings icons: a rounded square in the colors of the current theme, with the same icon area
+     * as every other choice of a picker, and a faint outline that keeps it visible where the dialog has the app
+     * background.
+     *
+     * @param content What to draw on the tile, or null for an empty tile.
+     */
+    @NonNull
+    protected static Drawable renderPreviewTile(Context context, @Nullable TileContent content) {
+        int size = iconSizePx(context);
+        float cornerRadius = size * ICON_CORNER_RADIUS_FRACTION;
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+
+        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(BaseThemeUtils.getAppBackgroundColor());
+        canvas.drawRoundRect(0, 0, size, size, cornerRadius, cornerRadius, fill);
+
+        if (content != null) {
+            content.draw(canvas, size);
+        }
+
+        drawTileOutline(canvas, context, size, cornerRadius, BaseThemeUtils.getAppForegroundColor());
+        return new BitmapDrawable(context.getResources(), bitmap);
+    }
+
+    private static void drawTileOutline(Canvas canvas, Context context, int size, float cornerRadius,
+                                        int foreground) {
+        float width = TILE_OUTLINE_WIDTH_DP * context.getResources().getDisplayMetrics().density;
+        float inset = width / 2f;
+
+        Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
+        outline.setStyle(Paint.Style.STROKE);
+        outline.setStrokeWidth(width);
+        outline.setColor((foreground & 0x00FFFFFF) | (TILE_OUTLINE_ALPHA << 24));
+        canvas.drawRoundRect(inset, inset, size - inset, size - inset,
+                cornerRadius - inset, cornerRadius - inset, outline);
     }
 
     @NonNull

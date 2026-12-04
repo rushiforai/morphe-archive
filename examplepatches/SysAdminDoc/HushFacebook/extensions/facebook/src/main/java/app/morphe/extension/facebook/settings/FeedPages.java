@@ -308,7 +308,8 @@ final class FeedPages {
                                 + "Tapping the name still opens the profile. A change shows on the posts drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_POST_JOIN_BUTTON,
                         L10n.t("Hides the Join button next to the group's name on posts from groups you haven't joined, "
-                                + "and the Join group bar under their videos. A change shows on the posts drawn after it.")));
+                                + "and the Join group bar under their videos. On a group's reel, the Join or Joined button "
+                                + "next to its name goes too. A change shows on the posts drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_POST_X,
                         L10n.t("Takes the X off the top corner of posts in your feed. The three-dot menu next to it stays. "
                                 + "A change shows on the posts drawn after it.")));
@@ -605,6 +606,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.FULL_POST_MENU,
                         L10n.t("A post's 3-dot menu shows all its rows on the first tap, with no extra step to "
                                 + "reach the rest.")));
+                // Asked as each sheet opens, so a change shows on the next one (#641).
+                feed.addPreference(toggle(context, Settings.FROSTED_POST_MENU,
+                        L10n.t("A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark "
+                                + "mode and light. It uses the same Bar opacity and Blur strength as See-through bars.")));
             }
         }
     }
@@ -962,6 +967,13 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.HIDE_PASSED_STORIES,
                         L10n.t("A story you scrolled past in the Stories tray leaves it the next time you open Facebook, "
                                 + "even if you didn't watch it. A new story brings that person back.")));
+                // The tray filter knows what you watched, Round stories tray's tile hook draws it (#666).
+                if (build.contains(PatchFamily.STORIES_TRAY_CIRCLES)) {
+                    stories.addPreference(toggle(context, Settings.GRAY_WATCHED_STORIES,
+                            L10n.t("Stories you've already watched show faded and gray in the stories row on Home, so "
+                                    + "the new ones stand out. Works with View stories anonymously too. Applies the next "
+                                    + "time Home loads its stories.")));
+                }
             }
             if (build.contains(PatchFamily.STORY_AUTO_ADVANCE)) {
                 stories.addPreference(toggle(context, Settings.BLOCK_STORY_AUTO_ADVANCE,
@@ -1179,6 +1191,14 @@ final class FeedPages {
         if (options) {
             comments.addPreference(toggle(context, Settings.LIKE_ONLY,
                     L10n.t("A long press on Like doesn't open the reactions. A tap still likes.")));
+            if (build.contains(PatchFamily.REEL_GESTURES)) {
+                // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
+                // shows on the next hold (#657).
+                comments.addPreference(toggle(context, Settings.SKIP_HOLD_THAT_STOPS_SCROLL,
+                        L10n.t("A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open "
+                                + "the reactions, on Like or with Hold a feed photo to react. Holding on a still feed "
+                                + "works as before.")));
+            }
             comments.addPreference(toggle(context, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
                     L10n.t("The comment box loses its GIF and sticker buttons. Typing, photos and posting work as before.")));
             // Read as the comment box's drawer makes its stickers' page, so a change shows on the next one opened (#624).

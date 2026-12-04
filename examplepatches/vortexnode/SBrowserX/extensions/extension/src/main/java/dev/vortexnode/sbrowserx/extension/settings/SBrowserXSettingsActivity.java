@@ -52,7 +52,7 @@ public final class SBrowserXSettingsActivity extends Activity {
     private LinearLayout urlBlurLevelRow;
     private TextView compactBlurLevelValueView;
     private LinearLayout compactBlurLevelRow;
-    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot;
+    private View extInstallDot, extPackDot, webrtcDot, fingerprintDot, hideAdsDot, gtransDot, extDlDot, startPageDot, amoledDot, forceDarkDot, blurDot, forceReaderDot, closeLastTabDot, perSiteZoomDot;
     private ScrollView mainScrollView;
 
     @Override
@@ -186,6 +186,33 @@ public final class SBrowserXSettingsActivity extends Activity {
                 SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_SUMMARY),
                 SBrowserXPrefs.isTextReflowOnZoomEnabled(this), night, textPrimary, textSecondary, null,
                 (btn, checked) -> SBrowserXPrefs.setTextReflowOnZoomEnabled(this, checked));
+        dlTabsCard.addView(divider(night));
+        forceReaderDot = createTealDot();
+        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.FORCE_READER_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.FORCE_READER_SUMMARY),
+                SBrowserXPrefs.isForceReaderModeEnabled(this), night, textPrimary, textSecondary, forceReaderDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setForceReaderModeEnabled(this, checked);
+                    refreshDynamicViews();
+                });
+        dlTabsCard.addView(divider(night));
+        closeLastTabDot = createTealDot();
+        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.CLOSE_LAST_TAB_SP_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.CLOSE_LAST_TAB_SP_SUMMARY),
+                SBrowserXPrefs.isCloseLastTabStartPageEnabled(this), night, textPrimary, textSecondary, closeLastTabDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setCloseLastTabStartPageEnabled(this, checked);
+                    refreshDynamicViews();
+                });
+        dlTabsCard.addView(divider(night));
+        perSiteZoomDot = createTealDot();
+        addSwitchRow(dlTabsCard, SBrowserXStrings.get(SBrowserXStrings.PER_SITE_ZOOM_TITLE),
+                SBrowserXStrings.get(SBrowserXStrings.PER_SITE_ZOOM_SUMMARY),
+                SBrowserXPrefs.isPerSiteZoomEnabled(this), night, textPrimary, textSecondary, perSiteZoomDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setPerSiteZoomEnabled(this, checked);
+                    refreshDynamicViews();
+                });
         dlTabsCard.addView(divider(night));
         boolean isRuLang = "ru".equalsIgnoreCase(SBrowserXStrings.getAppLang(this));
         addActionRow(dlTabsCard,
@@ -470,9 +497,16 @@ public final class SBrowserXSettingsActivity extends Activity {
         setDot(hideAdsDot, SBrowserXPrefs.FEATURE_HIDE_ADBLOCKERS);
         setDot(gtransDot, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE);
         setDot(extDlDot, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER);
-        setDot(startPageDot, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS);
+        if (startPageDot != null) {
+            boolean spNew = SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_ADDR_BAR_SHORTCUTS)
+                    || SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_WEATHER_DYNAMIC_BG);
+            startPageDot.setVisibility(spNew ? View.VISIBLE : View.GONE);
+        }
         setDot(amoledDot, SBrowserXPrefs.FEATURE_AMOLED);
         setDot(blurDot, SBrowserXPrefs.FEATURE_BOTTOM_BLUR);
+        setDot(forceReaderDot, SBrowserXPrefs.FEATURE_FORCE_READER_MODE);
+        setDot(closeLastTabDot, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP);
+        setDot(perSiteZoomDot, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM);
         if (blurLevelValueView != null) {
             boolean blurOn = SBrowserXPrefs.isBottomBarBlurEnabled(this);
             int pct = SBrowserXPrefs.getBottomBarTransparency(this);

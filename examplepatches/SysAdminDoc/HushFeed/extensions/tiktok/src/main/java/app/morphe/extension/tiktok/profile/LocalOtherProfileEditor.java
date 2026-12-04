@@ -31,10 +31,15 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.comment.StickerCreator;
+import app.morphe.extension.tiktok.download.ScrollLoader;
+import app.morphe.extension.tiktok.download.WholeProfileSave;
+import app.morphe.extension.tiktok.profile.LocalOtherProfiles.Name;
 import app.morphe.extension.tiktok.profile.LocalOtherProfiles.Picture;
 import app.morphe.extension.tiktok.profile.LocalProfileCounts.Metric;
 import app.morphe.extension.tiktok.profile.LocalProfileCounts.SaveResult;
 import app.morphe.extension.tiktok.settings.L10n;
+import app.morphe.extension.tiktok.settings.Settings;
+import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.SettingsUi;
 
 import java.io.IOException;
@@ -45,12 +50,13 @@ import java.util.Map;
 
 /**
  * The Edit on this phone button under the @username on someone else's profile, and the editor it
- * opens (#549): three counts, a profile picture and a cover for that account, kept on this phone.
- * Pictures are kept the moment they're picked; Use TikTok's puts the profile back at once.
+ * opens (#549): a display name and @username (#599), three counts, a profile picture and a cover
+ * for that account, kept on this phone. Pictures are kept the moment they're picked; Use TikTok's
+ * puts the profile back at once.
  */
 public final class LocalOtherProfileEditor {
-    static final String EDIT = "Edit on this phone";
-    static final String SUMMARY = "Leave a field empty to show TikTok's count. Only this phone shows "
+    public static final String EDIT = "Edit on this phone";
+    static final String SUMMARY = "Leave a field empty to show TikTok's own value. Only this phone shows "
             + "these, and nothing is sent to TikTok.";
     static final String PICKER_TAG = "hushfeed_local_profile_picker";
     /** The open editor's status line, where a picked picture says how it went. Main thread only. */
@@ -98,6 +104,34 @@ public final class LocalOtherProfileEditor {
         }
     }
 
+    /**
+     * Whether Edit on this phone also sits under the @username (#599). Builds whose share sheet
+     * gets Hushfeed's rows have it there, so the page keeps it only with its own switch on.
+     */
+    static boolean onPage() {
+        return !SettingsStatus.copyIdsEnabled || Settings.LOCAL_OTHER_PROFILE_BUTTON.get();
+    }
+
+    /**
+     * From Edit on this phone in the share sheet of someone else's profile (#599), with the
+     * button that was tapped: closes the sheet the way Back does, then opens the editor over the
+     * profile once it has focus again. Never throws.
+     */
+    public static void openFromSheet(@Nullable String uid, @Nullable String handle, @Nullable View button) {
+        try {
+            Activity activity = Utils.getVisibleActivity();
+            if (uid == null || handle == null || activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            HookStatus.bound(LocalOtherProfiles.FAMILY, "share sheet edit");
+            View sheet = button == null ? null : button.getRootView();
+            if (sheet != null && sheet != activity.getWindow().getDecorView()) WholeProfileSave.closeSheet(sheet);
+            ScrollLoader.whenFocused(activity, WholeProfileSave.SHEET_WAIT_MS, () -> {
+                if (!activity.isFinishing() && !activity.isDestroyed()) show(activity, uid, handle);
+            }, () -> Utils.showToastLong(L10n.t("Close the share sheet and try again")));
+        } catch (Throwable error) {
+            Logger.printException(() -> "Local edits on other profiles: could not open the editor from the share sheet", error);
+        }
+    }
+
     static AlertDialog show(Activity activity, String uid, String handle) {
         SettingsUi.syncDarkMode(activity);
         Context context = activity;
@@ -114,6 +148,26 @@ public final class LocalOtherProfileEditor {
                 SettingsUi.textSecondary(), Typeface.NORMAL);
         summary.setPadding(0, SettingsUi.dp(context, 12), 0, SettingsUi.dp(context, 8));
         form.addView(summary);
+        Map<Name, EditText> names = new EnumMap<>(Name.class);
+        for (Name which : Name.values()) {
+            TextView label = SettingsUi.text(context, L10n.t(context, which.title), SettingsUi.TEXT_BODY,
+                    SettingsUi.textPrimary(), Typeface.NORMAL);
+            label.setPadding(0, SettingsUi.dp(context, 12), 0, 0);
+            form.addView(label);
+            EditText editor = new EditText(context);
+            editor.setTag("local_other_profile_" + which.key);
+            editor.setSingleLine(true);
+            editor.setInputType(which == Name.USERNAME
+                    ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                    : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+            editor.setFilters(new InputFilter[]{new InputFilter.LengthFilter(LocalOtherProfiles.NAME_LENGTH * 2)});
+            SettingsUi.styleEditText(editor);
+            SettingsUi.labelEditor(label, editor);
+            editor.setText(LocalOtherProfiles.nameValue(uid, which));
+            form.addView(editor, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            names.put(which, editor);
+        }
         for (Metric metric : Metric.values()) {
             TextView label = SettingsUi.text(context, L10n.t(context, metric.title), SettingsUi.TEXT_BODY,
                     SettingsUi.textPrimary(), Typeface.NORMAL);
@@ -165,12 +219,16 @@ public final class LocalOtherProfileEditor {
         dialog.setOnShowListener(ignored -> {
             SettingsUi.styleStandardAlertDialog(dialog);
             SettingsUi.submitOnDone(editors.get(Metric.LIKES), dialog);
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> save(dialog, uid, editors));
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> save(dialog, uid, editors, names));
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
                 Context app = activity.getApplicationContext();
+                // TikTok laid the header out around a kept cover, so its own comes back on a reopen.
+                // Everything else shows TikTok's again at once (#600).
+                boolean keptCover = LocalOtherProfiles.hasPicture(app, uid, Picture.COVER);
                 boolean gone = LocalOtherProfiles.reset(app, uid);
-                Utils.showToastShort(gone ? L10n.t(app, "Reset to TikTok's. Open the profile again.")
-                        : L10n.t(app, "Couldn't save these choices. Try again."));
+                Utils.showToastShort(!gone ? L10n.t(app, "Couldn't save these choices. Try again.")
+                        : keptCover ? L10n.t(app, "Reset to TikTok's. Open the profile again.")
+                        : L10n.t(app, "Reset to TikTok's"));
                 if (gone) dialog.dismiss();
             });
         });
@@ -186,7 +244,7 @@ public final class LocalOtherProfileEditor {
         return handle.startsWith("@") ? handle : "@" + handle;
     }
 
-    private static void save(AlertDialog dialog, String uid, Map<Metric, EditText> editors) {
+    private static void save(AlertDialog dialog, String uid, Map<Metric, EditText> editors, Map<Name, EditText> names) {
         Context context = dialog.getContext();
         Map<Metric, String> values = new EnumMap<>(Metric.class);
         for (Metric metric : Metric.values()) {
@@ -201,10 +259,15 @@ public final class LocalOtherProfileEditor {
             SettingsUi.clearFieldError(editor);
             values.put(metric, text);
         }
+        Map<Name, String> kept = new EnumMap<>(Name.class);
+        for (Name which : Name.values()) kept.put(which, names.get(which).getText().toString());
         Context app = context.getApplicationContext();
-        SaveResult result = LocalOtherProfiles.save(uid, values);
-        Utils.showToastShort(result == SaveResult.SAVED ? L10n.t(app, "Saved. Open the profile again.")
-                : L10n.t(app, "Couldn't save these choices. Try again."));
+        SaveResult result = LocalOtherProfiles.saveProfile(uid, values, kept);
+        // Names and counts change on the open profile right away; only a cover the header has no
+        // banner for waits for the profile to open again (#600).
+        Utils.showToastShort(result != SaveResult.SAVED ? L10n.t(app, "Couldn't save these choices. Try again.")
+                : LocalOtherProfiles.coverWaits(app, uid) ? L10n.t(app, "Saved. Open the profile again.")
+                : L10n.t(app, "Saved"));
         if (result == SaveResult.SAVED) dialog.dismiss();
     }
 

@@ -25,9 +25,9 @@ public final class MaterialYou {
         String[] lowest = {"system_surface_container_lowest_dark", "system_neutral1_1000"};
         for (int rgb : new int[] {0x00A360, 0x00DB81, 0x0B9A44}) ROLES.put(rgb, accent);
         ROLES.put(0x003232, page);
-        for (int rgb : new int[] {0x194746, 0x1A4747}) ROLES.put(rgb, card);
+        for (int rgb : new int[] {0x194746, 0x1A4747, 0x0D3C3C}) ROLES.put(rgb, card);
         String[] high = {"system_surface_container_high_dark", "system_neutral2_800"};
-        for (int rgb : new int[] {0x315959, 0x335B5B}) ROLES.put(rgb, high);
+        for (int rgb : new int[] {0x315959, 0x335B5B, 0x254F4F}) ROLES.put(rgb, high);
         for (int rgb : new int[] {0x062424, 0x041E1E, 0x0F1613}) ROLES.put(rgb, lowest);
     }
 

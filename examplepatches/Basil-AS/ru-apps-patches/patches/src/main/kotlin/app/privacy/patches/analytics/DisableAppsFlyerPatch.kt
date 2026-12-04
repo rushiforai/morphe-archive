@@ -18,6 +18,7 @@ import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.privacy.patches.analytics.jl4ctuk.DISABLE_ANALYTICS_COMPATIBILITY
 import app.shared.*
+import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import java.util.logging.Logger
 
 private const val APPS_FLYER_LIB_CLASS = "Lcom/appsflyer/AppsFlyerLib;"
@@ -50,9 +51,9 @@ private val disableAppsFlyerManifestPatch = resourcePatch {
 @Suppress("unused")
 val disableAppsFlyerPatch = bytecodePatch(
     name = "Disable AppsFlyer",
-    description = "Disables AppsFlyer attribution/tracking: no-ops its SDK implementation's start() " +
-        "choke point (the actual activation entry point, called directly from app code — not " +
-        "manifest-gated in the v6+ SDK) and disables its install-referrer manifest entries.",
+    description = "Disables legacy AppsFlyer SDK start() and install-referrer entry points. " +
+        "For the fingerprinted AppsFlyer 7 build in Yandex Maps 31.1.5, forces the SDK stopped state " +
+        "while preserving initialization, session state and the original request error callbacks. Experimental.",
     default = false,
 ) {
     compatibleWith(*DISABLE_ANALYTICS_COMPATIBILITY)
@@ -60,6 +61,27 @@ val disableAppsFlyerPatch = bytecodePatch(
     dependsOn(disableAppsFlyerManifestPatch)
 
     execute {
+        if (packageMetadata.packageName == "ru.yandex.yandexmaps" &&
+            packageMetadata.versionName == "31.1.5" && packageMetadata.versionCode == "739740290") {
+            // Both v7 start overloads perform session/listener work. Do not stub
+            // them or init(). The SDK already implements a stopped request path
+            // which calls listener.onError(11, ...) before rejecting tracking.
+            val originals = mapsAppsFlyer7Profile.map { spec ->
+                val classDef = classDefByOrNull(spec.descriptor.substringBefore("->"))
+                    ?: throw PatchException("AppsFlyer 7 profile class is missing")
+                val method = classDef.methods.singleOrNull { ReferenceUtil.getMethodDescriptor(it) == spec.descriptor }
+                    ?: throw PatchException("AppsFlyer 7 profile method is missing or ambiguous")
+                method.verifyAppsFlyer7Fingerprint(spec)
+                classDef to method
+            }
+            val (stateClass, stateGetter) = originals.first()
+            val edit = stateGetter.prepareStoppedStateReturn(mapsAppsFlyer7Profile.first())
+            mutableClassDefBy(stateClass).methods.single {
+                ReferenceUtil.getMethodDescriptor(it) == mapsAppsFlyer7Profile.first().descriptor
+            }.applyStoppedStateReturn(edit)
+            logger.info("AppsFlyer 7: forced exact Maps stopped-state return; init/start/listener paths preserved")
+            return@execute
+        }
         // AppsFlyerLib itself is the SDK's public abstract facade (every method has
         // `code: (none)`); the real implementation is a single obfuscated subclass
         // whose short name is unstable across SDK versions/builds (confirmed

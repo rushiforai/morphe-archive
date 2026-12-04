@@ -16,7 +16,7 @@ public final class GboardRamblerSegmentLock {
     static final int PIN_EN = 2;
     private static final long PIN_TTL_MS = 120000;
     private static java.util.HashMap<java.lang.String, java.util.ArrayList<java.lang.String>> sEdIndex;
-    private static final java.util.regex.Pattern HANDLE_SPAN = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_.])@[A-Za-z0-9_]+");
+    static final java.util.regex.Pattern HANDLE_SPAN = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_.])@[A-Za-z0-9_]+");
     static final java.util.regex.Pattern TIME_SUFFIX = java.util.regex.Pattern.compile("(?i)(?<=\\d)(?::\\d{2})?\\s*[ap]m\\b");
     private static int sPin = 0;
     private static long sPinAt = 0;
@@ -236,7 +236,6 @@ public final class GboardRamblerSegmentLock {
             return text;
         }
         if (GboardRamblerScriptFix.ensureDictionary() == 0) {
-            GboardRamblerScriptFix.addDiag("skip:dict-fail");
             return text;
         }
         int lane = lane();

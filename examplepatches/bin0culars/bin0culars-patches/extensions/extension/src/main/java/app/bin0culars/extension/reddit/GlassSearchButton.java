@@ -120,6 +120,41 @@ public final class GlassSearchButton extends View {
         if (!(rawLp instanceof FrameLayout.LayoutParams)) {
             return;
         }
+        if (GlassSearch.isTablet(getContext())) {
+            if (GlassNavPatch.railWidthPx <= 0f) {
+                return;
+            }
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
+            int margin = GlassStyle.searchButtonMarginPx();
+            shadowMarginPx = margin;
+            updateClipAndRipple(margin);
+
+            int diameter = Math.round(
+                    GlassNavPatch.railCapsuleWidthPx > 0f
+                            ? GlassNavPatch.railCapsuleWidthPx
+                            : GlassNavPatch.capsuleHeightPx());
+            int viewSize = diameter + (2 * margin);
+            float density = getResources().getDisplayMetrics().density;
+            int marginStart = Math.round(GlassNavPatch.railWidthPx / 2f - diameter / 2f) - margin;
+            int bottomMargin = Math.max(0, navBarInsetPx + Math.round(16 * density)) - margin;
+            int gravity = Gravity.BOTTOM | Gravity.START;
+
+            if (lp.width != viewSize
+                    || lp.height != viewSize
+                    || lp.gravity != gravity
+                    || lp.bottomMargin != bottomMargin
+                    || lp.getMarginStart() != marginStart
+                    || lp.getMarginEnd() != 0) {
+                lp.width = viewSize;
+                lp.height = viewSize;
+                lp.gravity = gravity;
+                lp.bottomMargin = bottomMargin;
+                lp.setMarginStart(marginStart);
+                lp.setMarginEnd(0);
+                setLayoutParams(lp);
+            }
+            return;
+        }
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) rawLp;
         int margin = GlassStyle.searchButtonMarginPx();
         shadowMarginPx = margin;

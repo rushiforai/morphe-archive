@@ -1,0 +1,8 @@
+{
+  "name": "Morphe Mobile Speed Cameras",
+  "description": "Real-time Blitzer.de (Atudo) mobile speed camera API integration for bearinmindcat/morphe-patches (Ungoogled Maps), featuring adaptive polling, normal map vs navigation rendering, and Android patch sources.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

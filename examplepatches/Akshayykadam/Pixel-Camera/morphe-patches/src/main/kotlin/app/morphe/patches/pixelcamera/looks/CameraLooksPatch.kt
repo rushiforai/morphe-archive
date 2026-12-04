@@ -558,6 +558,55 @@ val cameraLooksPatch = bytecodePatch(
                     }
                 } catch (_: Throwable) {}
             }
+
+            // Use the existing DNG format values for both managed switch layouts.
+            val rawFormatKey = """
+                const-string v0, "pref_camera_raw_compression_key"
+                invoke-virtual {v0, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :stock
+            """.trimIndent()
+            val setFormat = clazz.methods.single { it.name == "j" && it.parameterTypes == listOf("Ljava/lang/String;", "Z") }
+            setFormat.addInstructionsWithLabels(
+                0,
+                rawFormatKey + "\n" + """
+                    invoke-static {p2}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->setUncompressedRaw(Z)V
+                    return-void
+                """.trimIndent(),
+                ExternalLabel("stock", checkNotNull(setFormat.implementation).instructions.first())
+            )
+            val getFormat = clazz.methods.single { it.name == "k" && it.parameterTypes == listOf("Ljava/lang/String;") }
+            getFormat.addInstructionsWithLabels(
+                0,
+                rawFormatKey + "\n" + """
+                    const/4 v0, 0x1
+                    invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->filterCompressDng(Z)Z
+                    move-result v0
+                    xor-int/lit8 v0, v0, 0x1
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("stock", checkNotNull(getFormat.implementation).instructions.first())
+            )
+        }
+
+        mutableClassDefByOrNull("Lpyp;")?.let { clazz ->
+            for (method in clazz.methods) {
+                val impl = method.implementation ?: continue
+                val call = impl.instructions.indexOfFirst {
+                    val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.definingClass == "Lcom/google/googlex/gcam/GcamModuleJNI;" &&
+                        reference.name == "ShotParams_compress_merged_dng_set"
+                }
+                if (call < 0) continue
+                val register = (impl.instructions[call] as FiveRegisterInstruction).registerF
+                val hook = """
+                    invoke-static {v${register}}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->filterCompressDng(Z)Z
+                    move-result v${register}
+                """.trimIndent()
+                hook.toInstructions(method).forEachIndexed { offset, instruction ->
+                    impl.addInstruction(call + offset, instruction)
+                }
+            }
         }
 
         // ── 15. Hook CameraGm3SettingsActivity.onResume for Display Max Brightness ───
@@ -825,15 +874,31 @@ val cameraLooksPatch = bytecodePatch(
             }
         }
 
-        // Process finished RGB or YUV pixels immediately before the still JPEG encoder.
+        // Keep the timestamp detail rows synced with the master switch.
+        mutableClassDefByOrNull("Landroidx/preference/Preference;")?.let { clazz ->
+            val method = clazz.methods.single { it.name == "Y" && it.parameterTypes == listOf("Z") }
+            method.addInstructionsWithLabels(
+                0,
+                """
+                    iget-object v0, p0, Landroidx/preference/Preference;->h:Ljava/lang/String;
+                    invoke-static {p0, v0, p1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->updateTimestampVisibility(Landroidx/preference/Preference;Ljava/lang/String;Z)V
+                """.trimIndent()
+            )
+        }
+
+        // Finish and stamp the still pixels before encoding, using the shot metadata.
         mutableClassDefByOrNull("Lmut;")?.let { clazz ->
             val method = clazz.methods.single { it.name == "b" && it.parameterTypes.firstOrNull() == "Lmus;" }
             val impl = checkNotNull(method.implementation)
             val encoders = mapOf(
-                "Lcom/google/googlex/gcam/imageio/JpgHelper;->encodeRgbToJpegAsByteArrayImpl(JJIFFFI)[B" to
-                    "processJpegRgbEdges(Lcom/google/googlex/gcam/InterleavedReadViewU8;)V",
-                "Lcom/google/googlex/gcam/imageio/JpgHelper;->b(Lcom/google/googlex/gcam/YuvReadView;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;FFFI)Lyia;" to
-                    "processJpegYuvEdges(Lcom/google/googlex/gcam/YuvReadView;)V"
+                "Lcom/google/googlex/gcam/imageio/JpgHelper;->encodeRgbToJpegAsByteArrayImpl(JJIFFFI)[B" to """
+                    move-object/from16 v1, p2
+                    invoke-static {v0, v1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->processJpegRgbCapture(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/ShotMetadata;)V
+                """.trimIndent(),
+                "Lcom/google/googlex/gcam/imageio/JpgHelper;->b(Lcom/google/googlex/gcam/YuvReadView;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;FFFI)Lyia;" to """
+                    move-object/from16 v8, p2
+                    invoke-static {v0, v8}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->processJpegYuvCapture(Lcom/google/googlex/gcam/YuvReadView;Lcom/google/googlex/gcam/ShotMetadata;)V
+                """.trimIndent(),
             )
             val calls = impl.instructions.mapIndexedNotNull { index, instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference?.toString()
@@ -841,8 +906,9 @@ val cameraLooksPatch = bytecodePatch(
             }
             check(calls.size == encoders.size) { "Unexpected capture JPEG encoders in mut.b()" }
             for ((index, hook) in calls.asReversed()) {
-                val invoke = "invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->$hook"
-                impl.addInstruction(index, invoke.toInstructions(method).single())
+                hook.toInstructions(method).forEachIndexed { offset, instruction ->
+                    impl.addInstruction(index + offset, instruction)
+                }
             }
         }
 
@@ -854,11 +920,23 @@ val cameraLooksPatch = bytecodePatch(
                 (it as? ReferenceInstruction)?.reference?.toString() ==
                     "Lcom/google/googlex/gcam/imageio/JpgHelper;->a(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;)Lyia;"
             }
-            check(call >= 0) { "Unexpected RGB encoder in mwx.run()" }
+            check(call >= 0 && impl.instructions[call + 1].opcode == Opcode.MOVE_RESULT_OBJECT) {
+                "Unexpected RGB encoder in mwx.run()"
+            }
             val invoke = """
-                invoke-static {v0, v10, v7, v2, v1}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->encodeCaptureRgbJpeg(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;Lcom/google/googlex/gcam/LockedHardwareBuffer;Lcom/google/googlex/gcam/InterleavedWriteViewU8;)Lyia;
-            """.trimIndent()
-            impl.replaceInstruction(call, invoke.toInstructions(method).single())
+                move-object v3, v10
+                move-object v4, v7
+                move-object v5, v11
+                invoke-static/range {v0 .. v5}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->encodeCaptureRgbJpeg(Lcom/google/googlex/gcam/InterleavedReadViewU8;Lcom/google/googlex/gcam/InterleavedWriteViewU8;Lcom/google/googlex/gcam/LockedHardwareBuffer;Lcom/google/googlex/gcam/JpgEncodeOptions;Lzzo;Lcom/google/googlex/gcam/ShotMetadata;)Lyia;
+                move-result-object v1
+                const/4 v3, 0x1
+                const/4 v4, 0x0
+            """.trimIndent().toInstructions(method)
+            impl.replaceInstruction(call, invoke[0])
+            impl.replaceInstruction(call + 1, invoke[1])
+            for (offset in 2 until invoke.size) {
+                impl.addInstruction(call + offset, invoke[offset])
+            }
         }
 
         // Grade the composited viewfinder frame in a separate GPU buffer.
@@ -897,82 +975,12 @@ val cameraLooksPatch = bytecodePatch(
         // Forcing VFE presentation in rva.m causes a fatal crash (xum.E on null this.as).
         // Camera Looks operates in photo/capture modes and does not touch Timelapse.
 
-        // ── 29. Hook qwh.smali to connect Tone & Color Fine-Tuning sliders to TomteInitHelper & pco ──
+        // ── 29. Sync Looks fine-tuning without routing its tone sliders to Dual EV ──
         mutableClassDefByOrNull("Lqwh;")?.let { clazz ->
-            // 29a. Hook qwh.l(IFZ)V for Tone fine tuning (Contrast, Shadows, Highlights) and pco dispatch
             clazz.methods.firstOrNull { it.name == "l" && it.parameterTypes == listOf("I", "F", "Z") }?.let { method ->
                 val impl = method.implementation ?: return@let
-                val hookSmali = """
-                    invoke-static {p1, p2}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->updateToneFineTuning(IF)V
-
-                    const/4 v0, 0x1
-
-                    if-ne p1, v0, :cond_check_hl
-
-                    const/high16 v0, 0x3f800000
-
-                    add-float v1, p2, v0
-
-                    const/high16 v0, 0x3f000000
-
-                    mul-float/2addr v1, v0
-
-                    const/4 v0, 0x0
-
-                    cmpg-float v2, v1, v0
-
-                    if-gez v2, :cond_clamp_s_min
-
-                    move v1, v0
-
-                    :cond_clamp_s_min
-                    const/high16 v0, 0x3f800000
-
-                    cmpl-float v2, v1, v0
-
-                    if-lez v2, :cond_clamp_s_max
-
-                    move v1, v0
-
-                    :cond_clamp_s_max
-                    invoke-static {v1}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
-
-                    move-result-object v0
-
-                    iget-object v1, p0, Lqwh;->g:Lpco;
-
-                    iget-object v2, v1, Lpco;->d:Lusf;
-
-                    invoke-interface {v2, v0}, Lusf;->a(Ljava/lang/Object;)V
-
-                    goto :cond_qwh_hook_done
-
-                    :cond_check_hl
-                    const/4 v0, 0x2
-
-                    if-ne p1, v0, :cond_qwh_hook_done
-
-                    invoke-static {p2}, Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;
-
-                    move-result-object v0
-
-                    iget-object v1, p0, Lqwh;->g:Lpco;
-
-                    iget-object v1, v1, Lpco;->e:Lusf;
-
-                    invoke-interface {v1, v0}, Lusf;->a(Ljava/lang/Object;)V
-
-                    :cond_qwh_hook_done
-                """.trimIndent()
-                try {
-                    val instructions = hookSmali.toInstructions(method)
-                    var insertPos = 0
-                    for (ins in instructions) {
-                        impl.addInstruction(insertPos++, ins)
-                    }
-                } catch (t: Throwable) {
-                    println("Failed to hook qwh.l: ${'$'}{t.message}")
-                }
+                val sync = "invoke-static {p1, p2}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->updateToneFineTuning(IF)V"
+                impl.addInstruction(0, sync.toInstructions(method).single())
             }
 
             // 29b. Hook qwh.i(IFZ)V for Color fine tuning (Vibrance, Tint, Warmth)
@@ -1095,6 +1103,18 @@ val cameraLooksPatch = bytecodePatch(
 
         // ── 31. Hook Lrfl; to directly filter out Pro preferences in GM3 settings ──
         mutableClassDefByOrNull("Lrfl;")?.let { clazz ->
+            clazz.methods.firstOrNull {
+                it.name == "an" && it.parameterTypes == listOf("Landroidx/preference/Preference;")
+            }?.let { method ->
+                val impl = method.implementation ?: return@let
+                val cast = impl.instructions.indexOfFirst {
+                    it.opcode == Opcode.CHECK_CAST && (it as? ReferenceInstruction)?.reference?.toString() ==
+                        "Lcom/google/android/apps/camera/ui/preference/ListWithDescriptionsPreferenceCompat;"
+                }
+                check(cast >= 0) { "Unexpected option dialog in Lrfl;" }
+                val hook = "invoke-static {v0}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->loadOptionDescriptions(Lcom/google/android/apps/camera/ui/preference/ListWithDescriptionsPreferenceCompat;)V"
+                impl.addInstruction(cast + 1, hook.toInstructions(method).single())
+            }
             clazz.methods.firstOrNull { it.name == "ar" }?.let { method ->
                 val impl = method.implementation ?: return@let
                 val awIdx = impl.instructions.indexOfFirst {
@@ -1147,6 +1167,48 @@ val cameraLooksPatch = bytecodePatch(
                         }
                     } catch (_: Throwable) {}
                 }
+            }
+        }
+
+        // Resolve a supported 60 fps capture range before creating the video session.
+        mutableClassDefByOrNull("Ljbw;")?.methods?.firstOrNull {
+            it.name == "a" && it.returnType == "Ljfz;" && it.parameterTypes.isEmpty()
+        }?.let { method ->
+            val impl = method.implementation ?: return@let
+            val constructor = impl.instructions.indexOfFirst {
+                (it as? ReferenceInstruction)?.reference?.toString() ==
+                    "Ljfm;-><init>(Landroid/util/Range;Lyia;Z)V"
+            }
+            val first = constructor - 3
+            check(first >= 0 && impl.instructions[first].opcode == Opcode.NEW_INSTANCE &&
+                (impl.instructions[first + 1] as? ReferenceInstruction)?.reference?.toString() ==
+                    "Lusv;->b()Landroid/util/Range;") {
+                "Unexpected fixed video frame-rate configuration in Ljbw;"
+            }
+            val hook = """
+                invoke-virtual {v3}, Lusv;->b()Landroid/util/Range;
+                move-result-object v5
+                move-object/from16 v4, v39
+                invoke-static {v3, v5, v4}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->resolveFixed60FpsRange(Lusv;Landroid/util/Range;Lvhe;)Landroid/util/Range;
+                move-result-object v5
+                new-instance v4, Ljfm;
+                invoke-direct {v4, v5, v1, v2}, Ljfm;-><init>(Landroid/util/Range;Lyia;Z)V
+            """.trimIndent().toInstructions(method)
+            for (offset in 0..3) impl.replaceInstruction(first + offset, hook[offset])
+            for (offset in 4 until hook.size) impl.addInstruction(first + offset, hook[offset])
+
+            val previewHook = """
+                move-object/from16 v4, v39
+                invoke-static {v3, v1, v4}, Lcom/google/android/patch/cameralooks/TomteInitHelper;->resolve60FpsPreviewRange(Lusv;Landroid/util/Range;Lvhe;)Landroid/util/Range;
+                move-result-object v1
+            """.trimIndent()
+            // Keep the session and recording ranges fixed.
+            val store = impl.instructions.indexOfFirst {
+                (it as? ReferenceInstruction)?.reference?.toString() == "Ljfy;->o:Landroid/util/Range;"
+            }
+            check(store >= 0) { "Unexpected video preview frame-rate field in Ljbw;" }
+            previewHook.toInstructions(method).forEachIndexed { offset, instruction ->
+                impl.addInstruction(store + offset, instruction)
             }
         }
 

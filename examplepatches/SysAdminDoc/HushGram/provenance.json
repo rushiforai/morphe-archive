@@ -210,7 +210,7 @@
         "https://github.com/SysAdminDoc/hushfeed"
       ],
       "license": "GPL-3.0-only",
-      "changes": "The patching and push scripts HushGram started with. apk-facts.ps1 is the aapt2 lookup, manifest reader and manifest delta taken out of Hushfacebook's release-receipt.ps1. The rest read Instagram's package, builds and fixture folder (HUSHGRAM_FIXTURE_DIR) where they read Facebook's, the push gate checks HushGram's own suites, and the manifest allowlist holds the changes HushGram's patches make. device-install.ps1 and patch-report.ps1 are unchanged apart from their provenance note, and MergeSplits.java calls patcher 2.7.0's merger with the arguments desktop 2.5.0 merges with. Changed files say they were modified for HushGram."
+      "changes": "The patching and push scripts HushGram started with. apk-facts.ps1 is the aapt2 lookup, manifest reader and manifest delta taken out of Hushfacebook's release-receipt.ps1. The rest read Instagram's package, builds and fixture folder (HUSHGRAM_FIXTURE_DIR) where they read Facebook's, the push gate checks HushGram's own suites, and the manifest allowlist holds the changes HushGram's patches make. device-install.ps1 and patch-report.ps1 are unchanged apart from their provenance note, and MergeSplits.java calls patcher 2.8.1's merger with the arguments desktop 2.6.1 merges with. Changed files say they were modified for HushGram."
     },
     {
       "paths": [
@@ -266,9 +266,16 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/DisabledChoicesTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/IconChoicesTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/SettingsHeader.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/CategoryTiles.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/PageHero.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/HelpSheet.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SettingsRedesignTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/BlackSettingsPageTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/LightSettingsPageTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SettingsHeaderLookTest.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/MetaSees.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/MetaSeesTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/RiskNoticeTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/download/ViewingHistory.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/ViewingHistoryPage.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/ViewingHistoryReturn.java",
@@ -627,6 +634,7 @@
         "extensions/instagram/src/test/resources/settings-row-ids-452.txt",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/EmojiFontsTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/EmojiFontsForTests.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/EmojiRoutesTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/shared/ToastWidthTest.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/shared/RenamedCopyForTests.java",
         "patches/src/test/kotlin/app/morphe/patches/instagram/misc/extension/RuntimeFloorTest.kt",
@@ -749,6 +757,8 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/direct/HeaderMenuTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/GlassMenu.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/GlassMenuTest.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/misc/BackgroundWork.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/misc/BackgroundWorkTest.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/settings/ViewingHistoryViewer.java",
         "extensions/instagram/src/main/java/app/hushgram/extension/instagram/feed/CommentSheetExtras.java",
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/feed/CommentSheetExtrasTest.java",
@@ -760,6 +770,27 @@
         "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/LongPressButtonsTest.java",
         "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/LongPressButtonsHook.kt",
         "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/LongPressButtonsHookTest.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/LongPressRing.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/LongPressRingTest.java",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/SavedReels.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/SavedReelsTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SavedReelsSettingsTest.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/reels/savedswipe/SwipeSavedReelsPatch.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/reels/savedswipe/SwipeSavedReelsHookTest.kt",
+        "extensions/instagram/src/main/java/app/hushgram/extension/instagram/reels/ReelLongPress.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/reels/ReelLongPressTest.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelLongPressHook.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/reels/tapvolume/ReelLongPressHookTest.kt",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/feed/HomeMarkedSuggestionsTest.java",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/feed/suggested/HomeSuggestionMarksHookTest.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/share/QuickSendTraceHookTest.kt",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/SavedTabLongPressTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/ShortcutChatTabLongPressTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/shared/ChatMenuLabelWidthTest.java",
+        "extensions/instagram/src/test/java/app/hushgram/extension/shared/diagnostics/FeedFilterRoutesTest.java",
+        "patches/src/main/kotlin/app/morphe/patches/instagram/direct/lock/ShortcutChatOpener.kt",
+        "patches/src/test/kotlin/app/morphe/patches/instagram/direct/lock/ShortcutChatOpenerHookTest.kt",
+        "extensions/instagram/src/test/java/app/hushgram/extension/instagram/settings/PatchFamilyForTests.java",
         "scripts/gen-readme-patches.py"
       ],
       "origin": "original",
@@ -806,7 +837,7 @@
       "upstream": "https://github.com/SysAdminDoc/hushfeed",
       "commit": "0fec701a2e4a5505443c725e96f34b530547c3ce",
       "license": "GPL-3.0-only",
-      "changes": "Hushfeed's read-only method view, as it was. The doc comments name hushfeed's issue and HushGram's patcher 2.7.0, and the test imports addInstruction from the patcher's extensions."
+      "changes": "Hushfeed's read-only method view, as it was. The doc comments name hushfeed's issue and HushGram's patcher 2.8.1, and the test imports addInstruction from the patcher's extensions."
     },
     {
       "paths": [

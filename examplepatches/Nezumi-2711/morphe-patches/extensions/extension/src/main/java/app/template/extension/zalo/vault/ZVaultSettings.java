@@ -11,21 +11,24 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.format.DateUtils;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -33,7 +36,7 @@ import app.template.extension.zalo.ui.ZaloUi;
 
 /**
  * The "Chat File Keeper" section (ZVault in code) of Nezumi's Settings: on/off, server, passphrase, network and size rules,
- * exclusions, a status line, and (developer mode, toggled by tapping the status line 7 times)
+ * per-conversation settings, a status line, and (developer mode, toggled by tapping the status line 7 times)
  * the testing tools.
  */
 public final class ZVaultSettings {
@@ -122,25 +125,13 @@ public final class ZVaultSettings {
         children[4] = numberRow(group, context, dark, vi, vi ? "Giới hạn thành viên nhóm" : "Group size limit", "group",
             VaultConfig.GROUP_LIMIT, VaultConfig.DEFAULT_GROUP_LIMIT, vi ? " thành viên" : " members", 2, 100000);
 
-        String excludedLabel = vi ? "Hội thoại không sao lưu" : "Excluded conversations";
-        View excluded = ZaloUi.row(context, excludedLabel, ZaloUi.zdsIcon(context, "hide", dark), true, dark, null);
-        Runnable excludedNote = () -> {
-            int count = VaultConfig.excluded(context).size();
-            note(excluded, excludedLabel, count == 0 ? (vi ? "Không có (luôn bỏ qua OA)" : "None (OA chats are always skipped)")
-                : count + (vi ? " hội thoại" : " conversation(s)"), dark);
-        };
-        excludedNote.run();
-        excluded.setOnClickListener(view -> formDialog(context, dark, excludedLabel,
-            vi ? "ID người dùng hoặc nhóm (group_…), cách nhau bởi dấu phẩy." : "User or group ids (group_…), comma separated.",
-            new String[] { vi ? "ID" : "Ids" }, new String[] { prefs.getString(VaultConfig.EXCLUDED, "") },
-            new String[] { "123456789, group_987654321" },
-            new int[] { InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE }, vi, values -> {
-                prefs.edit().putString(VaultConfig.EXCLUDED, values[0].trim()).apply();
-                excludedNote.run();
-                return null;
-            }));
-        group.addView(excluded);
-        children[5] = excluded;
+        String perChatLabel = vi ? "Tuỳ chỉnh theo hội thoại" : "Per-conversation settings";
+        View perChat = ZaloUi.row(context, perChatLabel, ZaloUi.zdsIcon(context, "hide", dark), true, dark, null);
+        Runnable perChatNote = () -> refreshOverridesNote(context, perChat, perChatLabel, dark, vi);
+        perChatNote.run();
+        perChat.setOnClickListener(view -> conversationsDialog(context, dark, vi, perChatNote));
+        group.addView(perChat);
+        children[5] = perChat;
 
         // Status line; 7 taps toggle developer mode.
         String statusLabel = vi ? "Trạng thái" : "Status";
@@ -212,6 +203,187 @@ public final class ZVaultSettings {
         note(delete, deleteLabel, vi ? "Để thử khôi phục từ kho" : "To test restoring from the vault", dark);
         delete.setOnClickListener(view -> deleteLocalDialog(context, dark, vi));
         group.addView(delete);
+    }
+
+    // ==================== per-conversation settings ====================
+
+    /** "2 not backed up, 1 always backed up"; read off the main thread (the first read may migrate old settings). */
+    private static void refreshOverridesNote(Context context, View row, String label, boolean dark, boolean vi) {
+        VaultServices.RESTORES.execute(() -> {
+            String text;
+            try {
+                int excluded = 0;
+                int included = 0;
+                for (VaultConfig.Override entry : VaultConfig.overrides(context).values()) {
+                    if (VaultConfig.EXCLUDE.equals(entry.mode)) excluded++;
+                    else included++;
+                }
+                if (excluded == 0 && included == 0) {
+                    text = vi ? "Chưa có · luôn bỏ qua OA" : "None · OA chats are always skipped";
+                } else {
+                    StringBuilder builder = new StringBuilder();
+                    if (excluded > 0) builder.append(excluded).append(vi ? " không sao lưu" : " not backed up");
+                    if (included > 0) {
+                        if (builder.length() > 0) builder.append(", ");
+                        builder.append(included).append(vi ? " luôn sao lưu" : " always backed up");
+                    }
+                    text = builder.toString();
+                }
+            } catch (RuntimeException failure) {
+                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "conversation overrides unavailable", failure);
+                text = "";
+            }
+            String shown = text;
+            VaultServices.MAIN.post(() -> note(row, label, shown, dark));
+        });
+    }
+
+    /**
+     * The conversations with their own setting: name, "Not backed up" / "Always backed up" and a remove
+     * action. Names show what was saved, then are refreshed from Zalo off the main thread.
+     */
+    private static void conversationsDialog(Context context, boolean dark, boolean vi, Runnable onChanged) {
+        VaultServices.RESTORES.execute(() -> {
+            List<VaultConfig.Override> entries;
+            try {
+                entries = new ArrayList<>(VaultConfig.overrides(context).values());
+            } catch (RuntimeException failure) {
+                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "conversation overrides unavailable", failure);
+                return;
+            }
+            VaultServices.MAIN.post(() -> showConversations(context, dark, vi, entries, onChanged));
+        });
+    }
+
+    private static void showConversations(Context context, boolean dark, boolean vi, List<VaultConfig.Override> entries,
+            Runnable onChanged) {
+        Dialog dialog = new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = box(context, dark);
+        box.addView(heading(context, dark, vi ? "Tuỳ chỉnh theo hội thoại" : "Per-conversation settings"));
+        LinearLayout items = new LinearLayout(context);
+        items.setOrientation(LinearLayout.VERTICAL);
+        Map<String, TextView> nameViews = new HashMap<>();
+        String howTo = vi ? "Mở thông tin hội thoại → Sao lưu file bằng Chat File Keeper"
+            : "Open a conversation's options → Back up media with Chat File Keeper";
+        TextView empty = ZaloUi.text(context, (vi ? "Chưa có hội thoại nào có cài đặt riêng. Để bật hoặc tắt sao lưu cho "
+            + "một hội thoại: " : "No conversation has its own setting yet. To turn backups on or off for one "
+            + "conversation: ") + howTo + (vi ? ". OA luôn được bỏ qua." : ". OA chats are always skipped."), dark);
+        empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        empty.setPadding(0, px(context, 10), 0, px(context, 10));
+        empty.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+        items.addView(empty);
+        int[] remaining = { entries.size() };
+        for (VaultConfig.Override entry : entries) {
+            LinearLayout item = new LinearLayout(context);
+            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(0, px(context, 8), 0, px(context, 8));
+            LinearLayout texts = new LinearLayout(context);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            TextView name = ZaloUi.text(context, displayName(entry.owner, entry.name, vi), dark);
+            name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            texts.addView(name);
+            TextView mode = ZaloUi.text(context, VaultConfig.EXCLUDE.equals(entry.mode)
+                ? (vi ? "Không sao lưu" : "Not backed up") : (vi ? "Luôn sao lưu" : "Always backed up"), dark);
+            mode.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            mode.setTextColor(ZaloUi.secondaryText(dark));
+            texts.addView(mode);
+            item.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            View remove = removeButton(context, dark, vi);
+            remove.setOnClickListener(view -> {
+                remove.setEnabled(false);
+                VaultServices.RESTORES.execute(() -> {
+                    try {
+                        VaultConfig.setOverride(context, entry.owner, null, null);
+                        VaultWorker.purgeIfIneligible(entry.owner);
+                    } catch (RuntimeException failure) {
+                        NezumiLog.w(Patch.CHAT_FILE_KEEPER, TAG, "conversation setting not removed", failure);
+                    }
+                    VaultServices.MAIN.post(() -> {
+                        items.removeView(item);
+                        if (--remaining[0] == 0) empty.setVisibility(View.VISIBLE);
+                        onChanged.run();
+                    });
+                });
+            });
+            item.addView(remove);
+            items.addView(item);
+            nameViews.put(entry.owner, name);
+        }
+        ScrollView scroll = new ScrollView(context);
+        scroll.addView(items);
+        box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        TextView close = ZaloUi.button(context, vi ? "Đóng" : "Close", false, dark);
+        close.setOnClickListener(view -> dialog.dismiss());
+        LinearLayout actions = new LinearLayout(context);
+        actions.setGravity(Gravity.END);
+        actions.addView(close);
+        box.addView(actions);
+        show(dialog, box, context);
+        capHeight(dialog, box, context);
+        if (!entries.isEmpty()) refreshNames(context, vi, entries, nameViews);
+    }
+
+    /** Red trash icon button (20dp icon, 36dp touch area) for one list entry, with a ripple and a spoken label. */
+    private static View removeButton(Context context, boolean dark, boolean vi) {
+        ImageView icon = new ImageView(context);
+        android.graphics.drawable.Drawable trash = ZaloUi.zdsIcon(context, "delete", dark);
+        if (trash != null) trash.setTint(ERROR_COLOR);
+        icon.setImageDrawable(trash);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int inset = px(context, 8);
+        icon.setPadding(inset, inset, inset, inset);
+        icon.setContentDescription(vi ? "Xoá" : "Remove");
+        TypedValue ripple = new TypedValue();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)) {
+            icon.setBackgroundResource(ripple.resourceId);
+        }
+        int size = px(context, 36);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        return icon;
+    }
+
+    /** Keeps a dialog inside 85% of the screen height so its body scrolls instead of pushing the buttons off. */
+    private static void capHeight(Dialog dialog, View box, Context context) {
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        int maxHeight = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.85f);
+        box.measure(View.MeasureSpec.makeMeasureSpec(window.getAttributes().width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        if (box.getMeasuredHeight() > maxHeight) window.setLayout(window.getAttributes().width, maxHeight);
+    }
+
+    /** Looks the names up again (group cache, profile cache), saves the new ones and updates the open list. */
+    private static void refreshNames(Context context, boolean vi, List<VaultConfig.Override> entries,
+            Map<String, TextView> nameViews) {
+        VaultServices.RESTORES.execute(() -> {
+            Map<String, String> names = new HashMap<>();
+            for (VaultConfig.Override entry : entries) {
+                String name = VaultChatRow.lookupName(entry.owner);
+                if (name != null) names.put(entry.owner, name);
+            }
+            if (names.isEmpty()) return;
+            try {
+                VaultConfig.updateNames(context, names);
+            } catch (RuntimeException failure) {
+                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "conversation names not saved", failure);
+            }
+            VaultServices.MAIN.post(() -> {
+                for (Map.Entry<String, String> name : names.entrySet()) {
+                    TextView view = nameViews.get(name.getKey());
+                    if (view != null) view.setText(name.getValue());
+                }
+            });
+        });
+    }
+
+    /** Saved name, else the id ("Group 123…" for groups). */
+    private static String displayName(String owner, String name, boolean vi) {
+        if (name != null && !name.isEmpty()) return name;
+        return owner.startsWith("group_") ? (vi ? "Nhóm " : "Group ") + owner.substring("group_".length()) : owner;
     }
 
     // ==================== dialogs ====================
@@ -868,19 +1040,6 @@ public final class ZVaultSettings {
             boolean warn = error;
             VaultServices.MAIN.post(() -> {
                 note(row, label, shown, dark, warn);
-                TextView title = ZaloUi.rowTitle(row);
-                title.setMaxLines(Integer.MAX_VALUE);
-                if (title.getParent() instanceof LinearLayout) {
-                    LinearLayout content = (LinearLayout) title.getParent();
-                    ViewGroup.LayoutParams params = content.getLayoutParams();
-                    if (params != null && params.height > 0) {
-                        content.setMinimumHeight(params.height);
-                        params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-                        content.setLayoutParams(params);
-                        int vertical = px(context, 10);
-                        content.setPadding(content.getPaddingLeft(), vertical, content.getPaddingRight(), vertical);
-                    }
-                }
             });
         });
     }
@@ -892,15 +1051,7 @@ public final class ZVaultSettings {
     }
 
     private static void note(View row, String label, String note, boolean dark, boolean warn) {
-        TextView title = ZaloUi.rowTitle(row);
-        if (title == null) return;
-        SpannableString text = new SpannableString(label + "\n" + note);
-        text.setSpan(new RelativeSizeSpan(0.8f), label.length() + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        text.setSpan(new ForegroundColorSpan(warn ? ERROR_COLOR : ZaloUi.secondaryText(dark)), label.length() + 1,
-            text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        title.setSingleLine(false);
-        title.setMaxLines(Math.max(2, title.getMaxLines()));
-        title.setText(text);
+        ZaloUi.setRowNote(ZaloUi.rowTitle(row), label, note, warn ? ERROR_COLOR : ZaloUi.secondaryText(dark));
     }
 
     private static String hostOf(String endpoint) {

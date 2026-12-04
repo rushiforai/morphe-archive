@@ -124,4 +124,209 @@ public final class GboardRamblerBanglaNormalizerRepairTest {
         org.junit.Assert.assertTrue("TIME_SUFFIX 10:30am must stay intact: " + timePreserved,
                 timePreserved.contains("10:30am"));
     }
+
+    @Test
+    public void v34StatisticalContextLmPhoneticDecoderAndG2pWorkSystemically() {
+        org.junit.Assert.assertTrue(GboardRamblerBanglaLexicon.loadBlockingForTesting() >= 85000);
+        org.junit.Assert.assertTrue(GboardRamblerBanglaLM.loadBlockingForTesting() >= 10000);
+
+        // Statistical Context LM positives
+        assertEquals("করতে পারে", GboardRamblerBanglaNormalizer.normalize("করতে পাড়ে", true));
+        assertEquals("বুঝতে পারে", GboardRamblerBanglaNormalizer.normalize("বুঝতে পাড়ে", true));
+        assertEquals("লিখতে পারে", GboardRamblerBanglaNormalizer.normalize("লিখতে পাড়ে", true));
+        assertEquals("সব কিছু ঠিক আছে", GboardRamblerBanglaNormalizer.normalize("সাব কিছু ঠিক আছে", true));
+        assertEquals("আল্লাহর নামে", GboardRamblerBanglaNormalizer.normalize("আল্লাহর নেম", true));
+        assertEquals("বাংলা লেখা হয়েছে", GboardRamblerBanglaNormalizer.normalize("বাংলা লেখ হয়েছে", true));
+        assertEquals("বাংলা লেখা আসবে", GboardRamblerBanglaNormalizer.normalize("বাংলা লেখ আসবে", true));
+        assertEquals("হে আল্লাহ তুমি রক্ষা করো",
+                GboardRamblerBanglaNormalizer.normalize("হে আল তুমি রক্ষা করো", true));
+
+        // Context LM negative guards (with LM explicitly loaded)
+        for (String valid : new String[] {
+                "নদীর পাড়ে",
+                "ডিম পাড়ে",
+                "সাব-কমিটি",
+                "সাব এডিটর",
+                "এই লেখাটা পুরোটা বাংলা কিবোর্ড দিয়ে লেখ।",
+                "জনি না আসলে আমি যাব",
+                "আল-কুরআন",
+                "আলাদা কথা",
+                "ডিন সাহেব",
+                "কলিন আসবে",
+                "বারি অনেক ঠান্ডা",
+                "মৃতদেহ উদ্ধারে ব্যস্ত"
+        }) {
+            assertEquals("Context LM must preserve: " + valid,
+                    valid, GboardRamblerBanglaNormalizer.normalize(valid, true));
+        }
+
+        // Whole-144K morphological recovery
+        assertEquals("লিখছিলাম", GboardRamblerBanglaNormalizer.normalize("লিখচিলাম", true));
+        assertEquals("জন্য", GboardRamblerBanglaNormalizer.normalize("যনো", true));
+        assertEquals("লোকজন", GboardRamblerBanglaNormalizer.normalize("লকযন", true));
+
+        // Lexicon-guided Phonetic Beam Decoder
+        assertEquals("পরিবর্তন", GboardRamblerPhoneticDecoder.decode("poriborton", null, null));
+        assertEquals("সমাধান", GboardRamblerPhoneticDecoder.decode("somadhan", null, null));
+        assertEquals("আউটপুটে", GboardRamblerPhoneticDecoder.decode("outpute", null, null));
+
+        // Rule-based English G2P + <English stem> + <Bengali suffix> hybrids
+        GboardRamblerScriptFix.ensureDictionary();
+        assertEquals("কিবোর্ডে",
+                GboardRamblerEnglishG2P.transliterate("keyboarde", GboardRamblerScriptFix.ENGLISH));
+        assertEquals("প্রজেক্টের",
+                GboardRamblerEnglishG2P.transliterate("projecter", GboardRamblerScriptFix.ENGLISH));
+    }
+
+    @Test
+    public void v35SystemicBanglaAccuracyNfcNuktaAndZeroFalsePositives() throws Exception {
+        org.junit.Assert.assertTrue(GboardRamblerBanglaLexicon.loadBlockingForTesting() >= 100000);
+        org.junit.Assert.assertTrue(GboardRamblerBanglaLM.loadBlockingForTesting() >= 10000);
+        org.junit.Assert.assertTrue(GboardRamblerLoanSpell.loanTableSize() >= 20000);
+        org.junit.Assert.assertTrue(GboardRamblerLoanSpell.banglishTableSize() >= 24000);
+        GboardRamblerScriptFix.ensureDictionary();
+
+        try {
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+
+            // Preserve valid everyday words & idioms with zero false-positive corruptions
+            for (String valid : new String[] {
+                    "আজ সকালে ঘরের মেঝে পরিষ্কার করেছি।",
+                    "আমি কাজটা শেষ করে ফেলছি।",
+                    "আমাকে জামাটা পরতে হবে।",
+                    "তুমি সত্যি কথা বলো।",
+                    "এখানে চুপ করে বসো।",
+                    "এগুলো সব ভালো আছে।",
+                    "তুমি কি ফোনটা ধরনি?",
+                    "তুমি কি কাজ করছো?",
+                    "পাহাড়ের চূড়ায় উঠতে অনেক সময় লাগে।",
+                    "বসও এখনো আসেননি।",
+                    "তার শরীর ভালো ছিল না।"
+            }) {
+                assertEquals("Must preserve valid sentence: " + valid,
+                        valid, GboardRamblerBanglaNormalizer.normalize(valid, true));
+            }
+
+            // Extra-া after jofola, modern Bangla Academy spellings (+ inflections), conjunct omissions, & colloquial verbs
+            String[][] spellingFixes = {
+                {"ব্যাক্তিগত কাজ", "ব্যক্তিগত কাজ"},
+                {"ব্যাবহার করা", "ব্যবহার করা"},
+                {"ব্যাবসা ভালো", "ব্যবসা ভালো"},
+                {"ব্যাবস্থা নিতে হবে", "ব্যবস্থা নিতে হবে"},
+                {"আমার খুব ব্যাথা হচ্ছে", "আমার খুব ব্যথা হচ্ছে"},
+                {"এটা ব্যাতিক্রম ঘটনা", "এটা ব্যতিক্রম ঘটনা"},
+                {"ব্যাবসার অবস্থা", "ব্যবসার অবস্থা"},
+                {"খুব জরুরী কাজ", "খুব জরুরি কাজ"},
+                {"সরকারী অফিস", "সরকারি অফিস"},
+                {"গাড়ীটা নিয়ে আসো", "গাড়িটা নিয়ে আসো"},
+                {"বাড়ী ফিরে যাও", "বাড়ি ফিরে যাও"},
+                {"কাহিনীটা সুন্দর", "কাহিনিটা সুন্দর"},
+                {"ষ্টেশনে যাচ্ছি", "স্টেশনে যাচ্ছি"},
+                {"জিনিষটা দাও", "জিনিসটা দাও"},
+                {"সে পুরষ্কার পেয়েছে", "সে পুরস্কার পেয়েছে"},
+                {"দাদীর বাড়ি", "দাদির বাড়ি"},
+                {"টীমের সবাই", "টিমের সবাই"},
+                {"শিক্ষা প্রসিক্ষনের ব্যবস্থা", "শিক্ষা প্রশিক্ষণের ব্যবস্থা"},
+                {"সব সিক্ষকরা আসছেন", "সব শিক্ষকরা আসছেন"},
+                {"আমার সপ্ন ছিল", "আমার স্বপ্ন ছিল"},
+                {"এটা গুরুত্তপুর্ন কথা", "এটা গুরুত্বপূর্ণ কথা"},
+                {"তার অনেক দায়িত্ত", "তার অনেক দায়িত্ব"},
+                {"আপনাকে ধন্নবাদ", "আপনাকে ধন্যবাদ"},
+                {"আমার অনেক কাজ আসে।", "আমার অনেক কাজ আছে।"},
+                {"কত তাকা লাগবে?", "কত টাকা লাগবে?"},
+                {"আমি অনেক ডিন পর আসলাম।", "আমি অনেক দিন পর আসলাম।"},
+                {"আমি ভাত খাচি।", "আমি ভাত খাচ্ছি।"},
+                {"আমি এখন লিখচি।", "আমি এখন লিখছি।"},
+            };
+            for (String[] pair : spellingFixes) {
+                assertEquals(pair[0], pair[1], GboardRamblerScriptFix.processVoice(pair[0]));
+            }
+
+            // NFC nukta decoding & English-Banglish collision disambiguation in Pure Bangla
+            String[][] banglishCollisions = {
+                {"ami pathaiyechi", "আমি পাঠিয়েছি"},
+                {"ami age jabo", "আমি আগে যাব"},
+                {"ami take bolbo", "আমি তাকে বলব"},
+                {"tar nam ki", "তার নাম কি"},
+                {"amar din bhalo", "আমার দিন ভালো"},
+                {"ami rate jabo", "আমি রাতে যাব"},
+                {"amar hate taka nei", "আমার হাতে টাকা নেই"},
+                {"se sob jane", "সে সব জানে"},
+                {"ekhane bose thako", "এখানে বসে থাকো"},
+                {"ami dine kaj kori", "আমি দিনে কাজ করি"},
+                {"tumi sore jao", "তুমি সরে যাও"},
+                {"ami bare bare bolchi", "আমি বারে বারে বলছি"},
+                {"action nite hobe", "অ্যাকশন নিতে হবে"},
+                {"amar phone er charge", "আমার ফোন এর চার্জ"},
+                {"allah er name", "আল্লাহ এর নামে"},
+                {"screen ta clean koro", "স্ক্রিনটা ক্লিন করো"},
+                {"application ta kholo", "অ্যাপ্লিকেশনটা খোলো"},
+                {"project ta dekho", "প্রজেক্টটা দেখো"},
+                {"onek din por", "অনেক দিন পর"},
+                {"take care", "টেক কেয়ার"},
+                {"frame rate", "ফ্রেম রেট"},
+                {"at this age", "অ্যাট দিস এজ"},
+            };
+            for (String[] pair : banglishCollisions) {
+                assertEquals(pair[0], pair[1], GboardRamblerScriptFix.processVoice(pair[0]));
+            }
+
+            // Mixed mode (abc -> বাংলা): tai/er/collision fixes inside Bangla clauses
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_india_transliteration");
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+            assertEquals("আমার phone এর charge শেষ, তাই charge এ দিলাম।",
+                    GboardRamblerScriptFix.processVoice("Amar phone er charge shesh, tai charge e dilam."));
+            assertEquals("আমার রাতে ঘুম হয় না।",
+                    GboardRamblerScriptFix.processVoice("Amar rate ghum hoy na."));
+            assertEquals("তুমি এখানে বসে থাকো।",
+                    GboardRamblerScriptFix.processVoice("Tumi ekhane bose thako."));
+
+            // Exhaustive zero-false-positive sweep across all bn sentences in tests/dictation/bangla_eval.jsonl
+            java.io.File evalFile = findEvalJsonl();
+            if (evalFile != null && evalFile.isFile()) {
+                int checked = 0;
+                try (java.io.BufferedReader br = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(
+                                new java.io.FileInputStream(evalFile),
+                                java.nio.charset.StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) {
+                        if (!line.contains("\"lang\": \"bn\"")) {
+                            continue;
+                        }
+                        int sIdx = line.indexOf("\"say\": \"");
+                        if (sIdx < 0) {
+                            continue;
+                        }
+                        int start = sIdx + 8;
+                        int end = line.indexOf("\", \"", start);
+                        if (end < 0) {
+                            continue;
+                        }
+                        String say = line.substring(start, end);
+                        checked++;
+                        String out = GboardRamblerBanglaNormalizer.normalize(say, true);
+                        assertEquals("Unexpected gold alteration on: " + say, say, out);
+                    }
+                }
+                org.junit.Assert.assertTrue("Expected >= 250 bn eval sentences, checked " + checked, checked >= 250);
+            }
+        } finally {
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    private static java.io.File findEvalJsonl() {
+        java.io.File dir = new java.io.File(".").getAbsoluteFile();
+        for (int i = 0; i < 6 && dir != null; i++) {
+            java.io.File candidate = new java.io.File(dir, "tests/dictation/bangla_eval.jsonl");
+            if (candidate.isFile()) {
+                return candidate;
+            }
+            dir = dir.getParentFile();
+        }
+        return null;
+    }
 }

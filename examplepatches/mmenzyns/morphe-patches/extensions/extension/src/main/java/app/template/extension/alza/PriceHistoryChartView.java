@@ -425,37 +425,36 @@ public class PriceHistoryChartView extends View {
             float rightX = cardRect.right - padH;
 
             long realChange = Math.round(data.getRealPriceChangePercent());
-            long roundedClaimed = (data.getClaimedDiscount() != null) ? Math.round(data.getClaimedDiscount()) : 0;
-            boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
+            boolean claims = alzaClaimsDiscount(data);
 
             String badgeText;
             int fg;
             int bg;
             if (realChange >= 1) {
                 badgeText = (sk ? "Reálna " : "Reálná ") + "-" + realChange + " %";
+                if (discountAgreed(data)) {
+                    // Alza's claimed discount matches the real one
+                    badgeText = (sk ? "Zhoduje sa " : "Shoduje se ") + "-" + realChange + " %";
+                }
                 fg = Color.parseColor("#00A651");
                 bg = dark ? Color.parseColor("#1A00A651") : Color.parseColor("#E6F6EE");
             } else if (realChange <= -1) {
-                badgeText = (sk ? "Zdražené " : "Zdraženo ") + "+" + (-realChange) + " %";
-                fg = Color.parseColor("#EF4444");
-                bg = dark ? Color.parseColor("#26EF4444") : Color.parseColor("#FEE2E2");
-            } else if (alzaHasDiscount) {
-                // Alza claims a discount, but in reality there is none
-                badgeText = sk ? "Reálna 0 %" : "Reálná 0 %";
-                fg = Color.parseColor("#F59E0B");
-                bg = dark ? Color.parseColor("#26F59E0B") : Color.parseColor("#FEF3C7");
+                badgeText = (sk ? "Reálna " : "Reálná ") + "+" + (-realChange) + " %";
+                fg = realChangeColor(realChange, claims, dark);
+                bg = changeBadgeBackground(fg, dark);
             } else {
-                badgeText = sk ? "Bez zľavy" : "Bez slevy";
-                fg = Color.parseColor("#9CA3AF");
-                bg = dark ? Color.parseColor("#269CA3AF") : Color.parseColor("#F3F4F6");
+                // Red when Alza presents a discount that is not real, neutral otherwise
+                badgeText = sk ? "Reálna 0 %" : "Reálná 0 %";
+                fg = realChangeColor(realChange, claims, dark);
+                bg = changeBadgeBackground(fg, dark);
             }
 
             discountValuePaint.setTextSize(dpToPx(10f));
             discountValuePaint.setColor(fg);
             discountValuePaint.setFakeBoldText(true);
 
-            float tw = discountValuePaint.measureText(badgeText);
             float hPad = dpToPx(6f);
+            float tw = discountValuePaint.measureText(badgeText);
             float vPad = dpToPx(2f);
             float badgeW = tw + (hPad * 2f);
             float badgeH = dpToPx(10f) + (vPad * 2f);
@@ -518,24 +517,18 @@ public class PriceHistoryChartView extends View {
         if (state == State.UNSUPPORTED_COUNTRY) {
             // No warning text inside app
         } else if (data != null) {
-            long roundedClaimed = (data.getClaimedDiscount() != null)
-                    ? Math.round(data.getClaimedDiscount()) : 0;
-            boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
-
             long realChange = Math.round(data.getRealPriceChangePercent());
+            boolean claims = alzaClaimsDiscount(data);
             String discountPrefix = sk ? "Skutočná zľava: " : "Skutečná sleva: ";
             String discountText;
             if (realChange >= 1) {
                 discountValuePaint.setColor(Color.parseColor("#00A651")); // Green
                 discountText = discountPrefix + "-" + realChange + " %";
             } else if (realChange <= -1) {
-                discountValuePaint.setColor(Color.parseColor("#EF4444")); // Red
+                discountValuePaint.setColor(realChangeColor(realChange, claims, dark));
                 discountText = (sk ? "Podľa nás zdražené: +" : "Podle nás zdraženo: +") + (-realChange) + " %";
-            } else if (alzaHasDiscount) {
-                discountValuePaint.setColor(Color.parseColor("#F59E0B")); // Orange
-                discountText = discountPrefix + "0 %";
             } else {
-                discountValuePaint.setColor(Color.parseColor("#9CA3AF")); // Neutral
+                discountValuePaint.setColor(realChangeColor(realChange, claims, dark));
                 discountText = discountPrefix + "0 %";
             }
             canvas.drawText(discountText, curX, midY + dpToPx(4.5f), discountValuePaint);
@@ -566,11 +559,8 @@ public class PriceHistoryChartView extends View {
         if (state == State.UNSUPPORTED_COUNTRY) {
             discountValuePaint.setColor(Color.parseColor("#9CA3AF"));
         } else if (state == State.LOADED && data != null) {
-            long roundedClaimed = (data.getClaimedDiscount() != null)
-                    ? Math.round(data.getClaimedDiscount()) : 0;
-            boolean alzaHasDiscount = roundedClaimed >= 1 || AlzaPriceChartInjector.hasDiscountBox();
-
             long realChange = Math.round(data.getRealPriceChangePercent());
+            boolean claims = alzaClaimsDiscount(data);
             // "Skutečná sleva: " / "Skutočná zľava: " (or "Podle nás zdraženo: " for price increases)
             String discountPrefix = realChange <= -1
                     ? (sk ? "Podľa nás zdražené: " : "Podle nás zdraženo: ")
@@ -585,13 +575,10 @@ public class PriceHistoryChartView extends View {
                 discountValuePaint.setColor(Color.parseColor("#00A651")); // Green
                 valStr = "-" + realChange + " %";
             } else if (realChange <= -1) {
-                discountValuePaint.setColor(Color.parseColor("#EF4444")); // Red
+                discountValuePaint.setColor(realChangeColor(realChange, claims, dark));
                 valStr = "+" + (-realChange) + " %";
-            } else if (alzaHasDiscount) {
-                discountValuePaint.setColor(Color.parseColor("#F59E0B")); // Orange
-                valStr = "0 %";
             } else {
-                discountValuePaint.setColor(Color.parseColor("#9CA3AF")); // Neutral
+                discountValuePaint.setColor(realChangeColor(realChange, claims, dark));
                 valStr = "0 %";
             }
             discountValuePaint.setTextSize(dpToPx(compact ? 12f : 13.5f));
@@ -830,5 +817,47 @@ public class PriceHistoryChartView extends View {
                 dp,
                 getResources().getDisplayMetrics()
         );
+    }
+
+    private static final int COLOR_REAL_DISCOUNT = Color.parseColor("#00A651");
+    private static final int COLOR_FAKE_DISCOUNT = Color.parseColor("#EF4444");
+    private static final int COLOR_PRICE_INCREASE = Color.parseColor("#F59E0B");
+
+    /**
+     * Whether the app itself presents the price as discounted (sale price type or a
+     * struck-through price). Hlídač shopů's claimedDiscount is not used here: it can
+     * count coupon-code prices the app does not show as a discount.
+     */
+    private static boolean alzaClaimsDiscount(PriceHistoryData data) {
+        return AlzaPriceChartInjector.hasDiscountBox();
+    }
+
+    /**
+     * Alza's claimed discount (struck-through public price, as Hlídač shopů reports it)
+     * matches the real one within a percentage point. Personal benefit prices are ignored,
+     * so the in-app badge can show a deeper discount than the one compared here.
+     */
+    private static boolean discountAgreed(PriceHistoryData data) {
+        Double claimed = data.getClaimedDiscount();
+        if (claimed == null || Double.isNaN(claimed) || claimed < 1.0) return false;
+        return Math.abs(claimed - data.getRealPriceChangePercent()) < 1.0;
+    }
+
+    /**
+     * Green for a real discount. Red when Alza claims a discount that is not real
+     * (worst case), amber for a plain price increase Alza does not dress up as a sale,
+     * plain text colour when nothing changed and Alza claims nothing.
+     */
+    private static int realChangeColor(long realChange, boolean alzaClaims, boolean dark) {
+        if (realChange >= 1) return COLOR_REAL_DISCOUNT;
+        if (alzaClaims) return COLOR_FAKE_DISCOUNT;
+        if (realChange <= -1) return COLOR_PRICE_INCREASE;
+        return dark ? Color.WHITE : Color.parseColor("#111827");
+    }
+
+    private static int changeBadgeBackground(int fg, boolean dark) {
+        if (fg == COLOR_FAKE_DISCOUNT) return dark ? Color.parseColor("#26EF4444") : Color.parseColor("#FEE2E2");
+        if (fg == COLOR_PRICE_INCREASE) return dark ? Color.parseColor("#26F59E0B") : Color.parseColor("#FEF3C7");
+        return dark ? Color.parseColor("#1FFFFFFF") : Color.parseColor("#F3F4F6");
     }
 }

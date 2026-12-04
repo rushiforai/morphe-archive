@@ -77,8 +77,7 @@ private fun ReferenceInstruction.isCallTo(owner: String, name: String): Boolean 
 @Suppress("unused")
 val ezvizSslUnpinningPatch = bytecodePatch(
     name = PATCH,
-    description = "Bypasses EZVIZ certificate pinning and hostname checks so a debugging proxy can read its " +
-        "HTTPS traffic. Also trusts user-installed certificates. Not selected by default.",
+    description = "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
     default = false
 ) {
     compatibleWith(EZVIZ_COMPATIBILITY)

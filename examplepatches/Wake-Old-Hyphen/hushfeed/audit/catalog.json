@@ -2,7 +2,7 @@
  {
   "name": "AMOLED dark theme",
   "category": "Interface",
-  "default": false,
+  "default": true,
   "kind": "runtime",
   "source": [
    "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/theme/AmoledThemePatch.kt",
@@ -14,7 +14,7 @@
   "settings": [
    {
     "key": "amoled_dark_mode",
-    "default": true,
+    "default": false,
     "type": "bool",
     "row": "AMOLED dark mode"
    }
@@ -54,8 +54,13 @@
    },
    {
     "id": "dark-surfaces",
-    "what": "Review: with TikTok's own Display set to Dark the comment sheet and the Inbox use the chosen color (pure black by default) rather than TikTok's dark gray, and with it set to Light they stay white.",
+    "what": "Review: with AMOLED dark mode on (it starts off, #521) and TikTok's own Display set to Dark the comment sheet and the Inbox use the chosen color (pure black by default) rather than TikTok's dark gray, and with it set to Light they stay white.",
     "steps": [
+     {
+      "set": {
+       "amoled_dark_mode": "true"
+      }
+     },
      {
       "theme": "dark"
      },
@@ -298,6 +303,72 @@
    }
   ],
   "notes": "The three rows (Remove all reposts, Remove all likes, Clear Favorites) change the signed-in account, so no automatic check presses them. Run them by hand on the S22 test account after seeding a few reposts, likes and Favorites: each shows a five second countdown with Cancel, then a running count with Stop, then the count it reached, and the profile tabs come back empty."
+ },
+ {
+  "name": "Activity status log",
+  "category": "Inbox",
+  "default": true,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/misc/inbox/ActivityLogPatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/inbox/ActivityLog.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/ShowActivityLogPreference.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/settings/preference/ClearActivityLogPreference.java"
+  ],
+  "settings": [
+   {
+    "key": "activity_log",
+    "default": false,
+    "type": "bool",
+    "row": "Keep an activity log"
+   }
+  ],
+  "surface": "inbox",
+  "checks": [
+   {
+    "id": "patch-applied",
+    "what": "SettingsStatus.activityLogEnabled is true, so the patch is in this APK and the extension loaded it.",
+    "steps": [
+     {
+      "probe": "fields",
+      "extras": {
+       "class": "app.morphe.extension.tiktok.settings.SettingsStatus",
+       "names": "activityLogEnabled"
+      },
+      "expect": "\\bactivityLogEnabled=true\\b",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   },
+   {
+    "id": "statuses-read-in-inbox",
+    "what": "With the switch on, opening the Inbox makes TikTok read a response of activity statuses and the hook family records it.",
+    "steps": [
+     {
+      "set": {
+       "activity_log": "true"
+      }
+     },
+     {
+      "open": "inbox"
+     },
+     {
+      "wait": 3000
+     },
+     {
+      "probe": "hookdetails",
+      "extras": {
+       "family": "activity log"
+      },
+      "expect": "^hookdetail activity log bound=.*activity statuses",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "TikTok only fetches statuses for people in the inbox, and only sends them for people who share their activity status with the account, so a test account with no such friend shows the read but keeps nothing. Owed natural check with a mutual friend who shares activity status: the log lists them by name with the time TikTok showed them active, and Clear the activity log empties it."
  },
  {
   "name": "Advanced downloads",
@@ -4673,6 +4744,70 @@
   "notes": "PerformanceSwitches.framesToPrepare(int) takes an argument, so the call probe cannot read it. The effect (Fresco decoding 0 frames ahead) is only memory and shows in animated comment stickers and GIFs; there is no stable on-screen difference to test. The learned notes (2026-10-10, #130) record that an earlier version froze comment stickers; open a video with animated comment stickers by hand with the switch on and confirm they still animate."
  },
  {
+  "name": "Enable creator playlists",
+  "category": "Interaction",
+  "default": true,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/profile/CreatorPlaylistsPatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/profile/CreatorPlaylists.java"
+  ],
+  "settings": [
+   {
+    "key": "creator_playlists",
+    "default": false,
+    "type": "bool",
+    "row": "Allow playlists"
+   }
+  ],
+  "surface": "profile",
+  "checks": [
+   {
+    "id": "patch-applied",
+    "what": "SettingsStatus.creatorPlaylistsEnabled is true, so the patch is in this APK and the extension loaded it.",
+    "steps": [
+     {
+      "probe": "fields",
+      "extras": {
+       "class": "app.morphe.extension.tiktok.settings.SettingsStatus",
+       "names": "creatorPlaylistsEnabled"
+      },
+      "expect": "\\bcreatorPlaylistsEnabled=true\\b",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   },
+   {
+    "id": "permission-asked-on-profile",
+    "what": "With the switch on, opening the own profile makes TikTok read its playlist permission and the hook family records it.",
+    "steps": [
+     {
+      "set": {
+       "creator_playlists": "true"
+      }
+     },
+     {
+      "open": "profile"
+     },
+     {
+      "wait": 3000
+     },
+     {
+      "probe": "hookdetails",
+      "extras": {
+       "family": "creator playlists"
+      },
+      "expect": "^hookdetail creator playlists bound=.*playlist permission",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "Creating a playlist is a server call the account may refuse (the description says so), so the check stops at proving the permission read was asked and answered by the hook. Never create, rename or delete a playlist on a real account from the runner."
+ },
+ {
   "name": "Enable voice comments",
   "category": "Comments",
   "default": true,
@@ -4893,7 +5028,7 @@
     "auto": true
    }
   ],
-  "notes": "The patch description says it has not been tried on a real account. Roadmap_Blocked.md 'Voice comment plays for a second account' records that recording, publication, playback and deletion once worked on one account, but a second viewer is unproven. Recording needs the microphone, so the audit only checks that the gate is consulted and (by eye) that the entry shows. The patch answers at the top of TikTok's lazy gate, so with the switch on TikTok's own settings read never runs: the gate checks are an A/B on that read (read=true with the switch off, read=false with it on), each after a restart so the lazy value is fresh. The test account already gets the mic with the switch off (seen 2026-10-16 in the focused box's tool row), so on it the shot proves the entry still builds and the gate check is what shows the switch is asked. audio_comment_publish is read lazily when the comment box's tool row is built, so the gate check focuses Add comment before reading the record (2026-10-16)."
+  "notes": "Seen on 2026-12-02 (TikTok 48.0.4, Android 16 emulator): the test account recorded and posted a voice comment, and a signed-out TikTok on a second emulator, with Allow voice comments off, opened the comments and played it through. Recording needs the microphone, so the audit only checks that the gate is consulted and (by eye) that the entry shows. The patch answers at the top of TikTok's lazy gate, so with the switch on TikTok's own settings read never runs: the gate checks are an A/B on that read (read=true with the switch off, read=false with it on), each after a restart so the lazy value is fresh. The test account already gets the mic with the switch off (seen 2026-10-16 in the focused box's tool row), so on it the shot proves the entry still builds and the gate check is what shows the switch is asked. audio_comment_publish is read lazily when the comment box's tool row is built, so the gate check focuses Add comment before reading the record (2026-10-16)."
  },
  {
   "name": "Expand activity list",
@@ -5905,7 +6040,8 @@
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/navigation/BottomTabLabels.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/navigation/StartPage.java",
    "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/navigation/FeedRefresh.java",
-   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/navigation/HomeTabSettingsShortcut.java"
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/navigation/HomeTabSettingsShortcut.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/navigation/SearchBottomTab.java"
   ],
   "settings": [
    {
@@ -5975,6 +6111,12 @@
     "default": false,
     "type": "bool",
     "row": "Search instead of Home"
+   },
+   {
+    "key": "search_bottom_tab",
+    "default": false,
+    "type": "bool",
+    "row": "Search in the bottom bar"
    },
    {
     "key": "keep_for_you_on_tab_tap",
@@ -11598,7 +11740,7 @@
   "checks": [
    {
     "id": "injected",
-    "what": "The patched dex routes the comment, repost note and bio limits through LengthLimits and the patch registered itself. (The dex-string steps show the extension class or constant is shipped, the whole extension is kept in the dex; the registered-switch step is what shows the patch ran.)",
+    "what": "The patched dex routes the comment, repost note and bio limits and the post editor's hashtag cap through LengthLimits and the patch registered itself. (The dex-string steps show the extension class or constant is shipped, the whole extension is kept in the dex; the registered-switch step is what shows the patch ran.)",
     "steps": [
      {
       "apk": "dex-string",
@@ -17466,7 +17608,8 @@
   "kind": "runtime",
   "source": [
    "patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/looping/StoryControlsPatch.kt",
-   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/StoryControls.java"
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/StoryControls.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/interaction/StoryLikeCount.java"
   ],
   "settings": [
    {
@@ -17480,6 +17623,12 @@
     "default": false,
     "type": "bool",
     "row": "Hold a photo story"
+   },
+   {
+    "key": "story_like_count",
+    "default": false,
+    "type": "bool",
+    "row": "Show likes on stories"
    },
    {
     "key": "story_seekbar",

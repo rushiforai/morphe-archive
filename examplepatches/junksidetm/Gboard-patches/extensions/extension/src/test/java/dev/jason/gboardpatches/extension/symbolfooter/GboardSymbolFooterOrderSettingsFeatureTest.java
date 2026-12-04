@@ -52,7 +52,7 @@ public final class GboardSymbolFooterOrderSettingsFeatureTest {
                     "Current order",
                     screen.getSections().get(0).getItems().get(0).getTitle().toString());
             Assert.assertTrue(
-                    screen.getSections().get(0).getItems().get(0).getSummary().contains("Stickers"));
+                    screen.getSections().get(0).getItems().get(0).getSummary().contains("Sticker"));
         } finally {
             Locale.setDefault(originalLocale);
         }

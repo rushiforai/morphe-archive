@@ -372,6 +372,13 @@ public final class ShortsButtonFilter extends LazyBufferFilter {
                 new ByteArrayFilterGroup(
                         Settings.HIDE_SHORTS_SHOPPING_BUTTON,
                         "yt_outline_bag_"
+                ),
+                // Lens is hidden by itself, independent of the setting that hides all paused overlay buttons.
+                new ByteArrayFilterGroup(
+                        Settings.HIDE_SHORTS_LENS_BUTTON,
+                        "yt_outline_google_lens_",
+                        "yt_outline_experimental_google_lens_",
+                        "yt_outline_lens_"
                 )
         );
 

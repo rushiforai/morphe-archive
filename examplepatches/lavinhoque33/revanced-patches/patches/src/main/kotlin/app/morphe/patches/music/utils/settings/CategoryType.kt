@@ -16,5 +16,7 @@ internal enum class CategoryType(val value: String, var added: Boolean) {
     SPONSOR_BLOCK("sb", false),
     // modified by lavinhoque33, 2026-10-17: own top level screen for the Morphe Scrobbling port.
     SCROBBLING("scrobbling", false),
+    // modified by lavinhoque33, 2026-12-02: own top level screen for the Morphe Discord Rich Presence port.
+    DISCORD_RPC("discord_rpc", false),
     MISC("misc", false)
 }

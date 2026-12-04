@@ -11,6 +11,7 @@ import android.view.ViewTreeObserver;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
+import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.settings.ProfileSettingsButton;
@@ -111,6 +112,8 @@ public final class InstagramHooks {
             if (ConsciousGatePatch.SETTINGS.isActive()) {
                 ConsciousGatePatch.onMainActivityFocusChanged(activity);
             }
+            Compatibility.checkOnLaunch(activity);
+            Compatibility.onFocus(activity);
         } catch (Throwable t) {
             // Never take the app down over a patch.
             Log.e(TAG, "Main activity hook failed", t);

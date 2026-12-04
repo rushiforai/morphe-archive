@@ -430,8 +430,46 @@ for (const mode of ['OFF', 'ON']) {
     }
 }
 
+// 3. Simulated boot & route registration check (catches nativeRegistry category/init crashes and early-boot listImport/realImport issues)
+{
+    const factories = {};
+    const bootWarns = [];
+    const bootSandbox = {
+        global: null,
+        __d: (fn, id) => { factories[id] = fn; },
+        __r: () => ({ createElement: () => ({}), Component: class {}, PureComponent: class {}, useState: v => [v, () => {}], useEffect: () => {}, useMemo: f => f(), useRef: v => ({ current: v }), useCallback: f => f }),
+        nativeModuleProxy: {},
+        __turboModuleProxy: () => null,
+        setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
+        Promise, Object, Array, Set, Map, RegExp, Error, TypeError, Number, String, Boolean, JSON, Math, Date,
+        console: { log: () => {}, info: () => {}, warn: (...a) => bootWarns.push(a.join(' ')), error: (...a) => bootWarns.push(a.join(' ')) },
+    };
+    bootSandbox.global = bootSandbox;
+    const bootSrc = process.argv.includes('--built') && fs.existsSync(BUILT_PATH) ? fs.readFileSync(BUILT_PATH, 'utf8') : src;
+    const featsLit = 'picker:true,attachment:true,request:true,menu:true,customWallpaper:true,customAddons:true,hiddenChannels:true,splitMessages:true';
+    const runnableSrc = bootSrc.includes('/*__FEATURES__*/{}')
+        ? bootSrc.replace('/*__FEATURES__*/{}', `{${featsLit}}`)
+        : bootSrc.replace('/*__FEATURES__*/', featsLit);
+    vm.runInNewContext(runnableSrc, bootSandbox, { filename: 'bootstrap.boot.js' });
+    bootSandbox.__d((g, r, i, a, module, exports) => { exports.default = () => {}; }, 120, []);
+    bootSandbox.__d((g, req) => { try { req(5155); req(5238); req(999999); } catch (_) {} }, 8731, []);
+    bootSandbox.__d((g, req) => { try { req(5238); req(5236); } catch (_) {} }, 7015, []);
+    bootSandbox.__d((g, r, i, a, module, exports) => { exports.SETTING_RENDERER_CONFIG = { ACCOUNT: { IconComponent: () => null } }; }, 17062, []);
+    const m8731 = { exports: {} }, m7015 = { exports: {} }, m120 = { exports: {} }, m17062 = { exports: {} };
+    factories[8731](bootSandbox, id => id === 999999 ? null : ({ default: { can: () => false, getChannel: () => null } }), x => x, x => x, m8731, m8731.exports, []);
+    factories[7015](bootSandbox, () => null, x => x, x => x, m7015, m7015.exports, []);
+    factories[120](bootSandbox, bootSandbox.__r, x => x, x => x, m120, m120.exports, []);
+    factories[17062](bootSandbox, bootSandbox.__r, x => x, x => x, m17062, m17062.exports, []);
+    m120.exports.default();
+    const cfgKeys = Object.keys(m17062.exports.SETTING_RENDERER_CONFIG || {});
+    if (bootWarns.length) errors.push(`Boot warnings: ${bootWarns.join('; ')}`);
+    for (const reqKey of ['BETTERCORD_HUB', 'BETTERCORD_PLUGINS', 'BETTERCORD_CUSTOMWALLPAPER', 'BETTERCORD_CUSTOMADDONS']) {
+        if (!cfgKeys.includes(reqKey)) errors.push(`Boot route missing from SETTING_RENDERER_CONFIG: ${reqKey}`);
+    }
+}
+
 if (errors.length) {
     for (const err of errors) console.error('FAIL:', err);
     process.exit(1);
 }
-console.log(`OK: AST scope clean (0 undeclared, 0 dead top-level fns, 0 Rules-of-Hooks violations) & ${renderCount}/${renderCount} UI component renders passed (OFF+ON).`);
+console.log(`OK: AST scope clean (0 undeclared, 0 dead top-level fns, 0 Rules-of-Hooks violations), boot routes verified & ${renderCount}/${renderCount} UI component renders passed (OFF+ON).`);

@@ -32,6 +32,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
@@ -128,14 +129,18 @@ internal val backgroundPlayServicePatch = resourcePatch {
  * [addReelsPipStills]. The window binds a picture's reel to no player and lays the picture over it,
  * with a carousel's dots: see [addReelsPipBind]. Its Previous and Next turn a carousel's pages before
  * going to another reel: see [addReelsPipTurns]. Picture in picture for stories makes a window Instagram has none of for stories: see
- * [keepStoriesInPip].
+ * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
+ * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
+ * Each account's feed caption builders, which break the text at the width they were made at, are
+ * made again then at the screen's width: see [keepCaptionBuilders].
  */
 @Suppress("unused")
 val backgroundPlayPatch = bytecodePatch(
     name = "Keep playing in the background",
     description = "A video or reel playing with sound keeps going when you leave Instagram or turn the screen off, " +
         "with a notification to pause or stop it. Two more switches play reels or stories in a small window when " +
-        "you leave instead. Starts off. Turn it on in HushGram settings > Playback.",
+        "you leave instead, and another keeps that window playing with the screen off. All start off. Turn them " +
+        "on in HushGram settings > Playback.",
 ) {
     category("Playback")
     dependsOn(settingsPatch, instagramExtensionPatch, backgroundPlayServicePatch)
@@ -153,6 +158,8 @@ val backgroundPlayPatch = bytecodePatch(
         val stillBridges = listOf(mediaTypeBridge(PATCH), carouselBridge(PATCH), imageBridges(PATCH))
         val stories = findStoriesPip(PATCH)
         val springs = findSpringActivate(PATCH)
+        val widths = findWindowWidths(PATCH)
+        val captions = findCaptionBuilders(PATCH)
         keepPlayingInBackground(sites)
         keepSpringsMoving(PATCH, springs)
         allowReelsPip(PATCH, pip)
@@ -163,6 +170,8 @@ val backgroundPlayPatch = bytecodePatch(
         addReelsPipTurns(PATCH, pipTurns)
         stillBridges.forEach { it() }
         keepStoriesInPip(PATCH, stories)
+        forgetWindowWidths(widths)
+        keepCaptionBuilders(captions)
         enableStatus("backgroundPlay")
     }
 }
@@ -694,7 +703,7 @@ private fun List<Method>.single(what: String, player: String, wanted: (Method) -
 
 private fun Method.takes(vararg types: String) = parameterTypes.map(Any::toString) == types.toList()
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList() ?: emptyList()
 
 private fun Instruction.methodReference() = (this as? ReferenceInstruction)?.reference as? MethodReference
 

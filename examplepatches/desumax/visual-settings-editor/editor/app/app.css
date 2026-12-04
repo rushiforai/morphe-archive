@@ -1,0 +1,83 @@
+/* In-app mode: the editor is the whole screen, no device frame or desktop panels. */
+html.inapp, html.inapp body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--app-bg, #0f0f0f); }
+html.inapp #devwrap { width: 100% !important; height: 100% !important; transform: none !important; }
+html.inapp #phone { width: 100% !important; height: 100% !important; transform: none !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
+html.inapp #inspector, html.inapp #devBtns, html.inapp .devonly { display: none !important; }
+html.inapp #phone > .status { display: none !important; }
+html.inapp .bench { padding: 0 !important; margin: 0 !important; min-height: 0 !important; height: 100% !important; }
+/* In the app the screen menu is a page of its own: it fills the space under the top bar. On a
+   screen the top bar shows only the screen's icon: no title, no arrow, and it can't be tapped
+   (a screen is left with Back). */
+html.inapp .secpill { pointer-events: none; width: 40px; max-width: none; padding: 0; justify-content: center; } /* the icon alone: a round button like the back arrow, icon in its middle (it sat 2px off with the arrow's padding gone) */
+html.inapp .secpill .chev, html.inapp .secpill .lbl { display: none !important; }
+html.inapp .secpill, html.inapp .secpill:hover, html.inapp .secpill:active { background: transparent !important; box-shadow: none !important; transform: none !important; } /* the screen's icon only says where you are: no round pill, so it does not look pressable (Max, Nov 30) */
+html.inapp .menutitle { display: none; flex: 1; min-width: 0; padding-left: 0; font-size: calc(18px * var(--tx, 1)); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.inapp.menupage .appbar:not(.barmorph) > .menutitle { display: block; }
+html.inapp.menupage .appbar:not(.barmorph) > :is(.secpill, #btnReset, .seg) { display: none !important; }
+html.inapp.menupage #pickScrim { display: none; }
+html.inapp.menupage .editor { visibility: hidden; }
+html.inapp #picker { left: 0; right: 0; top: var(--abh, 56px); bottom: 0; max-height: none; border-radius: 0; box-shadow: none; background: var(--m-bg); padding: 8px 12px 12px; transform: none; display: flex; flex-direction: column; overscroll-behavior: contain; }
+html.inapp #picker.open { transform: none; }
+html.inapp #pickGrid { flex: 1 0 auto; display: flex !important; flex-direction: column; gap: 8px; }
+html.inapp #pickGrid .pg.pvis { gap: 8px; grid-template-columns: 1fr 1fr; }
+html.inapp #pickGrid .pg.pgroups { flex: 1 0 auto; grid-auto-rows: minmax(132px, 1fr); }
+html.inapp #pickGrid .pg.pvis .pick { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px; border-radius: 16px; background: var(--m-c-high, #212121); min-height: 112px; }
+html.inapp #pickGrid .pg.pvis .pick[aria-current="true"] { background: var(--m-c-high, #212121); }
+html.inapp #pickGrid .pg.pvis .pick .pi { width: 40px; height: 40px; background: var(--m-c-highest, #303030); border-radius: 12px; }
+html.inapp #pickGrid .pg.pvis .pick .pi svg { width: 22px; height: 22px; }
+html.inapp #pickGrid .pg.pvis .pick .pt { font-size: calc(18.6px * var(--tx, 1)); } /* +20% (Max, Nov 30) */
+/* one card per screen (Group screens into tabs off, Max Nov 24: two or more lines for no reason, lots of
+   empty space): the icon beside the name and the count, one compact row; still two columns in Morphe's
+   order, left to right, top to bottom */
+html.inapp #pickGrid .pg.pvis:not(.pgroups) { align-items: stretch; }
+html.inapp #pickGrid .pg.pvis:not(.pgroups) .pick { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 10px 12px; min-height: 60px; border-radius: 14px; text-align: left; }
+html.inapp #pickGrid .pg.pvis:not(.pgroups) .pick .pi { flex: none; width: 36px; height: 36px; border-radius: 11px; }
+html.inapp #pickGrid .pg.pvis:not(.pgroups) .pick .pi svg { width: 20px; height: 20px; }
+html.inapp #pickGrid .pg.pvis:not(.pgroups) .pick > span:last-child { min-width: 0; }
+html.inapp #pickGrid .pg.pvis:not(.pgroups) .pick .pt { font-size: calc(17.4px * var(--tx, 1)); line-height: 1.2; overflow-wrap: anywhere; }
+html.inapp #pickGrid .pg.pvis:not(.pgroups) .pick .ps { margin-top: 2px; }
+html.inapp #pickGrid .themerow { margin-top: 0; }
+html.inapp .appbar > .barord { margin: 0 4px 0 0; } /* right of the empty title that spaces the bar (list.js #barOrd, base.css) */
+html.inapp .appbar > .baroff { margin-left: 0; } /* Disable redesign right of the back arrow (Nov 30): the bar's room is exact at 412 px */
+/* back swipe (app-post.js): the card menu sits behind the screen that follows the finger */
+html.inapp.peekreset #picker, html.inapp.peekreset #picker *, html.inapp.peekreset .editor { transition: none !important; }
+html.inapp.peekback #picker { z-index: 20; transition: none; pointer-events: none; will-change: transform; }
+html.inapp.peekback #pickScrim { display: none; }
+html.inapp.peekback .editor { z-index: 25; overflow: hidden; background: var(--m-bg); will-change: transform; }
+
+/* turned sideways (Max, Nov 25: the card menu was poorly laid out in landscape): three cards a line (four
+   without groups), so the cards take two short lines and the rows under them follow (fitMenu reads the columns) */
+@media (orientation: landscape) and (min-width: 600px) {
+  html.inapp #pickGrid .pg.pvis.pgroups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.inapp #pickGrid .pg.pvis:not(.pgroups) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* a card growing into its screen (app-post.js cardGrow): the screen above the menu, the menu still under it
+   (in the glass design the growing screen carries the glass backdrop, glass.css, not a flat colour that
+   turned into the backdrop when it ended) */
+html.inapp.cardgrow .editor { z-index: 45; overflow: hidden; background: var(--m-bg); will-change: transform; }
+html.inapp.cardgrow #picker { opacity: 1; transition: none; visibility: visible; }
+html.inapp.cardgrow #picker .pick { opacity: 1; transform: none; transition: none; }
+/* the growing screen covers the menu (GROWN_AT): the menu is put away, so a frame the WebView draws without the
+   screen (its clip's mask not ready yet, Max's phone Nov 29) shows nothing behind it instead of the whole menu */
+html.inapp.cardgrow.grown #picker { visibility: hidden; }
+/* the list below the first screen is drawn once the growth ends (cardGrow growLater): the growth only shows the screen's top */
+html.inapp.cardgrow .growlater { visibility: hidden; }
+#list .growwait { display: none !important; } /* the parts of a new screen below its first page, until its card's growth ends (list.js growHold) */
+/* below Full glass the glass lenses of the moving screen and the top bar rest while a card grows (cardGrow growLevel):
+   a lens bends what is under it again at every frame of a moving screen; the parts keep their tint and come back
+   bent as it lands */
+html.inapp.cardgrow .app[data-grow]:not([data-grow="full"]) :is(.editor, .appbar), html.inapp.cardgrow .app[data-grow]:not([data-grow="full"]) :is(.editor, .appbar) :is(*, *::before, *::after) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.inapp.cardgrow .app[data-grow]:not([data-grow="full"]) :is(.editor, .appbar) .lenscopy { visibility: hidden !important; }
+html.inapp.menupage.menupop .editor { visibility: visible; } /* under the menu growing out of the Back arrow (setMenu) */
+/* the bar between the screen's and the menu's (barMorph, app-post.js): the screen's layout, Reset order at its menu place */
+html.inapp .appbar.barmorph > :is(.barord, .baroff) { display: inline-flex; position: absolute; }
+/* the top bar's parts keep a layer of their own: their fade-in with a card's growth ending used to change the
+   page's layers mid-growth, and on the phone (Nov 30, recorded) the screen's icon, Reset, the toggle and the
+   tab row were then missing for one frame while their new layers were drawn (Browsing, about half the opens) */
+html.inapp .appbar > .secpill, html.inapp .appbar > #btnReset, html.inapp .appbar > .seg, html.inapp .appbar > .barord, html.inapp .appbar > .baroff, html.inapp .appbar > .menutitle { will-change: opacity; }
+/* a card's growth: the card's shape is cut on the content (cardGrow), so the content carries the background */
+html.inapp.cardgrow .phone .editor { background: none !important; }
+html.inapp.cardgrow #scroller { background: var(--m-bg); }
+html.inapp.cardgrow .phone.theme-glass #scroller { background-color: var(--g-bg); background-image: var(--g-bg-img); background-size: var(--g-art-w, 100%) var(--g-art-h, 100%); background-position: 0 calc(-1 * var(--g-art-y, 0px)); background-repeat: no-repeat; }
+html.inapp.cardgrow .phone.theme-glass .app > .editor > #scroller { --g-art-y: calc(var(--g-art-top, 0px) + var(--abh, 56px)); } /* (--g-art-y is not inherited, glass.css) */
+html.inapp.cardgrow .phone.theme-glass .app.barhidden > .editor > #scroller { --g-art-y: var(--g-art-top, 0px); }

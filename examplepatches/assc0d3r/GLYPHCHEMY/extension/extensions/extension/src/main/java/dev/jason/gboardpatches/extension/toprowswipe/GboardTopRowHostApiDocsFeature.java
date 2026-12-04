@@ -22,7 +22,7 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailabili
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 
 /**
- * Mobile-first interactive reference screen for Custom Top Row QuickJS Host APIs.
+ * Mobile-first interactive reference screen for Snippets & Scripts QuickJS Host APIs.
  * Provides live keyword search, category filter chips, signature + return-type cards,
  * parameter/error notes, and one-tap copyable usage snippets designed to scale as
  * more Host APIs are added.

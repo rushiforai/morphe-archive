@@ -59,3 +59,17 @@ jobs:
           path: patches/build/test-results/test/*.xml
           if-no-files-found: error
           retention-days: 14
+      - name: Describe the scope of this check
+        if: always()
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ## Scope of CI evidence
+
+          This workflow runs Python/JVM regression tests and builds the patch bundle.
+          It does not install target APKs, exercise app screens, or verify ads/privacy/VPN behaviour.
+          A successful build is not runtime validation of an application.
+
+          Android launch diagnosis uses explicitly pinned historical bundles. A completed
+          diagnosis may identify a crash or a startup blocker; it does not certify a working profile.
+          The current stabilization tasks and acceptance criteria are in `ROADMAP.md` and `AGENTS.md`.
+          EOF

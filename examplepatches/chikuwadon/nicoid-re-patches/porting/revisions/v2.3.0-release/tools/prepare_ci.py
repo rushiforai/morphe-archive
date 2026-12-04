@@ -14,7 +14,22 @@ for r in json.loads(Path(__file__).with_name('ci-inputs.json').read_text()):
                 shutil.copyfile(a.android_jar,f)
             else:
                 assert urlsplit(r['url']).scheme=='https'
-                subprocess.run(['curl','--proto','=https','--proto-redir','=https','--fail','--silent','--show-error','--location','--retry','2','--max-time','300','-o',str(f),r['url']],check=True)
+                urls=[r['url']]
+                if r['url'].startswith('https://repo.maven.apache.org/maven2/'):
+                    suffix=r['url'].split('/maven2/',1)[1]
+                    urls.extend(['https://repo1.maven.org/maven2/'+suffix,
+                                 'https://maven-central.storage-download.googleapis.com/maven2/'+suffix])
+                for url in urls:
+                    f.unlink(missing_ok=True)
+                    proc=subprocess.run(['curl','--proto','=https','--proto-redir','=https','--fail','--silent','--show-error','--location','--retry','2','--max-time','120','-o',str(f),url],check=False)
+                    if proc.returncode:
+                        print('Download failed, trying next pinned source:',url,flush=True)
+                        continue
+                    if hashlib.sha256(f.read_bytes()).hexdigest()!=r['sha256']:
+                        raise SystemExit('Input digest mismatch: '+url)
+                    break
+                else:
+                    raise SystemExit('All pinned download sources failed: '+r['path'])
             if hashlib.sha256(f.read_bytes()).hexdigest()!=r['sha256']:raise SystemExit('Input digest mismatch: '+r['path'])
             f.replace(dest)
     if hashlib.sha256(dest.read_bytes()).hexdigest()!=r['sha256']:raise SystemExit('Input digest mismatch: '+r['path'])

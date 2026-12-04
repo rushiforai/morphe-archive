@@ -148,7 +148,7 @@ val miniMilitiaRemoveAdsPatch = rawResourcePatch(
 @Suppress("unused")
 val miniMilitiaFixFacebookAndMicroGPatch = bytecodePatch(
     name = "Mini Militia | Fix Facebook Login & MicroG Support (Experimental)",
-    description = "Experimental: forces CustomTab/WebView OAuth for Facebook login and bypasses Google Play Services signature checks for MicroG/GmsCore.",
+    description = "Experimental: forces CustomTab/WebView OAuth (WEB_ONLY) for Facebook login and bypasses Google Play Services signature/availability checks for MicroG/GmsCore.",
     default = false,
 ) {
     compatibleWith(MINI_MILITIA_COMPATIBILITY)
@@ -161,6 +161,10 @@ val miniMilitiaFixFacebookAndMicroGPatch = bytecodePatch(
             "allowsInstagramAppAuth",
             "allowsKatanaAuth",
         )
+        val enabledBehaviors = setOf(
+            "allowsCustomTabAuth",
+            "allowsWebViewAuth",
+        )
         loginBehavior.methods
             .filter { it.name in disabledBehaviors }
             .forEach { method ->
@@ -172,6 +176,39 @@ val miniMilitiaFixFacebookAndMicroGPatch = bytecodePatch(
                     """,
                 )
             }
+        loginBehavior.methods
+            .filter { it.name in enabledBehaviors }
+            .forEach { method ->
+                method.addInstructions(
+                    0,
+                    """
+                        const/4 v0, 0x1
+                        return v0
+                    """,
+                )
+            }
+
+        val loginRequest = mutableClassDefByOrNull("Lcom/facebook/login/LoginClient\$Request;")
+        loginRequest?.methods
+            ?.firstOrNull { it.name == "getLoginBehavior" }
+            ?.addInstructions(
+                0,
+                """
+                    sget-object v0, Lcom/facebook/login/LoginBehavior;->WEB_ONLY:Lcom/facebook/login/LoginBehavior;
+                    return-object v0
+                """,
+            )
+
+        val fbSigValidator = mutableClassDefByOrNull("Lcom/facebook/internal/FacebookSignatureValidator;")
+        fbSigValidator?.methods
+            ?.firstOrNull { it.name == "validateSignature" }
+            ?.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """,
+            )
 
         val googleSignatureVerifier = mutableClassDefByOrNull(
             "Lcom/google/android/gms/common/GoogleSignatureVerifier;",
@@ -179,14 +216,40 @@ val miniMilitiaFixFacebookAndMicroGPatch = bytecodePatch(
         val signatureBypassMethods = setOf(
             "isGooglePublicSignedPackage",
             "isPackageGoogleSigned",
+            "isUidGoogleSigned",
+            "zzb",
         )
         googleSignatureVerifier?.methods
-            ?.filter { it.name in signatureBypassMethods }
+            ?.filter { it.name in signatureBypassMethods && it.returnType == "Z" }
             ?.forEach { method ->
                 method.addInstructions(
                     0,
                     """
                         const/4 v0, 0x1
+                        return v0
+                    """,
+                )
+            }
+
+        val gmsUtilLight = mutableClassDefByOrNull(
+            "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;",
+        )
+        gmsUtilLight?.methods
+            ?.firstOrNull { it.name == "honorsDebugCertificates" && it.returnType == "Z" }
+            ?.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """,
+            )
+        gmsUtilLight?.methods
+            ?.filter { it.name == "isGooglePlayServicesAvailable" && it.returnType == "I" }
+            ?.forEach { method ->
+                method.addInstructions(
+                    0,
+                    """
+                        const/4 v0, 0x0
                         return v0
                     """,
                 )

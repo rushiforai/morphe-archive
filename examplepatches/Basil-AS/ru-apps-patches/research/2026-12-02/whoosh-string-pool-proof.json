@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "package": "com.punicapp.whoosh",
+  "version_name": "4.3.0",
+  "version_code": 428360,
+  "issue": "Androguard4.1.4 replacement decoding falsely differs paired CESU8 from standard UTF8",
+  "records": [
+    {
+      "apk": "com.punicapp.whoosh-4.3.0-4.apk",
+      "apk_sha256": "2a409df018b9bb64cc161e8aff3bdc4eb2b72941568a804dc6d0b6937d4c7e1f",
+      "resources_arsc_sha256": "c98a4eb2863f1a0c352413811810c00aa624c1f5520eb9d257c393f77c432be5",
+      "resource_id": "7f120273",
+      "qualifier": "ru",
+      "name": "hub_greeting",
+      "string_pool_index": 808,
+      "string_pool_start": 12,
+      "string_data_start_relative_to_pool": 4576,
+      "string_offset_relative_to_data": 38027,
+      "absolute_record_offset_in_arsc": 42615,
+      "record_hex": "0913d09fd180d0b8d0b2d0b5d18220eda0bdedb18b00",
+      "declared_utf16_units": 9,
+      "declared_encoded_bytes": 19,
+      "encoded_hex": "d09fd180d0b8d0b2d0b5d18220eda0bdedb18b",
+      "terminator_hex": "00",
+      "utf16_le_hex": "1f044004380432043504420420003dd84bdc",
+      "utf16_code_units_hex": [
+        "041f",
+        "0440",
+        "0438",
+        "0432",
+        "0435",
+        "0442",
+        "0020",
+        "d83d",
+        "dc4b"
+      ],
+      "decoded_value": "Привет 👋"
+    },
+    {
+      "apk": "merged-input.apk",
+      "apk_sha256": "435576dcf74c463ab96962a332d49b98d82d92db5e67d2393d08bf1892603d6e",
+      "resources_arsc_sha256": "c441a97eee6c0dcdc4fe5501956586a16b7ae4b74ec902eeb8fb5917eb242ea8",
+      "resource_id": "7f120273",
+      "qualifier": "ru",
+      "name": "hub_greeting",
+      "string_pool_index": 5209,
+      "string_pool_start": 12,
+      "string_data_start_relative_to_pool": 22344,
+      "string_offset_relative_to_data": 281208,
+      "absolute_record_offset_in_arsc": 303564,
+      "record_hex": "0911d09fd180d0b8d0b2d0b5d18220f09f918b00",
+      "declared_utf16_units": 9,
+      "declared_encoded_bytes": 17,
+      "encoded_hex": "d09fd180d0b8d0b2d0b5d18220f09f918b",
+      "terminator_hex": "00",
+      "utf16_le_hex": "1f044004380432043504420420003dd84bdc",
+      "utf16_code_units_hex": [
+        "041f",
+        "0440",
+        "0438",
+        "0432",
+        "0435",
+        "0442",
+        "0020",
+        "d83d",
+        "dc4b"
+      ],
+      "decoded_value": "Привет 👋"
+    }
+  ],
+  "exact_utf16_code_units_equal": true,
+  "unicode_normalization_applied": false,
+  "apk_bytes_modified_by_audit": false,
+  "decoder_policy": "strict UTF8 plus paired surrogate encoding; declared UTF16-unit length, payload bounds and trailing NUL checked; malformed/unpaired input rejected, no replacement",
+  "comparator_sha256": "f1d32c434bc4940b3741fb4f36bfe060129b78fa47484e9c63638778532ad412",
+  "stdlib_python_tests": {
+    "total": 49,
+    "new_string_pool_fixtures": 13,
+    "passed": 49
+  },
+  "real_semantic_comparison": {
+    "original_configuration_count": 12664,
+    "patched_configuration_count": 12663,
+    "source_conflicts": [],
+    "missing": [
+      {
+        "key": "7f15000a||(0, 0, 0, 0, 0, 0, 0, 0, 0, b'', b'', b'')",
+        "entry": {
+          "name": "splits0",
+          "value": [
+            "scalar",
+            3,
+            "res/xml/splits0.xml"
+          ]
+        }
+      }
+    ],
+    "added": [],
+    "changed": []
+  },
+  "sources": [
+    "https://www.unicode.org/reports/tr26/tr26-4.html",
+    "https://android.googlesource.com/platform/frameworks/base/+/master/libs/androidfw/ResourceTypes.cpp",
+    "https://source.android.com/docs/core/runtime/dex-format"
+  ]
+}

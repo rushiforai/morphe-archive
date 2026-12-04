@@ -5,7 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -25,10 +24,12 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
         "Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). " +
         "Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). " +
         "Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. " +
-        "Owns the bar exclusively: turn off Gboard Default (Gradient) Listening Bar first. $VERSION_NOTE",
+        "Takes precedence over Gboard Default (Gradient) Listening Bar: when both are selected the " +
+        "Hex animation paints the bar, and the GLIF gradient draws whenever the animation is not " +
+        "drawing. $VERSION_NOTE",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
@@ -57,21 +58,11 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
         if (drawImpl.registerCount !in 2..16) {
             throw PatchException("Rambler draw register count out of range: ${drawImpl.registerCount}")
         }
-        val firstDrawInstruction = drawImpl.instructions.firstOrNull()
-            ?: throw PatchException("Rambler draw method has no instructions")
-        // Gboard Default (Gradient) Listening Bar rewrites the stock paint of this same
-        // draw(Canvas). Two owners would paint each other over, so the second one fails closed.
-        val gradientOwnsBar = drawImpl.instructions.any { insn ->
-            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-            ref != null &&
-                ref.definingClass == "Ldev/jason/gboardpatches/extension/voicelook/GboardGradientBarRuntime;"
-        }
-        if (gradientOwnsBar) {
-            throw PatchException(
-                "Gboard Default (Gradient) Listening Bar already owns Gboard's Rambler light bar; " +
-                    "turn that patch off to hand the bar to the Hex animations.",
-            )
-        }
+        // Gboard Default (Gradient) Listening Bar may rewrite the stock Canvas passes in this same
+        // draw(Canvas). That is the fallback path, not a conflict: when maybeDraw returns false we
+        // fall through into those passes (gradient) or into Gboard's own paint (no gradient), and
+        // when it draws we return before either. Keeping the skip label inside the injected block
+        // makes the two patches order-independent.
 
         targets.attachMethod.addInstructions(
             0,
@@ -90,8 +81,9 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
             move-result v0
             if-eqz v0, :rambler_waveform_stock_draw
             return-void
+            :rambler_waveform_stock_draw
+            nop
             """.trimIndent(),
-            ExternalLabel("rambler_waveform_stock_draw", firstDrawInstruction),
         )
 
         // Android 10-12: Gboard has no light bar below API 33, so host the Hex bar from the
@@ -124,7 +116,7 @@ val ramblerContactNamesPatch = bytecodePatch(
     description = "Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. $VERSION_NOTE",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerPersonalDictionaryResourcePatch,
         ramblerSharedExtensionPatch,
@@ -143,7 +135,7 @@ val ramblerProductivityToolsPatch = bytecodePatch(
     description = "Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. $VERSION_NOTE",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,

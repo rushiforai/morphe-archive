@@ -13,12 +13,21 @@ import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.text.Layout;
+import android.text.NoCopySpan;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextDirectionHeuristics;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.WeakHashMap;
 
@@ -39,7 +48,11 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * few lines only while the caption is folded, so an open caption is one still at MAX_VALUE when it's
  * built, and a folded one is one with a limit of a line or more below that. Right before the build,
  * the patch hands the limit here and, given a drawable back, sets it as the component's background
- * through Litho's own style, with no padding, so the text keeps its place.
+ * through Litho's own style, with no padding, so the text keeps its place. The same style sets the
+ * caption's alignSelf to FLEX_START when {@link #hugsText} agrees, so the caption, and its box with
+ * it, is only as wide as its text instead of the reel (#490). Facebook sizes text from its widest
+ * paragraph, hidden ones included, so a folded caption is marked with what it shows ({@link #foldedText})
+ * and measured to that ({@link #desiredWidth}).
  *
  * <p>A name's text builder comes here right after it's handed the name. An open story's title comes
  * here right before it's laid out, and the box goes on the style it's laid out with: the style the
@@ -68,6 +81,21 @@ public final class CaptionBackdrop {
 
     /** Counted each time a folded caption gets the box (#472). */
     static final String FOLDED_DIMMED = "folded reel caption dimmed";
+
+    /** The member the report names once a boxed caption has asked whether it may be as wide as its text (#490). */
+    static final String HUGS = "reel caption box width";
+
+    /** Counted each time a boxed caption is made as wide as its text, so the box ends where it does. */
+    static final String HUGGED = "reel caption box fitted to its text";
+
+    /** The member the report names once a boxed folded caption has been marked with what it shows (#490). */
+    static final String FOLD = "folded reel caption width";
+
+    /** The member the report names once Facebook's text measure has asked about a marked caption (#490). */
+    static final String MEASURE = "folded reel caption measure";
+
+    /** Counted each time a folded caption is measured to what it shows instead of its widest paragraph. */
+    static final String FOLD_FITTED = "folded reel caption measured to what it shows";
 
     /** The member the report names once a story name has asked for its box (#490). */
     static final String STORY_NAME = "story name backdrop";
@@ -111,6 +139,15 @@ public final class CaptionBackdrop {
     /** The lines a post's name may take with Show full names on: room for a long name and what follows it. */
     static final int FULL_NAME_LINES = 4;
 
+    /** The member the report names once a reel's author line has asked how many letters its name may show (#649). */
+    static final String REEL_NAME_CHARS = "reel name letters";
+
+    /** Counted each time a reel's name longer than Facebook's letter limit is left whole (#649). */
+    static final String REEL_NAME_UNCUT = "reel name left whole";
+
+    /** The letters a reel's name may show with Show full reel names on: more than any name has. */
+    static final int FULL_NAME_CHARS = 10_000;
+
     /** What the header's look starts with when it's drawn over a photo or a video. */
     private static final String[] MEDIA_LOOKS = {"ON_MEDIA", "ON_OVERLAY"};
 
@@ -152,11 +189,14 @@ public final class CaptionBackdrop {
 
     private static volatile boolean logged;
     private static volatile boolean loggedFolded;
+    private static volatile boolean loggedHug;
+    private static volatile boolean loggedFold;
     private static volatile boolean loggedStory;
     private static volatile boolean loggedReel;
     private static volatile boolean loggedMedia;
     private static volatile boolean loggedLines;
     private static volatile boolean loggedReelLines;
+    private static volatile boolean loggedReelChars;
     private static volatile boolean loggedViewerDate;
     private static volatile boolean loggedGroup;
 
@@ -247,6 +287,142 @@ public final class CaptionBackdrop {
             HookStatus.threw(FAMILY, BACKDROP, failure);
             return null;
         }
+    }
+
+    /**
+     * The hook, right after a caption got its box from {@link #forCaption}: whether the caption may be
+     * as wide as its text instead of the reel, so the box ends where the text does (#490). A caption
+     * whose text runs the other way from the screen (Arabic on an English phone) stays as wide as the
+     * reel, since a narrow one would move to the other side.
+     */
+    public static boolean hugsText(@Nullable CharSequence text) {
+        try {
+            HookStatus.bound(FAMILY, HUGS);
+            if (text == null || text.length() == 0) return false;
+            boolean rtlText = TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length());
+            if (rtlText != rtlScreen()) return false;
+            HookStatus.counted(FAMILY, HUGGED);
+            if (!loggedHug) {
+                loggedHug = true;
+                Logger.printDebug(() -> "Full post text: a boxed reel caption is as wide as its text");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HUGS, failure);
+            return false;
+        }
+    }
+
+    /**
+     * The hook, in the box's helper right after a boxed caption is made as wide as its text: a folded
+     * caption with more paragraphs than lines comes back as a copy marked with its line limit and the
+     * "more" Facebook ends it with, so {@link #desiredWidth} can measure it to what it shows (#490).
+     * Anything else comes back as it was.
+     */
+    public static CharSequence foldedText(@Nullable CharSequence text, int maxLines, @Nullable CharSequence more) {
+        try {
+            HookStatus.bound(FAMILY, FOLD);
+            if (text == null || text instanceof FoldedCaption || more == null || more.length() == 0) return text;
+            if (maxLines < 1 || maxLines == Integer.MAX_VALUE || !hidesParagraphs(text, maxLines)) return text;
+            // A copy leaves out spans that ask not to be copied, so a caption carrying one keeps Facebook's width.
+            if (text instanceof Spanned && ((Spanned) text).getSpans(0, text.length(), NoCopySpan.class).length > 0) {
+                return text;
+            }
+            return new FoldedCaption(text, maxLines, more);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, FOLD, failure);
+            return text;
+        }
+    }
+
+    /** Whether [text] has more paragraphs than [lines]: something after its [lines]th line break. */
+    static boolean hidesParagraphs(CharSequence text, int lines) {
+        int breaks = 0;
+        for (int at = 0; at < text.length() - 1; at++) {
+            if (text.charAt(at) == '\n' && ++breaks >= lines) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The hook in Facebook's text layout build, in place of {@link Layout#getDesiredWidth(CharSequence,
+     * TextPaint)}, which gives a text its widest paragraph's width. Same answer for every text but a
+     * caption {@link #foldedText} marked, which gets the width of what it shows: its first paragraphs and
+     * the "more" after the last of them. A hidden paragraph wider than those made a folded caption, and
+     * the box fitted to it, run to the reel's edge past a short first line. A first line with its "more"
+     * wider than every paragraph had no room for the "more", so Facebook cut the line to fit it, "#P...
+     * more" for "#Prayer" (#490). Facebook's layout still stops at the reel's width.
+     */
+    public static float desiredWidth(CharSequence text, TextPaint paint) {
+        float widest = Layout.getDesiredWidth(text, paint);
+        if (!(text instanceof FoldedCaption)) return widest;
+        try {
+            HookStatus.bound(FAMILY, MEASURE);
+            float shown = ((FoldedCaption) text).shownWidth(paint);
+            // Measuring a paragraph alone can differ from measuring it in the whole text by a hair.
+            if (Math.abs(shown - widest) < 0.5f) return widest;
+            HookStatus.counted(FAMILY, FOLD_FITTED);
+            if (!loggedFold) {
+                loggedFold = true;
+                Logger.printDebug(() -> "Full post text: a boxed folded reel caption is as wide as what it shows");
+            }
+            return shown;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, MEASURE, failure);
+            return widest;
+        }
+    }
+
+    /**
+     * A folded caption's text with its line limit and the "more" Facebook ends it with (#490). A copy of
+     * the caption, spans and all, so it draws, reads and taps the same. It's equal only to another one
+     * folded the same way, so a layout Facebook keeps for the plain caption never stands in for it.
+     */
+    static final class FoldedCaption extends SpannableString {
+        final int lines;
+        final CharSequence more;
+
+        FoldedCaption(CharSequence source, int lines, CharSequence more) {
+            super(source);
+            this.lines = lines;
+            this.more = more;
+        }
+
+        /**
+         * The widest of the first [lines] paragraphs, the last of them with the "more" Facebook ends it
+         * with and a space to spare: as wide as a folded caption gets when no paragraph it shows wraps.
+         * One that wraps is wider than the reel, which leaves the caption as wide as the reel too.
+         */
+        float shownWidth(TextPaint paint) {
+            float earlier = 0;
+            float last = 0;
+            int start = 0;
+            for (int line = 0; line < lines && start < length(); line++) {
+                int end = TextUtils.indexOf(this, '\n', start);
+                if (end < 0) end = length();
+                earlier = Math.max(earlier, last);
+                last = Layout.getDesiredWidth(this, start, end, paint);
+                start = end + 1;
+            }
+            return Math.max(earlier, last + Layout.getDesiredWidth(more, paint) + paint.measureText(" "));
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof FoldedCaption)) return false;
+            FoldedCaption folded = (FoldedCaption) other;
+            return lines == folded.lines && TextUtils.equals(more, folded.more) && super.equals(other);
+        }
+
+        @Override
+        public int hashCode() {
+            return super.hashCode() * 31 + lines;
+        }
+    }
+
+    /** Whether the app lays its screens out right to left, from its language. */
+    static boolean rtlScreen() {
+        return TextUtils.getLayoutDirectionFromLocale(Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL;
     }
 
     /** Whether [text] has a character that draws: not null, and more than spaces, line breaks and zero-width marks. */
@@ -357,6 +533,33 @@ public final class CaptionBackdrop {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, NAME_LINES, failure);
             return lines;
+        }
+    }
+
+    /**
+     * The hook, right before a reel's author line cuts its name to a number of letters and ends it in
+     * "..." (#649): 16 with two badges after the name, 20 otherwise. With Show full reel names on the name
+     * keeps all its letters and wraps onto the lines {@link #nameLines} gives it. Off, paused or before
+     * the settings are ready, Facebook's count stays.
+     */
+    public static int reelNameChars(@Nullable String name, int chars) {
+        try {
+            HookStatus.bound(FAMILY, REEL_NAME_CHARS);
+            if (chars < 1 || chars >= FULL_NAME_CHARS) return chars;
+            if (!Utils.settingsReady() || !Settings.SHOW_FULL_REEL_NAMES.get()) return chars;
+            if (name != null && name.length() > chars) {
+                HookStatus.invoked(FAMILY);
+                HookStatus.counted(FAMILY, REEL_NAME_UNCUT);
+                if (!loggedReelChars) {
+                    loggedReelChars = true;
+                    Logger.printDebug(() -> "Full post text: a reel's name keeps its " + name.length()
+                            + " letters instead of " + chars);
+                }
+            }
+            return FULL_NAME_CHARS;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, REEL_NAME_CHARS, failure);
+            return chars;
         }
     }
 

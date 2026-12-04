@@ -49,6 +49,10 @@ public final class GboardPatchesSettingsContract {
             return null;
         }
 
+        default String getEntryBadge() {
+            return null;
+        }
+
         Screen buildScreen(FeatureHost host);
     }
 
@@ -586,6 +590,7 @@ public final class GboardPatchesSettingsContract {
         private int leadingIcon = GboardPatchesIcons.NONE;
         private String leadingTone;
         private ToggleRow entryToggle;
+        private String badgeText;
 
         public RowDecoration leadingIcon(int icon, String tone) {
             this.leadingIcon = icon;
@@ -595,6 +600,11 @@ public final class GboardPatchesSettingsContract {
 
         public RowDecoration entryToggle(ToggleRow toggle) {
             this.entryToggle = toggle;
+            return this;
+        }
+
+        public RowDecoration badge(String badgeText) {
+            this.badgeText = badgeText;
             return this;
         }
 
@@ -608,6 +618,10 @@ public final class GboardPatchesSettingsContract {
 
         public ToggleRow getEntryToggle() {
             return entryToggle;
+        }
+
+        public String getBadgeText() {
+            return badgeText;
         }
     }
 

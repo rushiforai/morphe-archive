@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.stories.tray
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -27,11 +26,12 @@ import org.junit.Test
  * wrapper to the extension before it returns.
  *
  * Read from 585 (2026-10-31): the render method mentions "StoriesHScrollComponent.render", and the
- * factory builds the list with its three-argument constructor. Obfuscated names are never written
- * down, every one is found by shape.
+ * factory builds the list with its three-argument constructor. 589's (`LX/03fG;->A0Z`) builds a
+ * subclass of the list through that subclass's Context constructor. The test names no obfuscated
+ * class, every one is found by shape.
  */
 class StoriesTrayCirclesFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     @Test
     fun `the row reports its list id and each container goes to the extension, on each declared build`() {
@@ -44,15 +44,15 @@ class StoriesTrayCirclesFixtureTest {
                 FixtureDex.forEach(bundle) { dex ->
                     for (classDef in dex.classes) {
                         supers[classDef.type] = classDef.superclass
-                        val holdsRender = classDef.methods.any { mentions(it, STORIES_ROW_RENDER) }
-                        val holdsFactory = classDef.methods.any { isTrayContainerFactory(it) { type -> supers[type] } }
-                        if (holdsRender || holdsFactory) picked += classDef
+                        if (classDef.methods.any { mentions(it, STORIES_ROW_RENDER) }) picked += classDef
                     }
                 }
-                // A factory's return type may be read from a later dex than the factory, so judge again with every superclass known.
+                // A factory's return type, or the list subclass it builds (589), may be read from a later dex
+                // than the factory, so factories are judged with every superclass known.
                 val sizeTypes = picked.flatMap { c -> c.methods.filter { mentions(it, STORIES_ROW_RENDER) } }
                     .map { tileSizeHelperCall(it).definingClass }.toMutableSet()
                 FixtureDex.forEach(bundle) { dex ->
+                    picked += dex.classes.filter { c -> c.methods.any { isTrayContainerFactory(it) { type -> supers[type] } } }
                     dex.classes.filter { it.type in sizeTypes }.forEach { helperClass ->
                         picked += helperClass
                         helperClass.methods.filter { it.implementation != null }.forEach { helper ->

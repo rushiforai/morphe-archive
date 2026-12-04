@@ -47,7 +47,7 @@ private val adSdkManifestPatch = patch {
 }
 
 /**
- * The banner strip (view id 0x7f0b00be) is included on dozens of screens (Belajar, Doa, ...) and most includes
+ * The banner strip (view id 0x7f0b00b5) is included on dozens of screens (Belajar, Doa, ...) and most includes
  * override its height, so every include with that id and the strip's own layout get a height of 1dp (0dp means match-constraint in a ConstraintLayout) and no background.
  */
 private val adStripLayoutPatch = patch {
@@ -61,12 +61,12 @@ private val adStripLayoutPatch = patch {
             }
         }
         var strips = 0
-        layouts.filter { Regex("""<include[^>]*@id/id_0x7f0b00be""").containsMatchIn(resourceFile(it).readText()) }.forEach { path ->
+        layouts.filter { Regex("""<include[^>]*@id/id_0x7f0b00b5""").containsMatchIn(resourceFile(it).readText()) }.forEach { path ->
             document(path).use { layout ->
                 val views = layout.getElementsByTagName("*")
                 for (i in 0 until views.length) {
                     val view = views.item(i) as Element
-                    if (view.tagName != "include" || view.getAttribute("android:id") != "@id/id_0x7f0b00be") continue
+                    if (view.tagName != "include" || view.getAttribute("android:id") != "@id/id_0x7f0b00b5") continue
                     view.setAttribute("android:layout_height", "1.0dip")
                     strips++
                 }
@@ -80,15 +80,18 @@ private val adStripLayoutPatch = patch {
 private val adCardFingerprints = listOf(
     "BoxAdCard (BoxAdCard.kt:43)",
     "ExtraSmallAdCard (ExtraSmallAdCard.kt:50)",
-    "LargeAdCard (LargeAdCard.kt:53)",
+    "LargeAdCard (LargeAdCard.kt:56)",
     "MediumAdCard (MediumAdCard.kt:47)",
     "MediumRectangleAdCard (MediumRectangleAdCard.kt:54)",
     "SmallAdCard (SmallAdCard.kt:40)",
 ).map { Fingerprint(returnType = "V", strings = listOf("com.bitsmedia.android.timelinev2.presentation.components.ads.$it")) } +
     /** The sponsor card (image, headline and "Unduh Sekarang" button) at the end of the Today feed. */
-    Fingerprint(returnType = "V", strings = listOf("com.bitsmedia.android.timelinev2.presentation.components.generic.LargeCard (LargeCard.kt:154)")) +
+    listOf(
+        "com.bitsmedia.android.timelinev2.presentation.components.generic.LargeCard (LargeCard.kt:154)",
+        "com.bitsmedia.android.today.presentation.components.LargeCard (LargeCard.kt:168)",
+    ).map { Fingerprint(returnType = "V", strings = listOf(it)) } +
     /** The partner card (Giving, image and "Give Now" button) on the prayer times screen. */
-    Fingerprint(returnType = "V", strings = listOf("com.bitsmedia.android.prayer.prayers.components.widget.PrayersPartnershipCard (PrayersPartnershipCard.kt:61)"))
+    Fingerprint(returnType = "V", strings = listOf("com.bitsmedia.android.prayer.prayers.components.widget.PrayersPartnershipCard (PrayersPartnershipCard.kt:67)"))
 
 @Suppress("unused")
 val hideAdsPatch = patch(

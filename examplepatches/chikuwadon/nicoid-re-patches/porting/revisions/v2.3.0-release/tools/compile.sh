@@ -3,7 +3,8 @@ set -euo pipefail
 SRC=${1:-candidate/patch-implementation}
 OUT=${2:-build20}
 mkdir -p "$OUT/classes" "$OUT/d8"
-DESK=build/desktop/morphe-desktop-2.5.0-all.jar
+DESK="${NICOID_DESKTOP_JAR:-build/desktop/morphe-desktop-2.5.0-all.jar}"
+test -f "$DESK"
 G=$(find runtime25/patchListGeneratorClasspath -name 'gson-*.jar' | head -1)
 A=tools/kotlin/annotations-13.0.jar
 CP="$DESK:$G:$A"

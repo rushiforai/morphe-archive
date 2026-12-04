@@ -9,6 +9,9 @@ import app.smartlife.patches.smartlife.shared.config.packConfigHookCount
 import app.smartlife.patches.smartlife.shared.localRegisterCount
 import app.smartlife.patches.smartlife.shared.logWarning
 import app.smartlife.patches.smartlife.shared.matchAllLogged
+import app.smartlife.patches.smartlife.shared.settings.PATCH_HIDE_AI
+import app.smartlife.patches.smartlife.shared.settings.appliedPatchesPatch
+import app.smartlife.patches.smartlife.shared.settings.markPatchApplied
 import app.smartlife.patches.smartlife.shared.signature
 
 private const val EXTENSION_CLASS = "Lapp/smartlife/extension/SmartLifeSettings;"
@@ -29,7 +32,7 @@ val hideAiPatch = bytecodePatch(
     // with false while the toggle is on, at the flag getter itself. That covers every reader,
     // including copies of the AI check that R8 inlines elsewhere. It also brings in
     // spoofSignaturePatch, which installs the extension and captures the app context.
-    dependsOn(configOverridePatch)
+    dependsOn(configOverridePatch, appliedPatchesPatch)
 
     execute {
         // Backup: gate every copy of the AI-enabled check (7.12.6 has two identical copies,
@@ -66,5 +69,6 @@ val hideAiPatch = bytecodePatch(
         if (gated == 0) {
             logWarning("AI-enabled check not found; relying on the PackConfig flag override only")
         }
+        markPatchApplied(PATCH_HIDE_AI)
     }
 }

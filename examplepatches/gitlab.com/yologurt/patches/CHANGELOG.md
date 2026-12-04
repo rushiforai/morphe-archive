@@ -1,3 +1,16 @@
+## 1.9.0
+
+### New patches (eBay)
+
+* **Hide eBay Live on Home:** Removes the eBay Live pill under the search bar and the Live carousels and banners from Home, without leaving a gap.
+* **Hide Home promotions:** Removes eBay's promo cards from Home, and the pills you choose under the search bar (Holiday Gifting by default).
+* **Hide Selling tab promotions:** Removes the promotion and suggestion sections you choose from the Selling tab, without leaving gaps.
+* **Open to Selling tab:** Opens the app on the Selling tab instead of Home when started from the launcher. Back goes to Home. Off by default.
+
+### Changes
+
+* The bundle now covers more than Vivaldi, and its description says so.
+
 ## 1.8.1 (2026-12-01)
 
 ### Fixes

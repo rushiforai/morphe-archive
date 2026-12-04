@@ -1,12 +1,266 @@
-## Unreleased
+## [4.7.1](https://github.com/havaem/Gboard-patches/compare/v4.7.0...v4.7.1) (2026-12-03)
+
+### ✨ New Features
+
+* **Gboard:** new **Vietnamese Tone Style** patch: choose where the tone mark goes in words ending in oa, oe and uy, old style (hòa, thủy) or new style (hoà, thuỷ). Off by default; set it under **Patches → Keyboard Tools & Shortcuts → Vietnamese Tone Style**. Words with a final consonant, like hoàn, are the same in both styles and are left alone.
+* **Gboard / Text Expander:** shortcuts that start with the word you are typing show above the keyboard, with the start of their text. Tap one to expand it. Turn it off with **Suggest shortcuts while typing**.
+* **Gboard / Text Expander:** new **Export shortcuts** and **Import shortcuts** to back up shortcuts or move them to another phone. Imported shortcuts with the same name replace existing ones.
+* **Gboard / Custom Stickers:** give stickers **Tags**. When the word you type matches a tag, the sticker shows above the keyboard; tap it to send. Case and accents don't matter, so `cuoi` finds a sticker tagged `Cười`. Turn it off with **Suggest stickers while typing**.
+* **Gboard / Incognito mode:** new **Always incognito in these apps**: pick apps where incognito turns on by itself.
+* **Gboard:** new **More settings → Bug report** page saves one text file with the patch and Gboard versions, device, patched features, settings and recent Gboard logs. Text settings (shortcuts, scripts, addresses) are saved as their length only.
+* **Gboard / Snippets & Scripts:** two new script examples, **Gemini via HTTP** and **Claude via HTTP**, that rewrite text with your own API key.
+
+### 💄 Improvements
+
+* **Gboard / Text Expander:** adding or editing a shortcut happens in one dialog with both the shortcut and its text, buttons that insert `{date}`, `{time}`, `{clipboard}` and `{cursor}`, and **Delete**. Tap a shortcut to edit it right away, including renaming it.
+* **Gboard / Custom Stickers:** **Tags** is the first row when you tap a sticker, and opens a tag editor: each tag is a chip you tap to remove, type a tag and press Enter or a comma to add more, and tags you used before are one tap away under **Used before**.
+* **Gboard / Custom Stickers:** new **Tag stickers** page in each pack lists every sticker with its tags; tap one to edit them. Stickers with tags show a **#** on the grid.
+* Suggestions while typing cover Gboard's word suggestion strip in the strip's own color, show only while the word matches, and the **×** at the end hides them for that word so Gboard's suggestions come back.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Kiểu bỏ dấu tiếng Việt**: chọn vị trí dấu thanh trong các từ kết thúc bằng oa, oe, uy, kiểu cũ (hòa, thủy) hay kiểu mới (hoà, thuỷ). Mặc định tắt; chỉnh trong **Patches → Công cụ & Phím tắt bàn phím → Kiểu bỏ dấu tiếng Việt**. Từ có phụ âm cuối như hoàn thì hai kiểu giống nhau, nên không bị đổi.
+* **Gboard / Gõ tắt:** các phím tắt bắt đầu bằng từ đang gõ hiện phía trên bàn phím, kèm đoạn đầu nội dung. Chạm để mở rộng. Tắt bằng **Gợi ý phím tắt khi gõ**.
+* **Gboard / Gõ tắt:** thêm **Xuất phím tắt** và **Nhập phím tắt** để sao lưu hoặc chuyển sang máy khác. Phím tắt nhập vào trùng tên sẽ thay phím tắt cũ.
+* **Gboard / Sticker tùy chỉnh:** gắn **Thẻ** cho sticker. Khi từ bạn gõ khớp với thẻ, sticker hiện phía trên bàn phím; chạm để gửi. Không phân biệt hoa thường và dấu, nên gõ `cuoi` sẽ ra sticker có thẻ `Cười`. Tắt bằng **Gợi ý sticker khi gõ**.
+* **Gboard / Chế độ ẩn danh:** thêm **Luôn ẩn danh trong các app này**: chọn các app tự bật ẩn danh.
+* **Gboard:** trang mới **Cài đặt khác → Báo cáo lỗi** lưu một file văn bản gồm phiên bản patch và Gboard, thiết bị, các tính năng đã patch, cài đặt và log Gboard gần đây. Cài đặt dạng chữ (gõ tắt, script, địa chỉ) chỉ ghi độ dài.
+* **Gboard / Snippets & Scripts:** thêm hai ví dụ script **Gemini via HTTP** và **Claude via HTTP** để viết lại văn bản bằng API key của bạn.
+
+### 💄 Cải tiến
+
+* **Gboard / Gõ tắt:** thêm hoặc sửa phím tắt nằm trong một hộp thoại, có cả phím tắt lẫn nội dung, nút chèn `{date}`, `{time}`, `{clipboard}`, `{cursor}` và nút **Xoá**. Chạm vào phím tắt là sửa ngay, đổi tên được.
+* **Gboard / Sticker tùy chỉnh:** **Thẻ** là dòng đầu tiên khi chạm vào sticker, mở trình sửa thẻ: mỗi thẻ là một chip, chạm để xoá; gõ thẻ rồi nhấn Enter hoặc dấu phẩy để thêm; thẻ đã dùng trước đây nằm ở mục **Đã dùng trước đây**.
+* **Gboard / Sticker tùy chỉnh:** trang mới **Gắn thẻ sticker** trong mỗi gói liệt kê mọi sticker kèm thẻ; chạm để sửa. Sticker đã có thẻ có dấu **#** trên lưới.
+* Gợi ý khi gõ phủ kín dải gợi ý chữ của Gboard, cùng màu với dải đó, chỉ hiện khi từ đang gõ khớp, và nút **×** ở cuối ẩn gợi ý cho từ đó để gợi ý chữ của Gboard hiện lại.
+
+## [4.7.1-dev.4](https://github.com/havaem/Gboard-patches/compare/v4.7.1-dev.3...v4.7.1-dev.4) (2026-12-03)
+
+### 💄 Improvements
+
+* **Gboard / Text Expander:** adding or editing a shortcut now happens in one dialog with both the shortcut and its text, buttons that insert `{date}`, `{time}`, `{clipboard}` and `{cursor}`, and **Delete**. Tap a shortcut to edit it right away, including renaming it.
+* **Gboard / Text Expander:** new **Export shortcuts** and **Import shortcuts** to back up shortcuts or move them to another phone. Imported shortcuts with the same name replace existing ones.
+* **Gboard / Text Expander:** suggestion chips above the keyboard show the start of the text next to the shortcut, so you can see what a chip inserts before tapping it.
+* **Gboard / Custom Stickers:** new **Tag stickers** page in each pack lists every sticker with its tags; tap one to edit them. Stickers with tags show a **#** on the grid.
+
+### 💄 Cải tiến
+
+* **Gboard / Gõ tắt:** thêm hoặc sửa phím tắt giờ nằm trong một hộp thoại, có cả phím tắt lẫn nội dung, nút chèn `{date}`, `{time}`, `{clipboard}`, `{cursor}` và nút **Xoá**. Chạm vào phím tắt là sửa ngay, đổi tên được.
+* **Gboard / Gõ tắt:** thêm **Xuất phím tắt** và **Nhập phím tắt** để sao lưu hoặc chuyển sang máy khác. Phím tắt nhập vào trùng tên sẽ thay phím tắt cũ.
+* **Gboard / Gõ tắt:** chip gợi ý phía trên bàn phím hiện thêm đoạn đầu nội dung bên cạnh phím tắt, để biết chip sẽ chèn gì trước khi chạm.
+* **Gboard / Sticker tùy chỉnh:** trang mới **Gắn thẻ sticker** trong mỗi gói liệt kê mọi sticker kèm thẻ; chạm để sửa. Sticker đã có thẻ có dấu **#** trên lưới.
+
+## [4.7.1-dev.3](https://github.com/havaem/Gboard-patches/compare/v4.7.1-dev.2...v4.7.1-dev.3) (2026-12-03)
+
+### 💄 Improvements
+
+* **Gboard / Custom Stickers:** **Tags** opens a tag editor: each tag is a chip you tap to remove, type a tag and press Enter or a comma to add more, and tags you used before (in any pack, most used first) are one tap away under **Used before**.
+
+### 💄 Cải tiến
+
+* **Gboard / Sticker tùy chỉnh:** **Thẻ** mở trình sửa thẻ mới: mỗi thẻ là một chip, chạm để xoá; gõ thẻ rồi nhấn Enter hoặc dấu phẩy để thêm nhiều thẻ; các thẻ đã dùng trước đây (ở mọi gói, dùng nhiều nhất xếp trước) nằm ở mục **Đã dùng trước đây**, chạm một lần là thêm.
+
+## [4.7.1-dev.2](https://github.com/havaem/Gboard-patches/compare/v4.7.1-dev.1...v4.7.1-dev.2) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **Gboard / Text Expander** and **Custom Stickers:** suggestions while typing now cover Gboard's word suggestion strip completely, in the strip's own color, instead of floating over the words. They show only while the word you type matches, and the **×** at the end hides them for that word so Gboard's suggestions come back.
+* **Gboard / Custom Stickers:** **Tags** is now the first row when you tap a sticker, so you no longer need to select it and scroll down. To tag several stickers at once, select them and tap **Edit selected**.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Gõ tắt** và **Sticker tùy chỉnh:** gợi ý khi gõ giờ phủ kín dải gợi ý chữ của Gboard, cùng màu với dải đó, không còn nằm đè lên các chữ gợi ý. Gợi ý chỉ hiện khi từ đang gõ khớp, và nút **×** ở cuối ẩn gợi ý cho từ đó để gợi ý chữ của Gboard hiện lại.
+* **Gboard / Sticker tùy chỉnh:** **Thẻ** giờ là dòng đầu tiên khi chạm vào một sticker, không cần chọn rồi cuộn xuống nữa. Muốn gắn thẻ cho nhiều sticker cùng lúc, chọn chúng rồi bấm **Sửa các sticker đã chọn**.
+
+## [4.7.1-dev.1](https://github.com/havaem/Gboard-patches/compare/v4.7.0-dev.7...v4.7.1-dev.1) (2026-12-03)
+
+### 💄 Improvements
+
+* Dev builds now use **4.7.1-dev.N**, so Morphe offers them as updates to anyone on 4.7.0.
+
+### 💄 Cải tiến
+
+* Bản dev giờ dùng **4.7.1-dev.N**, nên Morphe báo cập nhật cho người đang dùng 4.7.0.
+
+## [4.7.0](https://github.com/havaem/Gboard-patches/compare/v4.6.0...v4.7.0) (2026-12-03)
+
+### ✨ New Features
+
+* **Gboard / Custom Stickers:** GIF and WebP stickers up to 512 px and 1 MB now keep their animation in the keyboard and when sent, instead of becoming still images. Larger ones are still saved as still images. Animated stickers are never edited: default edits skip them, and the editor shows them as not editable. Animated stickers edited in an earlier version get a **Restore animation** button.
+
+### 💄 Improvements
+
+* **Gboard / Custom Stickers:** shorter, clearer descriptions and hints in the sticker settings; the redundant summary under **Show in keyboard** is gone.
+* **Gboard / Custom Stickers:** shorter Vietnamese hint above the sticker grid.
+
+### ✨ Tính năng mới
+
+* **Gboard / Custom Stickers:** sticker GIF và WebP tối đa 512 px và 1 MB giờ giữ nguyên chuyển động trên bàn phím và khi gửi, không còn bị thành ảnh tĩnh. Ảnh lớn hơn vẫn được lưu thành ảnh tĩnh. Sticker động không bao giờ bị chỉnh sửa: chỉnh sửa mặc định bỏ qua chúng, và trình chỉnh sửa báo là không sửa được. Sticker động đã bị sửa ở bản trước có nút **Khôi phục chuyển động**.
+
+### 💄 Cải tiến
+
+* **Gboard / Custom Stickers:** mô tả và gợi ý trong phần cài đặt sticker ngắn gọn, rõ ràng hơn; bỏ dòng mô tả thừa dưới **Hiện trên bàn phím**.
+* **Gboard / Custom Stickers:** gợi ý tiếng Việt phía trên lưới sticker ngắn gọn hơn.
+
+## [4.7.0-dev.7](https://github.com/havaem/Gboard-patches/compare/v4.7.0-dev.6...v4.7.0-dev.7) (2026-12-03)
+
+### 📝 Documentation
+
+* README now lists **Text Expander** and **Vietnamese Tone Style** under Included Patches, and the **Custom Stickers**, **Incognito Mode Toggle** and **Snippets & Scripts** entries describe sticker tags, auto-incognito apps and the Gemini/Claude examples.
+
+### 📝 Tài liệu
+
+* README giờ có **Text Expander** và **Vietnamese Tone Style** trong danh sách patch, và mục **Custom Stickers**, **Incognito Mode Toggle**, **Snippets & Scripts** có mô tả thẻ sticker, tự bật ẩn danh theo app và ví dụ Gemini/Claude.
+
+## [4.7.0-dev.6](https://github.com/havaem/Gboard-patches/compare/v4.7.0-dev.5...v4.7.0-dev.6) (2026-12-03)
+
+### ✨ New Features
+
+* **Gboard:** new **Vietnamese Tone Style** patch: choose where the tone mark goes in words ending in oa, oe and uy, old style (hòa, thủy) or new style (hoà, thuỷ). Off by default; set it under **Patches → Keyboard Tools & Shortcuts → Vietnamese Tone Style**. Words with a final consonant, like hoàn, are the same in both styles and are left alone.
+* **Gboard / Text Expander:** shortcuts that start with the word you are typing now show above the keyboard. Tap one to expand it. Turn it off with **Suggest shortcuts while typing**.
+* **Gboard / Custom Stickers:** give stickers **Tags** (select stickers, then **Tags**). When the word you type matches a tag, the sticker shows above the keyboard; tap it to send. Case and accents don't matter, so `cuoi` finds a sticker tagged `Cười`. Turn it off with **Suggest stickers while typing**.
+* **Gboard / Incognito mode:** new **Always incognito in these apps**: pick apps where incognito turns on by itself.
+* **Gboard:** new **More settings → Bug report** page saves one text file with the patch and Gboard versions, device, patched features, settings and recent Gboard logs. Text settings (shortcuts, scripts, addresses) are saved as their length only.
+* **Gboard / Snippets & Scripts:** two new script examples, **Gemini via HTTP** and **Claude via HTTP**, that rewrite text with your own API key.
+
+### ✨ Tính năng mới
+
+* **Gboard:** patch mới **Kiểu bỏ dấu tiếng Việt**: chọn vị trí dấu thanh trong các từ kết thúc bằng oa, oe, uy, kiểu cũ (hòa, thủy) hay kiểu mới (hoà, thuỷ). Mặc định tắt; chỉnh trong **Patches → Công cụ & Phím tắt bàn phím → Kiểu bỏ dấu tiếng Việt**. Từ có phụ âm cuối như hoàn thì hai kiểu giống nhau, nên không bị đổi.
+* **Gboard / Gõ tắt:** các phím tắt bắt đầu bằng từ đang gõ giờ hiện phía trên bàn phím. Chạm để mở rộng. Tắt bằng **Gợi ý phím tắt khi gõ**.
+* **Gboard / Sticker tùy chỉnh:** gắn **Thẻ** cho sticker (chọn sticker rồi bấm **Thẻ**). Khi từ bạn gõ khớp với thẻ, sticker hiện phía trên bàn phím; chạm để gửi. Không phân biệt hoa thường và dấu, nên gõ `cuoi` sẽ ra sticker có thẻ `Cười`. Tắt bằng **Gợi ý sticker khi gõ**.
+* **Gboard / Chế độ ẩn danh:** thêm **Luôn ẩn danh trong các app này**: chọn các app tự bật ẩn danh.
+* **Gboard:** trang mới **Cài đặt khác → Báo cáo lỗi** lưu một file văn bản gồm phiên bản patch và Gboard, thiết bị, các tính năng đã patch, cài đặt và log Gboard gần đây. Cài đặt dạng chữ (gõ tắt, script, địa chỉ) chỉ ghi độ dài.
+* **Gboard / Snippets & Scripts:** thêm hai ví dụ script **Gemini via HTTP** và **Claude via HTTP** để viết lại văn bản bằng API key của bạn.
+
+## [4.7.0-dev.5](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.7...v4.7.0-dev.5) (2026-12-03)
+
+### 💄 Improvements
+
+* **Gboard / Custom Stickers:** shorter Vietnamese hint above the sticker grid.
+* Dev builds now continue from **4.7.0**, so Morphe offers them as updates again to anyone on 4.6.0.
+
+### 💄 Cải tiến
+
+* **Gboard / Custom Stickers:** gợi ý tiếng Việt phía trên lưới sticker ngắn gọn hơn.
+* Bản dev giờ tiếp tục từ **4.7.0**, nên Morphe lại báo cập nhật cho người đang dùng 4.6.0.
+
+## [4.6.0](https://github.com/havaem/Gboard-patches/compare/v4.5.0...v4.6.0) (2026-12-03)
 
 ### ✨ New Features
 
 * **Gboard / Clipboard Enhancements:** new **Remove tracking parameters from copied links** switch, off by default. Links lose tracking-only parameters such as `utm_*`, `fbclid`, `gclid` and YouTube/Spotify `si` before they are saved to the clipboard history. Other parameters stay.
+* **Gboard:** new **Hide Long-Press Accents** patch: hides accented Latin letter variants in letter long-press popups while keeping long-press symbols (such as `@`, `#` and digits), editing shortcuts and non-Latin keyboards untouched. Off by default; enable it under **Patches → Keys, Layout & Symbols → Hide Long-Press Accents**. **Kept accented letters** and multi-select **Language presets** (FR, DE, ES, PT, IT, TR, PL, Nordic, CS/SK, VI) keep chosen letters in both cases; an empty list hides all accents.
+* **Gboard / Second Toolbar Row:** new **Layout** section with **Button alignment** (left, center, distribute evenly), **Icon size** (50–150%) and **Row height** (0–150%) sliders.
+* **Gboard / Clipboard Enhancements:** **Columns** adds a **Custom** option for 1–10 columns.
+* **Gboard:** settings text input dialogs and the keyboard preview test box wrap to up to 6 lines instead of scrolling on one line.
+* **Gboard / Custom Stickers:** **Export all packs** saves every sticker pack in one .zip file. Import that file to restore them all, for example after reinstalling or on a new phone.
+* **Gboard / Custom Stickers:** **Import pack** now also accepts WhatsApp **.wastickers** files and plain .zip files of images. Each folder becomes one pack, named by its `title.txt` when it has one. Animated WebP stickers up to 1 MB keep their animation.
+* **Gboard / Clipboard Enhancements:** add `#link`, `#image` or `#text` to a clipboard search to show only that kind of clip. They combine with words, so `#link github` finds GitHub links.
+* **Gboard:** update morphe-patcher to **v2.6.0**.
+* **Gboard:** **Swipeable Custom Top Row** is renamed to `Snippets & Scripts`. The top-row left/right swipe is gone; instead, a new **Snippets & Scripts** button in the Gboard toolbar opens a more powerful floating panel that works on any keyboard.
+* **Gboard:** **Snippets & Scripts**: organize your actions into groups. The settings page now includes a searchable reference for all 32 built-in Host APIs and 14 example scripts.
+* **Gboard:** **Snippets & Scripts**: the QuickJS engine is upgraded to v0.18.0.
+* **Gboard:** **Snippets & Scripts**: new **Script persistent storage** Host API that keeps values saved across script runs and is shared by all your scripts.
+* **Gboard:** **Snippets & Scripts**: new **Auto-use all input when nothing is selected** option. JavaScript scripts can use the whole input field as input, so you no longer have to select text first.
+* **Gboard:** new **Second Toolbar Row** patch: adds an always-visible second row of Gboard toolbar buttons. Pick its buttons from Gboard's own toolbar buttons and place the row above or below the main toolbar. You can also add a **Second toolbar** button to the main toolbar to show or hide the row instantly without closing the keyboard.
+* **Gboard:** the language model page adds a searchable **About** list that explains what each of the 9 model families does. The dictionary language list and the backup and Flag diff views now support search, filters, and copying.
+* **Gboard / Text Expander:** new patch. Type a shortcut such as `;addr` and press Space to replace it with longer text. Expansions can use `{date}`, `{time}`, `{clipboard}` and `{cursor}`. Password fields are skipped. Manage shortcuts under **Patches → Keyboard tools → Text Expander**.
+* **Gboard / Clipboard Enhancements:** a **Search** button in the clipboard header. Type a word and tap Done to show only matching clips; letter case and accents are ignored. Tap the button again, or close the clipboard, to clear the search.
+* **Gboard / Clipboard Enhancements:** in edit mode, select image clips and tap the image button to save them to a **Custom Stickers** pack or a new pack. Requires the Custom Stickers patch.
+
+### 💄 Improvements
+
+* **Gboard / Clipboard Enhancements:** the **Search** button now sits at the far right of the clipboard header. It opens a real search form, titled **Search clipboard**, with a hint and a **Search** button instead of Gboard's **Add item** form and **Save** button. Searching can no longer save the query as a new clip.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Second Toolbar Row:** icons now match the main toolbar icon size instead of looking larger on some devices.
+* **Gboard / Second Toolbar Row:** fix buttons appearing disabled or missing on the first keyboard open after switching to Gboard or restarting it.
+* **Gboard / Clipboard Enhancements** and **Custom Symbols:** fix patching failure (`IndexOutOfBoundsException: Index 0 out of bounds for length 0`) on **Morphe Manager 2.10.0** (Morphe Patcher 2.8.0), while staying compatible with earlier versions.
+* **Gboard:** **Advanced Voice Typing**: fix battery drain when **Rambler** is selected as the voice input.
+* **Gboard:** **Advanced Voice Typing**: fix Rambler voice typing stopping when the screen is rotated.
+* **Gboard:** **Advanced Voice Typing**: with **Standard** voice typing, Gboard now remembers the on-device recognizer check result instead of repeating it every time the keyboard opens, which reduces background work in **Speech Recognition & Synthesis**.
+* **Gboard / Text Expander:** shortcuts never expanded, because Gboard's Space key carries a space as its data and every Space press was skipped.
+* **Gboard / Clipboard Enhancements:** the **Search** button now shows outside edit mode, and works with the popup add-clip field that most keyboard layouts use.
 
 ### ✨ Tính năng mới
 
 * **Gboard / Clipboard Enhancements:** công tắc mới **Xóa tham số theo dõi khỏi liên kết đã sao chép**, tắt mặc định. Liên kết được gỡ các tham số chỉ để theo dõi như `utm_*`, `fbclid`, `gclid` và `si` của YouTube/Spotify trước khi lưu vào lịch sử bảng nhớ tạm. Các tham số khác giữ nguyên.
+* **Gboard:** patch mới **Hide Long-Press Accents**: ẩn các biến thể chữ Latin có dấu trong popup nhấn giữ, vẫn giữ ký hiệu nhấn giữ (như `@`, `#`, chữ số), phím tắt chỉnh sửa và bàn phím không phải Latin. Tắt mặc định; bật trong **Patches → Keys, Layout & Symbols → Hide Long-Press Accents**. **Chữ có dấu được giữ lại** và **Mẫu ngôn ngữ** chọn nhiều (FR, DE, ES, PT, IT, TR, PL, Bắc Âu, CS/SK, VI) giữ các chữ đã chọn ở cả chữ hoa và thường; để trống danh sách thì ẩn mọi chữ có dấu.
+* **Gboard / Second Toolbar Row:** mục **Bố cục** mới với **Căn nút** (trái, giữa, dàn đều), thanh trượt **Cỡ biểu tượng** (50–150%) và **Chiều cao hàng** (0–150%).
+* **Gboard / Clipboard Enhancements:** **Số cột** có thêm tùy chọn **Tùy chỉnh** từ 1–10 cột.
+* **Gboard:** ô nhập văn bản trong cài đặt và ô thử bàn phím xuống dòng tối đa 6 dòng thay vì cuộn trên một dòng.
+* **Gboard / Custom Stickers:** **Xuất tất cả gói** lưu mọi gói sticker vào một file .zip. Nhập lại file đó để khôi phục tất cả, ví dụ sau khi cài lại hoặc khi đổi máy.
+* **Gboard / Custom Stickers:** **Nhập gói** giờ nhận cả file **.wastickers** của WhatsApp và file .zip chứa ảnh. Mỗi thư mục thành một gói, đặt tên theo `title.txt` nếu có. Sticker WebP động tối đa 1 MB giữ nguyên chuyển động.
+* **Gboard / Clipboard Enhancements:** thêm `#link`, `#image` hoặc `#text` khi tìm trong bảng nhớ tạm để chỉ hiện loại đó. Dùng chung được với từ khóa, ví dụ `#link github` tìm các link GitHub.
+* **Gboard:** cập nhật morphe-patcher lên **v2.6.0**.
+* **Gboard:** **Swipeable Custom Top Row** đổi tên thành `Snippets & Scripts` và bỏ thao tác vuốt trái/phải trên hàng đầu. Thay vào đó, nút **Snippets & Scripts** mới trên thanh công cụ Gboard mở một bảng nổi mạnh hơn, dùng được với mọi bàn phím.
+* **Gboard:** **Snippets & Scripts**: sắp xếp hành động theo nhóm. Trang cài đặt có thêm tài liệu tra cứu được cho 32 Host API có sẵn và 14 script mẫu.
+* **Gboard:** **Snippets & Scripts**: nâng cấp engine QuickJS lên v0.18.0.
+* **Gboard:** **Snippets & Scripts**: Host API **Lưu trữ lâu dài cho script** mới, giữ giá trị giữa các lần chạy và dùng chung cho mọi script.
+* **Gboard:** **Snippets & Scripts**: tùy chọn mới **Tự dùng toàn bộ nội dung khi không chọn gì**. Script JavaScript có thể lấy cả ô nhập làm đầu vào, không cần chọn văn bản trước.
+* **Gboard:** patch mới **Second Toolbar Row**: thêm hàng thứ hai luôn hiện các nút thanh công cụ Gboard. Chọn nút từ các nút có sẵn của Gboard và đặt hàng này trên hoặc dưới thanh công cụ chính. Có thể thêm nút **Second toolbar** vào thanh chính để ẩn/hiện hàng này ngay mà không cần đóng bàn phím.
+* **Gboard:** trang mô hình ngôn ngữ có thêm danh sách **Giới thiệu** tìm kiếm được, giải thích công dụng của 9 nhóm mô hình. Danh sách ngôn ngữ từ điển cùng các màn so sánh sao lưu và Flag giờ hỗ trợ tìm kiếm, lọc và sao chép.
+* **Gboard / Text Expander:** patch mới. Gõ từ tắt như `;dc` rồi nhấn Cách để thay bằng đoạn văn dài. Nội dung có thể dùng `{date}`, `{time}`, `{clipboard}` và `{cursor}`. Bỏ qua ô mật khẩu. Quản lý từ tắt trong **Patches → Keyboard tools → Text Expander**.
+* **Gboard / Clipboard Enhancements:** nút **Tìm kiếm** trên đầu bảng nhớ tạm. Gõ từ khóa rồi nhấn Xong để chỉ hiện các đoạn khớp, không phân biệt hoa thường và dấu. Nhấn lại nút hoặc đóng bảng nhớ tạm để xóa tìm kiếm.
+* **Gboard / Clipboard Enhancements:** trong chế độ chỉnh sửa, chọn các đoạn là ảnh rồi nhấn nút ảnh để lưu vào một gói **Custom Stickers** hoặc gói mới. Cần patch Custom Stickers.
+
+### 💄 Cải tiến
+
+* **Gboard / Clipboard Enhancements:** nút **Tìm kiếm** giờ nằm sát bên phải đầu bảng nhớ tạm, mở form tìm kiếm riêng có tiêu đề **Tìm trong bảng nhớ tạm**, gợi ý nhập và nút **Tìm** thay cho form **Thêm mục** và nút **Lưu** của Gboard. Tìm kiếm không còn có thể lưu từ khóa thành clip mới.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Second Toolbar Row:** biểu tượng giờ cùng cỡ với thanh công cụ chính, không còn to hơn trên một số máy.
+* **Gboard / Second Toolbar Row:** sửa lỗi nút bị mờ hoặc thiếu ở lần mở bàn phím đầu tiên sau khi chuyển sang Gboard hoặc khởi động lại.
+* **Gboard / Clipboard Enhancements** và **Custom Symbols:** sửa lỗi vá thất bại (`IndexOutOfBoundsException: Index 0 out of bounds for length 0`) trên **Morphe Manager 2.10.0** (Morphe Patcher 2.8.0), vẫn tương thích với các bản cũ.
+* **Gboard:** **Advanced Voice Typing**: sửa lỗi hao pin khi chọn **Rambler** làm phương thức nhập giọng nói.
+* **Gboard:** **Advanced Voice Typing**: sửa lỗi nhập giọng nói Rambler bị dừng khi xoay màn hình.
+* **Gboard:** **Advanced Voice Typing**: với nhập giọng nói **Tiêu chuẩn**, Gboard giờ nhớ kết quả kiểm tra trình nhận dạng trên thiết bị thay vì kiểm tra lại mỗi lần mở bàn phím, giảm tác vụ nền của **Speech Recognition & Synthesis**.
+* **Gboard / Text Expander:** từ tắt không bao giờ được thay, vì phím Cách của Gboard mang theo dấu cách làm dữ liệu nên mọi lần nhấn Cách đều bị bỏ qua.
+* **Gboard / Clipboard Enhancements:** nút **Tìm kiếm** giờ hiện cả khi không ở chế độ chỉnh sửa, và hoạt động với ô thêm clip dạng popup mà hầu hết bố cục bàn phím dùng.
+
+## [4.6.0-dev.7](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.6...v4.6.0-dev.7) (2026-12-03)
+
+### 💄 Improvements
+
+* **Gboard / Custom Stickers:** shorter, clearer descriptions and hints in the sticker settings; the redundant summary under **Show in keyboard** is gone.
+
+### 💄 Cải tiến
+
+* **Gboard / Custom Stickers:** mô tả và gợi ý trong phần cài đặt sticker ngắn gọn, rõ ràng hơn; bỏ dòng mô tả thừa dưới **Hiện trên bàn phím**.
+
+## [4.6.0-dev.6](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.5...v4.6.0-dev.6) (2026-12-03)
+
+### ✨ New Features
+
+* **Gboard / Clipboard Enhancements:** new **Remove tracking parameters from copied links** switch, off by default. Links lose tracking-only parameters such as `utm_*`, `fbclid`, `gclid` and YouTube/Spotify `si` before they are saved to the clipboard history. Other parameters stay.
+* **Gboard:** new **Hide Long-Press Accents** patch: hides accented Latin letter variants in letter long-press popups while keeping long-press symbols (such as `@`, `#` and digits), editing shortcuts and non-Latin keyboards untouched. Off by default; enable it under **Patches → Keys, Layout & Symbols → Hide Long-Press Accents**. **Kept accented letters** and multi-select **Language presets** (FR, DE, ES, PT, IT, TR, PL, Nordic, CS/SK, VI) keep chosen letters in both cases; an empty list hides all accents.
+* **Gboard / Second Toolbar Row:** new **Layout** section with **Button alignment** (left, center, distribute evenly), **Icon size** (50–150%) and **Row height** (0–150%) sliders.
+* **Gboard / Clipboard Enhancements:** **Columns** adds a **Custom** option for 1–10 columns.
+* **Gboard:** settings text input dialogs and the keyboard preview test box wrap to up to 6 lines instead of scrolling on one line.
+* **Gboard / Custom Stickers:** GIF and WebP stickers up to 512 px and 1 MB now keep their animation in the keyboard and when sent, instead of becoming still images. Larger ones are still saved as still images. Animated stickers are never edited: default edits skip them, and the editor shows them as not editable. Animated stickers edited in an earlier version get a **Restore animation** button.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Second Toolbar Row:** icons now match the main toolbar icon size instead of looking larger on some devices.
+* **Gboard / Second Toolbar Row:** fix buttons appearing disabled or missing on the first keyboard open after switching to Gboard or restarting it.
+* **Gboard / Clipboard Enhancements** and **Custom Symbols:** fix patching failure (`IndexOutOfBoundsException: Index 0 out of bounds for length 0`) on **Morphe Manager 2.10.0** (Morphe Patcher 2.8.0), while staying compatible with earlier versions.
+
+### ✨ Tính năng mới
+
+* **Gboard / Clipboard Enhancements:** công tắc mới **Xóa tham số theo dõi khỏi liên kết đã sao chép**, tắt mặc định. Liên kết được gỡ các tham số chỉ để theo dõi như `utm_*`, `fbclid`, `gclid` và `si` của YouTube/Spotify trước khi lưu vào lịch sử bảng nhớ tạm. Các tham số khác giữ nguyên.
+* **Gboard:** patch mới **Hide Long-Press Accents**: ẩn các biến thể chữ Latin có dấu trong popup nhấn giữ, vẫn giữ ký hiệu nhấn giữ (như `@`, `#`, chữ số), phím tắt chỉnh sửa và bàn phím không phải Latin. Tắt mặc định; bật trong **Patches → Keys, Layout & Symbols → Hide Long-Press Accents**. **Chữ có dấu được giữ lại** và **Mẫu ngôn ngữ** chọn nhiều (FR, DE, ES, PT, IT, TR, PL, Bắc Âu, CS/SK, VI) giữ các chữ đã chọn ở cả chữ hoa và thường; để trống danh sách thì ẩn mọi chữ có dấu.
+* **Gboard / Second Toolbar Row:** mục **Bố cục** mới với **Căn nút** (trái, giữa, dàn đều), thanh trượt **Cỡ biểu tượng** (50–150%) và **Chiều cao hàng** (0–150%).
+* **Gboard / Clipboard Enhancements:** **Số cột** có thêm tùy chọn **Tùy chỉnh** từ 1–10 cột.
+* **Gboard:** ô nhập văn bản trong cài đặt và ô thử bàn phím xuống dòng tối đa 6 dòng thay vì cuộn trên một dòng.
+* **Gboard / Custom Stickers:** sticker GIF và WebP tối đa 512 px và 1 MB giờ giữ nguyên chuyển động trên bàn phím và khi gửi, không còn bị thành ảnh tĩnh. Ảnh lớn hơn vẫn được lưu thành ảnh tĩnh. Sticker động không bao giờ bị chỉnh sửa: chỉnh sửa mặc định bỏ qua chúng, và trình chỉnh sửa báo là không sửa được. Sticker động đã bị sửa ở bản trước có nút **Khôi phục chuyển động**.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Second Toolbar Row:** biểu tượng giờ cùng cỡ với thanh công cụ chính, không còn to hơn trên một số máy.
+* **Gboard / Second Toolbar Row:** sửa lỗi nút bị mờ hoặc thiếu ở lần mở bàn phím đầu tiên sau khi chuyển sang Gboard hoặc khởi động lại.
+* **Gboard / Clipboard Enhancements** và **Custom Symbols:** sửa lỗi vá thất bại (`IndexOutOfBoundsException: Index 0 out of bounds for length 0`) trên **Morphe Manager 2.10.0** (Morphe Patcher 2.8.0), vẫn tương thích với các bản cũ.
 
 ## [4.6.0-dev.5](https://github.com/havaem/Gboard-patches/compare/v4.6.0-dev.4...v4.6.0-dev.5) (2026-12-02)
 

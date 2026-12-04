@@ -137,5 +137,3 @@ local.properties
 # Original APKs and decompiled sources (never commit)
 /apks/
 /work/
-# Claude PM workflow files (local only)
-/.claude/

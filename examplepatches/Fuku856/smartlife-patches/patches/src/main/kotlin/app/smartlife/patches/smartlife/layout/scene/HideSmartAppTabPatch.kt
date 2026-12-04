@@ -10,6 +10,9 @@ import app.smartlife.patches.smartlife.shared.Constants.COMPATIBILITY_SMARTLIFE
 import app.smartlife.patches.smartlife.shared.logInfo
 import app.smartlife.patches.smartlife.shared.logWarning
 import app.smartlife.patches.smartlife.shared.matchAllLogged
+import app.smartlife.patches.smartlife.shared.settings.PATCH_HIDE_SMART_APP_TAB
+import app.smartlife.patches.smartlife.shared.settings.appliedPatchesPatch
+import app.smartlife.patches.smartlife.shared.settings.markPatchApplied
 import app.smartlife.patches.smartlife.shared.signature
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -34,7 +37,7 @@ val hideSmartAppTabPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SMARTLIFE)
 
     // Provides the extension and the captured app context.
-    dependsOn(spoofSignaturePatch)
+    dependsOn(spoofSignaturePatch, appliedPatchesPatch)
 
     execute {
         val tabType = smartAppTabType()
@@ -88,6 +91,7 @@ val hideSmartAppTabPatch = bytecodePatch(
                     "(containers: ${containers.map { it.type }})"
             )
         }
+        markPatchApplied(PATCH_HIDE_SMART_APP_TAB)
     }
 }
 

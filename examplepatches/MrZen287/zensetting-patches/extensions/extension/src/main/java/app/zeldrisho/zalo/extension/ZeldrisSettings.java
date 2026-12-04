@@ -128,7 +128,7 @@ public final class ZeldrisSettings {
 
   /** Called only at the native PHONEBOOK list insertion, before indices are derived. */
   public static void addContactsTab(ArrayList<Object> tabs, Object contacts) {
-    tabs.add(contacts);
+    if (visible(true, "hide_contacts", false)) tabs.add(contacts);
   }
 
   /** Preserves the native visibility unless the Timeline tab is hidden in preferences. */

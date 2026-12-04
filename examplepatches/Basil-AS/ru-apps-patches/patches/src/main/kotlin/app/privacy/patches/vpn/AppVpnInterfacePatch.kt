@@ -21,6 +21,7 @@ internal data class AppInterfaceFingerprint(
     val sha256: String,
     val comparison: String = "",
     val callIndices: List<Int> = emptyList(),
+    val trueResultIndices: List<Int> = emptyList(),
 )
 
 /**
@@ -84,13 +85,27 @@ internal fun Method.prepareAppInterfaceEdits(spec: AppInterfaceFingerprint): Lis
         (code[index] as? ReferenceInstruction)?.reference?.let { ReferenceUtil.getReferenceString(it) } == spec.comparison
     }
     require(actualCalls == spec.callIndices) { "VPN comparison call count or signature changed" }
-    return spec.callIndices.map { index ->
+    val comparisonEdits = spec.callIndices.map { index ->
         require(code[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)) {
             "Expected a static VPN name comparison"
         }
         val result = code.getOrNull(index + 1) as? OneRegisterInstruction
         require(result?.opcode == Opcode.MOVE_RESULT) { "VPN comparison lost its boolean result" }
         (index + 1) to result!!.registerA
+    }
+    val constantEdits = spec.trueResultIndices.map { index ->
+        require(returnType == "Z" && index in spec.first..spec.last) {
+            "Expected a boolean VPN detector result inside the fingerprint scope"
+        }
+        val instruction = code[index]
+        require(instruction.opcode == Opcode.CONST_4 &&
+            (instruction as? WideLiteralInstruction)?.wideLiteral == 1L) {
+            "VPN detector true-result instruction changed"
+        }
+        index to (instruction as OneRegisterInstruction).registerA
+    }
+    return (comparisonEdits + constantEdits).also { edits ->
+        require(edits.map { it.first }.distinct().size == edits.size) { "Overlapping VPN interface edits" }
     }
 }
 
@@ -120,11 +135,40 @@ private val zvooqDetector = AppInterfaceFingerprint(
     "5d4431ce8972dbab66643e806c0a32248446e7f9d1052a471f0761dc263035d2",
     "Lkotlin/jvm/internal/Intrinsics;->d(Ljava/lang/Object;Ljava/lang/Object;)Z", listOf(26),
 )
+private val dgisAppsFlyerDetector = AppInterfaceFingerprint(
+    "Lcom/appsflyer/internal/AFi1sSDK;->getCurrencyIso4217Code()Z", 0, 35,
+    "f32cf260b918b514df185e8b6161cf84572f8ad2531795e47c840b7ad8b50fb5",
+    "Lkotlin/jvm/internal/Intrinsics;->b(Ljava/lang/Object;Ljava/lang/Object;)Z", listOf(28),
+)
+private val dgisInterfaceCaller = AppInterfaceFingerprint(
+    "Lru/dublgis/dgismobile/DeviceState;->hasVpnNetworkInterface()Z", 0, 35,
+    "3856abb60a63ac99f9d197339dc96e5d865aae97e129ad5720425b9f76774de3",
+)
+private val dgisInterfaceName = AppInterfaceFingerprint(
+    "Lru/dublgis/dgismobile/DeviceState;->isVpnInterfaceName(Ljava/lang/String;)Z", 0, 32,
+    "8bd989cb43568dc5188b6cd897c66240abeac2aa7cdf714879b7433bec85533d",
+    // All five proven tunnel-prefix matches return this one true constant.
+    // Keep the original null/empty checks, string calls and branch labels.
+    trueResultIndices = listOf(9),
+)
+private val ozonAppsFlyerDetector = AppInterfaceFingerprint(
+    "Lcom/appsflyer/internal/AFi1wSDK;->valueOf()Z", 0, 37,
+    "32b8f0251256ab515e60bbbe06a92a92cb0ce580f387beb614fd216c51c782b0",
+    "Lkotlin/jvm/internal/Intrinsics;->d(Ljava/lang/Object;Ljava/lang/Object;)Z", listOf(29),
+)
+private val sberInterfaceDetector = AppInterfaceFingerprint(
+    "Lnwl/a;->x()Z", 0, 9,
+    "5e241182591ecc923ab68605341d54678dfd593246137fdd8dc3555cf4ebe144",
+    // getByName("tun0"), isUp(), the null branch and the catch path all run
+    // unchanged. Only the successful detector result becomes false.
+    trueResultIndices = listOf(8),
+)
 
 @Suppress("unused")
 val maskAppVpnInterfaceChecksPatch = bytecodePatch(
     name = "Mask app VPN interface checks",
-    description = "Masks fingerprinted tunnel-name comparison results in T-Bank 8.7.1, Beeline 5.52.5 and Zvuk 4.121.0rs. " +
+    description = "Masks fingerprinted tunnel-name results in T-Bank 8.7.1, Beeline 5.52.5, Zvuk 4.121.0rs, " +
+        "2GIS 7.32.0.641.22, Ozon 19.45.0 and Sberbank 17.15.0. " +
         "Preserves interface enumeration, getters, exceptions and unrelated multiplexer branches. " +
         "Fails on changed bytecode; experimental until device testing.",
     default = false,
@@ -136,6 +180,12 @@ val maskAppVpnInterfaceChecksPatch = bytecodePatch(
             targets = listOf(AppTarget(version = "5.52.5", versionCode = 4419, minSdk = 26, isExperimental = true))),
         Compatibility(packageName = "com.zvooq.openplay", name = "Zvuk",
             targets = listOf(AppTarget(version = "4.121.0rs", versionCode = 512100181, minSdk = 28, isExperimental = true))),
+        Compatibility(packageName = "ru.dublgis.dgismobile", name = "2GIS",
+            targets = listOf(AppTarget(version = "7.32.0.641.22", versionCode = 282010641, minSdk = 28, isExperimental = true))),
+        Compatibility(packageName = "ru.ozon.app.android", name = "Ozon",
+            targets = listOf(AppTarget(version = "19.45.0", versionCode = 2733, minSdk = 26, isExperimental = true))),
+        Compatibility(packageName = "ru.sberbankmobile", name = "Sberbank",
+            targets = listOf(AppTarget(version = "17.15.0", versionCode = 2026062517, minSdk = 26, isExperimental = true))),
     )
     execute {
         // SDK class names can occur in several apps. Select by verified APK
@@ -144,6 +194,10 @@ val maskAppVpnInterfaceChecksPatch = bytecodePatch(
             "com.idamob.tinkoff.android" -> Triple("8.7.1", "13463", listOf(tbankList, tbankMux, tbankDetector))
             "ru.beeline.services" -> Triple("5.52.5", "4419", listOf(beelineDetector))
             "com.zvooq.openplay" -> Triple("4.121.0rs", "512100181", listOf(zvooqDetector))
+            "ru.dublgis.dgismobile" -> Triple("7.32.0.641.22", "282010641",
+                listOf(dgisInterfaceCaller, dgisInterfaceName, dgisAppsFlyerDetector))
+            "ru.ozon.app.android" -> Triple("19.45.0", "2733", listOf(ozonAppsFlyerDetector))
+            "ru.sberbankmobile" -> Triple("17.15.0", "2026062517", listOf(sberInterfaceDetector))
             else -> throw PatchException("Unsupported app VPN interface profile")
         }
         require(packageMetadata.versionName == version && packageMetadata.versionCode == code) {
@@ -166,6 +220,6 @@ val maskAppVpnInterfaceChecksPatch = bytecodePatch(
             edits.forEach { (index, register) -> method.replaceInstruction(index, intConstant(register)) }
             count += edits.size
         }
-        println("Mask app VPN interface checks: patched $count fingerprinted comparison results")
+        println("Mask app VPN interface checks: patched $count fingerprinted detector results")
     }
 }

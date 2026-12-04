@@ -34,8 +34,13 @@ public final class Budget {
 
     /** Seconds until a request may go out (0: now). */
     public synchronized double waitSeconds() {
+        return waitSeconds(1);
+    }
+
+    /** Seconds until need requests are there (one to send, need - 1 left after it; at most SIZE); 0: now. */
+    public synchronized double waitSeconds(int need) {
         refill();
-        return left >= 1 - 1e-6 ? 0.0 : (1 - left) * every; // (a hair short is rounding)
+        return left >= need - 1e-6 ? 0.0 : (need - left) * every; // (a hair short is rounding)
     }
 
     public synchronized void take() {

@@ -1,3 +1,9 @@
+## [1.7.11](https://github.com/Darkaxt/morphe-patches/compare/v1.7.10...v1.7.11) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **doodlejump:** restore lives after a resurrect item; HUD score shows the run's peak ([f222f7f](https://github.com/Darkaxt/morphe-patches/commit/f222f7f51882371aeab9a1229a93b840811d45d4))
+
 ## [1.7.10](https://github.com/Darkaxt/morphe-patches/compare/v1.7.9...v1.7.10) (2026-11-30)
 
 ### 🐛 Bug Fixes

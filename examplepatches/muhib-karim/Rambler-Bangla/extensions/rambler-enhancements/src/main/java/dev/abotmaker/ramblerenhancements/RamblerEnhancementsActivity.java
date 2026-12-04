@@ -985,6 +985,16 @@ public final class RamblerEnhancementsActivity extends Activity {
                     refreshUi();
                 });
 
+        boolean banglaDigitsOn = GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(this);
+        addToggleRow(
+                "Bengali numerals (০-৯) on Bangla keyboard",
+                "Convert spoken numbers and percentages (e.g. 100% → ১০০%) to Bengali digits on the native বাংলা keyboard. URLs, emails, handles, and times like 10:30am stay ASCII.",
+                banglaDigitsOn,
+                checked -> {
+                    GboardRamblerScriptFixSettings.setBanglaDigitsEnabled(this, checked);
+                    refreshUi();
+                });
+
         boolean pairOn = GboardRamblerLayoutPair.isToggleOn(this);
         addToggleRow(
                 "Also mix Bangla on English (US) keyboard",
@@ -995,24 +1005,13 @@ public final class RamblerEnhancementsActivity extends Activity {
                     refreshUi();
                 });
 
-        addSectionHeader("Diagnostics & status");
-        boolean diagArmed = GboardRamblerScriptFixSettings.isDiagArmed(this);
-        addToggleRow(
-                "Rambler Bangla diagnostics",
-                "Opt-in troubleshooting log (off by default). Turn on, reproduce an issue, then turn off to save RamblerBangla-diag-<timestamp>.txt to Downloads.",
-                diagArmed,
-                checked -> {
-                    GboardRamblerScriptFixSettings.setDiagArmed(this, checked);
-                    GboardRamblerScriptFix.onDiagToggled(checked);
-                    refreshUi();
-                });
-
+        addSectionHeader("Status");
         int converted = GboardRamblerScriptFixSettings.getConvertedCount(this);
         String activeLayers = "Active mode: " + GboardRamblerScriptFix.activeModeSummary() + "\n"
                 + (RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT
                 ? "Lite prompt policy: ACTIVE\n" : "Lite prompt policy: not patched\n")
                 + (RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
-                ? "3-Mode Phonetic + Mixed + Loanword engine: ACTIVE\n" : "Phonetic engine: not patched\n")
+                ? "3-Mode Phonetic + Mixed + Context LM engine: ACTIVE\n" : "Phonetic engine: not patched\n")
                 + "Converted voice commits: " + converted;
         addRow("Active Bangla layers", activeLayers, enabled ? "Active" : "Paused", false, null);
 

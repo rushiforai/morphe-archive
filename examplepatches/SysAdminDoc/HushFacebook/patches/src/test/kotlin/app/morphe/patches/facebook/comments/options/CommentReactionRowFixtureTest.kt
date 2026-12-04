@@ -11,9 +11,9 @@ import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedClassDef
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -39,6 +39,12 @@ private const val MATH_MIN = "Ljava/lang/Math;->min(II)I"
 private const val IMMUTABLE_LIST = "Lcom/google/common/collect/ImmutableList;"
 
 private val WIDE_CONSTS = setOf(Opcode.CONST_WIDE, Opcode.CONST_WIDE_32, Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_HIGH16)
+
+/**
+ * Builds whose comment list reads no layout int: 589's (`LX/09R5;->A18`) makes the component once,
+ * on the shared check's answer, where 588's also made it on the int's 2 or 3.
+ */
+private val LAYOUTLESS = setOf("589.0.0.103.55")
 
 /**
  * Show every reaction on comments (#241) on every Facebook build the bundle declares. The class
@@ -104,7 +110,7 @@ class CommentReactionRowFixtureTest {
 
     @Test
     fun `each declared build's pick of the top-reaction row goes through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -162,7 +168,9 @@ class CommentReactionRowFixtureTest {
                 val list = lists.single()
                 val listCode = list.code()
                 assertTrue("$name: the comment list asks the shared check", listCode.any { it.called() == check.toString() })
-                assertEquals("$name: the comment list makes the component twice", 2, listCode.count { it.makesComponent() })
+                val layoutless = version in LAYOUTLESS
+                assertEquals("$name: how many times the comment list makes the component",
+                    if (layoutless) 1 else 2, listCode.count { it.makesComponent() })
                 val layoutResults = listCode.indices.filter { at ->
                     at >= 4 && listCode[at].opcode == Opcode.MOVE_RESULT &&
                         listCode[at - 1].opcode == Opcode.INVOKE_STATIC && listCode[at - 1].method()?.returnType == "I" &&
@@ -172,8 +180,17 @@ class CommentReactionRowFixtureTest {
                                 listCode[gated - 1].register() == listCode[gated].register() && listCode[gated - 2].called() == gate
                         }
                 }
-                assertEquals("$name: MobileConfig ints the comment list reads past the gate", 1, layoutResults.size)
-                val layoutResult = layoutResults.single()
+                assertEquals("$name: MobileConfig ints the comment list reads past the gate", if (layoutless) 0 else 1, layoutResults.size)
+                val layoutResult = layoutResults.singleOrNull()
+                if (layoutless) {
+                    // The one build is the shared check's: the last branch before it tests what the check answered.
+                    val listMade = listCode.indexOfFirst { it.makesComponent() }
+                    val listBranch = (listMade - 1 downTo 0).first { listCode[it].isBranch() }
+                    val listTested = listCode[listBranch].register()
+                    val listWriter = (listBranch - 1 downTo 1).first { writesRegister(listCode[it], listTested) }
+                    assertEquals("$name: the comment list's build waits on a call's answer", Opcode.MOVE_RESULT, listCode[listWriter].opcode)
+                    assertEquals("$name: that call is the shared check", check.toString(), listCode[listWriter - 1].called())
+                }
 
                 // The reaction icons beside a comment's count: the one method asking the gate that also
                 // trims an ImmutableList with Math.min, keeping that many icons.
@@ -219,12 +236,51 @@ class CommentReactionRowFixtureTest {
 
                 assertHooked("$name plugin", pluginBefore, patched(read.method), read.result, TOP_REACTION_ONLY)
                 assertHooked("$name shared check", checkCode, patched(check), checkResult, TOP_REACTION_CHECK)
-                assertHooked("$name comment list", listCode, patched(list), layoutResult, TOP_REACTION_LAYOUT)
+                if (layoutResult != null) {
+                    assertHooked("$name comment list", listCode, patched(list), layoutResult, TOP_REACTION_LAYOUT)
+                } else {
+                    assertEquals("$name: the comment list stays Facebook's own", listCode.map { it.opcode }, patched(list).map { it.opcode })
+                }
                 assertHooked("$name icon cap", capCode, patched(capper), capResult, TOP_REACTION_ICONS)
                 checked += version
             }
         }
         assertEquals("a declared build has no fixture", versions, checked)
+    }
+
+    /**
+     * #663: on a phone whose patcher has a 512 MB heap, patching stalled in Comment sheet options with
+     * the heap full, its searches walking every method of the app one after another. On the whole
+     * arm64 app of each declared build, the reaction row, incoming typing and new comments pill
+     * searches each read only the classes naming what they look for, under one class in twenty
+     * between them, and find what a walk over every class finds.
+     */
+    @Test
+    fun `comment sheet options finds its spots reading a few of the app's classes`() {
+        val versions = Fixtures.versions()
+        val checked = mutableSetOf<String>()
+        for (version in versions) {
+            val bundle = Fixtures.files { it.name == "facebook-$version-arm64-v8a.apkm" }.singleOrNull() ?: continue
+            val classes = mutableListOf<DexBackedClassDef>()
+            FixtureDex.forEach(bundle) { dex -> classes.addAll(dex.classes) }
+            val context = PatchContexts.of(classes)
+            var read = 0
+            val naming: ClassesNaming = { types, strings -> context.appClassesNaming(types, strings).also { read += it.size } }
+
+            val spots = topReactionSpots(naming) { context.classDefByOrNull(it) }
+            val typers = findIncomingTyperCount(naming)
+            val pillText = newCommentsPillText(pillTextClasses(naming))
+            val pillData = newCommentsPillData(pillDataClasses(naming))
+            println("${bundle.name}: Comment sheet options read $read of ${classes.size} classes")
+            assertTrue("${bundle.name}: read $read of ${classes.size} classes", read * 20 < classes.size)
+
+            assertEquals("${bundle.name}: the reaction row's spots", topReactionSpotsAmong(classes).toSet(), spots.toSet())
+            assertEquals("${bundle.name}: the typer count", incomingTyperCount(classes), typers)
+            assertEquals("${bundle.name}: the pill's text", newCommentsPillText(classes), pillText)
+            assertEquals("${bundle.name}: the pill's data", newCommentsPillData(classes), pillData)
+            checked += version
+        }
+        assertEquals("a declared build has no arm64 fixture", versions.toSet(), checked)
     }
 
     @Test

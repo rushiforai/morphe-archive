@@ -68,6 +68,7 @@ public class BackgroundPlayTest {
     public void restore() {
         BackgroundPlay.resetForTests();
         Settings.KEEP_PLAYING_IN_BACKGROUND.resetToDefault();
+        Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         HookStatus.clear();
@@ -1551,6 +1552,217 @@ public class BackgroundPlayTest {
         controller.start().resume();
         assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
         assertTrue(players.calls.isEmpty());
+    }
+
+    /**
+     * Keep the window playing with the screen off (#497): a video in the picture in picture window
+     * plays on as the screen goes off, its service started before the screen stops, and the screen
+     * coming back on ends the session with the window still playing. It needs only its own switch.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void theWindowKeepsPlayingWithTheScreenOff() {
+        Settings.KEEP_PLAYING_IN_BACKGROUND.save(false);
+        Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.save(true);
+        try {
+            BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+            playing(player, 1f);
+            BackgroundPlay.interactiveForTests = true;
+            screen.pip = true;
+            controller.pause();
+            assertEquals("going into the window keeps nothing", BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+
+            BackgroundPlay.interactiveForTests = false;
+            controller.stop();
+            assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+            assertEquals("one start, while the window still showed", 1, BackgroundPlay.serviceStartsForTests);
+            assertTrue("the stop's pause is held", BackgroundPlay.hold(player, "fragment_paused"));
+            assertTrue(BackgroundPlay.keepsWindow(screen));
+
+            BackgroundPlay.interactiveForTests = true;
+            controller.start();
+            assertTrue("the screen's start pauses it, and that's held too", BackgroundPlay.hold(player, "fragment_started"));
+            assertTrue(BackgroundPlay.keepsWindow(screen));
+            idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+            assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+            assertFalse(BackgroundPlay.keepsWindow(screen));
+            assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
+        } finally {
+            Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.resetToDefault();
+        }
+    }
+
+    /** The screen back on over the window: a video that paused anyway, some way no hook saw, plays again. */
+    @Test
+    @Config(sdk = 37)
+    public void aWindowVideoThatPausedAsTheScreenCameBackPlaysAgain() {
+        windowWithTheScreenOff();
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        players.playing.remove(player);
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(List.of("play"), players.calls);
+        assertEquals(List.of(player), players.played);
+    }
+
+    /**
+     * The screen back on over the window, as a phone does it (#497): the window's screen starts,
+     * resumes for a moment still in the window, and pauses again. Its resume doesn't end the
+     * session, so every pause on the way is held, and the video plays on once that settles.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void theWindowsResumeAsTheScreenComesBackKeepsItPlaying() {
+        windowWithTheScreenOff();
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start().resume();
+        assertEquals("the resume in the window keeps the session", BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.hold(player, "fragment_resumed"));
+        controller.pause();
+        assertTrue("the pause after it is held too", BackgroundPlay.hold(player, "fragment_paused"));
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
+    }
+
+    /**
+     * The screen back on over the window (#497): Instagram's Reels viewer resuming behind the window
+     * takes the audio focus, and the window's video would pause for it. That focus is Instagram's
+     * own, so the pause is held and the video plays on.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aFocusPauseAsTheScreenComesBackIsHeld() {
+        windowWithTheScreenOff();
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start().resume();
+        assertTrue("the focus pause is held", BackgroundPlay.hold(player, "pip_audio_focus_loss"));
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
+    }
+
+    /**
+     * The screen turned off a second after the window opened (#497): Instagram's Reels viewer behind
+     * the window takes the audio focus about then, and the window's video would pause for it as if
+     * you paused it. That focus is Instagram's own, so the pause is held and the video plays on.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aFocusPauseJustAfterTheWindowOpensIsHeld() {
+        windowWithTheScreenOff();
+        idleFor(BackgroundPlay.OPEN_SETTLE_MS / 2);
+
+        assertTrue("the focus pause is held", BackgroundPlay.hold(player, "pip_audio_focus_loss"));
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.keepsWindow(screen));
+        assertTrue("it plays on in the window: " + players.calls, players.calls.isEmpty());
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        players.playing.remove(player);
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+        assertEquals("not a pause on purpose, so it plays again as the screen comes back", List.of(player), players.played);
+    }
+
+    /** The window opened full screen as the screen came back on: its resume ends the session at once, playing. */
+    @Test
+    @Config(sdk = 37)
+    public void aWindowOpenedFullScreenAsTheScreenCameBackEndsAtOnce() {
+        windowWithTheScreenOff();
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        screen.pip = false;
+        controller.resume();
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertFalse(BackgroundPlay.hold(player, "fragment_resumed"));
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+        assertTrue("nothing paused it: " + players.calls, players.calls.isEmpty());
+    }
+
+    /** One another app's audio focus paused stays paused when the screen comes back on. */
+    @Test
+    @Config(sdk = 37)
+    public void aWindowVideoPausedOnPurposeStaysPaused() {
+        windowWithTheScreenOff();
+        // Past the moments after the window opened, when the focus is Instagram's own.
+        idleFor(BackgroundPlay.OPEN_SETTLE_MS);
+        assertFalse("a pause for the audio focus goes through", BackgroundPlay.hold(player, "audio_focus_loss"));
+        players.playing.remove(player);
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertTrue("not played again: " + players.calls, players.played.isEmpty());
+    }
+
+    /**
+     * The window closed while the screen came back on: its pause was held, so its video is paused
+     * then. And a screen gone dark again before then keeps the session as it was.
+     */
+    @Test
+    @Config(sdk = 37)
+    public void aWindowClosedAsTheScreenCameBackPausesAndADarkScreenKeepsIt() {
+        windowWithTheScreenOff();
+        BackgroundPlay.interactiveForTests = true;
+        controller.start();
+        BackgroundPlay.interactiveForTests = false;
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+        assertEquals("dark again, it holds on", BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.keepsWindow(screen));
+        assertTrue(players.calls.isEmpty());
+
+        BackgroundPlay.interactiveForTests = true;
+        controller.stop().start();
+        assertTrue(BackgroundPlay.hold(player, "fragment_paused"));
+        screen.pip = false;
+        idleFor(BackgroundPlay.WAKE_SETTLE_MS);
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(List.of("pause"), players.calls);
+    }
+
+    /** A video playing in the picture in picture window, held as the screen goes off with the window's switch on. */
+    private void windowWithTheScreenOff() {
+        Settings.KEEP_PLAYING_IN_BACKGROUND.save(false);
+        Settings.KEEP_WINDOW_PLAYING_SCREEN_OFF.save(true);
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        playing(player, 1f);
+        BackgroundPlay.interactiveForTests = true;
+        screen.pip = true;
+        controller.pause();
+        BackgroundPlay.interactiveForTests = false;
+        controller.stop();
+        assertEquals(BackgroundPlay.Phase.BACKGROUND, BackgroundPlay.phase());
+        assertTrue(BackgroundPlay.keepsWindow(screen));
+    }
+
+    /** With the window's switch off, the screen going off over the window keeps nothing, as before. */
+    @Test
+    @Config(sdk = 37)
+    public void theWindowsSwitchOffKeepsNothing() {
+        BackgroundPlay.watch(RuntimeEnvironment.getApplication());
+        playing(player, 1f);
+        BackgroundPlay.interactiveForTests = true;
+        screen.pip = true;
+        controller.pause();
+        BackgroundPlay.interactiveForTests = false;
+        controller.stop();
+
+        assertEquals(BackgroundPlay.Phase.IDLE, BackgroundPlay.phase());
+        assertEquals(0, BackgroundPlay.serviceStartsForTests);
+        assertFalse(BackgroundPlay.hold(player, "fragment_paused"));
     }
 
     /** A pause with the screen on, like scrolling to another tab, keeps nothing. */

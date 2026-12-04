@@ -50,6 +50,3 @@ private val FEATURE_GATES_GETTER =
 
 private val FEATURE_GATES_GETTER_STUB =
     "300037010000fee337020101652f3703020284d35c03".hexToByteArray()
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()

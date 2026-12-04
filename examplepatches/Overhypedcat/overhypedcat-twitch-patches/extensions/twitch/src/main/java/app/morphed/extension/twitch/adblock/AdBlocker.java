@@ -332,7 +332,9 @@ public final class AdBlocker {
         synchronized (session) {
             long waited = clock.getAsLong() - waitStart;
             if (waited > 100 && logger.detailed()) logger.log("Waited " + waited + "ms for " + session.channel + " (another playlist was being handled)");
-            return handleMediaPlaylist(session, url, body, playlist, backup, searchNote);
+            String output = handleMediaPlaylist(session, url, body, playlist, backup, searchNote);
+            if (logger.detailed() && output != null) logger.log("Served " + session.channel + ": " + servedSummary(MediaPlaylist.parse(output, url)));
+            return output;
         }
     }
 
@@ -406,6 +408,26 @@ public final class AdBlocker {
         String output = stitcher.passThrough(playlist, body);
         if (wasStitched) logger.log("Back to Twitch's own playlist on " + session.channel);
         return output;
+    }
+
+    /**
+     * What the player was given, for the detailed log: its numbers, the newest segment's broadcast time, the
+     * discontinuities and prefetch hints in it. Stalls and the end of a break are read from these lines (does the
+     * player's number go on, does the time jump or go back at a seam).
+     */
+    static String servedSummary(MediaPlaylist served) {
+        if (served.segments.isEmpty()) return "no segments";
+        MediaPlaylist.Segment first = served.segments.get(0), last = served.segments.get(served.segments.size() - 1);
+        int discontinuities = 0;
+        for (MediaPlaylist.Segment segment : served.segments) if (segment.discontinuity) discontinuities++;
+        int prefetch = 0;
+        for (String line : served.trailer) if (MediaPlaylist.isPrefetchTag(line)) prefetch++;
+        String newest = last.programDateTime == MediaPlaylist.UNKNOWN_TIME ? "unknown"
+                : java.time.Instant.ofEpochMilli(last.programDateTime).atZone(java.time.ZoneId.systemDefault())
+                        .toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS"));
+        return "numbers " + first.sequence + "-" + last.sequence + ", newest from " + newest
+                + (discontinuities > 0 ? ", " + discontinuities + " discontinuities" : "")
+                + ", " + prefetch + " prefetch";
     }
 
     /** One line per playlist refresh for the detailed log. */

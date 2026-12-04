@@ -439,27 +439,45 @@ Both toggles default to off, so the keyboard stays stock until they are enabled;
 made, so only resolution, call placement and settings availability are proven, not the rendered
 chips.
 
-## Twelve features still unported on 18.8.1
+## Two upstream features now available on 18.8.1
 
-Twelve features that do not apply on 18.8.1 are published with `name = null`, so the bundle does not
-offer them and selecting one cannot break a run. Each was run on its own with
-`./tools/apply-patch.sh` to record where its bindings stop. The binding below is the first one a
-patch reports; later bindings in the same patch may have moved too.
+Long-Press Editing Shortcuts was already proven to apply independently on 18.8.1; its registry entry
+now publishes the existing implementation instead of hiding it.
 
-| Feature | Failing binding, and what 18.8.1 offers instead |
+Simple Calculator now keeps the generated 18.6.3 targets and selects an audited 18.8 target set when
+those targets do not resolve. On 18.8.1, the IME is `Lafae;`, its `k` field is the
+`InputView`, and `InputView` extends `FrameLayout`. The `onStartInputView`,
+`onUpdateSelection(IIIIII)V`, and `onWindowHidden` callbacks are also declared on `Lafae;`.
+The renamed IME's `i` field is a `Laenz;` lifecycle coordinator, not the input view. APK application
+was not verified in this checkout because the Morphe patcher dependency is unavailable to the build.
+The four checked-in declarations are in [`calculator-18.8.1.kt`](calculator-18.8.1.kt); re-check
+them against the audited APK with:
+
+```bash
+java -cp "libs/morphe-cli.jar" tools/bindings/BindingAudit.java \
+    tools/bindings/audits/calculator-18.8.1.kt "<the 18.8.1 APK>"
+```
+
+## Upstream feature status on Gboard 18.8.1
+
+The public patch list only exposes features with verified target mappings. These results are from
+static inspection of the supplied 18.8.1 APK; they do not prove runtime behavior or substitute for
+applying the patch to an APK.
+
+| Feature | Status and remaining evidence |
 | --- | --- |
-| Add Gboard Signature Bypass | Wants exactly one `Lrzu;->a(Landroid/content/Context;Ljava/lang/String;)Z`. The dex has two of that shape, `Lakqp;->a` (static) and `Lancz;->a`, so the uniqueness check needs a discriminator before the target can be named. |
-| Clipboard Enhancements | `Lfnb;->call()Ljava/lang/Object;` - an anonymous `Callable`. 18.8.1 has 316 members with that exact shape, so the successor has to be found from a string or field reference rather than from the shape. |
-| Cursor trackpad mode | `Lqpn;->am(Ljava/lang/String;ZZ)Z`. Exactly one 18.8.1 method has that shape, `Lahws;->am`, but `Lqpn;` also backs the clipboard and cursor preference bindings in `GboardVersionBindings.kt`, so the rename has to be confirmed per binding instead of applied globally. |
-| Custom Symbols | `Lgva;->a(Landroid/view/inputmethod/EditorInfo;Z)Lwhe;`. No 18.8.1 method takes that shape and returns `Lwhe;`, so the owner and the key-data type both moved. |
-| Dictionaries & Predictions | `Lftj;->j(Ljava/util/Locale;Ljava/lang/String;)Lfui;` has no match, and neither does the `Lfui;` return type. |
-| Incognito Mode Toggle | `Lpbk;->onStartInput(Landroid/view/inputmethod/EditorInfo;Z)V`. The IME class is `Lafae;` in 18.8.1 and does carry `onStartInput`, `onStartInputView`, `onUpdateSelection(IIIIII)V` and `onWindowHidden()V`, so those three targets only need the new owner. Its other four - `Lesj;->I()Z`, `Lfok;->onPrimaryClipChanged()V`, `Luya;->aQ(Context;EditorInfo;Z)Z` and `Lsnd;->b(Leqh;ZZ)Lkql;` - have no match yet. |
-| Long-Press Editing Shortcuts | Applies on its own; `./tools/apply-patch.sh` prints `applied: Long-Press Editing Shortcuts`. It fails in a full run only while the eight ports that are still in progress are selected, so this is collateral damage rather than a broken binding. |
-| Simple Calculator | `Lpbk;->i:Lcom/google/android/libraries/inputmethod/inputview/InputView;`. The IME field `i` still exists but is typed `Laenz;`, and the patch refuses a host that does not inherit the frame layout type, so `Laenz;`'s superclass chain has to be confirmed before the type is swapped. |
-| Rounded Keyboard Panel | `Lrjv;->a:[F`. Many classes declare an `a:[F`, so the theme style-array holder has to be identified from its consumers first. |
-| Parakeet personal dictionary | Stops on a runtime check rather than a method target: `m()[B depends on the Lite recognizer`. |
-| Parakeet voice typing | Reaches the same check: `m()[B depends on the Lite recognizer`. |
-| Rambler contact names | Historical, from the native attempt: `Expected one voice correction list import, found 0` - the import call it matches is not present in 18.8.1. Superseded by the vendored port below, whose `Rambler Contact Names` does apply. |
+| Long-Press Editing Shortcuts | Exposed. The dispatcher, input-event method, and related bindings were statically audited; patch application and keyboard behavior remain unverified. |
+| Simple Calculator | Exposed with a release-selected 18.8 target set. The `Lafae;` input-view field and lifecycle methods were verified; patch application and keyboard behavior remain unverified. |
+| Add Gboard Signature Bypass | Blocked. The old owner is a synthetic `apply(Object)Object` class in 18.8.1, and the existing binding is stale. The actual signature-check call site and its body shape remain unidentified. |
+| Clipboard Enhancements | Partial. Retention and several clipboard anchors have candidates, but the 18.8.1 `ClipboardKeyboard->b()I` method is not proven to be the grid-column getter, and the loader has three rather than six expected cap sites. The character-limit hook duplicates the separately enabled Clipboard Custom Character Limit patch. |
+| Cursor trackpad mode | Blocked. The old preference-read owners are synthetic `Callable`/`Runnable` wrappers in 18.8.1. The feature flags persist, but unique replacements for the preference reads are not established. |
+| Custom Symbols | Partial. `Lnxt;->a(EditorInfo,Z)Lauaz;` is a candidate corpus method, but the remaining custom-symbol hooks and their 18.8.1 call-site shapes are not verified. |
+| Dictionaries & Predictions | Existing implementation; do not add a duplicate. Of 28 catalog bindings, only `Decoder->dump(Printer,Z)V` is confirmed against 18.8.1. The remaining 27, including the baked-language-model getter, must be rebound before it can be exposed. |
+| Incognito Mode Toggle | Partial. The three lifecycle callbacks on `Lafae;`, clipboard gate `Lljp;->onPrimaryClipChanged()V`, and access-point targets `Laagb;`/`Laajh;` have matching evidence. The stock predicate and dictation targets remain unresolved, and the voice-hook descriptor has four candidates. Avoid overlapping existing Force Incognito and Voice Typing Incognito hooks. |
+| Rounded Keyboard Panel | Partial. `Lajeo;->b(String,List)List` is a resolver candidate, but the radius/style-array owner, fields, wrapper constructors, and admission gate remain unresolved. |
+| Parakeet personal dictionary | Partial. The `MUSE_STATS` read path and three word-list fields map to 18.8.1 candidates, but import constructs `AddWords(Set)` rather than the resolver's expected `AddWords(Object,int)`. The import/store/update contract needs an adapter and revalidation. |
+| Parakeet voice typing | Partial. Lite recognizer and callback candidates are present, but inherited `m()[B` and `n(Lakrs;)[B` methods read the Lite template state that the resolver explicitly rejects. Result-builder and other runtime assumptions also need validation. |
+| Rambler contact names | Already provided by the vendored Rambler patch. This upstream entry is a duplicate and should not be added again. |
 
 Re-check any of them with:
 

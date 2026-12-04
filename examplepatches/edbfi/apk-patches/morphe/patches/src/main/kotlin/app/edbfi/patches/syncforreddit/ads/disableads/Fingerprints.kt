@@ -16,14 +16,3 @@ internal object AdsEnabledFingerprint : Fingerprint(
     strings = listOf("ADS ENABLED ID: "),
     custom = declaredIn("SyncIapHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) },
 )
-
-/**
- * The Google Mobile Ads SDK's manifest provider starts the SDK at process start, before any check Sync makes. The SDK
- * keeps the class name: the manifest names it.
- */
-internal object AdsInitProviderFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/gms/ads/MobileAdsInitProvider;",
-    name = "attachInfo",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Landroid/content/pm/ProviderInfo;"),
-)

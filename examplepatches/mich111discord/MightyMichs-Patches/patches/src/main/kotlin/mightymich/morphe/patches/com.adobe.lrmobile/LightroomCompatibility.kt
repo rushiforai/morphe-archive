@@ -11,7 +11,9 @@ object LightroomCompatibility {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x00A8E1,
         targets = listOf(
-            AppTarget(version = "9.1.1")
-        )
+            AppTarget(version = "12.0.02"),
+            AppTarget(version = "12.0.0", isExperimental = true),
+            AppTarget(version = "9.1.1", isExperimental = true),
+        ),
     )
 }

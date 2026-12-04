@@ -116,9 +116,11 @@ class MaterialYouTokenFixtureTest {
          * on both ABIs, where the Litho component and the array's holder are renamed per build.
          * 588's pill bar reads it from `LX/01dW;->A2y` on both ABIs, holding 0x1010097, 0x101015d
          * and 0x7f040f9d (587's `LX/03tD;->A2y` held 0x7f040f99 third, 586's `LX/01ic;->A30` 0x7f040fc6).
+         * 589 arm64's reads `LX/01eN;->A2y`, holding 0x7f040f9c third.
          */
         val LIKES_LINE_ATTRIBUTE = mapOf(
             "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6, "588.0.0.42.55" to 0x7f040f9d,
+            "589.0.0.103.55" to 0x7f040f9c,
         )
         /**
          * The seven tokens 584 dropped from 583's 324 (all of them named in MaterialYouTheme's
@@ -283,12 +285,18 @@ class MaterialYouTokenFixtureTest {
             "L?;-><init>(Landroid/content/Context;)V@114",
             "L?;->?()V@36",
         )
+        /**
+         * 589 arm64 keeps 588's 17 (2026-12-02, from this test's output), one (L?;)V read two
+         * instructions later in its method, at 113 where 588 had 111.
+         */
+        private val SHAPES_589 = SHAPES_588.map { if (it == "L?;->?(L?;)V@111") "L?;->?(L?;)V@113" else it }
         val UNRESOLVED = mapOf(
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
             "586.0.0.52.53" to mapOf("arm64-v8a" to SHAPES_586, "armeabi-v7a" to SHAPES_586,
                 "arm64-v8a-minapi28-storeless" to SHAPES_586_ANDROID_9),
             "588.0.0.42.55" to mapOf("arm64-v8a" to SHAPES_588, "armeabi-v7a" to SHAPES_588,
                 "arm64-v8a-minapi28-storeless" to SHAPES_588_ANDROID_9),
+            "589.0.0.103.55" to mapOf("arm64-v8a" to SHAPES_589),
         )
 
         /** A class name Redex made up for one build, or a merged lambda group's. */
@@ -339,8 +347,7 @@ class MaterialYouTokenFixtureTest {
         assertTrue("the table lists almost nothing", listed.size > 50)
         val surfaces = listedSurfaces()
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk -> checkBuild(fixture.name, apk, listed, surfaces) }
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
@@ -390,8 +397,7 @@ class MaterialYouTokenFixtureTest {
     fun `the main activity's window background is WASH, dark's #101011, in each declared build`() {
         assertTrue("SURFACES lists #101011", WASH_DARK in listedSurfaces())
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk -> checkWindowBackground(fixture.name, apk) }
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
@@ -467,8 +473,7 @@ class MaterialYouTokenFixtureTest {
             assertTrue("$name lists ${hex(twice)} in both tables", twice.isEmpty())
         }
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -507,8 +512,7 @@ class MaterialYouTokenFixtureTest {
             assertTrue("$name lists ${hex(twice)} in FDS_LIGHT and FDS_SHARED", twice.isEmpty())
         }
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -562,8 +566,7 @@ class MaterialYouTokenFixtureTest {
             .split(" ").map { it.toInt(16) }
         assertTrue("SERVER_BLUES lists almost nothing", blues.size >= 5)
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -604,8 +607,7 @@ class MaterialYouTokenFixtureTest {
         val black = amoledChannel("MAX_CHANNEL")
         val raised = amoledChannel("MAX_RAISED_CHANNEL")
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -666,8 +668,7 @@ class MaterialYouTokenFixtureTest {
             return colour ushr 24 == 0xFF && channels.min() >= floor && channels.max() - channels.min() <= 8
         }
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -729,8 +730,7 @@ class MaterialYouTokenFixtureTest {
         assertTrue("MIG_LIGHT_FILLS, found $fills", "FILL" in fills)
         val lightTable = listedTokens("FDS_LIGHT")
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -775,8 +775,7 @@ class MaterialYouTokenFixtureTest {
     @Test
     fun `the light surfaces the patch repoints are light mode's alone in each declared build`() {
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val build = fixture.name
@@ -890,8 +889,7 @@ class MaterialYouTokenFixtureTest {
         val matrix = roleColours()
         assertEquals("the matrix covers every FDS role", fds, matrix.keys)
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk ->
                     val attributes = tokenAttributes(apk)
@@ -941,8 +939,7 @@ class MaterialYouTokenFixtureTest {
         val shared = listedTokens("FDS_SHARED")
         val listed = (dark.keys + shared.keys).associateWith { dark[it].orEmpty() + shared[it].orEmpty() }
         val builds = mutableListOf<String>()
-        for (target in AppCompatibilities.facebook().single().targets) {
-            val version = checkNotNull(target.version)
+        for (version in Fixtures.versions()) {
             for (fixture in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 withBaseApk(fixture) { apk -> checkNightStyles(fixture.name, version, apk, listed) }
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")

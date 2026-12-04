@@ -6,6 +6,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-03.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -48,7 +49,7 @@ public enum RvxSettingsIcon {
     GEAR,
     YT_ALT,
     REVANCED,
-    REVANCED_COLORED,
+    REVANCED_COLORED(true),
     RVX_LETTERS,
     RVX_LETTERS_BOLD;
 
@@ -56,4 +57,17 @@ public enum RvxSettingsIcon {
      * Name of the folder of the icon in the patch, and the middle of the name of its drawables.
      */
     final String drawableName = name().toLowerCase(Locale.ROOT);
+
+    /**
+     * Whether the icon has colors of its own, so it must not be drawn in the color of the text.
+     */
+    public final boolean hasOwnColors;
+
+    RvxSettingsIcon() {
+        this(false);
+    }
+
+    RvxSettingsIcon(boolean hasOwnColors) {
+        this.hasOwnColors = hasOwnColors;
+    }
 }

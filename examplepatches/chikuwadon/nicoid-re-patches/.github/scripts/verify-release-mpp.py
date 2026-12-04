@@ -65,6 +65,19 @@ def inspect(bundle: Path, version: str, baseline: Path | None = None) -> dict:
             native = archive.read("nicoid/method-delta.dex")
             require(helpers.startswith(b"dex\n"), "Invalid helper DEX signature")
             require(native.startswith(b"dex\n"), "Invalid native DEX signature")
+            if version == "2.3.2":
+                require(len(archive.namelist()) == len(set(archive.namelist())) == 87, "Unexpected v2.3.2 package members")
+                require(manifest.count(b"Version: 2.3.2\r\n") == 1, "Wrong v2.3.2 manifest")
+                require(b"2.3.2-dev.8" not in helpers and b"v2.3.2 @chikuwadon" in helpers, "Development version or missing stable version")
+                require(int.from_bytes(helpers[96:100], "little") == 8908, "Unexpected helper class inventory")
+                for name, expected in {
+                    "classes.dex": "eedffd6a1c062cd7c59c1161b15a0d7c2e52bf631a121a3a78345ab46621435d",
+                    "nicoid/method-delta.dex": "a558c05a93c67fbfcbd626465327253d412573cb6196f5ef5f522d91fc9a5ec4",
+                    "nicoid/resources.zip": "fa0105bcb7534cddec40913b0b0e0b5b463b094eef17dc8342b1afc318f83138",
+                    "nicoid/cast-sdk.zip": "8bd21cfbcea1a38d2117e0306d818e9e92071d64ce805352c1e7c5240c2d35f5",
+                }.items():
+                    require(sha256(archive.read(name)) == expected, "Unreviewed v2.3.2 member: " + name)
+                require("META-INF/nicoid-cast/NOTICE.txt" in archive.namelist(), "Cast notices missing")
             if version == "2.3.1":
                 require(sha256(bundle.read_bytes()) == "003c3694a9862c60bf214d91fdd952691185f8f90abf8f8b29f7fc8bc137cad8", "Unreviewed v2.3.1 MPP")
                 require(len(archive.namelist()) == len(set(archive.namelist())) == 87, "Unexpected v2.3.1 package members")

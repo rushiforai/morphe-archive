@@ -10,6 +10,7 @@
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork extension, version check and utility
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-02: For You card, Settings tab, startup Home and tab fingerprints.
  */
 
 package app.morphe.patches.music.misc.androidauto
@@ -57,6 +58,66 @@ internal object IsGoogleSignedFingerprint : Fingerprint(
     classFingerprint = GoogleCertificatesRemoteFingerprint,
     returnType = "Z",
     parameters = listOf("Ljava/lang/String;")
+)
+
+/** Chooses the Google media browser client when Assistant omits its driving mode hint. */
+internal object AssistantBrowseUiModeFingerprint : Fingerprint(
+    returnType = "L",
+    parameters = listOf("L", "Landroid/os/Bundle;"),
+    filters = listOf(
+        string("android.media.browse.ASSISTANT_DRIVING_MODE"),
+        methodCall(definingClass = "Landroid/app/UiModeManager;", name = "getCurrentModeType"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately())
+    )
+)
+
+// Replacement Settings tab
+
+/**
+ * Omitting this intent from the media browser root hides the stock Settings button.
+ * YouTube Music can crash when Android Auto rejects the screen that button opens.
+ */
+internal object AndroidAutoSettingsIntentFingerprint : Fingerprint(
+    filters = listOf(
+        string("androidx.media.BrowserRoot.Extras.APPLICATION_PREFERENCES_USING_CAR_APP_LIBRARY_INTENT"),
+        methodCall(
+            definingClass = "Landroid/os/Bundle;",
+            name = "putParcelable",
+            parameters = listOf("Ljava/lang/String;", "Landroid/os/Parcelable;"),
+            returnType = "V",
+            location = MatchAfterWithin(5)
+        )
+    )
+)
+
+/**
+ * Builds the stock Settings screen: its rows and their toggle listeners.
+ * The browse tab copies this method to build the same rows.
+ */
+internal object StockSettingsTemplateFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "L",
+    parameters = emptyList(),
+    filters = listOf(
+        // The screen's CarContext.
+        fieldAccess(opcode = Opcode.IGET_OBJECT),
+        methodCall(
+            name = "getString",
+            parameters = listOf("I"),
+            returnType = "Ljava/lang/String;",
+            location = MatchAfterWithin(3)
+        ),
+        // The settings controller, which reads the settings and creates the toggle listeners.
+        fieldAccess(
+            definingClass = "this",
+            opcode = Opcode.IGET_OBJECT,
+            location = MatchAfterWithin(5)
+        ),
+        // Separates the storage used and available.
+        string(",  "),
+        methodCall(definingClass = "Landroidx/car/app/model/Toggle;", name = "<init>"),
+        methodCall(definingClass = "Landroidx/car/app/model/ListTemplate;", name = "<init>"),
+    ),
 )
 
 // Android Auto browse requests, media items, and folder refresh
@@ -131,6 +192,37 @@ internal object SendEmptyMediaItemsFingerprint : Fingerprint(
     )
 )
 
+/**
+ * YTM's handler of Android Auto browse requests, in the class of [SendEmptyMediaItemsFingerprint].
+ * It skips a root fetch while one is already loading for the same client.
+ */
+internal fun browseRequestHandlerFingerprint(handlerType: String, requestType: String) = Fingerprint(
+    definingClass = handlerType,
+    returnType = "V",
+    parameters = listOf(requestType),
+    filters = listOf(
+        methodCall("Lj$/util/concurrent/ConcurrentHashMap;->containsKey(Ljava/lang/Object;)Z"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
+        string("MBS: Fetching MBFE root for mediaId: `%s`", location = MatchAfterWithin(8))
+    )
+)
+
+/** YTM can answer a root request from its browse cache or local library here without another root fetch. */
+internal fun cachedBrowseFingerprint(handlerType: String, requestType: String) = Fingerprint(
+    definingClass = handlerType,
+    returnType = "Z",
+    parameters = listOf(requestType)
+)
+
+/** The success callback of a root fetch calls the same delivery method that YTM uses when the fetch fails. */
+internal object RootLoadedFingerprint : Fingerprint(
+    filters = listOf(
+        string("MBS: MBFE Root loaded for client '%s'"),
+        methodCall(definingClass = "this", parameters = emptyList(), returnType = "V", opcode = Opcode.INVOKE_DIRECT)
+    )
+)
+
 // Locate YTM's phone request clients and browse methods
 
 /**
@@ -161,8 +253,12 @@ internal fun browserServiceOnCreateFingerprint(
     )
 )
 
-/** Obtains YTM's object for sending phone browse or search requests, depending on the supplied type. */
-internal fun phoneClientProviderFingerprint(phoneClientType: String) = Fingerprint(
+/**
+ * Reads a dependency of MusicBrowserService from YTM's generated component, such as the phone request clients.
+ * [providerReaderClass] limits the match to the class that reads the provider.
+ */
+internal fun dependencyProviderFingerprint(dependencyType: String, providerReaderClass: String? = null) = Fingerprint(
+    definingClass = providerReaderClass,
     filters = listOf(
         fieldAccess(opcode = Opcode.IGET_OBJECT),
         methodCall(
@@ -172,7 +268,7 @@ internal fun phoneClientProviderFingerprint(phoneClientType: String) = Fingerpri
             location = MatchAfterImmediately()
         ),
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-        checkCast(phoneClientType, location = MatchAfterImmediately())
+        checkCast(dependencyType, location = MatchAfterImmediately())
     )
 )
 
@@ -543,4 +639,25 @@ internal object SearchResultDeliveryFingerprint : Fingerprint(
 internal object ContentSupplierFingerprint : Fingerprint(
     name = "<clinit>",
     strings = listOf("com/google/android/apps/youtube/music/mediabrowser/content/ContentSupplier"),
+)
+
+// Local artwork
+
+/**
+ * Builds the album art URI of a device file. YTM appends the ID without checking it,
+ * which crashes when the media item has no ID.
+ */
+internal object DeviceFileArtworkUriFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Landroid/net/Uri;",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Landroid/provider/MediaStore\$Audio\$Media;",
+            name = "EXTERNAL_CONTENT_URI",
+            type = "Landroid/net/Uri;"
+        ),
+        string("albumart"),
+        methodCall(definingClass = "Landroid/net/Uri\$Builder;", name = "appendPath")
+    )
 )

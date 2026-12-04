@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
+import app.edbfi.behaviour.tenor.api.TenorLinks;
+import app.edbfi.behaviour.tenor.api.TenorThumbnails;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -194,12 +196,12 @@ public final class ImageServer implements Interceptor {
      * Where to load a preview from the developer's image server instead: Imgur for an album, Tenor for a Tenor link,
      * the image a website names for other https links, nowhere for the rest. A null API is a fix that is off.
      */
-    static String thumbnailUrl(String url, Imgur.Api imgur, Tenor.Api tenor, WebsitePreviews.Pages pages) throws IOException {
+    static String thumbnailUrl(String url, Imgur.Api imgur, TenorThumbnails.Transport tenor, WebsitePreviews.Pages pages) throws IOException {
         String link = url.substring(PREFIX.length());
         String thumbnail = null;
         try {
             if (imgur != null) thumbnail = Imgur.albumPreview(url, imgur);
-            if (thumbnail == null && tenor != null && Tenor.handles(link)) thumbnail = Tenor.thumbnail(link, tenor);
+            if (thumbnail == null && tenor != null && TenorLinks.handles(link)) thumbnail = TenorThumbnails.thumbnail(link, tenor);
             if (thumbnail == null && pages != null && WebsitePreviews.isWebsite(link)) {
                 thumbnail = WebsitePreviews.image(link, pages);
             }

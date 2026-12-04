@@ -69,11 +69,17 @@ public class NavigationPatch {
 
     @SuppressLint("ClickableViewAccessibility")
     public static void hideNavigationButton(@NonNull View view) {
-        if (Settings.SWIPE_NAVIGATION.get()) {
+        // The Settings button has no page to swipe to, so the swipe never lands on it.
+        boolean settingsButton = SettingsTab.isSettingsTab(lastYTNavigationEnumName);
+        if (Settings.SWIPE_NAVIGATION.get() && !settingsButton) {
             NavigationSwipe.register(view);
         }
         if (Settings.HIDE_NAVIGATION_BAR.get() && view.getParent() != null) {
             hideViewUnderCondition(true, (View) view.getParent());
+            return;
+        }
+        if (settingsButton) {
+            SettingsTab.bind(view);
             return;
         }
 
@@ -109,15 +115,15 @@ public class NavigationPatch {
 
     /**
      * Called before assigning the modern pivot list used by the tab bar and toolbar presence check. The Search tab
-     * may leave the list, and a Samples tab may enter it.
+     * may leave the list, and a Samples tab and a Settings tab may enter it.
      */
     public static List<?> filterSearchTab(List<?> tabs) {
-        return SamplesTab.restore(filterSearchTab(tabs, "FEsearch"));
+        return SettingsTab.add(SamplesTab.restore(filterSearchTab(tabs, "FEsearch")));
     }
 
     /** Older Music clients recognize a different native pivot ID. */
     public static List<?> filterLegacySearchTab(List<?> tabs) {
-        return SamplesTab.restore(filterSearchTab(tabs, "FEmusic_search"));
+        return SettingsTab.add(SamplesTab.restore(filterSearchTab(tabs, "FEmusic_search")));
     }
 
     private static List<?> filterSearchTab(@Nullable List<?> tabs, String searchId) {

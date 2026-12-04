@@ -16,7 +16,8 @@ Originals are in `OriginalApps/` (`Apps/` holds outputs only). Confirm package a
 version from the manifest, not the filename. Latest originals and repo targets:
 NuvioTV 1.1.1 (`NuvioTV-1.1.1.apk`; `OriginalApps/NuvioTV/` is the upstream source
 checkout, not proof of release DEX), Monet 1.1.2 (port tools in
-`.inspect-monet-1.1.2`), Pillo 0.6.27 (`.apks`),
+`.inspect-monet-1.1.2`), Pillo 0.6.30 (`Pillo-Pill-Reminder-Alarm_0.6.30_apkcube.apks`;
+evidence `.inspect-pillo-630`),
 Car Scanner 2.2.52 (arm64 only; evidence in
 `.inspect-carscanner-2.2.52`, porting recipe in `docs/CarScanner252.md`), TFD Companion 1.1.6 (`.apks`), Fylo 2.9, MEO 5.7.0.
 Reddit: the latest original is 2026.47.0. Content filters and home flairs target it
@@ -40,6 +41,11 @@ $Q refs 'Ll0/j;->a(' <input>                       # call/field sites
 $Q strings 'next up' <input>   ;  $Q literal 0x7f1103ed <input>
 $Q dump 'Lna/c5;->b(JLg1/n;I)V' <input>            # pc, regs, refs; * = branch/handler target
 ```
+
+For a version bump of an R8 app, map renamed obfuscated types/members between two DEX
+folders with `java -Xmx4g -cp $CP .../scripts/DexMap.java <old-dir> <new-dir> <queries.txt>`
+(one old descriptor per line; it votes from identically named classes and
+instruction-identical methods). Then confirm every translated descriptor exists in the new DEX.
 
 `DexQuery` is read-only and runs from source (no compile step). Pipe through
 `head`/`rg` and dump single methods rather than printing large ranges. Older tools

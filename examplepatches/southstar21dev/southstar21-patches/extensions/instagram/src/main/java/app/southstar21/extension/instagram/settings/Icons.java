@@ -39,6 +39,10 @@ public final class Icons {
         NO_ADS,
         /** An hourglass, for time limits. */
         HOURGLASS,
+        /** A tick, for "nothing to fix". */
+        CHECK,
+        /** A triangle with an exclamation mark, for problems to look at. */
+        WARNING,
     }
 
     /** A white glyph on a rounded square filled with a soft gradient of {@code color}. */
@@ -207,6 +211,25 @@ public final class Icons {
                     path.lineTo(s * 0.38f, s * 0.72f);
                     path.close();
                     canvas.drawPath(path, solid);
+                    break;
+                }
+                case CHECK: {
+                    path.reset();
+                    path.moveTo(s * 0.29f, s * 0.52f);
+                    path.lineTo(s * 0.44f, s * 0.67f);
+                    path.lineTo(s * 0.72f, s * 0.36f);
+                    canvas.drawPath(path, stroke);
+                    break;
+                }
+                case WARNING: {
+                    path.reset();
+                    path.moveTo(s * 0.5f, s * 0.22f);
+                    path.lineTo(s * 0.79f, s * 0.74f);
+                    path.lineTo(s * 0.21f, s * 0.74f);
+                    path.close();
+                    canvas.drawPath(path, stroke);
+                    canvas.drawLine(s * 0.5f, s * 0.42f, s * 0.5f, s * 0.56f, stroke);
+                    canvas.drawCircle(s * 0.5f, s * 0.645f, s * 0.04f, solid);
                     break;
                 }
                 case PATCH:

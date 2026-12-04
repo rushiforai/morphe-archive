@@ -1,6 +1,7 @@
 package app.ru_apps.sberbank
 
 import app.morphe.patcher.patch.resourcePatch
+import app.ru_apps.sberbank.Constants.COMPATIBILITY_SBERBANK
 import app.shared.*
 import org.w3c.dom.Element
 
@@ -26,6 +27,9 @@ val disableKasperskySdkPatch = resourcePatch(
     description = "Disables Sberbank's bundled Kaspersky KAV SDK (background antivirus scanning) manifest entry points.",
     default = false,
 ) {
+    // This is an app-specific component list, never a universal patch. Newer
+    // Sber releases need a separate menu/service interaction review before opt-in.
+    compatibleWith(COMPATIBILITY_SBERBANK)
     execute {
         document("AndroidManifest.xml").use { document ->
             val application = document.documentElement.childrenNamed("application").single() as Element

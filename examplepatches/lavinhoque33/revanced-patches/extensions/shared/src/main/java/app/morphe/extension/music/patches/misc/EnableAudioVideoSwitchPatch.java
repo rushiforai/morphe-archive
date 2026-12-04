@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/3471
+ * https://github.com/MorpheApp/morphe-patches/pull/5606
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
@@ -15,6 +16,8 @@
 
 package app.morphe.extension.music.patches.misc;
 
+import static app.morphe.extension.shared.utils.StringRef.str;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -27,22 +30,13 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.OutputStream;
 import java.lang.ref.WeakReference;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.FutureTask;
@@ -56,7 +50,6 @@ import app.morphe.extension.music.patches.jam.QueueCommand;
 import app.morphe.extension.music.patches.utils.MusicMediaSession;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoInformation;
-import app.morphe.extension.shared.requests.Requester;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 
@@ -76,38 +69,18 @@ public final class EnableAudioVideoSwitchPatch {
         boolean patch_atvLocal();
     }
 
-    private static final class Item {
-        final String videoId;
-        String type;
-        String title;
-
-        Item(String videoId, String type, String title) {
-            this.videoId = videoId;
-            this.type = type;
-            this.title = title;
-        }
-    }
-
     interface Condition {
         boolean ok();
     }
 
-    private static final String OEMBED_URL = "https://www.youtube.com/oembed?format=json&url="
-            + "https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D";
     static final String INNERTUBE_URL = "https://music.youtube.com/youtubei/v1/";
     /** Public Android Music InnerTube key, shared by every user; not a credential. */
     static final String INNERTUBE_KEY_QUERY = "?key=AIzaSyAOghZGza2MQSZkY_zfZ370N-PUdXEo8AI";
     static final String SEARCH_URL = INNERTUBE_URL + "search" + INNERTUBE_KEY_QUERY;
-    private static final String USER_AGENT =
-            "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14)";
+    static final String NEXT_URL = INNERTUBE_URL + "next" + INNERTUBE_KEY_QUERY;
 
     static final String AUDIO_TYPE = "MUSIC_VIDEO_TYPE_ATV";
     static final String VIDEO_TYPE = "MUSIC_VIDEO_TYPE_OMV";
-
-    /** Title score of a title that contains the other title. */
-    private static final double FULL_MATCH_SCORE = 1.0d;
-    /** Lower scores are usually a different song, so no switch is made. */
-    private static final double MIN_MATCH_SCORE = FULL_MATCH_SCORE;
 
     private static volatile boolean busy;
 
@@ -204,6 +177,10 @@ public final class EnableAudioVideoSwitchPatch {
         }
     }
 
+    /** Where the other version came from, which the debug log names, and which one it is. */
+    private record Counterpart(String videoId, String lookup) {
+    }
+
     private static void openCounterpart(Context context) {
         if (busy || PillAvailability.keepsNativeSwitch() || !Utils.isInternetReachable()) return;
         busy = true;
@@ -218,17 +195,15 @@ public final class EnableAudioVideoSwitchPatch {
                     Logger.printDebug(() -> "audio/video switch: no current video");
                     return;
                 }
-                String known = switchedVersions.get(currentId);
-                String targetId = known != null ? known : resolveCounterpart(currentId);
-                if (PillAvailability.keepsNativeSwitch() || !Utils.isInternetReachable()) return;
-
-                Logger.printDebug(() -> "audio/video switch: interceptor " + currentId + " -> " + targetId
-                        + " lookup=" + (known == null ? "search" : "cache"));
-                if (targetId == null || !isVideoId(targetId) || targetId.equals(currentId)) {
-                    Logger.printDebug(
-                            () -> "audio/video switch: no counterpart for " + currentId);
+                Counterpart counterpart = findCounterpart(context, access, currentId);
+                if (counterpart == null || PillAvailability.keepsNativeSwitch() || !Utils.isInternetReachable()) {
+                    Logger.printDebug(() -> "audio/video switch: no counterpart for " + currentId);
                     return;
                 }
+
+                String targetId = counterpart.videoId();
+                Logger.printDebug(() -> "audio/video switch: interceptor " + currentId + " -> " + targetId
+                        + " lookup=" + counterpart.lookup());
                 rememberSwitch(currentId, targetId);
                 AutoSongVersionPatch.keepChosenVersion(targetId, currentId);
                 boolean switched = switchInQueue(access, currentId, targetId);
@@ -245,6 +220,80 @@ public final class EnableAudioVideoSwitchPatch {
                 busy = false;
             }
         });
+    }
+
+    /**
+     * Finds the other version of a track: the music video of a song, or the song of a music video. A pair that was
+     * linked or chosen before comes first, then the version the app links to the track, then a search for the same
+     * recording. Several matches go to the user.
+     *
+     * @return The other version, or null when there is none or the user chose none.
+     */
+    @Nullable
+    private static Counterpart findCounterpart(Context context, @Nullable QueueAccess access, String currentId)
+            throws Exception {
+        String pair = SongVideoPairs.rememberedPartner(currentId);
+        if (pair != null) return new Counterpart(pair, "pair");
+
+        String known = switchedVersions.get(currentId);
+        if (known != null) return new Counterpart(known, "cache");
+
+        JSONObject panelResponse = AutoSongVersionPatch.requestWebRemix(NEXT_URL, new JSONObject()
+                .put("videoId", currentId)
+                .put("isAudioOnly", true));
+        SongVideoCounterpart.Panel panel = SongVideoCounterpart.readPanel(panelResponse, currentId);
+        SongVideoCounterpart.Track current = panel.current();
+        String wantedType = current == null ? null : SongVideoCounterpart.wantedType(current);
+        if (wantedType == null) {
+            Logger.printDebug(() -> "audio/video switch: " + currentId + " is neither a song nor a music video");
+            return noCounterpart();
+        }
+
+        SongVideoCounterpart.Track linked = SongVideoCounterpart.linkedVersion(panel, wantedType);
+        if (linked != null) {
+            SongVideoPairs.rememberPair(currentId, linked.videoId());
+            return new Counterpart(linked.videoId(), "linked");
+        }
+
+        String query = SongVideoCounterpart.searchQuery(current);
+        if (!Utils.isInternetReachable()) return null;
+        if (query.isEmpty()) return noCounterpart();
+
+        JSONObject searchResponse = AutoSongVersionPatch.requestWebRemix(SEARCH_URL, new JSONObject()
+                .put("query", query)
+                .put("params", SongVideoCounterpart.searchFilter(wantedType)));
+        SongVideoCounterpart.Resolution resolution = SongVideoCounterpart.match(
+                current, SongVideoCounterpart.searchTracks(searchResponse));
+        Logger.printDebug(() -> "audio/video switch: " + currentId + " (" + current.type() + ") search "
+                + resolution.kind() + " " + resolution.tracks().size());
+
+        switch (resolution.kind()) {
+            case EXACT:
+                return new Counterpart(resolution.first().videoId(), "search");
+            case CHOICE:
+                return choose(context, access, currentId, current, wantedType, resolution.tracks());
+            default:
+                return noCounterpart();
+        }
+    }
+
+    @Nullable
+    private static Counterpart choose(Context context, @Nullable QueueAccess access, String currentId,
+                                      SongVideoCounterpart.Track current, String wantedType,
+                                      List<SongVideoCounterpart.Track> versions) throws Exception {
+        SongVideoCounterpart.Track chosen = SongVideoChooser.choose(context, current, versions,
+                VIDEO_TYPE.equals(wantedType), () -> currentId.equals(currentQueueVideoId(access)));
+        // Dismissing the question, or a track that changed meanwhile, is no switch.
+        if (chosen == null || !currentId.equals(currentQueueVideoId(access))) return null;
+
+        SongVideoPairs.rememberPair(currentId, chosen.videoId());
+        return new Counterpart(chosen.videoId(), "chosen");
+    }
+
+    @Nullable
+    private static Counterpart noCounterpart() {
+        Utils.showToastShort(str("morphe_music_audio_video_switch_no_match"));
+        return null;
     }
 
     @Nullable
@@ -488,85 +537,9 @@ public final class EnableAudioVideoSwitchPatch {
         }
     }
 
-    @Nullable
-    private static String resolveCounterpart(String currentId) throws Exception {
-        JSONObject metadata = requestJson(OEMBED_URL + currentId, null);
-
-        String title = metadata.optString("title", "");
-        String author = metadata.optString("author_name", "");
-        if (title.trim().isEmpty() || !Utils.isInternetReachable()) return null;
-
-        JSONObject response = requestJson(SEARCH_URL, buildQuery(title, author));
-
-        Map<String, Item> items = new LinkedHashMap<>();
-        collectItems(response, "", items);
-
-        String currentType = null;
-        for (Item item : items.values()) {
-            if (!currentId.equals(item.videoId) || item.type.isEmpty()) continue;
-            currentType = item.type;
-            break;
-        }
-        if (!AUDIO_TYPE.equals(currentType) && !VIDEO_TYPE.equals(currentType)) {
-            if (author.trim().endsWith("- Topic")) currentType = AUDIO_TYPE;
-        }
-        if (!AUDIO_TYPE.equals(currentType) && !VIDEO_TYPE.equals(currentType)) return null;
-
-        String wantedType = AUDIO_TYPE.equals(currentType) ? VIDEO_TYPE : AUDIO_TYPE;
-        String resolvedType = currentType;
-        Item best = null;
-        double bestScore = -1.0d;
-        for (Item item : items.values()) {
-            if (!wantedType.equals(item.type) || currentId.equals(item.videoId)) continue;
-            double itemScore = score(title, item.title);
-            if (itemScore > bestScore) {
-                bestScore = itemScore;
-                best = item;
-            }
-        }
-        String resolved = best == null || bestScore < MIN_MATCH_SCORE ? null : best.videoId;
-        final double resolvedScore = bestScore;
-        Logger.printDebug(() -> "audio/video switch: " + currentId + " (" + resolvedType
-                + ") -> " + resolved + " score: " + resolvedScore);
-        return resolved;
-    }
-
-    private static String buildQuery(String title, String author) {
-        StringBuilder query = new StringBuilder(stripDecorations(title).trim());
-        String channel = stripDecorations(author)
-                .replaceFirst("(?i)\\s*-\\s*Topic\\s*$", "")
-                .replaceFirst("(?i)\\s*VEVO\\s*$", "")
-                .trim();
-        if (!channel.isEmpty() && !channel.equalsIgnoreCase(query.toString())) {
-            //noinspection SizeReplaceableByIsEmpty
-            if (query.length() > 0) query.append(' ');
-            query.append(channel);
-        }
-        return query.toString().replaceAll("\\s+", " ").trim();
-    }
-
     private static String stripDecorations(String value) {
         if (value == null) return "";
         return value.replaceAll("\\s*[(\\[].*?[)\\]]", " ");
-    }
-
-    private static double score(String expected, String actual) {
-        String left = normalize(expected);
-        String right = normalize(actual);
-        if (left.isEmpty() || right.isEmpty()) return 0.0d;
-        return normalizeScore(left, right);
-    }
-
-    private static double normalizeScore(String left, String right) {
-        if (left.contains(right) || right.contains(left)) return FULL_MATCH_SCORE;
-        Set<String> a = new LinkedHashSet<>(Arrays.asList(left.split(" ")));
-        Set<String> b = new LinkedHashSet<>(Arrays.asList(right.split(" ")));
-        if (a.isEmpty() || b.isEmpty()) return 0.0d;
-        int common = 0;
-        for (String token : a) {
-            if (b.contains(token)) common++;
-        }
-        return (double) common / Math.min(a.size(), b.size());
     }
 
     static String normalize(String value) {
@@ -576,119 +549,11 @@ public final class EnableAudioVideoSwitchPatch {
         return text.replaceAll("\\s+", " ").trim();
     }
 
-    private static void collectItems(Object node, String nearestTitle, Map<String, Item> out) {
-        if (node instanceof JSONObject object) {
-            String ownTitle = directTitle(object);
-            if (!ownTitle.isEmpty()) nearestTitle = ownTitle;
-
-            Iterator<String> keys = object.keys();
-            while (keys.hasNext()) {
-                String key = keys.next();
-                Object value = object.opt(key);
-                if ("watchEndpoint".equals(key) && value instanceof JSONObject endpoint) {
-                    addEndpoint(endpoint, nearestTitle, out);
-                } else {
-                    collectItems(value, nearestTitle, out);
-                }
-            }
-        } else if (node instanceof JSONArray array) {
-            for (int i = 0; i < array.length(); i++) {
-                collectItems(array.opt(i), nearestTitle, out);
-            }
-        }
-    }
-
-    private static void addEndpoint(JSONObject endpoint, String nearestTitle, Map<String, Item> out) {
-        String videoId = endpoint.optString("videoId", "");
-        if (!isVideoId(videoId)) return;
-        String type = musicVideoType(endpoint);
-
-        Item existing = out.get(videoId);
-        if (existing == null) {
-            out.put(videoId, new Item(videoId, type, nearestTitle));
-            return;
-        }
-        if (existing.type.isEmpty()) existing.type = type;
-        if (existing.title.isEmpty()) existing.title = nearestTitle;
-    }
-
     static String musicVideoType(JSONObject endpoint) {
         JSONObject configs = endpoint.optJSONObject("watchEndpointMusicSupportedConfigs");
         if (configs == null) return "";
         JSONObject musicConfig = configs.optJSONObject("watchEndpointMusicConfig");
         return musicConfig == null ? "" : musicConfig.optString("musicVideoType", "");
-    }
-
-    private static String directTitle(JSONObject object) {
-        String[] keys = {"title", "flexColumns", "primaryText", "secondaryText"};
-        for (String key : keys) {
-            if (!object.has(key)) continue;
-            String text = flatten(object.opt(key), 0);
-            if (!text.isEmpty()) return text;
-        }
-        return "";
-    }
-
-    private static String flatten(Object value, int depth) {
-        if (depth > 8) return "";
-        if (value instanceof String string) return string;
-        if (value instanceof JSONObject object) {
-            if (object.has("simpleText")) return object.optString("simpleText", "");
-            for (String key : new String[]{"runs", "flexColumns", "text"}) {
-                if (!object.has(key)) continue;
-                String text = flatten(object.opt(key), depth + 1);
-                if (!text.isEmpty()) return text;
-            }
-            return "";
-        }
-        if (value instanceof JSONArray array) {
-            StringBuilder builder = new StringBuilder();
-            for (int i = 0, length = array.length(); i < length; i++) {
-                String text = flatten(array.opt(i), depth + 1);
-                if (text.isEmpty()) continue;
-                //noinspection SizeReplaceableByIsEmpty
-                if (builder.length() > 0) builder.append(' ');
-                builder.append(text);
-            }
-            return builder.toString();
-        }
-        return "";
-    }
-
-    private static JSONObject requestJson(String url, String searchQuery) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        connection.setConnectTimeout(10_000);
-        connection.setReadTimeout(15_000);
-
-        if (searchQuery == null) {
-            connection.setRequestMethod("GET");
-            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
-        } else {
-            connection.setRequestProperty("User-Agent", USER_AGENT);
-            byte[] body = new JSONObject()
-                    .put("query", searchQuery)
-                    .put("context", new JSONObject()
-                            .put("client", new JSONObject()
-                                    .put("clientName", "ANDROID_MUSIC")
-                                    .put("clientVersion", "7.27.52")
-                                    .put("androidSdkVersion", 34)
-                                    .put("hl", "en")
-                                    .put("gl", "US")))
-                    .toString()
-                    .getBytes(StandardCharsets.UTF_8);
-            connection.setRequestMethod("POST");
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(body);
-            }
-        }
-
-        final int status = connection.getResponseCode();
-        if (status < 400) {
-            return Requester.parseJSONObject(connection);
-        }
-        return new JSONObject(Requester.parseErrorString(connection));
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")

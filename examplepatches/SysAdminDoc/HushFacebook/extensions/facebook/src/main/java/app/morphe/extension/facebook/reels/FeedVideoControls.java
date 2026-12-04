@@ -783,7 +783,12 @@ public final class FeedVideoControls {
             return miss(control, "scrolled out of view");
         }
         // A card part way through a swipe to the next person's stories shows only part of its width.
-        if (visible.width() < card.getWidth() - 1) return miss(control, "its card is moving");
+        // The box goes in the debug line: a story sharing a reel drops its bar this way between taps,
+        // and a swipe touches a screen edge where a card clipped or scaled in place doesn't (#563).
+        if (visible.width() < card.getWidth() - 1) {
+            return miss(control, "its card is moving", "(" + visible.width() + " of " + card.getWidth()
+                    + " px showing from x " + visible.left + ")");
+        }
         // The feed's row of stories plays narrow previews. A wide video in the viewer is short but spans the card.
         if (shown.width() * 2 < visible.width()) return miss(control, "too small for the story viewer");
         storyLayout(id, container, surface, card);
@@ -1999,23 +2004,20 @@ public final class FeedVideoControls {
             paint.clearShadowLayer();
         }
         /**
-         * A story's time so far and its length, "0:03 / 0:15", at the right end above the line on a
-         * dark pill, ending at [bottom] (#563). Facebook writes a Page's name along a story's bottom
-         * left, across the middle of the bar, and white times there ran into it.
+         * A story's time so far and its length, "0:03 / 0:15", at the right end above the line,
+         * ending at [bottom] (#563). Facebook writes a Page's name along a story's bottom left, across
+         * the middle of the bar, and white times there ran into it. White with a dark edge like the
+         * feed's times, with no pill behind them, as the reporter asked.
          */
         private void drawStoryTimes(Canvas canvas, float bottom, float density) {
-            String time = ProgressBar.time(getProgress()) + " / " + ProgressBar.time(getMax());
-            paint.setTextSize(timeSize());
-            float right = getWidth();
-            float left = Math.max(0, right - paint.measureText(time) - 12 * density);
-            float top = Math.max(0, bottom - paint.getFontSpacing());
-            rect.set(left, top, right, bottom);
-            paint.setColor(0x99000000);
-            canvas.drawRoundRect(rect, 4 * density, 4 * density, paint);
             paint.setColor(0xFFFFFFFF);
+            paint.setTextSize(timeSize());
+            paint.setShadowLayer(2 * density, 0, 0, 0xCC000000);
             paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(time, right - 6 * density, (top + bottom - paint.ascent() - paint.descent()) / 2, paint);
+            canvas.drawText(ProgressBar.time(getProgress()) + " / " + ProgressBar.time(getMax()),
+                    getWidth() - 6 * density, bottom - paint.descent(), paint);
             paint.setTextAlign(Paint.Align.CENTER);
+            paint.clearShadowLayer();
         }
         /**
          * A flat drag's time, where a let go would land and the whole length, in the middle above the

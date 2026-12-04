@@ -43,10 +43,24 @@ tasks.test {
     val bundle = tasks.jar.flatMap { it.archiveFile }
     inputs.file(bundle)
     jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dpatches.bundle=${bundle.get().asFile}") })
-    // ReadmeTest checks the README's app table, and each app's page in docs/morphe/, against the bundle.
+    // CatalogExportTest writes the bundle's patches for catalogParity. A declared output, so a cached test run
+    // restores it too.
+    val export = layout.buildDirectory.file("catalog/morphe.json")
+    outputs.file(export)
+    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dcatalog.export=${export.get().asFile}") })
+}
+
+// Checks the bundle against catalog/ and the README's Morphe column, with the script the Reseam check uses. Part of
+// check, so CI and the release run it.
+val catalogParity by tasks.registering(Exec::class) {
     val repository = rootProject.layout.projectDirectory.dir("..")
-    val readme = repository.file("README.md")
-    inputs.file(readme)
-    inputs.dir(repository.dir("docs/morphe"))
-    jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Dreadme.file=${readme.asFile}") })
+    val export = layout.buildDirectory.file("catalog/morphe.json")
+    dependsOn(tasks.test)
+    workingDir(repository)
+    // A task without outputs runs on every check. -B keeps bytecode out of scripts/catalog/.
+    commandLine("python3", "-B", "scripts/catalog/parity.py", "morphe", export.get().asFile.absolutePath)
+}
+
+tasks.check {
+    dependsOn(catalogParity)
 }

@@ -1,8 +1,8 @@
 # yologurt patches
 
-Morphe patches for Vivaldi Android because they refuse to make it not suck.
+Morphe patches for Android apps because their devs refuse to make them not suck.
 
-## Patches
+## Vivaldi patches
 
 | Patch | What it does |
 |---|---|
@@ -19,6 +19,17 @@ Morphe patches for Vivaldi Android because they refuse to make it not suck.
 
 Tested with Vivaldi **8.3.4192.96** (arm64-v8a). Other versions may not patch, as Vivaldi's code is obfuscated and changes with every update. Fuck them for not being FOSS.
 
+## eBay patches
+
+| Patch | What it does |
+|---|---|
+| Hide eBay Live on Home | Removes the eBay Live pill under the search bar and the Live carousels and banners from Home, without leaving a gap. |
+| Hide Home promotions | Removes eBay's promo cards from Home, and the pills you choose under the search bar (Holiday Gifting by default). |
+| Hide Selling tab promotions | Removes the promotion and suggestion sections you choose from the Selling tab, without leaving gaps. |
+| Open to Selling tab | Opens the app on the Selling tab instead of Home when started from the launcher. Back goes to Home. |
+
+Made for eBay **6.244.0.1** (APKM bundle). Open to Selling tab is off by default.
+
 ## How to use
 
 Add as a patch source with its URL: `https://gitlab.com/yologurt/patches`
@@ -33,8 +44,8 @@ To build locally, add `gpr.user` and `gpr.key` (a GitHub token with `read:packag
 
 ## License
 
-GPLv3, see [LICENSE](LICENSE). These patches are not made by or affiliated with the Morphe project or Vivaldi.
+GPLv3, see [LICENSE](LICENSE). These patches are not made by or affiliated with the Morphe project, Vivaldi or eBay.
 
-## Note to Vivaldi Devs
+## Note to Devs
 
 If you're reading this and are about to DMCA me, consider adding these features to your fucking app so it wouldn't need to be patched in the first godamn place.

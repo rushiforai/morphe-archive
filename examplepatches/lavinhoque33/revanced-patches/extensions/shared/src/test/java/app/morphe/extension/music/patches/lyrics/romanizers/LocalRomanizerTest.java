@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4439
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics.romanizers;
@@ -198,6 +200,16 @@ public class LocalRomanizerTest {
         List<Word> words = List.of(new Word(0, 1000, "你"), new Word(1000, 2000, "好"));
         String effective = LocalRomanizer.readingForWords(words, "nǐhǎo");
         assertTokens(new int[][]{{0, 1}, {1, 2}}, LocalRomanizer.spreadReading(words, effective));
+    }
+
+    @Test
+    public void readingForWordsDoesNotExpandJapaneseKanjiKanaLinesAsPinyin() {
+        List<Word> japanese = List.of(
+                new Word(0, 500, "悲"),
+                new Word(500, 1000, "し"),
+                new Word(1000, 1500, "く")
+        );
+        assertEquals("kanashiku", LocalRomanizer.readingForWords(japanese, "kanashiku"));
     }
 
     @Test

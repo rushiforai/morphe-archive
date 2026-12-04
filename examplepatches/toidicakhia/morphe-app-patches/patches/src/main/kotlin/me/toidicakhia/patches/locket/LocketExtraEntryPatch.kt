@@ -13,11 +13,15 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
  *
  * - `betaFeaturesEnabled()` is stubbed to true so the original beta row (and
  *   therefore the inserted row) is always rendered.
- * - The unused "android/fix-prefab.gradle" string becomes the "Locket Extra"
- *   raw title. The unused "app_store_subscription_renew" string becomes the
+ * - The unused "logo-trapeze" icon name becomes the "Locket Extra" raw title.
+ *   The unused "credit-card-wireless-outline" icon name becomes the
  *   `com.locket.locket://x/extras` deep link that the row's Linking handler
- *   opens. Both are internal strings with no bytecode references, so no
- *   locale table or other UI text is touched.
+ *   opens. Both strings own their storage range, so replacing them cannot
+ *   corrupt a neighbouring Hermes string, and neither has bytecode references,
+ *   so no locale table or displayed text is touched. Hermes shares bytes
+ *   between packed strings: the previous source string overlapped
+ *   `eventCounts` and `_updatePropsMap`, which broke React Native's prop
+ *   updates and left the native message box populated after sending.
  *
  * The row keeps the compact Cell layout and position directly after the beta
  * row. No new Activity, permission or network access is introduced.
@@ -82,6 +86,3 @@ internal val locketExtraEntryPatch = resourcePatch(
 /** betaFeaturesEnabled() in the Locket 1.247.3 Hermes bundle. */
 private val BETA_FEATURES_ENABLED_METHOD =
     "2900002e000002360100015c76005102010037010202c56d7300472d53000102005c00".hexToByteArray()
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()

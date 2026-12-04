@@ -1383,6 +1383,25 @@ final class NavbarPreview extends FrameLayout {
         String badge;
         int badgeColor;
         private android.text.StaticLayout badgeLayout;
+
+        /**
+         * Lays out the badge in at most two lines. StaticLayout.Builder.obtain is called by
+         * reflection: Piko's Custom emoji font patch rewrites every direct call to it and stops
+         * if it finds one more than Instagram has, so a direct call here would make it fail.
+         */
+        @SuppressWarnings("deprecation")
+        private static android.text.StaticLayout badgeLayout(String text, android.text.TextPaint paint, int width) {
+            try {
+                Object builder = android.text.StaticLayout.Builder.class
+                        .getMethod("obtain", CharSequence.class, int.class, int.class,
+                                android.text.TextPaint.class, int.class)
+                        .invoke(null, text, 0, text.length(), paint, width);
+                return ((android.text.StaticLayout.Builder) builder).setMaxLines(2).build();
+            } catch (ReflectiveOperationException e) {
+                return new android.text.StaticLayout(text, paint, width,
+                        android.text.Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+            }
+        }
         private int badgeLayoutWidth = -1;
 
         PresetCard(Activity activity, String name, NavbarStyle style, boolean dark, boolean active) {
@@ -1477,8 +1496,7 @@ final class NavbarPreview extends FrameLayout {
                     tp.setTextSize(11 * d);
                     tp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
                     tp.setColor(Color.WHITE);
-                    badgeLayout = android.text.StaticLayout.Builder.obtain(badge, 0, badge.length(), tp, Math.max(1, maxW))
-                            .setMaxLines(2).build();
+                    badgeLayout = badgeLayout(badge, tp, Math.max(1, maxW));
                 }
                 float lw = 0;
                 for (int line = 0; line < badgeLayout.getLineCount(); line++) {

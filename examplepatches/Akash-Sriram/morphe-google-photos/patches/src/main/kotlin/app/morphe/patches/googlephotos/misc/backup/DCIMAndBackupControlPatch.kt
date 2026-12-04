@@ -94,6 +94,7 @@ internal val dcimAndBackupControlPatch = bytecodePatch {
                     add("if-nez v$N, :cond_skip")
                     add("const/4 p1, 0")
                     add(":cond_skip")
+                    add("nop")
                 }
 
                 val clonedMethod = method.cloneMutable(
@@ -145,6 +146,7 @@ internal val dcimAndBackupControlPatch = bytecodePatch {
                 add("const/4 v$legacyN, 0")
                 add("return v$legacyN")
                 add(":cond_skip")
+                add("nop")
             }
 
             val clonedLegacyMethod = legacyMethod.cloneMutable(
@@ -331,6 +333,7 @@ internal val dcimAndBackupControlPatch = bytecodePatch {
                     const/4 v0, 0x1
                     return v0
                     :cond_morphe_fallback
+                    nop
                     """.trimIndent(),
                 )
 
@@ -348,6 +351,7 @@ internal val dcimAndBackupControlPatch = bytecodePatch {
                         const/4 v0, 0x1
                         return v0
                         :cond_orig_is_saved
+                        nop
                         """.trimIndent(),
                     )
                 }
@@ -374,6 +378,7 @@ internal val dcimAndBackupControlPatch = bytecodePatch {
                     if-eqz v0, :cond_orig_mfy
                     return-void
                     :cond_orig_mfy
+                    nop
                     """.trimIndent(),
                 )
                 patchedMfyMixin = true
@@ -414,6 +419,7 @@ internal val dcimAndBackupControlPatch = bytecodePatch {
                     const/4 v0, 0
                     return-object v0
                     :cond_proceed_q
+                    nop
                     """.trimIndent(),
                 )
             }

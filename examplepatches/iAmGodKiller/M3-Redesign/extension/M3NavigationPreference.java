@@ -335,15 +335,23 @@ public class M3NavigationPreference extends Preference {
                 "Max navigation bar width",
                 280, 640, "dp"));
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
+        Preference barOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat,
                 M3NavigationFilter.BAR_OPACITY_PCT,
-                "Navigation bar opacity",
-                20, 100, "%"));
+                M3NavigationFilter.BLUR_RADIUS_DP,
+                "Navigation bar opacity & blur",
+                20, 100,
+                0, 40,
+                false);
+        m3DependentPrefs.add(barOpacityBlurPref);
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
+        Preference searchOpacityBlurPref = addOpacityAndBlurPreference(context, sizeCat,
                 M3NavigationFilter.SEARCH_OPACITY_PCT,
-                "Search button opacity",
-                20, 100, "%"));
+                M3NavigationFilter.SEARCH_BLUR_RADIUS_DP,
+                "Search button opacity & blur",
+                20, 100,
+                0, 40,
+                false);
+        m3DependentPrefs.add(searchOpacityBlurPref);
 
         m3DependentPrefs.add(addSliderPreference(context, sizeCat,
                 M3NavigationFilter.SEARCH_SCALE_PCT,
@@ -362,11 +370,6 @@ public class M3NavigationPreference extends Preference {
         rotationSpeedPrefHolder[0] = rotSpeedPref;
         m3DependentPrefs.add(rotSpeedPref);
 
-        m3DependentPrefs.add(addSliderPreference(context, sizeCat,
-                M3NavigationFilter.BLUR_RADIUS_DP,
-                "Background blur radius (0 = off)",
-                0, 40, "dp"));
-
         Preference resetPref = new Preference(context);
         resetPref.setKey("morphe_music_m3_navigation_reset");
         resetPref.setTitle("Reset M3 Redesign settings");
@@ -374,6 +377,12 @@ public class M3NavigationPreference extends Preference {
         resetPref.setOnPreferenceClickListener(pref -> {
             M3NavigationFilter.resetAllSettingsToDefaults(context);
             masterSwitch.setChecked(M3NavigationFilter.ENABLED.get());
+            barOpacityBlurPref.setSummary(formatOpacityBlurSummary(
+                    M3NavigationFilter.BAR_OPACITY_PCT.get(),
+                    M3NavigationFilter.BLUR_RADIUS_DP.get()));
+            searchOpacityBlurPref.setSummary(formatOpacityBlurSummary(
+                    M3NavigationFilter.SEARCH_OPACITY_PCT.get(),
+                    M3NavigationFilter.SEARCH_BLUR_RADIUS_DP.get()));
             refreshAvailability.run();
             M3NavigationFilter.promptRestart(context);
             return true;
@@ -796,6 +805,218 @@ public class M3NavigationPreference extends Preference {
                 () -> {},
                 "Reset",
                 () -> seekBar.setProgress(Math.max(0, Math.min(max - min, defaultVal - min))),
+                false
+        );
+
+        dialogPair.second.addView(content, 1);
+        dialogPair.first.show();
+    }
+
+    private interface OpacityBlurCallback {
+        void onValuesSelected(int opacityPct, int blurRadiusDp);
+    }
+
+    private static String formatOpacityBlurSummary(int opacityPct, int blurRadiusDp) {
+        String blurText = (blurRadiusDp <= 0)
+                ? "Off"
+                : String.format(Locale.US, "%d dp", blurRadiusDp);
+        return String.format(Locale.US, "Opacity: %d%% · Blur: %s", opacityPct, blurText);
+    }
+
+    private static String formatBlurValue(int blurRadiusDp) {
+        return (blurRadiusDp <= 0)
+                ? "Off"
+                : String.format(Locale.US, "%d dp", blurRadiusDp);
+    }
+
+    private static Preference addOpacityAndBlurPreference(
+            final Context context,
+            PreferenceGroup parent,
+            final IntegerSetting opacitySetting,
+            final IntegerSetting blurSetting,
+            final String title,
+            final int opacityMin,
+            final int opacityMax,
+            final int blurMin,
+            final int blurMax,
+            final boolean requireRestart
+    ) {
+        final Preference pref = new Preference(context);
+        pref.setKey(opacitySetting.key);
+        pref.setPersistent(false);
+        pref.setTitle(title);
+        pref.setSummary(formatOpacityBlurSummary(opacitySetting.get(), blurSetting.get()));
+
+        pref.setOnPreferenceClickListener(p -> {
+            showOpacityAndBlurDialog(
+                    context,
+                    title,
+                    opacityMin,
+                    opacityMax,
+                    opacitySetting.get(),
+                    opacitySetting.defaultValue,
+                    blurMin,
+                    blurMax,
+                    blurSetting.get(),
+                    blurSetting.defaultValue,
+                    (newOpacity, newBlur) -> {
+                        opacitySetting.save(newOpacity);
+                        blurSetting.save(newBlur);
+                        pref.setSummary(formatOpacityBlurSummary(newOpacity, newBlur));
+                        M3NavigationFilter.syncFromSettings(context);
+                        if (requireRestart) {
+                            M3NavigationFilter.promptRestart(context);
+                        }
+                    }
+            );
+            return true;
+        });
+        parent.addPreference(pref);
+        return pref;
+    }
+
+    private static LinearLayout createSliderHeaderRow(
+            Context context,
+            String labelText,
+            String valueText,
+            int fgColor,
+            int accentColor,
+            TextView[] outValueView
+    ) {
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView label = new TextView(context);
+        label.setText(labelText);
+        label.setTextColor(fgColor);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView value = new TextView(context);
+        value.setText(valueText);
+        value.setTextColor(accentColor);
+        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        value.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        value.setGravity(Gravity.END);
+        row.addView(value, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        outValueView[0] = value;
+        return row;
+    }
+
+    private static void showOpacityAndBlurDialog(
+            Context context,
+            String title,
+            final int opacityMin,
+            final int opacityMax,
+            int currentOpacity,
+            final int defaultOpacity,
+            final int blurMin,
+            final int blurMax,
+            int currentBlur,
+            final int defaultBlur,
+            final OpacityBlurCallback callback
+    ) {
+        TypedValue accent = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.colorAccent, accent, true);
+        final int accentColor = accent.data;
+        final int fgColor = ThemeUtils.getAppForegroundColor();
+
+        final int[] pendingOpacity = {Math.max(opacityMin, Math.min(opacityMax, currentOpacity))};
+        final int[] pendingBlur = {Math.max(blurMin, Math.min(blurMax, currentBlur))};
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, Dim.dp8, 0, Dim.dp8);
+
+        // 1. Opacity slider section
+        final TextView[] opacityValueHolder = {null};
+        LinearLayout opacityHeader = createSliderHeaderRow(
+                context,
+                "Opacity",
+                String.format(Locale.US, "%d%%", pendingOpacity[0]),
+                fgColor,
+                accentColor,
+                opacityValueHolder
+        );
+        content.addView(opacityHeader, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final SeekBar opacitySeekBar = new SeekBar(context);
+        opacitySeekBar.setMax(opacityMax - opacityMin);
+        opacitySeekBar.setProgress(pendingOpacity[0] - opacityMin);
+        opacitySeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
+        opacitySeekBar.setThumbTintList(ColorStateList.valueOf(accentColor));
+        opacitySeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                pendingOpacity[0] = opacityMin + progress;
+                opacityValueHolder[0].setText(String.format(Locale.US, "%d%%", pendingOpacity[0]));
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams opacitySbParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        opacitySbParams.topMargin = Dim.dp8;
+        content.addView(opacitySeekBar, opacitySbParams);
+
+        // 2. Blur slider section (in the same pop-up)
+        String blurTitle = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+                ? "Blur radius (0 = off)"
+                : "Blur radius (Android 12+)";
+        final TextView[] blurValueHolder = {null};
+        LinearLayout blurHeader = createSliderHeaderRow(
+                context,
+                blurTitle,
+                formatBlurValue(pendingBlur[0]),
+                fgColor,
+                accentColor,
+                blurValueHolder
+        );
+        LinearLayout.LayoutParams blurHeaderParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blurHeaderParams.topMargin = Dim.dp(18);
+        content.addView(blurHeader, blurHeaderParams);
+
+        final SeekBar blurSeekBar = new SeekBar(context);
+        blurSeekBar.setMax(blurMax - blurMin);
+        blurSeekBar.setProgress(pendingBlur[0] - blurMin);
+        blurSeekBar.setProgressTintList(ColorStateList.valueOf(accentColor));
+        blurSeekBar.setThumbTintList(ColorStateList.valueOf(accentColor));
+        blurSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                pendingBlur[0] = blurMin + progress;
+                blurValueHolder[0].setText(formatBlurValue(pendingBlur[0]));
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        LinearLayout.LayoutParams blurSbParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blurSbParams.topMargin = Dim.dp8;
+        content.addView(blurSeekBar, blurSbParams);
+
+        Pair<Dialog, LinearLayout> dialogPair = CustomDialog.create(
+                context,
+                title,
+                null,
+                null,
+                null,
+                () -> callback.onValuesSelected(pendingOpacity[0], pendingBlur[0]),
+                () -> {},
+                "Reset",
+                () -> {
+                    opacitySeekBar.setProgress(Math.max(0, Math.min(opacityMax - opacityMin, defaultOpacity - opacityMin)));
+                    blurSeekBar.setProgress(Math.max(0, Math.min(blurMax - blurMin, defaultBlur - blurMin)));
+                },
                 false
         );
 

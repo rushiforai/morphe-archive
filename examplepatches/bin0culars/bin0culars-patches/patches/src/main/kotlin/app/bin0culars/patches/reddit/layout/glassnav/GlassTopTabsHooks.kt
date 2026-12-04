@@ -56,6 +56,7 @@ internal fun hookTopTabs(
     sites.indicatorSites?.let { hookTabIndicator(modifierType, it) }
     hookTopTabsLabel(modifierType, sites)
     hookTopTabsRowPadding(sites.tabBarMethod)
+    sites.tabBarHeightRef?.let { hookTabBarHeight(sites.tabBarMethod, it) }
 }
 
 private fun addTopTabsSizeSettings() {

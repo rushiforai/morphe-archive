@@ -13,7 +13,7 @@ private const val GMS_MEASUREMENT_PREFIX = "Lcom/google/android/gms/internal/mea
 @Suppress("unused")
 val disableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics / telemetry",
-    description = "Disables all Cloudflare telemetry by no-oping the analytics bundle builder and the Firebase event dispatchers.",
+    description = "Disables Cloudflare analytics and Firebase event logging.",
     default = true
 ) {
     compatibleWith(WARP_COMPATIBILITY)

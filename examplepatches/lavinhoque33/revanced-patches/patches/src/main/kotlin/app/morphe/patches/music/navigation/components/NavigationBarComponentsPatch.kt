@@ -12,6 +12,7 @@
  * Modified by lavinhoque33, 2026-11-20.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -333,10 +334,14 @@ val navigationBarComponentsPatch = bytecodePatch(
         } else {
             printWarn("Hide Search tab: native Search pivot hook unavailable on ${packageMetadata.versionName}.")
         }
-        val samplesTabRestorable = pivotItem != null && installSamplesTabFactory(pivotItem)
-        if (installNavigationIconTypeHooks(pivotRenderer) == 0) {
+        val pivotTabFactory = pivotItem != null && installPivotTabFactory(pivotItem)
+        val samplesTabRestorable = pivotTabFactory && supportsSamplesTab()
+        val iconTypeHooks = installNavigationIconTypeHooks(pivotRenderer)
+        if (iconTypeHooks == 0) {
             printWarn("Replace navigation buttons: the tab icons cannot be replaced on ${packageMetadata.versionName}.")
         }
+        // The Settings button is told apart by the icon type the renderer records for each tab.
+        val settingsButtonAvailable = pivotTabFactory && iconTypeHooks > 0
 
         addSwitchPreference(
             CategoryType.NAVIGATION,
@@ -366,6 +371,13 @@ val navigationBarComponentsPatch = bytecodePatch(
             "revanced_hide_navigation_samples_button",
             "false"
         )
+        if (installToolbarSamplesButtonHook()) {
+            addSwitchPreference(
+                CategoryType.NAVIGATION,
+                "revanced_hide_toolbar_samples_button",
+                "false"
+            )
+        }
         addSwitchPreference(
             CategoryType.NAVIGATION,
             "revanced_hide_navigation_explore_button",
@@ -376,6 +388,13 @@ val navigationBarComponentsPatch = bytecodePatch(
             "revanced_hide_navigation_library_button",
             "false"
         )
+        if (settingsButtonAvailable) {
+            addSwitchPreference(
+                CategoryType.NAVIGATION,
+                "revanced_show_navigation_settings_button",
+                "false"
+            )
+        }
         addSwitchPreference(
             CategoryType.NAVIGATION,
             "revanced_hide_navigation_upgrade_button",

@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4439
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -77,6 +77,9 @@ public final class LyricsTestEnv {
         } catch (ReflectiveOperationException ex) {
             throw new IllegalStateException("Could not install the lyrics test context", ex);
         }
+        // Settings and LyricsFilterDefaults initialize each other; the fetch threads a test may start
+        // would otherwise enter that cycle from both ends and deadlock.
+        app.morphe.extension.music.settings.Settings.LYRICS_ENABLED.get();
         bootstrapped = true;
     }
 

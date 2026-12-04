@@ -4,6 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.bytecodePatch
 import app.smartlife.patches.smartlife.misc.fix.signature.spoofSignaturePatch
 import app.smartlife.patches.smartlife.shared.Constants.COMPATIBILITY_SMARTLIFE
+import app.smartlife.patches.smartlife.shared.settings.PATCH_HIDE_HOME_RECOMMENDATIONS
+import app.smartlife.patches.smartlife.shared.settings.appliedPatchesPatch
+import app.smartlife.patches.smartlife.shared.settings.markPatchApplied
 import app.smartlife.patches.smartlife.shared.uniqueMatch
 
 private const val EXTENSION_CLASS = "Lapp/smartlife/extension/SmartLifeSettings;"
@@ -18,7 +21,7 @@ val hideHomeRecommendationsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SMARTLIFE)
 
     // Provides the extension and the captured app context.
-    dependsOn(spoofSignaturePatch)
+    dependsOn(spoofSignaturePatch, appliedPatchesPatch)
 
     execute {
         uniqueMatch(BuildHomeRecommendationsFingerprint, "Home recommendations builder").method.addInstructionsWithLabels(
@@ -34,5 +37,6 @@ val hideHomeRecommendationsPatch = bytecodePatch(
                 nop
             """,
         )
+        markPatchApplied(PATCH_HIDE_HOME_RECOMMENDATIONS)
     }
 }

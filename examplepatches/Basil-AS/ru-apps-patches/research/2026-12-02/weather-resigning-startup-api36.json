@@ -1,0 +1,569 @@
+{
+  "schema_version": 1,
+  "preparation": {
+    "schema_version": 1,
+    "prepared": true,
+    "source_commit": "752e89782fc931fc180611dd60e173e2eacddc20",
+    "bundle_source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+    "bundle_run_id": 46950481161,
+    "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+    "morphe_sha256": "273abfc788ea82aaab682827c9c7d79de9366d7b9dff5d57b2bcaf94c574b8b4",
+    "sources": [
+      {
+        "package": "ru.yandex.music",
+        "version_name": "2026.11.3 #173.1rur",
+        "version_code": 24026582,
+        "file": "music-original.apk",
+        "source_url": "https://static.rustore.ru/2026/11/27/ac/2bf54aba-29a8-4a86-84b6-11020fbc92cc.apk",
+        "sha256": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+        "size_bytes": 48854138
+      },
+      {
+        "package": "ru.yandex.weatherplugin",
+        "version_name": "26.11.32",
+        "version_code": 260110032,
+        "file": "weather-original.apk",
+        "source_url": "https://static.rustore.ru/2026/11/27/9c/4a148488-2082-42f6-8bff-7ff15c1146ca.apk",
+        "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+        "size_bytes": 122065942
+      }
+    ],
+    "selected_patches": [
+      "Disable AppsFlyer",
+      "Disable analytics libraries",
+      "Spoof VPN status",
+      "Spoof VPN telemetry field",
+      "Disable Yandex Weather ads",
+      "Fix Yandex credential permission conflict"
+    ],
+    "signatures": {
+      "music-original": {
+        "file": "music-original.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+        ],
+        "errors": [],
+        "warnings": []
+      },
+      "weather-original": {
+        "file": "weather-original.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+        ],
+        "errors": [],
+        "warnings": []
+      },
+      "weather-resigned": {
+        "file": "weather-resigned.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+        ],
+        "errors": [],
+        "warnings": []
+      },
+      "weather-patched": {
+        "file": "weather-patched.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+        ],
+        "errors": [],
+        "warnings": []
+      }
+    },
+    "files": {
+      "music-original.apk": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+      "weather-original.apk": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+      "weather-resigned.apk": "d26cac220d92907ff54bff7bd00fad4962dfd2206a02fb2ce0f047297745dffd",
+      "weather-patched.apk": "8fd3f213fd1a603c59ab0ad15af2c0e970746043c6f71033e8e3e3814740eb0d",
+      "weather-permission_only.apk": "32639366f4c4f22430abc27904e506891d5cd0c3293c537659ce44a89b277082",
+      "weather-rebuild_only.apk": "9ed51bcd8165ce87852eb078629de061aaabaa2430981a2608fe55b22c985926",
+      "weather-without_analytics.apk": "75df7d0f6c330db2ba07f6a612ce0c6737d1ed5305923c4a837504a9d4b51788",
+      "weather-ads_permission.apk": "d623afebe41179bd154585a7bbe0c0fbc988a99b7b91ec56b7951ddfc26e308a",
+      "weather-vpn_permission.apk": "8b9477cde18ba485ffb09868dcfd67490f37b081844e703d93aedf8a2ce110f4"
+    },
+    "resigned_non_META_INF_payload_identical": true,
+    "signing": "Fresh ephemeral CI key shared only by the two modified Weather variants; no user key.",
+    "runtime_tested": false,
+    "strict_resigning_payload_validation": {
+      "scope": "Every non-directory ZIP entry except exact JAR signature filenames; manifest, ARSC, DEX and SDK META-INF included",
+      "original": {
+        "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+        "entries": 5104,
+        "sdk_meta_inf_entries": 155
+      },
+      "resigned": {
+        "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+        "entries": 5104,
+        "sdk_meta_inf_entries": 155
+      },
+      "identical": true
+    },
+    "diagnostic_kind": "conditional_weather_startup_attribution",
+    "variants": {
+      "original": {
+        "file": "weather-original.apk",
+        "patches": [],
+        "signature": {
+          "file": "weather-original.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+        "entry_sha256": {
+          "AndroidManifest.xml": "46ebbcb7ba9307770dedae7353e8bc8ec38bb1a81dc92b2273aec0bedaf18cb4",
+          "classes.dex": "6cd0087d760de31ae1f4528acf16e998f46f22a90dffff80fa49291352f00484",
+          "classes2.dex": "a39a651b6fde9332757b63574cb911a558d88b8a8ce3c84f4fbdb4ea46c5835c",
+          "classes3.dex": "a6df519c5ab676ca621c50f8e7bf9a775499e25ea4d8d64ad93f19f79cc8490a",
+          "classes4.dex": "62f785aedeecae29d7ecc8ae6fb23135c033d90b90033fde077a633b570f2472",
+          "resources.arsc": "7c33b5bd84660dfbdd15555a70aa7db2d3e74e6b8bcf98051173768c7d6bf5d8"
+        }
+      },
+      "resigned": {
+        "file": "weather-resigned.apk",
+        "patches": [],
+        "signature": {
+          "file": "weather-resigned.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "d26cac220d92907ff54bff7bd00fad4962dfd2206a02fb2ce0f047297745dffd",
+        "entry_sha256": {
+          "AndroidManifest.xml": "46ebbcb7ba9307770dedae7353e8bc8ec38bb1a81dc92b2273aec0bedaf18cb4",
+          "classes.dex": "6cd0087d760de31ae1f4528acf16e998f46f22a90dffff80fa49291352f00484",
+          "classes2.dex": "a39a651b6fde9332757b63574cb911a558d88b8a8ce3c84f4fbdb4ea46c5835c",
+          "classes3.dex": "a6df519c5ab676ca621c50f8e7bf9a775499e25ea4d8d64ad93f19f79cc8490a",
+          "classes4.dex": "62f785aedeecae29d7ecc8ae6fb23135c033d90b90033fde077a633b570f2472",
+          "resources.arsc": "7c33b5bd84660dfbdd15555a70aa7db2d3e74e6b8bcf98051173768c7d6bf5d8"
+        }
+      },
+      "full_profile": {
+        "file": "weather-patched.apk",
+        "patches": [
+          "Disable AppsFlyer",
+          "Disable analytics libraries",
+          "Spoof VPN status",
+          "Spoof VPN telemetry field",
+          "Disable Yandex Weather ads",
+          "Fix Yandex credential permission conflict"
+        ],
+        "signature": {
+          "file": "weather-patched.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "8fd3f213fd1a603c59ab0ad15af2c0e970746043c6f71033e8e3e3814740eb0d",
+        "entry_sha256": {
+          "AndroidManifest.xml": "eaef4c06a3592baf5db818b97e2d66fd5298cd3f3df04d04a697f928ea226c74",
+          "classes.dex": "cda960fed71acc3029d53e2f89bd4994222381e6ac8c1595e1307b22dfa90d71",
+          "classes2.dex": "4727956d4312846229768c5d7eae49c4a465e36ce0895abc40698365bdad1ad4",
+          "classes3.dex": "2f9a1d3adfa1f56f64a23e2a753d804825b8317de789a3e2b864426b583137b7",
+          "classes4.dex": "76f0d1e8b740ce428aad7749b8993f7a4eb5dfcc39fcb607ef466826ff499c1e",
+          "classes5.dex": "1b792c4dd60ecd80f98173952dcc8af845eab4e4798b5e668e6b7942be32fa87",
+          "classes6.dex": "d9ff4fae8199b5613e8f536fd569058952a80ed719da6f5104d140b1ff5dc0d6",
+          "resources.arsc": "6262f59e061d6e2e6a0a606fc568e1a0c0fbdf6785f3ce95695ae45f44ff32ff"
+        }
+      },
+      "permission_only": {
+        "file": "weather-permission_only.apk",
+        "patches": [
+          "Fix Yandex credential permission conflict"
+        ],
+        "signature": {
+          "file": "weather-permission_only.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "32639366f4c4f22430abc27904e506891d5cd0c3293c537659ce44a89b277082",
+        "entry_sha256": {
+          "AndroidManifest.xml": "d984a1d67af5fa3f651ee18a7a77edf5be42b3a631f31c0f0e7822de8a97e8bb",
+          "classes.dex": "6cd0087d760de31ae1f4528acf16e998f46f22a90dffff80fa49291352f00484",
+          "classes2.dex": "a39a651b6fde9332757b63574cb911a558d88b8a8ce3c84f4fbdb4ea46c5835c",
+          "classes3.dex": "a6df519c5ab676ca621c50f8e7bf9a775499e25ea4d8d64ad93f19f79cc8490a",
+          "classes4.dex": "62f785aedeecae29d7ecc8ae6fb23135c033d90b90033fde077a633b570f2472",
+          "resources.arsc": "6262f59e061d6e2e6a0a606fc568e1a0c0fbdf6785f3ce95695ae45f44ff32ff"
+        }
+      },
+      "rebuild_only": {
+        "file": "weather-rebuild_only.apk",
+        "patches": [
+          "Disable AppsFlyer"
+        ],
+        "signature": {
+          "file": "weather-rebuild_only.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "9ed51bcd8165ce87852eb078629de061aaabaa2430981a2608fe55b22c985926",
+        "entry_sha256": {
+          "AndroidManifest.xml": "0a3c7cc6dd68cab516c4f48e44f860d5d0c5135b8f96f3b329ea8d145ef913ef",
+          "classes.dex": "6cd0087d760de31ae1f4528acf16e998f46f22a90dffff80fa49291352f00484",
+          "classes2.dex": "a39a651b6fde9332757b63574cb911a558d88b8a8ce3c84f4fbdb4ea46c5835c",
+          "classes3.dex": "a6df519c5ab676ca621c50f8e7bf9a775499e25ea4d8d64ad93f19f79cc8490a",
+          "classes4.dex": "62f785aedeecae29d7ecc8ae6fb23135c033d90b90033fde077a633b570f2472",
+          "resources.arsc": "6262f59e061d6e2e6a0a606fc568e1a0c0fbdf6785f3ce95695ae45f44ff32ff"
+        }
+      },
+      "without_analytics": {
+        "file": "weather-without_analytics.apk",
+        "patches": [
+          "Disable AppsFlyer",
+          "Spoof VPN status",
+          "Spoof VPN telemetry field",
+          "Disable Yandex Weather ads",
+          "Fix Yandex credential permission conflict"
+        ],
+        "signature": {
+          "file": "weather-without_analytics.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "75df7d0f6c330db2ba07f6a612ce0c6737d1ed5305923c4a837504a9d4b51788",
+        "entry_sha256": {
+          "AndroidManifest.xml": "d984a1d67af5fa3f651ee18a7a77edf5be42b3a631f31c0f0e7822de8a97e8bb",
+          "classes.dex": "6623222a957ac99c5dbf81975db9fd1a9ba36e464b761c79742fd3485de1171a",
+          "classes2.dex": "c6173ad96a8916735fd2caa44205a9d23424b0e6f9110b8f1c519f7dca65c9d6",
+          "classes3.dex": "2f9a1d3adfa1f56f64a23e2a753d804825b8317de789a3e2b864426b583137b7",
+          "classes4.dex": "76f0d1e8b740ce428aad7749b8993f7a4eb5dfcc39fcb607ef466826ff499c1e",
+          "classes5.dex": "37a629d90da23c7549c4aa290ade168110eba32825dcbb0b6c90d6a3d58315ad",
+          "classes6.dex": "d9ff4fae8199b5613e8f536fd569058952a80ed719da6f5104d140b1ff5dc0d6",
+          "resources.arsc": "6262f59e061d6e2e6a0a606fc568e1a0c0fbdf6785f3ce95695ae45f44ff32ff"
+        }
+      },
+      "ads_permission": {
+        "file": "weather-ads_permission.apk",
+        "patches": [
+          "Disable Yandex Weather ads",
+          "Fix Yandex credential permission conflict"
+        ],
+        "signature": {
+          "file": "weather-ads_permission.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "d623afebe41179bd154585a7bbe0c0fbc988a99b7b91ec56b7951ddfc26e308a",
+        "entry_sha256": {
+          "AndroidManifest.xml": "d984a1d67af5fa3f651ee18a7a77edf5be42b3a631f31c0f0e7822de8a97e8bb",
+          "classes.dex": "6cd0087d760de31ae1f4528acf16e998f46f22a90dffff80fa49291352f00484",
+          "classes2.dex": "a39a651b6fde9332757b63574cb911a558d88b8a8ce3c84f4fbdb4ea46c5835c",
+          "classes3.dex": "70fa1f15f08d7f1e1304e98c7f37c964439ec216d6f7bf18ebfb45a13d74c004",
+          "classes4.dex": "62f785aedeecae29d7ecc8ae6fb23135c033d90b90033fde077a633b570f2472",
+          "classes5.dex": "eaa6ea13d760157fe6cd28237400a0eb4c2c1c5bfed56bddbef0fcee9ef9e555",
+          "resources.arsc": "6262f59e061d6e2e6a0a606fc568e1a0c0fbdf6785f3ce95695ae45f44ff32ff"
+        }
+      },
+      "vpn_permission": {
+        "file": "weather-vpn_permission.apk",
+        "patches": [
+          "Spoof VPN status",
+          "Spoof VPN telemetry field",
+          "Fix Yandex credential permission conflict"
+        ],
+        "signature": {
+          "file": "weather-vpn_permission.apk",
+          "verified": true,
+          "v1": false,
+          "v2": true,
+          "v3": true,
+          "v31": false,
+          "certificates": [
+            "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747"
+          ],
+          "errors": [],
+          "warnings": []
+        },
+        "sha256": "8b9477cde18ba485ffb09868dcfd67490f37b081844e703d93aedf8a2ce110f4",
+        "entry_sha256": {
+          "AndroidManifest.xml": "d984a1d67af5fa3f651ee18a7a77edf5be42b3a631f31c0f0e7822de8a97e8bb",
+          "classes.dex": "6623222a957ac99c5dbf81975db9fd1a9ba36e464b761c79742fd3485de1171a",
+          "classes2.dex": "c6173ad96a8916735fd2caa44205a9d23424b0e6f9110b8f1c519f7dca65c9d6",
+          "classes3.dex": "a770235415c138f69c386ef950eb393294ceebbecdfbfda4b147f4a2ef2c1b51",
+          "classes4.dex": "76f0d1e8b740ce428aad7749b8993f7a4eb5dfcc39fcb607ef466826ff499c1e",
+          "classes5.dex": "e0400786d82ae7af8d457479192bf7011299540454ec7652659790bdaa44a077",
+          "classes6.dex": "d9ff4fae8199b5613e8f536fd569058952a80ed719da6f5104d140b1ff5dc0d6",
+          "resources.arsc": "6262f59e061d6e2e6a0a606fc568e1a0c0fbdf6785f3ce95695ae45f44ff32ff"
+        }
+      }
+    },
+    "maximum_runtime_observations": 6,
+    "rebuild_only_patch_scope": "Disable AppsFlyer is a verified no-op in this exact Weather APK; this control tests the general Morphe rebuild path, not every resource-patching path.",
+    "rebuild_only_non_META_INF_payload_identical": false,
+    "all_candidates_prepared_before_emulator": true
+  },
+  "environment": {
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys",
+    "ro.product.cpu.abilist": "x86_64,arm64-v8a",
+    "ro.dalvik.vm.native.bridge": "libndk_translation.so",
+    "ro.hardware": "ranchu",
+    "ro.kernel.qemu": "1"
+  },
+  "cases": [
+    {
+      "name": "original_no_music",
+      "variant": "original",
+      "music_owner_expected": false,
+      "apk_sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+      "selected_patches": [],
+      "weather_cleanup": {
+        "present_before": false,
+        "absent_after": true
+      },
+      "music_cleanup": {
+        "present_before": false,
+        "absent_after": true
+      },
+      "music_owner_present": false,
+      "install": {
+        "exit_code": 0,
+        "timeout": false,
+        "output": "Performing Streamed Install\nSuccess\n"
+      },
+      "installed_metadata": [
+        "primaryCpuAbi=x86_64",
+        "secondaryCpuAbi=null",
+        "versionCode=260110032 minSdk=26 targetSdk=36",
+        "versionName=26.11.32"
+      ],
+      "launch": {
+        "classification": "process_survived_60_seconds",
+        "launch": {
+          "exit_code": 0,
+          "timeout": false,
+          "output": "Starting: Intent { cmp=ru.yandex.weatherplugin/.ui.common.activity.SplashActivity }\nStatus: ok\nLaunchState: COLD\nActivity: ru.yandex.weatherplugin/.ui.common.activity.SplashActivity\nTotalTime: 4103\nWaitTime: 4214\nComplete\n"
+        },
+        "samples": [
+          {
+            "elapsed_observation_seconds": 10.06,
+            "process_present": true
+          },
+          {
+            "elapsed_observation_seconds": 30.09,
+            "process_present": true
+          },
+          {
+            "elapsed_observation_seconds": 60.15,
+            "process_present": true
+          }
+        ],
+        "resumed_activity": [
+          "topResumedActivity=ActivityRecord{117156379 u0 ru.yandex.weatherplugin/.newui.container.ContainerActivity t8}",
+          "ResumedActivity: ActivityRecord{117156379 u0 ru.yandex.weatherplugin/.newui.container.ContainerActivity t8}"
+        ],
+        "foreground_components": [
+          "ru.yandex.weatherplugin/.newui.container.ContainerActivity"
+        ],
+        "visible_ui": {
+          "classification": "captured",
+          "node_count": 16,
+          "label_count": 9,
+          "label_categories": [
+            "accept_or_agree",
+            "continue_or_start",
+            "location_permission",
+            "permission_choice",
+            "privacy_or_terms"
+          ],
+          "weather_nodes_present": true,
+          "system_permission_nodes_present": false,
+          "arbitrary_text_exported": false
+        },
+        "crash_buffer": {
+          "cleared": true,
+          "clear_exit_code": 0,
+          "clear_timeout": false,
+          "read_succeeded": true,
+          "read_exit_code": 0,
+          "read_timeout": false
+        },
+        "crash_indicators": {
+          "weather_named": false,
+          "signals": [],
+          "exception_types": [],
+          "native_modules": [],
+          "system_died": false
+        },
+        "functional_tested": false,
+        "ads_visual_check": false,
+        "sso_tested": false
+      },
+      "startup_outcome": "container_reached",
+      "system_server_unchanged": true
+    },
+    {
+      "name": "resigned_no_music",
+      "variant": "resigned",
+      "music_owner_expected": false,
+      "apk_sha256": "d26cac220d92907ff54bff7bd00fad4962dfd2206a02fb2ce0f047297745dffd",
+      "selected_patches": [],
+      "weather_cleanup": {
+        "present_before": true,
+        "absent_after": true,
+        "uninstall": {
+          "exit_code": 0,
+          "timeout": false,
+          "output": "Success\n"
+        }
+      },
+      "music_cleanup": {
+        "present_before": false,
+        "absent_after": true
+      },
+      "music_owner_present": false,
+      "install": {
+        "exit_code": 0,
+        "timeout": false,
+        "output": "Performing Streamed Install\nSuccess\n"
+      },
+      "installed_metadata": [
+        "primaryCpuAbi=x86_64",
+        "secondaryCpuAbi=null",
+        "versionCode=260110032 minSdk=26 targetSdk=36",
+        "versionName=26.11.32"
+      ],
+      "launch": {
+        "classification": "process_survived_60_seconds",
+        "launch": {
+          "exit_code": 0,
+          "timeout": false,
+          "output": "Starting: Intent { cmp=ru.yandex.weatherplugin/.ui.common.activity.SplashActivity }\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: ru.yandex.weatherplugin/.ui.common.activity.SplashActivity\nWaitTime: 837\nComplete\n"
+        },
+        "samples": [
+          {
+            "elapsed_observation_seconds": 10.02,
+            "process_present": true
+          },
+          {
+            "elapsed_observation_seconds": 30.04,
+            "process_present": true
+          },
+          {
+            "elapsed_observation_seconds": 60.06,
+            "process_present": true
+          }
+        ],
+        "resumed_activity": [
+          "ResumedActivity: ActivityRecord{58797402 u0 ru.yandex.weatherplugin/.ui.common.activity.SplashActivity t9}"
+        ],
+        "foreground_components": [
+          "ru.yandex.weatherplugin/.ui.common.activity.SplashActivity"
+        ],
+        "visible_ui": {
+          "classification": "dump_unreadable",
+          "timeout": false
+        },
+        "crash_buffer": {
+          "cleared": true,
+          "clear_exit_code": 0,
+          "clear_timeout": false,
+          "read_succeeded": true,
+          "read_exit_code": 0,
+          "read_timeout": false
+        },
+        "crash_indicators": {
+          "weather_named": false,
+          "signals": [],
+          "exception_types": [],
+          "native_modules": [],
+          "system_died": false
+        },
+        "functional_tested": false,
+        "ads_visual_check": false,
+        "sso_tested": false
+      },
+      "startup_outcome": "splash_persisted",
+      "system_server_unchanged": true
+    }
+  ],
+  "diagnostic_result": {
+    "next_case": null,
+    "classification": "resigning_alone_blocks_startup"
+  },
+  "diagnostic_completion_is_not_functional_success": true,
+  "permission_grants_modified": false,
+  "functional_tested": false,
+  "ads_visual_check": false,
+  "sso_tested": false,
+  "container_reached_cases": [
+    "original_no_music"
+  ],
+  "startup_blocked_cases": [
+    "resigned_no_music"
+  ]
+}

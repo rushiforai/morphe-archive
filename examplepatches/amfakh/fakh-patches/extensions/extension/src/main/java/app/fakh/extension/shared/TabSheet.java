@@ -75,7 +75,8 @@ public final class TabSheet {
         LinearLayout panel = new LinearLayout(activity);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setClickable(true);
-        panel.setPadding(0, Math.round(12 * density), 0, Math.round(16 * density));
+        // The bottom of the sheet stays above the navigation bar or taskbar of an edge-to-edge screen.
+        panel.setPadding(0, Math.round(12 * density), 0, Math.round(16 * density) + RestartBar.bottomInset(root));
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(surface);
         float radius = 28 * density;

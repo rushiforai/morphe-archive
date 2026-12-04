@@ -8,23 +8,55 @@ import java.io.IOException;
 import java.lang.reflect.Array;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.*;
 
-/** Upgrade a staged 0.6.20 snapshot with 0.6.27's own Room migrations and validator. */
+/**
+ * Upgrade a staged older snapshot with the installed app's own Room migrations and validator.
+ * Supported installed apps: 0.6.27 (schema 53) and 0.6.30 (schema 60).
+ */
 public final class PilloRestoreMigration627 {
     private static final String DATABASE = "xyz.rtrvr.pillo.data.persistence.database.AppDatabase";
-    private static final String OLD_IDENTITY = "acdc24b1947a76c496bdc3ac20b3d60e";
-    private static final String IDENTITY = "0b0400f334f4d39ec5f093b3c677e070";
+    /** Room identity and SQLite version written by each supported Pillo release. */
+    private static final Map<String, Object[]> SCHEMAS = new LinkedHashMap<>();
+    static {
+        SCHEMAS.put("0.6.20", new Object[]{51, "acdc24b1947a76c496bdc3ac20b3d60e"});
+        SCHEMAS.put("0.6.27", new Object[]{53, "0b0400f334f4d39ec5f093b3c677e070"});
+        SCHEMAS.put("0.6.30", new Object[]{60, "402ac8fb48b652baa358133379b9940e"});
+    }
+    /** Backups each installed release can restore; older sources are upgraded natively. */
+    private static final Map<String, List<String>> SOURCES = new HashMap<>();
+    static {
+        SOURCES.put("0.6.27", Arrays.asList("0.6.27", "0.6.20"));
+        SOURCES.put("0.6.30", Arrays.asList("0.6.30", "0.6.27", "0.6.20"));
+    }
     private PilloRestoreMigration627() {}
 
+    /** Installed app versions this runtime supports. */
+    static boolean supported(String installed) { return SOURCES.containsKey(installed); }
+    static List<String> sources(String installed) throws IOException {
+        List<String> sources = SOURCES.get(installed);
+        if (sources == null) throw new IOException("Local backup does not support Pillo " + installed + ".");
+        return sources;
+    }
+    static int schemaVersion(String version) { return (Integer) SCHEMAS.get(version)[0]; }
+    static String identity(String version) { return (String) SCHEMAS.get(version)[1]; }
+
+    /** Historical entry point: restore into Pillo 0.6.27. */
     public static void prepare(Context context, File stagedDatabase, String sourceVersion) throws Exception {
+        prepare(context, stagedDatabase, sourceVersion, "0.6.27");
+    }
+
+    public static void prepare(Context context, File stagedDatabase, String sourceVersion, String installed) throws Exception {
         stagedDatabase = canonicalStagedDatabase(stagedDatabase);
-        if ("0.6.27".equals(sourceVersion)) {
-            validate(stagedDatabase, 53, IDENTITY);
+        if (!sources(installed).contains(sourceVersion))
+            throw new IOException("Cannot upgrade a local backup from Pillo " + sourceVersion + ".");
+        int target = schemaVersion(installed);
+        if (sourceVersion.equals(installed)) {
+            validate(stagedDatabase, target, identity(installed));
             return;
         }
-        if (!"0.6.20".equals(sourceVersion))
-            throw new IOException("Cannot upgrade a local backup from Pillo " + sourceVersion + ".");
-        validate(stagedDatabase, 51, OLD_IDENTITY);
+        int source = schemaVersion(sourceVersion);
+        validate(stagedDatabase, source, identity(sourceVersion));
 
         // A fresh builder names only the staged file. It never uses the live database
         // manager/singleton, diagnostic callbacks, or destructive-migration fallbacks.
@@ -33,19 +65,23 @@ public final class PilloRestoreMigration627 {
             Context.class, Class.class, String.class).invoke(null, context, databaseType, stagedDatabase.getAbsolutePath());
         Object companion = databaseType.getField("Companion").get(null);
         Class<?> migrationType = Class.forName("androidx.room.migration.Migration");
-        Object migrations = Array.newInstance(migrationType, 2);
-        Array.set(migrations, 0, companion.getClass().getMethod("getMIGRATION_51_52").invoke(companion));
-        Array.set(migrations, 1, companion.getClass().getMethod("getMIGRATION_52_53").invoke(companion));
+        Object migrations = Array.newInstance(migrationType, target - source);
+        for (int step = source; step < target; step++)
+            Array.set(migrations, step - source, companion.getClass().getMethod("getMIGRATION_" + step + "_" + (step + 1)).invoke(companion));
         Class<?> builderType = Class.forName("androidx.room.RoomDatabase$Builder");
         builderType.getMethod("addMigrations", migrations.getClass()).invoke(builder, migrations);
         Object room = builderType.getMethod("build").invoke(builder);
         Class<?> roomType = Class.forName("androidx.room.RoomDatabase");
         try {
-            Object helper = roomType.getMethod("getOpenHelper").invoke(room);
-            Object database = Class.forName("lb.f").getMethod("getWritableDatabase").invoke(helper);
+            // The open-helper and database interfaces are R8-renamed per release; take them
+            // from the native getOpenHelper() signature instead of hard-coding their names.
+            Method openHelper = roomType.getMethod("getOpenHelper");
+            Object helper = openHelper.invoke(room);
+            Method writable = openHelper.getReturnType().getMethod("getWritableDatabase");
+            Object database = writable.invoke(helper);
             // getWritableDatabase performs the migration transaction and Room's generated
             // schema validation. Flush WAL before the restore transaction copies one file.
-            try (Cursor cursor = (Cursor) Class.forName("lb.a").getMethod("query", String.class)
+            try (Cursor cursor = (Cursor) writable.getReturnType().getMethod("query", String.class)
                     .invoke(database, "PRAGMA wal_checkpoint(TRUNCATE)")) {
                 if (!cursor.moveToFirst() || cursor.getInt(0) != 0)
                     throw new IOException("Cannot finish the staged database upgrade; the database is busy.");
@@ -57,7 +93,7 @@ public final class PilloRestoreMigration627 {
         }
         File wal = new File(stagedDatabase.getPath() + "-wal");
         if (wal.exists() && wal.length() != 0) throw new IOException("Staged database changes were not fully saved.");
-        validate(stagedDatabase, 53, IDENTITY);
+        validate(stagedDatabase, target, identity(installed));
     }
 
     static File canonicalStagedDatabase(File database) throws IOException {

@@ -18,6 +18,7 @@ Supported version: any (APKM)
 | Patch | Description |
 | --- | --- |
 | Hide route balloons | Removes the street name balloons shown along the route on the map. |
+| Speed camera sound at any speed | Plays Waze's own speed camera sound even when you are below the speed limit. Only cameras from Waze's own database: no OpenStreetMap or other external sources. |
 
 ## Building locally
 

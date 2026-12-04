@@ -1,3 +1,30 @@
+## [1.5.1](https://github.com/richomeless/x-swipe-patch/compare/v1.5.0...v1.5.1) (2026-12-03)
+
+## [1.5.0](https://github.com/richomeless/x-swipe-patch/compare/v1.4.2...v1.5.0) (2026-12-03)
+
+### ✨ New Features
+
+* **x:** add Swipe Patches settings, update withheld extension ([d692a11](https://github.com/richomeless/x-swipe-patch/commit/d692a11c143f8964110e73ebd34b337c4f3a0619))
+
+## [1.4.2](https://github.com/richomeless/x-swipe-patch/compare/v1.4.1...v1.4.2) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **x:** update withheld bypass extension (selective relay) ([c3c154f](https://github.com/richomeless/x-swipe-patch/commit/c3c154f3a08e45d0c9c031a1748ae5444957f128))
+
+## [1.4.1](https://github.com/richomeless/x-swipe-patch/compare/v1.4.0...v1.4.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Keep audio playing patches all audio focus calls ([aecb92e](https://github.com/richomeless/x-swipe-patch/commit/aecb92ec008bce0d2c19113c6f00d3a241eebbcf))
+* Keep audio playing patches all audio focus calls ([986cad3](https://github.com/richomeless/x-swipe-patch/commit/986cad37147d59ce175c0964adf32b5adfb53290))
+
+## [1.4.0](https://github.com/richomeless/x-swipe-patch/compare/v1.3.1...v1.4.0) (2026-12-03)
+
+### ✨ New Features
+
+* add Keep audio playing patch for X ([69f76f5](https://github.com/richomeless/x-swipe-patch/commit/69f76f5528944da55d5c9b8b9b9bd51ee40af712))
+
 ## [1.3.1](https://github.com/richomeless/x-swipe-patch/compare/v1.3.0...v1.3.1) (2026-12-02)
 
 ### 🐛 Bug Fixes

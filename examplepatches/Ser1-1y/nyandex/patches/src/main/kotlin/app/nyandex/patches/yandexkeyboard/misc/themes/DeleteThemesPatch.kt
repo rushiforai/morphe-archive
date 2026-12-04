@@ -12,7 +12,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resource.resourceId
 import app.nyandex.patches.yandexkeyboard.shared.Constants.COMPATIBILITY_YANDEX_KEYBOARD
@@ -33,6 +32,44 @@ private const val DELETE_CLICK = "Lapp/nyandex/extension/yandexkeyboard/settings
 private const val STRING = "Ljava/lang/String;"
 
 /**
+ * The activity that shows the confirmation: Passport's stub for biometrics, which only finishes.
+ * It is declared in the stock manifest with a transparent theme and runs in the `:passport`
+ * process, apart from the keyboard's main process that the deletion stops. An activity a patch
+ * adds would not open on a root install, where the patched APK is mounted over the stock one and
+ * the system keeps the stock manifest. Keep in sync with `DeleteThemes.HOST_ACTIVITY`.
+ */
+private const val HOST_ACTIVITY = "Lcom/yandex/passport/internal/ui/sloth/ebs/StubBiometricActivity;"
+
+/**
+ * The host's onCreate is `super.onCreate(bundle); finish();`. After the super call it hands the
+ * activity to `DeleteThemes.onCreate`, which shows the confirmation when the button opened it and
+ * finishes it otherwise.
+ */
+private fun hostDeleteDialog() {
+    val onCreate = mutableClassDefBy(HOST_ACTIVITY).methods.singleOrNull {
+        it.name == "onCreate" && it.parameterTypes.map(Any::toString) == listOf("Landroid/os/Bundle;")
+    } ?: throw PatchException("$HOST_ACTIVITY has no onCreate(Bundle)")
+    val shape = onCreate.instructionsList().map { insn ->
+        insn.opcode to insn.methodReference()?.name
+    }
+    if (shape != listOf(
+            Opcode.INVOKE_SUPER to "onCreate",
+            Opcode.INVOKE_VIRTUAL to "finish",
+            Opcode.RETURN_VOID to null,
+        )
+    ) {
+        throw PatchException("$HOST_ACTIVITY onCreate is no longer super.onCreate() + finish(): $shape")
+    }
+    onCreate.addInstructions(
+        1,
+        """
+            invoke-static {p0}, $DELETE_THEMES->onCreate(Landroid/app/Activity;)V
+            return-void
+        """,
+    )
+}
+
+/**
  * The themes screen has a row of two buttons at the top, «Новая тема» and «Фото на фон». A third one,
  * «Удалить темы», opens a confirmation and removes the downloaded themes and their pictures
  * (see the extension's DeleteThemes). Custom themes can already be deleted in the theme editor.
@@ -47,16 +84,7 @@ val deleteKeyboardThemesPatch = patch(
     dependsOn(keyboardSettingsPatch)
 
     execute {
-        resourceXml("AndroidManifest.xml").use { manifest ->
-            manifest.elements("application").first().appendChild("activity") {
-                setAttribute("android:name", DELETE_THEMES.removePrefix("L").removeSuffix(";").replace('/', '.'))
-                setAttribute("android:exported", "false")
-                setAttribute("android:excludeFromRecents", "true")
-                // Its own process: it stops the main one before changing the theme files.
-                setAttribute("android:process", ":nyandex_themes")
-                setAttribute("android:theme", "@android:style/Theme.Translucent.NoTitleBar")
-            }
-        }
+        hostDeleteDialog()
 
         val photoButtonTitle = resourceId(ResourceType.STRING, "kb_theme_editor_image_background_button_text").toInt()
         val trashIcon = resourceId(ResourceType.DRAWABLE, "kb_speechrecognizer_agent_v3_trash_icon").toInt()

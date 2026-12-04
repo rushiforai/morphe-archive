@@ -28,6 +28,9 @@ import dev.jason.gboardpatches.patches.gboard.features.calculator.gboardCalculat
 import dev.jason.gboardpatches.patches.gboard.features.about.gboardAboutPageResourcePatch
 import dev.jason.gboardpatches.patches.gboard.features.addsymbols.gboardCustomSymbolsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLinkCleanerBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardLinkCleanerFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.ramblerSilenceStop
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardAdapterTrimPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardColumnCountPatch
 import dev.jason.gboardpatches.patches.gboard.features.clipboard.gboardClipboardItemBindPatch
@@ -53,6 +56,7 @@ import dev.jason.gboardpatches.patches.gboard.features.webclipboard.gboardWebCli
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.websearch.gboardFloatingWebSearchManifestPatch
 import dev.jason.gboardpatches.patches.gboard.features.englishqwerty.gboardEnglishUppercaseToggleFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.hidelongpressaccents.gboardHideLongPressAccentsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFeatureMarkerPatch
@@ -98,6 +102,12 @@ import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbol
 import dev.jason.gboardpatches.patches.gboard.features.symbolfooter.gboardSymbolFooterOrderFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.swipedismiss.gboardSwipeDismissFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.swipeleftdelete.gboardSwipeLeftDeletePatch
+import dev.jason.gboardpatches.patches.gboard.features.swiperightundo.gboardSwipeRightUndoPatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureFeatureMarkerPatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureResourcePatch
+import dev.jason.gboardpatches.patches.gboard.features.spacebargesture.gboardSpacebarGestureSoftKeyPatch
 import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.secondtoolbar.gboardSecondToolbarLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.toprowswipe.gboardTopRowPanelLifecyclePatch
@@ -205,10 +215,26 @@ val gboardEnglishQwertySlideUppercaseTogglePatch = gboardPublicResourcePatch(
 }
 
 @Suppress("unused")
+val gboardHideLongPressAccentsPatch = gboardPublicResourcePatch(
+    featureId = "hide_long_press_accents",
+    name = "Hide Long-Press Accents",
+    description = "隱藏拉丁字母長按彈窗中的重音變體，同時保留符號、編輯快捷鍵與非拉丁鍵盤\n" +
+        "Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged.",
+    default = false,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardAboutPageResourcePatch,
+        gboardPatchesSettingsPatch,
+        gboardHideLongPressAccentsFeatureMarkerPatch,
+    )
+}
+
+@Suppress("unused")
 val gboardLongPressQuickActionsPatch = gboardPublicResourcePatch(
     featureId = "long_press_editing_shortcuts",
-    // Not offered on 18.8.1; the code stays in the tree for a later port.
-    name = null,
+    name = "Long-Press Editing Shortcuts",
     description = "在英文 QWERTY 與注音鍵盤加入全選、復原、複製、剪下、貼上與重做長按快捷鍵\n" +
         "Add Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts " +
         "to English QWERTY and Zhuyin.",
@@ -273,6 +299,25 @@ val gboardSwipeDismissPatch = gboardPublicResourcePatch(
         gboardSwipeDismissFeatureMarkerPatch,
         gboardSwipeDismissBytecodePatch,
     )
+}
+
+@Suppress("unused")
+val gboardSamsungSpacebarGesturesPatch = gboardPublicResourcePatch(
+    featureId = "samsung_spacebar_gestures",
+    name = "Samsung Spacebar Gestures",
+    description = "在空白鍵手勢中加入 Samsung 風格操作：左右滑動切換語言、長按移動游標，並可隱藏語言切換鍵。\n" +
+        "Enable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor, and optionally hide the language switch key.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardSpacebarGestureFeatureMarkerPatch,
+        gboardSpacebarGestureResourcePatch,
+    )
+    // The bytecode and soft-key halves are capability contributions, admitted and wired by
+    // GboardContributionWiring rather than depended on directly here.
 }
 
 @Suppress("unused")
@@ -842,12 +887,11 @@ val gboardManualIncognitoModePatch = gboardDirectResourcePatch(
 
 @Suppress("unused")
 val gboardSimpleCalculatorPatch = gboardDirectResourcePatch(
-    // Not offered on 18.8.1; the code stays in the tree for a later port.
-    name = null,
+    name = "Simple Calculator",
     description = "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(gboardCompatibility18_8())
 
     dependsOn(
         gboardPatchesSettingsPatch,
@@ -1004,6 +1048,22 @@ val gboardClipboardHistoryPublicPatch = gboardDirectResourcePatch(
     dependsOn(gboardClipboardHistoryPatch)
 }
 
+@Suppress("unused")
+val gboardClipboardLinkCleanerPublicPatch = gboardDirectResourcePatch(
+    name = "Clean clipboard links",
+    description = "Remove common tracking parameters from links when copied, including YouTube's " +
+        "si value and website utm_ tags. Turn it off in Gboard Patches → Clipboard.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_GBOARD)
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardClipboardLinkCleanerFeatureMarkerPatch,
+        gboardClipboardLinkCleanerBytecodePatch,
+    )
+}
+
 // Ported from ImNoammm/Noams-Morphe-Patches. Their settings screen lets the share be changed at
 // runtime; here it is a patch option, and the row scaling lives in this repo's own extension.
 @Suppress("unused")
@@ -1022,9 +1082,13 @@ object GboardPublishedPatchCatalog {
     val morpheRegistrations: Set<Patch> = linkedSetOf(
         gboardZhuyinSlideInputPatch,
         gboardEnglishQwertySlideUppercaseTogglePatch,
+        gboardHideLongPressAccentsPatch,
         gboardLongPressQuickActionsPatch,
         gboardFloatingWebSearchPatch,
         gboardSwipeDismissPatch,
+        gboardSwipeLeftDeletePatch,
+        gboardSwipeRightUndoPatch,
+        gboardSamsungSpacebarGesturesPatch,
         gboardAdvancedVoiceTypingPatch,
         gboardBluetoothMicrophonePatch,
         gboardEmojiSizePatch,
@@ -1073,6 +1137,8 @@ object GboardPublishedPatchCatalog {
         gboardSwiftKeyModePatch,
         gboardRemoveGoogleComponentsPublicPatch,
         gboardClipboardHistoryPublicPatch,
+        gboardClipboardLinkCleanerPublicPatch,
+        ramblerSilenceStop,
         gboardSpaceBarRowHeightPublicPatch,
         gboardCrashReporterPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }

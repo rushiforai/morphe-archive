@@ -185,6 +185,7 @@ public final class RamblerBackupManager {
             // 7. Bangla script & layout pairing
             JSONObject banglaObj = new JSONObject();
             banglaObj.put("scriptFixEnabled", GboardRamblerScriptFixSettings.isEnabled(context));
+            banglaObj.put("banglaDigitsEnabled", GboardRamblerScriptFixSettings.isBanglaDigitsEnabled(context));
             banglaObj.put("enBnLayoutPair", GboardRamblerLayoutPair.isToggleOn(context));
             root.put("banglaScript", banglaObj);
 
@@ -539,6 +540,10 @@ public final class RamblerBackupManager {
                 if (banglaObj.has("scriptFixEnabled")) {
                     GboardRamblerScriptFixSettings.setEnabled(
                             context, banglaObj.optBoolean("scriptFixEnabled", true));
+                }
+                if (banglaObj.has("banglaDigitsEnabled")) {
+                    GboardRamblerScriptFixSettings.setBanglaDigitsEnabled(
+                            context, banglaObj.optBoolean("banglaDigitsEnabled", true));
                 }
                 if (banglaObj.has("enBnLayoutPair")) {
                     GboardRamblerLayoutPair.setToggleOn(

@@ -51,8 +51,7 @@ private val trustUserCertificatesPatch = resourcePatch(description = "Trust user
 @Suppress("unused")
 val teraboxBypassSslPinningPatch = bytecodePatch(
     name = PATCH,
-    description = "Skips TeraBox certificate pinning and hostname checks, trusts user-installed " +
-        "certificates and lets the WebView ignore certificate errors, so a proxy can read HTTPS.",
+    description = "Bypasses certificate pinning and trusts user certificates for TLS inspection.",
     default = false
 ) {
     compatibleWith(TERABOX_COMPATIBILITY)

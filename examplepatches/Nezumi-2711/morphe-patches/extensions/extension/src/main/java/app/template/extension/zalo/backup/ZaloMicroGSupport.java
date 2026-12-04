@@ -9,17 +9,15 @@ package app.template.extension.zalo.backup;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ActivityNotFoundException;
-import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import java.lang.ref.WeakReference;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.shared.Browser;
 
 public final class ZaloMicroGSupport {
     private static final String PACKAGE = "app.revanced.android.gms";
@@ -44,14 +42,8 @@ public final class ZaloMicroGSupport {
                     .setTitle("microG required")
                     .setMessage("Google Drive backup and restore needs microG-RE.")
                     .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Install", (dialog, which) -> {
-                        try {
-                            activity.startActivity(new Intent(Intent.ACTION_VIEW,
-                                Uri.parse("https://morphe.software/microg")));
-                        } catch (ActivityNotFoundException failure) {
-                            NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "no browser for the microG page", failure);
-                        }
-                    })
+                    .setPositiveButton("Install", (dialog, which) ->
+                        Browser.open(activity, "https://morphe.software/microg", Patch.DRIVE_BACKUP_VIA_MICROG))
                     .show();
             } catch (RuntimeException failure) {
                 NezumiLog.w(Patch.DRIVE_BACKUP_VIA_MICROG, "ZaloMicroGSupport", "microG dialog failed", failure);

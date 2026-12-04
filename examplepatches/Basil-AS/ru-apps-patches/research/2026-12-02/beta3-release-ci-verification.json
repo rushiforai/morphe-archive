@@ -1,0 +1,212 @@
+{
+  "result": "PASS",
+  "source_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+  "tree_sha": "5429a61c6b852b1324158584f849e6068e96b5b6",
+  "version": "1.5.0-beta.3",
+  "mpp_sha256": "864b073d8ddc9a1c0b822eabe64b61318df4bc2cb97da60783b40e7090af710a",
+  "workflow": {
+    "id": 46968823378,
+    "name": "CI",
+    "head_branch": "main",
+    "head_sha": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "html_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46968823378",
+    "run_attempt": 1,
+    "created_at": "2026-12-02T20:56:11Z",
+    "updated_at": "2026-12-02T20:56:57Z"
+  },
+  "job": {
+    "id": 143777340957,
+    "name": "Tests and patch bundle",
+    "conclusion": "success",
+    "all_steps_success": true
+  },
+  "artifacts": [
+    {
+      "id": 15653793707,
+      "name": "patch-bundle-2b0da15710a7f6a1b082ded15cc0f24466cee953",
+      "zip_file": "patch-bundle-final.zip",
+      "zip_sha256": "011da8eb2be16dcef8a129a23b19537015f558dd8e5bedb20a06ecbe93c214ce",
+      "api_digest_verified": true,
+      "size_bytes": 1398500,
+      "source_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+      "run_id": 46968823378,
+      "created_at": "2026-12-02T20:56:51Z",
+      "expires_at": "2027-01-01T20:56:50Z"
+    },
+    {
+      "id": 15654458653,
+      "name": "jvm-test-results-2b0da15710a7f6a1b082ded15cc0f24466cee953",
+      "zip_file": "jvm-test-results-final.zip",
+      "zip_sha256": "25e6b315a7f4919797d4960cd9d8b46f580a570a1bddc3fdebb61a11c84612a1",
+      "api_digest_verified": true,
+      "size_bytes": 11146,
+      "source_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+      "run_id": 46968823378,
+      "created_at": "2026-12-02T20:56:52Z",
+      "expires_at": "2026-12-16T20:56:52Z"
+    }
+  ],
+  "public_files": [
+    {
+      "name": "SHA256SUMS",
+      "sha256": "7e178593313d273f87c4fd6bd7f29ab8f1d31c0a48e63049131e471ca39db015",
+      "size_bytes": 342
+    },
+    {
+      "name": "beta-status.md",
+      "sha256": "407fd11eb4719a0ed81d51ca0e2f4db6b22b58c71735eac9ba80cd4468c779d2",
+      "size_bytes": 21317
+    },
+    {
+      "name": "patches-1.5.0-beta.3.mpp",
+      "sha256": "864b073d8ddc9a1c0b822eabe64b61318df4bc2cb97da60783b40e7090af710a",
+      "size_bytes": 1427082
+    },
+    {
+      "name": "patches-bundle.json",
+      "sha256": "76a78cc2d6ea0bcd86291160bfe8a7117b9344a284a1a8769b41a34b69743e6a",
+      "size_bytes": 733
+    },
+    {
+      "name": "patches-list.json",
+      "sha256": "9a46d0042254cc562a0ea4a94718fbd316c5e6fcfcd5583236c819dfb4d60478",
+      "size_bytes": 228712
+    }
+  ],
+  "public_allowlist_exact": true,
+  "outer_bundle_extra_file": "README.md",
+  "checksum_manifest": {
+    "verified": true,
+    "covered_files": [
+      "beta-status.md",
+      "patches-1.5.0-beta.3.mpp",
+      "patches-bundle.json",
+      "patches-list.json"
+    ],
+    "self_sha256_recorded_in_public_files": true
+  },
+  "bundle_validation": {
+    "archive_integrity": true,
+    "classes_dex_present": true,
+    "manifest_version": "1.5.0-beta.3",
+    "manifest_patcher_version": "1.15.1",
+    "patch_list_version": "1.5.0-beta.3",
+    "unique_patch_definitions": 95,
+    "gradle_version_at_source": "1.5.0-beta.3",
+    "beta_status_exact_source_bytes": true
+  },
+  "release_metadata": {
+    "version": "1.5.0-beta.3",
+    "created_at": "2026-12-02T20:56:02",
+    "download_url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.3/patches-1.5.0-beta.3.mpp",
+    "signature_download_url": "",
+    "description": "BETA — experimental patch bundle. APK installation, startup and application behaviour require separate per-app verification. See the beta status report; no blanket stability claim.",
+    "prerelease": true,
+    "channel": "beta",
+    "sha256": "864b073d8ddc9a1c0b822eabe64b61318df4bc2cb97da60783b40e7090af710a",
+    "source_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+    "patcher_version": "1.15.1",
+    "page_url": "https://github.com/Basil-AS/ru-apps-patches/releases/tag/v1.5.0-beta.3"
+  },
+  "created_at_contract": {
+    "parser": "java.time.LocalDateTime.parse(value).toInstant(ZoneOffset.UTC).toEpochMilli()",
+    "runtime": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "default_timezone": "Pacific/Honolulu",
+    "created_at": "2026-12-02T20:56:02",
+    "parsed_utc_epoch_milliseconds": 1796244962000,
+    "source_commit_utc": "2026-12-02T20:56:02Z",
+    "source_commit_epoch_seconds": 1796244962,
+    "matches_source_timestamp": true,
+    "exit_code": 0,
+    "fixture_source_commit": "2b0da15710a7f6a1b082ded15cc0f24466cee953",
+    "fixture_sha256": "525381f0ed6cf5d13a3ee13dc700f9ec66678d9c121b09f8af6fe3cf31865bdc"
+  },
+  "ci_test_results": {
+    "python": {
+      "tests": 63,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "status": "OK",
+      "summary": "2026-12-02T20:56:32.0902362Z Ran 63 tests in 2.947s",
+      "job_log_sha256": "f7032482715e2cb4539f2cc942ab1528a6eeb8d8ac1d2cd1010de47b7321051f"
+    },
+    "jvm": {
+      "tests": 103,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suites": 16,
+      "xml_report_sha256": [
+        {
+          "file": "TEST-app.privacy.morphe.VpnMaskTest.xml",
+          "sha256": "66f62af7e3e5a7d2e2c79b6e73d0abda6f72b1d1cf84ee4fa7b0459b759b9155"
+        },
+        {
+          "file": "TEST-app.privacy.patches.analytics.AppsFlyer7StoppedStateTest.xml",
+          "sha256": "ca08dbc5c284d794a233d575fcbe1ad3cd43707051f8286af8c5a6a45d36d01d"
+        },
+        {
+          "file": "TEST-app.privacy.patches.vpn.AppVpnInterfacePatchTest.xml",
+          "sha256": "397688ecef4ab30c30be088233bd39d57cb925ce743e346f447b1362e6d3f705"
+        },
+        {
+          "file": "TEST-app.privacy.patches.vpn.OzonScopedInterfaceTelemetryPatchTest.xml",
+          "sha256": "43378eab933c9541f065de7973df27e28d90e4533c497c34af22a63b4d78f380"
+        },
+        {
+          "file": "TEST-app.privacy.patches.vpn.VpnStatusPatchTest.xml",
+          "sha256": "20fdf625d09f1ad49170e54181bf77832d33caec67c28be7d78d2d944d358de5"
+        },
+        {
+          "file": "TEST-app.privacy.patches.vpn.VpnTelemetryPatchTest.xml",
+          "sha256": "7be76c68abcf086cb3cb27136828c2315d97132c8261c66e87386da6b951fb64"
+        },
+        {
+          "file": "TEST-app.ru_apps.avito.BytecodeSafetyTest.xml",
+          "sha256": "376161420cfd3e1f33826eb36ae8d82d453e3ead979befe5df7d53bd88e1bd3e"
+        },
+        {
+          "file": "TEST-app.ru_apps.rustore_jl4ctuk.session.NativeSignatureLibrariesTest.xml",
+          "sha256": "a61146e9c193e53e15a21a5a7594f8ae65bdbc8ed42ba0dd2ea40a691ec89da7"
+        },
+        {
+          "file": "TEST-app.ru_apps.tbank.TelemetryWorkerSafetyTest.xml",
+          "sha256": "1009d36ff1f9d451060ace7e59db4a5fa73c2630412d931845a2cd788ff60de2"
+        },
+        {
+          "file": "TEST-app.ru_apps.vkvideo.NativeSignaturePatchTest.xml",
+          "sha256": "f91d7bdc2e327ef6fdc1ffede83093f2af7079a39d7ee7a0bf727168ff6ddce5"
+        },
+        {
+          "file": "TEST-app.ru_apps.yandex.install.CredentialPermissionConflictPatchTest.xml",
+          "sha256": "3639c36693f45bcfbf61e2e2a0ff893432379f2c693fd385f589a186bcbf839c"
+        },
+        {
+          "file": "TEST-app.ru_apps.yandex.mail.MailAdsPatchTest.xml",
+          "sha256": "e9c1306e203f030834af55a95fd2691293cad0de155cb6fea6148ca4d96155df"
+        },
+        {
+          "file": "TEST-app.ru_apps.yandex.maps.MapsAdsPatchTest.xml",
+          "sha256": "1b058747d1402aad20d0c7d6195c63c8b4594aeb3ae96d495d13db3cde78a7f3"
+        },
+        {
+          "file": "TEST-app.ru_apps.yandex.weather.WeatherAdsPatchTest.xml",
+          "sha256": "671be3bd94cb37554fe74eefd7e78ae59dfc111329dc577b9149da89085988c1"
+        },
+        {
+          "file": "TEST-app.shared.FirebaseCollectionFlagsTest.xml",
+          "sha256": "73b7456a977da8e414b41d99529878fb97af1f6cc7509b9dcbbab79bb1c38a34"
+        },
+        {
+          "file": "TEST-app.shared.PrivacySafetyTest.xml",
+          "sha256": "6906d8cccb4ef3a373190b2d9a60005bf265c43dacc2a0930498dca5ee149d7b"
+        }
+      ]
+    }
+  },
+  "scope": "Downloaded and verified immutable CI outputs only. No local project rebuild, full test rerun, APK execution, Git ref change or publication."
+}

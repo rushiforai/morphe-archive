@@ -53,7 +53,7 @@ import java.util.WeakHashMap;
  * a clear one and puts the original back, and it judges whether the collapse still pushed the
  * caption or the buttons under the bar.
  */
-final class SeeThroughBottomBar {
+public final class SeeThroughBottomBar {
     /** How far an overlay may reach into the bar, in pixels, before it counts as under it. */
     private static final float SLACK_PX = 2f;
 
@@ -64,10 +64,13 @@ final class SeeThroughBottomBar {
         }
     }
 
-    /** The floating pill's fill: dark and see-through, so the video shows behind the tabs. */
-    static final int PILL_COLOR = 0x99000000;
+    /**
+     * The floating pill's fill: dark and see-through, so the video shows behind the tabs. The
+     * see-through lock prompt wears it too (#587).
+     */
+    public static final int PILL_COLOR = 0x99000000;
     /** The pill's hairline, light enough to find the pill's edge over a dark video. */
-    static final int PILL_EDGE_COLOR = 0x40FFFFFF;
+    public static final int PILL_EDGE_COLOR = 0x40FFFFFF;
     /**
      * The pill where TikTok draws its tabs for a light bar, dark ink as on Home's Community grid
      * (#436): pale, so the dark tabs read, with a dark hairline to find its edge on white.
@@ -75,12 +78,13 @@ final class SeeThroughBottomBar {
     static final int PILL_COLOR_ON_LIGHT = 0xD9FFFFFF, PILL_EDGE_ON_LIGHT = 0x1F000000;
     /**
      * The floating pill's proportions, HushGram's glass tab bar's: 5% of the bar's width clear on
-     * each side and at least 16dp. There's no cap on a wide screen: TikTok spreads its tabs over a
-     * tablet's whole width, and a pill held to a phone's 420dp sat in the middle with the bar
-     * empty on both sides (#567).
+     * each side, at least 16dp and at most 21dp, 5% of a 420dp phone. There's no cap on the pill's
+     * width: TikTok spreads its tabs over a tablet's whole width, and a pill held to a phone's
+     * 420dp sat in the middle with the bar empty on both sides. 5% of a tablet's width still left
+     * about 74dp of empty bar a side in landscape, so the side stops at a phone's gap (#567).
      */
     static final float PILL_SIDE_SHARE = 0.05f;
-    static final int PILL_MIN_SIDE_DP = 16;
+    static final int PILL_MIN_SIDE_DP = 16, PILL_MAX_SIDE_DP = 21;
     /** The clear space under the pill, in dp: a hairline. */
     static final int PILL_GAP_DP = 1;
     /**
@@ -97,8 +101,9 @@ final class SeeThroughBottomBar {
     /** How far the pill keeps from each side of a bar {@code width} pixels wide. */
     static int sidePx(int width, float density) {
         int minimum = Math.round(PILL_MIN_SIDE_DP * density);
+        int maximum = Math.round(PILL_MAX_SIDE_DP * density);
         int byShare = Math.round(width * PILL_SIDE_SHARE);
-        return Math.max(minimum, byShare);
+        return Math.max(minimum, Math.min(maximum, byShare));
     }
 
     /**
@@ -649,6 +654,8 @@ final class SeeThroughBottomBar {
         private int alpha = 255;
         /** True for the white glass over TikTok's light bar (#436). */
         private boolean onLight;
+        /** The lit rim, made the first time Light the glass rim is on. */
+        private GlassEdgeLight edgeLight;
 
         GlassPill(float density) {
             this(density, true);
@@ -707,6 +714,11 @@ final class SeeThroughBottomBar {
             box.inset(in, in);
             canvas.drawRoundRect(box, Math.max(0f, radius - in), Math.max(0f, radius - in), sheen);
             box.set(bounds);
+            // Light the glass rim (#573) on the bar's dark glass; the plain rim where it can't.
+            if (forBar && !onLight && GlassEdgeLight.wanted()) {
+                if (edgeLight == null) edgeLight = new GlassEdgeLight();
+                if (edgeLight.draw(canvas, box, radius, density, alpha)) return;
+            }
             box.inset(rim / 2f, rim / 2f);
             canvas.drawRoundRect(box, Math.max(0f, radius - rim / 2f), Math.max(0f, radius - rim / 2f), edge);
         }
@@ -1629,8 +1641,25 @@ final class SeeThroughBottomBar {
      */
     private static final Map<View, Boolean> CLEAR_BEFORE = new WeakHashMap<>();
 
-    /** Set once a collapse put an overlay under the bar; the spacer then stays as TikTok has it. */
+    /**
+     * How many videos in a row have to put an overlay under the bar before the collapse ends for
+     * good, TikTok anchoring them to the cell's bottom on this phone. One used to be enough
+     * (#582): a single video laid out its own way kept the spacer for the rest of the session,
+     * and only a restart or a repatch brought the video back under the clear bar.
+     */
+    static final int REFUSALS_FOR_GOOD = 3;
+
+    /** Set once {@link #REFUSALS_FOR_GOOD} videos in a row put an overlay under the bar; the spacer then stays as TikTok has it. */
     private static boolean collapseRefused;
+
+    /** The feed cell the pager had settled on at the last pass that saw one. */
+    private static WeakReference<View> settled = new WeakReference<>(null);
+
+    /** Whether the collapse put an overlay under the bar in that cell: its spacer stays while it's shown. */
+    private static boolean settledRefused;
+
+    /** Videos in a row whose overlay went under the bar with the spacer collapsed. */
+    private static int refusalsInARow;
 
     /** The overlay the refusal blamed and where it sat against the bar, for the debug log. */
     private static String blamed = "";
@@ -1644,7 +1673,24 @@ final class SeeThroughBottomBar {
 
     /** Whether the spacer under the video may be collapsed. */
     static boolean collapseAllowed() {
-        return !collapseRefused;
+        return !collapseRefused && !settledRefused;
+    }
+
+    /**
+     * Notes the feed cell the pager has settled on. Moving on from a video that put an overlay
+     * under the bar gives the next one the collapse back, and moving on from one that kept it
+     * starts the count toward {@link #REFUSALS_FOR_GOOD} over.
+     *
+     * @return whether a spacer kept for the cell left behind may now go, which takes a pass
+     */
+    static boolean settledOn(View cell) {
+        View before = settled.get();
+        if (cell == null || cell == before) return false;
+        if (before != null && !settledRefused) refusalsInARow = 0;
+        boolean freed = settledRefused && !collapseRefused;
+        settled = new WeakReference<>(cell);
+        settledRefused = false;
+        return freed;
     }
 
     /** True while a bar's background is held, so the layout pass keeps running to put it back. */
@@ -1655,7 +1701,15 @@ final class SeeThroughBottomBar {
     /** Forgets the verdict and the measurements once the switch is off. */
     static void reset() {
         collapseRefused = false;
+        settledRefused = false;
+        refusalsInARow = 0;
+        settled = new WeakReference<>(null);
         CLEAR_BEFORE.clear();
+    }
+
+    /** Whether the collapse is refused for good, not just for the video shown. */
+    static boolean refusedForGood() {
+        return collapseRefused;
     }
 
     /**
@@ -1761,8 +1815,9 @@ final class SeeThroughBottomBar {
     /**
      * Compares the overlays with the bar. With the spacer in place ({@code collapsed} false) it
      * notes which overlays sit clear of the bar; once the spacer is collapsed it reports true, and
-     * remembers, when one that was clear has moved under it. Views not laid out, hidden, or
-     * entirely above or below the bar (a neighbouring cell) are not judged.
+     * keeps the spacer for the cell settled on (see {@link #settledOn}), when one that was clear
+     * has moved under it. Views not laid out, hidden, or entirely above or below the bar (a
+     * neighbouring cell) are not judged.
      */
     static boolean judge(View bar, List<View> overlays, boolean collapsed) {
         if (bar == null || !bar.isShown() || bar.getHeight() == 0) return false;
@@ -1774,7 +1829,10 @@ final class SeeThroughBottomBar {
             if (!collapsed) {
                 CLEAR_BEFORE.put(overlay, !under);
             } else if (under && Boolean.TRUE.equals(CLEAR_BEFORE.get(overlay))) {
-                collapseRefused = true;
+                if (!settledRefused) {
+                    settledRefused = true;
+                    if (++refusalsInARow >= REFUSALS_FOR_GOOD) collapseRefused = true;
+                }
                 blamed = "0x" + Integer.toHexString(overlay.getId()) + " at " + Math.round(top) + "-"
                         + Math.round(top + overlay.getHeight()) + ", bar top " + Math.round(barTop);
                 return true;

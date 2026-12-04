@@ -29,6 +29,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
+import app.hushgram.extension.instagram.download.DownloadTick;
 import app.hushgram.extension.instagram.download.StoryDownload;
 import app.hushgram.extension.instagram.download.ViewingHistory;
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -186,7 +187,8 @@ public final class StoryDownloadButton {
                 button = create(root.getContext(), reader, on, saver, asker);
                 added = true;
             }
-            StoryButtonRows.place(button, root, row, footer, low, StoryDownloadButton::insert, true);
+            StoryButtonRows.place(button, root, row, footer, low, StoryDownloadButton::insert, true, FamilyNames.STORY_DOWNLOAD);
+            StoryButtonRows.color(button);
             button.setTag(new Bound(media, reel, session));
             button.setVisibility(View.VISIBLE);
         } catch (Throwable failure) {
@@ -194,7 +196,10 @@ public final class StoryDownloadButton {
         }
     }
 
-    /** A tap on [button]: saves its story, unless the switch went off since. Never throws. */
+    /**
+     * A tap on [button]: saves its story, ticking first with Vibrate when you tap Download on
+     * (#792), unless the switch went off since. Never throws.
+     */
     static void tapped(ImageView button, BooleanSupplier on, BiConsumer<View, Object> saver) {
         try {
             if (!(button.getTag() instanceof Bound)) return;
@@ -208,6 +213,7 @@ public final class StoryDownloadButton {
                 return;
             }
             HookStatus.counted(FamilyNames.STORY_DOWNLOAD, "story button tapped");
+            DownloadTick.tick(button, FamilyNames.STORY_DOWNLOAD);
             saver.accept(button, media);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_DOWNLOAD, HOOK, failure);
@@ -357,8 +363,11 @@ public final class StoryDownloadButton {
         button.setTag(null);
     }
 
-    /** A download arrow over a tray, drawn in code: white with a soft shadow, like the header's other buttons. */
-    static final class Arrow extends Drawable {
+    /**
+     * A download arrow over a tray, drawn in code: white with a soft shadow, like the header's other
+     * buttons, or in the color {@link StoryButtonRows#color} gives it.
+     */
+    static final class Arrow extends Drawable implements StoryButtonRows.Colored {
         private final float unit;
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -381,6 +390,14 @@ public final class StoryDownloadButton {
             canvas.drawLine(x - 5.5f * unit, y - 2.5f * unit, x, y + 3 * unit, line);
             canvas.drawLine(x + 5.5f * unit, y - 2.5f * unit, x, y + 3 * unit, line);
             canvas.drawLine(x - 8 * unit, y + 8 * unit, x + 8 * unit, y + 8 * unit, line);
+        }
+
+        @Override
+        public void color(int color) {
+            int now = (line.getColor() & 0xff000000) | (color & 0xffffff);
+            if (line.getColor() == now) return;
+            line.setColor(now);
+            invalidateSelf();
         }
 
         @Override

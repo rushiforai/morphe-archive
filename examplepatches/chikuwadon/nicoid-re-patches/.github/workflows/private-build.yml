@@ -59,7 +59,7 @@ jobs:
           java -cp /tmp/nicoid-cache-tests e.e.a.CacheSupportTest
       - name: Check comment posting video identifiers
         run: |
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20260814/json-20260814.jar -o /tmp/nicoid-posting-json.jar
+          python3 .github/scripts/fetch_ci_test_jar.py org/json/json/20260814/json-20260814.jar /tmp/nicoid-posting-json.jar
           javac -cp /tmp/nicoid-posting-json.jar -d /tmp/nicoid-posting-tests extensions/extension/src/main/java/e/e/a/PostingRules.java porting/tests/PostingRulesTest.java
           java -cp /tmp/nicoid-posting-tests:/tmp/nicoid-posting-json.jar e.e.a.PostingRulesTest
       - name: Check video count order and precision
@@ -81,7 +81,7 @@ jobs:
           java -cp /tmp/nicoid-performance-tests e.e.a.PerformanceTest
       - name: Check paid metadata and badge reuse
         run: |
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20260814/json-20260814.jar -o /tmp/nicoid-json.jar
+          python3 .github/scripts/fetch_ci_test_jar.py org/json/json/20260814/json-20260814.jar /tmp/nicoid-json.jar
           javac -cp /tmp/nicoid-json.jar -d /tmp/nicoid-paid-tests $(find porting/tests/paid-stubs -name '*.java') extensions/extension/src/main/java/e/e/a/PaidVideos.java extensions/extension/src/main/java/e/e/a/UiStrings.java porting/tests/PaidVideosTest.java
           java -cp /tmp/nicoid-paid-tests:/tmp/nicoid-json.jar e.e.a.PaidVideosTest porting/tests/paid-list-fixture.json porting/tests/paid-watch-fixture.json
       - name: Check content filtering and history deletion
@@ -460,6 +460,8 @@ jobs:
           check-latest: true
       - name: Verify patched Java 25 runtime
         run: python3 .github/scripts/verify-java25-cspu.py
+      - name: Check canonical helper ownership before development validation
+        run: python3 porting/tests/VerifyCanonicalHelpers.py
       - name: Check source-only v2 live regression contracts
         run: python3 porting/revisions/v2.0.0-dev.1/tests/verify-dev12.py
       - name: Verify v2.0.1 stable release configuration without publishing
@@ -568,9 +570,9 @@ jobs:
           set -euo pipefail
           revision=porting/revisions/v2.0.0-dev.1
           mkdir -p /tmp/nicoid-v2-jars /tmp/nicoid-v2-classes
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/org/json/json/20260814/json-20260814.jar -o /tmp/nicoid-v2-jars/json.jar
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar -o /tmp/nicoid-v2-jars/junit.jar
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar -o /tmp/nicoid-v2-jars/hamcrest.jar
+          python3 .github/scripts/fetch_ci_test_jar.py org/json/json/20260814/json-20260814.jar /tmp/nicoid-v2-jars/json.jar
+          python3 .github/scripts/fetch_ci_test_jar.py junit/junit/4.13.2/junit-4.13.2.jar /tmp/nicoid-v2-jars/junit.jar
+          python3 .github/scripts/fetch_ci_test_jar.py org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar /tmp/nicoid-v2-jars/hamcrest.jar
           javac --release 8 -cp '/tmp/nicoid-v2-jars/*' -d /tmp/nicoid-v2-classes \
             "$revision/java/e/e/a/NicoliveData.java" \
             "$revision/java/e/e/a/NicoliveCatalog.java" \
@@ -724,8 +726,8 @@ jobs:
           mkdir -p /tmp/nicoid-v2-android-classes
           # NicoLiveSession uses OkHttp from the native APK. CI has no private
           # APK, so supply pinned, API-compatible OkHttp solely for compilation.
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/3.14.9/okhttp-3.14.9.jar -o /tmp/nicoid-v2-okhttp.jar
-          curl -fLs --retry 2 https://repo.maven.apache.org/maven2/com/squareup/okio/okio/1.17.2/okio-1.17.2.jar -o /tmp/nicoid-v2-okio.jar
+          python3 .github/scripts/fetch_ci_test_jar.py com/squareup/okhttp3/okhttp/3.14.9/okhttp-3.14.9.jar /tmp/nicoid-v2-okhttp.jar
+          python3 .github/scripts/fetch_ci_test_jar.py com/squareup/okio/okio/1.17.2/okio-1.17.2.jar /tmp/nicoid-v2-okio.jar
           cp="$revision/tools/android-all-16-robolectric-13921718.jar:/tmp/nicoid-v2-helpers.jar:/tmp/nicoid-v2-okhttp.jar:/tmp/nicoid-v2-okio.jar"
           for jar in "$revision"/deps/*.jar; do cp="$cp:$jar"; done
           java -jar "$revision/tools/ecj.jar" -8 -proc:none -nowarn -cp "$cp" \
@@ -825,6 +827,10 @@ jobs:
             else
               builder=""
             fi
+          fi
+          if [[ "$version" == "2.3.2-dev.1" || "$version" == "2.3.2-dev.2" ]]; then
+            echo "Use the independent cumulative hotfix job; do not distribute raw Gradle MPP."
+            exit 0
           fi
           output="/tmp/nicoid-re-$version.mpp"
           if [[ "$version" == "2.3.0" ]]; then
@@ -1226,7 +1232,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions' || github.ref == 'refs/heads/v2.0.0-dev'
+        if: steps.candidate.outputs.version != '' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions' || github.ref == 'refs/heads/v2.0.0-dev')
         with:
           name: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions') && format('nicoid-re-v{0}-mpp', steps.candidate.outputs.version) || 'nicoid-re-v2.0.0-dev-mpp' }}
           path: /tmp/nicoid-v2-delivery/*
@@ -1235,6 +1241,7 @@ jobs:
           retention-days: 2
 
       - name: Package complete source archives
+        if: github.ref != 'refs/heads/dev' || steps.candidate.outputs.version != ''
         id: source
         shell: bash
         run: |
@@ -1252,6 +1259,7 @@ jobs:
           tar -tzf "/tmp/nicoid-v2-source/nicoid-re-$version-source.tar.gz" > /dev/null
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.source.outputs.version != ''
         with:
           name: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions') && format('nicoid-re-v{0}-source', steps.source.outputs.version) || 'nicoid-re-v2.0.0-dev-source' }}
           path: /tmp/nicoid-v2-source/*-source.zip
@@ -1262,6 +1270,7 @@ jobs:
       # Keep both source formats, but avoid forcing every user to download
       # both copies when only ZIP or tar.gz is required.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.source.outputs.version != ''
         with:
           name: ${{ (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feature/bulk-video-list-actions') && format('nicoid-re-v{0}-source-targz', steps.source.outputs.version) || 'nicoid-re-v2.0.0-dev-source-targz' }}
           path: /tmp/nicoid-v2-source/*-source.tar.gz
@@ -1270,31 +1279,75 @@ jobs:
           retention-days: 2
 
   v231-hotfix:
-    name: Build v2.3.1 hotfix candidate (no publication)
+    name: Build cumulative hotfix candidate (no publication)
     if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
       contents: read
       packages: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The integration artifact includes a diff from the exact reviewed dev.2 commit.
+          fetch-depth: 0
+      - name: Reuse exact verified dev.6 for the bounded dev.8 overlay
+        id: dependency_reuse
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          anchor=8a1f472ad0a2e5170fd972d05c0e3b819cb5ff9d
+          if ! git merge-base --is-ancestor "$anchor" HEAD || ! git diff --quiet "$anchor" HEAD -- . ':(exclude).github/workflows/private-build.yml' ':(exclude)porting/revisions/v2.3.2-dev.8/**' ':(exclude)extensions/extension/src/main/java/e/e/a/PageCache.java'; then
+            echo "Not the bounded dev.8 overlay; use the full reconstruction path"
+            exit 0
+          fi
+          w="$RUNNER_TEMP/v231"
+          mkdir -p "$w/dependency-audit"
+          if gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15675087946/zip" > "$w/dev6-audit-input.zip"; then
+            python3 - "$w" <<'PY'
+          import hashlib, sys
+          from pathlib import Path
+          from zipfile import ZipFile
+          w=Path(sys.argv[1])
+          name="nicoid-re-v2.3.2-dev.6.mpp"
+          with ZipFile(w/"dev6-audit-input.zip") as z:
+              assert z.namelist()==[name] and z.testzip() is None
+              data=z.read(name)
+          assert hashlib.sha256(data).hexdigest()=="e0f7101164ff4c8fa26ec8c67a8b633c5364abc55b488880cbb195cee0b92188"
+          (w/name).write_bytes(data)
+          PY
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -f "$w/dev6-audit-input.zip"
+            echo "Pinned artifact unavailable; reconstruct and verify the baseline"
+          fi
       - name: Check hotfix version
         id: version
+        if: steps.dependency_reuse.outputs.reused != 'true'
         shell: bash
         run: |
           version=$(sed -nE 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+)[[:space:]]*$/\1/p' gradle.properties)
-          if [[ "$version" =~ ^2\.3\.1-dev\.[0-9]+$ ]]; then
+          if [[ "$version" =~ ^2\.3\.1-dev\.[0-9]+$ || "$version" == "2.3.2-dev.1" || "$version" == "2.3.2-dev.2" ]]; then
             echo "build=true" >> "$GITHUB_OUTPUT"
             echo "version=$version" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: steps.version.outputs.build == 'true'
+        if: steps.version.outputs.build == 'true' || steps.dependency_reuse.outputs.reused == 'true'
         with:
           distribution: temurin
           java-version: '21'
+      - name: Test ambient overlay on the actual cumulative source before downloading tools
+        if: startsWith(steps.version.outputs.version, '2.3.2-dev.')
+        run: python3 porting/revisions/v2.3.2-dev.1/test_ambient_pacing.py
+      - name: Test Cast inventory and conservative pruning
+        if: steps.version.outputs.version == '2.3.2-dev.2'
+        run: |
+          python3 porting/revisions/v2.3.2-dev.2/test_cast_optimize.py
+          python3 porting/revisions/v2.3.2-dev.2/test_kotlin_fetch.py
       - name: Rebuild development MPP from pinned inputs
         if: steps.version.outputs.build == 'true'
         shell: bash
@@ -1311,18 +1364,87 @@ jobs:
           python3 "$r/tools/prepare_ci.py" "$w" --android-jar "$android"
           cd "$w"
           python3 "$r/tools/fetch_kotlin.py" tools/kotlin
-          bash "$r/tools/compile.sh" "$r/patch-implementation" compiled
+          # Reconstruct the historical baseline with its exact historical host
+          # sources, not the current compatibility fix.
+          if [[ "${{ steps.version.outputs.version }}" == "2.3.2-dev.2" ]]; then
+            mkdir -p "$w/baseline-host"
+            git -C "$GITHUB_WORKSPACE" archive 16f637b55106b8cf3df790997efeae6ae9ea83e5 porting/revisions/v2.3.0-release/patch-implementation | tar -x -C "$w/baseline-host"
+            bash "$r/tools/compile.sh" "$w/baseline-host/porting/revisions/v2.3.0-release/patch-implementation" compiled
+          else
+            bash "$r/tools/compile.sh" "$r/patch-implementation" compiled
+          fi
           python3 "$r/tools/stage.py" "$w/smali" "$w/resources" "${{ steps.version.outputs.version }}"
           mkdir -p delivery
           python3 "$r/pack.py" "$w/resources" "$w/compiled" "delivery/nicoid-re-v${{ steps.version.outputs.version }}.mpp" "${{ steps.version.outputs.version }}"
           python3 "$GITHUB_WORKSPACE/.github/scripts/verify_android_mpp.py" "delivery/nicoid-re-v${{ steps.version.outputs.version }}.mpp" "${{ steps.version.outputs.version }}"
           (cd delivery && sha256sum *.mpp > SHA256SUMS)
+      - name: Verify v2.3.2 ambient candidate against published v2.3.1
+        if: steps.version.outputs.version == '2.3.2-dev.1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/v231"
+          curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 180 https://github.com/chikuwadon/nicoid-re-patches/releases/download/v2.3.1/patches-2.3.1.mpp -o "$w/published.mpp"
+          python3 porting/revisions/v2.3.2-dev.1/verify_candidate.py "$w/published.mpp" "$w/delivery/nicoid-re-v2.3.2-dev.1.mpp" "$w/smali" "$w/delivery/verification.json"
+          cp "$w/ambient-source.diff" "$w/delivery/"
+      - name: Verify Cast optimization against exact device-reviewed dev.1 candidate
+        if: steps.version.outputs.version == '2.3.2-dev.2'
+        shell: bash
+        run: |
+          set -euo pipefail
+          r="$GITHUB_WORKSPACE/porting/revisions/v2.3.0-release"
+          w="$RUNNER_TEMP/v231"
+          python3 "$r/tools/stage.py" "$w/smali" "$w/dev1-resources" 2.3.2-dev.1
+          python3 "$r/pack.py" "$w/dev1-resources" "$w/compiled" "$w/dev1.mpp" 2.3.2-dev.1
+          python3 porting/revisions/v2.3.2-dev.2/verify_candidate.py "$w/dev1.mpp" "$w/delivery/nicoid-re-v2.3.2-dev.2.mpp" "$w/smali" "$w/cast-optimization.json" "$w/delivery/verification.json"
+          cp "$w/cast-optimization.json" "$w/ambient-source.diff" "$w/delivery/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.version.outputs.build == 'true'
+        if: steps.version.outputs.build == 'true' && steps.version.outputs.version != '2.3.2-dev.2'
         with:
           name: nicoid-re-v${{ steps.version.outputs.version }}-hotfix-mpp
-          path: ${{ runner.temp }}/v231/delivery/*
+          path: ${{ runner.temp }}/v231/delivery/*.mpp
           if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.build == 'true' && steps.version.outputs.version != '2.3.2-dev.2'
+        with:
+          name: nicoid-re-v${{ steps.version.outputs.version }}-hotfix-verification
+          path: |
+            ${{ runner.temp }}/v231/delivery/SHA256SUMS
+            ${{ runner.temp }}/v231/delivery/*.json
+            ${{ runner.temp }}/v231/delivery/*.diff
+          if-no-files-found: error
+          retention-days: 3
+      - name: Build gated v2.3.2-dev.3 R8 integration candidate
+        id: cast_integration
+        if: steps.version.outputs.version == '2.3.2-dev.2'
+        shell: bash
+        run: bash porting/revisions/v2.3.2-dev.3/build_integration.sh "$RUNNER_TEMP/v231"
+      - name: Build Patcher 2.8.1 compatibility candidate
+        id: morphe_compatibility
+        if: steps.cast_integration.outcome == 'success'
+        shell: bash
+        run: bash porting/revisions/v2.3.2-dev.6/build_candidate.sh "$RUNNER_TEMP/v231"
+      - name: Build and verify dev.8 cache regression candidate
+        id: quality_dev8
+        if: steps.dependency_reuse.outputs.reused == 'true' || steps.morphe_compatibility.outcome == 'success'
+        shell: bash
+        run: bash porting/revisions/v2.3.2-dev.8/build_candidate.sh "$RUNNER_TEMP/v231"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.quality_dev8.outcome == 'success'
+        with:
+          name: nicoid-re-v2.3.2-dev.8-hotfix-mpp
+          path: ${{ runner.temp }}/v231/dev8-delivery/*.mpp
+          if-no-files-found: error
+          retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (steps.dependency_reuse.outputs.reused == 'true' || steps.version.outputs.version == '2.3.2-dev.2')
+        with:
+          name: nicoid-re-v2.3.2-dev.8-verification
+          path: |
+            ${{ runner.temp }}/v231/dev8-audit/*
+            ${{ runner.temp }}/v231/dev6-audit/*
+          if-no-files-found: warn
           retention-days: 3
       - name: Verify stable candidate against the recorded dev.2 MPP
         if: steps.version.outputs.version == '2.3.1-dev.2'
@@ -1342,6 +1464,17 @@ jobs:
         if: steps.version.outputs.version == '2.3.1-dev.2'
         with:
           name: nicoid-re-v2.3.1-stable-candidate-NOT-PUBLISHED
-          path: ${{ runner.temp }}/v231/stable-delivery/*
+          path: ${{ runner.temp }}/v231/stable-delivery/*.mpp
           if-no-files-found: error
           retention-days: 3
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.version.outputs.version == '2.3.1-dev.2'
+        with:
+          name: nicoid-re-v2.3.1-stable-candidate-verification
+          path: |
+            ${{ runner.temp }}/v231/stable-delivery/SHA256SUMS
+            ${{ runner.temp }}/v231/stable-delivery/verification.json
+          if-no-files-found: error
+          retention-days: 3
+

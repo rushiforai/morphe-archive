@@ -247,6 +247,9 @@ static bool  g_scrollingDown  = false;
 static bool  g_trackingFall   = false;
 static float g_fallStartWorld = 0.0f;
 static bool  g_gameOverArmed  = false;
+// Set when vanilla triggerGameOver ends the run (phase 7). A revive item (resurrect barrel,
+// ninja/pirates resurrect) returns the same run to phase 6 without resetLevel.
+static bool  g_runEnded      = false;
 
 // Foldable Seamless Cylindrical View state
 static float g_fullW   = 320.0f;
@@ -930,6 +933,7 @@ static void hook_resetLevel(void* game) {
     g_trackingFall   = false;
     g_fallStartWorld = 0.0f;
     g_gameOverArmed  = false;
+    g_runEnded       = false;
     orig_resetLevel(game);
 }
 
@@ -1411,6 +1415,19 @@ static void hook_updateGameplay(void* game) {
                        field<int>(game, offsets::kIsAbductedUFO) |
                        field<int>(game, offsets::kIsHitOtherHazard);
 
+    // Vanilla revive: the run that triggerGameOver ended is playing again. Give back one life
+    // (it regenerates like any other) so Endless Fall resumes instead of staying disarmed.
+    if (g_runEnded && phase == 6 && falling_dead == 0 && black_hole == 0 && hit_hazard == 0) {
+        g_runEnded          = false;
+        g_gameOverArmed     = false;
+        g_lives             = std::max(g_lives, 1);
+        g_lifeRecoverTarget = std::max(0.0f, field<float>(game, offsets::kScore)) +
+                              static_cast<float>(kLifeRecoverStep);
+        g_invulnTimer       = kInvulnDuration;
+        g_trackingFall      = false;
+        LOGI("Revive detected (phase 6 after game over) -> lives=%d, Endless Fall re-armed", g_lives);
+    }
+
     if (phase == 6 && is_playing == 1 && falling_dead == 0 && black_hole == 0 &&
         hit_hazard == 0 && g_lives > 0 && !g_gameOverArmed) {
         float& dy = field<float>(game, offsets::kDoodlerY);
@@ -1572,6 +1589,8 @@ static void hook_triggerGameOver(void* game) {
         score = g_peakScore;
     }
     orig_triggerGameOver(game);
+    g_runEnded = true;
+    LOGI("Game over (phase=%d, lives=%d)", field<int>(game, offsets::kPhase), g_lives);
 }
 
 // The Doodler is drawn by renderWorld through drawSprite from a few call sites that pick the
@@ -1605,7 +1624,14 @@ static void hook_drawSprite(const void* sprite, int a, int flip, float x, float 
 }
 
 static void hook_renderHUD(void* game, int flag) {
+    // The vanilla score is height based and drops while Endless Fall scrolls back down.
+    // Show the run's peak instead: vanilla renderHUD prints game+0x740 (read at 0x30e450),
+    // so swap it in only for the draw and restore the live value for game logic.
+    float& score = field<float>(game, offsets::kScore);
+    const float live_score = score;
+    if (g_peakScore > score) score = g_peakScore;
     orig_renderHUD(game, flag);
+    score = live_score;
 
     int phase = field<int>(game, offsets::kPhase);
     if (phase == 6 || phase == 10) {
@@ -1625,7 +1651,7 @@ static void hook_renderHUD(void* game, int flag) {
         if (g_doodlerSprite) doodler_sprite = g_doodlerSprite;  // what renderWorld actually drew this frame
 
         hud_draw::render_overlay(
-            g_lives, kMaxLives, static_cast<int>(g_peakScore),
+            g_lives, kMaxLives,
             screen_left, screen_width, screen_h, top_inset,
             g_invulnTimer, g_damageFlash, doodler_sprite, g_extraX);
     }

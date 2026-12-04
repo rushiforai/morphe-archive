@@ -22,6 +22,8 @@ import android.widget.TextView;
 import com.facebook.graphql.model.GraphQLComment;
 import com.facebook.graphql.model.GraphQLPagesYouMayLikeFeedUnit;
 import com.facebook.graphql.model.GraphQLStory;
+import com.facebook.timeline.api.RelationshipType;
+import com.facebook.timeline.fragment.ProfileFragment;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -177,6 +179,9 @@ public class ColdStartHooksTest {
     /** Stands in for Facebook's font family enum: only the constant's name matters to the swap. */
     enum FontFamily { OPTIMISTIC_TEXT_APP_BOLD }
 
+    /** Stands in for the Reels footer status enum: only the constant's name matters to the room. */
+    enum ColdFooterStatus { HIDDEN }
+
     /** Stands in for the obfuscated ad item base class; the patch passes its binary name. */
     public static class AdBase {
     }
@@ -229,6 +234,8 @@ public class ColdStartHooksTest {
         ReturnRefresh.uiHidden();
         assertFalse("a return before the context held the foreground auto-scroll", ReturnRefresh.holdAutoScroll());
         assertFalse("a feed left before the context skipped its teardown", ReturnRefresh.keepFeedWhileAway());
+        assertFalse("a picture sync before the context kept a friend's profile in place",
+                ReturnRefresh.keepProfileOnPictureSync(new ProfileFragment(RelationshipType.FRIEND), "A04"));
         assertFalse("a Home tab entry before the context held its hot load", ReturnRefresh.holdTabEntryHotLoad());
         assertFalse("a Back on Home before the context kept the feed where it was", HomeBack.holdScrollToTop());
         assertFalse(FeedGuardForTests.hides(Category.ORGANIC, new GraphQLStory(), FeedGuardForTests.detectedInfo(true)));
@@ -321,6 +328,7 @@ public class ColdStartHooksTest {
         assertFalse("a saved video tapped before the context stayed in the player", SavedVideos.staysInPlayer("vod_watchfeed_saved"));
         assertTrue("an idle answer before the context was dropped", StillWatching.idle(1));
         assertFalse("a reel before the context filled the screen", ReelFillForTests.fillsAFullScreenReel());
+        assertFalse("a reel before the context moved from Facebook's place", ReelFillForTests.centersATallFilledReel());
         assertFalse("a batch of watched reels sent before the context was held back", SeenStateSendForTests.heldBack());
         assertFalse("a Reels rerank before the context put the newest first", NewestReelsForTests.putsTheNewestFirst());
         assertFalse("a double-tap skip test read before the context was turned on", DoubleTapSkip.flag(false));
@@ -356,6 +364,8 @@ public class ColdStartHooksTest {
         assertFalse("a reel's bar kept full size before the context said yes", ProgressBar.keepsReelBar());
         assertFalse("a fade timer skipped before the context said yes", ProgressBar.keepsControls());
         assertFalse("a reel's caption lifted before the context said yes", ProgressBar.liftsFooter());
+        ProgressBar.footerStatus(ColdFooterStatus.HIDDEN);
+        assertEquals("a playing reel's caption given room before the context said yes", 0f, ProgressBar.playingRoom(45f), 0f);
         assertFalse("a short reel's faded bar skipped before the context said yes", ProgressBar.noFadedBar());
         assertFalse("a carrier banner before the context was hidden", CarrierBanners.hides("zorp_paid_mode_banner"));
         assertTrue("a haptic before the context was held back", Haptics.performHapticFeedback(new android.view.View(app) {
@@ -405,6 +415,8 @@ public class ColdStartHooksTest {
         assertFalse("a story's Follow button drawn before the context drew nothing", StoryViewerCleanup.hideFollow());
         assertFalse("a story's reply bar drawn before the context drew nothing", StoryViewerCleanup.hideReplyBar());
         assertTrue("a story page opened before the context skipped its Up next card", StoryViewerCleanup.showUpNext(true));
+        assertFalse("someone's last story before the context skipped the Up next chooser",
+                StoryViewerCleanup.hideUpNextChooser());
         assertTrue("a Page's story built before the context got the time", StoryViewerCleanup.hideTime(true));
         assertFalse("a Page's story header built before the context read its line", StoryViewerCleanup.showsTimeLine("10h"));
         assertFalse("a story played before the context got a progress bar", StoryProgressBarForTests.drawsABar());
@@ -421,6 +433,7 @@ public class ColdStartHooksTest {
         assertEquals("a comment drawn before the context lost its picture", "picture",
                 ProfilePictures.commentPicture("picture"));
         assertFalse("a reel drawn before the context lost its picture", ProfilePictures.reelPictureHidden(false));
+        assertEquals("a group reel drawn before the context got a corner", 0, ProfilePictures.reelGroupPictureCorner());
         assertFalse(PlayerSourcesForTests.recordsAPlayer());
         assertFalse("a post menu built before the context got the video item", VideoMenuItemForTests.addsAnItem());
         assertFalse("a viewer menu built before the context got the video row", VideoMenuItemForTests.addsTheViewerRow());

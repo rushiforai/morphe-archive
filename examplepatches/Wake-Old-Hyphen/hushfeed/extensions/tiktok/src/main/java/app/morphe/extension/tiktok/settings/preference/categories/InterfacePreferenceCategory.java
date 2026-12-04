@@ -15,6 +15,7 @@ import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.tiktok.captions.CaptionStyle;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.feed.BurnInGuard;
+import app.morphe.extension.tiktok.feed.AuthorRegion;
 import app.morphe.extension.tiktok.feed.FeedTextSize;
 import app.morphe.extension.tiktok.feed.GridSort;
 import app.morphe.extension.tiktok.interaction.GestureActions;
@@ -23,6 +24,7 @@ import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
+import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
 import app.morphe.extension.tiktok.settings.preference.PopupLabelChecklistPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
@@ -396,8 +398,10 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                 ));
             }
         }
-        // TikTok Lite's Always show publish date has no profile grid hooks (#502).
-        if (SettingsStatus.alwaysShowPublishDateEnabled && SettingsStatus.publishDateGridsEnabled) {
+        // TikTok Lite's profile grids are its own: its cell takes the dates, lengths and hidden
+        // counts (#588), but none of the corner, gap or sort hooks below (#502).
+        if (SettingsStatus.alwaysShowPublishDateEnabled
+                && (SettingsStatus.publishDateGridsEnabled || SettingsStatus.liteGridDatesEnabled)) {
             addPreference(new TogglePreference(
                     context,
                     "Show dates on profile grids",
@@ -426,6 +430,8 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Takes the view count and its play icon off each video on profile grids. Dates, lengths and the engagement rate you turned on move up in its place.",
                     Settings.HIDE_GRID_VIEW_COUNT
             ));
+        }
+        if (SettingsStatus.alwaysShowPublishDateEnabled && SettingsStatus.publishDateGridsEnabled) {
             addPreference(new TogglePreference(
                     context,
                     "Round the corners on profile grids",
@@ -548,6 +554,17 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Shows the country's two letters next to its flag, so a flag you don't recognize still tells you where it is.",
                     Settings.REGION_FLAG_WITH_CODE
             ));
+            addPreference(new ChoicePreference(context, "Country code letters", Settings.REGION_CODE_LETTERS,
+                    new String[]{"Two letters", "Three letters"},
+                    new String[]{AuthorRegion.LETTERS_TWO, AuthorRegion.LETTERS_THREE})
+                    .withNote("Two letters reads US, three reads USA. It applies by the creator's name, by a commenter's time and in Account facts."));
+            addPreference(new InputTextPreference(
+                    context,
+                    "Keep two letters for",
+                    "Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.",
+                    Settings.REGION_CODE_KEEP_TWO)
+                    .withCheck(AuthorRegion::keepTwoProblem)
+                    .withNameKeyboard());
         }
         // TikTok Lite (#502) only adds the country after the date by the creator's name.
         if (SettingsStatus.authorRegionEnabled && SettingsStatus.authorRegionFullRowEnabled) {
@@ -1113,6 +1130,12 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Bend the video at the edges",
                     "The glass pill's edges bend the blurred feed video behind them, like the rim of real glass, and its colors come through a little richer. Needs Blur the video behind the bar and Android 13 and up.",
                     Settings.GLASS_REFRACTION
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Light the glass rim",
+                    "Light the main feed's glass pill from the top left, so its rim shines on the curve facing the light and stays faint where it turns away, in place of the plain bright line along the top. Needs Liquid glass look and Android 13 and up.",
+                    Settings.GLASS_EDGE_LIGHT
             ));
             addPreference(new TogglePreference(
                     context,

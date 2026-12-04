@@ -15,10 +15,14 @@ public final class GboardRamblerOfficialSelectionRuntimeTest {
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(false);
         Assert.assertFalse(
                 GboardRamblerOfficialSelectionRuntime.shouldEnableAgenticDictation());
+        Assert.assertFalse(
+                GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
 
         GboardRamblerOfficialSelectionRuntime.updateOfficialSelection(true);
         Assert.assertTrue(
                 GboardRamblerOfficialSelectionRuntime.shouldEnableAgenticDictation());
+        Assert.assertTrue(
+                GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
     }
 
     @Test
@@ -29,6 +33,8 @@ public final class GboardRamblerOfficialSelectionRuntimeTest {
 
         Assert.assertTrue(
                 GboardRamblerOfficialSelectionRuntime.shouldEnableAgenticDictation());
+        Assert.assertFalse(
+                GboardRamblerOfficialSelectionRuntime.isRamblerSelectedForProcess());
         GboardRamblerOfficialSelectionRuntime.exitVoiceSettingsScope();
         Assert.assertTrue(
                 GboardRamblerOfficialSelectionRuntime.shouldEnableAgenticDictation());

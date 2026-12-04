@@ -31,6 +31,8 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.direct.ChatAccounts;
@@ -153,6 +155,12 @@ public final class DownloadHistory {
 
     /** The file the list was read from, or null before it's read. */
     private static File loadedFrom;
+
+    /**
+     * {@link #loadedFrom} once that read has finished, for a bind that never waits on {@link #LOCK}
+     * while the file is read.
+     */
+    private static volatile File readFrom;
 
     /** Lines in the file, removals included, so it's rewritten once it has grown well past the list. */
     private static int lines;
@@ -342,6 +350,7 @@ public final class DownloadHistory {
                 AGAIN.clear();
                 lines = 0;
                 loadedFrom = file;
+                readFrom = file;
                 File work = new File(file.getParentFile(), FILE + ".tmp");
                 if (work.exists() && !work.delete()) return false;
                 return !file.exists() || file.delete();
@@ -368,6 +377,98 @@ public final class DownloadHistory {
         }
     }
 
+    /**
+     * Whether anything of the media with Instagram's id [mediaId], its [page] in a carousel or 0, was
+     * saved for the account in front, of any kind, for Mark what you've saved (#792). Answers from
+     * memory only and doesn't ask the gallery, so it's quick enough for a bind: until the list is
+     * read it answers no and has it read off the main thread. False with Skip what's already saved
+     * off. Never throws.
+     */
+    static boolean remembersAny(Context application, String mediaId, int page) {
+        return mark(application, mediaId, page) == Mark.SAVED;
+    }
+
+    /** What {@link #mark} found for a reel. */
+    enum Mark {
+        /** Skip what's already saved off, or nothing to look up. */
+        OFF("off"),
+        /** The list isn't in memory yet; it's being read off the main thread. */
+        NOT_READ("list not read yet"),
+        SAVED("saved before"),
+        NOT_SAVED("not saved before");
+
+        final String words;
+
+        Mark(String words) {
+            this.words = words;
+        }
+    }
+
+    /**
+     * {@link #remembersAny}'s answer, with why when it's no. It never waits on the file: the list
+     * counts as in memory once any read of it has finished, a save's own read included, so a read
+     * asked for here and still waiting its turn behind other background work never keeps a reel
+     * saved since then from its dot (#792).
+     */
+    static Mark mark(Context application, String mediaId, int page) {
+        if (application == null || mediaId == null || mediaId.isEmpty() || !on()) return Mark.OFF;
+        try {
+            // Instagram's <pk>_<owner's id> to the pk a key holds, as the save itself does.
+            PostDetails details = PostDetails.of(mediaId, null, null);
+            if (!details.hasVideoId()) return Mark.NOT_SAVED;
+            File file = file(application);
+            if (!file.equals(readFrom)) {
+                readSoon(application);
+                return Mark.NOT_READ;
+            }
+            String start = owner() + '/' + details.videoId + '/' + page + '/';
+            synchronized (LOCK) {
+                for (Kind kind : Kind.values()) {
+                    if (ENTRIES.containsKey(start + kind.code)) return Mark.SAVED;
+                }
+                return Mark.NOT_SAVED;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "download history mark", failure);
+            return Mark.OFF;
+        }
+    }
+
+    /** Remembered saves, all accounts, or -1 before the list is read. Never waits on the file. */
+    static int remembered(Context application) {
+        if (application == null || !file(application).equals(readFrom)) return -1;
+        synchronized (LOCK) {
+            return ENTRIES.size();
+        }
+    }
+
+    /** Set from when {@link #readSoon} asks for a read until that read has run. */
+    private static final AtomicBoolean READING = new AtomicBoolean();
+
+    /** Runs a task off the main thread, answering whether it was queued. Tests hold the tasks. */
+    static volatile Predicate<Runnable> background = Utils::runOnBackgroundThread;
+
+    /** Reads the list into memory off the main thread, one read asked for at a time. */
+    private static void readSoon(Context application) {
+        if (!READING.compareAndSet(false, true)) return;
+        boolean queued = false;
+        try {
+            queued = background.test(() -> {
+                try {
+                    synchronized (LOCK) {
+                        load(application);
+                    }
+                } catch (Throwable failure) {
+                    HookStatus.threw(FAMILY, "download history read", failure);
+                } finally {
+                    READING.set(false);
+                }
+            });
+        } finally {
+            if (!queued) READING.set(false);
+        }
+    }
+
     /** Forgets what's in memory, so the next ask reads the file again, and every waiting second ask. */
     static void forgetForTests() {
         synchronized (LOCK) {
@@ -376,8 +477,11 @@ public final class DownloadHistory {
             SAVING.clear();
             lines = 0;
             loadedFrom = null;
+            readFrom = null;
+            READING.set(false);
         }
         accounts = DownloadHistory::accountInFront;
+        background = Utils::runOnBackgroundThread;
     }
 
     // ---------------------------------------------------------------- the gallery
@@ -450,18 +554,23 @@ public final class DownloadHistory {
         ENTRIES.clear();
         lines = 0;
         loadedFrom = file;
-        if (!file.isFile()) return;
-        try (Reader in = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-            Lines each = new Lines(in);
-            String line;
-            while (lines < MAX_LINES_READ && (line = each.next()) != null) {
-                lines++;
-                read(line);
-                dropOldest();
+        readFrom = null;
+        try {
+            if (!file.isFile()) return;
+            try (Reader in = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+                Lines each = new Lines(in);
+                String line;
+                while (lines < MAX_LINES_READ && (line = each.next()) != null) {
+                    lines++;
+                    read(line);
+                    dropOldest();
+                }
+                if (each.damaged) lines = Math.max(lines, 2 * MAX_ENTRIES);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "download history read", failure);
             }
-            if (each.damaged) lines = Math.max(lines, 2 * MAX_ENTRIES);
-        } catch (Throwable failure) {
-            HookStatus.threw(FAMILY, "download history read", failure);
+        } finally {
+            readFrom = file;
         }
     }
 

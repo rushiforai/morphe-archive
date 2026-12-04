@@ -17,7 +17,7 @@ import android.widget.TextView;
  * <p>This is a deliberately small reimplementation of the layout used by
  * hxreborn's patches menu (GPL-3.0), not a copy of its shared library.
  */
-public class SettingsStyle {
+public final class SettingsStyle {
 
     public static final int SCREEN_INSET_DP = 16;
     public static final int CARD_RADIUS_DP = 16;
@@ -25,15 +25,14 @@ public class SettingsStyle {
     public static final int APP_BAR_HEIGHT_DP = 64;
     public static final int BACK_TOUCH_TARGET_DP = 48;
 
-    public final Context context;
-    public final boolean dark;
+    private final Context context;
     public final int screenBackground;
     public final int cardSurface;
     public final int divider;
     public final int primaryText;
     public final int secondaryText;
     public final int accent;
-    public final Typeface regularTypeface;
+    private final Typeface regularTypeface;
     public final Typeface mediumTypeface;
 
     private final int rippleColor;
@@ -49,7 +48,6 @@ public class SettingsStyle {
                          Typeface regularTypeface,
                          Typeface mediumTypeface) {
         this.context = context;
-        this.dark = dark;
         this.screenBackground = screenBackground;
         this.cardSurface = cardSurface;
         this.divider = divider;

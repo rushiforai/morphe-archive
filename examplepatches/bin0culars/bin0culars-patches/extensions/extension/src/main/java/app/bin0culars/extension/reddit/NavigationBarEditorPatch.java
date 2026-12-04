@@ -14,7 +14,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import kotlin.jvm.functions.Function0;
 
 @SuppressWarnings("unused")
 public final class NavigationBarEditorPatch {
@@ -88,7 +87,7 @@ public final class NavigationBarEditorPatch {
     }
 
     public static int getMaxVisibleTabs(boolean searchInBar) {
-        if (GlassSearch.isSettingEnabled() && !GlassSearch.isTablet(null) && !searchInBar) {
+        if (GlassSearch.isSettingEnabled() && !searchInBar) {
             return 5;
         }
         return 6;
@@ -103,10 +102,7 @@ public final class NavigationBarEditorPatch {
                 NavigationShortcuts.clearHighlight();
             }
             if (model != null && model == searchTabModel) {
-                Function0<?> action = GlassSearch.getSearchAction();
-                if (action != null) {
-                    action.invoke();
-                }
+                GlassSearch.invokeSearchAction();
                 return true;
             }
             return false;

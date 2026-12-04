@@ -252,227 +252,9 @@ final class LocalAnalysisFlow {
             // Where Lichess marked a move, chess.com shows Lichess's better move; Stockfish keeps off it.
             if (lichess) GameReview.setLichessReview(fens, data);
 
-            // Map Stockfish analysis outputs to AnalyzedGameData's AnalyzedPositions
-            Class<?> apClass = types.agd("$AnalyzedPosition");
-            Class<?> colorClass = Class.forName("com.chess.entities.Color");
-            Class<?> pmClass = types.agd("$AnalyzedPosition$PlayedMove");
-            Class<?> smClass = types.agd("$AnalyzedPosition$SuggestedMove");
-            Class<?> bmClass = types.agd("$AnalyzedPosition$BestMove");
-            Class<?> scClass = types.agd("$AnalyzedPosition$Scenarios");
-            Class<?> evalClass = types.agd("$AnalyzedPosition$Eval");
-
-            Constructor<?> apConstructor = apClass.getConstructor(colorClass, pmClass, smClass, bmClass, String.class, scClass);
-            // PlayedMove: (depth, score, mateIn, moveLan, eval, speech, coachEmotion, skills, skillsHash, boardMarkings)
-            // Everything after the first 7 parameters is optional and defaults to null/empty.
-            Constructor<?> pmConstructor = AppTypes.primaryCtor(pmClass);
-            Constructor<?> smConstructor = smClass.getConstructor(
-                float.class, Integer.class, String.class, evalClass, List.class, String.class
-            );
-            Constructor<?> bmConstructor = bmClass.getConstructor(String.class);
-            Constructor<?> scConstructor = scClass.getConstructor(boolean.class, boolean.class);
-            Constructor<?> evalConstructor = evalClass.getConstructor(List.class, int.class);
-
-            Object colorWhite = Enum.valueOf((Class<Enum>) colorClass, "WHITE");
-            Object colorBlack = Enum.valueOf((Class<Enum>) colorClass, "BLACK");
-
-            List<Object> positions = new ArrayList<>();
-            // Tally order matches MovesTally: book, brilliant, greatFind, best, excellent, good,
-            // inaccuracy, mistake, blunder, forced, miss
-            int[] wT = new int[11];
-            int[] bT = new int[11];
-
-            // Starting position (index 0)
-            Object startSuggestedMove = null;
-            Object startBestMove = null;
-            if (data.startBest != null) {
-                List<String> startPv = data.startLine.isEmpty() ? Collections.singletonList(data.startBest) : data.startLine;
-                startSuggestedMove = smConstructor.newInstance(
-                    data.startScore,
-                    data.startMate != 0 ? data.startMate : null,
-                    data.startBest,
-                    evalConstructor.newInstance(startPv, pvCutoff(startPv)),
-                    new ArrayList<>(),
-                    null
-                );
-                startBestMove = bmConstructor.newInstance(data.startBest);
-            }
-            positions.add(apConstructor.newInstance(
-                colorWhite, null, startSuggestedMove, startBestMove, null,
-                scConstructor.newInstance(false, false)
-            ));
-
-            for (int i = 0; i < totalMoves; i++) {
-                ReviewData.Ply ply = data.plies[i];
-                String playedLan = playedLans[i];
-                boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
-                Object color = isWhite ? colorWhite : colorBlack;
-
-                // Lichess marks inaccuracies, mistakes and blunders (a lost forced mate shows as a
-                // Miss); moves of the opening Lichess names are Book and the engine's own best move
-                // is Best. Local Stockfish marks the rest Excellent or Good, as chess.com would;
-                // Lichess's review leaves them unmarked, as Lichess does.
-                String classification = ply.miss ? LichessMath.MISS : ply.judgment != null ? ply.judgment
-                    : i < bookPlies ? LichessMath.BOOK : ply.best ? LichessMath.BEST
-                    : lichess ? LichessMath.EXCELLENT
-                    : LichessMath.unjudged(ply.scoreBefore, ply.mateBefore, ply.scoreAfter, ply.mateAfter, isWhite);
-                int[] tally = isWhite ? wT : bT;
-                tally[tallyIndex(classification)]++;
-
-                // Played move: its line starts with the played move (the app replays it from the
-                // position before the move).
-                String safePlayed = playedLan != null ? playedLan : (ply.bestMove != null ? ply.bestMove : "");
-                List<String> playedPv = new ArrayList<>();
-                playedPv.add(safePlayed);
-                for (int k = 0; k < ply.lineAfter.size() && k < 7; k++) playedPv.add(ply.lineAfter.get(k));
-                Integer playedMateIn = ply.mateAfter != 0 ? ply.mateAfter : null;
-                Object[] pmArgs = new Object[pmConstructor.getParameterTypes().length];
-                for (int k = 0; k < pmArgs.length; k++) pmArgs[k] = AppTypes.defaultFor(pmConstructor.getParameterTypes()[k]);
-                pmArgs[0] = String.valueOf(ply.depth);                                // depth
-                pmArgs[1] = ply.scoreAfter;                                           // score
-                pmArgs[2] = playedMateIn;                                             // mateIn
-                pmArgs[3] = safePlayed;                                               // moveLan
-                pmArgs[4] = evalConstructor.newInstance(playedPv, pvCutoff(playedPv)); // eval
-                pmArgs[5] = new ArrayList<>();                                        // speech
-                pmArgs[6] = null;                                                     // coachEmotion
-                Object playedMove = pmConstructor.newInstance(pmArgs);
-
-                // The better move, when it is known (Lichess names it only for the moves it marks).
-                Object suggestedMove = null;
-                Object bestMove = null;
-                if (ply.bestMove != null) {
-                    List<String> line = ply.bestLine.isEmpty() ? Collections.singletonList(ply.bestMove) : ply.bestLine;
-                    suggestedMove = smConstructor.newInstance(
-                        ply.scoreBefore,
-                        ply.mateBefore != 0 ? ply.mateBefore : null,
-                        ply.bestMove,
-                        evalConstructor.newInstance(line, pvCutoff(line)),
-                        new ArrayList<>(),
-                        null
-                    );
-                    bestMove = bmConstructor.newInstance(ply.bestMove);
-                }
-
-                Object scenarios = scConstructor.newInstance(ply.judgment != null, false);
-                positions.add(apConstructor.newInstance(
-                    color, playedMove, suggestedMove, bestMove, classification, scenarios
-                ));
-            }
-
-            // Tallies
-            Class<?> mtClass = types.agd("$Tallies$MovesTally");
-            Constructor<?> mtConstructor = mtClass.getConstructor(
-                int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class, int.class
-            );
-            Object whiteTally = mtConstructor.newInstance(wT[0], wT[1], wT[2], wT[3], wT[4], wT[5], wT[6], wT[7], wT[8], wT[9], wT[10]);
-            Object blackTally = mtConstructor.newInstance(bT[0], bT[1], bT[2], bT[3], bT[4], bT[5], bT[6], bT[7], bT[8], bT[9], bT[10]);
-
-            Class<?> talliesClass = types.agd("$Tallies");
-            Constructor<?> talliesConstructor = talliesClass.getConstructor(mtClass, mtClass, String.class, String.class);
-            Object tallies = talliesConstructor.newInstance(whiteTally, blackTally, "Game Summary", "Game Summary Play");
-
-            // Accuracy, as Lichess has it: each side's, and its opening, middlegame and endgame.
-            Class<?> accClass = types.agd("$AccuracyScores$Accuracy");
-            Constructor<?> accConstructor = accClass.getConstructor(float.class, Float.class, Float.class, Float.class);
-            Object whiteAcc = accConstructor.newInstance(data.whiteAccuracy,
-                data.whitePhases[0], data.whitePhases[1], data.whitePhases[2]);
-            Object blackAcc = accConstructor.newInstance(data.blackAccuracy,
-                data.blackPhases[0], data.blackPhases[1], data.blackPhases[2]);
-
-            Class<?> accScoresClass = types.agd("$AccuracyScores");
-            Constructor<?> accScoresConstructor = accScoresClass.getConstructor(accClass, accClass);
-            Object accuracyScores = accScoresConstructor.newInstance(whiteAcc, blackAcc);
-
-            // Report card: Lichess gives no rating estimate (0 makes chess.com hide its Game
-            // Rating row) and no categories.
-            Class<?> rcClass = types.agd("$ReportCard");
-            Class<?> repClass = types.agd("$ReportCard$Report");
-            Class<?> glyphsClass = types.agd("$ReportCard$Report$Glyphs");
-
-            Constructor<?> rcConstructor = rcClass.getConstructor(repClass, repClass, String.class);
-            Constructor<?> repConstructor = repClass.getConstructor(Integer.class, glyphsClass, List.class);
-            Constructor<?> glyphsConstructor = glyphsClass.getConstructor(String.class, String.class, String.class);
-
-            Object whiteReport = repConstructor.newInstance(0, glyphsConstructor.newInstance(
-                phaseGlyph(data.whitePhases[0]), phaseGlyph(data.whitePhases[1]), phaseGlyph(data.whitePhases[2])),
-                new ArrayList<>());
-            Object blackReport = repConstructor.newInstance(0, glyphsConstructor.newInstance(
-                phaseGlyph(data.blackPhases[0]), phaseGlyph(data.blackPhases[1]), phaseGlyph(data.blackPhases[2])),
-                new ArrayList<>());
-
-            String summary = LichessMath.summary(opening != null ? opening.name : null,
-                data.whiteAccuracy, data.whiteAcpl, data.whiteMarks[0], data.whiteMarks[1], data.whiteMarks[2],
-                data.blackAccuracy, data.blackAcpl, data.blackMarks[0], data.blackMarks[1], data.blackMarks[2]);
-            Object reportCard = rcConstructor.newInstance(whiteReport, blackReport, summary);
-
-            // Themes
-            Class<?> twClass = types.agd("$Themes$ThemesWeights");
-            Constructor<?> twConstructor = twClass.getConstructor(Map.class, Map.class);
-            Object themesWeights = twConstructor.newInstance(new HashMap<String, Integer>(), new HashMap<String, Integer>());
-
-            Class<?> themesClass = types.agd("$Themes");
-            Constructor<?> themesConstructor = themesClass.getConstructor(twClass);
-            Object themes = themesConstructor.newInstance(themesWeights);
-
-            // Opening name shown in the review (AnalyzedGameData.openingInfo). The url is only
-            // used for an optional online opening-stats request the app wraps in runCatching, so
-            // an empty url is safe offline.
-            Class<?> openingClass = types.agd("$OpeningInfo");
-            Object openingInfo = null;
-            if (opening != null) {
-                try {
-                    int last = Math.min(bookPlies, totalMoves);
-                    float openingScore = last == 0 ? data.startScore : data.plies[last - 1].scoreAfter;
-                    openingInfo = openingClass.getConstructor(String.class, String.class, float.class)
-                        .newInstance(opening.name, "", openingScore);
-                } catch (Throwable t) {
-                    Log.e(TAG, "Could not build OpeningInfo", t);
-                }
-            }
-
-            // Build the final AnalyzedGameData. Primary constructor: (startingFen, tallies,
-            // accuracyScores, positions, openingInfo, arc, arcPlayerScenarios, playMayContinue,
-            // themes, cee, metaData, reportCard, analysisStrength, gameSummary,
-            // gameSummaryAudioUrlHash, gameSummaryCoachEmotion, takeaways, gameResult). Fill by
-            // type in declaration order; unknown/optional parameters get null/0/empty.
-            Class<?> agdClass = types.agd("");
-            Constructor<?> agdConstructor = AppTypes.primaryCtor(agdClass);
-            Class<?>[] agdTypes = agdConstructor.getParameterTypes();
-            Object[] agdArgs = new Object[agdTypes.length];
-            int stringSlot = 0;
-            String[] strings = {
-                startingFen,                          // startingFen
-                "",                                   // arc (non-null)
-                data.source,                          // analysisStrength
-                summary,                              // gameSummary
-                null,                                 // gameSummaryAudioUrlHash
-                null                                  // gameSummaryCoachEmotion
-            };
-            for (int k = 0; k < agdTypes.length; k++) {
-                Class<?> t = agdTypes[k];
-                if (t == String.class) agdArgs[k] = stringSlot < strings.length ? strings[stringSlot++] : null;
-                else if (t == talliesClass) agdArgs[k] = tallies;
-                else if (t == accScoresClass) agdArgs[k] = accuracyScores;
-                else if (t == List.class) agdArgs[k] = positions;
-                else if (t == themesClass) agdArgs[k] = themes;
-                else if (t == rcClass) agdArgs[k] = reportCard;
-                else if (t == openingClass) agdArgs[k] = openingInfo;
-                else agdArgs[k] = AppTypes.defaultFor(t);             // cee, gameResult, ...
-            }
-            Object gameData = agdConstructor.newInstance(agdArgs);
-
-            // Permissions: construct directly with all-true to avoid obfuscated companion field
-            // names (the permissions object itself still comes from the real class).
-            Class<?> permissionsClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
-            Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
-            Constructor<?> permConstructor = permissionsClass.getConstructor(
-                boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
-            );
-            Object fullPermissions = permConstructor.newInstance(true, true, true, true, null);
-
             // Emit RemoteAnalysisCompleted to trigger the review UI.
-            Constructor<?> compConstructor = types.completedCtor;
-            Object completedResult = compConstructor.newInstance(gameData, fullPermissions, depthEnum);
-            emitter.emit(completedResult);
+            emitter.emit(buildCompleted(types, data, startingFen, fens, playedLans, totalMoves, bookPlies, opening,
+                lichess, depthEnum));
 
         } catch (CancellationException c) {
             Log.i(TAG, "Local review cancelled");
@@ -484,6 +266,241 @@ final class LocalAnalysisFlow {
             // Report through the app's own Failure state so the screen shows its error UI.
             emitter.emit(types.failureCtor.newInstance(cause));
         }
+    }
+
+    /**
+     * chess.com's own review result (RemoteAnalysisCompleted) for a finished review: the positions,
+     * tallies, accuracy, report card and opening, built by reflection in the app's shapes.
+     */
+    static Object buildCompleted(AppTypes types, ReviewData data, String startingFen, String[] fens,
+                                 String[] playedLans, int totalMoves, int bookPlies, OpeningBook.Match opening,
+                                 boolean lichess, Object depthEnum) throws Exception {
+        // Map Stockfish analysis outputs to AnalyzedGameData's AnalyzedPositions
+        Class<?> apClass = types.agd("$AnalyzedPosition");
+        Class<?> colorClass = Class.forName("com.chess.entities.Color");
+        Class<?> pmClass = types.agd("$AnalyzedPosition$PlayedMove");
+        Class<?> smClass = types.agd("$AnalyzedPosition$SuggestedMove");
+        Class<?> bmClass = types.agd("$AnalyzedPosition$BestMove");
+        Class<?> scClass = types.agd("$AnalyzedPosition$Scenarios");
+        Class<?> evalClass = types.agd("$AnalyzedPosition$Eval");
+
+        Constructor<?> apConstructor = apClass.getConstructor(colorClass, pmClass, smClass, bmClass, String.class, scClass);
+        // PlayedMove: (depth, score, mateIn, moveLan, eval, speech, coachEmotion, skills, skillsHash, boardMarkings)
+        // Everything after the first 7 parameters is optional and defaults to null/empty.
+        Constructor<?> pmConstructor = AppTypes.primaryCtor(pmClass);
+        Constructor<?> smConstructor = smClass.getConstructor(
+            float.class, Integer.class, String.class, evalClass, List.class, String.class
+        );
+        Constructor<?> bmConstructor = bmClass.getConstructor(String.class);
+        Constructor<?> scConstructor = scClass.getConstructor(boolean.class, boolean.class);
+        // Eval is (pvCutoff, pv) in 4.10.29 and was (pv, pvCutoff) in 4.10.18; newEval handles both.
+        Constructor<?> evalConstructor = constructor(evalClass,
+            new Class<?>[]{int.class, List.class}, new Class<?>[]{List.class, int.class});
+
+        Object colorWhite = Enum.valueOf((Class<Enum>) colorClass, "WHITE");
+        Object colorBlack = Enum.valueOf((Class<Enum>) colorClass, "BLACK");
+
+        List<Object> positions = new ArrayList<>();
+        // Tally order: book, brilliant, greatFind, best, excellent, good, inaccuracy, mistake,
+        // blunder, forced, miss (tallyArgs adds 4.10.29's "tricky")
+        int[] wT = new int[11];
+        int[] bT = new int[11];
+
+        // Starting position (index 0)
+        Object startSuggestedMove = null;
+        Object startBestMove = null;
+        if (data.startBest != null) {
+            List<String> startPv = data.startLine.isEmpty() ? Collections.singletonList(data.startBest) : data.startLine;
+            startSuggestedMove = smConstructor.newInstance(
+                data.startScore,
+                data.startMate != 0 ? data.startMate : null,
+                data.startBest,
+                newEval(evalConstructor, startPv),
+                new ArrayList<>(),
+                null
+            );
+            startBestMove = bmConstructor.newInstance(data.startBest);
+        }
+        positions.add(apConstructor.newInstance(
+            colorWhite, null, startSuggestedMove, startBestMove, null,
+            scConstructor.newInstance(false, false)
+        ));
+
+        for (int i = 0; i < totalMoves; i++) {
+            ReviewData.Ply ply = data.plies[i];
+            String playedLan = playedLans[i];
+            boolean isWhite = fens[i] == null || fens[i].indexOf(" b ") < 0;
+            Object color = isWhite ? colorWhite : colorBlack;
+
+            // Lichess marks inaccuracies, mistakes and blunders (a lost forced mate shows as a
+            // Miss); moves of the opening Lichess names are Book and the engine's own best move
+            // is Best. Local Stockfish marks the rest Excellent or Good, as chess.com would;
+            // Lichess's review leaves them unmarked, as Lichess does.
+            String classification = ply.miss ? LichessMath.MISS : ply.judgment != null ? ply.judgment
+                : i < bookPlies ? LichessMath.BOOK : ply.best ? LichessMath.BEST
+                : lichess ? LichessMath.EXCELLENT
+                : LichessMath.unjudged(ply.scoreBefore, ply.mateBefore, ply.scoreAfter, ply.mateAfter, isWhite);
+            int[] tally = isWhite ? wT : bT;
+            tally[tallyIndex(classification)]++;
+
+            // Played move: its line starts with the played move (the app replays it from the
+            // position before the move).
+            String safePlayed = playedLan != null ? playedLan : (ply.bestMove != null ? ply.bestMove : "");
+            List<String> playedPv = new ArrayList<>();
+            playedPv.add(safePlayed);
+            for (int k = 0; k < ply.lineAfter.size() && k < 7; k++) playedPv.add(ply.lineAfter.get(k));
+            Integer playedMateIn = ply.mateAfter != 0 ? ply.mateAfter : null;
+            Object[] pmArgs = new Object[pmConstructor.getParameterTypes().length];
+            for (int k = 0; k < pmArgs.length; k++) pmArgs[k] = AppTypes.defaultFor(pmConstructor.getParameterTypes()[k]);
+            pmArgs[0] = String.valueOf(ply.depth);                                // depth
+            pmArgs[1] = ply.scoreAfter;                                           // score
+            pmArgs[2] = playedMateIn;                                             // mateIn
+            pmArgs[3] = safePlayed;                                               // moveLan
+            pmArgs[4] = newEval(evalConstructor, playedPv);                       // eval
+            pmArgs[5] = new ArrayList<>();                                        // speech
+            pmArgs[6] = null;                                                     // coachEmotion
+            Object playedMove = pmConstructor.newInstance(pmArgs);
+
+            // The better move, when it is known (Lichess names it only for the moves it marks).
+            Object suggestedMove = null;
+            Object bestMove = null;
+            if (ply.bestMove != null) {
+                List<String> line = ply.bestLine.isEmpty() ? Collections.singletonList(ply.bestMove) : ply.bestLine;
+                suggestedMove = smConstructor.newInstance(
+                    ply.scoreBefore,
+                    ply.mateBefore != 0 ? ply.mateBefore : null,
+                    ply.bestMove,
+                    newEval(evalConstructor, line),
+                    new ArrayList<>(),
+                    null
+                );
+                bestMove = bmConstructor.newInstance(ply.bestMove);
+            }
+
+            Object scenarios = scConstructor.newInstance(ply.judgment != null, false);
+            positions.add(apConstructor.newInstance(
+                color, playedMove, suggestedMove, bestMove, classification, scenarios
+            ));
+        }
+
+        // Tallies
+        Class<?> mtClass = types.agd("$Tallies$MovesTally");
+        // 12 counts in 4.10.29 ("tricky" after greatFind), 11 in 4.10.18.
+        Constructor<?> mtConstructor = constructor(mtClass, ints(12), ints(11));
+        Object whiteTally = mtConstructor.newInstance(tallyArgs(wT, mtConstructor));
+        Object blackTally = mtConstructor.newInstance(tallyArgs(bT, mtConstructor));
+
+        Class<?> talliesClass = types.agd("$Tallies");
+        Constructor<?> talliesConstructor = talliesClass.getConstructor(mtClass, mtClass, String.class, String.class);
+        Object tallies = talliesConstructor.newInstance(whiteTally, blackTally, "Game Summary", "Game Summary Play");
+
+        // Accuracy, as Lichess has it: each side's, and its opening, middlegame and endgame.
+        Class<?> accClass = types.agd("$AccuracyScores$Accuracy");
+        Constructor<?> accConstructor = accClass.getConstructor(float.class, Float.class, Float.class, Float.class);
+        Object whiteAcc = accConstructor.newInstance(data.whiteAccuracy,
+            data.whitePhases[0], data.whitePhases[1], data.whitePhases[2]);
+        Object blackAcc = accConstructor.newInstance(data.blackAccuracy,
+            data.blackPhases[0], data.blackPhases[1], data.blackPhases[2]);
+
+        Class<?> accScoresClass = types.agd("$AccuracyScores");
+        Constructor<?> accScoresConstructor = accScoresClass.getConstructor(accClass, accClass);
+        Object accuracyScores = accScoresConstructor.newInstance(whiteAcc, blackAcc);
+
+        // Report card: Lichess gives no rating estimate (0 makes chess.com hide its Game
+        // Rating row) and no categories.
+        Class<?> rcClass = types.agd("$ReportCard");
+        Class<?> repClass = types.agd("$ReportCard$Report");
+        Class<?> glyphsClass = types.agd("$ReportCard$Report$Glyphs");
+
+        Constructor<?> rcConstructor = rcClass.getConstructor(repClass, repClass, String.class);
+        // 4.10.29 added gameRatingV2 after effectiveElo; newReport leaves it null, as an older
+        // server answer does.
+        Constructor<?> repConstructor = constructor(repClass,
+            new Class<?>[]{Integer.class, Integer.class, glyphsClass, List.class},
+            new Class<?>[]{Integer.class, glyphsClass, List.class});
+        Constructor<?> glyphsConstructor = glyphsClass.getConstructor(String.class, String.class, String.class);
+
+        Object whiteReport = newReport(repConstructor, glyphsConstructor.newInstance(
+            phaseGlyph(data.whitePhases[0]), phaseGlyph(data.whitePhases[1]), phaseGlyph(data.whitePhases[2])));
+        Object blackReport = newReport(repConstructor, glyphsConstructor.newInstance(
+            phaseGlyph(data.blackPhases[0]), phaseGlyph(data.blackPhases[1]), phaseGlyph(data.blackPhases[2])));
+
+        String summary = LichessMath.summary(opening != null ? opening.name : null,
+            data.whiteAccuracy, data.whiteAcpl, data.whiteMarks[0], data.whiteMarks[1], data.whiteMarks[2],
+            data.blackAccuracy, data.blackAcpl, data.blackMarks[0], data.blackMarks[1], data.blackMarks[2]);
+        Object reportCard = rcConstructor.newInstance(whiteReport, blackReport, summary);
+
+        // Themes
+        Class<?> twClass = types.agd("$Themes$ThemesWeights");
+        Constructor<?> twConstructor = twClass.getConstructor(Map.class, Map.class);
+        Object themesWeights = twConstructor.newInstance(new HashMap<String, Integer>(), new HashMap<String, Integer>());
+
+        Class<?> themesClass = types.agd("$Themes");
+        Constructor<?> themesConstructor = themesClass.getConstructor(twClass);
+        Object themes = themesConstructor.newInstance(themesWeights);
+
+        // Opening name shown in the review (AnalyzedGameData.openingInfo). The url is only
+        // used for an optional online opening-stats request the app wraps in runCatching, so
+        // an empty url is safe offline.
+        Class<?> openingClass = types.agd("$OpeningInfo");
+        Object openingInfo = null;
+        if (opening != null) {
+            try {
+                int last = Math.min(bookPlies, totalMoves);
+                float openingScore = last == 0 ? data.startScore : data.plies[last - 1].scoreAfter;
+                // (name, score, url) in 4.10.29, (name, url, score) in 4.10.18.
+                Constructor<?> openingConstructor = constructor(openingClass,
+                    new Class<?>[]{String.class, float.class, String.class},
+                    new Class<?>[]{String.class, String.class, float.class});
+                openingInfo = openingConstructor.getParameterTypes()[1] == float.class
+                    ? openingConstructor.newInstance(opening.name, openingScore, "")
+                    : openingConstructor.newInstance(opening.name, "", openingScore);
+            } catch (Throwable t) {
+                Log.e(TAG, "Could not build OpeningInfo", t);
+            }
+        }
+
+        // Build the final AnalyzedGameData. Primary constructor: (startingFen, tallies,
+        // accuracyScores, positions, openingInfo, arc, arcPlayerScenarios, playMayContinue,
+        // themes, cee, metaData, reportCard, analysisStrength, gameSummary,
+        // gameSummaryAudioUrlHash, gameSummaryCoachEmotion, takeaways, gameResult). Fill by
+        // type in declaration order; unknown/optional parameters get null/0/empty.
+        Class<?> agdClass = types.agd("");
+        Constructor<?> agdConstructor = AppTypes.primaryCtor(agdClass);
+        Class<?>[] agdTypes = agdConstructor.getParameterTypes();
+        Object[] agdArgs = new Object[agdTypes.length];
+        int stringSlot = 0;
+        String[] strings = {
+            startingFen,                          // startingFen
+            "",                                   // arc (non-null)
+            data.source,                          // analysisStrength
+            summary,                              // gameSummary
+            null,                                 // gameSummaryAudioUrlHash
+            null                                  // gameSummaryCoachEmotion
+        };
+        for (int k = 0; k < agdTypes.length; k++) {
+            Class<?> t = agdTypes[k];
+            if (t == String.class) agdArgs[k] = stringSlot < strings.length ? strings[stringSlot++] : null;
+            else if (t == talliesClass) agdArgs[k] = tallies;
+            else if (t == accScoresClass) agdArgs[k] = accuracyScores;
+            else if (t == List.class) agdArgs[k] = positions;
+            else if (t == themesClass) agdArgs[k] = themes;
+            else if (t == rcClass) agdArgs[k] = reportCard;
+            else if (t == openingClass) agdArgs[k] = openingInfo;
+            else agdArgs[k] = AppTypes.defaultFor(t);             // cee, gameResult, ...
+        }
+        Object gameData = agdConstructor.newInstance(agdArgs);
+
+        // Permissions: construct directly with all-true to avoid obfuscated companion field
+        // names (the permissions object itself still comes from the real class).
+        Class<?> permissionsClass = Class.forName("com.chess.entities.GameAnalysisPermissions");
+        Class<?> quotaTypeClass = Class.forName("com.chess.entities.GameAnalysisPermissions$QuotaType");
+        Constructor<?> permConstructor = permissionsClass.getConstructor(
+            boolean.class, boolean.class, boolean.class, boolean.class, quotaTypeClass
+        );
+        Object fullPermissions = permConstructor.newInstance(true, true, true, true, null);
+
+        return types.completedCtor.newInstance(gameData, fullPermissions, depthEnum);
     }
 
     /**
@@ -585,8 +602,8 @@ final class LocalAnalysisFlow {
     }
 
     /**
-     * Tally slot for a classification, in MovesTally order: book, brilliant, great, best,
-     * excellent, good, inaccuracy, mistake, blunder, forced, miss.
+     * Tally slot for a classification: book, brilliant, great, best, excellent, good, inaccuracy,
+     * mistake, blunder, forced, miss (tallyArgs fits it to the app's MovesTally).
      */
     private static int tallyIndex(String c) {
         switch (c) {
@@ -627,6 +644,44 @@ final class LocalAnalysisFlow {
     /** Index of the last move of the line the app should show (app shows cutoff + 1 moves). */
     private static int pvCutoff(List<String> pv) {
         return Math.max(0, Math.min(pv.size(), 8) - 1);
+    }
+
+    /** The first of these constructors the class has: chess.com versions order or add parameters differently. */
+    private static Constructor<?> constructor(Class<?> cls, Class<?>[]... signatures) throws NoSuchMethodException {
+        for (Class<?>[] signature : signatures) {
+            try {
+                return cls.getConstructor(signature);
+            } catch (NoSuchMethodException ignored) {
+            }
+        }
+        throw new NoSuchMethodException(cls.getName() + " has none of the " + signatures.length + " known constructors");
+    }
+
+    private static Class<?>[] ints(int count) {
+        Class<?>[] types = new Class<?>[count];
+        Arrays.fill(types, int.class);
+        return types;
+    }
+
+    /** A line's Eval, whichever order the constructor takes its moves and its cutoff in. */
+    private static Object newEval(Constructor<?> eval, List<String> pv) throws ReflectiveOperationException {
+        int cutoff = pvCutoff(pv);
+        return eval.getParameterTypes()[0] == int.class ? eval.newInstance(cutoff, pv) : eval.newInstance(pv, cutoff);
+    }
+
+    /** The counts in the constructor's order; with 12 slots, 4.10.29's "tricky" (never given here) is the 4th. */
+    private static Object[] tallyArgs(int[] tally, Constructor<?> movesTally) {
+        Object[] args = new Object[movesTally.getParameterTypes().length];
+        boolean tricky = args.length == 12;
+        for (int i = 0, k = 0; i < args.length; i++) args[i] = tricky && i == 3 ? 0 : tally[k++];
+        return args;
+    }
+
+    /** One side's report: no rating (0 makes chess.com hide its Game Rating row), no categories. */
+    private static Object newReport(Constructor<?> report, Object glyphs) throws ReflectiveOperationException {
+        return report.getParameterTypes().length == 4
+            ? report.newInstance(0, null, glyphs, new ArrayList<>())
+            : report.newInstance(0, glyphs, new ArrayList<>());
     }
 
     private static Object getPositionAfter(Object csrmm) throws Exception {

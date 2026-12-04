@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "scope": "AliExpress vendor-signed split APKs versus diagnostic re-signed controls; every entry except exact JAR signatures, including SDK META-INF data, manifest, DEX and ARSC",
+  "sets": [
+    {
+      "file": "ru.aliexpress.buyer-8.93.5.3726643.apk",
+      "original_sha256": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376",
+      "resigned_sha256": "7e91d0567cb60232eb30f0103e841ae30a5071f5152f4312a17d75aba72f4f27",
+      "preserved_entries": 4216,
+      "preserved_non_signature_meta_inf_entries": 170,
+      "all_non_signature_entries_preserved": true
+    },
+    {
+      "file": "ru.aliexpress.buyer-8.93.5.3726643-2.apk",
+      "original_sha256": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+      "resigned_sha256": "7799890a7242327705ab1cda68b9b957ea4877edb518dd0684cc8efff5cc3762",
+      "preserved_entries": 19,
+      "preserved_non_signature_meta_inf_entries": 0,
+      "all_non_signature_entries_preserved": true
+    },
+    {
+      "file": "ru.aliexpress.buyer-8.93.5.3726643-3.apk",
+      "original_sha256": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+      "resigned_sha256": "5991c8e3c429dc67e844eeb1491f790eae519df20ce8965c453cb2fba3af306b",
+      "preserved_entries": 462,
+      "preserved_non_signature_meta_inf_entries": 0,
+      "all_non_signature_entries_preserved": true
+    }
+  ],
+  "native_execution_performed": false
+}

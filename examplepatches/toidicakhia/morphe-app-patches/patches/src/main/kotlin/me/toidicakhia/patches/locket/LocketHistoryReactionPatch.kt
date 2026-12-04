@@ -4,8 +4,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
-private const val PATCH_NAME = "Fix reactions in History"
-
 /** Unused MaterialCommunityIcons glyph name, stored as an identifier. */
 private const val UNUSED_STRING = "propeller-3"
 private const val FROM_MEMORY_KEY = "from_memory"
@@ -56,12 +54,8 @@ private val HISTORY_FROM_MEMORY_LOAD = "780162".hexToByteArray()
  */
 @Suppress("unused")
 val locketHistoryReactionPatch = resourcePatch(
-    name = PATCH_NAME,
-    description = "Fixes tapping the reaction icons under History. The History send path " +
-        "builds a reactToMoment payload without from_memory, so the server treats the past " +
-        "moment as a live one and the reaction is not registered for the recipient. Rewrites " +
-        "only the History send generator to send from_memory: true, matching the iOS client " +
-        "and the published SDKs.",
+    name = "Fix reactions in History",
+    description = "Makes reactions on History moments register on the server.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -132,6 +126,3 @@ val locketHistoryReactionPatch = resourcePatch(
         bundle.writeBytes(bytecode)
     }
 }
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()

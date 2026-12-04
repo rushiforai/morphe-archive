@@ -5,6 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.shared.intConstant
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import kotlin.test.*
@@ -89,5 +91,69 @@ class AppVpnInterfacePatchTest {
         assertFailsWith<IllegalArgumentException> { fixture().appInterfaceHash(0, 7) }
         val method = fixture().also { it.addInstructions(0, "nop") }
         assertFailsWith<IllegalArgumentException> { method.prepareAppInterfaceEdits(spec) }
+    }
+
+    private val constantSpec = AppInterfaceFingerprint(
+        "Lfixture/Detector;->detect()Z", 0, 9,
+        // Independent canonical text/hash; includes both conditional destinations.
+        "9dae9266efc76b7e66080b32a1af5dbb22db3fe534842658baf3c413c233e0e1",
+        trueResultIndices = listOf(8),
+    )
+
+    private fun constantFixture() = MutableMethod(ImmutableMethod(
+        "Lfixture/Detector;", "detect", emptyList(), "Z", 9,
+        emptySet(), emptySet(), ImmutableMethodImplementation(2, emptyList(), emptyList(), emptyList()),
+    )).also { method ->
+        method.addInstructions(0, """
+            const/4 v0, 0x0
+            const-string v1, "tun0"
+            invoke-static {v1}, Ljava/net/NetworkInterface;->getByName(Ljava/lang/String;)Ljava/net/NetworkInterface;
+            move-result-object v1
+            if-eqz v1, :done
+            invoke-virtual {v1}, Ljava/net/NetworkInterface;->isUp()Z
+            move-result v1
+            if-eqz v1, :done
+            const/4 v0, 0x1
+            :done
+            return v0
+        """.trimIndent())
+    }
+
+    @Test
+    fun `true result replacement preserves lookup isUp and both branch labels`() {
+        val method = constantFixture()
+        assertEquals(constantSpec.sha256, method.appInterfaceHash(0, 9))
+        val before = method.implementation!!.instructions.toList()
+        val branchLabels = listOf(4, 7).map { (before[it] as BuilderOffsetInstruction).target }
+        val edits = method.prepareAppInterfaceEdits(constantSpec)
+        assertEquals(listOf(8 to 0), edits)
+        edits.forEach { (index, register) -> method.replaceInstruction(index, intConstant(register)) }
+        val after = method.implementation!!.instructions.toList()
+        before.indices.filter { it != 8 }.forEach { assertSame(before[it], after[it]) }
+        assertEquals(0L, (after[8] as WideLiteralInstruction).wideLiteral)
+        assertEquals(branchLabels, listOf(4, 7).map { (after[it] as BuilderOffsetInstruction).target })
+        assertEquals(2, method.implementation!!.registerCount)
+    }
+
+    @Test
+    fun `true result edits reject wrong literals and duplicate locations`() {
+        val wrongValue = constantFixture().also { it.replaceInstruction(8, "const/4 v0, 0x2") }
+        assertFailsWith<IllegalArgumentException> {
+            wrongValue.prepareAppInterfaceEdits(constantSpec.copy(sha256 = wrongValue.appInterfaceHash(0, 9)))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            constantFixture().prepareAppInterfaceEdits(constantSpec.copy(trueResultIndices = listOf(8, 8)))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            constantFixture().prepareAppInterfaceEdits(constantSpec.copy(trueResultIndices = listOf(0)))
+        }
+    }
+
+    @Test
+    fun `changing target interface fails without altering the method`() {
+        val method = constantFixture().also { it.replaceInstruction(1, "const-string v1, \"wlan0\"") }
+        val before = method.appInterfaceCanonical(0, 9)
+        assertFailsWith<IllegalArgumentException> { method.prepareAppInterfaceEdits(constantSpec) }
+        assertEquals(before, method.appInterfaceCanonical(0, 9))
     }
 }

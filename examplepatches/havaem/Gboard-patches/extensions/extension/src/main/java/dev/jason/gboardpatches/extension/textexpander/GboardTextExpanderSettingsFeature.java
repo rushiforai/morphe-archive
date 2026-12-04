@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import dev.jason.gboardpatches.extension.R;
+import dev.jason.gboardpatches.extension.backuprestore.GboardExportFileNames;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -18,8 +19,6 @@ import dev.jason.gboardpatches.extension.settings.GboardSettingsText;
 
 public final class GboardTextExpanderSettingsFeature implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardTextExpander";
-    private static final String EDIT = "edit";
-    private static final String DELETE = "delete";
     private final Context context;
 
     public GboardTextExpanderSettingsFeature(Context context) {
@@ -73,88 +72,104 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                     }
                 })
                 .setMasterToggle(true);
+        var suggestions = new GboardPatchesSettingsContract.ToggleRow(
+                text(R.string.gboard_patches_text_expander_suggestions_title),
+                text(R.string.gboard_patches_text_expander_suggestions_summary), writable,
+                GboardTextExpanderSettings.suggestions(preferences),
+                value -> {
+                    if (!preferences.edit()
+                            .putBoolean(GboardTextExpanderSettings.SUGGESTIONS, value).commit()) {
+                        throw new IllegalStateException("Unable to save text expander");
+                    }
+                });
 
         Map<String, String> shortcuts = GboardTextExpanderSettings.shortcuts(preferences);
         List<GboardPatchesSettingsContract.Row> rows = new ArrayList<>();
         for (Map.Entry<String, String> entry : shortcuts.entrySet()) {
             rows.add(new GboardPatchesSettingsContract.ActionRow(entry.getKey(),
                     preview(entry.getValue()), writable,
-                    () -> chooseAction(host, preferences, entry.getKey())));
+                    () -> GboardTextExpanderEditDialog.show(host, shortcuts, entry.getKey(),
+                            updated -> save(host, preferences, updated))));
         }
         rows.add(new GboardPatchesSettingsContract.CommandRow(
                 text(R.string.gboard_patches_text_expander_add),
                 shortcuts.isEmpty() ? text(R.string.gboard_patches_text_expander_empty) : "",
-                writable, () -> addShortcut(host, preferences)));
+                writable, () -> GboardTextExpanderEditDialog.show(host, shortcuts, null,
+                        updated -> save(host, preferences, updated))));
+        List<GboardPatchesSettingsContract.Row> fileRows = List.of(
+                new GboardPatchesSettingsContract.ActionRow(
+                        text(R.string.gboard_patches_text_expander_export),
+                        text(R.string.gboard_patches_text_expander_export_summary), writable,
+                        () -> exportShortcuts(host, preferences)),
+                new GboardPatchesSettingsContract.ActionRow(
+                        text(R.string.gboard_patches_text_expander_import),
+                        text(R.string.gboard_patches_text_expander_import_summary), writable,
+                        () -> importShortcuts(host, preferences)));
 
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), text(R.string.gboard_patches_header_badge), getEntryTitle(),
                 text(R.string.gboard_patches_text_expander_summary), List.of(),
                 List.of(new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_flag_patch_section_feature),
-                                List.of(toggle)),
+                                List.of(toggle, suggestions)),
                         new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_text_expander_section_shortcuts),
-                                rows)),
+                                rows),
+                        new GboardPatchesSettingsContract.Section(
+                                text(R.string.gboard_patches_text_expander_section_file),
+                                fileRows)),
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
     }
 
-    private void addShortcut(GboardPatchesSettingsContract.FeatureHost host,
+    /** The file uses the stored format: one shortcut per line, a tab, then its text. */
+    private void exportShortcuts(GboardPatchesSettingsContract.FeatureHost host,
             SharedPreferences preferences) {
-        GboardPatchesSettingsContract.showTextInputDialog(host,
-                text(R.string.gboard_patches_text_expander_add),
-                text(R.string.gboard_patches_text_expander_shortcut_hint), "",
-                shortcut -> {
-                    String trimmed = shortcut == null ? "" : shortcut.trim();
-                    if (!GboardTextExpander.validShortcut(trimmed)) {
+        Map<String, String> shortcuts = GboardTextExpanderSettings.shortcuts(preferences);
+        if (shortcuts.isEmpty()) {
+            GboardPatchesSettingsContract.showMessage(host,
+                    text(R.string.gboard_patches_text_expander_empty));
+            return;
+        }
+        GboardPatchesSettingsContract.createTextDocument(host,
+                GboardExportFileNames.timestamped("text-expander-shortcuts.txt"), "text/plain",
+                GboardTextExpander.encode(shortcuts),
+                () -> GboardPatchesSettingsContract.showMessage(host,
+                        text(R.string.gboard_patches_text_expander_exported)));
+    }
+
+    /** Imported shortcuts are added; one with the same name replaces the existing one. */
+    private void importShortcuts(GboardPatchesSettingsContract.FeatureHost host,
+            SharedPreferences preferences) {
+        GboardPatchesSettingsContract.openTextDocument(host, new String[] {"text/plain"},
+                content -> {
+                    Map<String, String> imported = GboardTextExpander.decode(content);
+                    if (imported.isEmpty()) {
                         GboardPatchesSettingsContract.showMessage(host,
-                                text(R.string.gboard_patches_text_expander_invalid_shortcut));
+                                text(R.string.gboard_patches_text_expander_import_empty));
                         return;
                     }
-                    String existing = GboardTextExpanderSettings.shortcuts(preferences).get(trimmed);
-                    editExpansion(host, preferences, trimmed, existing == null ? "" : existing);
-                });
-    }
-
-    private void chooseAction(GboardPatchesSettingsContract.FeatureHost host,
-            SharedPreferences preferences, String shortcut) {
-        GboardPatchesSettingsContract.showChoiceDialog(host, shortcut,
-                new String[] {text(R.string.gboard_patches_text_expander_edit),
-                        text(R.string.gboard_patches_text_expander_delete)},
-                new String[] {EDIT, DELETE}, null, null, null,
-                choice -> {
-                    Map<String, String> current = GboardTextExpanderSettings.shortcuts(preferences);
-                    if (EDIT.equals(choice)) {
-                        String value = current.get(shortcut);
-                        editExpansion(host, preferences, shortcut, value == null ? "" : value);
-                    } else if (DELETE.equals(choice)) {
-                        current.remove(shortcut);
-                        save(host, preferences, current);
-                    }
-                });
-    }
-
-    private void editExpansion(GboardPatchesSettingsContract.FeatureHost host,
-            SharedPreferences preferences, String shortcut, String initial) {
-        GboardPatchesSettingsContract.showTextInputDialog(host, shortcut,
-                text(R.string.gboard_patches_text_expander_expansion_hint), initial,
-                expansion -> {
-                    if (expansion == null || expansion.isEmpty()) return;
-                    Map<String, String> current =
+                    Map<String, String> merged =
                             new LinkedHashMap<>(GboardTextExpanderSettings.shortcuts(preferences));
-                    current.put(shortcut, expansion);
-                    save(host, preferences, current);
+                    merged.putAll(imported);
+                    if (!save(host, preferences, merged)) return;
+                    GboardPatchesSettingsContract.showMessage(host, String.format(
+                            java.util.Locale.ROOT,
+                            text(R.string.gboard_patches_text_expander_imported),
+                            imported.size()));
                 });
     }
 
     @SuppressLint("ApplySharedPref")
-    private void save(GboardPatchesSettingsContract.FeatureHost host,
+    private boolean save(GboardPatchesSettingsContract.FeatureHost host,
             SharedPreferences preferences, Map<String, String> shortcuts) {
-        if (!GboardTextExpanderSettings.writeShortcuts(preferences, shortcuts)) {
+        boolean saved = GboardTextExpanderSettings.writeShortcuts(preferences, shortcuts);
+        if (!saved) {
             GboardPatchesSettingsContract.showMessage(host,
                     text(R.string.gboard_patches_text_expander_save_failed));
         }
         GboardPatchesSettingsContract.refresh(host);
+        return saved;
     }
 
     private static String preview(String expansion) {

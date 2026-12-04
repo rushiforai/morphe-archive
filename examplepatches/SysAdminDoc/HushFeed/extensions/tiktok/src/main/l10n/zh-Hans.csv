@@ -1019,7 +1019,7 @@ Length and views per like,每个点赞的长度和观看次数
 Less than a minute left,还剩不到一分钟
 Let a LIVE fill the screen up to the top edge. The status bar comes back when you leave the LIVE. Swipe down from the top to peek at it.,让 LIVE 填充屏幕直至顶部边缘。当你离开 LIVE 时，状态栏会返回。从顶部向下滑动即可查看.
 "Let a LIVE reach the top edge with the clock and status icons over it, instead of a black strip. Hide the status bar in LIVE rooms takes them away instead.",让 LIVE 延伸到顶部边缘，并让时钟和状态图标显示在画面上，而不是留下黑条。“隐藏 LIVE 房间的状态栏”会改为隐藏这些图标.
-"Let comments, repost notes and your bio run past the length TikTok's app stops at. TikTok's servers can still turn down a long one.",让评论、转发笔记和你的简历运行超过 TikTok 应用程序停止的长度。 TikTok 的服务器仍然可以拒绝长的.
+"Let comments, repost notes and your bio run past the length TikTok's app stops at, and captions carry more hashtags than its cap. TikTok's servers can still turn down a long text or a post with many hashtags.","让评论、转发附言和个人简介超过 TikTok 应用的长度上限，并让文案带上比上限更多的话题标签。TikTok 的服务器仍可能拒绝过长的文字或话题标签太多的帖子."
 "Let screenshots, screen recording and Circle to Search work on TikTok again. Restart TikTok to apply this.",让屏幕截图、屏幕录制和圈搜索再次在 TikTok 上运行。重新启动 TikTok 以应用此操作.
 Let the Offline videos menu use your own limit instead of TikTok's fixed one. Restart TikTok to apply this.,让离线视频菜单使用你自己的限制，而不是 TikTok 的固定限制。重新启动 TikTok 以应用此操作.
 Let the last video finish,让最后一个视频结束吧
@@ -1655,7 +1655,7 @@ Short date,短日期
 Show,显示
 Show @username beside a video instead of the display name the creator chose.,在视频旁边显示@用户名，而不是创建者选择的显示名称.
 Show See translation,显示 查看翻译
-"Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. It hasn't been tried on a real account, so it may not work.",在尚无记录口头评论的账号上显示 TikTok 的按钮。尚未在真实账号上尝试过，因此可能不起作用.
+"Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.",在尚无记录口头评论的账号上显示 TikTok 的按钮。其他人可以播放你发布的内容.
 Show TikTok's feed buttons,显示 TikTok 的信息流按钮
 Show TikTok's own progress bar on videos where it's normally hidden.,在通常隐藏的视频上显示 TikTok 自己的进度条.
 Show a LIVE under the status bar,在状态栏下显示 LIVE
@@ -3186,7 +3186,7 @@ Glass sheets and menus,玻璃面板和菜单
 Local edits on other profiles,在别人的主页上做本机修改
 "Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.",在别人主页的 @用户名 下方加一个“在本机编辑”按钮。可以设置对方的粉丝、关注和获赞数，并为该账号挑选头像和封面。封面会作为横幅显示在对方主页顶部，即使对方从未设置过。所有内容都只保存在这部手机上，不会发送给 TikTok，编辑器里的“用 TikTok 的”可以让这个主页恢复原样.
 Edit on this phone,在本机编辑
-"Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.",某一项留空即显示 TikTok 的数字。只有这部手机会显示这些值，不会向 TikTok 发送任何内容.
+"Leave a field empty to show TikTok's own value. Only this phone shows these, and nothing is sent to TikTok.",某一项留空即显示 TikTok 的原始内容。只有这部手机会显示这些值，不会向 TikTok 发送任何内容.
 Pick a profile picture,选择头像
 Pick a cover,选择封面
 Use TikTok's,用 TikTok 的
@@ -3267,7 +3267,7 @@ Where the comments sit while they're beside the video.,评论在视频旁边时�
 Right,右侧
 Left,左侧
 Comment panel width,评论面板宽度
-How much of the window's width the comments take while they're beside the video. 0 keeps TikTok's width. Restart TikTok to apply this.,评论在视频旁边时占窗口宽度的比例。0 保留 TikTok 的宽度。重新启动 TikTok 以应用此操作.
+"How much of the window's width the comments take while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. Restart TikTok to apply this.",评论在视频旁边时占窗口宽度的比例。使用 0 保留 TikTok 的宽度，或使用 %1$d 到 %2$d 的百分比。重新启动 TikTok 以应用此操作.
 TikTok's width,TikTok 的宽度
 Search in the bottom bar,底部栏显示“搜索”
 "Adds a Search tab after your last bottom tab. A tap opens TikTok's search, and Home, Friends, Inbox and Profile stay where they are. Search instead of Home replaces it while that's on.",在最后一个底部标签之后添加一个“搜索”标签。点击会打开 TikTok 的搜索，“首页”“朋友”“收件箱”和“个人主页”保持原位。开启“用搜索替换主页”时，它会取代这个标签.
@@ -3293,7 +3293,7 @@ Keep two letters for,保留两个字母的国家
 "Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.","选择三个字母时仍保留两个字母的国家。用逗号分隔代码，如 FJ, PNG."
 "%1$s isn't a country code. Use two or three letters, like FJ or FJI.",%1$s 不是国家代码。请使用两个或三个字母，如 FJ 或 FJI.
 Accent color,强调色
-The color of TikTok's buttons and red text. As patched keeps the one picked while patching. The follow plus and the unread dots keep that one either way.,TikTok 按钮和红色文字的颜色。按补丁保留打补丁时选择的颜色。关注加号和未读圆点始终保持那个颜色.
+"The color of TikTok's buttons and red text, the follow plus and the unread dots. As patched keeps the one picked while patching.",TikTok 按钮和红色文字、关注加号和未读圆点的颜色。按补丁保留打补丁时选择的颜色.
 As patched,按补丁
 TikTok red,TikTok 红
 Blue,蓝色
@@ -3364,3 +3364,21 @@ The LIVE stayed at %1$s,LIVE 仍为 %1$s
 Auto,自动
 "Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.",在视频小窗口中放一个按钮，打开 Hushfeed 菜单，其中有保存视频、复制用户名和分享。“上一个视频”移到菜单中，窗口最小时“下一个视频”也会移入。视频继续在窗口中播放.
 No picture from this LIVE yet,此 LIVE 暂无画面
+Like color,点赞颜色
+The heart on a video you liked and its animation. As patched keeps the color picked while patching.,你点赞的视频上的爱心及其动画。按补丁保留打补丁时选择的颜色.
+Save color,收藏颜色
+The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.,你收藏的视频上的书签及其动画。按补丁保留打补丁时选择的颜色.
+TikTok yellow,TikTok 黄
+Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.,你在 TikTok Lite 中保存的视频不带水印。更改只对 Lite 之后加载的视频生效.
+Reset to TikTok's,已恢复 TikTok 的数值
+Edit button on profiles,主页上的编辑按钮
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.,也在别人主页的 @用户名 下方显示“在本机编辑”。无论如何，它都在对方主页的分享面板里.
+"Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.",在别人主页的分享面板里加一个“在本机编辑”。可以设置对方的粉丝、关注和获赞数，并为该账号挑选头像和封面。封面会作为横幅显示在对方主页顶部，即使对方从未设置过。所有内容都只保存在这部手机上，不会发送给 TikTok，编辑器里的“用 TikTok 的”可以让这个主页恢复原样.
+Animated comments,动态评论
+Animated counts,动态计数
+Moves Animated text's colors along the text of comments too.,让“动态文字”的颜色也在评论的文字上流动.
+"Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.",让“动态文字”的颜色在视频按钮下方的计数上流动，也在主页作品网格的播放量上流动.
+Moves Animated text's colors along the counts under a video's buttons.,让“动态文字”的颜色在视频按钮下方的计数上流动.
+Moves Animated text's colors along the view counts on profile grids.,让“动态文字”的颜色在主页作品网格的播放量上流动.
+Hide Popular LIVE on the search page,在搜索页面上隐藏热门 LIVE
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,在 TikTok 的搜索页面上键入内容之前，隐藏正在直播的账号组成的“热门 LIVE”列表。你的搜索历史记录会保留.

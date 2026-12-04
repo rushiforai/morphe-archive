@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-02.
  * Written by lavinhoque33, 2026-11-29.
  */
 package app.morphe.extension.music.patches.navigation;
@@ -164,6 +165,21 @@ public class SamplesTabTest {
         assertSame(tabs, NavigationPatch.filterSearchTab(tabs));
         assertSame(tabs, NavigationPatch.filterLegacySearchTab(tabs));
         assertNull(SamplesTab.restore(null));
+    }
+
+    @Test
+    public void olderAppWithoutSamplesNeverGetsTheTabEvenWhenTheSettingIsOn() {
+        var context = RuntimeEnvironment.getApplication();
+        PackageInfo olderApp = new PackageInfo();
+        olderApp.packageName = context.getPackageName();
+        olderApp.versionName = "6.20.51";
+        olderApp.applicationInfo = context.getApplicationInfo();
+        Shadows.shadowOf(context.getPackageManager()).installPackage(olderApp);
+        Settings.RESTORE_NAVIGATION_SAMPLES_TAB.save(true);
+        var tabs = List.of(new FactoryTab("FEmusic_home"), new Tab("FEmusic_explore"));
+
+        assertSame(tabs, SamplesTab.restore(tabs));
+        assertSame(tabs, NavigationPatch.filterSearchTab(tabs));
     }
 
     @Test

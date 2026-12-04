@@ -22,6 +22,7 @@ import app.template.extension.zalo.ui.ZaloUi;
 import app.template.extension.zalo.settings.NezumiPrefs;
 
 final class MessageProfileHeader {
+    static final float AVATAR_START_DP = 23.5f;
     final View searchButton;
     private final FrameLayout search;
     private final LinearLayout row;
@@ -90,21 +91,23 @@ final class MessageProfileHeader {
         avatarSlot = new HeaderAvatarGif.AvatarSlot(avatar, avatarSize);
         avatarSlot.setContentDescription("Mở trang cá nhân. Nhấn giữ để đổi avatar GIF");
         avatarSlot.setOnLongClickListener(view -> {
+            if (!NezumiPrefs.bool(view.getContext(), NezumiPrefs.MESSAGES_AVATAR_GIF, true)) return false;
             HeaderAvatarGif.showOptions(view, avatarSlot::refresh);
             return true;
         });
         avatarSlot.setOnClickListener(view -> openAccountPage(mainTab, loader, false));
         name.setOnClickListener(view -> openAccountPage(mainTab, loader, true));
-        name.setTextSize(19);
-        name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setTextSize(22);
+        name.setTypeface(android.os.Build.VERSION.SDK_INT >= 28
+            ? Typeface.create(Typeface.DEFAULT, 850, false) : Typeface.DEFAULT_BOLD);
         name.setSingleLine();
         name.setEllipsize(TextUtils.TruncateAt.END);
         identity = new LinearLayout(context);
         identity.setGravity(Gravity.CENTER_VERTICAL);
-        identity.setPadding(size(23.5f), 0, size(4), 0);
+        identity.setPadding(size(AVATAR_START_DP), 0, size(4), 0);
         identity.addView(avatarSlot, new LinearLayout.LayoutParams(avatarSize, avatarSize));
         LinearLayout.LayoutParams namePlacement = new LinearLayout.LayoutParams(0, -2, 1);
-        namePlacement.leftMargin = size(9);
+        namePlacement.setMarginStart(size(9));
         identity.addView(name, namePlacement);
         identity.setVisibility(View.GONE);
         search.addView(identity, new FrameLayout.LayoutParams(-1, -1));
@@ -178,7 +181,8 @@ final class MessageProfileHeader {
 
     boolean update() {
         try {
-            boolean messages = Objects.equals(currentPage.invoke(pager), messagesPage.invoke(tabModel));
+            boolean messages = NezumiPrefs.customAvatar(search.getContext(), NezumiPrefs.MESSAGES_AVATAR)
+                && Objects.equals(currentPage.invoke(pager), messagesPage.invoke(tabModel));
             if (messages && (!compact || SystemClock.uptimeMillis() >= nextRefresh)) {
                 nextRefresh = SystemClock.uptimeMillis() + 1000;
                 Object profile = account.get(null);
@@ -248,7 +252,7 @@ final class MessageProfileHeader {
         identity.getLocationInWindow(location);
         int identityStart = location[0] + (rtl ? identity.getWidth() : 0);
         // Align to the rendered conversation-avatar column, including the list inset.
-        int start = Math.max(0, size(23.5f) + (rtl ? identityStart - headerStart : headerStart - identityStart));
+        int start = Math.max(0, size(AVATAR_START_DP) + (rtl ? identityStart - headerStart : headerStart - identityStart));
         if (identity.getPaddingStart() != start) identity.setPaddingRelative(start, 0, size(4), 0);
     }
 

@@ -167,4 +167,9 @@ public final class ZVaultBridge {
     public static int groupMemberCount(String ownerId) {
         return -1;
     }
+
+    /** Name of a group conversation ({@code group_<id>}), or null when the group is not known. May hit SQLite. */
+    public static String groupName(String ownerId) {
+        return null;
+    }
 }

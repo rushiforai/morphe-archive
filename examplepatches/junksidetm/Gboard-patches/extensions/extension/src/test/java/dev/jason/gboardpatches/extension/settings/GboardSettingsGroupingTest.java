@@ -118,7 +118,6 @@ public final class GboardSettingsGroupingTest {
                 "new GboardCloseProactiveSuggestionsSettingsFeature(context)",
                 "new GboardLatinGlobeKeyIgnoreIntervalSettingsFeature(context)",
                 "new GboardEnglishUppercaseToggleSettingsFeature(context)",
-                "new GboardZhuyinBottomRowWeightSettingsFeature(context)",
                 "new GboardSymbolFooterOrderSettingsFeature(context)",
                 "new GboardEmojiSizeSettingsFeature(context)",
                 "new GboardAccessPointsMenuSettingsFeature(context)",

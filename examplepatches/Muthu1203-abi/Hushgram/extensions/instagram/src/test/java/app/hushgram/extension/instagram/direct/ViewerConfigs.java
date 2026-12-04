@@ -42,20 +42,30 @@ public final class ViewerConfigs {
             config -> config instanceof Config ? ((Config) config).thread : null);
     }
 
-    /** Puts the patch's bridges back. */
+    /** Puts the patch's bridges back, and forgets every chat viewer's module name (#982). */
     public static void reset() {
         ViewerChat.readConfigsWith(null, null);
+        ViewerChat.forgetChatModules();
     }
 
-    /** A viewer config opened from [source], holding the chat with the id [thread], or none. */
+    /**
+     * A viewer config opened from [source], holding the chat with the id [thread], or none, which has
+     * disappearing messages on when [disappearing] is (457's isCutoverOrDm).
+     */
     public static final class Config {
         final Object source;
         /** The chat's id, or null for none. */
         final String thread;
+        final boolean disappearing;
 
         public Config(Object source, String thread) {
+            this(source, thread, false);
+        }
+
+        public Config(Object source, String thread, boolean disappearing) {
             this.source = source;
             this.thread = thread;
+            this.disappearing = disappearing;
         }
 
         @Override public String toString() {

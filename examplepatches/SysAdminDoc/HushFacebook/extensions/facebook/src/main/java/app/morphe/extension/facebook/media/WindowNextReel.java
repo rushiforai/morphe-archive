@@ -48,8 +48,15 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * around the reel that ended, black, while the next one played behind it (#626). The next reel's
  * page can bind after that and take its video back, so the video is looked at a few times after the
  * viewer opened, and the viewer opened around it again when it's back on its page. With nothing
- * bound, the viewer goes back a page and on again, then is laid out by hand ({@link #nudge}), and
+ * bound, the viewer goes back a page and on again, then is laid out by hand, on its own when the
+ * window's viewer hid it ({@link #nudge}), and
  * when still nothing is bound within {@link #WAIT_MS}, it goes back a page and the reel plays again.
+ * When the reel in the window was the last one Facebook had loaded, Facebook is asked for more after
+ * the way back, as the viewer's loading page asks when it shows, which it never does behind the
+ * window, and the viewer is laid out every {@link #NUDGE_MS} up to {@link #MORE_WAIT_MS} while they
+ * load (#626).
+ * A reel bound on the way back is the page passed's, not the next one, so the reel on the page on
+ * top once the viewer is on is the one taken (#626).
  *
  * <p>The viewer moved on is the one the reel in the window showed in as the window's viewer opened
  * ({@link #viewerOpening}), looked for from that reel's video before it moves into the window. The
@@ -73,6 +80,14 @@ public final class WindowNextReel {
      * as long again before it's laid out by hand (#626).
      */
     static final long NUDGE_MS = 700;
+    /**
+     * How long after the scroll a reel may be bound once Facebook was asked for more reels: they come
+     * over the network, and the pager is laid out every {@link #NUDGE_MS} till then so the page they
+     * fill binds its reel (#626).
+     */
+    static final long MORE_WAIT_MS = 8000;
+    /** Counted each time Facebook was asked for more reels behind the window, as its loading page asks when it shows. */
+    static final String ASKED_MORE = "Facebook asked for more reels behind the window";
     /** Counted each time the window went on to the next reel. */
     static final String MOVED_ON = "window went on to the next reel";
     /** Counted each time the window's reel ended with no next reel bound, so it played again. */
@@ -157,6 +172,15 @@ public final class WindowNextReel {
     /** The last move on that's over: a reel was taken for it, or the viewer went back. */
     private static int settled;
     private static boolean waiting;
+    /** True while the viewer behind the window goes back a page and on again (#626). */
+    private static boolean goingBack;
+    /** The move on that asked Facebook for more reels, which waits on till {@link #MORE_WAIT_MS} (#626). */
+    private static int askedRound = -1;
+    /**
+     * The players bound while the viewer went back a page and on again, since the move on: the
+     * page passed on the way back binds its reel again (#626).
+     */
+    private static final List<WeakReference<Object>> left = new ArrayList<>();
 
     private WindowNextReel() {
     }
@@ -220,17 +244,27 @@ public final class WindowNextReel {
     /**
      * [player] started or was bound. True when it's taken for the window: the window waits for a
      * reel after a move on, and [player] isn't the one that ended. Kept either way with the switch
-     * on, since Facebook binds the reel a page ahead while the one before it still plays.
+     * on, since Facebook binds the reel a page ahead while the one before it still plays. One seen
+     * while the viewer goes back a page and on again ({@link #nudge}) is only kept: the page passed
+     * on the way back binds its reel again, and the page on top is looked at once the viewer is on.
      */
     static boolean seen(@Nullable Object player) {
         try {
             if (player == null || !on()) return false;
             int look;
+            boolean passed;
             synchronized (WindowNextReel.class) {
                 remember(player);
                 if (!waiting || player == from.get()) return false;
-                waiting = false;
+                passed = goingBack;
+                if (passed) left.add(new WeakReference<>(player));
+                else waiting = false;
                 look = round;
+            }
+            if (passed) {
+                Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(player)
+                        + " was bound as the viewer behind the window went back a page and on again, the page on top is looked at after");
+                return false;
             }
             Utils.runOnMainThread(() -> take(look, player));
             return true;
@@ -266,14 +300,15 @@ public final class WindowNextReel {
                 movedPager = new WeakReference<>(pager);
                 movedBy = by;
                 endedAt = at;
+                left.clear();
             }
             pager.scrollBy(0, by);
             Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended, the Reels viewer behind it moved on a "
-                    + by + " page");
+                    + by + " page, its pages now " + NextReel.pages(pager));
             Utils.runOnMainThread(() -> boundAhead(look));
             Utils.runOnMainThreadDelayed(() -> nudge(look, 1), NUDGE_MS);
             Utils.runOnMainThreadDelayed(() -> nudge(look, 2), 2 * NUDGE_MS);
-            Utils.runOnMainThreadDelayed(() -> gaveUp(look), WAIT_MS);
+            Utils.runOnMainThreadDelayed(() -> waitedOut(look), WAIT_MS);
         } catch (Throwable failure) {
             synchronized (WindowNextReel.class) {
                 waiting = false;
@@ -364,8 +399,10 @@ public final class WindowNextReel {
 
     /**
      * [player] came after the move on: when its video is on the page the viewer is on now, or it
-     * shows nowhere yet, it's the reel in the window from now on. A player on another page, the
-     * one Facebook gets ready after it, leaves the window waiting.
+     * shows nowhere yet (a player is bound before its page lays out its video), it's the reel in the
+     * window from now on. A player on another page, the one Facebook gets ready after it, leaves the
+     * window waiting, and so does one bound as the viewer went back a page and on again that shows
+     * on no page: its page was the one passed on the way back (#626).
      */
     static void take(int look, Object player) {
         try {
@@ -385,12 +422,15 @@ public final class WindowNextReel {
                         + " came after the move on, but " + why + ", so it isn't taken");
                 return;
             }
-            if (!onTopPage(player, pager)) {
+            View page = pageOf(player, pager);
+            boolean passed = page == null && passedOnTheWayBack(player);
+            if (passed || (page != null && !onTop(page, pager))) {
                 synchronized (WindowNextReel.class) {
                     if (look == round && settled != look) waiting = true;
                 }
                 Logger.printDebug(() -> "Picture-in-picture: player " + System.identityHashCode(player)
-                        + " is on another page, the window waits on");
+                        + (passed ? " was bound for the page passed on the way back and shows on no page now"
+                        : " is on another page") + ", the window waits on");
                 return;
             }
             synchronized (WindowNextReel.class) {
@@ -752,7 +792,14 @@ public final class WindowNextReel {
      * the screen is laid out by hand and the viewer scrolled a pixel there and back. Facebook binds
      * the next reel inside a scroll only when the page was built ahead, and the second reel's end in
      * the window had none: the window's own handoff left the viewer behind it unsettled, so it never
-     * built the page after (S22, 588, #626; Background play's move on, 2026-11-22).
+     * built the page after (S22, 588, #626; Background play's move on, 2026-11-22). The way back
+     * binds the page it passes again, the reel the window had a reel before, and that player was
+     * taken: its page was gone again by the time it was looked at, so it counted as one whose video
+     * shows nowhere yet, and that reel played again in the window while the viewer behind went on
+     * (S22, 588, 2026-12-02, #626). Players bound on the way are kept only, and the one on the page
+     * on top after it is looked for. A pager the window's viewer hid is laid out on its own at 2
+     * ({@link #layOutHidden}): the screen's pass skips a gone branch, so the page built under the
+     * window never bound its reel and the way back took reel 1's again (emulator, 588, 2026-12-02).
      */
     static void nudge(int look, int stage) {
         try {
@@ -765,21 +812,107 @@ public final class WindowNextReel {
             }
             if (pager == null || by <= 0 || !on()) return;
             if (stage == 1) {
-                pager.scrollBy(0, -by);
-                pager.scrollBy(0, by);
+                synchronized (WindowNextReel.class) {
+                    goingBack = true;
+                }
+                try {
+                    pager.scrollBy(0, -by);
+                    pager.scrollBy(0, by);
+                } finally {
+                    synchronized (WindowNextReel.class) {
+                        goingBack = false;
+                    }
+                }
                 Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window went back a page and on again");
             } else {
+                boolean hidden = !pager.isShown();
+                if (hidden) layOutHidden(pager);
                 NextReel.layOut(pager);
-                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand");
+                if (stage == 2) {
+                    Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand"
+                            + (hidden ? ", its pager on its own as the window's viewer hides it" : "") + ", " + NextReel.pages(pager));
+                }
+                // While Facebook loads the reels it was asked for, the page they fill gets a layout each time.
+                boolean loading;
+                synchronized (WindowNextReel.class) {
+                    loading = askedRound == look;
+                }
+                if (loading && (stage + 1) * NUDGE_MS < MORE_WAIT_MS) {
+                    int next = stage + 1;
+                    Utils.runOnMainThreadDelayed(() -> nudge(look, next), NUDGE_MS);
+                }
             }
-            // A reel bound for the page left on the way back took the wait, so the one bound on top is looked for too.
-            Utils.runOnMainThread(() -> boundAhead(look));
+            // Reels bound on the way back and on again only were kept, so the one on the page on top is looked for now.
+            Utils.runOnMainThread(() -> {
+                boundAhead(look);
+                if (stage == 1) askForMore(look, pager);
+            });
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
         }
     }
 
-    /** No reel was taken within {@link #WAIT_MS}: the viewer goes back a page and the reel plays again. */
+    /**
+     * Lays [pager] out at its own size, its pages with it. The window's viewer hides each view of the
+     * screen behind it (GONE, {@link PictureInPicture#hiding}), Android's layout passes and the root
+     * laid out by hand ({@link NextReel#layOut}) pass over a hidden branch, and a scroll only moves
+     * the pages it has. So the page the move on had to build under the window, which asks for a
+     * layout once its reel's views are ready, never got one, and Facebook never bound its reel: from
+     * the second reel's end on, the reel in the window played again every time (emulator, 588,
+     * 2026-12-02, #626). The first end's page was built while the screen still showed.
+     */
+    static void layOutHidden(ViewGroup pager) {
+        int width = pager.getWidth();
+        int height = pager.getHeight();
+        if (width <= 0 || height <= 0) return;
+        pager.forceLayout();
+        pager.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        pager.layout(pager.getLeft(), pager.getTop(), pager.getRight(), pager.getBottom());
+    }
+
+    /**
+     * Still nothing bound once the viewer went back a page and on again: Facebook is asked for more
+     * reels, as the viewer's loading page asks when it shows, which it never does behind the window's
+     * viewer, and the wait runs on to {@link #MORE_WAIT_MS}. A Page's reels in the window stopped at
+     * the third one's end, the last Facebook had loaded, with nothing bound through the move on, the
+     * way back and the layout by hand (S22, 588, 2026-12-02, #626).
+     */
+    private static void askForMore(int look, ViewGroup pager) {
+        synchronized (WindowNextReel.class) {
+            if (look != round || settled == look || !waiting) return;
+        }
+        boolean asked;
+        try {
+            asked = NextReel.askForMoreBehindWindow(pager);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+            return;
+        }
+        if (!asked) return;
+        synchronized (WindowNextReel.class) {
+            if (look != round) return;
+            askedRound = look;
+        }
+        HookStatus.counted(FAMILY, ASKED_MORE);
+        Logger.printDebug(() -> "Picture-in-picture: no next reel loaded behind the window, so Facebook was asked for more reels, "
+                + NextReel.pages(pager));
+    }
+
+    /** {@link #WAIT_MS} went by: over, unless Facebook was asked for more reels, which get till {@link #MORE_WAIT_MS}. */
+    static void waitedOut(int look) {
+        boolean loading;
+        synchronized (WindowNextReel.class) {
+            loading = askedRound == look;
+        }
+        if (loading) {
+            Utils.runOnMainThreadDelayed(() -> gaveUp(look), MORE_WAIT_MS - WAIT_MS);
+            return;
+        }
+        gaveUp(look);
+    }
+
+    /** No reel was taken within the wait: the viewer goes back a page and the reel plays again. */
     static void gaveUp(int look) {
         try {
             ViewGroup pager;
@@ -791,7 +924,8 @@ public final class WindowNextReel {
                 pager = movedPager.get();
             }
             HookStatus.counted(FAMILY, NONE_BOUND);
-            Logger.printDebug(() -> "Picture-in-picture: no next reel was bound behind the window, the reel plays again");
+            Logger.printDebug(() -> "Picture-in-picture: no next reel was bound behind the window, the reel plays again, "
+                    + (pager == null ? "its viewer gone" : NextReel.pages(pager)));
             back(pager, look);
             replayLater(endedReel(), endedAt());
         } catch (Throwable failure) {
@@ -847,15 +981,6 @@ public final class WindowNextReel {
         if (pager != null && by > 0) pager.scrollBy(0, -by);
     }
 
-    /**
-     * Whether [player]'s video shows on the page at the top of [pager], or nowhere yet: a player is
-     * bound before its page lays out its video.
-     */
-    static boolean onTopPage(Object player, ViewGroup pager) {
-        View page = pageOf(player, pager);
-        return page == null || onTop(page, pager);
-    }
-
     /** The page of [pager] [player]'s video shows on, or null when it shows nowhere known in [pager]. */
     @Nullable
     private static View pageOf(Object player, ViewGroup pager) {
@@ -881,6 +1006,14 @@ public final class WindowNextReel {
         return Math.abs(page.getTop()) < Math.max(1, pager.getHeight()) / 2;
     }
 
+    /** Whether [player] was bound while the viewer went back a page and on again since the move on. */
+    private static synchronized boolean passedOnTheWayBack(Object player) {
+        for (WeakReference<Object> each : left) {
+            if (each.get() == player) return true;
+        }
+        return false;
+    }
+
     /** Keeps [player] as the newest of the reel players bound last. Called holding the lock. */
     private static void remember(Object player) {
         for (Iterator<WeakReference<Object>> each = recent.iterator(); each.hasNext(); ) {
@@ -900,6 +1033,9 @@ public final class WindowNextReel {
         openedFrom = new WeakReference<>(null);
         movedBy = 0;
         waiting = false;
+        goingBack = false;
+        askedRound = -1;
+        left.clear();
         round++;
     }
 

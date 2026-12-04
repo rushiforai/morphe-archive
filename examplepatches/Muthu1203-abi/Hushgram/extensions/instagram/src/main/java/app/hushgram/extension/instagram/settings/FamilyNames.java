@@ -23,6 +23,7 @@ public final class FamilyNames {
     public static final String BUILD_EXPIRED_POPUP = "Remove build expired popup";
     public static final String RESTORE_TRUST = "Restore trust on re-signed builds";
     public static final String WITHOUT_PLAY_SERVICES = "Run without Play services";
+    public static final String GMS_CORE_SUPPORT = "GmsCore support";
     public static final String REMOVE_AD_ID = "Remove the advertising ID";
     public static final String REEL_WATCH_HISTORY = "Don't send reel watch history";
     public static final String FEED_VIEW_HISTORY = "Don't send feed view history";
@@ -43,6 +44,7 @@ public final class FamilyNames {
     public static final String STORY_REPLY_BOX = "Hide the reply box on stories";
     public static final String STORY_BUTTONS_ROOM = "Keep story buttons below the story";
     public static final String STORY_FONTS = "Story text fonts";
+    public static final String SHARED_POST_LOOK = "iOS look for shared posts";
     public static final String STORY_UPLOAD_QUALITY = "Upload stories at full quality";
     public static final String FEED_SOUND = "Start feed videos with sound";
     public static final String FEED_TAP_PAUSE = "Tap a feed video to pause it";
@@ -84,8 +86,10 @@ public final class FamilyNames {
     public static final String RECENT_SEARCHES = "Don't save recent searches";
     public static final String ALL_RECENT_SEARCHES = "Show all recent searches";
     public static final String EXPLORE_MENU = "Explore without personalization";
+    public static final String SEARCH_MAP = "Map button on Search";
     public static final String NOTES_ROW = "Hide the notes row";
     public static final String SPLIT_NOTES_ROW = "Split the notes row";
+    public static final String INBOX_TABS = "Primary and General tabs";
     public static final String INBOX_SEARCH = "Hide the search bar in Messages";
     public static final String INBOX_SUGGESTIONS = "Hide suggested accounts in DMs";
     public static final String NEW_MESSAGE = "Hide New message button and suggestions";
@@ -134,6 +138,11 @@ public final class FamilyNames {
     public static final String HIDE_COMMENTS = "Hide comments";
     public static final String COMMENT_EMOJI_ROW = "Hide the comment emoji row";
     public static final String COMMENT_KEYBOARD = "Open comments without the keyboard";
+    public static final String COMMENT_PHOTO_BACK = "Back closes the comment photo";
+    public static final String COMMENT_TAP_REPLY = "Don't reply on comment tap";
+    public static final String COMMENT_GIF_FULL_SCREEN = "Open comment GIFs full screen";
+    public static final String COMMENT_PHOTO_ZOOM = "Zoom comment photos";
+    public static final String COMMENT_TRANSLATE = "Translate comments automatically";
     public static final String COMMENT_GIFS = "Hide GIFs in comments";
     public static final String COMMENT_SEARCH = "Search comments";
     public static final String FEED_FOLLOW = "Hide Follow on feed posts";
@@ -181,6 +190,7 @@ public final class FamilyNames {
     public static final String LIKED_REELS_SCROLL = "Continue through liked Reels";
     public static final String OPEN_DEVELOPER_OPTIONS = "Open developer options";
     public static final String REEL_SCROLLING = "Stop Reels scrolling";
+    public static final String SAVED_REELS_SWIPE = "Swipe through saved reels";
     public static final String SWIPE_TO_PROFILE = "Swipe left to open the profile";
     public static final String REEL_PROFILE_TAB_BAR = "Keep the tab bar on a reel's profile";
     public static final String REEL_LINK_TAB_BAR = "Keep the tab bar on reel links";
@@ -199,6 +209,7 @@ public final class FamilyNames {
     }
     public static final String SCREENSHOT_REPORTS = "Don't report screenshots";
     public static final String BLEND_VISITS = "Don't report Blend visits";
+    public static final String GHOST_ACTIONS = "Block likes, replies and posts in Ghost mode";
     public static final String SCREENSHOT_BLOCK = "Allow screenshots";
     public static final String KEEP_IN_CHAT = "Keep in chat";
     public static final String VIEW_ONCE_MARK = "Mark one-time photos and videos";

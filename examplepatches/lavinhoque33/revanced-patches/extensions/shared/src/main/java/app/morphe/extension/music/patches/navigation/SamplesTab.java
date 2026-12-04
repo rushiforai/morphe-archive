@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-11-29.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 package app.morphe.extension.music.patches.navigation;
 
@@ -19,6 +20,7 @@ import java.util.List;
 
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.PackageUtils;
 import app.morphe.extension.shared.utils.Utils;
 
 /**
@@ -34,13 +36,18 @@ import app.morphe.extension.shared.utils.Utils;
  * app treats it like any other tab.
  */
 public final class SamplesTab {
-    /** Implemented by the stock pivot-tab model at patch time: builds another tab of its own class from bytes. */
+    /**
+     * Implemented by the stock pivot-tab model at patch time: builds another tab of its own class from bytes. The
+     * Samples tab and the Settings tab (see {@link SettingsTab}) are built with it.
+     */
     public interface PivotTabFactory {
         Object rvxPivotTabFromBytes(byte[] bytes);
     }
 
     static final String SAMPLES_TAB_ID = "FEmusic_immersive";
     private static final String HOME_TAB_ID = "FEmusic_home";
+    /** Every version with a Samples feed is newer than this one: the 8.x builds are the oldest that have it. */
+    private static final String SAMPLES_MIN_VERSION = "8.00.00";
 
     /** Fields of a pivot item: its identifier, command, title and icon. */
     static final int TAB_ID = 1;
@@ -87,7 +94,9 @@ public final class SamplesTab {
 
     /** The tabs with a Samples tab after Home when the setting asks for one and the server sent none. */
     public static List<?> restore(@Nullable List<?> tabs) {
-        if (tabs == null || !Settings.RESTORE_NAVIGATION_SAMPLES_TAB.get()) {
+        // An older app has no Samples feed, even though its pivot item class can build the tab of the Settings button.
+        if (tabs == null || !Settings.RESTORE_NAVIGATION_SAMPLES_TAB.get()
+                || !PackageUtils.isVersionOrGreater(SAMPLES_MIN_VERSION)) {
             return tabs;
         }
 
@@ -165,7 +174,7 @@ public final class SamplesTab {
                 message(TAB_ICON, varint(ICON_TYPE, TAB_SAMPLES_ICON)));
     }
 
-    private static byte[] string(int field, String value) throws IOException {
+    static byte[] string(int field, String value) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         CodedOutputStream out = CodedOutputStream.newInstance(bytes);
         out.writeString(field, value);
@@ -173,7 +182,7 @@ public final class SamplesTab {
         return bytes.toByteArray();
     }
 
-    private static byte[] varint(int field, int value) throws IOException {
+    static byte[] varint(int field, int value) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         CodedOutputStream out = CodedOutputStream.newInstance(bytes);
         out.writeInt32(field, value);
@@ -181,7 +190,7 @@ public final class SamplesTab {
         return bytes.toByteArray();
     }
 
-    private static byte[] message(int field, byte[] encoded) throws IOException {
+    static byte[] message(int field, byte[] encoded) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         CodedOutputStream out = CodedOutputStream.newInstance(bytes);
         out.writeByteArray(field, encoded);
@@ -189,7 +198,7 @@ public final class SamplesTab {
         return bytes.toByteArray();
     }
 
-    private static byte[] concat(byte[]... parts) {
+    static byte[] concat(byte[]... parts) {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         for (byte[] part : parts) {
             bytes.write(part, 0, part.length);

@@ -534,4 +534,65 @@ public class FeedSaveRowTest {
         String missing = HookStatus.missing(FamilyNames.FEED_SAVE).toString();
         assertTrue(missing, missing.contains(FeedSaveRow.HOOK));
     }
+
+    /**
+     * Hide the Like button (D#877): the row's builder gets null for the heart while the switch is on,
+     * so it skips adding it and the Comment button moves into its place, and the heart otherwise.
+     */
+    @Test
+    public void theLikeButtonIsLeftOutOfTheRowWhileItsSwitchIsOn() {
+        Object heart = new Object();
+        assertSame("off to start", heart, FeedSaveRow.likeButton(heart));
+        assertNull("no button stays no button", FeedSaveRow.likeButton(null));
+
+        Settings.HIDE_LIKED_BY.save(true);
+        Settings.HIDE_FEED_COUNTS.save(true);
+        Settings.HIDE_FEED_SAVE_BUTTON.save(true);
+        assertSame("only its own switch takes it out", heart, FeedSaveRow.likeButton(heart));
+
+        Settings.HIDE_FEED_LIKE_BUTTON.save(true);
+        assertNull(FeedSaveRow.likeButton(heart));
+        assertNull(FeedSaveRow.likeButton(null));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(FeedSaveRow.COUNT_LIKE_LEFT_OUT));
+
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertSame("paused", heart, FeedSaveRow.likeButton(heart));
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+
+        assertSame("a switch that throws", heart, FeedSaveRow.likeButton(heart, () -> {
+            throw new IllegalStateException("broken switch");
+        }));
+        String missing = HookStatus.missing(FamilyNames.FEED_SAVE).toString();
+        assertTrue(missing, missing.contains(FeedSaveRow.HOOK));
+    }
+
+    /**
+     * Hide the Like button's Comment button (D#877): with the heart left out, the comment's gap is the
+     * heart's spacing, so the comment starts where the heart did. Its own gap otherwise, and while the
+     * patch couldn't read the heart's.
+     */
+    @Test
+    public void theCommentTakesTheHeartsSpacingWhileTheHeartIsLeftOut() {
+        int gap = 0x7f070021;
+        int heart = 0x7f07002e;
+        assertEquals("off to start", gap, FeedSaveRow.commentSpacing(gap));
+        assertEquals("the stub reads nothing as built", 0, FeedSaveRow.heartSpacing());
+        Settings.HIDE_FEED_LIKE_BUTTON.save(true);
+        assertEquals("without the heart's spacing", gap, FeedSaveRow.commentSpacing(gap));
+
+        assertEquals("the heart left out", heart, FeedSaveRow.commentSpacing(gap, () -> true, () -> heart));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains(FeedSaveRow.COUNT_COMMENT_MOVED));
+        assertEquals("the heart kept", gap, FeedSaveRow.commentSpacing(gap, () -> false, () -> heart));
+        assertEquals("no spacing read", gap, FeedSaveRow.commentSpacing(gap, () -> true, () -> 0));
+
+        assertEquals("a switch that throws", gap, FeedSaveRow.commentSpacing(gap, () -> {
+            throw new IllegalStateException("broken switch");
+        }, () -> heart));
+        String missing = HookStatus.missing(FamilyNames.FEED_SAVE).toString();
+        assertTrue(missing, missing.contains(FeedSaveRow.HOOK));
+    }
 }

@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.enableStatus
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -37,14 +36,15 @@ import org.junit.Test
  * before. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class HideStoryRingsFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     /**
      * Builds with more than the comment row builder holding the plugin's name: 586 adds a table of
      * plugin names, and its Android 9 build has a prefetch lambda in the table's place. 587's two are
-     * the default profile picture plugin's lookup static and the table.
+     * the default profile picture plugin's lookup static and the table; 589 arm64 keeps the lookup static and
+     * moves the table's entry into a lambda (LX/0dAZ;->invoke).
      */
-    private val pluginHolders = mapOf("588.0.0.42.55" to 2)
+    private val pluginHolders = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()

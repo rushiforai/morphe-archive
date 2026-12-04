@@ -249,6 +249,73 @@ class HermesHbc96Test {
     }
 
     @Test
+    fun `patches ForceEntryJumpTrue for short JmpTrue and long JmpTrueLong and validates operands`() {
+        val strings = listOf("shortInit", "longInit", "badInit", "integrations", "SENTRY_DEFAULT_SAMPLE_RATE")
+
+        // LoadParam r0, 1; JmpTrue +7, r0 (targets +10); NewObject r0; Ret r0; NewObject r0; LoadConstUndefined r0; Ret r0
+        val shortFn = byteArrayOf(
+            HermesHbc96.OP_LOAD_PARAM, 0x00, 0x01,
+            HermesHbc96.OP_JMP_TRUE, 0x07, 0x00,
+            HermesHbc96.OP_NEW_OBJECT, 0x00,
+            HermesHbc96.OP_RET, 0x00,
+            HermesHbc96.OP_LOAD_CONST_STRING, 0x01, 0x03, 0x00, // +10: "integrations"
+            HermesHbc96.OP_RET, 0x00,
+        )
+        // LoadParam r2, 1; JmpTrueLong +10, r2 (targets +13); ...
+        val longFn = byteArrayOf(
+            HermesHbc96.OP_LOAD_PARAM, 0x02, 0x01,
+            HermesHbc96.OP_JMP_TRUE_LONG, 0x0a, 0x00, 0x00, 0x00, 0x02,
+            HermesHbc96.OP_NEW_OBJECT, 0x02,
+            HermesHbc96.OP_RET, 0x02,
+            HermesHbc96.OP_LOAD_CONST_STRING, 0x00, 0x04, 0x00, // +13: "SENTRY_DEFAULT_SAMPLE_RATE"
+            HermesHbc96.OP_RET, 0x00,
+        )
+        // Missing LoadParam prologue -> must fail closed.
+        val badFn = byteArrayOf(
+            HermesHbc96.OP_LOAD_CONST_FALSE, 0x00,
+            HermesHbc96.OP_JMP_TRUE, 0x05, 0x00,
+            HermesHbc96.OP_RET, 0x00,
+            HermesHbc96.OP_RET, 0x00,
+        )
+
+        val bundle = buildSyntheticBundle(
+            strings = strings,
+            functions = listOf(
+                SyntheticFunction(nameId = 0, code = shortFn),
+                SyntheticFunction(nameId = 1, code = longFn),
+                SyntheticFunction(nameId = 2, code = badFn),
+            ),
+        )
+
+        val result = HermesHbc96.patch(
+            bundle,
+            listOf(
+                HermesHbc96.Mutation.ForceEntryJumpTrue("shortInit", listOf("integrations")),
+                HermesHbc96.Mutation.ForceEntryJumpTrue("longInit", listOf("SENTRY_DEFAULT_SAMPLE_RATE")),
+            ),
+        )
+        assertEquals(2, result.appliedSites.size)
+
+        val shortSite = result.appliedSites[0]
+        assertTrue(
+            byteArrayOf(HermesHbc96.OP_JMP, 0x07, HermesHbc96.OP_UNREACHABLE)
+                .contentEquals(result.bytes.copyOfRange(shortSite.patchOffset, shortSite.patchOffset + 3)),
+        )
+
+        val longSite = result.appliedSites[1]
+        assertEquals(2, longSite.register)
+        assertTrue(
+            byteArrayOf(HermesHbc96.OP_JMP_LONG, 0x0a, 0x00, 0x00, 0x00, HermesHbc96.OP_UNREACHABLE)
+                .contentEquals(result.bytes.copyOfRange(longSite.patchOffset, longSite.patchOffset + 6)),
+        )
+        assertValidSha1Footer(result.bytes)
+
+        assertFailsWith<IllegalArgumentException> {
+            HermesHbc96.patch(bundle, HermesHbc96.Mutation.ForceEntryJumpTrue("badInit"))
+        }
+    }
+
+    @Test
     fun `rejects unsupported Hermes bytecode version and corrupted SHA-1 footer`() {
         val seq = byteArrayOf(
             0x37, 0x01, 0x02, 0x00, 0x01, 0x00,
@@ -358,12 +425,17 @@ class HermesHbc96Test {
             HermesHbc96.Mutation.RemoteConfigReturnConst("sentrySampleRate", "getNumber", "sentry_sample_rate", HermesHbc96.OP_LOAD_CONST_ZERO),
             HermesHbc96.Mutation.RemoteConfigReturnConst("sentryTracesSampleRate", "getNumber", "sentry_trace_sample_rate", HermesHbc96.OP_LOAD_CONST_ZERO),
             HermesHbc96.Mutation.RemoteConfigReturnConst("sentryProfilesSampleRate", "getNumber", "sentry_profiles_sample_rate", HermesHbc96.OP_LOAD_CONST_ZERO),
+            HermesHbc96.Mutation.ForceEntryJumpTrue("getSentryInitConfig", listOf("SENTRY_DEFAULT_SAMPLE_RATE", "integrations")),
+            HermesHbc96.Mutation.FunctionEarlyReturn("identifySentryUser", earlyReturnUndefined, listOf("setUser", "id")),
             HermesHbc96.Mutation.FunctionEarlyReturn("initAppsFlyer", earlyReturnUndefined, listOf("appsFlyer", "initSdk")),
             HermesHbc96.Mutation.FunctionEarlyReturn("logAppsFlyerEvent", earlyReturnUndefined, listOf("logEvent")),
             HermesHbc96.Mutation.FunctionEarlyReturn("logEventToAppsFlyer", earlyReturnUndefined, listOf("logAppsFlyerEvent")),
             HermesHbc96.Mutation.FunctionEarlyReturn("enableAdServicesAttributionTokenCollection", earlyReturnUndefined),
             HermesHbc96.Mutation.FunctionEarlyReturn("initAmplitudeFlags", earlyReturnUndefined, listOf("Identify", "identify")),
             HermesHbc96.Mutation.FunctionEarlyReturn("logEventToAmplitudeIfEnabled", earlyReturnUndefined, listOf("isAmplitudeEventRemotelyEnabled", "logEvent")),
+            HermesHbc96.Mutation.FunctionEarlyReturn("setAnalyticsUserId", earlyReturnUndefined, listOf("setUserId", "user_uid")),
+            HermesHbc96.Mutation.FunctionEarlyReturn("logEventToFirebase", earlyReturnUndefined, listOf("logEvent", "Failed to log event \"")),
+            HermesHbc96.Mutation.FunctionEarlyReturn("trackEvent", earlyReturnUndefined, listOf("Skipping event tracking, the EventsTracker is silent", "eventsQueue")),
             HermesHbc96.Mutation.FunctionEarlyReturn("setNativeTelemetryEnabled", earlyReturnUndefined, listOf("CameraDebug", "setTelemetryEnabled")),
             // HideUpgradePromptsPatch
             HermesHbc96.Mutation.RemoteConfigReturnConst("androidSubscribeGoldButtonEnabled", "getBoolean", "android_subscribe_gold_button_enabled", HermesHbc96.OP_LOAD_CONST_FALSE),

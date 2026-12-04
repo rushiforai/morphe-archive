@@ -1,3 +1,21 @@
+## [1.11.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.10.0...v1.11.0) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **locket:** keep the message box cleared with the Extra row ([#42](https://github.com/toidicakhia/morphe-app-patches/issues/42)) ([83b3d68](https://github.com/toidicakhia/morphe-app-patches/commit/83b3d6821376642c243da7b919dfb52755e0b232))
+* **locket:** restore reactions under History ([#31](https://github.com/toidicakhia/morphe-app-patches/issues/31)) ([a61596a](https://github.com/toidicakhia/morphe-app-patches/commit/a61596a98da1492bfdc357e273e9d0b3ecc9f3e3))
+* **locket:** stop the profile QR code from crashing ([#45](https://github.com/toidicakhia/morphe-app-patches/issues/45)) ([0edf73b](https://github.com/toidicakhia/morphe-app-patches/commit/0edf73ba20712e3cb1f3092fcdea3231192a64a2))
+
+### ✨ New Features
+
+* **vtvgo:** unlock 1080p in the app's Flutter quality menu ([#35](https://github.com/toidicakhia/morphe-app-patches/issues/35)) ([852bd06](https://github.com/toidicakhia/morphe-app-patches/commit/852bd0614cdf127b48ce661c323d636b759ceae3))
+
+### 🚀 Updated App Support
+
+* **terabox:** update patches for TeraBox 4.30.0 ([71c31dc](https://github.com/toidicakhia/morphe-app-patches/commit/71c31dcf69968ba76a34436c2230f7a13bfdad77))
+* update patches for 1.1.1.1 6.38.12, EZVIZ 7.6.11.1125, NetMonster 5.4.0 and Universal Copy 7.2.3 ([38939ad](https://github.com/toidicakhia/morphe-app-patches/commit/38939ad8ef82bc55ff14a528f0507ee66970b01d))
+* **vtvgo:** update patches for VTVGo 12.12.01 ([#34](https://github.com/toidicakhia/morphe-app-patches/issues/34)) ([d3936aa](https://github.com/toidicakhia/morphe-app-patches/commit/d3936aa3933417401f0083c607e7cccfe325586f))
+
 ## [1.10.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.9.0...v1.10.0) (2026-12-01)
 
 ### 🐛 Bug Fixes

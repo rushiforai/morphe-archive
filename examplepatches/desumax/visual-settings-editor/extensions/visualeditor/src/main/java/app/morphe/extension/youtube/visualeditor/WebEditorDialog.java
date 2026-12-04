@@ -1,0 +1,1090 @@
+/*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ */
+
+package app.morphe.extension.youtube.visualeditor;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.util.Base64;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import androidx.annotation.Nullable;
+
+import org.json.JSONObject;
+import org.json.JSONTokener;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.zip.GZIPInputStream;
+
+import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.FloatSetting;
+import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.shared.settings.LongSetting;
+import app.morphe.extension.shared.settings.Setting;
+
+/**
+ * The editor as designed: the web preview itself (cards, pickers, sliders, tabs, search, live
+ * animations), hosted in a WebView and connected to the real Morphe settings through a small
+ * bridge, window.MorpheApp:
+ *   state()        the live values of every Morphe setting, the YouTube version, and per setting
+ *                  its live type, default, availability, title, summaries and list entries (meta)
+ *                  and whether YouTube is dark (ytDark) and the phone's accent colour (accent)
+ *   backdrop(hex)  the page's background colour, for the window behind it
+ *   available()    the current availability of every setting (also pushed after each set)
+ *   set(key, json) save one value through the Setting API (with Morphe's own confirmations)
+ *   close()        leave the editor (and Morphe settings while the new design is on)
+ *   disableEditor() turn the new design off and show the regular Morphe list
+ *   restart()      restart YouTube to apply settings that need it
+ *   vibrate(ms)    haptics for the demos
+ *   haptic(kind)   the phone's own light system haptics under the finger: toggle, tick, snap, lock, lift
+ * The pages are served from the editor's own extension (WebAssets) under a private https origin;
+ * every other request is refused, so the editor never touches the network.
+ */
+@SuppressWarnings("deprecation")
+final class WebEditorDialog extends Dialog {
+
+    private static final String ORIGIN = "https://visual-editor.morphe.local/";
+
+    private final Activity activity;
+    /** Icons the page asked for (Bridge.icon), drawn once per app run. */
+    private static final java.util.Map<String, String> ICON_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private final SettingsBridge bridge = new SettingsBridge();
+    private final WebView web;
+    /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
+    private String meta = "{}";
+    /**
+     * The settings this visit's rows edit (from meta, action rows left out). Only these values go
+     * to the page and only these may be saved: Morphe keeps many settings loaded that have no row
+     * (deprecated ones it migrates, tokens, internal state), and those stay out of the editor.
+     */
+    private final java.util.Set<String> editable = new java.util.HashSet<>();
+    private final long openedAt = SystemClock.uptimeMillis();
+    /** The settings list behind the editor, hidden until the editor closes so it never flashes. */
+    @Nullable private View hiddenList;
+    private boolean revealed;
+    /** A Morphe row ran (Import / Export, say): its dialog may change values behind the editor. */
+    private boolean actionRan;
+    /**
+     * Every Morphe setting's value just before a Morphe row ran, so what its dialog changed (an
+     * import replaces everything) can be told apart from edits made in the editor.
+     */
+    @Nullable private java.util.Map<String, String> beforeAction;
+    /** The row that ran was Morphe's Import / Export. */
+    private boolean importRan;
+    /** The editor's whole screen (dark background and page): invisible until the page is ready. */
+    private final FrameLayout root;
+    /** Morphe's own simple dialogs (a row's "reset?", a text to enter), shown by the page in its design. */
+    private final NativeDialogMirror mirror;
+    /**
+     * YouTube is dark right now (its own Appearance setting, or the phone's when YouTube follows it).
+     * Every design of the page follows it (Max, Dec 1), so the page is told (state().ytDark).
+     */
+    private final boolean ytDark;
+    /** The page's background colour, which the window behind it takes (the page sends it, MorpheApp.backdrop). */
+    private volatile int backdrop;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    WebEditorDialog(Activity activity) {
+        super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
+        this.activity = activity;
+        ytDark = isYouTubeDark(activity);
+        backdrop = ytDark ? 0xFF0F0F0F : 0xFFFFFFFF;
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        root = new FrameLayout(activity);
+        root.setBackgroundColor(backdrop);
+        // Until the page has drawn, the editor shows nothing at all: YouTube's settings stay on
+        // screen (no black gap), then the editor comes in as one motion (reveal).
+        root.setAlpha(0f);
+        // Keep the editor inside the status bar and navigation bar (edge-to-edge is enforced on
+        // new Android versions, which drew test 1 under the status bar).
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top, bottom, left, right;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                top = i.top; bottom = i.bottom; left = i.left; right = i.right;
+            } else {
+                top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft(); right = insets.getSystemWindowInsetRight();
+            }
+            v.setPadding(left, top, right, bottom);
+            return insets;
+        });
+
+        // Remote debugging only on the Android emulator (ro.kernel.qemu), never on a phone: the
+        // development loop drives and screenshots the editor through Chrome DevTools.
+        // On a phone only in a debug run, switched on from a computer for this boot:
+        //   adb shell setprop debug.morphe.ve 1
+        // The page then also records every frame (window.__trace, app-pre.js) and logs it (trace below).
+        if (isEmulator() || debugRun()) WebView.setWebContentsDebuggingEnabled(true);
+        web = new WebView(activity);
+        web.setBackgroundColor(backdrop);
+        // The page comes in once it has drawn its first screen (MorpheApp.ready), so the WebView's
+        // loading frames never show (the whole root is invisible until then).
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMediaPlaybackRequiresUserGesture(true);
+        s.setTextZoom(100);
+        // Android's WebView draws no text smaller than 8 px by default; the editor's small story phones use 6 to 7.5 px
+        // text, which then came out wider on the phone than in the preview and wrapped ("Search settings" in Show
+        // settings search history: Max, Dec 2). With no minimum the phone draws exactly what the preview draws.
+        s.setMinimumFontSize(1);
+        s.setMinimumLogicalFontSize(1);
+        web.addJavascriptInterface(new Bridge(), "MorpheApp");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return serve(request.getUrl().toString());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return !request.getUrl().toString().startsWith(ORIGIN); // no navigation away
+            }
+
+            // The page itself could not load: back to the regular list, saying why.
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request != null && request.isForMainFrame()) fail();
+            }
+
+            // The WebView's renderer crashed or was killed: same, and YouTube keeps running.
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                fail();
+                return true;
+            }
+        });
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+        mirror = new NativeDialogMirror(activity, new NativeDialogMirror.Page() {
+            @Override
+            public void show(int id, String json) {
+                if (destroyed) {
+                    WebEditorDialog.this.mirror.shown(id, false);
+                    return;
+                }
+                // The page answers true once it draws the dialog; anything else (an older page, an error)
+                // and the dialog stays as Morphe shows it.
+                web.evaluateJavascript("(function(){try{return !!(window.morpheNativeDialog&&morpheNativeDialog(" + json + "))}catch(e){return false}})()",
+                        v -> WebEditorDialog.this.mirror.shown(id, "true".equals(v)));
+            }
+
+            @Override
+            public void closed(int id) {
+                js("window.morpheNativeDialogClosed && morpheNativeDialogClosed(" + id + ")");
+                // The editor's window kept the focus while the dialog was mirrored, so nothing else tells
+                // the page that the row's dialog is done: note what it changed and reload the values.
+                if (actionRan) {
+                    afterAction();
+                    js("window.morpheReloadValues && morpheReloadValues()");
+                }
+            }
+        });
+
+        Window w = getWindow();
+        if (w != null) {
+            mirror.setOwnRoot(w.getDecorView());
+            // Transparent and undimmed while loading, so the settings list shows through; dark
+            // once the editor is in (reveal), so nothing behind it can show through later.
+            w.setBackgroundDrawable(new ColorDrawable(0));
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setStatusBarColor(0); // YouTube's bars show through too until the reveal
+            w.setNavigationBarColor(0);
+            w.setWindowAnimations(0); // appears at once over the settings list, no pop-in
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+            if (Build.VERSION.SDK_INT >= 30) {
+                w.setDecorFitsSystemWindows(false);
+                if (w.getInsetsController() != null) {
+                    // dark icons on a light YouTube, light icons on a dark one
+                    int lightBars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    w.getInsetsController().setSystemBarsAppearance(ytDark ? 0 : lightBars, lightBars);
+                }
+            }
+        }
+        try {
+            JSONObject m = LiveSettings.meta();
+            for (java.util.Iterator<String> it = m.keys(); it.hasNext(); ) {
+                String k = it.next();
+                JSONObject row = m.optJSONObject(k);
+                if (row != null && !"action".equals(row.optString("type"))) editable.add(k);
+            }
+            // SponsorBlock draws its category rows in code (no row of their own): while its screen
+            // is in this build, its settings are editable too, its private user id excepted.
+            if (editable.contains("morphe_sb_enabled")) {
+                for (Setting<?> setting : Setting.allLoadedSettings()) {
+                    if (setting.key.startsWith("morphe_sb_") && !setting.key.contains("private_user_id")) editable.add(setting.key);
+                }
+            }
+            // Settings menu filter: the editor draws its picker itself (list.js menuFilterDialog), from the items
+            // Morphe found on YouTube's settings screen, and saves the hidden ones the way Morphe's picker does.
+            if (m.has("morphe_settings_menu_filter")) {
+                editable.add("morphe_settings_menu_filter_strings");
+                editable.add("morphe_settings_menu_filter_discovered");
+            }
+            // Navigation and Toolbar buttons order: the editor draws its own dialog (list.js orderDialog) from the
+            // buttons Morphe saw in the bar, with the ids and labels the phone has.
+            for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
+                if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
+            }
+            meta = m.toString();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: live settings unavailable", ex);
+        }
+        web.loadUrl(ORIGIN + "index.html");
+        web.postDelayed(this::reveal, 2500); // in case the page never reports ready
+    }
+
+    @Override
+    public void show() {
+        super.show();
+        // the settings screen hidden before its first frame (VisualEditorEntry.preHide) is now the
+        // editor's to show again when it closes (taken only once the editor is up, so a failed start
+        // leaves it to VisualEditorEntry, which shows it again)
+        View pre = VisualEditorEntry.takePreHidden();
+        if (pre != null && hiddenList == null) hiddenList = pre;
+        else if (pre != null) pre.setVisibility(View.VISIBLE);
+        registerPredictiveBack();
+    }
+
+    /** Hides the settings list behind the editor once the editor covers it, so it never flashes. */
+    private void hideList() {
+        try {
+            View list = activity.findViewById(android.R.id.content);
+            if (list != null && list.getVisibility() == View.VISIBLE) {
+                list.setVisibility(View.INVISIBLE);
+                hiddenList = list;
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void reveal() {
+        if (revealed || destroyed) return;
+        revealed = true;
+        android.util.Log.i("MorpheVisualEditor", "ready after " + (SystemClock.uptimeMillis() - openedAt) + " ms");
+        // Max, Nov 26: the fade and lift of the whole WebView here hitched. The window is shown at once
+        // (the page is drawn but out of sight) and the page grows itself in on its compositor: the
+        // leave motion played backwards (app-post.js morpheEnter, 170 ms). Then the window turns dark
+        // and the list hides, as before.
+        root.setTranslationY(0f);
+        root.setAlpha(1f);
+        web.evaluateJavascript("window.morpheEnter && window.morpheEnter()", null);
+        root.postDelayed(() -> {
+            if (destroyed) return;
+            Window w = getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(backdrop));
+                w.setStatusBarColor(backdrop);
+                w.setNavigationBarColor(backdrop);
+            }
+            hideList();
+        }, ENTER_MS + 30);
+    }
+
+    /** Length of the page's own entering motion (app-post.js LEAVE_MS). */
+    private static final long ENTER_MS = 170;
+
+    // ------------------------------------------------------------------ files
+
+    @Nullable
+    private static WebResourceResponse serve(String url) {
+        if (!url.startsWith(ORIGIN)) {
+            // No network from inside YouTube's settings.
+            return new WebResourceResponse("text/plain", "utf-8", 403, "Blocked", null, new ByteArrayInputStream(new byte[0]));
+        }
+        String path = url.substring(ORIGIN.length());
+        int q = path.indexOf('?');
+        if (q >= 0) path = path.substring(0, q);
+        if (path.isEmpty()) path = "index.html";
+        String[] parts = WebAssets.FILES.get(path);
+        if (parts == null) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+        }
+        try {
+            return new WebResourceResponse(mime(path), "utf-8", new ByteArrayInputStream(unpack(parts)));
+        } catch (Exception ex) {
+            Logger.printException(() -> "Visual editor: could not unpack " + url, ex);
+            return null;
+        }
+    }
+
+    private static byte[] unpack(String[] parts) throws java.io.IOException {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) b.append(p);
+        byte[] gz = Base64.decode(b.toString(), Base64.DEFAULT);
+        try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(gz))) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream(gz.length * 4);
+            byte[] buf = new byte[16384];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toByteArray();
+        }
+    }
+
+    private static String mime(String path) {
+        if (path.endsWith(".html")) return "text/html";
+        if (path.endsWith(".js")) return "application/javascript";
+        if (path.endsWith(".css")) return "text/css";
+        if (path.endsWith(".json")) return "application/json";
+        if (path.endsWith(".svg")) return "image/svg+xml";
+        return "application/octet-stream";
+    }
+
+    // ------------------------------------------------------------------ bridge
+
+    /** Called from the page's JavaScript thread: anything touching views goes to the main thread. */
+    private final class Bridge {
+        /**
+         * Live values, YouTube version and metadata. A setting whose value can't be read is left
+         * out (the page then hides it); if nothing can be read, returns "" and the page goes back
+         * to Morphe's regular list instead of showing an editor that could not save anything.
+         */
+        @JavascriptInterface
+        public String state() {
+            try {
+                JSONObject values = new JSONObject();
+                for (Setting<?> s : Setting.allLoadedSettings()) {
+                    if (!editable.contains(s.key)) continue;
+                    try {
+                        Object v = s.get();
+                        if (v instanceof Enum<?> e) values.put(s.key, e.name());
+                        else if (v instanceof Boolean || v instanceof Number) values.put(s.key, v);
+                        else values.put(s.key, String.valueOf(v));
+                    } catch (Exception ex) {
+                        Logger.printException(() -> "Visual editor: could not read " + s.key, ex);
+                    }
+                }
+                if (values.length() == 0) return "";
+                JSONObject out = new JSONObject();
+                out.put("values", values);
+                out.put("version", appVersion(activity));
+                out.put("meta", new JSONObject(meta));
+                out.put("confirmTitle", confirmTitle());
+                out.put("ytDark", ytDark);
+                String accent = systemAccent(activity);
+                if (accent != null) out.put("accent", accent);
+                JSONObject device = deviceInfo(activity);
+                if (device != null) out.put("device", device);
+                return out.toString();
+            } catch (Exception ex) {
+                Logger.printException(() -> "Visual editor: state failed", ex);
+                return "";
+            }
+        }
+
+        @JavascriptInterface
+        public void set(String key, String json) {
+            Utils.runOnMainThread(() -> {
+                Setting<?> s = editable.contains(key) ? Setting.getSettingFromPath(key) : null;
+                if (s == null) return;
+                String value = fromJson(s, json);
+                if (value == null) {
+                    sendBack(s);
+                    return;
+                }
+                bridge.save(activity, key, value, () -> {
+                    if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
+                    pushAvailability();
+                });
+            });
+        }
+
+        /** The page's background colour (#rrggbb): the window behind the page takes it, so coming in and leaving show no other colour. */
+        @JavascriptInterface
+        public void backdrop(String hex) {
+            try {
+                int c = 0xFF000000 | (Integer.parseInt(hex.replace("#", "").substring(0, 6), 16) & 0xFFFFFF);
+                if (c == backdrop) return;
+                backdrop = c;
+                Utils.runOnMainThread(() -> {
+                    if (destroyed) return;
+                    root.setBackgroundColor(c);
+                    web.setBackgroundColor(c);
+                    Window w = getWindow();
+                    if (revealed && w != null) {
+                        w.setBackgroundDrawable(new ColorDrawable(c));
+                        w.setStatusBarColor(c);
+                        w.setNavigationBarColor(c);
+                    }
+                });
+            } catch (Exception ex) {
+                Logger.printDebug(() -> "Visual editor: bad backdrop " + hex);
+            }
+        }
+
+        @JavascriptInterface
+        public String available() {
+            return LiveSettings.available().toString();
+        }
+
+        @JavascriptInterface
+        public void ready() {
+            Utils.runOnMainThread(WebEditorDialog.this::reveal);
+        }
+
+        /**
+         * Leave the editor. While the new design is on, the old Morphe list must never show, so
+         * leaving goes straight back to YouTube's settings (the editor already asked for any restart).
+         */
+        @JavascriptInterface
+        public void close() {
+            Utils.runOnMainThread(() -> {
+                afterAction();
+                if (VisualEditorSettings.ENABLED.get()) leaveSettings();
+                else dismiss();
+            });
+        }
+
+        /** "Disable new design": switch the editor off and show the regular Morphe list. */
+        /**
+         * The page found this WebView too old to draw the editor: show Morphe's regular list for
+         * now, without turning the editor's setting off, so it works again once WebView updates.
+         */
+        /** Runs one of Morphe's action rows (import / export, export logs, links...) as if tapped. */
+        @JavascriptInterface
+        public void action(String key) {
+            Utils.runOnMainThread(() -> {
+                java.util.Map<String, String> before = snapshot();
+                mirror.mark();
+                if (LiveSettings.runAction(key)) {
+                    actionRan = true;
+                    if (beforeAction == null) beforeAction = before;
+                    if (key != null && key.contains("import_export")) importRan = true;
+                    mirror.scanSoon();
+                } else Utils.showToastShort("Not available right now");
+            });
+        }
+
+        /** "1" in a debug run (debugRun): the page then records every frame (window.__trace). */
+        @JavascriptInterface
+        public String debug() {
+            return debugRun() ? "1" : "0";
+        }
+
+        /**
+         * One of the app's own icons as a PNG data URL, drawn the way Morphe's icon pickers draw it
+         * (IconListPreference, NotificationIconListPreference), so the page's App icon and Notification
+         * icon stories show the real icons: kind "app" is the launcher icon of an App icon choice (Morphe's
+         * adaptive layers, or YouTube's own launcher icons for Original and its variants), kind "notif"
+         * the white notification glyph of a Notification icon choice, kind "label" the launcher name of an
+         * App name choice (value = its index; for Custom the name given in the "App name" patch option).
+         * "" when the app has no such icon or name.
+         */
+        @JavascriptInterface
+        public String icon(String kind, String value) {
+            if (value == null) return "";
+            try {
+                String key = kind + "/" + value;
+                String hit = ICON_CACHE.get(key);
+                if (hit != null) return hit;
+                if ("label".equals(kind)) {
+                    String name = AppIcons.label(activity, value);
+                    ICON_CACHE.put(key, name);
+                    return name;
+                }
+                String url = AppIcons.dataUrl(activity, "notif".equals(kind), value.toLowerCase(java.util.Locale.US));
+                ICON_CACHE.put(key, url);
+                return url;
+            } catch (Throwable ex) {
+                Logger.printDebug(() -> "Visual editor: no icon " + value);
+                return "";
+            }
+        }
+
+        /** The page's trace, to the log: adb logcat -s MorpheVE */
+        @JavascriptInterface
+        public void trace(String lines) {
+            if (lines == null) return;
+            for (String line : lines.split("\n")) android.util.Log.i("MorpheVE", line);
+        }
+
+        /** A button of a Morphe dialog the page is showing in its own design (NativeDialogMirror). */
+        @JavascriptInterface
+        public void dialogButton(int id, int index, String inputsJson) {
+            Utils.runOnMainThread(() -> mirror.button(id, index, inputsJson));
+        }
+
+        /** The page's copy of a Morphe dialog was dismissed (back, a tap beside it). */
+        @JavascriptInterface
+        public void dialogCancel(int id) {
+            Utils.runOnMainThread(() -> mirror.cancel(id));
+        }
+
+        /**
+         * Saves a change the page has already asked the user to confirm, in its own dialog with
+         * Morphe's text (the setting's "confirm" in the metadata), so no second dialog is shown here.
+         */
+        @JavascriptInterface
+        public void setConfirmed(String key, String json) {
+            Utils.runOnMainThread(() -> {
+                Setting<?> s = editable.contains(key) ? Setting.getSettingFromPath(key) : null;
+                if (s == null) return;
+                String value = fromJson(s, json);
+                if (value == null) {
+                    sendBack(s);
+                    return;
+                }
+                bridge.saveConfirmedByPage(key, value, () -> {
+                    if (!value.equals(String.valueOf(asJsonValue(s)))) sendBack(s);
+                    pushAvailability();
+                });
+            });
+        }
+
+        @JavascriptInterface
+        public void fallback() {
+            Utils.runOnMainThread(() -> {
+                VisualEditorEntry.webViewTooOld = true;
+                fail();
+            });
+        }
+
+        @JavascriptInterface
+        public void disableEditor() {
+            Utils.runOnMainThread(() -> {
+                VisualEditorSettings.ENABLED.save(false);
+                VisualEditorEntry.syncRows();
+                dismiss();
+            });
+        }
+
+        @JavascriptInterface
+        public void restart() {
+            Utils.runOnMainThread(() -> {
+                PendingChanges.clear();
+                Utils.restartApp(activity);
+            });
+        }
+
+        /**
+         * Changes saved but not applied yet (they need a restart), as {key: value YouTube still runs
+         * with}. Empty once YouTube has restarted. The page reads it when it opens.
+         */
+        @JavascriptInterface
+        public String pending() {
+            try {
+                return PendingChanges.forPage().toString();
+            } catch (Exception ex) {
+                return "{}";
+            }
+        }
+
+        /** "Save for later": the page's list of changes waiting for a restart, {key: running value}. */
+        @JavascriptInterface
+        public void savePending(String json) {
+            Utils.runOnMainThread(() -> PendingChanges.merge(json, editable));
+        }
+
+        /**
+         * "Reset": puts the changes waiting for a restart back to the values YouTube runs with. The
+         * page gets each value back (morpheSetValue) and fresh availability.
+         */
+        @JavascriptInterface
+        public void resetPending() {
+            Utils.runOnMainThread(() -> {
+                for (String key : PendingChanges.reset()) {
+                    Setting<?> s = Setting.getSettingFromPath(key);
+                    if (s != null) sendBack(s);
+                }
+                pushAvailability();
+            });
+        }
+
+        /**
+         * Light taps under the finger (iOS-like feel, Max, Nov 24): the system's own haptics, so they are
+         * crisp on any motor and follow the phone's touch-feedback setting. toggle: a setting switched;
+         * tick: a slider step; snap: a dragged tab or card took a new place; lock: a locked setting was
+         * tried; lift: a hold picked something up.
+         */
+        @JavascriptInterface
+        public void haptic(String kind) {
+            final int c;
+            final int sdk = Build.VERSION.SDK_INT;
+            switch (kind == null ? "" : kind) {
+                case "toggle": c = sdk >= 34 ? HapticFeedbackConstants.TOGGLE_ON : sdk >= 23 ? HapticFeedbackConstants.CONTEXT_CLICK : HapticFeedbackConstants.VIRTUAL_KEY; break;
+                case "tick": c = sdk >= 34 ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.CLOCK_TICK; break;
+                case "snap": c = sdk >= 34 ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.CLOCK_TICK; break;
+                case "lock": c = sdk >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS; break;
+                case "lift": c = HapticFeedbackConstants.LONG_PRESS; break;
+                default: c = HapticFeedbackConstants.CLOCK_TICK;
+            }
+            Utils.runOnMainThread(() -> {
+                try {
+                    web.performHapticFeedback(c);
+                } catch (Throwable ignored) {
+                    // haptics are optional
+                }
+            });
+        }
+
+        /**
+         * Battery saver and how hot the phone is, for the glass design's frame watch (layout.js glassBusyPhone):
+         * frames timed while either holds back the phone say nothing about the glass, so they are not counted.
+         * thermal: PowerManager.THERMAL_STATUS_* (0 none .. 6 shutdown), -1 when Android can't say (before 10).
+         */
+        @JavascriptInterface
+        public String power() {
+            try {
+                PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+                if (pm == null) return "{}";
+                JSONObject o = new JSONObject();
+                o.put("save", pm.isPowerSaveMode());
+                o.put("thermal", Build.VERSION.SDK_INT >= 29 ? pm.getCurrentThermalStatus() : -1);
+                return o.toString();
+            } catch (Throwable ex) {
+                return "{}";
+            }
+        }
+
+        @JavascriptInterface
+        public void vibrate(int ms) {
+            try {
+                Vibrator v = (Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null) return;
+                int d = Math.max(5, Math.min(ms, 500));
+                if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(d, VibrationEffect.DEFAULT_AMPLITUDE));
+                else v.vibrate(d);
+            } catch (Throwable ignored) {
+                // no vibrator, or no permission: haptics are optional
+            }
+        }
+    }
+
+    /** The JSON value the page sent, as the string Setting.saveFromString reads, or null if unusable. */
+    @Nullable
+    private static String fromJson(Setting<?> s, String json) {
+        try {
+            Object v = new JSONTokener(json).nextValue();
+            if (v == null || v == JSONObject.NULL) return null;
+            if (s instanceof BooleanSetting) return String.valueOf(Boolean.parseBoolean(String.valueOf(v)));
+            if (s instanceof IntegerSetting || s instanceof LongSetting) {
+                return v instanceof Number n ? String.valueOf(n.longValue()) : String.valueOf(v);
+            }
+            if (s instanceof FloatSetting) return v instanceof Number n ? String.valueOf(n.floatValue()) : String.valueOf(v);
+            return String.valueOf(v);
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private static Object asJsonValue(Setting<?> s) {
+        Object v = s.get();
+        return v instanceof Enum<?> e ? e.name() : v;
+    }
+
+    /** Sends Morphe's availability of every setting to the page after a change. */
+    private void pushAvailability() {
+        try {
+            web.evaluateJavascript("window.morpheAvailability && morpheAvailability(" + LiveSettings.available() + ")", null);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Visual editor: availability push failed", ex);
+        }
+    }
+
+    /** Tells the page which value Morphe kept (a confirmation was declined or a value refused). */
+    private void sendBack(Setting<?> s) {
+        try {
+            Object v = asJsonValue(s);
+            String json = (v instanceof Boolean || v instanceof Number) ? String.valueOf(v) : JSONObject.quote(String.valueOf(v));
+            web.evaluateJavascript("window.morpheSetValue && morpheSetValue(" + JSONObject.quote(s.key) + "," + JSONObject.quote(json) + ")", null);
+        } catch (Exception ex) {
+            Logger.printException(() -> "Visual editor: sendBack failed", ex);
+        }
+    }
+
+    /**
+     * What the glass design's device check (web/js/glassclass.js) can't read in a WebView: the exact RAM (the page only
+     * gets a rounded power of two), Android's low-RAM flag, the media performance class a flagship declares (Android 12
+     * and up, 0 otherwise) and the chip's name. Any part that can't be read is left out.
+     */
+    @Nullable
+    private static JSONObject deviceInfo(Context c) {
+        try {
+            JSONObject o = new JSONObject();
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am != null) {
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                if (mi.totalMem > 0) o.put("ram", mi.totalMem / (1024 * 1024));
+                o.put("lowRam", am.isLowRamDevice());
+            }
+            if (Build.VERSION.SDK_INT >= 31) {
+                o.put("mpc", Build.VERSION.MEDIA_PERFORMANCE_CLASS);
+                o.put("soc", Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL);
+            } else {
+                o.put("soc", Build.HARDWARE);
+            }
+            o.put("sdk", Build.VERSION.SDK_INT);
+            return o;
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: device info failed", ex);
+            return null;
+        }
+    }
+
+    private static String appVersion(Context c) {
+        try {
+            PackageInfo p = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            return p.versionName == null ? "" : p.versionName;
+        } catch (Exception ex) {
+            return "";
+        }
+    }
+
+    // ------------------------------------------------------------------ predictive back
+
+    @Nullable private Object backCallback; // an OnBackAnimationCallback on Android 14+
+
+    /**
+     * Android 14+: forwards the Back gesture's progress and the finger's place to the page, so a screen
+     * can follow the finger and show the card menu behind it while the gesture is held
+     * (window.morpheBackStart / Progress / Cancel).
+     * Letting go runs the usual Back. Where the app hasn't opted into predictive back, the system
+     * ignores this and onBackPressed() is called as before.
+     */
+    /** Screen px to the page's px (CSS px), for the Back gesture's finger place. */
+    private float pagePx(float px) {
+        float d = activity.getResources().getDisplayMetrics().density;
+        return d > 0 ? px / d : px;
+    }
+
+    private void registerPredictiveBack() {
+        if (Build.VERSION.SDK_INT < 34 || backCallback != null) return;
+        try {
+            android.window.OnBackAnimationCallback cb = new android.window.OnBackAnimationCallback() {
+                // the finger's place goes along in page px (the page is drawn at the screen's density),
+                // so the screen can follow the finger exactly
+                @Override public void onBackStarted(android.window.BackEvent e) {
+                    note("Back gesture starts");
+                    js("window.morpheBackStart && morpheBackStart(" + e.getSwipeEdge() + "," + pagePx(e.getTouchX()) + ")");
+                }
+                @Override public void onBackProgressed(android.window.BackEvent e) {
+                    js("window.morpheBackProgress && morpheBackProgress(" + e.getProgress() + "," + pagePx(e.getTouchX()) + ")");
+                }
+                @Override public void onBackCancelled() {
+                    note("Back gesture cancelled");
+                    js("window.morpheBackCancel && morpheBackCancel()");
+                }
+                @Override public void onBackInvoked() {
+                    onBackPressed();
+                }
+            };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            backCallback = cb;
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: predictive back unavailable", ex);
+        }
+    }
+
+    private void unregisterPredictiveBack() {
+        if (Build.VERSION.SDK_INT < 34 || backCallback == null) return;
+        try {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback) backCallback);
+        } catch (Throwable ignored) {
+        }
+        backCallback = null;
+    }
+
+    /** The redesign can't run here: close it, show the regular list, and say why (once per visit). */
+    private void fail() {
+        if (destroyed) return;
+        VisualEditorEntry.unsupported(activity);
+        dismiss();
+    }
+
+    /**
+     * Debug runs only: when the app sent something to the page, by the app's clock. The page notes when it
+     * arrived, so the trace shows how late (and in which order) Back reaches it.
+     */
+    private void note(String what) {
+        if (destroyed || !debugRun()) return;
+        web.evaluateJavascript("window.__trace && __trace.mark('app', " + JSONObject.quote(what + ", sent at " + android.os.SystemClock.uptimeMillis() + " (app clock)") + ")", null);
+    }
+
+    private void js(String code) {
+        if (!destroyed) web.evaluateJavascript(code, null);
+    }
+
+    /** Back from a Morphe row's dialog: the page re-reads the values that row may have changed. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        // another window took the focus: if it is a simple dialog of Morphe's, the page shows it instead
+        if (!hasFocus && actionRan && !destroyed) mirror.scan();
+        if (hasFocus && actionRan) {
+            // not cleared: a row's dialog can open a second one (the file picker of an import)
+            afterAction();
+            js("window.morpheReloadValues && morpheReloadValues()");
+        }
+    }
+
+    /** The title Morphe gives the question it asks before some changes ("Do you wish to proceed?"). */
+    private static String confirmTitle() {
+        try {
+            // Looked up by name, so a Morphe that moves or renames it costs only the translated title.
+            Object t = Class.forName("app.morphe.extension.shared.StringRef").getMethod("str", String.class)
+                    .invoke(null, "morphe_settings_confirm_user_dialog_title");
+            return t == null ? "" : t.toString();
+        } catch (Throwable ex) {
+            return "";
+        }
+    }
+
+    private static java.util.Map<String, String> snapshot() {
+        java.util.Map<String, String> m = new java.util.HashMap<>();
+        try {
+            for (Setting<?> s : Setting.allLoadedSettings()) m.put(s.key, String.valueOf(s.get()));
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: could not read the settings", ex);
+        }
+        return m;
+    }
+
+    /**
+     * A Morphe row's dialog may have changed settings behind the editor. Import is the one that
+     * matters: it resets every setting its text does not name (this editor's own switch among them,
+     * since older exports do not have it) and asks for Morphe's own restart dialog on leaving.
+     * The redesign stays in charge instead: its switch stays on, the changes that need a restart
+     * join the editor's own list (so its own prompt asks), and Morphe's dialog is called off.
+     */
+    private void afterAction() {
+        java.util.Map<String, String> before = beforeAction;
+        if (before == null) return;
+        try {
+            // The switch was on, or this editor would not be open. Morphe's toggle row can still
+            // turn it off: that goes through disableEditor, which closes the editor first.
+            if (!VisualEditorSettings.ENABLED.get()) {
+                VisualEditorSettings.ENABLED.save(true);
+                VisualEditorEntry.syncRows();
+            }
+            for (Setting<?> s : Setting.allLoadedSettings()) {
+                String was = before.get(s.key);
+                if (was == null || was.equals(String.valueOf(s.get()))) continue;
+                if (importRan && keepsInternalState(s, was)) continue;
+                if (!s.rebootApp) continue;
+                PendingChanges.beforeSave(s, was);
+                PendingChanges.afterSave(s);
+            }
+            clearMorpheRestart();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: could not take over after a Morphe row", ex);
+        }
+        beforeAction = snapshot();
+    }
+
+    /**
+     * Morphe's import writes every key its text names, also the ones Morphe itself never exports:
+     * its internal state (the cached player script hash, sign-in tokens, client ids). A text from an
+     * older Morphe can carry such a line, and an out-of-date player script hash stops every video a
+     * few seconds in for up to three days (Max, Nov 24). An import made from the editor leaves that
+     * state as it was. Only state that existed before is put back: Morphe's old setting names are
+     * also "not exported", empty until an import fills them, and must stay filled so Morphe moves
+     * them to the new names at its next start.
+     *
+     * @return true if the setting was put back to its value from before the import.
+     */
+    private static boolean keepsInternalState(Setting<?> s, String was) {
+        try {
+            if (s.includeWithImportExport || was.equals(String.valueOf(s.defaultValue))) return false;
+            s.saveFromString(was);
+            Logger.printDebug(() -> "Visual editor: the import did not change internal state " + s.key);
+            return true;
+        } catch (RuntimeException | LinkageError ex) {
+            return false;
+        }
+    }
+
+    /** Morphe's "restart needed" flag is private: without it, its dialog does not show on leaving. */
+    private static void clearMorpheRestart() {
+        try {
+            // Looked up by name: the class is in the official Morphe Patches extensions, not in a library.
+            java.lang.reflect.Field f = Class.forName("app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment")
+                    .getDeclaredField("restartNeeded");
+            f.setAccessible(true);
+            f.setBoolean(null, false);
+        } catch (Throwable ex) {
+            // A Morphe build without the field: its own dialog may still show, nothing else breaks.
+            Logger.printDebug(() -> "Visual editor: Morphe's restart flag was not found");
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        note("Back");
+        web.evaluateJavascript("window.morpheBack ? (morpheBack(), 'ok') : 'none'", r -> {
+            if (r == null || r.contains("none")) {
+                afterAction();
+                if (VisualEditorSettings.ENABLED.get()) leaveSettings();
+                else dismiss();
+            }
+        });
+    }
+
+    private boolean destroyed;
+
+    /** Closes the editor together with the Morphe settings screen, without showing the list. */
+    private void leaveSettings() {
+        hiddenList = null; // stays hidden: the activity is finishing
+        // Max, Nov 25: leaving went white, then animated. The page has already faded into the editor's dark
+        // background; the settings screen under the editor is made that same dark, with its own views hidden,
+        // so taking the editor's window away shows no change and the screen then closes as one dark page.
+        try {
+            View content = activity.findViewById(android.R.id.content);
+            if (content != null) content.setVisibility(View.INVISIBLE);
+            Window aw = activity.getWindow();
+            if (aw != null) aw.getDecorView().setBackgroundColor(backdrop);
+        } catch (Throwable ex) {
+            Logger.printDebug(() -> "Visual editor: could not darken the settings screen");
+        }
+        dismiss();
+        try {
+            if (!activity.isFinishing()) activity.finish();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Visual editor: could not close settings", ex);
+        }
+    }
+
+    @Override
+    public void dismiss() {
+        unregisterPredictiveBack();
+        mirror.revealAll(); // a Morphe dialog the page was showing is Morphe's again, never left unseen
+        super.dismiss();
+        if (hiddenList != null) {
+            hiddenList.setVisibility(View.VISIBLE);
+            hiddenList = null;
+        }
+        if (destroyed) return;
+        destroyed = true;
+        try {
+            web.stopLoading();
+            web.destroy();
+        } catch (Throwable ignored) {
+        }
+        // A restart left for later: Morphe's own settings ask for it when they are closed.
+    }
+
+    /** A debug run, asked for over adb (debug.morphe.ve = 1): never set on a phone in normal use. */
+    private static boolean debugRun() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Object v = sp.getMethod("get", String.class).invoke(null, "debug.morphe.ve");
+            return "1".equals(v);
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether YouTube shows its dark theme. Morphe's own answer first (Utils.isDarkModeEnabled, which
+     * follows YouTube's Appearance setting), read by reflection so a Morphe without it still works;
+     * otherwise the settings screen's own configuration, which YouTube's night mode sets.
+     */
+    private static boolean isYouTubeDark(Activity activity) {
+        try {
+            Object v = Utils.class.getMethod("isDarkModeEnabled").invoke(null);
+            if (v instanceof Boolean b) return b;
+        } catch (Throwable ignored) {
+        }
+        try {
+            int night = activity.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+            return night != android.content.res.Configuration.UI_MODE_NIGHT_NO;
+        } catch (Throwable ex) {
+            return true;
+        }
+    }
+
+    /** The phone's Material You accent (system_accent1_500) as #rrggbb, or null before Android 12. */
+    @Nullable
+    private static String systemAccent(Context c) {
+        if (Build.VERSION.SDK_INT < 31) return null;
+        try {
+            return String.format("#%06x", c.getColor(android.R.color.system_accent1_500) & 0xFFFFFF);
+        } catch (Throwable ex) {
+            return null;
+        }
+    }
+
+    private static boolean isEmulator() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            Object v = sp.getMethod("get", String.class).invoke(null, "ro.kernel.qemu");
+            return "1".equals(v);
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
+    /**
+     * The lowest Chromium the page is written for (Max, Nov 24: 138, the last version Android 8 and
+     * 9 get, so only a WebView that never updates is older). The page checks it too (index.html),
+     * for a WebView that does not say its version.
+     */
+    static final int MIN_CHROMIUM = 138;
+
+    static boolean available() {
+        try {
+            // Throws if no WebView provider is installed or it is being updated.
+            android.webkit.CookieManager.getInstance();
+        } catch (Throwable ex) {
+            return false;
+        }
+        int major = webViewMajor();
+        if (major > 0 && major < MIN_CHROMIUM) {
+            // the regular list for this visit, with the "unsupported" toast; the setting stays on, so
+            // the redesign comes back once WebView updates
+            VisualEditorEntry.webViewTooOld = true;
+            return false;
+        }
+        return true;
+    }
+
+    /** The installed WebView's Chromium version (138 from "138.0.7204.63"), or 0 if it can't be read. */
+    static int webViewMajor() {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return 0;
+            PackageInfo p = WebView.getCurrentWebViewPackage();
+            String v = p == null ? null : p.versionName;
+            if (v == null) return 0;
+            int dot = v.indexOf('.');
+            return Integer.parseInt((dot > 0 ? v.substring(0, dot) : v).trim());
+        } catch (Throwable ex) {
+            return 0;
+        }
+    }
+}

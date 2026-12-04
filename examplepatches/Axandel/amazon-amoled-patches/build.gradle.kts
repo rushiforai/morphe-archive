@@ -1,1 +1,1 @@
-// Root build configuration for amazon-amoled-patches
+// Root build configuration for axandel-patches

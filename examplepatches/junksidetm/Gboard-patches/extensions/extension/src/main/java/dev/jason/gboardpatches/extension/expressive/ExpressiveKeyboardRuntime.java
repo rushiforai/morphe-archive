@@ -63,6 +63,7 @@ public final class ExpressiveKeyboardRuntime {
     private static final int TAG_ORIG_BG = 0x7f0b7775;
     private static final int TAG_ORIG_IMG_ALPHA = 0x7f0b7776;
     private static final int TAG_PRESS_HOOKED = 0x7f0b7777;
+    private static final int TAG_HEADER_TINTED = 0x7f0b777c;
     private static final long FULL_REFRESH_THROTTLE_MS = 1200L;
 
     private static final String WAVE_AGSL =
@@ -107,6 +108,8 @@ public final class ExpressiveKeyboardRuntime {
         final Map<View, Drawable> modifiedSurfaces = new WeakHashMap<>();
         final Map<View, Drawable> modifiedKeys = new WeakHashMap<>();
         final Map<ImageView, Integer> modifiedImageAlphas = new WeakHashMap<>();
+        final Map<View, android.content.res.ColorStateList> modifiedHeaderTexts = new WeakHashMap<>();
+        final Map<ImageView, Boolean> modifiedHeaderIcons = new WeakHashMap<>();
     }
 
     private ExpressiveKeyboardRuntime() {
@@ -313,7 +316,7 @@ public final class ExpressiveKeyboardRuntime {
             ExpressiveGlOverlayView glView = reconcileGlOverlay(group, snap, skin);
             ExpressiveOverlayView overlay = reconcileOverlayView(group, snap, skin);
             applyToSubtree(decor, group, snap, skin, cachedBackdropSample,
-                    cachedBackdropScaleX, cachedBackdropScaleY, dark, overlay, glView, state);
+                    cachedBackdropScaleX, cachedBackdropScaleY, dark, overlay, glView, state, false, false);
         }
 
         if (Build.VERSION.SDK_INT >= 33 && snap.shaderWaveEnabled && snap.shaderWavePower > 0) {
@@ -400,6 +403,25 @@ public final class ExpressiveKeyboardRuntime {
                 }
             }
             state.modifiedImageAlphas.clear();
+
+            for (Map.Entry<View, android.content.res.ColorStateList> e : state.modifiedHeaderTexts.entrySet()) {
+                View v = e.getKey();
+                if (v instanceof TextView tv) {
+                    if (e.getValue() != null) {
+                        tv.setTextColor(e.getValue());
+                    }
+                    tv.setTag(TAG_HEADER_TINTED, null);
+                }
+            }
+            state.modifiedHeaderTexts.clear();
+
+            for (ImageView iv : state.modifiedHeaderIcons.keySet()) {
+                if (iv != null) {
+                    iv.clearColorFilter();
+                    iv.setTag(TAG_HEADER_TINTED, null);
+                }
+            }
+            state.modifiedHeaderIcons.clear();
         }
 
         View decor = window.getDecorView();
@@ -493,19 +515,26 @@ public final class ExpressiveKeyboardRuntime {
             boolean dark,
             ExpressiveOverlayView overlay,
             ExpressiveGlOverlayView glView,
-            WindowState state) {
+            WindowState state,
+            boolean inHeaderSurface,
+            boolean inStyledKey) {
         if (current == null) return;
         int id = current.getId();
         if (id == OVERLAY_VIEW_ID || id == GL_VIEW_ID || id == VIDEO_VIEW_ID) return;
 
         String tag = current.getTag() instanceof String ? (String) current.getTag() : "";
+        boolean headerSurface = inHeaderSurface
+                || tag.contains(".keyboard-header-area")
+                || tag.startsWith(".candidates-area");
         if (current != root && isThemeSurfaceTag(tag)) {
             clearThemeSurfaceBackground(current, state);
         }
 
+        boolean isKeyTarget = false;
         if (isMicProtectionTag(tag) && current instanceof ImageView iv) {
             hideStockImageFill(iv, state);
         } else if (isTargetKeyTag(tag)) {
+            isKeyTarget = true;
             View softKeyOwner = findEnclosingSoftKey(current, root);
             SoftKeyRole role = detectRoleForTagAndOwner(tag, softKeyOwner);
             ExpressiveSkinModel.KeyStyle ks = skin.resolveKeyStyle(role.isAction, role.isFunc, role.isSpace);
@@ -518,12 +547,36 @@ public final class ExpressiveKeyboardRuntime {
                 ExpressiveFontManager.applyToSoftKeyView(current, snap, skin, ks,
                         role.isAction, role.isFunc);
             }
+        } else if (headerSurface && !inStyledKey && !(current instanceof ViewGroup)) {
+            applyHeaderContentContrast(current, skin, state);
         }
 
+        boolean nextInKey = inStyledKey || isKeyTarget;
         if (current instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
                 applyToSubtree(group.getChildAt(i), root, snap, skin, backdropSample,
-                        scaleX, scaleY, dark, overlay, glView, state);
+                        scaleX, scaleY, dark, overlay, glView, state, headerSurface, nextInKey);
+            }
+        }
+    }
+
+    private static void applyHeaderContentContrast(View view, ExpressiveSkinModel.ParsedSkin skin,
+            WindowState state) {
+        if (view == null || skin == null) return;
+        if (view instanceof TextView tv) {
+            if (tv.getTag(TAG_HEADER_TINTED) == null && state != null && tv.getTextColors() != null) {
+                state.modifiedHeaderTexts.put(tv, tv.getTextColors());
+            }
+            tv.setTag(TAG_HEADER_TINTED, Boolean.TRUE);
+            tv.setTextColor(skin.keyTextColor);
+        } else if (view instanceof ImageView iv) {
+            String tag = iv.getTag() instanceof String ? (String) iv.getTag() : "";
+            if (!tag.contains(".background-icon") && iv.getDrawable() != null) {
+                iv.setColorFilter(skin.keyTextColor, android.graphics.PorterDuff.Mode.SRC_IN);
+                iv.setTag(TAG_HEADER_TINTED, Boolean.TRUE);
+                if (state != null) {
+                    state.modifiedHeaderIcons.put(iv, Boolean.TRUE);
+                }
             }
         }
     }
@@ -598,12 +651,20 @@ public final class ExpressiveKeyboardRuntime {
             WindowState state) {
         float density = keyCapView.getResources().getDisplayMetrics().density;
         String tag = keyCapView.getTag() instanceof String ? (String) keyCapView.getTag() : "";
+        if (keyCapView.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        Drawable bg = keyCapView.getBackground();
+        if (!(bg instanceof ExpressiveKeyDrawable)) {
+            if (isTransparentKeyPlaceholder(keyCapView, tag, bg)) {
+                return;
+            }
+        }
         if (role.isAction && keyCapView instanceof ImageView iv) {
             hideStockImageFill(iv, state);
         }
 
         int[] origin = computeOriginInRoot(root, keyCapView);
-        Drawable bg = keyCapView.getBackground();
         ExpressiveKeyDrawable drawable;
         if (!(bg instanceof ExpressiveKeyDrawable)) {
             if (keyCapView.getTag(TAG_ORIG_BG) == null && bg != null) {
@@ -614,7 +675,7 @@ public final class ExpressiveKeyboardRuntime {
             }
             drawable = new ExpressiveKeyDrawable(
                     snap, skin, ks, role.isAction, role.isFunc, role.isSpace, density);
-            applyStockPadding(drawable, bg);
+            applyStockPadding(drawable, bg, density);
             drawable.setSquareAccent(role.isSquareAccent);
             drawable.setBackdrop(backdropSample, scaleX, scaleY, origin[0], origin[1], dark);
             keyCapView.setBackground(drawable);
@@ -633,16 +694,43 @@ public final class ExpressiveKeyboardRuntime {
                 role.isAction || role.isSpace);
     }
 
-    private static void applyStockPadding(ExpressiveKeyDrawable drawable, Drawable origBg) {
-        if (origBg == null) return;
-        Rect pad = new Rect();
-        Drawable unwrapped = unwrapDrawable(origBg);
-        boolean hasPadding = origBg.getPadding(pad);
-        if (!hasPadding && unwrapped != null && unwrapped != origBg) {
-            hasPadding = unwrapped.getPadding(pad);
+    private static boolean isTransparentKeyPlaceholder(View view, String tag, Drawable bg) {
+        if (view instanceof ImageView iv && tag.contains(".background-icon")) {
+            return iv.getDrawable() == null || iv.getImageAlpha() == 0;
         }
-        if (hasPadding && (pad.left > 0 || pad.top > 0 || pad.right > 0 || pad.bottom > 0)) {
-            drawable.setStockPadding(pad.left, pad.top, pad.right, pad.bottom);
+        if (bg == null) {
+            return true;
+        }
+        Drawable unwrapped = unwrapDrawable(bg);
+        if (unwrapped instanceof ColorDrawable cd && Color.alpha(cd.getColor()) == 0) {
+            return true;
+        }
+        return bg.getOpacity() == PixelFormat.TRANSPARENT && unwrapped == null;
+    }
+
+    private static void applyStockPadding(ExpressiveKeyDrawable drawable, Drawable origBg,
+            float density) {
+        if (origBg == null) return;
+        Rect fullPad = new Rect();
+        boolean hasFull = origBg.getPadding(fullPad);
+        if (hasFull) {
+            drawable.setContentPadding(fullPad.left, fullPad.top, fullPad.right, fullPad.bottom);
+        }
+        Rect outerGap = new Rect();
+        Drawable unwrapped = unwrapDrawable(origBg);
+        if (unwrapped instanceof InsetDrawable) {
+            unwrapped.getPadding(outerGap);
+        } else if (hasFull) {
+            outerGap.set(fullPad);
+        }
+        int maxH = Math.round(4.5f * density);
+        int maxV = Math.round(5.5f * density);
+        int padL = Math.min(outerGap.left, maxH);
+        int padT = Math.min(outerGap.top, maxV);
+        int padR = Math.min(outerGap.right, maxH);
+        int padB = Math.min(outerGap.bottom, maxV);
+        if (padL > 0 || padT > 0 || padR > 0 || padB > 0) {
+            drawable.setStockPadding(padL, padT, padR, padB);
         }
     }
 

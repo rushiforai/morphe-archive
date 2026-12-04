@@ -466,12 +466,12 @@ public final class GboardTopRowSwipeSettingsTest {
         List<GboardTopRowSwipeSlotActions.JavaScriptExampleSnippet> all =
                 GboardTopRowSwipeSlotActions.buildJavaScriptExamples(
                         GboardTopRowSwipeStrings.from(null));
-        assertEquals(14, all.size());
+        assertEquals(16, all.size());
         assertEquals(2, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_BASICS, "").size());
         assertEquals(6, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_HOST_APIS, "").size());
-        assertEquals(4, GboardTopRowExamplesFeature.filterExamples(
+        assertEquals(6, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_NETWORK, "").size());
         assertEquals(2, GboardTopRowExamplesFeature.filterExamples(
                 all, GboardTopRowExamplesFeature.CATEGORY_UTILS, "").size());
@@ -1479,7 +1479,7 @@ public final class GboardTopRowSwipeSettingsTest {
             throws Exception {
         List<?> examples = buildJavaScriptExamples();
 
-        assertEquals(14, examples.size());
+        assertEquals(16, examples.size());
         assertEquals("Hello World", readExampleField(examples.get(0), "title"));
         assertEquals("return \"Hello World!\";", readExampleField(examples.get(0), "code"));
         assertEquals("Return Input", readExampleField(examples.get(1), "title"));

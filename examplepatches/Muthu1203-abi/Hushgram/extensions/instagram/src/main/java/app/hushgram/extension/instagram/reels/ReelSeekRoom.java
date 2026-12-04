@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.SystemClock;
@@ -17,6 +18,7 @@ import java.util.WeakHashMap;
 
 import app.hushgram.extension.instagram.misc.GlassTabBar;
 import app.hushgram.extension.instagram.settings.FamilyNames;
+import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
 
@@ -49,6 +51,13 @@ public final class ReelSeekRoom {
 
     /** The step a failure is reported under. */
     static final String STEP = "seek bar room";
+
+    /**
+     * The part of a pixel each lift adds past its whole pixels ({@link #move}), so a translation Instagram writes
+     * itself, a whole pixel count or a step of one of its slides, never matches the one this left. A
+     * sixty-fourth of a pixel never shows, and it's exact in a float, so adding and taking it away leaves nothing.
+     */
+    static final float MARK = 1f / 64;
 
     /** What's been done to one holder. */
     private static final class Held {
@@ -143,7 +152,7 @@ public final class ReelSeekRoom {
      */
     public static boolean holdsUp(View view) {
         Held held = HELD.get(view);
-        return held != null && held.lift != 0 && held.wrote == -held.lift && view.getTranslationY() == held.wrote;
+        return held != null && held.lift != 0 && held.wrote == MARK - held.lift && view.getTranslationY() == held.wrote;
     }
 
     /** Whether [view] is a band over the bar that this has scrolled up as far as the bar ({@link #along}). Main thread only. */
@@ -152,9 +161,16 @@ public final class ReelSeekRoom {
         return ours != null && ours != 0 && view.getScrollY() == ours;
     }
 
+    /**
+     * Raises [holder] by [lift] over the translation Instagram gave it, which a lift of 0 gives back as it was.
+     * A lift carries {@link #MARK} on top of its whole pixels. Without it, a lift that just cancelled Instagram's
+     * own translation wrote 0, the very value Instagram writes when it takes its translation away. The lift then
+     * read as still in place, and taking it back pushed the bar down by the lift, behind the tab bar (#892).
+     */
     private static void move(View holder, Held held, int lift) {
         if (lift == held.lift) return;
-        held.wrote = holder.getTranslationY() + held.lift - lift;
+        float under = held.lift == 0 ? holder.getTranslationY() : held.wrote + held.lift - MARK;
+        held.wrote = lift == 0 ? under : under - lift + MARK;
         holder.setTranslationY(held.wrote);
         held.lift = lift;
     }
@@ -246,10 +262,29 @@ public final class ReelSeekRoom {
      * The strip from the navigation bar's height [nav] and the system's gesture area [gestures]: the taller.
      * A Samsung with its gesture hint hidden reports neither, though a swipe up from there still leaves the
      * app, and its curved corners cut off the ends of a bar on the edge (#633): then [unreported], the height
-     * the bar is taken to have ({@link FullScreenBars#unreportedNavHeight}).
+     * the bar is taken to have ({@link FullScreenBars#unreportedNavHeight}). With the bar on the gesture line,
+     * the gap picked under that switch goes on top (#956), so the bar's room and the floating tab bar's lift,
+     * which both read this, keep it alike.
      */
     public static int strip(int nav, int gestures, int unreported) {
-        int measured = Math.max(nav, gestures);
+        boolean line = Utils.settingsReady() && Settings.REEL_SEEK_ON_GESTURE_LINE.get();
+        int strip = strip(nav, gestures, unreported, line);
+        return line && nav > 0 ? strip + gap() : strip;
+    }
+
+    /** The gap the bar keeps above the gesture line, in pixels, from Gap above the gesture line's dp (#956). */
+    private static int gap() {
+        int dp = Math.max(0, Settings.REEL_SEEK_GESTURE_GAP.get());
+        return Math.round(dp * Resources.getSystem().getDisplayMetrics().density);
+    }
+
+    /**
+     * {@link #strip(int, int, int)}, with [line] the switch that puts the bar right on the gesture line (#903):
+     * then the navigation bar alone counts where the phone reports one, and the rest of the gesture area is
+     * left under the bar. A phone reporting no bar keeps the gesture area, or the height it's taken to have.
+     */
+    static int strip(int nav, int gestures, int unreported, boolean line) {
+        int measured = line && nav > 0 ? nav : Math.max(nav, gestures);
         return measured > 0 ? measured : Math.max(0, unreported);
     }
 }

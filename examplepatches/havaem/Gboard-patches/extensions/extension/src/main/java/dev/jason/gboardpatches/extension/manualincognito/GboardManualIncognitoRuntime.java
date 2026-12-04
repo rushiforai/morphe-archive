@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.extension.manualincognito;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.inputmethodservice.InputMethodService;
 import android.os.Build;
 import android.os.Handler;
@@ -158,9 +159,11 @@ public final class GboardManualIncognitoRuntime {
                             ? GboardManualIncognitoSettings.RequestedPolicy.defaults()
                             : GboardManualIncognitoSettings.read(context);
             boolean enabled = requested.featureEnabled;
+            String packageName = editorInfo == null ? null : editorInfo.packageName;
+            if (enabled && context != null) noteRecentApp(context, packageName);
             GboardManualIncognitoSessionPolicy session =
                     new GboardManualIncognitoSessionPolicy(
-                            enabled && requested.manualRequested,
+                            enabled && requested.appliesTo(packageName),
                             enabled && requested.allowClipboardRequested,
                             enabled && requested.allowVoiceRequested,
                             GboardManualIncognitoPolicy.stockRequested(editorInfo),
@@ -175,6 +178,24 @@ public final class GboardManualIncognitoRuntime {
                     + ", voiceAllowed=" + session.allowVoiceApplied);
         } catch (Throwable failure) {
             logFailure("session latch failed", failure);
+        }
+    }
+
+    /** The IME can see the app it is typing into, so the label is read and kept here. */
+    private static void noteRecentApp(Context context, String packageName) {
+        try {
+            if (packageName == null) return;
+            String label = packageName;
+            try {
+                PackageManager packageManager = context.getPackageManager();
+                label = String.valueOf(packageManager.getApplicationLabel(
+                        packageManager.getApplicationInfo(packageName, 0)));
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // Keep the package name as the label.
+            }
+            GboardManualIncognitoSettings.noteRecentApp(context, packageName, label);
+        } catch (Throwable failure) {
+            logFailure("recent app note failed", failure);
         }
     }
 

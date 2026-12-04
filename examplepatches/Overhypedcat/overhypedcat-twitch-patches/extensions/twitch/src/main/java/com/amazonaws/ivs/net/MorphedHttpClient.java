@@ -55,7 +55,7 @@ public final class MorphedHttpClient implements HttpClient {
     /** Injected at the end of {@code HttpClientFactory.create()}. */
     public static HttpClient wrap(HttpClient client) {
         return wrap(client, () -> {
-            DebugLog.resumeIfEnabled();
+            DebugLog.offAtStart();
             StreamAdsPatch.prepare();
         });
     }

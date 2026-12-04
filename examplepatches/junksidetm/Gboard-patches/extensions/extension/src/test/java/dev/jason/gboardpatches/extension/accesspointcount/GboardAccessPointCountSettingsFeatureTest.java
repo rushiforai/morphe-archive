@@ -69,17 +69,10 @@ public final class GboardAccessPointCountSettingsFeatureTest {
     }
 
     @Test
-    public void settingsTextMatchesTheRequestedEnglishAndTraditionalChineseCopy()
+    public void settingsTextMatchesTheRequestedEnglishCopy()
             throws Exception {
-        String source = GboardSettingsTextFiles.englishAndTraditionalChinese();
+        String source = GboardSettingsTextFiles.english();
 
-        Assert.assertTrue(source.contains(
-                ">頂端工具列項目數量</string>"));
-        Assert.assertTrue(source.contains(
-                ">"
-                        + "需要強制停止並重新啟動 Gboard 才會生效。</string>"));
-        Assert.assertTrue(source.contains(
-                ">數量</string>"));
         Assert.assertTrue(source.contains(
                 ">Top Toolbar Item Count</string>"));
         Assert.assertTrue(source.contains(

@@ -116,4 +116,12 @@ public class OAuthRedirectTest {
             assertFalse(suffix, OAuthRedirect.validResponse(callback, registered));
         }
     }
+
+    @Test
+    public void acceptsTheFragmentRedditEndsItsRedirectWith() {
+        String registered = "redreader://rr_oauth_redir";
+        assertTrue(OAuthRedirect.validResponse(registered + "?state=s&code=c#_", registered));
+        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#x", registered));
+        assertFalse(OAuthRedirect.validResponse(registered + "?state=s&code=c#", registered));
+    }
 }

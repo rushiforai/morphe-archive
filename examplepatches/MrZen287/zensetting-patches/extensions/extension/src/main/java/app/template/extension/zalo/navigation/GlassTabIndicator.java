@@ -48,6 +48,8 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         return .5f - .5f * (float) Math.cos(phase * Math.PI * 2);
     }
     private android.graphics.drawable.GradientDrawable unreadBadgeFill;
+    private long nextUnreadRefresh;
+    private int exactUnread = -1;
     private java.lang.reflect.Field dockLabel;
     private java.lang.reflect.Field dockIconGroup;
     private final int touchSlop;
@@ -240,29 +242,24 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
     }
 
     private void step() {
-        if (!dropEnabled) return;
         LinearLayout row = tabsRow(tabBar);
         if (row == null || pill.getVisibility() != View.VISIBLE || host.getHeight() <= 0) return;
         int count = row.getChildCount();
         if (count == 0) return;
         updateDockIcons(row);
+        if (!dropEnabled) return;
 
         float slotWidth = row.getWidth() / (float) count;
-        boolean compactMotion = blurMode || dragging || lift > 0.01f;
         float targetLeft;
         float targetWidth;
         if (dragging) {
-            int index = tabAt(row, fingerX);
-            float tabWidth = blurMode ? slotWidth : row.getChildAt(Math.max(0, index)).getWidth();
-            targetWidth = tabWidth;
+            targetWidth = slotWidth;
             float min = row.getLeft() + tabBar.getLeft();
             float max = min + row.getWidth() - targetWidth;
             targetLeft = Math.max(min, Math.min(max, fingerX - targetWidth / 2f));
         } else if (releaseTab >= 0 && releaseTab < count && holdRelease(row, slotWidth)) {
-            View destination = row.getChildAt(releaseTab);
-            targetWidth = blurMode ? slotWidth : width;
-            float center = blurMode ? (releaseTab + .5f) * slotWidth
-                : destination.getLeft() + destination.getWidth() / 2f;
+            targetWidth = slotWidth;
+            float center = (releaseTab + .5f) * slotWidth;
             targetLeft = row.getLeft() + tabBar.getLeft() + center - targetWidth / 2f;
         } else {
             // CustomMainTab widens the selected tab (TabMainView.setProgess: width = narrow +
@@ -272,20 +269,17 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
             for (int index = 0; index < count; index++) narrow = Math.min(narrow, row.getChildAt(index).getWidth());
             float weight = 0f;
             float center = 0f;
-            float size = 0f;
             for (int index = 0; index < count; index++) {
                 View child = row.getChildAt(index);
                 float extra = child.getWidth() - narrow;
                 if (extra <= 0f) continue;
                 weight += extra;
-                float slotCenter = blurMode ? (index + .5f) * row.getWidth() / count
-                    : child.getLeft() + child.getWidth() / 2f;
+                float slotCenter = (index + .5f) * slotWidth;
                 center += extra * slotCenter;
-                size += extra * child.getWidth();
             }
             if (weight <= 0f) return;
             float offset = row.getLeft() + tabBar.getLeft();
-            targetWidth = blurMode ? slotWidth : size / weight;
+            targetWidth = slotWidth;
             targetLeft = offset + center / weight - targetWidth / 2f;
         }
         if (targetWidth <= 0f) return;
@@ -313,15 +307,13 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         boolean pastEdge = dragging && (fingerX < rowLeft || fingerX > rowRight);
         float stretch = pastEdge ? 0f : stretch(width, travel);
         float grow = pastEdge ? 0f : growth(lift, liftGrow);
-        if (compactMotion) {
-            stretch = Math.min(stretch, LiquidGlassNav.dpf(pill, 4f));
-            grow = Math.min(grow, LiquidGlassNav.dpf(pill, 1.25f));
-            float extraWidth = stretch + 2f * grow;
-            if (extraWidth > 0f) {
-                float scale = Math.min(1f, 2f * edgeRoom / extraWidth);
-                stretch *= scale;
-                grow *= scale;
-            }
+        stretch = Math.min(stretch, LiquidGlassNav.dpf(pill, 4f));
+        grow = Math.min(grow, LiquidGlassNav.dpf(pill, 1.25f));
+        float extraWidth = stretch + 2f * grow;
+        if (extraWidth > 0f) {
+            float scale = Math.min(1f, 2f * edgeRoom / extraWidth);
+            stretch *= scale;
+            grow *= scale;
         }
         float l = left + padX - stretch / 2f - grow;
         float r = left + width - padX + stretch / 2f + grow;
@@ -373,12 +365,12 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
                     if (target >= 0 && row.getChildAt(target).performClick()) {
                         releaseTab = target;
                         releaseStarted = SystemClock.uptimeMillis();
-                        if (!blurMode) host.sparkle();
+
                     }
                 }
                 if (touching && !dragging && tabAt(row, event.getX()) == downTab) {
-                    if (!blurMode) host.sparkle();
-                    if (blurMode && downTab >= 0 && downTab < row.getChildCount()) {
+
+                    if (downTab >= 0 && downTab < row.getChildCount()) {
                         int target = downTab;
                         handled = true;
                         if (row.getChildAt(target).performClick()) {
@@ -432,8 +424,7 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
                 if (icon != null && icon.getHeight() > 0 && tab.getHeight() > 0) {
                     tab.getLocationInWindow(tabLocation);
                     icon.getLocationInWindow(iconLocation);
-                    float slotCenter = blurMode ? rowLeft + (index + .5f) * row.getWidth() / row.getChildCount()
-                        : tabLocation[0] + tab.getWidth() / 2f;
+                    float slotCenter = rowLeft + (index + .5f) * row.getWidth() / row.getChildCount();
                     float currentCenter = iconLocation[0] + icon.getWidth() / 2f;
                     float horizontalOffset = slotCenter - currentCenter + iconGroup.getTranslationX();
                     if (Math.abs(horizontalOffset - iconGroup.getTranslationX()) >= 1f) {
@@ -448,6 +439,21 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
             }
             if (tab.getId() == messages) unreadBadge = tab.findViewById(badgeId);
         }
+        if (unreadBadge instanceof android.widget.TextView) {
+            android.widget.TextView badge = (android.widget.TextView) unreadBadge;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now >= nextUnreadRefresh) {
+                nextUnreadRefresh = now + 1600;
+                int count = ConversationFolders.allUnreadCount(pill.getContext());
+                if (count >= 0) exactUnread = count;
+            }
+            if (exactUnread >= 0) {
+                String label = exactUnread == 0 ? "" : Integer.toString(exactUnread);
+                if (!android.text.TextUtils.equals(label, badge.getText())) badge.setText(label);
+                int visibility = exactUnread == 0 ? View.GONE : View.VISIBLE;
+                if (badge.getVisibility() != visibility) badge.setVisibility(visibility);
+            }
+        }
         if (unreadBadge == null || !unreadBadge.isShown() || unreadBadge.getWidth() <= 0
                 || !(unreadBadge instanceof android.widget.TextView)
                 || android.text.TextUtils.isEmpty(((android.widget.TextView) unreadBadge).getText())) {
@@ -459,8 +465,7 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
             int right = unreadBadge.getPaddingRight(), bottom = unreadBadge.getPaddingBottom();
             unreadBadgeFill = new android.graphics.drawable.GradientDrawable();
             unreadBadgeFill.setColor(UNREAD_COLOR);
-            if (blurMode) unreadBadgeFill.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-            else unreadBadgeFill.setCornerRadius(LiquidGlassNav.dpf(pill, 24f));
+            unreadBadgeFill.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             unreadBadge.setBackground(unreadBadgeFill);
             unreadBadge.setPadding(left, top, right, bottom);
         }
@@ -468,13 +473,20 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         unreadBadge.getLocationInWindow(iconLocation);
         android.view.ViewGroup.LayoutParams badgeSize = unreadBadge.getLayoutParams();
         int diameter = Math.round(LiquidGlassNav.dpf(pill, UNREAD_DIAMETER_DP));
-        if (blurMode && badgeSize != null && (badgeSize.width != diameter || badgeSize.height != diameter)) {
+        if (badgeSize != null && (badgeSize.width != diameter || badgeSize.height != diameter)) {
             badgeSize.width = badgeSize.height = diameter;
             unreadBadge.setLayoutParams(badgeSize);
         }
-        if (blurMode && unreadBadge instanceof android.widget.TextView) {
+        if (unreadBadge instanceof android.widget.TextView) {
             android.widget.TextView badge = (android.widget.TextView) unreadBadge;
             float textSize = LiquidGlassNav.dpf(pill, UNREAD_TEXT_DP);
+            String label = badge.getText().toString();
+            if (label.length() > 2) {
+                android.graphics.Paint measure = new android.graphics.Paint(badge.getPaint());
+                measure.setTextSize(textSize);
+                float width = measure.measureText(label);
+                if (width > diameter - 2) textSize *= (diameter - 2f) / width;
+            }
             if (badge.getTextSize() != textSize) {
                 badge.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textSize);
                 badge.setGravity(android.view.Gravity.CENTER);
@@ -519,9 +531,8 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
         try {
             int current = ((Number) pager.getClass().getMethod("getCurrentItem").invoke(pager)).intValue();
             if (current == releaseTab) {
-                View destination = row.getChildAt(releaseTab);
                 float expectedCenter = row.getLeft() + tabBar.getLeft()
-                    + (blurMode ? (releaseTab + .5f) * slotWidth : destination.getLeft() + destination.getWidth() / 2f);
+                    + ((releaseTab + .5f) * slotWidth);
                 int widest = 0;
                 for (int index = 1; index < row.getChildCount(); index++) {
                     if (row.getChildAt(index).getWidth() > row.getChildAt(widest).getWidth()) widest = index;
@@ -553,7 +564,7 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
     private int tabAt(LinearLayout row, float x) {
         float local = x - row.getLeft() - tabBar.getLeft();
         int count = row.getChildCount();
-        if (blurMode && count > 0 && row.getWidth() > 0) {
+        if (count > 0 && row.getWidth() > 0) {
             return Math.max(0, Math.min(count - 1, (int) (local * count / row.getWidth())));
         }
         for (int index = 0; index < count; index++) {
@@ -597,16 +608,6 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
                 android.graphics.Shader.TileMode.CLAMP) : null;
             invalidate();
         }
-        private long sparkleStart = -1;
-        private final android.graphics.Paint sparklePaint = new android.graphics.Paint(3);
-        private final android.graphics.Path star = new android.graphics.Path();
-
-        void sparkle() {
-            if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return;
-            sparkleStart = SystemClock.uptimeMillis();
-            postInvalidateOnAnimation();
-        }
-
         @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
             super.dispatchDraw(canvas);
             if (unreadGlow != null) {
@@ -621,30 +622,7 @@ final class GlassTabIndicator implements ViewTreeObserver.OnPreDrawListener, Vie
                 canvas.restoreToCount(state);
                 if (animate && isShown() && hasWindowFocus()) postInvalidateDelayed(32);
             }
-            if (sparkleStart < 0) return;
-            long elapsed = SystemClock.uptimeMillis() - sparkleStart;
-            if (elapsed >= 3000) {
-                sparkleStart = -1;
-                return;
-            }
-            float density = getResources().getDisplayMetrics().density;
-            for (int index = 0; index < 3; index++) {
-                float pulse = (float) (0.45 + 0.55 * Math.pow(Math.sin((elapsed + 130 * index) / 180.0), 2));
-                float size = (index == 1 ? 5 : 4) * density * pulse;
-                float x = l + (r - l) * (0.16f + 0.34f * index);
-                float y = t + (b - t) * (index == 1 ? 0.78f : 0.22f);
-                star.reset();
-                star.moveTo(x, y - size);
-                star.quadTo(x + size * .2f, y - size * .2f, x + size, y);
-                star.quadTo(x + size * .2f, y + size * .2f, x, y + size);
-                star.quadTo(x - size * .2f, y + size * .2f, x - size, y);
-                star.quadTo(x - size * .2f, y - size * .2f, x, y - size);
-                star.close();
-                sparklePaint.setColor(index == 1 ? 0xFFFFBE24 : 0xFFFFDA63);
-                sparklePaint.setAlpha((int) (255 * pulse * Math.min(1f, (3000 - elapsed) / 240f)));
-                canvas.drawPath(star, sparklePaint);
-            }
-            postInvalidateOnAnimation();
+
         }
 
         Host(android.content.Context context) {

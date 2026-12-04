@@ -23,6 +23,13 @@ public final class GboardRamblerOfficialSelectionRuntime {
         if (isVoiceSettingsScopeActive()) {
             return true;
         }
+        return isRamblerSelectedForProcess();
+    }
+
+    public static boolean isRamblerSelectedForProcess() {
+        if (isDefaultSelectionSuppressed()) {
+            return false;
+        }
         Boolean selected = officialRamblerSelected;
         if (selected == null) {
             selected = readOfficialSelection();

@@ -4,6 +4,21 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    buildTypes {
+        release {
+            if (providers.gradleProperty('nicoidR8Audit').isPresent()) {
+                minifyEnabled true
+                shrinkResources false
+                proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'r8-audit.pro'
+                def externalRules = providers.gradleProperty('nicoidR8ExternalRules').orNull
+                if (externalRules != null) {
+                    def rules = file(externalRules)
+                    if (!rules.isFile()) throw new GradleException("Missing R8 external keep rules")
+                    proguardFile rules
+                }
+            }
+        }
+    }
     defaultConfig {
         applicationId = 'com.sauzask.nicoid.hls'
         minSdk = 24
@@ -27,12 +42,19 @@ tasks.register('exportCastRuntime') {
         def artifacts = configurations.releaseRuntimeClasspath.incoming.artifacts.artifacts
         def root = layout.buildDirectory.dir('cast-runtime').get().asFile
         root.mkdirs()
-        def rows = artifacts.sort { it.id.componentIdentifier.displayName }.collect {
+        // A component can contribute multiple distinct runtime artifacts.
+        // Never overwrite a conflicting filename or count an identical row twice.
+        def rows = new TreeSet<String>()
+        artifacts.each {
             def id = it.id.componentIdentifier
             def name = id.displayName.replace(':', '_') + '_' + it.file.name
             def destination = new File(root, name)
-            destination.bytes = it.file.bytes
-            [id.displayName, name].join('\t')
+            byte[] data = it.file.bytes
+            if (destination.exists() && !java.util.Arrays.equals(destination.bytes, data)) {
+                throw new GradleException("Conflicting runtime export: " + name)
+            }
+            if (!destination.exists()) destination.bytes = data
+            rows.add([id.displayName, name].join('\t'))
         }
         new File(root, 'coordinates.tsv').text = rows.join('\n') + '\n'
     }

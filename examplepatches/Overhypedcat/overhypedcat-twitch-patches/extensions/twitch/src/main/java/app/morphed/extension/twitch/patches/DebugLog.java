@@ -19,6 +19,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalTime;
@@ -29,6 +31,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -66,6 +69,8 @@ public final class DebugLog {
     /** The file a flush is on its way for, or null; only touched on the IO thread. */
     private static Writer flushTarget;
     private static boolean checkedOnStart;
+    /** Whether crashes are caught for the log; once per process, while any log has run. */
+    private static boolean crashesHooked;
 
     private DebugLog() {
     }
@@ -98,12 +103,32 @@ public final class DebugLog {
         LISTENERS.remove(listener);
     }
 
-    /** Resumes logging after an app restart if the setting was left on. */
-    public static synchronized void resumeIfEnabled() {
-        if (checkedOnStart) return;
+    /**
+     * At the app's start: Debug mode ends with the app (swiped away, stopped by Android to free memory, the phone
+     * restarted), so a switch left on is turned off rather than logging again on its own, and the user is told.
+     * The app only in the background, still running, keeps logging.
+     */
+    public static void offAtStart() {
+        offAtStart(AdBreakIndicator.currentApplication());
+    }
+
+    /** As offAtStart(), with the app's context; checked once, as soon as there is a context to check with. */
+    public static synchronized void offAtStart(Context context) {
+        if (checkedOnStart || context == null) return;
         checkedOnStart = true;
-        Context context = AdBreakIndicator.currentApplication();
-        if (context != null && preferences(context).getBoolean(KEY_ENABLED, false)) start(context);
+        // Only the app's own process: another of its processes starting doesn't mean the app was closed
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                && !context.getPackageName().equals(android.app.Application.getProcessName())) return;
+        if (endLeftOver(preferences(context))) tell(LEFT_OVER);
+    }
+
+    static final String LEFT_OVER = "Debug mode is off: the app was closed since it was switched on";
+
+    /** Turns a switch left on by the app's last run off; whether there was one. */
+    static boolean endLeftOver(SharedPreferences preferences) {
+        if (!preferences.getBoolean(KEY_ENABLED, false)) return false;
+        preferences.edit().putBoolean(KEY_ENABLED, false).apply();
+        return true;
     }
 
     public static boolean isEnabled(Context context) {
@@ -221,6 +246,7 @@ public final class DebugLog {
         } catch (Throwable t) {
             log("Device: couldn't be read (" + t + ")");
         }
+        hookCrashes();
         heartbeat = HEARTBEAT.scheduleWithFixedDelay(DebugLog::heartbeat, HEARTBEAT_SECONDS, HEARTBEAT_SECONDS, TimeUnit.SECONDS);
         // The video and the screen, watched while the log runs.
         app.morphed.extension.twitch.diag.VideoWatch.start();
@@ -229,6 +255,49 @@ public final class DebugLog {
 
     private static void stop() {
         stop(true);
+    }
+
+    /** From now on a crash is written to the log (when one is open) before the app goes. */
+    private static synchronized void hookCrashes() {
+        if (crashesHooked) return;
+        crashesHooked = true;
+        Thread.setDefaultUncaughtExceptionHandler(crashHandler(Thread.getDefaultUncaughtExceptionHandler()));
+    }
+
+    /** Writes the crash to the log, then hands it on as before (Android's own: the crash dialog, the app ending). */
+    static Thread.UncaughtExceptionHandler crashHandler(Thread.UncaughtExceptionHandler previous) {
+        return (thread, error) -> {
+            try {
+                logCrash(thread, error);
+            } catch (Throwable ignored) {
+                // the crash itself goes on as it would have
+            }
+            if (previous != null) previous.uncaughtException(thread, error);
+        };
+    }
+
+    private static void logCrash(Thread thread, Throwable error) throws InterruptedException {
+        Writer target = writer;
+        if (target == null) return;
+        log(crashLine(thread, error));
+        // Written to the file now: the process ends right after. Bounded, for a crash on the log's own thread.
+        CountDownLatch written = new CountDownLatch(1);
+        IO.execute(() -> {
+            try {
+                if (writer == target) target.flush();
+            } catch (IOException ignored) {
+                // the app is ending: nowhere left to say so
+            }
+            written.countDown();
+        });
+        written.await(1, TimeUnit.SECONDS);
+    }
+
+    /** The crash as one log entry: where, and the whole stack with its causes. */
+    static String crashLine(Thread thread, Throwable error) {
+        StringWriter stack = new StringWriter();
+        error.printStackTrace(new PrintWriter(stack));
+        return "The app crashed on thread " + thread.getName() + ": " + stack.toString().trim();
     }
 
     /** @param tellFailure whether a failed close is shown; not when the file already failed. */

@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-13.
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-03.
  */
 
 package app.morphe.extension.music.patches;
@@ -38,6 +39,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.patches.crossfade.PcmFadeBridge;
+import app.morphe.extension.music.patches.crossfade.PlaybackFades;
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine;
 import app.morphe.extension.music.patches.crossfade.ModeSwitchRequest;
 import app.morphe.extension.music.patches.crossfade.CrossfadeEngine.NextAvailability;
@@ -284,6 +286,8 @@ public class CrossfadeManager {
     private static ModeSwitch stockToggle;
 
     public static ModeSwitch beginModeSwitch(String sourceId, String targetId) {
+        // Every native audio/video switch starts here, with the crossfade on or off, and must stay instant.
+        PlaybackFades.onModeSwitch();
         if (!CROSSFADE_ENABLED) return null;
         PlayerCoordinatorAccess coordinator = getCoordinatorFromAtad(lastAtadRef.get(), false);
         if (coordinator == null || coordinator.patch_getExoPlayer() == null) return null;
@@ -424,7 +428,13 @@ public class CrossfadeManager {
         return true;
     }
 
+    /** True while a track crossfade is moving audio between two players. Safe to read from any thread. */
+    public static boolean isTransitioning() {
+        return engine.transitioning();
+    }
+
     public static boolean onBeforeStopVideo(Object atad, int reason) {
+        PlaybackFades.onTrackBoundary();
         if (!CROSSFADE_ENABLED) return false;
         lastAtadRef = new WeakReference<>(atad);
         PlayerCoordinatorAccess coordinator = getCoordinatorFromAtad(atad, false);
@@ -481,6 +491,7 @@ public class CrossfadeManager {
             mainHandler.post(() -> onBeforeLoadVideo(medialib, descriptor));
             return;
         }
+        PlaybackFades.onTrackBoundary();
         if (!CROSSFADE_ENABLED) return;
         ModeSwitch intent = modeSwitch;
         if (intent != null) {
@@ -798,6 +809,7 @@ public class CrossfadeManager {
     }
 
     public static void tracePlayWhenReady(Object player, boolean requested) {
+        PlaybackFades.onPlayWhenReady(requested);
         if (!CrossfadeTrace.isEnabled()) return;
         CrossfadeTrace.event("PLAY_WHEN_READY", player, () -> "requested=" + requested);
     }
@@ -1060,8 +1072,25 @@ public class CrossfadeManager {
      * The player swap flickers the MediaSession state, which receivers get as pause and
      * play commands, and strict ones drop the connection (#1549).
      */
-    @SuppressWarnings({"deprecation", "RedundantSuppression"})
     private static boolean isAudioRoutedToCast() {
+        boolean casting = audioRoutedToCast();
+        // Otherwise crossfade would stop working with no visible reason.
+        if (casting && !castUnstableToastShown) {
+            castUnstableToastShown = true;
+            try {
+                Utils.showToastShort(str("morphe_music_crossfade_cast_unstable_toast"));
+            } catch (Exception ignored) {}
+        }
+        return casting;
+    }
+
+    /** True while the audio is routed to a remote receiver; for features that must not touch it. */
+    public static boolean isCasting() {
+        return audioRoutedToCast();
+    }
+
+    @SuppressWarnings({"deprecation", "RedundantSuppression"})
+    private static boolean audioRoutedToCast() {
         if (Build.VERSION.SDK_INT < 28) return false;
 
         long now = System.currentTimeMillis();
@@ -1123,13 +1152,6 @@ public class CrossfadeManager {
             logDebug(() -> "Cast routing " + (castingFinal ? "ENGAGED" : "RELEASED")
                     + ", crossfade " + (castingFinal ? "disabled" : "re-enabled")
                     + " [" + probe.toString().trim() + "]");
-            // Otherwise crossfade would stop working with no visible reason.
-            if (casting && !castUnstableToastShown) {
-                castUnstableToastShown = true;
-                try {
-                    Utils.showToastShort(str("morphe_music_crossfade_cast_unstable_toast"));
-                } catch (Exception ignored) {}
-            }
         }
 
         lastCastResult = casting;

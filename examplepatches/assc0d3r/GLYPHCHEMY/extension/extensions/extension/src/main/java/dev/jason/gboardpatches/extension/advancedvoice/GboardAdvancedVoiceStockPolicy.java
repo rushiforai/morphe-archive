@@ -21,6 +21,8 @@ public final class GboardAdvancedVoiceStockPolicy {
     /** Lets Smart Dictation pick its own S3 recognizer instead of the system voice IME. */
     public static final String ENABLE_S3_AS_FALLBACK_FLAG =
             "enable_s3_as_fallback_in_smart_dictation";
+    public static final String CACHE_AND_COALESCE_SBG_AVAILABILITY_CHECKS_FLAG =
+            "cache_and_coalesce_sbg_availability_checks";
 
     private static final Set<String> STOCK_FLAGS = Collections.unmodifiableSet(
             new HashSet<String>(Arrays.asList(
@@ -30,13 +32,23 @@ public final class GboardAdvancedVoiceStockPolicy {
                     HANDLE_FALLBACK_INSIDE_SD_STACK_FLAG,
                     ENABLE_STICKY_MIC_BACKGROUND_FLAG,
                     ENABLE_SODA_LONGFORM_EXPERIMENT_FLAG,
-                    ENABLE_S3_AS_FALLBACK_FLAG)));
+                    ENABLE_S3_AS_FALLBACK_FLAG,
+                    CACHE_AND_COALESCE_SBG_AVAILABILITY_CHECKS_FLAG)));
 
     private GboardAdvancedVoiceStockPolicy() {
     }
 
     public static Object maybeForceStockFlag(String flagName, Object originalResult) {
-        return STOCK_FLAGS.contains(flagName) && originalResult instanceof Boolean
+        return maybeForceStockFlag(flagName, originalResult, false);
+    }
+
+    public static Object maybeForceStockFlag(
+            String flagName,
+            Object originalResult,
+            boolean ramblerSelected) {
+        return !ramblerSelected
+                        && STOCK_FLAGS.contains(flagName)
+                        && originalResult instanceof Boolean
                 ? Boolean.TRUE
                 : originalResult;
     }

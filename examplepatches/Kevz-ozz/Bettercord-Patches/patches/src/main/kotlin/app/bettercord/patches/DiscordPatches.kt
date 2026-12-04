@@ -71,7 +71,7 @@ private val recommendedDefaults = setOf(
     "cleanUsernames", "guardLeaveGroup", "noBandwidthKick", "timestampBuilder"
 )
 private val pluginCategories = mapOf(
-    "startupTimings" to CORE, "experiments" to CORE, "alwaysDeveloperMode" to CORE, "performanceBoost" to CORE,
+    "startupTimings" to CORE, "experiments" to CORE, "alwaysDeveloperMode" to CORE, "performanceBoost" to CORE, "customAddons" to CORE,
     "privacyQuickPanel" to CORE, "youBarSettings" to CORE, "inAppBranding" to CORE, "keepScreenAwake" to CORE,
     "accountSwitcher" to CORE, "statusPresets" to CORE, "customRPC" to CORE, "quietHours" to CORE,
     "voiceDownload" to VOICE_MEDIA, "unlockStreamQuality" to VOICE_MEDIA, "unlockSoundboard" to VOICE_MEDIA,
@@ -85,6 +85,7 @@ private val pluginCategories = mapOf(
     "cloneExpressions" to VOICE_MEDIA, "reverseImageSearch" to VOICE_MEDIA, "noBandwidthKick" to VOICE_MEDIA,
     "hideUpsells" to APPEARANCE, "appIcons" to APPEARANCE, "nitroThemes" to APPEARANCE,
     "iconPacks" to APPEARANCE, "hideCosmetics" to APPEARANCE, "reduceAnimations" to APPEARANCE, "smoothAnimations" to APPEARANCE,
+    "customWallpaper" to APPEARANCE,
     "hideSystemMessages" to APPEARANCE, "hideBlocked" to APPEARANCE, "hideAnything" to APPEARANCE,
     "cleanChannels" to APPEARANCE, "cleanComposer" to APPEARANCE, "dndBanners" to APPEARANCE,
     "expandBar" to APPEARANCE, "disableStickerAutopreview" to APPEARANCE,
@@ -117,7 +118,7 @@ private val knownRuntimeFeatures = linkedSetOf(
     "voiceSleepTimer", "copyCodeBlocks", "messageLinkPreview", "favoriteChannels", "serverEmojiBrowser", "achievements",
     "wordFilter", "unreadJump", "quickReplies", "invitePreview", "smoothAnimations",
     "chatExport", "cleanUsernames", "localNicknames", "userTimezones",
-    "guardLeaveGroup", "noBandwidthKick", "messageReminders", "timestampBuilder"
+    "guardLeaveGroup", "noBandwidthKick", "messageReminders", "timestampBuilder", "customWallpaper", "customAddons"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -1903,3 +1904,11 @@ val messageReminders = bundledPlugin("messageReminders", "Message reminders",
 @Suppress("unused")
 val timestampBuilder = bundledPlugin("timestampBuilder", "Discord timestamp builder",
     "Build and copy or insert <t:unix:style> Discord dynamic timestamps with live preview and quick date presets.")
+
+@Suppress("unused")
+val customWallpaper = bundledPlugin("customWallpaper", "Custom wallpapers",
+    "Upload a custom wallpaper from your device or URL with live preview, scaling, position, blur, brightness, and per-channel or full-UI scope.")
+
+@Suppress("unused")
+val customAddons = bundledPlugin("customAddons", "Custom & local add-ons",
+    "Opt-in, Safe-Mode-guarded loader to import and run local .js add-ons or scripts in an isolated sandbox.")

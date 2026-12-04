@@ -1,4 +1,49 @@
-## Unreleased
+## [1.59.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.58.0...v1.59.0) (2026-12-03)
+
+### Features
+
+* **YouTube – Comments:** New **Hide GIF button** setting in **RVX → Player → Comments** hides the GIF button of the
+  comment box. New **Hide GIFs and images in comments** setting hides the GIFs and images attached to comments and
+  replies. Both are off by default.
+  ([#120](https://github.com/lavinhoque33/revanced-patches/issues/120))
+* **YouTube – Live chat:** New **Hide gift animations and cards** setting in **RVX → Player → Comments**, off by
+  default, hides the gift animations and the gift cards in the live chat. New **Hide gift button** setting, off by
+  default, hides the gift button of the chat box and takes effect after a restart.
+  ([#122](https://github.com/lavinhoque33/revanced-patches/issues/122))
+* **YouTube – Search comments:** The search button of the comments panel has a new icon, a comment bubble inside the
+  magnifying glass that fills while a search is active, in the Regular and Bold icon styles. The icon follows the light
+  or dark theme, so it stays visible in both.
+  ([#121](https://github.com/lavinhoque33/revanced-patches/issues/121))
+* **YouTube – Visual preferences icons:** The **RVX settings menu icon** and **Settings icon style** lists now show a
+  preview beside every choice, like the **App icon** list, so you can compare them without restarting. Each choice of
+  **RVX settings menu icon** shows the icon it puts on the RVX entry of the settings, in the selected **Settings icon
+  style**, and each choice of **Settings icon style** shows a settings icon in that style (Regular, Bold, Bold stock
+  size, YouTube). The icons follow the current light or dark theme.
+  ([#118](https://github.com/lavinhoque33/revanced-patches/issues/118))
+* **YouTube – Shorts:** **Play & Pause button background opacity** is a new slider in **RVX → Shorts → Shorts player
+  → Animation / Feedback**. It sets how dark the circle behind the icon that shows when you tap a Short
+  is, from 0% to 100%. The default of 60% is how YouTube looks. The slider is turned off while **Hide Play & Pause
+  button background** is on. **Hide Play & Pause button background** now also works on the newer YouTube versions,
+  where it did nothing before, and hides only the circle: the play or pause icon still shows. Restart the app after
+  you change either of them.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+* **YouTube – Shorts:** **Hide Lens button** hides only the Lens button that shows while a Short is paused, so you
+  do not need to hide all paused overlay buttons for it. It is off by default.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+* **YouTube – Shorts:** A new **Menu items** section in **RVX → Shorts → Shorts player** hides **Report**,
+  **Send feedback** and **Stats for nerds** in the three-dot menu of a Short one by one. They are off by default and
+  do not change the menu of the regular video player.
+  ([#117](https://github.com/lavinhoque33/revanced-patches/issues/117))
+
+### Bug Fixes
+
+* **YouTube Music – Fades:** **Crossfade on seek** could leave the song muted. After you paused and resumed a song,
+  the next seek made it play without sound, and it stayed silent through further seeks and the next songs. The audio
+  after a seek now always fades in. **Fade on pause and resume** also skipped the fade when you resumed, and often
+  when you paused, while **Crossfade** was on; both fade again.
+  ([#119](https://github.com/lavinhoque33/revanced-patches/issues/119))
+
+## [1.58.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.57.0...v1.58.0) (2026-12-03)
 
 ### Features
 
@@ -8,9 +53,54 @@
   Manager is ignored: pick **Left** in the list if you used it. The default is **Right**, as the patch option had,
   and changing the list also puts the controls back at the chosen side after you dragged them.
   ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
+* **YouTube Music – Android Auto:** Android Auto now has a **Settings** tab with the same settings as the stock
+  Settings screen of the app. The stock **Settings** button is hidden, because it crashed the app when Android Auto
+  refused to open it. Open a setting that is a switch to see the new value, then open the value to apply it.
+* **YouTube Music – Android Auto:** The **For You** card is no longer empty while the phone is connected to Android
+  Auto. The card is filled even when Assistant does not say that the phone is in a car.
+* **YouTube Music – Audio/video switch:** The switch now finds the song of a music video, or the music video of a
+  song, by the same artist and the same recording, and no longer takes a live recording, a remix or another song
+  that only has a similar name. When several versions match, such as an official video and an official audio, or it
+  is not sure which one is right, you are asked, and your choice is remembered. When there is no match, a message
+  says so.
+* **YouTube Music – Discord Rich Presence:** New **Discord Rich Presence** screen in the RVX settings shows the
+  playing track on your Discord profile, with the artwork, the elapsed and remaining time and an optional button
+  that opens the track. Log in with your Discord account from the screen, or leave the login out and the Discord app
+  on the same device shows the track instead. Choose the activity name, edit the two text lines, and decide whether
+  the album, the timestamps and the button show, whether the presence hides while paused and whether titles are
+  cleaned of tags like "Official Video". The presence is removed when playback stops or the device goes offline, and
+  comes back when the connection does. It is off by default, and nothing runs while it is off. Logging out also
+  removes the authorization from your Discord account.
+* **YouTube Music – Navigation bar:** New **Show Settings button** setting in **RVX → Navigation bar** adds a Settings
+  button at the end of the navigation bar. Tap it to open the YouTube Music settings, or touch and hold it to open the
+  RVX settings, the same as the settings shortcut next to the profile picture. Swiping between tabs skips the button.
+* **YouTube Music – Navigation bar:** New **Hide toolbar Samples button** setting in **RVX → Navigation bar** hides the
+  Samples button in the toolbar of artist and album pages. **Hide Samples button** still hides only the Samples button
+  of the navigation bar.
+* **YouTube Music – Ads:** New **Hide Premium offer in menus** setting in **RVX → Ads**, on by default, hides the
+  Premium badge and the trial offer ("Try 1 month for $0") under the Download item of the menus.
+* **YouTube Music – Third-party lyrics:** The **Lyrics** button and the **Lyrics** tab of the player now open for
+  tracks that YouTube Music has no official lyrics for, and show the lyrics of your providers. On a version where the
+  button cannot be switched on, patching shows a warning and the tab still works.
+* **YouTube Music – Lyrics:** New **Show live lyrics below track title** setting, off by default, shows the line being
+  sung under the song title and artist in the player. It follows the translation and romanization modes of the lyrics
+  panel, opens the lyrics when tapped (through the **Lyrics** tab, or the **Lyrics** button under the player when
+  there is no tab), and stays hidden while lyrics load, for tracks without synced lyrics and while the lyrics panel
+  is open. It needs YouTube Music 9.00 or later.
+* **YouTube Music – Crossfade:** The **Crossfade** screen has two new settings, off by default and independent of the
+  track crossfade. **Fade on pause and resume** fades the volume out over the chosen time when you pause and back in
+  when you resume, from 150 ms to 1 s; the player shows the pause at once and a resume during the fade climbs back
+  from the current level. **Crossfade on seek** fades the old position out and the new position in when you jump to
+  another point of the song, over 150 ms to 1 s; its fade-out is limited to the audio already buffered, about 0.25 s.
+  Needs YouTube Music 9.00 or newer; casting, unplugged headphones and the switch between song and video are never
+  faded.
+  ([#119](https://github.com/lavinhoque33/revanced-patches/issues/119))
 
 ### Bug Fixes
 
+* **YouTube Music – Lyrics:** **Show Miniplayer Lyrics** did nothing: the miniplayer kept showing the title and
+  artist. It now shows the line being sung in place of the title, with the artist and song in place of the artist,
+  while the track has synced lyrics.
 * **YouTube – Feed, comments and player:** YouTube is testing shorter internal names for the elements of its screens
   (`lockup.e` instead of `lockup.eml`). On accounts of that test the features that find those elements stopped
   working: **Feed card layout**, hiding Shorts shelves, **Search comments**, the comments keyword filter,
@@ -75,6 +165,38 @@
   button too, like the other Samples options in **RVX → Navigation bar**. The setting and its saved value are
   unchanged.
   ([#102](https://github.com/lavinhoque33/revanced-patches/issues/102))
+* **YouTube Music – Android Auto:** **Home** no longer shows **No items** when Android Auto connects right after the
+  app starts. The second request for the tabs, which Android Auto sends at the same time, now waits for the first one
+  instead of getting an empty list.
+* **YouTube Music – Android Auto:** The **Settings** tab no longer turns into **No items** after you play a song from
+  Android Auto. Android Auto also loads the tabs for its own suggestions, and that second load no longer replaces the
+  connection that opens **Settings**.
+* **YouTube Music – Android Auto:** In **Settings**, the row that changes a switch now says **Turn on** or
+  **Turn off** instead of a bare **ON** or **OFF**, which looked like the current value.
+* **YouTube Music – Android Auto:** **Home** and **Library** are found by their type instead of their position, so
+  they are no longer missing or in the wrong layout when the tabs have another order, such as **Last played** before
+  **Library**, or an upgrade or promotion tab. Requesting the same tabs again no longer resets the open folders.
+* **YouTube Music – Android Auto:** Playlists you created open their songs again instead of **Songs unavailable**.
+  Music read the **Suggestions** and **Related playlists** that follow the songs as more songs of the playlist, and the
+  failed read dropped all of them. The songs now come only from the playlist itself, so its suggestions are no longer
+  listed as its songs.
+* **YouTube Music – Spoof video streams:** Playback started from Android Auto while the app is closed no longer
+  shows "Could not load your selection". The generator of the PoToken stays in memory until it is ready.
+* **YouTube Music – Third-party lyrics:** Words in scripts that join letters, such as Hindi and Tamil, no longer break
+  in the middle of a letter group when a line wraps, the reading above a word no longer overlaps a tall character,
+  the glow around a sung word is smoother, and changing the lyrics text size redraws the lines at once.
+* **YouTube Music – Third-party lyrics:** The last lines can now be scrolled fully into view above the credits, and
+  the lyrics no longer scroll past the end of the list.
+* **YouTube Music – Third-party lyrics:** The **Test connection** button of an AI provider now shows why a test
+  failed, uses the model and the headers you typed, and the Gemini preset uses a model that exists.
+* **YouTube Music – Third-party lyrics:** When the translation of a line is the same language as the lyrics, the line
+  is left as it is instead of failing the whole translation.
+* **YouTube Music – Third-party lyrics:** Lyrics sections are no longer looked up with AI while **Show sections** is
+  off.
+* **YouTube Music – Third-party lyrics:** Highlighted words no longer jump back and forth after a seek, a pause or a
+  slow update of the playback position, and a changed playback speed is applied right away.
+* **YouTube Music – Third-party lyrics:** Japanese romaji from QQ Music that comes split into single syllables
+  (`ma do ro mu`) is now joined into words (`madoromu`), and the romaji of a line no longer mixes kanji with letters.
 
 ## [1.57.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.56.0...v1.57.0) (2026-12-01)
 

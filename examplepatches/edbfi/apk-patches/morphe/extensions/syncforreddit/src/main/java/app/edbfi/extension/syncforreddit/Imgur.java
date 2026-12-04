@@ -2,15 +2,15 @@
 package app.edbfi.extension.syncforreddit;
 
 import android.util.Log;
+import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /**
  * Answers the app's Imgur requests from Imgur's own API. The app loads albums and single images through its
@@ -38,7 +38,7 @@ public final class Imgur {
 
     /** Imgur's API, sent the client ID and the system's own User-Agent; a fake in tests. */
     interface Api {
-        Http.Reply send(String method, String path, byte[] body, String contentType) throws Exception;
+        Http.Reply send(String method, String path, byte[] body, String contentType) throws IOException;
     }
 
     static final Api IMGUR = (method, path, body, contentType) -> {
@@ -102,7 +102,7 @@ public final class Imgur {
         // Links to a single image posted to Imgur's gallery look like album links.
         Http.Reply image = api.send("GET", "image/" + id, null, null);
         if (image.status != 200) return album;
-        return cached(new Http.Reply(200, albumOf(image.body), VolleyHook.jsonHeaders()));
+        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), VolleyHook.jsonHeaders()));
     }
 
     /**
@@ -112,40 +112,12 @@ public final class Imgur {
     static String albumPreview(String url, Api api) throws Exception {
         if (url == null || !url.startsWith(ALBUM_PREVIEW)) return null;
         String id = url.substring(ALBUM_PREVIEW.length());
-        if (!isId(id)) throw new IllegalArgumentException("Unexpected Imgur album preview: " + url);
+        if (!ImgurLinks.isId(id)) throw new IllegalArgumentException("Unexpected Imgur album preview: " + url);
         // Glide caches the thumbnail under the preview URL, so each album is looked up once.
-        return "https://i.imgur.com/" + cover(id, api) + "m.jpg";
-    }
-
-    /** The ID of the album's cover image, or of its first image if it names none. */
-    private static String cover(String id, Api api) throws Exception {
-        Http.Reply album = api.send("GET", "album/" + id, null, null);
-        if (album.status == 200) {
-            JSONObject data = data(album);
-            Object cover = data.opt("cover");
-            if (cover instanceof String && isId((String) cover)) return (String) cover;
-            JSONArray images = data.optJSONArray("images");
-            JSONObject first = images == null ? null : images.optJSONObject(0);
-            Object firstId = first == null ? null : first.opt("id");
-            if (firstId instanceof String && isId((String) firstId)) return (String) firstId;
-            throw new IllegalStateException("Imgur album " + id + " has no images");
-        }
-        if (album.status != 404) throw new IllegalStateException("Imgur answered " + album.status + " for album " + id);
-        // Links to a single image posted to Imgur's gallery look like album links. Check the image exists: Imgur
-        // answers a missing image's thumbnail with its "removed" picture, not an error.
-        Http.Reply image = api.send("GET", "image/" + id, null, null);
-        if (image.status != 200) throw new IllegalStateException("Imgur answered " + image.status + " for image " + id);
-        Object imageId = data(image).opt("id");
-        if (imageId instanceof String && isId((String) imageId)) return (String) imageId;
-        throw new IllegalStateException("Imgur image " + id + " has no ID");
-    }
-
-    private static JSONObject data(Http.Reply reply) throws JSONException {
-        return new JSONObject(new String(reply.body, StandardCharsets.UTF_8)).getJSONObject("data");
-    }
-
-    private static boolean isId(String id) {
-        return id.matches("[A-Za-z0-9]+");
+        return ImgurAlbums.thumbnail(ImgurAlbums.cover(id, path -> {
+            Http.Reply reply = api.send("GET", path, null, null);
+            return new ImgurAlbums.Reply(reply.status, reply.body);
+        }), "m");
     }
 
     /** A successful answer, made cacheable; others as they were. */
@@ -164,14 +136,7 @@ public final class Imgur {
     static String mirrorId(String url) {
         if (url == null || !url.startsWith(MIRROR)) return null;
         String id = url.substring(url.lastIndexOf('/') + 1);
-        return isId(id) ? id : null;
-    }
-
-    /** An image response, {@code {"data":{image}}}, as an album response holding only that image. */
-    static byte[] albumOf(byte[] imageResponse) throws JSONException {
-        JSONObject image = new JSONObject(new String(imageResponse, StandardCharsets.UTF_8)).getJSONObject("data");
-        JSONObject album = new JSONObject().put("images", new JSONArray().put(image));
-        return new JSONObject().put("data", album).toString().getBytes(StandardCharsets.UTF_8);
+        return ImgurLinks.isId(id) ? id : null;
     }
 
     /**
@@ -180,17 +145,6 @@ public final class Imgur {
      * those become the ID with whatever followed it; every other segment is returned as it was.
      */
     public static String withoutTitle(String segment) {
-        if (segment == null) return null;
-        int end = segment.length();
-        for (char stop : new char[] {'#', '?', '&', '.'}) {
-            int at = segment.indexOf(stop);
-            if (at >= 0 && at < end) end = at;
-        }
-        String name = segment.substring(0, end);
-        int dash = name.lastIndexOf('-');
-        if (dash <= 0) return segment;
-        String id = name.substring(dash + 1);
-        // Imgur's IDs have 7 characters, or 5 for old posts.
-        return id.matches("[A-Za-z0-9]{5}|[A-Za-z0-9]{7}") ? id + segment.substring(end) : segment;
+        return ImgurLinks.withoutTitle(segment);
     }
 }

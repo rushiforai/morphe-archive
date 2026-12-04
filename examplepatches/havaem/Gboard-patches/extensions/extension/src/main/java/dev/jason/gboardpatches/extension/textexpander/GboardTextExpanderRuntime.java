@@ -39,7 +39,8 @@ public final class GboardTextExpanderRuntime {
     private static final SharedPreferences.OnSharedPreferenceChangeListener REFRESH =
             (preferences, key) -> {
                 if (key == null || GboardTextExpanderSettings.ENABLED.equals(key)
-                        || GboardTextExpanderSettings.SHORTCUTS.equals(key)) {
+                        || GboardTextExpanderSettings.SHORTCUTS.equals(key)
+                        || GboardTextExpanderSettings.SUGGESTIONS.equals(key)) {
                     snapshot = Snapshot.read(preferences);
                 }
             };
@@ -63,6 +64,43 @@ public final class GboardTextExpanderRuntime {
             return expand(ime, current.shortcuts);
         } catch (Throwable error) {
             failure = error;
+            report(error);
+            return false;
+        }
+    }
+
+    /** Shortcuts to offer above the keyboard; empty while loading or when turned off. */
+    public static Map<String, String> suggestionShortcuts(InputMethodService ime) {
+        if (failure != null || ime == null) return Collections.emptyMap();
+        Snapshot current = snapshot;
+        if (current == null) {
+            load(ime);
+            return Collections.emptyMap();
+        }
+        return current.enabled && current.suggestions ? current.shortcuts
+                : Collections.emptyMap();
+    }
+
+    /** A tapped suggestion: replaces the word being typed when it still leads to the shortcut. */
+    public static boolean applyShortcut(InputMethodService ime, String shortcut) {
+        try {
+            Snapshot current = snapshot;
+            String template = current == null || !current.enabled ? null
+                    : current.shortcuts.get(shortcut);
+            InputConnection input = ime == null ? null : ime.getCurrentInputConnection();
+            if (template == null || input == null || isSecret(ime.getCurrentInputEditorInfo())
+                    || !TextUtils.isEmpty(input.getSelectedText(0))) {
+                return false;
+            }
+            String token = GboardTextExpander.trailingToken(
+                    input.getTextBeforeCursor(GboardTextExpander.MAX_SHORTCUT_LENGTH + 1, 0));
+            if (!GboardTextExpander.matchingShortcuts(
+                    Collections.singletonMap(shortcut, template), token, 1).contains(shortcut)) {
+                return false;
+            }
+            replace(ime, input, token, template);
+            return true;
+        } catch (Throwable error) {
             report(error);
             return false;
         }
@@ -96,6 +134,12 @@ public final class GboardTextExpanderRuntime {
                 input.getTextBeforeCursor(GboardTextExpander.MAX_SHORTCUT_LENGTH + 1, 0));
         String template = token == null ? null : shortcuts.get(token);
         if (template == null) return false;
+        replace(ime, input, token, template);
+        return true;
+    }
+
+    private static void replace(InputMethodService ime, InputConnection input, String token,
+            String template) {
         GboardTextExpander.Expansion expansion =
                 GboardTextExpander.expand(template, new Variables(ime));
         input.beginBatchEdit();
@@ -113,10 +157,9 @@ public final class GboardTextExpanderRuntime {
         } finally {
             input.endBatchEdit();
         }
-        return true;
     }
 
-    private static boolean isSecret(EditorInfo editor) {
+    public static boolean isSecret(EditorInfo editor) {
         if (editor == null) return false;
         int variation = editor.inputType & InputType.TYPE_MASK_VARIATION;
         int kind = editor.inputType & InputType.TYPE_MASK_CLASS;
@@ -163,15 +206,18 @@ public final class GboardTextExpanderRuntime {
 
     private static final class Snapshot {
         final boolean enabled;
+        final boolean suggestions;
         final Map<String, String> shortcuts;
 
-        Snapshot(boolean enabled, Map<String, String> shortcuts) {
+        Snapshot(boolean enabled, boolean suggestions, Map<String, String> shortcuts) {
             this.enabled = enabled;
+            this.suggestions = suggestions;
             this.shortcuts = shortcuts;
         }
 
         static Snapshot read(SharedPreferences preferences) {
             return new Snapshot(GboardTextExpanderSettings.enabled(preferences),
+                    GboardTextExpanderSettings.suggestions(preferences),
                     Collections.unmodifiableMap(GboardTextExpanderSettings.shortcuts(preferences)));
         }
     }

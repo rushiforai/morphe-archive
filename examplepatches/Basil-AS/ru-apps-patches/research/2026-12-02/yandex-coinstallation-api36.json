@@ -1,0 +1,213 @@
+{
+  "schema_version": 1,
+  "preparation": {
+    "schema_version": 1,
+    "prepared": true,
+    "source_commit": "6716f477c2aac74c5f8e69c225647f600ebc4e21",
+    "bundle_source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+    "bundle_run_id": 46950481161,
+    "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+    "morphe_sha256": "273abfc788ea82aaab682827c9c7d79de9366d7b9dff5d57b2bcaf94c574b8b4",
+    "sources": [
+      {
+        "package": "ru.yandex.music",
+        "version_name": "2026.11.3 #173.1rur",
+        "version_code": 24026582,
+        "file": "music-original.apk",
+        "source_url": "https://static.rustore.ru/2026/11/27/ac/2bf54aba-29a8-4a86-84b6-11020fbc92cc.apk",
+        "sha256": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+        "size_bytes": 48854138
+      },
+      {
+        "package": "ru.yandex.weatherplugin",
+        "version_name": "26.11.32",
+        "version_code": 260110032,
+        "file": "weather-original.apk",
+        "source_url": "https://static.rustore.ru/2026/11/27/9c/4a148488-2082-42f6-8bff-7ff15c1146ca.apk",
+        "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+        "size_bytes": 122065942
+      }
+    ],
+    "selected_patches": [
+      "Disable AppsFlyer",
+      "Disable analytics libraries",
+      "Spoof VPN status",
+      "Spoof VPN telemetry field",
+      "Disable Yandex Weather ads",
+      "Fix Yandex credential permission conflict"
+    ],
+    "signatures": {
+      "music-original": {
+        "file": "music-original.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+        ],
+        "errors": [],
+        "warnings": []
+      },
+      "weather-original": {
+        "file": "weather-original.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+        ],
+        "errors": [],
+        "warnings": []
+      },
+      "weather-resigned": {
+        "file": "weather-resigned.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "6605c6cda7ec09e46d64066b218a67069dc5d6c5ef684c25a467ae9a3bc37a80"
+        ],
+        "errors": [],
+        "warnings": []
+      },
+      "weather-patched": {
+        "file": "weather-patched.apk",
+        "verified": true,
+        "v1": false,
+        "v2": true,
+        "v3": true,
+        "v31": false,
+        "certificates": [
+          "6605c6cda7ec09e46d64066b218a67069dc5d6c5ef684c25a467ae9a3bc37a80"
+        ],
+        "errors": [],
+        "warnings": []
+      }
+    },
+    "files": {
+      "music-original.apk": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+      "weather-original.apk": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+      "weather-resigned.apk": "d7a0092f880d510c48ed39ef01faf95f27a8b002cfb49f3371df76254a8c5ecf",
+      "weather-patched.apk": "31cf0d56d27c33753b8febab4e7c7382fc3946422793f371d08c79d945b18abd"
+    },
+    "resigned_non_META_INF_payload_identical": true,
+    "signing": "Fresh ephemeral CI key shared only by the two modified Weather variants; no user key.",
+    "runtime_tested": false
+  },
+  "environment": {
+    "ro.build.version.release": "16",
+    "ro.build.version.sdk": "36",
+    "ro.build.fingerprint": "google/sdk_gphone64_x86_64/emu64xa:16/BE2A.250530.026.F3/13894323:userdebug/dev-keys",
+    "ro.product.cpu.abilist": "x86_64,arm64-v8a",
+    "ro.dalvik.vm.native.bridge": "libndk_translation.so",
+    "ro.hardware": "ranchu",
+    "ro.kernel.qemu": "1"
+  },
+  "cases": [
+    {
+      "name": "install_original_music_owner",
+      "expected": "success",
+      "expected_result_observed": true,
+      "system_server_unchanged": true,
+      "exit_code": 0,
+      "timeout": false,
+      "output": "Performing Streamed Install\nSuccess\n"
+    },
+    {
+      "name": "install_original_weather_with_same_vendor_certificate",
+      "expected": "success",
+      "expected_result_observed": true,
+      "system_server_unchanged": true,
+      "exit_code": 0,
+      "timeout": false,
+      "output": "Performing Streamed Install\nSuccess\n"
+    },
+    {
+      "name": "remove_original_weather_keep_music_owner",
+      "expected": "success",
+      "expected_result_observed": true,
+      "system_server_unchanged": true,
+      "exit_code": 0,
+      "timeout": false,
+      "output": "Success\n"
+    },
+    {
+      "name": "resigned_weather_conflict_control",
+      "expected": "duplicate_permission",
+      "expected_result_observed": true,
+      "system_server_unchanged": true,
+      "exit_code": 1,
+      "timeout": false,
+      "output": "Performing Streamed Install\nadb: failed to install <workspace>/runtime-private/yandex/weather-resigned.apk: Failure [INSTALL_FAILED_DUPLICATE_PERMISSION: Package ru.yandex.weatherplugin attempting to redeclare permission com.yandex.permission.READ_CREDENTIALS already owned by ru.yandex.music]\n\n"
+    },
+    {
+      "name": "install_patched_weather_with_music_owner",
+      "expected": "success",
+      "expected_result_observed": true,
+      "system_server_unchanged": true,
+      "exit_code": 0,
+      "timeout": false,
+      "output": "Performing Streamed Install\nSuccess\n"
+    }
+  ],
+  "coinstall_verdict": "confirmed_conflict_and_patched_coinstallation",
+  "launch": {
+    "classification": "process_survived_60_seconds",
+    "launch": {
+      "exit_code": 0,
+      "timeout": false,
+      "output": "Starting: Intent { cmp=ru.yandex.weatherplugin/.ui.common.activity.SplashActivity }\nStatus: ok\nLaunchState: UNKNOWN (0)\nActivity: ru.yandex.weatherplugin/.ui.common.activity.SplashActivity\nWaitTime: 1288\nComplete\n"
+    },
+    "samples": [
+      {
+        "elapsed_observation_seconds": 10.06,
+        "process_present": true
+      },
+      {
+        "elapsed_observation_seconds": 30.11,
+        "process_present": true
+      },
+      {
+        "elapsed_observation_seconds": 60.17,
+        "process_present": true
+      }
+    ],
+    "resumed_activity": [
+      "ResumedActivity: ActivityRecord{114369287 u0 ru.yandex.weatherplugin/.ui.common.activity.SplashActivity t8}"
+    ],
+    "crash_indicators": {
+      "weather_named": false,
+      "signals": [],
+      "exception_types": [],
+      "native_modules": [],
+      "system_died": false
+    },
+    "functional_tested": false,
+    "ads_visual_check": false,
+    "sso_tested": false
+  },
+  "scope": "Installer permission ownership and a separate 60-second Weather process observation; no login, SSO, payment or all-screen ad verification.",
+  "sso_restored": false,
+  "installed_metadata": {
+    "ru.yandex.music": [
+      "primaryCpuAbi=x86_64",
+      "secondaryCpuAbi=null",
+      "versionCode=24026582 minSdk=24 targetSdk=36",
+      "versionName=2026.11.3 #173.1rur",
+      "User 0: ceDataInode=352620 deDataInode=73770 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false"
+    ],
+    "ru.yandex.weatherplugin": [
+      "primaryCpuAbi=x86_64",
+      "secondaryCpuAbi=null",
+      "versionCode=260110032 minSdk=26 targetSdk=36",
+      "versionName=26.11.32",
+      "User 0: ceDataInode=361027 deDataInode=73956 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false"
+    ]
+  }
+}

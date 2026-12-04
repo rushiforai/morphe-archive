@@ -11,15 +11,18 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.Collections;
-import java.util.Locale;
-import java.util.regex.Pattern;
+import app.edbfi.behaviour.reddit.links.ShareLinks.Reply;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Opens Reddit share links ({@code reddit.com/r/<sub>/s/<code>}, {@code /u/<name>/s/<code>}), which the app can't
- * classify: it shows them in its browser, or as a profile. Reddit answers a share link with a redirect to the post.
+ * classify: it shows them in its browser, or as a profile. Reddit answers a share link with a redirect to the post;
+ * {@code app.edbfi.behaviour.reddit.links.ShareLinks} holds the rules.
  *
  * <p>Every entry point hands the link to the app's {@code RedditMailClickDummyActivity}, the invisible activity that
  * unwraps email links and routes a Reddit URL to the activity for its type. It stays open while the redirect is
@@ -34,8 +37,6 @@ public final class ShareLinks {
     /** Marks the app's own handling of a link that didn't resolve, so it isn't handed over again. */
     static final String UNRESOLVED = "app.edbfi.extension.rifisfun.SHARE_LINK_UNRESOLVED";
 
-    private static final Pattern SHARE_PATH = Pattern.compile("/(?:r|u|user)/[^/]+/s/[A-Za-z0-9]+/?");
-
     private ShareLinks() {}
 
     /**
@@ -45,7 +46,9 @@ public final class ShareLinks {
      */
     public static boolean open(String url, Context context) {
         if (context == null || !isShareLink(url)) return false;
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setClassName(context, ROUTER);
+        // A relative link (/r/<sub>/s/<code>) is Reddit's, so the router and the app's fallback get it in full.
+        String link = url.startsWith("/") ? "https://www.reddit.com" + url : url;
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(link)).setClassName(context, ROUTER);
         if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
         return true;
@@ -81,8 +84,7 @@ public final class ShareLinks {
         new Thread(() -> {
             String target = null;
             try {
-                Http.Reply reply = Http.send("GET", https(url), Collections.singletonMap("User-Agent", userAgent), null, false);
-                target = target(RequestHook.redirectTarget(https(url), reply));
+                target = app.edbfi.behaviour.reddit.links.ShareLinks.resolve(url, request -> get(request, userAgent));
             } catch (Exception error) {
                 Log.w(App.TAG, "Could not resolve " + url, error);
             }
@@ -166,60 +168,29 @@ public final class ShareLinks {
 
     /** Whether the URL is a Reddit share link. */
     static boolean isShareLink(String url) {
-        URI uri = parse(url);
-        return uri != null && isReddit(uri) && uri.getRawPath() != null && SHARE_PATH.matcher(uri.getRawPath()).matches();
-    }
-
-    private static String https(String url) {
-        return url.regionMatches(true, 0, "http:", 0, 5) ? "https:" + url.substring(5) : url;
+        return app.edbfi.behaviour.reddit.links.ShareLinks.isShareLink(url);
     }
 
     /**
-     * The Reddit page a share link's redirect points to, without tracking parameters, or null for no redirect, or one
-     * that leaves Reddit or points to another share link.
+     * One GET of the share link with the app's Reddit User-Agent, through the system's proxy, without following the
+     * redirect or reading the body.
      */
-    static String target(String location) {
-        URI uri = parse(location);
-        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme()) || !isReddit(uri) || isShareLink(location)) {
-            return null;
-        }
-        return withoutTracking(location);
-    }
-
-    /** Drops the share and campaign parameters Reddit adds to the redirect target. */
-    static String withoutTracking(String url) {
-        int fragmentAt = url.indexOf('#');
-        String fragment = fragmentAt >= 0 ? url.substring(fragmentAt) : "";
-        String rest = fragmentAt >= 0 ? url.substring(0, fragmentAt) : url;
-        int queryAt = rest.indexOf('?');
-        if (queryAt < 0) return url;
-        StringBuilder kept = new StringBuilder(rest.substring(0, queryAt));
-        char separator = '?';
-        for (String parameter : rest.substring(queryAt + 1).split("&")) {
-            String name = parameter.split("=", 2)[0];
-            if (parameter.isEmpty() || name.equals("share_id") || name.startsWith("utm_")) continue;
-            kept.append(separator).append(parameter);
-            separator = '&';
-        }
-        return kept.append(fragment).toString();
-    }
-
-    /** Whether the URI is http(s) on reddit.com or one of its subdomains. */
-    static boolean isReddit(URI uri) {
-        String scheme = uri.getScheme();
-        String host = uri.getHost();
-        if (scheme == null || host == null) return false;
-        if (!scheme.equalsIgnoreCase("https") && !scheme.equalsIgnoreCase("http")) return false;
-        host = host.toLowerCase(Locale.ROOT);
-        return host.equals("reddit.com") || host.endsWith(".reddit.com");
-    }
-
-    static URI parse(String url) {
-        if (url == null) return null;
+    private static Reply get(String url, String userAgent) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
         try {
-            return new URI(url);
-        } catch (URISyntaxException error) {
-            return null;
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(Http.TIMEOUT_MS);
+            connection.setReadTimeout(Http.TIMEOUT_MS);
+            connection.setUseCaches(false);
+            connection.setRequestProperty("User-Agent", userAgent);
+            int status = connection.getResponseCode();
+            List<String> locations = new ArrayList<>();
+            for (Map.Entry<String, List<String>> header : connection.getHeaderFields().entrySet()) {
+                if ("Location".equalsIgnoreCase(header.getKey())) locations.addAll(header.getValue());
+            }
+            return new Reply(status, locations);
+        } finally {
+            connection.disconnect();
         }
     }
 }

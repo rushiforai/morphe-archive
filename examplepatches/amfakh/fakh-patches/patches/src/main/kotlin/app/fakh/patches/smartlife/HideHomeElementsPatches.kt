@@ -399,6 +399,22 @@ private object AdEntryFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;"),
 )
 
+/**
+ * AdvertisementService's banner factory: inflates `layout_adnew_bannar` (home) or `layout_personal_center_adnew_bannar`
+ * (Me tab). R8 renames the method and its return type, so it is found by its Context and String parameters and the
+ * LayoutInflater call that tells it from the dialog factory next to it.
+ */
+private object AdBannerViewFingerprint : Fingerprint(
+    definingClass = "Lcom/thingclips/smart/advertisement/AdvertisementService;",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any {
+            (it as? ReferenceInstruction)?.reference?.toString() ==
+                "Landroid/view/LayoutInflater;->from(Landroid/content/Context;)Landroid/view/LayoutInflater;"
+        } == true
+    },
+)
+
 @Suppress("unused")
 val hideAdsPatch = patch(
     name = "Hide ads",
@@ -411,8 +427,8 @@ val hideAdsPatch = patch(
     dependsOn(switchRow(HIDE_ADS), settingsSwitchesPatch)
 
     execute {
-        // Both return null, which their callers already handle (a pad device gets no ad slot at all).
-        listOf(AdSlotViewFingerprint, AdEntryFingerprint).forEach {
+        // All return null, which their callers already handle (a pad device gets no ad slot at all).
+        listOf(AdSlotViewFingerprint, AdEntryFingerprint, AdBannerViewFingerprint).forEach {
             it.method.whenSwitchOn("fakh_hide_ads", "const/4 v0, 0x0\nreturn-object v0")
         }
     }

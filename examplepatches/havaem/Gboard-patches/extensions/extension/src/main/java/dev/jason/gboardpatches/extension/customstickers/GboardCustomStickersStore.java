@@ -45,7 +45,8 @@ public final class GboardCustomStickersStore {
     private static final long MAX_SOURCE_PIXELS = 40_000_000L;
     // Ids and file names come back from disk; only these shapes may become paths.
     private static final Pattern PACK_ID = Pattern.compile("[0-9a-f]{32}");
-    private static final Pattern STICKER_FILE = Pattern.compile("[0-9a-f]{32}\\.(png|webp)");
+    // Gboard picks the shared MIME type from the extension, so it must match the file's format.
+    private static final Pattern STICKER_FILE = Pattern.compile("[0-9a-f]{32}\\.(png|webp|gif)");
 
     private GboardCustomStickersStore() { }
 
@@ -59,9 +60,19 @@ public final class GboardCustomStickersStore {
         public final Map<String, Edited> edited;
         /** Edits applied automatically to newly added stickers. */
         public final Edits defaults;
+        /**
+         * Typing suggestion tags by original image file, so tags survive edits; comma-separated
+         * words as the person typed them.
+         */
+        public final Map<String, String> tags;
 
         Pack(String id, String name, List<String> stickers, String cover,
                 Map<String, Edited> edited, Edits defaults) {
+            this(id, name, stickers, cover, edited, defaults, Collections.emptyMap());
+        }
+
+        Pack(String id, String name, List<String> stickers, String cover,
+                Map<String, Edited> edited, Edits defaults, Map<String, String> tags) {
             this.id = id;
             this.name = name;
             this.defaults = defaults == null ? Edits.NONE : defaults;
@@ -77,6 +88,22 @@ public final class GboardCustomStickersStore {
                 }
             }
             this.edited = Collections.unmodifiableMap(kept);
+            java.util.Set<String> sources = new java.util.HashSet<>();
+            for (String sticker : stickers) sources.add(sourceOf(sticker));
+            Map<String, String> keptTags = new LinkedHashMap<>();
+            for (Map.Entry<String, String> entry : tags.entrySet()) {
+                String value = cleanTags(entry.getValue());
+                if (sources.contains(entry.getKey()) && !value.isEmpty()) {
+                    keptTags.put(entry.getKey(), value);
+                }
+            }
+            this.tags = Collections.unmodifiableMap(keptTags);
+        }
+
+        /** The sticker's tags, or an empty string. */
+        public String tagsOf(String fileName) {
+            String value = tags.get(sourceOf(fileName));
+            return value == null ? "" : value;
         }
 
         public Edits editsOf(String fileName) {
@@ -91,15 +118,19 @@ public final class GboardCustomStickersStore {
         }
 
         Pack withStickers(List<String> stickers, String cover, Map<String, Edited> edited) {
-            return new Pack(id, name, stickers, cover, edited, defaults);
+            return new Pack(id, name, stickers, cover, edited, defaults, tags);
         }
 
         Pack withName(String newName) {
-            return new Pack(id, newName, stickers, cover, edited, defaults);
+            return new Pack(id, newName, stickers, cover, edited, defaults, tags);
         }
 
         Pack withDefaults(Edits newDefaults) {
-            return new Pack(id, name, stickers, cover, edited, newDefaults);
+            return new Pack(id, name, stickers, cover, edited, newDefaults, tags);
+        }
+
+        Pack withTags(Map<String, String> newTags) {
+            return new Pack(id, name, stickers, cover, edited, defaults, newTags);
         }
     }
 
@@ -173,6 +204,36 @@ public final class GboardCustomStickersStore {
         save(context, packs);
     }
 
+    /** Gives every listed sticker the same tags; empty tags remove them. */
+    public static synchronized void setTags(Context context, String packId,
+            List<String> fileNames, String tags) throws IOException {
+        List<Pack> packs = new ArrayList<>(load(context));
+        int index = indexOf(packs, packId);
+        Pack old = packs.get(index);
+        Map<String, String> updated = new LinkedHashMap<>(old.tags);
+        for (String fileName : fileNames) {
+            if (!old.stickers.contains(fileName)) continue;
+            updated.put(old.sourceOf(fileName), tags == null ? "" : tags);
+        }
+        packs.set(index, old.withTags(updated));
+        save(context, packs);
+    }
+
+    static final int MAX_TAGS_LENGTH = 200;
+
+    /** Trims each comma-separated tag and drops empty ones; capped in length. */
+    static String cleanTags(String tags) {
+        if (tags == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (String tag : tags.split("[,\n]")) {
+            String trimmed = tag.trim();
+            if (trimmed.isEmpty()) continue;
+            if (out.length() > 0) out.append(", ");
+            out.append(trimmed);
+        }
+        return out.length() > MAX_TAGS_LENGTH ? out.substring(0, MAX_TAGS_LENGTH) : out.toString();
+    }
+
     /** Moves stickers, keeping their relative order, so the first lands at {@code target}. */
     public static synchronized void moveStickers(Context context, String packId,
             List<String> fileNames, int target) throws IOException {
@@ -225,7 +286,7 @@ public final class GboardCustomStickersStore {
         int index = indexOf(packs, packId);
         Pack pack = packs.get(index);
         String added = insertSticker(context, packs, index, pack.stickers.size(),
-                encodeSticker(source));
+                keptOrEncoded(source));
         if (!pack.defaults.isEmpty()) saveEdited(context, packId, added, pack.defaults);
     }
 
@@ -394,7 +455,9 @@ public final class GboardCustomStickersStore {
     /**
      * Re-renders the sticker from its original image with {@code edits}, in place: it keeps its
      * position and cover role, and the original stays on disk so it can be edited again.
-     * Empty edits restore the original. Returns the sticker's new file name. Off the UI thread.
+     * Empty edits restore the original, and so does any edit of an animated original: edits
+     * render one still frame, so animated stickers always stay as they are. Returns the
+     * sticker's new file name. Off the UI thread.
      */
     public static synchronized String saveEdited(Context context, String packId, String fileName,
             Edits edits) throws IOException {
@@ -403,8 +466,11 @@ public final class GboardCustomStickersStore {
         Pack old = packs.get(index);
         int position = old.stickers.indexOf(fileName);
         if (position < 0) throw new IOException("Unknown sticker");
-        if (old.editsOf(fileName).equals(edits)) return fileName;
         String source = old.sourceOf(fileName);
+        if (!edits.isEmpty() && isAnimated(stickerFile(context, packId, source))) {
+            edits = Edits.NONE;
+        }
+        if (old.editsOf(fileName).equals(edits)) return fileName;
         Map<String, Edited> edited = new LinkedHashMap<>(old.edited);
         edited.remove(fileName);
         File written = null;
@@ -572,22 +638,16 @@ public final class GboardCustomStickersStore {
                         pack.json = new String(bytes, StandardCharsets.UTF_8);
                     } else if ("title.txt".equalsIgnoreCase(base)) {
                         pack.title = new String(bytes, StandardCharsets.UTF_8).trim();
-                    } else if (STICKER_FILE.matcher(base).matches() && isStickerImage(bytes)) {
+                    } else if (STICKER_FILE.matcher(base).matches() && isKeptAs(base, bytes)) {
                         // An exported pack: keep the name its index refers to.
                         if (pack.images.add(base)) write(context, pack, base, bytes);
                     } else if (!base.toLowerCase(java.util.Locale.ROOT).startsWith("tray")) {
-                        // A plain image; WhatsApp's tray icon is skipped. Small PNG and WebP
-                        // stickers are kept as they are so animated WebP stays animated.
+                        // A plain image; WhatsApp's tray icon is skipped.
                         Encoded encoded;
-                        if (isStickerImage(bytes)) {
-                            encoded = new Encoded(bytes,
-                                    bytes[0] == (byte) 0x89 ? "png" : "webp");
-                        } else {
-                            try {
-                                encoded = encodeSticker(bytes);
-                            } catch (IOException notAnImage) {
-                                continue;
-                            }
+                        try {
+                            encoded = keptOrEncoded(bytes);
+                        } catch (IOException notAnImage) {
+                            continue;
                         }
                         String file = newId() + "." + encoded.extension;
                         pack.images.add(file);
@@ -651,7 +711,7 @@ public final class GboardCustomStickersStore {
             }
         }
         return new Pack(incoming.packId, exported.name, stickers, exported.cover, edited,
-                exported.defaults);
+                exported.defaults, exported.tags);
     }
 
     private static Pack fromImages(Incoming incoming, String fallbackName) {
@@ -686,15 +746,99 @@ public final class GboardCustomStickersStore {
         return output.toByteArray();
     }
 
-    /** A PNG or WebP that already fits every sticker limit, so it can be stored as it is. */
-    private static boolean isStickerImage(byte[] bytes) {
-        if (bytes.length > MAX_STICKER_BYTES) return false;
+    /**
+     * A PNG, WebP or GIF that already fits every sticker limit, stored as it is so animated
+     * WebP and GIF stay animated; null for anything else.
+     */
+    private static Encoded kept(byte[] bytes) {
+        if (bytes.length > MAX_STICKER_BYTES) return null;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
-        return ("image/png".equals(bounds.outMimeType) || "image/webp".equals(bounds.outMimeType))
-                && bounds.outWidth > 0 && bounds.outWidth <= MAX_STICKER_EDGE_PX
+        String extension = "image/png".equals(bounds.outMimeType) ? "png"
+                : "image/webp".equals(bounds.outMimeType) ? "webp"
+                : "image/gif".equals(bounds.outMimeType) ? "gif" : null;
+        boolean fits = bounds.outWidth > 0 && bounds.outWidth <= MAX_STICKER_EDGE_PX
                 && bounds.outHeight > 0 && bounds.outHeight <= MAX_STICKER_EDGE_PX;
+        return extension != null && fits ? new Encoded(bytes, extension) : null;
+    }
+
+    /** Whether {@code fileName} can hold {@code bytes} as they are, under a matching extension. */
+    private static boolean isKeptAs(String fileName, byte[] bytes) {
+        Encoded kept = kept(bytes);
+        return kept != null && fileName.endsWith("." + kept.extension);
+    }
+
+    /** Kept as it is when it fits the sticker limits, otherwise re-encoded as a still image. */
+    static Encoded keptOrEncoded(byte[] source) throws IOException {
+        Encoded kept = source == null ? null : kept(source);
+        return kept != null ? kept : encodeSticker(source);
+    }
+
+    static boolean isAnimated(byte[] bytes) {
+        try {
+            return isAnimated(new java.io.ByteArrayInputStream(bytes));
+        } catch (IOException unreadable) {
+            return false;
+        }
+    }
+
+    /** Reads only up to the second frame, so it is cheap enough for the settings UI thread. */
+    static boolean isAnimated(File file) {
+        try (java.io.InputStream input =
+                     new java.io.BufferedInputStream(new java.io.FileInputStream(file))) {
+            return isAnimated(input);
+        } catch (IOException unreadable) {
+            return false;
+        }
+    }
+
+    /** An animated WebP (VP8X animation flag) or a GIF with more than one frame. */
+    private static boolean isAnimated(java.io.InputStream input) throws IOException {
+        java.io.DataInputStream in = new java.io.DataInputStream(input);
+        byte[] head = new byte[6];
+        in.readFully(head);
+        String signature = new String(head, StandardCharsets.ISO_8859_1);
+        if (signature.startsWith("RIFF")) {
+            // RIFF size (4 bytes, 2 of them already read), "WEBP", "VP8X", chunk size, flags.
+            byte[] rest = new byte[15];
+            in.readFully(rest);
+            return new String(rest, 2, 8, StandardCharsets.ISO_8859_1).equals("WEBPVP8X")
+                    && (rest[14] & 0x02) != 0;
+        }
+        if (!signature.equals("GIF87a") && !signature.equals("GIF89a")) return false;
+        skip(in, 4);
+        int packed = in.readUnsignedByte();
+        skip(in, 2);
+        if ((packed & 0x80) != 0) skip(in, 3 << ((packed & 7) + 1));
+        int frames = 0;
+        while (true) {
+            int block = in.read();
+            if (block == 0x2C) {
+                if (++frames > 1) return true;
+                skip(in, 8);
+                int local = in.readUnsignedByte();
+                if ((local & 0x80) != 0) skip(in, 3 << ((local & 7) + 1));
+                skip(in, 1);
+                skipSubBlocks(in);
+            } else if (block == 0x21) {
+                skip(in, 1);
+                skipSubBlocks(in);
+            } else {
+                // Trailer, end of file or a broken block.
+                return false;
+            }
+        }
+    }
+
+    private static void skipSubBlocks(java.io.DataInputStream in) throws IOException {
+        for (int size = in.readUnsignedByte(); size > 0; size = in.readUnsignedByte()) {
+            skip(in, size);
+        }
+    }
+
+    private static void skip(java.io.DataInputStream in, int count) throws IOException {
+        if (in.skipBytes(count) != count) throw new java.io.EOFException();
     }
 
     public static File stickerFile(Context context, String packId, String fileName) {
@@ -720,6 +864,13 @@ public final class GboardCustomStickersStore {
                 item.put("edited", edited);
             }
             if (!pack.defaults.isEmpty()) item.put("defaults", editsToJson(pack.defaults));
+            if (!pack.tags.isEmpty()) {
+                JSONObject tags = new JSONObject();
+                for (Map.Entry<String, String> entry : pack.tags.entrySet()) {
+                    tags.put(entry.getKey(), entry.getValue());
+                }
+                item.put("tags", tags);
+            }
             array.put(item);
         }
         return new JSONObject().put("version", 1).put("packs", array).toString();
@@ -772,9 +923,18 @@ public final class GboardCustomStickersStore {
                 }
             }
             JSONObject defaults = item.optJSONObject("defaults");
-            // Pack keeps only a cover and edit records that point at validated sticker files.
+            Map<String, String> tags = new LinkedHashMap<>();
+            JSONObject tagsJson = item.optJSONObject("tags");
+            if (tagsJson != null) {
+                java.util.Iterator<String> keys = tagsJson.keys();
+                while (keys.hasNext()) {
+                    String key = keys.next();
+                    tags.put(key, tagsJson.optString(key, ""));
+                }
+            }
+            // Pack keeps only a cover, edit records and tags that point at its sticker files.
             packs.add(new Pack(id, name, stickers, item.optString("cover", null), edited,
-                    defaults == null ? Edits.NONE : editsFromJson(defaults)));
+                    defaults == null ? Edits.NONE : editsFromJson(defaults), tags));
         }
         return packs;
     }

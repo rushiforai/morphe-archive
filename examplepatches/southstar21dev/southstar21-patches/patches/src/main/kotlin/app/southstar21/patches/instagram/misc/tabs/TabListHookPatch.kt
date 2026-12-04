@@ -28,11 +28,20 @@ internal object TabListFingerprint : Fingerprint(
     ),
 )
 
-/** Picks the tab to open at launch, from the saved or server chosen one, out of the tab list. */
+/**
+ * Picks the tab to open at launch, from the saved or server chosen one, out of the tab list.
+ * Takes (UserSession, String, String, List); 457 added a Boolean after the session.
+ */
 internal object StartTabFingerprint : Fingerprint(
     classFingerprint = TabListFingerprint,
     returnType = "L",
-    parameters = listOf(USER_SESSION, "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/util/List;"),
+    custom = { method, _ ->
+        val types = method.parameterTypes.map { it.toString() }
+        types.firstOrNull() == USER_SESSION &&
+            types.lastOrNull() == "Ljava/util/List;" &&
+            types.count { it == "Ljava/lang/String;" } == 2 &&
+            types.size <= 5
+    },
 )
 
 /**
@@ -44,7 +53,7 @@ internal val tabListHookPatch = bytecodePatch {
 
     execute {
         TabListFingerprint.method.hookReturnedObjects(
-            "$TABS_HOOK_CLASS->filterTabs(Ljava/util/List;)Ljava/util/List;"
+            "$TABS_HOOK_CLASS->filterTabs(Ljava/util/List;)Ljava/util/List;",
         )
 
         StartTabFingerprint.method.apply {

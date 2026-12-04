@@ -32,28 +32,33 @@ public final class OwnedShareActions {
     private OwnedShareActions() {}
 
     public static boolean owns(Object action) {
-        // czyeru adds only these three; Hushfeed also has Block author and the LIVE rows.
-        return ShareSaveCover.owns(action) || ShareMakeSticker.owns(action) || ShareSaveEpisodes.owns(action);
+        // Hushfeed also has Block author, which czyeru doesn't add.
+        return ShareSaveCover.owns(action) || ShareLiveQuality.owns(action) || ShareMakeSticker.owns(action)
+                || ShareSaveEpisodes.owns(action) || ShareLiveButtons.owns(action);
     }
 
     public static String key(Object action) {
         String key = ShareSaveCover.key(action);
         if (key == null) key = ShareMakeSticker.key(action);
         if (key == null) key = ShareSaveEpisodes.key(action);
-        return key;
+        if (key == null) key = ShareLiveButtons.key(action);
+        return key != null ? key : ShareLiveQuality.key(action);
     }
 
     public static String label(Object action) {
         String label = ShareSaveCover.label(action);
         if (label == null) label = ShareMakeSticker.label(action);
         if (label == null) label = ShareSaveEpisodes.label(action);
-        return label;
+        if (label == null) label = ShareLiveButtons.label(action);
+        return label != null ? label : ShareLiveQuality.label(action);
     }
 
     public static boolean click(Object action, Context context, Object sharePackage) {
         return ShareSaveCover.click(action, context, sharePackage)
                 || ShareMakeSticker.click(action, context, sharePackage)
-                || ShareSaveEpisodes.click(action, context, sharePackage);
+                || ShareSaveEpisodes.click(action, context, sharePackage)
+                || ShareLiveButtons.click(action, context, sharePackage)
+                || ShareLiveQuality.click(action, context, sharePackage);
     }
 
     /**
@@ -73,6 +78,8 @@ public final class OwnedShareActions {
         ShareSaveCover.bindIcon(action, image);
         ShareMakeSticker.bindIcon(action, image);
         ShareSaveEpisodes.bindIcon(action, image);
+        ShareLiveButtons.bindIcon(action, image);
+        ShareLiveQuality.bindIcon(action, image);
     }
 
     /** Replaced with the reviewed native Report carrier constructor by the patch. */

@@ -4,9 +4,16 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Base64;
 
-import java.util.HashSet;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
+
+import app.template.extension.zalo.buglog.NezumiLog;
+import app.template.extension.zalo.buglog.Patch;
 
 /**
  * ZVault settings. Kept in their own private preference file (not {@code nezumi_settings}) because
@@ -27,7 +34,12 @@ public final class VaultConfig {
     static final String WIFI_ONLY = "wifi_only";
     static final String MAX_FILE_MB = "max_file_mb";
     static final String GROUP_LIMIT = "group_limit";
+    /** Old free-text exclusion list (ids, comma separated); migrated into {@link #CONVERSATION_OVERRIDES}. */
     static final String EXCLUDED = "excluded";
+    /** JSON object: owner ({@code <uid>} / {@code group_<id>}) to {@code {"mode": include|exclude, "name": ...}}. */
+    static final String CONVERSATION_OVERRIDES = "conversation_overrides";
+    static final String INCLUDE = "include";
+    static final String EXCLUDE = "exclude";
     /** Base64 of the 32-byte vault key; set only after the passphrase was verified against the bucket. */
     static final String VAULT_KEY = "vault_key";
     /** Base64 of the 16-byte KDF salt that also prefixes every object-key hash. */
@@ -103,26 +115,145 @@ public final class VaultConfig {
         return Math.max(1, prefs(context).getInt(GROUP_LIMIT, DEFAULT_GROUP_LIMIT));
     }
 
-    /** Excluded conversation ids, normalised: bare user ids and {@code group_<id>}. */
-    static Set<String> excluded(Context context) {
-        return parseExcluded(prefs(context).getString(EXCLUDED, ""));
+    /** A per-conversation choice: always back up ({@link #INCLUDE}) or never ({@link #EXCLUDE}). */
+    static final class Override {
+        final String owner;
+        final String mode;
+        /** Display name saved when the override was set or the list was last refreshed; may be null. */
+        final String name;
+
+        Override(String owner, String mode, String name) {
+            this.owner = owner;
+            this.mode = mode;
+            this.name = name;
+        }
     }
 
-    static Set<String> parseExcluded(String raw) {
-        Set<String> out = new HashSet<>();
-        if (raw == null) return out;
-        for (String part : raw.split("[,;\\s]+")) {
-            String id = part.trim().toLowerCase(Locale.ROOT);
-            if (!id.isEmpty()) out.add(id);
+    private static final Object OVERRIDES_LOCK = new Object();
+
+    /** Owner in {@code VaultStore} form: a user id or {@code group_<id>}, trimmed and lower case; null when empty. */
+    static String normalizeOwner(String id) {
+        if (id == null) return null;
+        String owner = id.trim().toLowerCase(Locale.ROOT);
+        return owner.isEmpty() || "group_".equals(owner) ? null : owner;
+    }
+
+    /** Every override by owner, in the order they were set. Migrates the old exclusion list on first use. */
+    static Map<String, Override> overrides(Context context) {
+        synchronized (OVERRIDES_LOCK) {
+            SharedPreferences prefs = prefs(context);
+            if (prefs.contains(EXCLUDED)) migrateExcluded(prefs);
+            return readOverrides(prefs);
+        }
+    }
+
+    /** The override mode of {@code owner} ({@link #INCLUDE}, {@link #EXCLUDE}) or null. */
+    static String overrideMode(Map<String, Override> overrides, String owner) {
+        Override entry = overrides.get(normalizeOwner(owner));
+        return entry == null ? null : entry.mode;
+    }
+
+    /** Sets the override of {@code owner}; a null {@code mode} removes it. {@code name} null keeps the saved one. */
+    static void setOverride(Context context, String owner, String mode, String name) {
+        String key = normalizeOwner(owner);
+        if (key == null) return;
+        synchronized (OVERRIDES_LOCK) {
+            SharedPreferences prefs = prefs(context);
+            if (prefs.contains(EXCLUDED)) migrateExcluded(prefs);
+            Map<String, Override> overrides = readOverrides(prefs);
+            if (mode == null) {
+                overrides.remove(key);
+            } else {
+                Override old = overrides.get(key);
+                String keptName = name != null && !name.trim().isEmpty() ? name.trim() : old == null ? null : old.name;
+                overrides.put(key, new Override(key, mode, keptName));
+            }
+            writeOverrides(prefs.edit(), overrides).apply();
+        }
+    }
+
+    /** Stores refreshed display names for existing overrides (owner to name); unknown owners are ignored. */
+    static void updateNames(Context context, Map<String, String> names) {
+        synchronized (OVERRIDES_LOCK) {
+            SharedPreferences prefs = prefs(context);
+            Map<String, Override> overrides = readOverrides(prefs);
+            boolean changed = false;
+            for (Map.Entry<String, String> name : names.entrySet()) {
+                Override old = overrides.get(name.getKey());
+                String value = name.getValue() == null ? null : name.getValue().trim();
+                if (old == null || value == null || value.isEmpty() || value.equals(old.name)) continue;
+                overrides.put(old.owner, new Override(old.owner, old.mode, value));
+                changed = true;
+            }
+            if (changed) writeOverrides(prefs.edit(), overrides).apply();
+        }
+    }
+
+    private static Map<String, Override> readOverrides(SharedPreferences prefs) {
+        Map<String, Override> out = new LinkedHashMap<>();
+        String raw = prefs.getString(CONVERSATION_OVERRIDES, null);
+        if (raw == null || raw.isEmpty()) return out;
+        try {
+            JSONObject json = new JSONObject(raw);
+            for (Iterator<String> keys = json.keys(); keys.hasNext(); ) {
+                String owner = normalizeOwner(keys.next());
+                JSONObject entry = owner == null ? null : json.optJSONObject(owner);
+                if (entry == null) continue;
+                String mode = entry.optString("mode", "");
+                if (!INCLUDE.equals(mode) && !EXCLUDE.equals(mode)) continue;
+                String name = entry.optString("name", "");
+                out.put(owner, new Override(owner, mode, name.isEmpty() ? null : name));
+            }
+        } catch (JSONException invalid) {
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, "VaultConfig", "conversation overrides unreadable", invalid);
         }
         return out;
     }
 
-    static boolean isExcluded(Set<String> excluded, String ownerId) {
-        if (ownerId == null) return false;
-        String owner = ownerId.toLowerCase(Locale.ROOT);
-        if (excluded.contains(owner)) return true;
-        return owner.startsWith("group_") && excluded.contains(owner.substring("group_".length()));
+    private static SharedPreferences.Editor writeOverrides(SharedPreferences.Editor editor, Map<String, Override> overrides) {
+        if (overrides.isEmpty()) return editor.remove(CONVERSATION_OVERRIDES);
+        JSONObject json = new JSONObject();
+        try {
+            for (Override entry : overrides.values()) {
+                JSONObject value = new JSONObject().put("mode", entry.mode);
+                if (entry.name != null) value.put("name", entry.name);
+                json.put(entry.owner, value);
+            }
+        } catch (JSONException impossible) {
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, "VaultConfig", "conversation overrides not saved", impossible);
+        }
+        return editor.putString(CONVERSATION_OVERRIDES, json.toString());
+    }
+
+    /**
+     * Moves the old free-text exclusion list into overrides and removes it. A bare id also used to
+     * exclude the group with that id, so it becomes {@code group_<id>} when Zalo knows such a group,
+     * otherwise a user id.
+     */
+    private static void migrateExcluded(SharedPreferences prefs) {
+        Map<String, Override> overrides = readOverrides(prefs);
+        String raw = prefs.getString(EXCLUDED, "");
+        int moved = 0;
+        for (String part : raw == null ? new String[0] : raw.split("[,;\\s]+")) {
+            String owner = normalizeOwner(part);
+            if (owner == null) continue;
+            if (!owner.startsWith("group_") && isKnownGroup("group_" + owner)) owner = "group_" + owner;
+            if (!overrides.containsKey(owner)) {
+                overrides.put(owner, new Override(owner, EXCLUDE, null));
+                moved++;
+            }
+        }
+        writeOverrides(prefs.edit(), overrides).remove(EXCLUDED).apply();
+        NezumiLog.i(Patch.CHAT_FILE_KEEPER, "VaultConfig", "migrated " + moved + " excluded conversation(s)");
+    }
+
+    private static boolean isKnownGroup(String owner) {
+        try {
+            return ZVaultBridge.groupMemberCount(owner) >= 0;
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, "VaultConfig", "group lookup unavailable", failure);
+            return false;
+        }
     }
 
     static String target(Context context) {

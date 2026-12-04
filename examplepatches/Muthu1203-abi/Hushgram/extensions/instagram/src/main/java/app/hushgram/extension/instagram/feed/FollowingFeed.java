@@ -20,6 +20,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -37,11 +38,21 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * pick remembered, read on 449 by Home, the picker and the feed request among others, and one puts
  * For you in the picker and the name at the top. The patch passes every read of both through
  * {@link #flag}, which answers yes while the switch is on, and the remembered pick through
- * {@link #saved}, which answers Following while there's none yet.
+ * {@link #saved}, which answers Following while there's none yet, and in place of a For you
+ * picked before Instagram last started (#925). A For you picked since then holds until the next
+ * start: {@link #picked} sees every switch the picker makes. A start is the first activity
+ * created while none of Instagram's is alive, other than one coming back from a rotation or a
+ * theme change.
  *
- * <p>A second switch keeps Home to accounts you follow: {@link #saved} answers Following in place
- * of a remembered For you, and {@link #limitPicker} takes For you out of the picker's list before
- * Instagram freezes it.
+ * <p>A second switch keeps Home to accounts you follow, with or without the first (#925):
+ * {@link #saved} answers Following in place of a remembered For you, {@link #limitPicker} takes
+ * For you out of the picker's list before Instagram freezes it, and Home's post filter leaves out a
+ * post from an account you don't follow (#952).
+ *
+ * <p>Instagram fills a request for the top of Home with a source of its own before the feed you
+ * last picked gets a say, and then the picker shows Following over a page of other accounts' posts
+ * (#952). While Home is kept to Following, {@link #savedFeedWins} lets the picked feed's source
+ * take that place.
  *
  * <p>A third switch, which works without the first, keeps Instagram's logo at the top of Home where
  * the picked feed's name would be, scrolled or not: {@link #keepLogo} is asked as the header's title
@@ -52,6 +63,13 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * {@link #picked} answers a feed the picker switches Home to in place. When that's Following, the
  * feed Home is already on, the link then taps the Home tab, which takes Home back to its top.
  *
+ * <p>Start Home on Favorites (#643) works without the others. Instagram keeps a saved Favorites out
+ * of Home's own pages and starts on For you instead, so the saved pick can't carry it: Home starts
+ * on its Following page as with the first switch, and {@link #followingPage} has that page, made
+ * fresh at a start, show Favorites in place of Following, under the stories row with the tab bar
+ * kept. Following picked at the top of Home switches the page back ({@link #picked}), and a feed
+ * picked since the start holds until the next one.
+ *
  * <p>A fourth switch works without the first: an account whose For you holds only suggested posts
  * is moved to Following ({@link ForYouFallback}), and {@link #flag}, {@link #saved} and
  * {@link #picked} answer for that account as they do with the first switch on.
@@ -59,6 +77,15 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 public final class FollowingFeed {
     /** The name Instagram 449 saves for the Following feed, its feed type constant's. */
     static final String FOLLOWING = "FOLLOWING";
+
+    /** The Favorites feed's name, which Start Home on Favorites has Home's Following page show (#643). */
+    static final String FAVORITES = "FAVORITES";
+
+    /** What's counted each time Home's Following page, made at a start, shows Favorites. */
+    static final String FAVORITES_PAGE = "Following page started on Favorites";
+
+    /** What's counted each time Following, picked at the top of Home, takes its page back from Favorites. */
+    static final String FAVORITES_LEFT = "Following page switched back from Favorites";
 
     /**
      * The picker's feeds that aren't only accounts you follow: For you, and the plain Home feed
@@ -89,12 +116,39 @@ public final class FollowingFeed {
     /** The activity in front, from its resume to its pause, whose Home tab Back to home taps. Main thread. */
     private static WeakReference<Activity> front = new WeakReference<>(null);
 
+    /** Instagram's activities created and not yet destroyed. Main thread. */
+    private static int alive;
+
+    /** Whether the last activity destroyed went only to come back with a new configuration. Main thread. */
+    private static boolean relaunching;
+
+    /** The feed Home was last switched to since Instagram started, or null when it hasn't been. */
+    @Nullable
+    private static volatile String pickedSinceStart;
+
+    /** What {@link #saved} last answered, the feed Home starts on, or null before it's asked. */
+    @Nullable
+    private static volatile String savedAnswer;
+
+    /** Home's Following page while Start Home on Favorites has it on Favorites. */
+    private static volatile WeakReference<Object> favoritesPage = new WeakReference<>(null);
+
+    private static volatile boolean loggedEarlierPick;
+
     private static volatile boolean loggedFlag;
     private static volatile boolean loggedDefault;
     private static volatile boolean loggedLimit;
     private static volatile boolean loggedPicker;
     private static volatile boolean loggedLogo;
     private static volatile boolean loggedLink;
+    private static volatile boolean loggedSource;
+    private static volatile boolean loggedFavorites;
+
+    /** The parameter naming the feed a request for Home's posts is for. */
+    static final String SOURCE_PARAM = "pagination_source";
+
+    /** What's counted each time the picked feed's source takes the place of one Instagram put in first. */
+    static final String SOURCE_REPLACED = "Picked feed's source kept over Instagram's own";
 
     /** The name of Home's header, whose title view shows the picked feed's name. Instagram's layouts name it, so it keeps its name. */
     static final String HOME_BAR = "instagram.features.feed.mainfeed.actionbar.MainFeedActionBar";
@@ -127,7 +181,7 @@ public final class FollowingFeed {
 
     /**
      * Injected right after each read of the feed picker's flags, with Instagram's answer as an int
-     * (non-zero is yes). Answers true while the switch is on, or while the signed-in account was
+     * (non-zero is yes). Answers true while either of the first two switches is on, or while the signed-in account was
      * moved to Following ({@link ForYouFallback}), and Instagram's answer otherwise, or when
      * anything goes wrong. Never throws, and never waits for the settings: before they're ready
      * Instagram's answer stands.
@@ -136,7 +190,7 @@ public final class FollowingFeed {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return enabled != 0;
-            if (!Settings.START_ON_FOLLOWING.get() && !ForYouFallback.movedToFollowing()) return enabled != 0;
+            if (!keptToFollowing() && !ForYouFallback.movedToFollowing()) return enabled != 0;
             if (!loggedFlag) {
                 loggedFlag = true;
                 Logger.printDebug(() -> "Following feed: feed picker flags answered on");
@@ -188,26 +242,42 @@ public final class FollowingFeed {
 
     /**
      * Injected where Instagram hands back the feed you last picked, with that feed's name. Answers
-     * Following when there's no name and the switch is on, and in place of For you while the second
-     * switch is on too. With the switch off, answers Following when there's no name and the
+     * Following when there's no name and either of the first two switches or Start Home on
+     * Favorites is on, in place of a For you picked before Instagram last started, and in place of
+     * any For you while the second switch is on. With all three off, answers Following when there's no name and the
      * signed-in account was moved to Following ({@link ForYouFallback}), whose picks this notes so
-     * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. Never
-     * throws.
+     * a picked feed keeps winning. Otherwise, or when anything goes wrong, answers the name. Notes
+     * the answer for {@link #shownFeed}. Never throws.
      */
     public static String saved(String name) {
+        String answer = answerSaved(name);
+        savedAnswer = answer;
+        return answer;
+    }
+
+    private static String answerSaved(String name) {
         boolean picked = name != null && !name.isEmpty();
         if (picked) ForYouFallback.sawPick();
         if (picked && !FOR_YOU.contains(name)) return name;
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return name;
-            if (!Settings.START_ON_FOLLOWING.get()) {
+            boolean only = Settings.ONLY_FOLLOWING.get();
+            if (!Settings.START_ON_FOLLOWING.get() && !Settings.START_ON_FAVORITES.get() && !only) {
                 if (picked || !ForYouFallback.movedToFollowing()) return name;
                 HookStatus.counted(FamilyNames.FOLLOWING_FEED, ForYouFallback.OPENED);
                 return FOLLOWING;
             }
             if (picked) {
-                if (!Settings.ONLY_FOLLOWING.get()) return name;
+                if (!only) {
+                    String since = pickedSinceStart;
+                    if (since != null && FOR_YOU.contains(since)) return name;
+                    if (!loggedEarlierPick) {
+                        loggedEarlierPick = true;
+                        Logger.printDebug(() -> "Following feed: For you was picked before this start, starting on Following");
+                    }
+                    return FOLLOWING;
+                }
                 if (!loggedLimit) {
                     loggedLimit = true;
                     Logger.printDebug(() -> "Following feed: For you was picked, Home stays on Following");
@@ -234,19 +304,23 @@ public final class FollowingFeed {
      * the feed Home is already on, so Instagram's switch does nothing and the link then taps the
      * Home tab, a moment later, to take Home back to its newest post. An account moved to Following
      * ({@link ForYouFallback}) gets For you for it. Answers [feed] otherwise, or when anything goes
-     * wrong. Never throws.
+     * wrong. Notes the feed Home switches to, for {@link #saved}. Never throws.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Object picked(Object feed) {
-        if (!(feed instanceof Enum) || !PLAIN_HOME.equals(((Enum<?>) feed).name())) return feed;
+        if (!(feed instanceof Enum)) return feed;
+        String asked = ((Enum<?>) feed).name();
+        pickedSinceStart = asked;
+        if (FOLLOWING.equals(asked)) leaveFavorites(feed);
+        if (!PLAIN_HOME.equals(asked)) return feed;
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
             if (!Utils.settingsReady()) return feed;
-            boolean start = Settings.START_ON_FOLLOWING.get();
-            if (!start && !ForYouFallback.movedToFollowing()) return feed;
-            boolean following = start && Settings.ONLY_FOLLOWING.get();
+            boolean following = Settings.ONLY_FOLLOWING.get();
+            if (!keptToFollowing() && !ForYouFallback.movedToFollowing()) return feed;
             String name = following ? FOLLOWING : PICKER_FOR_YOU;
             Object kept = Enum.valueOf((Class) ((Enum<?>) feed).getDeclaringClass(), name);
+            pickedSinceStart = name;
             HookStatus.counted(FamilyNames.FOLLOWING_FEED, HOME_LINK_KEPT);
             if (following) Utils.runOnMainThread(FollowingFeed::backToTop);
             if (!loggedLink) {
@@ -257,6 +331,114 @@ public final class FollowingFeed {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed link", failure);
             return feed;
+        }
+    }
+
+    /**
+     * The name of the feed Home shows, as far as this run can tell: the one Home was last switched
+     * to since Instagram started, else Favorites while Start Home on Favorites has Home's Following
+     * page on it, else what {@link #saved} last answered. Null before any of them. Never throws.
+     */
+    @Nullable
+    static String shownFeed() {
+        String since = pickedSinceStart;
+        if (since != null) return since;
+        if (favoritesPage.get() != null) return FAVORITES;
+        return savedAnswer;
+    }
+
+    /** Whether a switch decides what Home starts on: either Following one, or Favorites'. Settings are ready. */
+    private static boolean keptToFollowing() {
+        return Settings.START_ON_FOLLOWING.get() || Settings.ONLY_FOLLOWING.get() || Settings.START_ON_FAVORITES.get();
+    }
+
+    /**
+     * Injected in Home's page for the Following feed as it's made, right after it settles on the
+     * feed it shows (Following, or Favorites), with the page, that feed and the state it's
+     * restored from. While Start Home on Favorites is on, a page made fresh for Following with no
+     * feed picked at the top of Home since the start answers Favorites (#643), which the page then
+     * shows in place. A page brought back on Favorites is noted too, so a Following pick can take
+     * it back. Answers [feed] otherwise, or when anything goes wrong. Never throws.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static Object followingPage(Object page, Object feed, @Nullable Bundle restored) {
+        if (!(feed instanceof Enum)) return feed;
+        String name = ((Enum<?>) feed).name();
+        if (!FOLLOWING.equals(name) && !FAVORITES.equals(name)) return feed;
+        try {
+            HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
+            if (!Utils.settingsReady() || !Settings.START_ON_FAVORITES.get()) return feed;
+            if (FAVORITES.equals(name)) {
+                favoritesPage = new WeakReference<>(page);
+                return feed;
+            }
+            if (restored != null || pickedSinceStart != null) return feed;
+            Object favorites = Enum.valueOf((Class) ((Enum<?>) feed).getDeclaringClass(), FAVORITES);
+            favoritesPage = new WeakReference<>(page);
+            HookStatus.counted(FamilyNames.FOLLOWING_FEED, FAVORITES_PAGE);
+            if (!loggedFavorites) {
+                loggedFavorites = true;
+                Logger.printDebug(() -> "Following feed: Home's Following page starts on Favorites");
+            }
+            return favorites;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, "Favorites page", failure);
+            return feed;
+        }
+    }
+
+    /**
+     * With Following picked at the top of Home while Start Home on Favorites has Home's Following
+     * page on Favorites, switches that page back to [following] once Instagram's switch is done,
+     * so the pick shows what it names. Never throws.
+     */
+    private static void leaveFavorites(Object following) {
+        Object page = favoritesPage.get();
+        if (page == null) return;
+        favoritesPage = new WeakReference<>(null);
+        Utils.runOnMainThread(() -> {
+            try {
+                showPage(page, following);
+                HookStatus.counted(FamilyNames.FOLLOWING_FEED, FAVORITES_LEFT);
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.FOLLOWING_FEED, "Following page", failure);
+            }
+        });
+    }
+
+    /**
+     * Has [page], Home's page for the Following feed, show [feed] in place of the one it shows.
+     * The patch fills this with the page's own switch; it does nothing in a build without it.
+     */
+    public static void showPage(Object page, Object feed) {
+    }
+
+    /**
+     * Injected where Instagram asks whether a request for the top of Home is still without a
+     * source, with that answer and the request's parameters, so far: a yes has the feed you last
+     * picked ({@link #saved}) set its source. Instagram gives some accounts a source of its own there
+     * first, a mixed feed, so the picker showed Following over posts from accounts you don't follow
+     * after each start (#952). Answers yes then too while either switch keeps Home to Following, or
+     * the account was moved there ({@link ForYouFallback}). A picked For you has no source, so
+     * Instagram's stays. Otherwise, or when anything goes wrong, answers Instagram's [empty], non-zero for yes.
+     * Never throws.
+     */
+    public static boolean savedFeedWins(@Nullable Map<?, ?> params, int empty) {
+        if (empty != 0) return true;
+        try {
+            HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
+            if (!Utils.settingsReady()) return false;
+            if (!keptToFollowing() && !ForYouFallback.movedToFollowing()) return false;
+            HookStatus.counted(FamilyNames.FOLLOWING_FEED, SOURCE_REPLACED);
+            if (!loggedSource) {
+                loggedSource = true;
+                Object source = params == null ? null : params.get(SOURCE_PARAM);
+                Logger.printDebug(() -> "Following feed: the picked feed's source takes the place of " + source);
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FOLLOWING_FEED, "feed source", failure);
+            return false;
         }
     }
 
@@ -281,15 +463,14 @@ public final class FollowingFeed {
     }
 
     /**
-     * Injected just before Instagram freezes the list of feeds Home's picker offers. While both
-     * switches are on, takes For you out of it, unless that would leave the picker empty. Leaves
+     * Injected just before Instagram freezes the list of feeds Home's picker offers. While the
+     * second switch is on, takes For you out of it, unless that would leave the picker empty. Leaves
      * the list as it was otherwise, or when anything goes wrong. Never throws.
      */
     public static void limitPicker(List<?> feeds) {
         try {
             HookStatus.invoked(FamilyNames.FOLLOWING_FEED);
-            if (feeds == null || !Utils.settingsReady() || !Settings.START_ON_FOLLOWING.get()
-                    || !Settings.ONLY_FOLLOWING.get()) return;
+            if (feeds == null || !Utils.settingsReady() || !Settings.ONLY_FOLLOWING.get()) return;
             int others = 0;
             for (Object feed : feeds) {
                 if (!FOR_YOU.contains(feedName(feed))) others++;
@@ -329,7 +510,28 @@ public final class FollowingFeed {
         return feed instanceof Enum ? ((Enum<?>) feed).name() : null;
     }
 
-    /** Keeps {@link #front} to the activity between its resume and its pause. */
+    /** Counts an activity in, and when none was alive and none is coming back from a relaunch, starts over. */
+    static void activityCreated() {
+        if (alive++ == 0 && !relaunching) pickedSinceStart = null;
+        relaunching = false;
+    }
+
+    /** Counts an activity out. [changingConfigurations] is whether it's coming straight back with a new configuration. */
+    static void activityDestroyed(boolean changingConfigurations) {
+        if (alive > 0) alive--;
+        relaunching = changingConfigurations;
+    }
+
+    /** Takes the process back to before its first start, for tests. */
+    static void forgetStartForTests() {
+        alive = 0;
+        relaunching = false;
+        pickedSinceStart = null;
+        savedAnswer = null;
+        favoritesPage = new WeakReference<>(null);
+    }
+
+    /** Keeps {@link #front} to the activity between its resume and its pause, and counts Instagram's starts. */
     static final class Watcher implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityResumed(@NonNull Activity activity) {
             front = new WeakReference<>(activity);
@@ -339,10 +541,16 @@ public final class FollowingFeed {
             if (front.get() == activity) front = new WeakReference<>(null);
         }
 
-        @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) { }
+        @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
+            activityCreated();
+        }
+
+        @Override public void onActivityDestroyed(@NonNull Activity activity) {
+            activityDestroyed(activity.isChangingConfigurations());
+        }
+
         @Override public void onActivityStarted(@NonNull Activity activity) { }
         @Override public void onActivityStopped(@NonNull Activity activity) { }
         @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) { }
-        @Override public void onActivityDestroyed(@NonNull Activity activity) { }
     }
 }

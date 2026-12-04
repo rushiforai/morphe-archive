@@ -74,7 +74,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private final ViewGroup page;
     private final int miniPlayerId;
     private final int artId;
-    private final int spacerId, titleId, subtitleId, routeId, askId, playId;
+    private final int spacerId, metadataId, titleId, subtitleId, routeId, askId, playId;
     private final int pagerId, swipeTitleId, swipeSubtitleId, swipeThumbId;
     /** The album art: a card YouTube Music grows from the mini player into the full player. */
     private View art;
@@ -99,12 +99,16 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     private final Background background = new Background();
     /** The glass bar above the tabs: title and artist, then previous, play/pause and next. */
     private final android.widget.LinearLayout chip;
+    /** The glass tab bar, when the chip sits beside it (its elevation sets the drawing order). */
+    private View tabBar;
     private TextView chipText;
     private android.widget.ImageButton playButton;
     private final Glyph playGlyph = new Glyph(Glyph.PLAY);
     private View miniPlayer;
     /** When the glass was last redrawn for what's behind it (uptime ms). */
     private long lastRefresh;
+    /** Page in the window, mini player in the page, chip: where they were when the glass last refreshed. */
+    private final int[] lastPosition = new int[6];
     private boolean layoutChanged = true;
     private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = () -> {
         layoutChanged = true;
@@ -133,6 +137,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         this.miniPlayerId = miniPlayerId;
         this.artId = artId;
         this.spacerId = LiquidGlassNavBarPatch.id(activity, "mini_player_watch_fragment_spacer");
+        this.metadataId = LiquidGlassNavBarPatch.id(activity, "mini_player_metadata");
         this.titleId = LiquidGlassNavBarPatch.id(activity, "mini_player_title");
         this.subtitleId = LiquidGlassNavBarPatch.id(activity, "mini_player_subtitle");
         this.routeId = LiquidGlassNavBarPatch.id(activity, "mini_player_media_route_container");
@@ -175,8 +180,16 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             // never shows in them anyway: it sits above the tab bar's glass.) Its own glass
             // looks past the tab bar and the lens.
             barParent.addView(chip, lp);
+            tabBar = bar;
+            // No shadow of its own: the elevation (see placeChip) only orders the drawing.
+            chip.setOutlineProvider(null);
             chipGlass.exclude(bar);
             chipGlass.exclude(lens);
+            // Lightweight glass: the tab bar's glass draws this one too while both rest, from one
+            // blurred backdrop (see LiquidGlassDrawable.shareBackdrop).
+            if (bar.getBackground() instanceof LiquidGlassDrawable) {
+                LiquidGlassDrawable.shareBackdrop((LiquidGlassDrawable) bar.getBackground(), chipGlass);
+            }
         } else if (page.getParent() instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) page.getParent();
             parent.addView(chip, parent.indexOfChild(page) + 1, lp);
@@ -197,9 +210,12 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         });
     }
 
-    /** The glass bar: the title and artist (a tap opens the player), then the buttons. */
+    /**
+     * The glass bar: the title and artist (a tap opens the player, a swipe sideways changes the
+     * song), then the buttons.
+     */
     private android.widget.LinearLayout makeChip() {
-        android.widget.LinearLayout bar = new android.widget.LinearLayout(page.getContext());
+        android.widget.LinearLayout bar = new SwipeChip(page.getContext());
         bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(0, 0, dp(4), 0);
@@ -215,10 +231,13 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         // A tap opens the player, like a tap on the mini player.
-        text.setOnClickListener(v -> {
-            if (miniPlayer != null) miniPlayer.performClick();
-        });
-        bar.addView(text, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        text.setOnClickListener(v -> openPlayer());
+        // In a box of its own, which clips it while it slides with a swipe: it never passes over
+        // the buttons.
+        android.widget.FrameLayout box = new android.widget.FrameLayout(page.getContext());
+        box.addView(text, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        bar.addView(box, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         chipText = text;
 
         bar.addView(button(new Glyph(Glyph.PREVIOUS), "Previous", v -> {
@@ -253,6 +272,21 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         button.setOnClickListener(click);
         button.setLayoutParams(new android.widget.LinearLayout.LayoutParams(dp(BUTTON_SIZE_DP), dp(BUTTON_SIZE_DP)));
         return button;
+    }
+
+    /**
+     * Opens the player as a tap on the mini player does. YouTube Music listens for that tap on
+     * the mini player's metadata (or the page), not on the mini player itself: a click on the
+     * mini player did nothing.
+     */
+    private void openPlayer() {
+        View metadata = metadataId == 0 ? null : page.findViewById(metadataId);
+        for (View view : new View[]{metadata, miniPlayer, page}) {
+            if (view != null && view.hasOnClickListeners()) {
+                view.performClick();
+                return;
+            }
+        }
     }
 
     private boolean isPlaying() {
@@ -376,9 +410,12 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             View mini = miniPlayer;
             Dock.playerShown = mini != null && isPlayerShown();
             float shown = mini == null || mini.getWidth() == 0 ? 0f : visibleAlpha(mini);
-            // With the queue sheet pulled up YouTube Music shows its mini player again (the small
-            // cover top right): still the open player, not one closing.
-            boolean pulled = sheetPulled();
+            // With the queue sheet pulled up, or a panel such as the lyrics or the comments over
+            // the open player, YouTube Music shows its mini player again as the bar at the top
+            // (the small cover top right): still the open player, not one closing.
+            // (Only while it shows: undocking whenever the player opens would lay it out again on
+            // every open and close.)
+            boolean pulled = sheetPulled() || shown > 0f && pageOpen();
             if (shown > 0f && pulled) shown = 0f;
             background.setGlassAlpha(shown);
             roundArt(shown);
@@ -480,15 +517,30 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                 hideChip();
             }
 
-            // What's behind can only have moved during or just after a touch, or with a layout
-            // pass; otherwise once a second (which also moves the progress ring on).
+            // What's behind can only have moved while a finger is down or content scrolls, with a
+            // layout pass, or when the glass itself moved (the player sheet being dragged, the
+            // docking slide); otherwise once a second (which also moves the progress ring on).
             // (Every frame kept the app drawing nonstop.)
             long now = SystemClock.uptimeMillis();
-            if (layoutChanged || Interaction.recent(now) || now - lastRefresh > 1000) {
+            page.getLocationInWindow(location);
+            boolean chipShown = chip.getVisibility() == View.VISIBLE;
+            int chipX = chipShown ? Math.round(chip.getLeft() + chip.getTranslationX()) : 0;
+            int chipY = chipShown ? Math.round(chip.getTop() + chip.getTranslationY()) : 0;
+            boolean moved = location[0] != lastPosition[0] || location[1] != lastPosition[1]
+                    || l != lastPosition[2] || t != lastPosition[3]
+                    || chipX != lastPosition[4] || chipY != lastPosition[5];
+            if (layoutChanged || Interaction.moving(now) || moved || now - lastRefresh > 1000) {
                 layoutChanged = false;
                 lastRefresh = now;
-                background.invalidateSelf();
-                if (chip.getVisibility() == View.VISIBLE) chipGlass.invalidateSelf();
+                lastPosition[0] = location[0];
+                lastPosition[1] = location[1];
+                lastPosition[2] = l;
+                lastPosition[3] = t;
+                lastPosition[4] = chipX;
+                lastPosition[5] = chipY;
+                // The glass is drawn by the page's background, which it invalidates through its callback.
+                glass.refreshBackdrop();
+                if (chipShown) chipGlass.refreshBackdrop();
             }
         } catch (Throwable t) {
             page.getViewTreeObserver().removeOnPreDrawListener(this);
@@ -729,7 +781,18 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             return;
         }
         if (chip.getVisibility() != View.VISIBLE) chip.setVisibility(View.VISIBLE);
-        if (chip.getAlpha() != shown) chip.setAlpha(shown);
+        // Drawn after the tab bar and its lens, which have an elevation: the tab bar's glass draws
+        // the chip's glass too (see LiquidGlassDrawable.shareBackdrop), under the chip's title and
+        // buttons, not over them.
+        if (tabBar != null) {
+            float z = tabBar.getElevation() + 0.2f;
+            if (chip.getElevation() != z) chip.setElevation(z);
+        }
+        if (chip.getAlpha() != shown) {
+            chip.setAlpha(shown);
+            // Faded, the chip draws its own glass again (the tab bar's only draws it at rest).
+            chipGlass.invalidateSelf();
+        }
         boolean playing = isPlaying();
         playGlyph.setKind(playing ? Glyph.PAUSE : Glyph.PLAY);
         playButton.setContentDescription(playing ? "Pause" : "Play");
@@ -757,7 +820,216 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     }
 
     private void hideChip() {
-        if (chip.getVisibility() != View.GONE) chip.setVisibility(View.GONE);
+        if (chip.getVisibility() == View.GONE) return;
+        chip.setVisibility(View.GONE);
+        // A swipe left halfway: the title back in its place for the next time.
+        chip.removeCallbacks(slideTitleIn);
+        chipText.animate().cancel();
+        chipText.setTranslationX(0f);
+        chipText.setAlpha(1f);
+        pendingSkip = 0;
+        titleOut = false;
+    }
+
+    // Swiping the glass bar sideways changes the song, like YouTube Music's own mini player:
+    // left for the next one, right for the previous one. The title follows the finger, leaves
+    // the way it was swiped, and the new song's title comes in from the other side.
+
+    /** The song a swipe went to: 1 the next, -1 the previous, 0 none waiting for its title. */
+    private int pendingSkip;
+    /** The old title is still sliding out. */
+    private boolean titleOut;
+    /** The new song's title arrived while the old one was sliding out. */
+    private boolean titleChanged;
+    /** Brings the title back in: when the new song's arrives, or after a while without it. */
+    private final Runnable slideTitleIn = this::slideTitleIn;
+
+    /** The title follows the finger, fading as it goes. */
+    private void dragTitle(float dx) {
+        chipText.animate().cancel();
+        float w = Math.max(1, chipText.getWidth());
+        chipText.setTranslationX(dx);
+        chipText.setAlpha(Math.max(0f, 1f - Math.abs(dx) / (w * 0.6f)));
+    }
+
+    /**
+     * Past a quarter of the title's width, or flung, the swipe changes the song; otherwise the
+     * title goes back.
+     */
+    private void endSwipe(float dx, float velocityX) {
+        float w = Math.max(1, chipText.getWidth());
+        float fling = 600 * density;
+        int skip = 0;
+        if (dx < 0 && (-dx > w * 0.25f || velocityX < -fling)) skip = 1;
+        else if (dx > 0 && (dx > w * 0.25f || velocityX > fling)) skip = -1;
+        if (skip == 0) {
+            settleTitle();
+            return;
+        }
+        MediaController c = controller();
+        if (c == null) {
+            settleTitle();
+            return;
+        }
+        if (skip > 0) {
+            c.getTransportControls().skipToNext();
+        } else {
+            // A few seconds into a song YouTube Music's previous starts it over (as its button
+            // does). Its own mini player's swipe goes to the song before: from the start, so
+            // does this.
+            if (position() > 2500) c.getTransportControls().seekTo(0);
+            c.getTransportControls().skipToPrevious();
+        }
+        // Read the new song soon, for its title.
+        nextRead = SystemClock.uptimeMillis() + 150;
+        pendingSkip = skip;
+        titleChanged = false;
+        titleOut = true;
+        chipText.animate()
+                .translationX(-skip * w * 0.5f)
+                .alpha(0f)
+                .setDuration(120)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                .withEndAction(() -> {
+                    titleOut = false;
+                    if (titleChanged) slideTitleIn();
+                    // Going back can start the same song over: its title never changes.
+                    else chip.postDelayed(slideTitleIn, 600);
+                })
+                .start();
+    }
+
+    /** Back to its place, as it was. */
+    private void settleTitle() {
+        chipText.animate()
+                .translationX(0f)
+                .alpha(1f)
+                .setDuration(180)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .start();
+    }
+
+    private void slideTitleIn() {
+        if (pendingSkip == 0) return;
+        chip.removeCallbacks(slideTitleIn);
+        int skip = pendingSkip;
+        pendingSkip = 0;
+        chipText.animate().cancel();
+        chipText.setTranslationX(skip * Math.max(1, chipText.getWidth()) * 0.3f);
+        settleTitle();
+    }
+
+    /** Called with a new title: brings it in if a swipe is waiting for it. */
+    private void onTitleChanged() {
+        if (pendingSkip == 0) return;
+        if (titleOut) titleChanged = true;
+        else slideTitleIn();
+    }
+
+    /**
+     * The glass bar's layout, which also takes a sideways swipe. Taps go on to the title and the
+     * buttons as before: only a finger moving sideways past the touch slop becomes a swipe (they
+     * get a cancel then).
+     */
+    private final class SwipeChip extends android.widget.LinearLayout {
+        private final int slop;
+        private float downX, downY;
+        private boolean swiping;
+        private android.view.VelocityTracker velocity;
+
+        SwipeChip(android.content.Context context) {
+            super(context);
+            slop = android.view.ViewConfiguration.get(context).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(android.view.MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    down(event);
+                    return false;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    track(event);
+                    return startsSwipe(event);
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    recycle();
+                    return false;
+                default:
+                    return false;
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    // Only on the glass between the title and the buttons: kept, for a swipe.
+                    down(event);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    track(event);
+                    if (!swiping) startsSwipe(event);
+                    if (swiping) dragTitle(event.getX() - downX);
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                    track(event);
+                    if (swiping) {
+                        float vx = 0f;
+                        if (velocity != null) {
+                            velocity.computeCurrentVelocity(1000);
+                            vx = velocity.getXVelocity();
+                        }
+                        endSwipe(event.getX() - downX, vx);
+                    }
+                    swiping = false;
+                    recycle();
+                    return true;
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (swiping) settleTitle();
+                    swiping = false;
+                    recycle();
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        private void down(android.view.MotionEvent event) {
+            downX = event.getX();
+            downY = event.getY();
+            swiping = false;
+            recycle();
+            track(event);
+        }
+
+        /** Whether the finger has moved far enough sideways (more than up or down) to swipe. */
+        private boolean startsSwipe(android.view.MotionEvent event) {
+            if (swiping) return true;
+            float dx = event.getX() - downX, dy = event.getY() - downY;
+            if (Math.abs(dx) <= slop || Math.abs(dx) <= Math.abs(dy) * 1.5f) return false;
+            swiping = true;
+            // The title starts moving from here, without a jump.
+            downX += Math.signum(dx) * slop;
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            return true;
+        }
+
+        private void track(android.view.MotionEvent event) {
+            if (velocity == null) velocity = android.view.VelocityTracker.obtain();
+            // In the screen's coordinates: the bar can move under the finger.
+            android.view.MotionEvent copy = android.view.MotionEvent.obtain(event);
+            copy.setLocation(event.getRawX(), event.getRawY());
+            velocity.addMovement(copy);
+            copy.recycle();
+        }
+
+        private void recycle() {
+            if (velocity != null) {
+                velocity.recycle();
+                velocity = null;
+            }
+        }
     }
 
     /** Copies the title and artist from YouTube Music's mini player; false if there's no title. */
@@ -793,6 +1065,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         }
         chipText.setText(text);
         chipText.setContentDescription(subtitle == null ? title : title + ", " + subtitle);
+        onTitleChanged();
         return true;
     }
 
@@ -864,6 +1137,17 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
     /** The sheet's top while collapsed, in the page's coordinates. */
     private int sheetRest = Integer.MAX_VALUE;
 
+    /**
+     * Whether the player page is up in the top half of the screen. The mini player only shows
+     * there as the open player's top bar (over the lyrics or the comments, which aren't the
+     * queue sheet): sliding up or down it is gone a third of the way from its rest.
+     */
+    private boolean pageOpen() {
+        if (!(page.getParent() instanceof View)) return false;
+        float top = page.getTop() + page.getTranslationY();
+        return top < ((View) page.getParent()).getHeight() / 2f;
+    }
+
     /** The mini player's alpha with its parents' up to the page: it fades as the player opens. */
     private float visibleAlpha(View view) {
         float alpha = 1f;
@@ -931,12 +1215,19 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         if (state == null || metadata == null) return -1f;
         long duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
         if (duration <= 0) return -1f;
+        return Math.max(0f, Math.min(1f, position() / (float) duration));
+    }
+
+    /** Where playback is in the song (ms), or 0 if unknown. */
+    private long position() {
+        PlaybackState state = playbackState();
+        if (state == null) return 0;
         long position = state.getPosition();
         if (state.getState() == PlaybackState.STATE_PLAYING && state.getLastPositionUpdateTime() > 0) {
             position += (long) ((SystemClock.elapsedRealtime() - state.getLastPositionUpdateTime())
                     * state.getPlaybackSpeed());
         }
-        return Math.max(0f, Math.min(1f, position / (float) duration));
+        return Math.max(0, position);
     }
 
     /**
@@ -1055,6 +1346,12 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
          * whenever the backdrop is drawn (the page and each glass row show it).
          */
         private final android.graphics.RenderNode[] blurred = new android.graphics.RenderNode[2];
+        /**
+         * The same covers as finished bitmaps (where {@link BlurredCover} can make them): drawn
+         * wherever the backdrop shows, which a blur node would render again each time.
+         */
+        private final android.graphics.Bitmap[] bitmaps = new android.graphics.Bitmap[2];
+        private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private int current;
         private long fadeStart = -FADE_MS;
         private static final long FADE_MS = 450;
@@ -1068,7 +1365,8 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
         }
 
         boolean hasBackdrop() {
-            return backdrops[current] != null && backdrops[current].hasDisplayList();
+            return bitmaps[current] != null
+                    || (backdrops[current] != null && backdrops[current].hasDisplayList());
         }
 
         /** Whether the new backdrop is still fading in. */
@@ -1104,7 +1402,7 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
                     // full one): replaces the one fading in, the fade still starting from the old song.
                     record(current, a);
                 } else {
-                    boolean had = backdrops[current].hasDisplayList();
+                    boolean had = hasBackdrop();
                     current ^= 1;
                     record(current, a);
                     fadeStart = had ? SystemClock.uptimeMillis() : -FADE_MS;
@@ -1137,6 +1435,13 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
             } finally {
                 cover.endRecording();
             }
+            // Rendered once into a bitmap where that works; the node is only the fallback.
+            bitmaps[index] = BlurredCover.render(cover, w, h);
+            if (bitmaps[index] != null) {
+                cover.discardDisplayList();
+                backdrops[index].discardDisplayList();
+                return;
+            }
             android.graphics.RenderNode backdrop = backdrops[index];
             backdrop.setPosition(0, 0, w, h);
             android.graphics.RecordingCanvas bc = backdrop.beginRecording(w, h);
@@ -1167,18 +1472,32 @@ final class MiniPlayerGlass implements ViewTreeObserver.OnPreDrawListener {
 
         @android.annotation.SuppressLint("NewApi")
         private void paintBackdrop(Canvas canvas) {
-            android.graphics.RenderNode now = backdrops[current], before = backdrops[current ^ 1];
-            if (now == null || backdropAlpha <= 0f || !now.hasDisplayList()) return;
+            int now = current, before = current ^ 1;
+            if (backdropAlpha <= 0f || !drawable(now)) return;
             float t = Math.min(1f, (SystemClock.uptimeMillis() - fadeStart) / (float) FADE_MS);
             Rect b = getBounds();
-            if (t < 1f && before.hasDisplayList()) {
-                before.setAlpha(backdropAlpha);
-                drawScaled(canvas, before, b);
-                now.setAlpha(backdropAlpha * t);
+            if (t < 1f && drawable(before)) {
+                drawSlot(canvas, before, backdropAlpha, b);
+                drawSlot(canvas, now, backdropAlpha * t, b);
             } else {
-                now.setAlpha(backdropAlpha);
+                drawSlot(canvas, now, backdropAlpha, b);
             }
-            drawScaled(canvas, now, b);
+        }
+
+        private boolean drawable(int index) {
+            return bitmaps[index] != null || (backdrops[index] != null && backdrops[index].hasDisplayList());
+        }
+
+        @android.annotation.SuppressLint("NewApi")
+        private void drawSlot(Canvas canvas, int index, float alpha, Rect b) {
+            android.graphics.Bitmap bitmap = bitmaps[index];
+            if (bitmap != null) {
+                bitmapPaint.setAlpha(Math.round(alpha * 255));
+                canvas.drawBitmap(bitmap, null, b, bitmapPaint);
+                return;
+            }
+            backdrops[index].setAlpha(alpha);
+            drawScaled(canvas, backdrops[index], b);
         }
 
         @android.annotation.SuppressLint("NewApi")

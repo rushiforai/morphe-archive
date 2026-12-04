@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "format": "gzip with unchanged UTF-8 JSON payload; complete lossless evidence",
+  "files": [
+    {
+      "file": "apk-inventory.json.gz",
+      "sha256": "a87fd0a560c4d0139aa937874530eefa9549cd802907d2cc4ec220b8823f7d7a",
+      "size_bytes": 189801,
+      "uncompressed_file": "apk-inventory.json",
+      "uncompressed_sha256": "76624b6d61d5c7a6fba305bfd183f6c31a315fe2bd00a8366a4218230caa8541",
+      "uncompressed_size_bytes": 1193122
+    },
+    {
+      "file": "corpus-evidence.json.gz",
+      "sha256": "ede21818bd65e83f5525976c3da394a58663084b863849ff0f2eeb7dacb45de0",
+      "size_bytes": 235375,
+      "uncompressed_file": "corpus-evidence.json",
+      "uncompressed_sha256": "c87933ad08ed6827a8a1f2c48b45b2ad3ea686da6661d6b27d03b62579357b3c",
+      "uncompressed_size_bytes": 3199302
+    },
+    {
+      "file": "sdk-entrypoints.json.gz",
+      "sha256": "a4a6d88b37535349440e52201ef93446b283d2942046a66cb6b7dfdfd73b01f1",
+      "size_bytes": 16088,
+      "uncompressed_file": "sdk-entrypoints.json",
+      "uncompressed_sha256": "9a3468c43139710d5afbade263b96c426231257d79fe50843796c7568e8ed12d",
+      "uncompressed_size_bytes": 284539
+    },
+    {
+      "file": "maps-appsflyer7.json.gz",
+      "sha256": "98590fead3a148e8c7b89223823c34de72d77944802491e36ded3734ea252ac7",
+      "size_bytes": 20922,
+      "uncompressed_file": "maps-appsflyer7.json",
+      "uncompressed_sha256": "b45ac82f77d731cfa2507a3ce4ae81ae44fe76b4adc0d55b130f913b68321a67",
+      "uncompressed_size_bytes": 190688
+    }
+  ]
+}

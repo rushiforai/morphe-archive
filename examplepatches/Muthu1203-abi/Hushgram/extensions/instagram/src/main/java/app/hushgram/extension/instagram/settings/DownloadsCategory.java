@@ -9,6 +9,7 @@ package app.hushgram.extension.instagram.settings;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.CLEAR_DOWNLOAD_HISTORY;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.clearDownloadHistory;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.commentFolderRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.fileNameRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.folderRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.holdFingersRow;
@@ -57,6 +58,9 @@ final class DownloadsCategory {
                                     + "Instagram shows. Grid pictures load larger too, which uses more data. "
                                     + "Restart Instagram to see the change.")));
                 }
+                downloads.addPreference(toggle(context, Settings.MUSIC_PHOTOS_AS_PHOTOS, L10n.t("Save photos with music as photos"),
+                        L10n.t("Download on a photo post with a song saves the photo right away, without asking photo or "
+                                + "video. Press and hold the Download icon beside a reel to still get the choice.")));
                 downloads.addPreference(toggle(context, Settings.POST_DETAILS, L10n.t("Details in a post's menu"),
                         L10n.t("Adds Details to a feed post's or reel's menu. It shows when it went up, who posted it, "
                                 + "its media ID and the size Download saves, with buttons to copy the file link, "
@@ -102,8 +106,8 @@ final class DownloadsCategory {
                         L10n.t("Adds View profile picture to the menu on someone's profile. Opens their picture full "
                                 + "screen at the largest size Instagram has, with pinch zoom and a Save button.")));
                 downloads.addPreference(toggle(context, Settings.COPY_PROFILE_TEXT, L10n.t("Copy username and bio"),
-                        L10n.t("Adds Copy username and Copy bio to the menu on someone's profile. Each copies the "
-                                + "text exactly as the account has it.")));
+                        L10n.t("Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. "
+                                + "Each copies the text exactly as the account has it.")));
                 downloads.addPreference(toggle(context, Settings.PROFILE_EXTRAS_BUTTON, L10n.t("Profile extras button"),
                         L10n.t("Puts a button next to the three dots on profiles that opens HushGram's profile actions. "
                                 + "Needs Save profile picture, View profile picture or Copy username and bio on. "
@@ -137,10 +141,10 @@ final class DownloadsCategory {
                             + "then converts only VP9.")));
             if (build.contains(PatchFamily.VP9_VIDEO)) {
                 downloads.addPreference(toggle(context, Settings.ASK_FOR_VP9, L10n.t("Ask for VP9 instead of AV1"),
-                        L10n.t("Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel "
-                                + "that still comes as AV1 is saved as VP9 from Instagram's website when it offers "
-                                + "one. Stories can still be AV1, and Convert to keep the full size turns those into "
-                                + "H.264.")));
+                        L10n.t("Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or "
+                                + "reel is saved from Instagram's website when that copy is VP9 where the app has AV1, "
+                                + "or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert "
+                                + "to keep the full size turns those into H.264.")));
             }
             downloads.addPreference(toggle(context, Settings.DOWNLOAD_NO_HDR, L10n.t("Never save HDR video"),
                     L10n.t("For apps that show HDR with a yellow or green cast, such as Messenger. A video Instagram "
@@ -151,6 +155,8 @@ final class DownloadsCategory {
             downloads.addPreference(qualityRow(context));
             downloads.addPreference(folderRow(context));
             downloads.addPreference(fileNameRow(context));
+            // Under the save folder's two rows, for the photos and GIFs Save comment photo saves (#959).
+            if (build.contains(PatchFamily.COMMENT_PHOTO)) downloads.addPreference(commentFolderRow(context));
             downloads.addPreference(toggle(context, Settings.SAVE_FOLDER_PER_ACCOUNT, L10n.t("Folder per account"),
                     L10n.t("Each save goes into a folder named for the account that posted it, inside the save folder. "
                             + "A save that doesn't know who posted stays in the save folder.")));
@@ -180,6 +186,12 @@ final class DownloadsCategory {
                         L10n.t("Remembers what you save while it's on, so a post, carousel page, reel or story isn't "
                                 + "saved twice. Save all skips the pages you already have. Download again within "
                                 + "30 seconds to save another copy. A file you deleted or moved saves again.")));
+                // Only the reel's icon is a drawable HushGram hands over, so it alone can take the dot (#792).
+                if (build.contains(PatchFamily.REEL_DOWNLOAD)) {
+                    downloads.addPreference(toggle(context, Settings.DOWNLOAD_SAVED_MARK, L10n.t("Mark what you've saved"),
+                            L10n.t("Puts a small green dot on the Download icon beside a reel you saved before. Needs "
+                                    + "Skip what's already saved, which keeps the list.")));
+                }
                 Row clearHistory = new Row(context);
                 clearHistory.setKey(CLEAR_DOWNLOAD_HISTORY);
                 clearHistory.setPersistent(false);
@@ -192,6 +204,13 @@ final class DownloadsCategory {
                     return true;
                 });
                 downloads.addPreference(mark(clearHistory, SettingsIcons.DELETE));
+                // These three carry every Download icon HushGram adds: the post's, the reel's and
+                // the song page's, and the story's (#792).
+                downloads.addPreference(toggle(context, Settings.DOWNLOAD_BUTTON_TICK,
+                        L10n.t("Vibrate when you tap Download"),
+                        L10n.t("A short tick when you tap one of HushGram's Download icons, beside a post or a reel, "
+                                + "on a story or on a song's page. Your phone's touch feedback setting still decides "
+                                + "whether you feel it.")));
             }
             // Where every save goes, last, since the rows above it keep their places.
             downloads.addPreference(page.saveTreeRow(context));

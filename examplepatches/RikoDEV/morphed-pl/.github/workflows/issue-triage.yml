@@ -136,7 +136,7 @@ jobs:
             --disallowedTools "Bash,WebFetch,WebSearch,Edit,NotebookEdit,Read(./.git/**),Read(//proc/**),Read(//dev/**),Read(//sys/**),Read(//etc/**),Read(~/**),Read(//home/**),Read(//tmp/**),Read(//github/**),Read(//runner/**)"
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
@@ -145,7 +145,7 @@ jobs:
         run: python .github/scripts/apply_triage.py --check triage/result.json
 
       - name: Upload proposal
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: triage
           path: triage/result.json
@@ -166,13 +166,13 @@ jobs:
           persist-credentials: false
 
       - name: Download proposal
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: triage
           path: triage
 
       - name: Setup Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 

@@ -1,4 +1,4 @@
-rootProject.name = "amazon-amoled-patches"
+rootProject.name = "axandel-patches"
 
 pluginManagement {
     repositories {

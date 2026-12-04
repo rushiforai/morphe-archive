@@ -36,6 +36,13 @@ internal enum class GboardSoftKeyFamilyFeature(
             RuntimeCallId.ZHUYIN_TRADITIONAL_SIMPLIFIED_TOGGLE_RUNTIME_AFTER_SOFT_KEY_BOUND,
         ),
     ),
+    HIDE_LONG_PRESS_ACCENTS(
+        beforeOrder = 250,
+        afterOrder = null,
+        beforeRuntimeCalls = listOf(
+            RuntimeCallId.HIDE_LONG_PRESS_ACCENTS_RUNTIME_MAYBE_PATCH_METADATA,
+        ),
+    ),
     TOP_ROW_SWIPE(
         beforeOrder = 200,
         afterOrder = 200,
@@ -92,6 +99,14 @@ internal enum class GboardSoftKeyFamilyFeature(
         afterOrder = 300,
         afterRuntimeCalls = listOf(
             RuntimeCallId.ZHUYIN_BOTTOM_ROW_WEIGHT_RUNTIME_AFTER_SOFT_KEY_BOUND,
+        ),
+    ),
+    SAMSUNG_SPACEBAR_GESTURES(
+        beforeOrder = null,
+        afterOrder = 900,
+        afterRuntimeCalls = listOf(
+            RuntimeCallId.SPACEBAR_GESTURE_RUNTIME_AFTER_SOFT_KEY_BIND,
+            RuntimeCallId.SPACEBAR_CHEVRON_RUNTIME_AFTER_SOFT_KEY_BIND,
         ),
     ),
     TOOLBAR_ROUND_CHIPS(
@@ -354,6 +369,7 @@ internal fun MutableMethod.applySelectedSoftKeyFamily(
 
 internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
     GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
+    GboardSoftKeyFamilyFeature.HIDE_LONG_PRESS_ACCENTS,
     GboardSoftKeyFamilyFeature.TOP_ROW_SWIPE,
     GboardSoftKeyFamilyFeature.ZHUYIN_SLIDE,
     GboardSoftKeyFamilyFeature.CUSTOM_SYMBOLS,
@@ -370,8 +386,9 @@ internal fun GboardSoftKeyFamilyFeature.beforeDelegate(): String = when (this) {
     """.trimIndent().replace("->\n            ", "->")
     GboardSoftKeyFamilyFeature.ZHUYIN_BOTTOM_ROW ->
         emitSoftKeyRuntimeCall(beforeRuntimeCalls.single(), "p0")
-    GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS ->
-        error("$this has no before-stock contribution")
+    GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
+    GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES,
+    -> error("$this has no before-stock contribution")
 }
 
 internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
@@ -382,6 +399,10 @@ internal fun GboardSoftKeyFamilyFeature.afterDelegate(): String = when (this) {
     GboardSoftKeyFamilyFeature.ZHUYIN_TOGGLE,
     GboardSoftKeyFamilyFeature.TOOLBAR_ROUND_CHIPS,
     -> emitSoftKeyRuntimeCall(afterRuntimeCalls.single(), "p0")
+    GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES ->
+        afterRuntimeCalls.joinToString("\n\n") { call ->
+            emitSoftKeyRuntimeCall(call, "p0")
+        }
     else -> error("$this has no after-stock contribution")
 }
 
@@ -445,7 +466,9 @@ private fun MutableMethod.stripExpectedSoftKeyFamilySlots(
     selected: Set<GboardSoftKeyFamilyFeature>,
 ) {
     val beforeInstructionCount = selected.sumOf { feature -> feature.beforeInstructionCount() }
-    val afterInstructionCount = selected.count { feature -> feature.afterOrder != null }
+    val afterInstructionCount = selected
+        .filter { feature -> feature.afterOrder != null }
+        .sumOf { feature -> feature.afterInstructionCount() }
     if (afterInstructionCount > 0) {
         returnInstructionIndices().asReversed().forEach { returnIndex ->
             check(returnIndex >= afterInstructionCount) { "Incomplete SoftKey after chain" }
@@ -459,6 +482,13 @@ private fun MutableMethod.stripExpectedSoftKeyFamilySlots(
     }
     repeat(beforeInstructionCount) { implementation!!.removeInstruction(0) }
 }
+
+private fun GboardSoftKeyFamilyFeature.afterInstructionCount(): Int =
+    if (this == GboardSoftKeyFamilyFeature.SAMSUNG_SPACEBAR_GESTURES) {
+        afterRuntimeCalls.size
+    } else {
+        1
+    }
 
 private fun GboardSoftKeyFamilyFeature.beforeInstructionCount(): Int = when {
     beforeOrder == null -> 0

@@ -9,9 +9,9 @@ import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,7 +26,7 @@ import java.io.File
  */
 class ProfileReelsButtonsFixtureTest {
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -49,6 +49,11 @@ class ProfileReelsButtonsFixtureTest {
         assertEquals("${bundle.name}: unboxed reads of the sort buttons' setting", 1, reads.size)
         val read = reads.single()
         val code = read.method.implementation!!.instructions.toList()
+        val id = configIds.entries.singleOrNull { bundle.name.contains("-${it.key}-") }?.value
+        if (id != null) {
+            assertEquals("${bundle.name}: the setting's id", listOf(id),
+                code.mapNotNull { (it as? WideLiteralInstruction)?.wideLiteral }.filter { it in SORT_BUTTONS_CONFIGS })
+        }
         val result = code[read.resultIndex]
         assertEquals(Opcode.MOVE_RESULT, result.opcode)
         assertEquals(read.register, (result as OneRegisterInstruction).registerA)
@@ -68,5 +73,8 @@ class ProfileReelsButtonsFixtureTest {
 
     private companion object {
         const val CLASS = "Lapp/morphe/extension/facebook/reels/ProfileReelsButtons;"
+
+        /** The id each build reads the setting under (589's LX/0Cqb;->A0p reads it where 588's LX/0Dv6;->A0l did). */
+        val configIds = mapOf("588.0.0.42.55" to 0x1010a0f000061f6L, "589.0.0.103.55" to 0x10109fd000062cfL)
     }
 }

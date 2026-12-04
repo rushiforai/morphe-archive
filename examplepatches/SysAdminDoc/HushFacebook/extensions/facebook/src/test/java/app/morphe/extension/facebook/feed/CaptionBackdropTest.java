@@ -20,6 +20,8 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 
+import java.util.Locale;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -113,6 +115,37 @@ public class CaptionBackdropTest {
         assertNull("a folded caption got a box", CaptionBackdrop.forCaption(FOLDED, CAPTION));
         assertNull(CaptionBackdrop.forCaption(1, CAPTION));
         assertNull(CaptionBackdrop.forCaption(0, CAPTION));
+    }
+
+    /** "Marhaba" in Arabic letters: text that runs right to left. */
+    private static String arabic() {
+        return new String(new char[]{(char) 0x0645, (char) 0x0631, (char) 0x062D, (char) 0x0628, (char) 0x0627});
+    }
+
+    /**
+     * A boxed caption is made as wide as its text, so its box ends where the text does instead of at the
+     * reel's edge (#490). Text running the other way from the app's screens stays as wide as the reel,
+     * or it would move to the other side.
+     */
+    @Test
+    public void aBoxedCaptionIsAsWideAsItsTextUnlessItRunsTheOtherWay() {
+        Locale before = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.US);
+            assertTrue("an English caption on an English phone isn't fitted", CaptionBackdrop.hugsText(CAPTION));
+            assertTrue("a caption starting with an emoji isn't fitted", CaptionBackdrop.hugsText(new String(Character.toChars(0x1F305)) + " " + CAPTION));
+            assertFalse("an Arabic caption on an English phone is fitted", CaptionBackdrop.hugsText(arabic() + " " + CAPTION));
+            assertFalse(CaptionBackdrop.hugsText(null));
+            assertFalse(CaptionBackdrop.hugsText(""));
+
+            Locale.setDefault(new Locale("ar"));
+            assertTrue("an Arabic caption on an Arabic phone isn't fitted", CaptionBackdrop.hugsText(arabic()));
+            assertFalse("an English caption on an Arabic phone is fitted", CaptionBackdrop.hugsText(CAPTION));
+        } finally {
+            Locale.setDefault(before);
+        }
+        assertTrue("the fitted captions aren't counted: " + statusLine(),
+                statusLine().contains(CaptionBackdrop.HUGGED + " 3"));
     }
 
     /**
@@ -506,5 +539,32 @@ public class CaptionBackdropTest {
         CaptionBackdrop.header(nextReel, null);
         PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
         assertEquals("paused, a reel's name got more lines", 1, CaptionBackdrop.nameLines(1));
+    }
+
+    /**
+     * Show full reel names (#649): before a reel's header lays its name out, the author line cuts it to 16
+     * letters (two badges after it) or 20 and ends it in "...". With the switch on the name keeps every
+     * letter and a bigger limit stays. Off, with only Show full names on, or paused, Facebook's count stays.
+     */
+    @Test
+    public void aLongReelNameKeepsAllItsLetters() {
+        String name = "Aurora Borealis Observatory";
+        assertEquals("the switch off changed the cut", 16, CaptionBackdrop.reelNameChars(name, 16));
+
+        Settings.SHOW_FULL_NAMES.save(true);
+        assertEquals("Show full names left a reel's name whole", 16, CaptionBackdrop.reelNameChars(name, 16));
+
+        Settings.SHOW_FULL_REEL_NAMES.save(true);
+        assertTrue(name.length() < CaptionBackdrop.FULL_NAME_CHARS);
+        assertEquals("a long reel name was still cut", CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars(name, 16));
+        assertEquals("a long reel name was still cut", CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars(name, 20));
+        assertEquals("a short name was cut", CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars("Ann", 20));
+        assertEquals("a bigger limit got smaller", 20_000, CaptionBackdrop.reelNameChars(name, 20_000));
+        assertEquals(CaptionBackdrop.FULL_NAME_CHARS, CaptionBackdrop.reelNameChars(null, 16));
+        assertEquals("no limit got one", 0, CaptionBackdrop.reelNameChars(name, 0));
+        assertTrue(statusLine(), statusLine().contains(CaptionBackdrop.REEL_NAME_UNCUT + " 2"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("paused, a reel's name was left whole", 16, CaptionBackdrop.reelNameChars(name, 16));
     }
 }

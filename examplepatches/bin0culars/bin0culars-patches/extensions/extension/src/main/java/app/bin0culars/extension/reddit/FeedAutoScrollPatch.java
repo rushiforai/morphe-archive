@@ -668,6 +668,17 @@ public final class FeedAutoScrollPatch {
         }
     }
 
+    static void onSearchButtonChanged() {
+        try {
+            View button = overlayButtonRef != null ? overlayButtonRef.get() : null;
+            if (button == null) {
+                return;
+            }
+            new Handler(Looper.getMainLooper()).post(FeedAutoScrollPatch::updateButtonLayout);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void updateButtonLayout() {
         try {
             View button = overlayButtonRef != null ? overlayButtonRef.get() : null;
@@ -688,7 +699,10 @@ public final class FeedAutoScrollPatch {
 
             if (isTablet(context)) {
                 int leftMargin = leftInset + dp(context, 24);
-                int bottomMargin = bottomInset + dp(context, 24);
+                int clearance = GlassSearch.tabletButtonClearancePx();
+                int bottomMargin = clearance > 0
+                        ? clearance + dp(context, 12)
+                        : bottomInset + dp(context, 24);
                 lp.leftMargin = leftMargin;
                 lp.bottomMargin = bottomMargin;
             } else {

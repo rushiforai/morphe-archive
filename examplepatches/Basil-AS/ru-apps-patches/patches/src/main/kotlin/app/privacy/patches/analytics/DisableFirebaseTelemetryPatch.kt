@@ -15,15 +15,7 @@ val disableFirebaseTelemetryPatch = resourcePatch(
         document("AndroidManifest.xml").use { document ->
             val application = document.documentElement.childrenNamed("application").single() as Element
 
-            mapOf(
-                "firebase_analytics_collection_enabled" to "false",
-                "firebase_crashlytics_collection_enabled" to "false",
-                "firebase_performance_collection_enabled" to "false",
-                "firebase_performance_logcat_enabled" to "false",
-                "firebase_data_collection_default_enabled" to "false",
-                "google_analytics_adid_collection_enabled" to "false",
-                "google_analytics_deferred_deep_link_enabled" to "false",
-            ).forEach { (name, value) -> application.setApplicationMetaData(name, value) }
+            application.disableFirebaseAnalyticsCollection()
 
             val disabledComponents = application.disableComponentsByName(
                 "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery",

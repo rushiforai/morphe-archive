@@ -14,9 +14,14 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
+import app.template.extension.zalo.call.CodecSupport;
+import app.template.extension.zalo.call.RecordingCodecs;
 import app.template.extension.zalo.ui.ZaloUi;
 
-/** "Video quality" of call recording: three radios; a tap saves the level and closes the dialog. */
+/**
+ * "Video quality" of call recording: H.264 or H.265, then three level radios. Tapping a codec saves it
+ * at once; tapping a level saves it and closes the dialog.
+ */
 final class VideoQualityDialog {
     private VideoQualityDialog() { }
 
@@ -31,13 +36,30 @@ final class VideoQualityDialog {
         }
     }
 
-    /** Resolution, frame rate and bitrate of a level (matches CallVideoCapture.QUALITIES). */
-    static String detail(int level, boolean vietnamese) {
+    /**
+     * Resolution, frame rate, bitrate and codec of a level (matches CallVideoCapture.QUALITIES), e.g.
+     * "720p · 20 fps · ~1.8 Mbps · H.265".
+     */
+    static String detail(int level, String codec, boolean vietnamese) {
+        String rate = "~" + RecordingCodecs.mbps(RecordingCodecs.videoBitRate(level, codec)) + " Mbps · "
+            + RecordingCodecs.videoLabel(codec);
         switch (level) {
-            case 0: return "480p · 15 fps · ~1.5 Mbps";
-            case 2: return "720p · 30 fps · ~5 Mbps · " + (vietnamese ? "có thể giật lag trên máy yếu" : "may lag on weak phones");
-            default: return "720p · 20 fps · ~3 Mbps";
+            case 0: return "480p · 15 fps · " + rate;
+            case 2: return "720p · 30 fps · " + rate + " · " + (vietnamese ? "có thể giật lag trên máy yếu" : "may lag on weak phones");
+            default: return "720p · 20 fps · " + rate;
         }
+    }
+
+    /** Settings row note; {@code warning[0]} is set when H.265 is chosen but this phone has no encoder for it. */
+    static String summary(Context context, boolean vietnamese, boolean[] warning) {
+        int level = current(context);
+        String stored = CodecSupport.storedVideoCodec(context);
+        warning[0] = RecordingCodecs.HEVC.equals(stored) && !CodecSupport.canEncodeHevc();
+        if (warning[0]) {
+            return label(level, vietnamese) + " · H.265: " + (vietnamese ? "máy không hỗ trợ, dùng H.264"
+                : "not supported on this phone, using H.264");
+        }
+        return label(level, vietnamese) + " · " + detail(level, stored, vietnamese);
     }
 
     static int current(Context context) {
@@ -62,6 +84,31 @@ final class VideoQualityDialog {
         heading.setTypeface(Typeface.create(heading.getTypeface(), Typeface.BOLD));
         heading.setPadding(dp(context, 20), 0, dp(context, 20), dp(context, 8));
         box.addView(heading, matchWrap());
+
+        boolean hevcAvailable = CodecSupport.canEncodeHevc();
+        String[] codec = { CodecSupport.effectiveVideoCodec(context) };
+        TextView codecNote = ZaloUi.text(context, "", dark);
+        codecNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        codecNote.setPadding(dp(context, 20), dp(context, 4), dp(context, 20), dp(context, 4));
+        TextView[] details = new TextView[3];
+        Runnable refresh = () -> {
+            fillNote(codecNote, dark, vietnamese, codec[0], hevcAvailable);
+            for (int level = 0; level <= 2; level++) {
+                if (details[level] != null) details[level].setText(detail(level, codec[0], vietnamese));
+            }
+        };
+        CodecChoice.create(context, dark,
+            new String[] { "H.264", "H.265" },
+            new String[] { vietnamese ? "Tương thích" : "Compatible", vietnamese ? "Nhỏ hơn ~40%" : "~40% smaller" },
+            new boolean[] { true, hevcAvailable },
+            RecordingCodecs.HEVC.equals(codec[0]) ? 1 : 0,
+            index -> {
+                codec[0] = index == 1 ? RecordingCodecs.HEVC : RecordingCodecs.AVC;
+                NezumiPrefs.of(context).edit().putString(NezumiPrefs.CALL_RECORDING_VIDEO_CODEC, codec[0]).apply();
+                refresh.run();
+                if (onChanged != null) onChanged.run();
+            }, box);
+        box.addView(codecNote, matchWrap());
 
         int selected = current(context);
         for (int level = 0; level <= 2; level++) {
@@ -93,27 +140,49 @@ final class VideoQualityDialog {
                 title.setTypeface(Typeface.create(title.getTypeface(), Typeface.BOLD));
             }
             texts.addView(title, matchWrap());
-            TextView note = ZaloUi.text(context, detail(level, vietnamese), dark);
+            TextView note = ZaloUi.text(context, detail(level, codec[0], vietnamese), dark);
             note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             note.setTextColor(ZaloUi.secondaryText(dark));
             texts.addView(note, matchWrap());
+            details[level] = note;
             LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
             textsParams.leftMargin = dp(context, 6);
             row.addView(texts, textsParams);
             row.setOnClickListener(view -> {
-                NezumiPrefs.of(context).edit().putInt(NezumiPrefs.CALL_RECORDING_VIDEO_QUALITY, choice).apply();
+                NezumiPrefs.of(context).edit()
+                    .putInt(NezumiPrefs.CALL_RECORDING_VIDEO_QUALITY, choice)
+                    .putString(NezumiPrefs.CALL_RECORDING_VIDEO_CODEC, codec[0])
+                    .apply();
                 dialog.dismiss();
                 if (onChanged != null) onChanged.run();
             });
             box.addView(row, matchWrap());
         }
 
+        refresh.run();
         dialog.setContentView(box);
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(0x00000000));
         dialog.show();
         int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 48), dp(context, 320));
         window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static void fillNote(TextView note, boolean dark, boolean vietnamese, String codec, boolean hevcAvailable) {
+        String text = RecordingCodecs.HEVC.equals(codec)
+            ? (vietnamese ? "Giữ độ phân giải và fps, bitrate thấp hơn. Một số máy cũ hoặc trình duyệt có thể không phát được."
+                : "Same resolution and fps at a lower bitrate. Some older phones or browsers may not play it.")
+            : (vietnamese ? "Phát được trên mọi máy và trình duyệt." : "Plays on every phone and browser.");
+        note.setTextColor(ZaloUi.secondaryText(dark));
+        if (hevcAvailable) {
+            note.setText(text);
+            return;
+        }
+        String warning = "H.265: " + (vietnamese ? "Máy không hỗ trợ" : "This phone has no H.265 encoder.");
+        android.text.SpannableString spanned = new android.text.SpannableString(text + "\n" + warning);
+        spanned.setSpan(new android.text.style.ForegroundColorSpan(CodecChoice.WARNING), text.length() + 1,
+            spanned.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        note.setText(spanned);
     }
 
     private static LinearLayout.LayoutParams matchWrap() {

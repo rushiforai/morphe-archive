@@ -183,6 +183,16 @@ final class VaultStore extends SQLiteOpenHelper {
         update(item, values);
     }
 
+    /** Drops one queue row (its conversation is no longer backed up). */
+    void delete(Item item) {
+        getWritableDatabase().delete("queue", "owner = ? AND gid = ?", new String[] { item.owner, item.gid });
+    }
+
+    /** Drops every unfinished queue row of a conversation; uploaded media stays in the vault. */
+    int deleteUnfinished(String owner) {
+        return getWritableDatabase().delete("queue", "owner = ? AND state IN (0, 1, 2)", new String[] { owner });
+    }
+
     void markDeadlineNotified(Item item) {
         ContentValues values = new ContentValues();
         values.put("deadline_notified", 1);

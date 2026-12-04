@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+  "ci_run_id": 46950481161,
+  "ci_job_id": 143709970300,
+  "ci_artifact_id": 15642343889,
+  "artifact_archive_sha256": "7dacdbee9f71542d2cc52da86a90a028a92a0c076bac0b3a919c0fe25f2b0bb0",
+  "ci_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+  "local_sha256": "afb8920d59b423ad8b725071f79e801cb52792930ec1f06292fd624c47b4f475",
+  "ci_entries": 504,
+  "local_entries": 423,
+  "same_payload_count": 52,
+  "different_payload_count": 371,
+  "ci_entry_timestamps": [
+    [
+      1980,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      1980,
+      2,
+      1,
+      0,
+      0,
+      0
+    ]
+  ],
+  "local_entry_timestamps": [
+    [
+      1980,
+      1,
+      1,
+      0,
+      0,
+      0
+    ]
+  ],
+  "metadata_different_count": 423,
+  "classes_equal": 19,
+  "classes_different": 369,
+  "dex": {
+    "classes.dex": {
+      "ci_sha256": "8c01c1ec57080a78600ef56b6a741c09ee2267c8997b974631c90a6bb111a401",
+      "local_sha256": "a5434ca16685f30239a1912dd858aae082afe73e47e498e6a7a5fa43f7696db8",
+      "equal": false,
+      "ci_size": 814156,
+      "local_size": 814156
+    }
+  },
+  "extensions": {
+    "extensions/extension.mpe": {
+      "ci_sha256": "58ade6cbf4926702ff44548c2db1949a825e18f6b7acea60b71a24a1f8b69823",
+      "local_sha256": "58ade6cbf4926702ff44548c2db1949a825e18f6b7acea60b71a24a1f8b69823",
+      "equal": true,
+      "ci_size": 129596,
+      "local_size": 129596
+    },
+    "extensions/privacy.mpe": {
+      "ci_sha256": "d9ff4fae8199b5613e8f536fd569058952a80ed719da6f5104d140b1ff5dc0d6",
+      "local_sha256": "d9ff4fae8199b5613e8f536fd569058952a80ed719da6f5104d140b1ff5dc0d6",
+      "equal": true,
+      "ci_size": 2720,
+      "local_size": 2720
+    }
+  },
+  "catalogue": {
+    "ci_sha256": "7986b503923b2a7af09768653916a2e75d13defca67a6bda59225eafc7c4bc7e",
+    "local_sha256": "7986b503923b2a7af09768653916a2e75d13defca67a6bda59225eafc7c4bc7e",
+    "equal": true
+  },
+  "provenance_files": {
+    "ci_patches_bundle_json_sha256": "6708b828b2dd33dc4329eec6729b43b1d7867e8af5faa776b45680a1ae14d983",
+    "local_build_provenance_json_sha256": "a41aef52f78f68b5fb20ca99a7e4fd82a9ad134b19dfb5fd479ed4d4102dd6f1"
+  },
+  "dex_comparison": {
+    "before_methods": 2787,
+    "after_methods": 2787,
+    "changed": 0,
+    "added": 0,
+    "removed": 0,
+    "payload_different_offsets_excluding_checksum": [
+      680243
+    ],
+    "single_difference": "Kotlin module metadata app.template:patches versus app.template_patches",
+    "ci_equals_local_after_module_and_checksum_normalization": true
+  },
+  "jvm_canonical_comparison": {
+    "class_count": 388,
+    "equal_after_module_and_debug_normalization": 387,
+    "equal_after_additional_nop_removal": 1,
+    "remaining": 0,
+    "nop_class": "app/ru_apps/ozon_jl4ctuk/ads/RemoveOzonAdsPatchKt.class",
+    "source_mpp_modified": false,
+    "method": "ASM ClassReader.SKIP_DEBUG, canonical ClassWriter; module string normalized in memory; final comparison omits NOP only."
+  },
+  "date": "2026-12-02",
+  "ci_run_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46950481161",
+  "ci_only_directory_entry_count": 81,
+  "ci_only_non_directory_entries": [],
+  "local_only_entries": [],
+  "ci_tests": {
+    "jvm": {
+      "tests": 103,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "python": {
+      "tests": 36,
+      "failures": 0,
+      "errors": 0
+    },
+    "jvm_artifact_id": 15642718396,
+    "jvm_artifact_archive_sha256": "d8df047a67ccd3cffac9df251a2e7ec9d924c68772c4d8483e38bba1170dfffa"
+  },
+  "manifest_differences": {
+    "timestamp": {
+      "ci": "1796239262416",
+      "local": "1796239167000"
+    },
+    "standalone_only_fields": {
+      "Build-Method": "standalone-public-toolchain",
+      "Source-Revision": "31284f954a57913df07caa4dc8f55b91aa314b57"
+    },
+    "other_unfolded_fields_equal": true
+  },
+  "standalone_module_name_change": {
+    "before": "app.template_patches",
+    "after": "app.template:patches",
+    "new_build_executed": false
+  },
+  "conclusion": "DEX executable method bodies, the catalogue and extension binaries match. Whole MPP archives and raw JVM classes are not byte-identical; exact differences are separately recorded. No APK runtime conclusion follows."
+}

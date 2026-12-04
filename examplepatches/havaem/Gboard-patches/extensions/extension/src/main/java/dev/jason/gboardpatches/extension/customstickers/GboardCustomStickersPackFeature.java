@@ -128,8 +128,7 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                 packRows.add(new GboardPatchesSettingsContract.ToggleRow(
                         ui.text(R.string.gboard_patches_custom_stickers_show_in_keyboard,
                                 "Show in keyboard"),
-                        ui.text(R.string.gboard_patches_custom_stickers_show_in_keyboard_summary,
-                                ""),
+                        "",
                         true, shown, checked -> {
                             if (!GboardCustomStickersRuntime.setShownInKeyboard(
                                     hostContext, packId, checked)) {
@@ -150,6 +149,19 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                             () -> GboardPatchesSettingsContract.openFeature(host,
                                     new GboardCustomStickersEditorFeature(ui, packId,
                                             Collections.emptyList(), true)))));
+            int tagged = 0;
+            for (String sticker : pack.stickers) {
+                if (!pack.tagsOf(sticker).isEmpty()) tagged++;
+            }
+            packRows.add(new GboardPatchesSettingsContract.NavigationRow(
+                    ui.text(R.string.gboard_patches_custom_stickers_tag_stickers, "Tag stickers"),
+                    String.format(Locale.ROOT, ui.text(
+                            R.string.gboard_patches_custom_stickers_tagged_count,
+                            "%1$d of %2$d stickers have tags"), tagged, pack.stickers.size()),
+                    !pack.stickers.isEmpty(),
+                    () -> runSafely("open sticker tags",
+                            () -> GboardPatchesSettingsContract.openFeature(host,
+                                    new GboardCustomStickersTagListFeature(ui, packId)))));
             packRows.add(new GboardPatchesSettingsContract.ActionRow(
                     ui.text(R.string.gboard_patches_custom_stickers_rename, "Rename pack"),
                     pack.name, true,

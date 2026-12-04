@@ -2238,6 +2238,40 @@ public class StorageScanner {
         return new ArrayList<>(mediaKeys);
     }
 
+    private static boolean existsInTableByDedupKey(SQLiteDatabase db, String table, String dedupKey) {
+        if (!hasTable(db, table)) return false;
+        try (Cursor c = db.rawQuery("SELECT 1 FROM " + table + " WHERE dedup_key = ? LIMIT 1", new String[]{dedupKey})) {
+            return c != null && c.moveToFirst();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Returns true if any item exists in {@code shared_media} without a corresponding library row
+     * in {@code remote_media} or {@code remote_locked_media} (for example, shared conversation items).
+     */
+    private static boolean hasSharedOnlyItems(String dbPath, List<MediaItem> items) {
+        if (dbPath == null || dbPath.isEmpty() || items == null || items.isEmpty()) return false;
+        File dbFile = new File(dbPath);
+        if (!dbFile.exists()) return false;
+        try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
+                dbFile.getAbsolutePath(), null,
+                SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)) {
+            if (!hasTable(db, "shared_media")) return false;
+            for (MediaItem it : items) {
+                if (it == null || it.dedupKey == null || it.dedupKey.trim().isEmpty()) continue;
+                String dedupKey = it.dedupKey.trim();
+                if (existsInTableByDedupKey(db, "shared_media", dedupKey)
+                        && !existsInTableByDedupKey(db, "remote_media", dedupKey)
+                        && !existsInTableByDedupKey(db, "remote_locked_media", dedupKey)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     private static List<String> resolveRemoteMediaKeys(AccountInfo account, List<MediaItem> items) {
         if (items == null || items.isEmpty()) return new ArrayList<>();
         Context ctx = app.morphe.extension.shared.Utils.getContext();
@@ -5038,6 +5072,10 @@ public class StorageScanner {
             boolean dispatchedOnlineTrash = executeOnlineTrashTask(context, account.accountId, items);
             Logger.printInfo(() -> "Executed official online trash task: " + dispatchedOnlineTrash + " (hasCloudItems=" + hasCloudItems + ")");
 
+            if (!dispatchedOnlineTrash && hasSharedOnlyItems(account.dbPath, items)) {
+                return new ActionResult(false, 0,
+                        "Cannot move shared/conversation items to Trash: items not saved to your library must be cleared by leaving the conversation or using Remove from Album on a shared album.");
+            }
             if (hasCloudItems && !dispatchedOnlineTrash) {
                 return new ActionResult(false, 0,
                         "Cloud trash failed: Google Photos rejected or could not dispatch the server trash action. No local changes were made.");

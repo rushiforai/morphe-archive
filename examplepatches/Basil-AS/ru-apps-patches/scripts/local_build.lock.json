@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "kotlin_version": "2.4.10",
+  "jvm_target": 11,
+  "patcher_version": "1.15.1",
+  "patcher_binary_source": "morphe-desktop-1.18.1-all.jar",
+  "patcher_version_source": "https://github.com/MorpheApp/morphe-desktop/blob/v1.18.1/gradle/libs.versions.toml",
+  "gradle_plugin_source": "https://github.com/MorpheApp/morphe-patches-gradle-plugin/tree/v1.3.4",
+  "smali_version": "d92701d947",
+  "junit_version": "5.13.4",
+  "d8_version": "9.1.31",
+  "d8_source": "builder-9.1.0.jar",
+  "android_library_sha256": "d9eb9da824d9e247a352f570f01e1169e725b2954bca9e283a71786c59b59f9a",
+  "extension_source_tree": "a0712941a810251697796e5abf4b407e1c771823",
+  "extension_source_blobs": {
+    "extensions/extension/build.gradle.kts": "42eaf01b229b21a98c96a41fc5bd3561121a4786",
+    "extensions/extension/src/main/AndroidManifest.xml": "9b65eb06cff68464b3002060558a2ffb482f343c",
+    "extensions/extension/src/main/java/app/avito/blacklist/Blacklist.java": "74252b42694952b5175e3a0cdb5dde0b72be43ac",
+    "extensions/extension/src/main/java/app/avito/blacklist/BlacklistActivity.java": "817bea773a59b97bf7a1d947a9878dd343cddca0",
+    "extensions/extension/src/main/java/app/avito/morphe/AdCleanup.java": "8d82a63f04a41d647c1b3b93c136d05ae4f0c2b0",
+    "extensions/extension/src/main/java/app/avito/morphe/MorpheBlockMenu.java": "47a3ded7204f1a4ecdce38890aaff8e0dded92de",
+    "extensions/extension/src/main/java/app/avito/morphe/MorpheSettings.java": "9ebe56896090642b8ca43f221b6a54092fb6cc65",
+    "extensions/extension/src/main/java/app/avito/morphe/MorpheSettingsActivity.java": "a90c387968712dceee7c94684ae5ae447870dd4d",
+    "extensions/extension/src/main/java/app/avito/morphe/MorpheTheme.java": "5be7166131e2dd8af4fdaa207e92f87ea4c1b954",
+    "extensions/extension/src/main/java/app/avito/sellerfilter/ProfessionalSellerFilter.java": "fb01a1c3ed51a921cded19b302d6ec69a0184159",
+    "extensions/privacy/build.gradle.kts": "6a0586977e9b746c9e93408b37d5a2c02c0780a3",
+    "extensions/privacy/src/main/AndroidManifest.xml": "9b65eb06cff68464b3002060558a2ffb482f343c",
+    "extensions/privacy/src/main/java/app/privacy/morphe/VpnMask.java": "b27cc043868f5ecfda18720b5555f749fa685c3c"
+  },
+  "extension_binary_sha256": {
+    "extensions/extension.mpe": "58ade6cbf4926702ff44548c2db1949a825e18f6b7acea60b71a24a1f8b69823",
+    "extensions/privacy.mpe": "d9ff4fae8199b5613e8f536fd569058952a80ed719da6f5104d140b1ff5dc0d6"
+  },
+  "dependencies": [
+    {
+      "file": "morphe-desktop-1.18.1-all.jar",
+      "url": "https://github.com/MorpheApp/morphe-desktop/releases/download/v1.18.1/morphe-desktop-1.18.1-all.jar",
+      "sha256": "1b506ab5f03d16a2f65026d5e0e1910d01fc1e2152f21eaeb44ed2f30856597b"
+    },
+    {
+      "file": "kotlin-compiler-embeddable-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-compiler-embeddable/2.4.10/kotlin-compiler-embeddable-2.4.10.jar",
+      "sha256": "9309638a2ee03e6bde9ef4b7444055a94b84ab906563675d71ff9aecb64da913"
+    },
+    {
+      "file": "kotlin-build-tools-api-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-build-tools-api/2.4.10/kotlin-build-tools-api-2.4.10.jar",
+      "sha256": "3953d283e7710c990672e403a87df393d9726a9bf3e172194ebb5c33e062fcb0"
+    },
+    {
+      "file": "kotlin-stdlib-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.10/kotlin-stdlib-2.4.10.jar",
+      "sha256": "4ec0293bc3751423b203f1d8493251c57c42e73eb6377a6b8560d0974ff0a6df"
+    },
+    {
+      "file": "kotlin-script-runtime-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-script-runtime/2.4.10/kotlin-script-runtime-2.4.10.jar",
+      "sha256": "f4a5b30c2fdfbe386b097101b7989dbeea3743c06396136664784e08e15c6899"
+    },
+    {
+      "file": "kotlin-reflect-1.6.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/1.6.10/kotlin-reflect-1.6.10.jar",
+      "sha256": "3277ac102ae17aad10a55abec75ff5696c8d109790396434b496e75087854203"
+    },
+    {
+      "file": "kotlin-daemon-embeddable-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-daemon-embeddable/2.4.10/kotlin-daemon-embeddable-2.4.10.jar",
+      "sha256": "547d969a2eab602fe0bdfd9fcb1b563a5c6d30099d3351394d6427eba8288467"
+    },
+    {
+      "file": "kotlinx-coroutines-core-jvm-1.8.0.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.8.0/kotlinx-coroutines-core-jvm-1.8.0.jar",
+      "sha256": "9860906a1937490bf5f3b06d2f0e10ef451e65b95b269f22daf68a3d1f5065c5"
+    },
+    {
+      "file": "annotations-13.0.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.jar",
+      "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+    },
+    {
+      "file": "kotlin-test-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test/2.4.10/kotlin-test-2.4.10.jar",
+      "sha256": "5d334a7b17ce9b223e4db35e355f0082fb0551d36c0424a599bf35686ba2ab7b"
+    },
+    {
+      "file": "kotlin-test-junit5-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-test-junit5/2.4.10/kotlin-test-junit5-2.4.10.jar",
+      "sha256": "966338531a96b7ae06d9dc758b8c8ff7c54859891b19e6c480bd2890e918d7b8"
+    },
+    {
+      "file": "junit-platform-console-standalone-1.13.4.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-console-standalone/1.13.4/junit-platform-console-standalone-1.13.4.jar",
+      "sha256": "3fdfc37e29744a9a67dd5365e81467e26fbde0b7aa204e6f8bbe79eeaa7ae892"
+    },
+    {
+      "file": "gson-2.14.0.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar",
+      "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+    },
+    {
+      "file": "smali-d92701d947.jar",
+      "url": "https://jitpack.io/com/github/MorpheApp/smali/smali/d92701d947/smali-d92701d947.jar",
+      "sha256": "6dca82e7dd698335ca6286f35b8623d0fa65299ed324282e5652aac5def92af8"
+    },
+    {
+      "file": "smali-dexlib2-d92701d947.jar",
+      "url": "https://jitpack.io/com/github/MorpheApp/smali/smali-dexlib2/d92701d947/smali-dexlib2-d92701d947.jar",
+      "sha256": "f22a8bb070e674f00583101640417cc4f5e98b2c1734509e7c2a68bdbe02f335"
+    },
+    {
+      "file": "smali-util-d92701d947.jar",
+      "url": "https://jitpack.io/com/github/MorpheApp/smali/smali-util/d92701d947/smali-util-d92701d947.jar",
+      "sha256": "b587a251ac12354910c9ada236e8ce4f953253db03e4ad86d1056a4acb850db6"
+    },
+    {
+      "file": "builder-9.1.0.jar",
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/builder/9.1.0/builder-9.1.0.jar",
+      "sha256": "0670034adae63a4fabc25d42c1173d11b4e083021ff95c4bcee6f9e3945f9ae9"
+    },
+    {
+      "file": "platform-36_r02.zip",
+      "url": "https://dl.google.com/android/repository/platform-36_r02.zip",
+      "sha256": "37607369a28c5b640b3a7998868d45898ebcb777565a0e85f9acf36f29631d2e"
+    },
+    {
+      "file": "patches-1.5.0-beta.2.mpp",
+      "url": "https://github.com/Basil-AS/ru-apps-patches/releases/download/v1.5.0-beta.2/patches-1.5.0-beta.2.mpp",
+      "sha256": "4819995d57f73128e3fab83b0b3f68b6addffb1c3c3a3a5a25f96082046d4ebb"
+    },
+    {
+      "file": "kotlin-reflect-2.4.10.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-reflect/2.4.10/kotlin-reflect-2.4.10.jar",
+      "sha256": "25a1aef7454d46548ecaaf51021b0e52e38141a62ed75af124da109b7324c4e5"
+    },
+    {
+      "file": "kotlinx-coroutines-core-jvm-1.10.2.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.10.2/kotlinx-coroutines-core-jvm-1.10.2.jar",
+      "sha256": "5ca175b38df331fd64155b35cd8cae1251fa9ee369709b36d42e0a288ccce3fd"
+    },
+    {
+      "file": "kotlinx-serialization-core-jvm-1.7.1.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.7.1/kotlinx-serialization-core-jvm-1.7.1.jar",
+      "sha256": "73ddb8dc2c3033f1ebccfe56377ca1321b78afd2c1c65bfbf62195f1c7a09345"
+    },
+    {
+      "file": "kotlinx-serialization-json-jvm-1.7.1.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.7.1/kotlinx-serialization-json-jvm-1.7.1.jar",
+      "sha256": "ab6f1b6e8c70899d8c41f2be5c391d357840f1429b151f4dfb07271029083316"
+    },
+    {
+      "file": "guava-33.5.0-jre.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.5.0-jre/guava-33.5.0-jre.jar",
+      "sha256": "1e301f0c52ac248b0b14fdc3d12283c77252d4d6f48521d572e7d8c4c2cc4ac7"
+    },
+    {
+      "file": "failureaccess-1.0.3.jar",
+      "url": "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar",
+      "sha256": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb"
+    }
+  ]
+}

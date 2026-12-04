@@ -1330,7 +1330,78 @@ final class GboardTopRowSwipeSlotActions {
                 strings.javaScriptExampleWebhookPostTitle,
                 strings.javaScriptExampleWebhookPostSummary,
                 javaScriptExampleWebhookPost()));
+        examples.add(new JavaScriptExampleSnippet(
+                GboardTopRowExamplesFeature.CATEGORY_NETWORK,
+                strings.javaScriptExampleGeminiTitle,
+                strings.javaScriptExampleGeminiSummary,
+                javaScriptExampleGemini()));
+        examples.add(new JavaScriptExampleSnippet(
+                GboardTopRowExamplesFeature.CATEGORY_NETWORK,
+                strings.javaScriptExampleClaudeTitle,
+                strings.javaScriptExampleClaudeSummary,
+                javaScriptExampleClaude()));
         return examples;
+    }
+
+    private static String javaScriptExampleGemini() {
+        return "const apiKey = \"REPLACE_WITH_GEMINI_API_KEY\";\n"
+                + "if (apiKey === \"REPLACE_WITH_GEMINI_API_KEY\") {\n"
+                + "  throw new Error(\"Set your Gemini API key first.\");\n"
+                + "}\n\n"
+                + "// Change the instruction to translate, shorten, fix grammar...\n"
+                + "const instruction = \"Rewrite this more clearly. Reply with the rewritten text only.\";\n"
+                + "const text = input && input.trim();\n"
+                + "if (!text) return null;\n\n"
+                + "const response = JSON.parse(httpRequest({\n"
+                + "  method: \"POST\",\n"
+                + "  url: \"https://generativelanguage.googleapis.com/v1beta/models/"
+                + "gemini-flash-latest:generateContent\",\n"
+                + "  headers: {\n"
+                + "    \"Content-Type\": \"application/json\",\n"
+                + "    \"x-goog-api-key\": apiKey\n"
+                + "  },\n"
+                + "  body: JSON.stringify({\n"
+                + "    contents: [{ parts: [{ text: instruction + \"\\n\\n\" + text }] }]\n"
+                + "  })\n"
+                + "}));\n\n"
+                + "const candidate = response.candidates && response.candidates[0];\n"
+                + "const parts = candidate && candidate.content && candidate.content.parts;\n"
+                + "return parts ? parts.map(p => p.text || \"\").join(\"\") : \"\";";
+    }
+
+    private static String javaScriptExampleClaude() {
+        return "const apiKey = \"REPLACE_WITH_ANTHROPIC_API_KEY\";\n"
+                + "if (apiKey === \"REPLACE_WITH_ANTHROPIC_API_KEY\") {\n"
+                + "  throw new Error(\"Set your Anthropic API key first.\");\n"
+                + "}\n\n"
+                + "// Change the instruction to translate, shorten, fix grammar...\n"
+                + "const instruction = \"Rewrite this more clearly. Reply with the rewritten text only.\";\n"
+                + "const text = input && input.trim();\n"
+                + "if (!text) return null;\n\n"
+                + "const response = JSON.parse(httpRequest({\n"
+                + "  method: \"POST\",\n"
+                + "  url: \"https://api.anthropic.com/v1/messages\",\n"
+                + "  headers: {\n"
+                + "    \"Content-Type\": \"application/json\",\n"
+                + "    \"x-api-key\": apiKey,\n"
+                + "    \"anthropic-version\": \"2026-10-21\",\n"
+                + "    \"anthropic-beta\": \"server-side-fallback-2026-07-01\"\n"
+                + "  },\n"
+                + "  body: JSON.stringify({\n"
+                + "    model: \"claude-opus-5-5\",\n"
+                + "    max_tokens: 16000,\n"
+                + "    output_config: { effort: \"low\" },\n"
+                + "    fallbacks: \"default\",\n"
+                + "    messages: [{ role: \"user\", content: instruction + \"\\n\\n\" + text }]\n"
+                + "  })\n"
+                + "}));\n\n"
+                + "if (response.error) throw new Error(response.error.message);\n"
+                + "if (response.stop_reason === \"refusal\") throw new Error(\"Claude declined this request.\");\n"
+                + "// Thinking blocks come first; keep only the text.\n"
+                + "return (response.content || [])\n"
+                + "  .filter(block => block.type === \"text\")\n"
+                + "  .map(block => block.text)\n"
+                + "  .join(\"\");";
     }
 
     private static String javaScriptExampleHelloWorld() {

@@ -353,7 +353,9 @@ private fun settingsIconResourceId(): Int {
 val settingsPatch = bytecodePatch(
     name = "Settings",
     description = "Adds the Hushfeed settings page to TikTok, at the top of Settings and " +
-        "privacy. Pressing and holding For You at the top of the feed opens it too. That's where " +
+        "privacy. Pressing and holding For You at the top of the feed opens it too. In TikTok " +
+        "Lite, it's the first row in the menu at the top of your profile, and pressing and " +
+        "holding the app's icon offers Open Hushfeed settings. That page is where " +
         "you turn Hushfeed's features on and off, and pick any of TikTok's own Settings and " +
         "privacy rows to hide. Works as soon as you patch it in, with no switch.",
     default = true,

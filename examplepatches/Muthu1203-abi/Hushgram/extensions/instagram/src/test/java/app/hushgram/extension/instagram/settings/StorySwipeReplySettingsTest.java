@@ -9,7 +9,6 @@ import android.app.Activity;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.EnumSet;
 import org.junit.After;
 import org.junit.Before;
@@ -71,10 +70,12 @@ public class StorySwipeReplySettingsTest {
         PreferenceGroup stories = row.getParent();
         String[] keys = new String[stories.getPreferenceCount()];
         for (int i = 0; i < keys.length; i++) keys[i] = stories.getPreference(i).getKey();
-        assertEquals(Arrays.toString(keys), Settings.START_STORIES_WITH_SOUND.key,
+        // After Start stories with sound and its Even on silent row (#907).
+        assertEquals(Arrays.toString(keys), Settings.START_STORIES_ON_SILENT.key,
                 keys[Arrays.asList(keys).indexOf(Settings.STOP_STORY_SWIPE_REPLY.key) - 1]);
         assertEquals("Stop swipe up to reply", PatchFamily.STORY_SWIPE_REPLY.patchName);
-        assertEquals(Collections.singletonList(Settings.STOP_STORY_SWIPE_REPLY), PatchFamily.STORY_SWIPE_REPLY.switches);
+        assertEquals(Arrays.asList(Settings.STOP_STORY_SWIPE_REPLY, Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE,
+                Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS), PatchFamily.STORY_SWIPE_REPLY.switches);
         assertTrue(ConfigurationBackup.eligible().containsKey(Settings.STOP_STORY_SWIPE_REPLY.key));
     }
     @Test public void aSavedSwitchPersistsAndAnswersOffWhilePaused() throws Exception {

@@ -608,6 +608,8 @@ class GboardPortProductCatalogContractTest {
             "toolbar_round_chips" to "version-sensitive",
             "text_shortcuts" to "version-neutral-extension",
             "smooth_suggestions" to "version-neutral-extension",
+            "key_press_effects" to "version-neutral-extension",
+            "custom_key_sounds" to "version-neutral-extension",
             "whatsapp_enter_key" to "version-neutral-extension",
             "settings_homepage_override" to "version-sensitive",
             "simple_calculator" to "version-sensitive",

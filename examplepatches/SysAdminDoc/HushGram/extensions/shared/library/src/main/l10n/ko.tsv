@@ -20,7 +20,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	동영상 프레임 속도에 맞추기
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	동영상이 재생되는 동안 프레임 속도를 Android에 알리고 그 배수인 주사율을 요청합니다. 예를 들어 30fps 릴스에는 60Hz입니다. 가장 높은 주사율 사용이 켜져 있으면 맞는 주사율 중 가장 빠른 것을 요청합니다.
 Back	뒤로
-Before you sign in	로그인 전에 읽어보세요
 Cancel	취소
 Chat saved in Downloads/HushGram.	Download/HushGram에 저장했어요.
 Chat saved in the app's Download folder.	앱의 Download 폴더에 저장했어요.
@@ -113,7 +112,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	사진과 소리가 결합하는 중
 Licenses	라이선스
 Link expired. Reopen the item and try again.	링크가 만료되었습니다. 항목을 다시 열고 다시 시도하세요.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Meta 밖에서는 아무도 어떤 행동이 계정 정지로 이어지는지 모릅니다. 패치된 Instagram은 Play 스토어에서 받은 앱인지 확인하는 Google의 검사를 통과할 수 없고, 어떤 패치로도 바꿀 수 없습니다. 계정이 위험해지는 것이 싫다면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지됩니다. 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	이 링크를 열 수 있는 앱이 없습니다.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -149,8 +147,6 @@ Hide Instagram Plus prompts	Instagram Plus 안내 숨기기
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	채팅, 스토리, 메뉴에서 Plus를 사용해 보라는 Instagram의 제안을 없앱니다. Plus에 포함된 기능은 켜지지 않습니다.
 Stays in while paused	일시 정지 중에 유지되는 기능
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	복사하거나 공유하는 링크에서 추적 태그를 제거하고, 소개의 링크를 Instagram의 클릭 추적 없이 엽니다. 링크는 같은 게시물, 릴스, 프로필을 그대로 엽니다.
-Tap to hide this.	탭하여 이것을 숨기세요
-Couldn't hide this notice. Try again.	이 알림을 숨길 수 없습니다. 다시 시도하세요
 Tap to turn it back on.	탭하여 이것을 다시 활성화하세요
 The report isn't saved yet. Try again in a moment.	아직 진단 보고서를 저장할 수 없습니다. 잠시 후 다시 시도하세요
 Couldn't save the diagnostic report. Try again.	진단 보고서를 저장할 수 없습니다. 다시 시도하세요
@@ -818,7 +814,7 @@ Tap a category to show or hide its settings on this page.	카테고리를 탭하
 Categories on their own page	카테고리를 별도 페이지로
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	펼칠 수 있는 카테고리가 켜져 있으면 카테고리를 탭할 때 별도 페이지로 열립니다. 뒤로를 누르면 목록으로 돌아갑니다.
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 i를 탭하면 기능 설명을 볼 수 있습니다.
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 ?를 탭하면 기능 설명을 볼 수 있습니다.
 Expanded	펼쳐짐
 Collapsed	접힘
 Hide the HushGram row in Instagram's menu	Instagram 메뉴에서 HushGram 항목 숨기기
@@ -1529,7 +1525,7 @@ Turn it back on in HushGram settings.	HushGram 설정에서 다시 켜세요.
 Download failed. Check your connection and try again.	다운로드에 실패했습니다. 연결을 확인하고 다시 시도하세요.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	다운로드가 완료되지 않았습니다. 연결과 남은 저장 공간을 확인한 뒤 다시 시도하세요.
-Some changes apply when Instagram restarts. Tap to restart it now.	일부 변경 사항은 Instagram을 다시 시작하면 적용됩니다. 지금 다시 시작하려면 탭하세요.
+Tap to apply changes	탭하여 변경 사항 적용
 Still saving or exporting. Restart once it's done.	저장 또는 내보내기가 아직 진행 중입니다. 완료된 후 다시 시작하세요.
 Couldn't restart Instagram. Close it and open it again.	Instagram을 다시 시작할 수 없습니다. 닫았다가 다시 여세요.
 Already saved. Download again within 30 seconds for a copy.	이미 저장되었습니다. 사본은 30초 안에 다시 다운로드하세요.
@@ -2872,7 +2868,7 @@ A tap on a playing reel shows a pause button and the reel keeps playing. Tap the
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	길게 누르면 떠 있는 버튼 표시
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	릴스를 길게 누르면 Instagram 메뉴 대신 손가락 주위에 둥근 버튼이 표시됩니다. 버튼을 탭하면 그 기능을 사용합니다. 다른 곳을 탭하거나 뒤로를 누르면 닫힙니다. 버튼으로 보여 줄 수 있는 것보다 항목이 많은 메뉴는 전처럼 열립니다.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	릴스를 길게 누르면 릴스가 일시정지되고 Instagram 메뉴 대신 손가락 주위에 둥근 버튼이 표시됩니다. 버튼을 탭하면 그 기능을 사용합니다. 다른 곳을 탭하거나 뒤로를 누르면 닫힙니다. 버튼이 닫히면 릴스가 다시 재생되며, 미리 일시정지해 둔 릴스는 그대로 멈춰 있습니다. 버튼으로 보여 줄 수 있는 것보다 항목이 많은 메뉴는 전처럼 열립니다.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	신고
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3505,9 +3501,8 @@ Turn on Move story controls off the story to use this choice.	이 옵션을 사�
 Vibrate when you tap Download	다운로드를 탭하면 진동
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	HushGram의 다운로드 아이콘을 탭하면 짧게 진동합니다. 게시물이나 릴스 옆, 스토리, 노래 페이지의 아이콘 모두 해당됩니다. 진동을 느낄지는 여전히 휴대폰의 터치 피드백 설정에 따라 정해집니다.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	이 휴대폰에 이모지 파일이 없어 휴대폰의 이모지가 표시됩니다. 설정 백업에는 이 파일이 포함되지 않으니 여기서 다시 선택하세요.
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	이 휴대폰에는 Instagram에 이모지 글꼴을 제공하는 시스템 앱이 없어 텍스트에 휴대폰의 이모지가 그대로 표시됩니다. 대부분의 휴대폰에서는 Google Play 서비스가 그 앱입니다.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	이미지나 동영상이 아닙니다.
 Android can't play that video.	Android에서 이 동영상을 재생할 수 없습니다.
@@ -3586,3 +3581,57 @@ Leaves the wide, horizontal videos out of the Explore grid, and the rest of the 
 Only at the sides	양옆에서만
 # context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
 Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	왼쪽이나 오른쪽 3분의 1을 길게 누르면 2배속으로 재생됩니다. 가운데를 길게 누르면 Instagram처럼 스토리가 일시정지됩니다.
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	저장한 릴스 넘겨보기
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	저장한 게시물이나 컬렉션에서 더 많은 릴스 보기 또는 탭으로 릴스를 열면 Instagram이 고른 릴스 대신 그곳에 저장한 릴스를 넘겨보고 마지막 릴스에서 멈춥니다.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
+Open Saved with a tab long press	탭을 길게 탭하여 저장됨 열기
+# context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
+Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 저장한 게시물과 릴스를 대신 열 탭을 하나 고르세요.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 저장한 게시물과 릴스가 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필 또는 즐겨찾기를 여는 경우 그쪽이 우선합니다.
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
+Shortcut chat set	바로가기 채팅을 설정했습니다
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
+Shortcut chat removed	바로가기 채팅을 해제했습니다
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	채팅을 열 수 없습니다.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	탭을 길게 탭하여 바로가기 채팅 열기
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	탭을 길게 탭하면 Instagram의 기본 동작이 실행됩니다. 바로가기 채팅을 대신 열 탭을 하나 고르세요.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	%1$s 탭을 길게 탭하면 해당 탭의 기본 동작 대신 바로가기 채팅이 열립니다. 일반 탭과 다른 탭은 그대로입니다. 같은 탭이 HushGram을 열거나 재생 화질을 선택하거나 고스트 모드를 전환하거나 저장한 프로필, 즐겨찾기 또는 저장됨을 여는 경우 그쪽이 우선합니다.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	바로가기
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ 바로가기
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	먼저 채팅을 고르세요. 받은 메시지함에서 채팅을 길게 누르고 바로가기를 탭하세요.
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	이 휴대폰에는 Instagram에 이모지 글꼴을 제공하는 시스템 앱이 없어 일부 텍스트에는 휴대폰의 이모지가 그대로 표시됩니다. 대부분의 휴대폰에서는 Google Play 서비스가 그 앱입니다.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	계정이 정지될 수 있습니다
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram은 이처럼 수정된 앱을 허용하지 않으며, 이를 사용하는 계정을 정지하거나 차단할 수 있고, 영구적일 때도 있습니다. 빨간 ! 표시가 있는 스위치는 앱이 Instagram의 운영사인 Meta로 보내는 내용을 바꾸기 때문에 Meta가 켜져 있는지 알 수 있습니다. 걱정된다면 꺼 두세요. 계정이 정말 중요하다면 먼저 보조 계정으로 HushGram을 사용해 보세요.
+If your account gets suspended	계정이 정지되었다면
+What to do and how to appeal	해야 할 일과 이의 제기 방법
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	브라우저에서 Instagram 또는 instagram.com을 열고 로그인한 뒤 정지 안내 화면의 단계를 따르세요. 이의 제기 기한은 안내에 나와 있으며 보통 180일입니다.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	셀피 동영상이나 신분증 사진을 요청할 수 있습니다. Meta의 일반적인 확인 절차입니다.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	기다리는 동안 새 계정을 만들지 말고, 돈을 받고 계정을 되찾아 주겠다는 사람은 무시하세요.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	다시 로그인되면, 위험을 다시 감수하고 싶지 않을 경우 빨간 ! 표시가 있는 스위치를 끄세요.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	처음부터 위험을 줄이려면 먼저 보조 계정으로 시도해 보세요. 같은 서명 키로 위에 업데이트를 설치하면 Instagram 데이터와 로그인이 유지되고, 루팅된 휴대폰에서는 Root Mount 설치가 지금 로그인된 상태를 그대로 유지합니다.
+Open Instagram's help page	Instagram 도움말 페이지 열기
+Meta can see this. Using it can get your account suspended.	Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	확인
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	기본값으로 재설정
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	실행 취소
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	이 페이지를 기본값으로 되돌렸습니다.
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	이 페이지는 이미 기본값입니다.
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	복원했습니다. 최근 변경 사항은 그대로 둡니다.

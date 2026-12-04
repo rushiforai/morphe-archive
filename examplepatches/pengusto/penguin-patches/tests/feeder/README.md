@@ -1,5 +1,7 @@
 # Feeder #391 acceptance
 
+These historical commands apply to the [v1.9.3 checkout](https://github.com/pengusto/penguin-patches/tree/v1.9.3/tests/feeder). Feeder 2.26.0 ships the viewer upstream.
+
 Use only the exact official project-release F-Droid-flavor **2.25.0** APK. [The guide](../../docs/FEEDER.md) records its URL, SHA-256, official certificate and tested behavior. Generated APKs, keys, logs and screenshots belong in ignored `.scratch/`.
 
 ## Build and environment

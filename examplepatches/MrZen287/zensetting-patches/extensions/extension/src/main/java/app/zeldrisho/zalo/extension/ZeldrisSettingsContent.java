@@ -68,6 +68,14 @@ public final class ZeldrisSettingsContent {
             "zds_ic_new_feed_line_24", false, preferences, vi);
         ((ViewGroup) timeline.getParent()).removeView(timeline);
         parent.addView(timeline);
+        int contactsId = context.getResources().getIdentifier("itemContact", "id", context.getPackageName());
+        View contacts = temporary.findViewById(contactsId);
+        if (contacts != null) {
+          configure(contacts, vi ? "Ẩn Danh bạ" : "Hide Contacts", "hide_contacts",
+              "zds_ic_contact_list_line_24", false, preferences, vi);
+          ((ViewGroup) contacts.getParent()).removeView(contacts);
+          parent.addView(contacts);
+        }
       }
       if (hasBackupIntervalSettings()) {
         int backupId = context.getResources().getIdentifier("itemBackupAndRestore", "id", context.getPackageName());

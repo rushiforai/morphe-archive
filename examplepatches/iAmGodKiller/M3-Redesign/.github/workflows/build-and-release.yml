@@ -10,6 +10,8 @@ on:
       - "patches-list.json"
       - "README.md"
       - "LICENSE"
+      - "package.json"
+      - "server.mjs"
     tags:
       - "v*"
   workflow_dispatch:
@@ -19,7 +21,7 @@ on:
         required: false
         default: "v3.1.0"
       prerelease:
-        description: "Build & publish as a Pre-release (includes pre-release patches like Transparent status bar and updates dev branch)"
+        description: "Build & publish as a Pre-release (includes optional prerelease/ patches and updates dev branch)"
         type: boolean
         required: false
         default: false

@@ -8,6 +8,7 @@ import org.json.JSONObject;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,7 +41,8 @@ public final class CollectionListPatch {
     public enum Sort {
         NORMAL("normal", "Normal", "Most recent activity first"),
         COUNT("count", "Count", "Most saved videos first"),
-        REVERSE_COUNT("count_reverse", "Reverse count", "Fewest saved videos first");
+        REVERSE_COUNT("count_reverse", "Reverse count", "Fewest saved videos first"),
+        NAME("name", "A–Z", "By collection name");
 
         public final String key;
         public final String label;
@@ -106,12 +108,23 @@ public final class CollectionListPatch {
                     ? Sort.fromSetting(Settings.COLLECTION_SORT.get())
                     : Sort.NORMAL;
 
+            boolean pin = PinnedCollections.enabled();
+            List previous = readListField(loader);
+            int previousSize = previous == null ? 0 : previous.size();
+            if (pin) {
+                PinnedCollections.replaceStandIns(items, previousSize);
+            }
             if (keepLoaded) {
                 keepLoaded(items, response, loader);
             }
             if (sort != Sort.NORMAL) {
                 sort(items, sort);
             }
+            if (pin) {
+                PinnedCollections.apply(items, previousSize == 0,
+                        Boolean.TRUE.equals(readField(response, "hasMore")));
+            }
+            CollectionTotals.onLoaded(items, Boolean.TRUE.equals(readField(response, "hasMore")));
         } catch (Throwable throwable) {
             Logger.printException(() -> "Collections list hook failed", throwable);
         }
@@ -252,8 +265,12 @@ public final class CollectionListPatch {
             return;
         }
 
-        // Stable, so collections with the same count keep their recent activity order.
-        Collections.sort(collections, (first, second) -> {
+        // Stable, so equal collections keep their recent activity order.
+        if (sort == Sort.NAME) {
+            Collator collator = Collator.getInstance();
+            collator.setStrength(Collator.SECONDARY);
+            Collections.sort(collections, (first, second) -> collator.compare(getName(first), getName(second)));
+        } else Collections.sort(collections, (first, second) -> {
             int compare = Long.compare(getVideoCount(first), getVideoCount(second));
             return sort == Sort.COUNT ? -compare : compare;
         });
@@ -261,6 +278,11 @@ public final class CollectionListPatch {
         for (int index = 0; index < positions.size(); index++) {
             items.set(positions.get(index), collections.get(index));
         }
+    }
+
+    private static String getName(Object item) {
+        Object name = readField(getDetail(item), "name");
+        return name instanceof String ? ((String) name).trim() : "";
     }
 
     private static long getVideoCount(Object item) {
@@ -338,7 +360,7 @@ public final class CollectionListPatch {
     }
 
     /** Only the fields the list cells read. The collection page loads the rest itself. */
-    private static JSONObject toJson(Object detail) throws Exception {
+    static JSONObject toJson(Object detail) throws Exception {
         String id = getId(detail);
         if (id == null) {
             return null;
@@ -401,7 +423,7 @@ public final class CollectionListPatch {
         return json;
     }
 
-    private static Object fromJson(JSONObject json, Class<?> detailClass) throws Exception {
+    static Object fromJson(JSONObject json, Class<?> detailClass) throws Exception {
         Object detail = detailClass.getDeclaredConstructor().newInstance();
         writeField(detail, "id", json.getString("id"));
         writeField(detail, "name", json.optString("name", ""));
@@ -470,7 +492,7 @@ public final class CollectionListPatch {
     // region Reflection helpers
 
     /** List items are X.0XhM: a CollectionDetail and an int view type. */
-    private static Object getDetail(Object item) {
+    static Object getDetail(Object item) {
         if (item == null) {
             return null;
         }
@@ -485,6 +507,10 @@ public final class CollectionListPatch {
             }
         }
         return null;
+    }
+
+    static boolean isCollection(Object item) {
+        return getViewType(item) == COLLECTION_VIEW_TYPE && getDetail(item) != null;
     }
 
     private static int getViewType(Object item) {
@@ -504,7 +530,7 @@ public final class CollectionListPatch {
         return -1;
     }
 
-    private static Object newItem(Object sample, Object detail) {
+    static Object newItem(Object sample, Object detail) {
         try {
             Constructor<?> constructor = sample.getClass().getDeclaredConstructor(detail.getClass(), int.class);
             constructor.setAccessible(true);
@@ -539,7 +565,7 @@ public final class CollectionListPatch {
         return result;
     }
 
-    private static String getId(Object detail) {
+    static String getId(Object detail) {
         Object id = detail == null ? null : readField(detail, "id");
         return id instanceof String && !((String) id).isEmpty() ? (String) id : null;
     }
@@ -576,7 +602,7 @@ public final class CollectionListPatch {
         return null;
     }
 
-    private static Object readField(Object target, String name) {
+    static Object readField(Object target, String name) {
         Field field = target == null ? null : findField(target.getClass(), name);
         try {
             return field == null ? null : field.get(target);

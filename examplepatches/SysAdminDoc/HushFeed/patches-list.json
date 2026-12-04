@@ -77,7 +77,7 @@
     },
     {
       "name": "Accent color",
-      "description": "Swaps the red of TikTok's main buttons and red text for blue, green, purple, orange, teal or a color code you type in this patch's options, or for the color of the phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save bookmark can take colors of their own. The buttons and red text can switch between TikTok's red, the five colors and a color of your own later in Hushfeed settings > App, without patching again, and so can the text on Lynx pages.",
+      "description": "Swaps the red of TikTok's main buttons and red text for blue, green, purple, orange, teal or a color code you type in this patch's options, or for the color of the phone's wallpaper theme on Android 12 and up. Unread dots and counts change with it. Warnings stay red, and so can icons with the red drawn in. The feed's like heart and save bookmark can take colors of their own. The buttons and red text can switch between TikTok's red, the five colors and a color of your own later in Hushfeed settings > App, without patching again, and so can the follow plus, the unread dots, the like heart, the save bookmark and the text on Lynx pages.",
       "category": "Interface",
       "use": false,
       "dependencies": [
@@ -173,7 +173,7 @@
         {
           "key": "inAppPicker",
           "title": "Picker in Hushfeed settings",
-          "description": "Adds Accent color and Lynx text color to Hushfeed settings > App, so the buttons, the red text and the text on Lynx pages can take TikTok's red, one of the five colors or a color of your own without patching again. Turn this off if a 32-bit Morphe Manager runs out of memory: the color above then stays.",
+          "description": "Adds Accent color, Lynx text color, Like color and Save color to Hushfeed settings > App, so the buttons, the red text, the follow plus, the unread dots, the text on Lynx pages, the like heart and the save bookmark can take TikTok's red, one of the five colors or a color of your own without patching again. Turn this off if a 32-bit Morphe Manager runs out of memory: the colors above then stay.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -191,6 +191,24 @@
         {
           "key": "lynx_text_pick",
           "title": "Default: lynx text pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
+        },
+        {
+          "key": "like_pick",
+          "title": "Default: like pick",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "patched",
+          "values": null
+        },
+        {
+          "key": "save_pick",
+          "title": "Default: save pick",
           "description": null,
           "required": false,
           "type": "kotlin.String",
@@ -244,6 +262,15 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "account_cleanup_range",
+          "title": "Default: account cleanup range",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
           "values": null
         }
       ]
@@ -3857,7 +3884,7 @@
     },
     {
       "name": "Downloads",
-      "description": "Saves videos and photos without TikTok's watermark, even when the creator turned downloads off. You can also choose the folders and file names. On by default. Turn it off in Hushfeed settings > Downloads.",
+      "description": "Saves videos and photos without TikTok's watermark, even when the creator turned downloads off. You can also choose the folders and file names. In TikTok Lite, Lite's own save works on those videos too, and its copies come without the watermark. On by default. Turn it off in Hushfeed settings > Downloads.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -3867,6 +3894,9 @@
       "compatiblePackages": {
         "com.zhiliaoapp.musically": [
           "48.0.4"
+        ],
+        "com.zhiliaoapp.musically.go": [
+          "47.8.2"
         ]
       },
       "compatibility": [
@@ -3887,6 +3917,27 @@
                 "ARMEABI_V7A": 2024800040,
                 "X86": 2024800040,
                 "X86_64": 2024800040
+              }
+            }
+          ]
+        },
+        {
+          "name": "TikTok Lite",
+          "packageName": "com.zhiliaoapp.musically.go",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "d7811ec4166fea6cc720ba66699dc84b584ac9e6986613a76d4e43d8cbe32b27"
+          ],
+          "targets": [
+            {
+              "version": "47.8.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 470802,
+                "ARMEABI_V7A": 470802,
+                "X86": 470802,
+                "X86_64": 470802
               }
             }
           ]
@@ -4121,7 +4172,7 @@
     },
     {
       "name": "Enable voice comments",
-      "description": "Lets you turn on TikTok's voice comments, so you can record and post a spoken comment, for accounts that don't have them yet. It hasn't been tried on a real account, so it may not work. Starts off. Turn it on in Hushfeed settings > Comments.",
+      "description": "Lets you turn on TikTok's voice comments, so you can record and post a spoken comment, for accounts that don't have them yet. Other people can play the ones you post. Starts off. Turn it on in Hushfeed settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -6996,7 +7047,7 @@
     },
     {
       "name": "Hide search suggestions",
-      "description": "Hides the searches TikTok suggests before you type, and can hide the search rewards banner. Your own search history stays. Starts off. Turn it on in Hushfeed settings > App.",
+      "description": "Hides the searches TikTok suggests before you type, and can hide the Popular LIVE list and the search rewards banner. Your own search history stays. Starts off. Turn it on in Hushfeed settings > App.",
       "category": "Search",
       "use": true,
       "dependencies": [
@@ -7044,6 +7095,15 @@
         {
           "key": "hide_search_suggestions",
           "title": "Default: hide search suggestions",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "hide_search_popular_live",
+          "title": "Default: hide search popular live",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -9073,7 +9133,7 @@
     },
     {
       "name": "Lift text length limits",
-      "description": "Lets you write longer comments, repost notes and bios than the app normally allows. TikTok can still refuse one that's too long. Starts off. Turn it on in Hushfeed settings > Comments.",
+      "description": "Lets you write longer comments, repost notes and bios than the app normally allows, and put more hashtags in a post's caption than its cap. TikTok can still refuse a text that's too long or a post with too many hashtags. Starts off. Turn it on in Hushfeed settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -11519,7 +11579,7 @@
     },
     {
       "name": "Settings",
-      "description": "Adds the Hushfeed settings page to TikTok, at the top of Settings and privacy. Pressing and holding For You at the top of the feed opens it too. That's where you turn Hushfeed's features on and off, and pick any of TikTok's own Settings and privacy rows to hide. Works as soon as you patch it in, with no switch.",
+      "description": "Adds the Hushfeed settings page to TikTok, at the top of Settings and privacy. Pressing and holding For You at the top of the feed opens it too. In TikTok Lite, it's the first row in the menu at the top of your profile, and pressing and holding the app's icon offers Open Hushfeed settings. That page is where you turn Hushfeed's features on and off, and pick any of TikTok's own Settings and privacy rows to hide. Works as soon as you patch it in, with no switch.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -11689,6 +11749,24 @@
           "required": false,
           "type": "kotlin.String",
           "default": "off",
+          "values": null
+        },
+        {
+          "key": "animated_text_comments",
+          "title": "Default: animated text comments",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "animated_text_counts",
+          "title": "Default: animated text counts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         },
         {
@@ -12429,6 +12507,15 @@
         {
           "key": "local_other_profiles",
           "title": "Default: local other profiles",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "local_other_profile_button",
+          "title": "Default: local other profile button",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",

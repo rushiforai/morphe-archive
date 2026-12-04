@@ -11,6 +11,7 @@ import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableStringAt
+import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.util.ControlFlow
 import app.morphe.util.findMutableMethodOf
@@ -24,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -76,6 +78,7 @@ internal const val FOR_REEL_NAME = "$CAPTION_BACKDROP->forReelName()$DRAWABLE"
 internal const val REEL_AUTHOR = "$CAPTION_BACKDROP->reelAuthor($OBJECT)V"
 internal const val HEADER = "$CAPTION_BACKDROP->header($OBJECT$OBJECT)V"
 internal const val NAME_LINES = "$CAPTION_BACKDROP->nameLines(I)I"
+internal const val REEL_NAME_CHARS = "$CAPTION_BACKDROP->reelNameChars(${STRING}I)I"
 internal const val NAME_BLOCK = "$CAPTION_BACKDROP->nameBlock()V"
 internal const val FOR_NAME_BLOCK = "$CAPTION_BACKDROP->forNameBlock()$DRAWABLE"
 internal const val FOR_GROUP_NAME = "$CAPTION_BACKDROP->forGroupName()$DRAWABLE"
@@ -383,6 +386,35 @@ private fun lineRead(method: Method, props: String): Place {
     return Place(method, at, (code[at] as TwoRegisterInstruction).registerA)
 }
 
+/** Whether [instruction] hands a name and a letter count to a static `(String, int) -> SpannableString` cut. */
+private fun isNameCut(instruction: Instruction) =
+    (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+        ((instruction as ReferenceInstruction).reference as MethodReference).let { call ->
+            call.returnType == SPANNABLE_STRING && call.parameterTypes.map { it.toString() } == listOf(STRING, "I")
+        }
+
+/**
+ * Where a reel's author line cuts its name to a number of letters before the header lays it out (#649):
+ * 588's `LX/08yM;->A1B` hands the name and 16 (two badges after the name) or 20 to `LX/0Akp;->A02`, a
+ * static `(String, int) -> SpannableString` that ends the name in "..." past that many letters (589:
+ * `LX/09Cp;->A18` and `LX/06av;->A02`). Each [Place] is one of those calls, with its limit's register.
+ * Nothing may jump straight onto a call, or the way in there would skip its hook.
+ */
+internal fun findReelNameCuts(reel: ReelNames): List<Place> {
+    val author = reel.marks.first().method
+    val where = "${author.definingClass}->${author.name}"
+    val code = author.implementation!!.instructions.toList()
+    val cuts = code.indices.filter { isNameCut(code[it]) }
+    if (cuts.isEmpty()) refuse("$where never cuts a reel's name to a number of letters")
+    val landings = jumpTargets(author)
+    cuts.firstOrNull { it in landings }?.let { refuse("$where jumps straight onto its name cut at $it") }
+    return cuts.map { at ->
+        val limit = argument(code[at], 1)!!
+        if (limit > 255) refuse("$where hands its name cut at $at a letter limit in v$limit, past what a move-result reaches")
+        Place(author, at, limit)
+    }
+}
+
 /**
  * The post header's field holding how it's drawn (#533): an enum whose constants include [ON_MEDIA],
  * the look of a header drawn over a feed post's photo or video (588 `LX/09BS;->A02:LX/02ta;`).
@@ -472,7 +504,8 @@ internal fun BytecodePatchContext.findNameBlocks(reel: ReelNames, feed: FeedName
     }
     val feedBlock = feedCallers.singleOrNull()
         ?: refuse("expected one other method of $feedHost to build a post's name, found ${feedCallers.size}")
-    val feedColumn = nameBlockIn(feedBlock, styleType, null, listOf(feed.build))
+    val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
+    val feedColumn = nameBlockIn(feedBlock, styleType, null, listOf(feed.build), resolve)
 
     val reelHost = reel.names.map { it.method.definingClass }.toSet().single()
     val entries = reel.entries.map { it.first }
@@ -482,7 +515,7 @@ internal fun BytecodePatchContext.findNameBlocks(reel: ReelNames, feed: FeedName
     }
     val reelBlock = reelCallers.singleOrNull()
         ?: refuse("expected one method of $reelHost to build its name from outside its name methods, found ${reelCallers.size}")
-    return listOf(nameBlockIn(reelBlock, styleType, feedColumn.columnType, entries), feedColumn)
+    return listOf(nameBlockIn(reelBlock, styleType, feedColumn.columnType, entries, resolve), feedColumn)
 }
 
 /**
@@ -515,10 +548,33 @@ internal fun BytecodePatchContext.findGroupNameBlock(columnType: String, styleTy
 }
 
 /**
- * The one column [method] makes from a [styleType] style and a list (of [type], when given), with a call to
- * one of [names] between making the list and making the column.
+ * Whether [factory] only makes an empty ArrayList and gives it back, the way Redex outlines
+ * `new ArrayList()` (589 `LX/0000;->A0v`).
  */
-private fun nameBlockIn(method: Method, styleType: String, type: String?, names: List<Method>): NameBlock {
+private fun makesEmptyList(factory: Method?): Boolean {
+    val code = factory?.implementation?.instructions?.toList() ?: return false
+    if (factory.parameterTypes.isNotEmpty() || code.size != 3 || code[0].opcode != Opcode.NEW_INSTANCE ||
+        ((code[0] as ReferenceInstruction).reference as TypeReference).type != ARRAY_LIST
+    ) return false
+    val list = (code[0] as OneRegisterInstruction).registerA
+    return code[1].opcode == Opcode.INVOKE_DIRECT && (code[1] as ReferenceInstruction).reference.toString() == "$ARRAY_LIST-><init>()V" &&
+        (code[1] as FiveRegisterInstruction).registerC == list &&
+        code[2].opcode == Opcode.RETURN_OBJECT && (code[2] as OneRegisterInstruction).registerA == list
+}
+
+/**
+ * The one column [method] makes from a [styleType] style and a list (of [type], when given), with a call to
+ * one of [names] between making the list and making the column. The list is made in [method] or, on 589,
+ * by a static factory [resolve] finds that only makes one ([makesEmptyList]); either way the list's start
+ * is where it's made: its constructor call, or the move-result taking the factory's list.
+ */
+private fun nameBlockIn(
+    method: Method,
+    styleType: String,
+    type: String?,
+    names: List<Method>,
+    resolve: (MethodReference) -> Method?,
+): NameBlock {
     val where = "${method.definingClass}->${method.name}"
     val code = method.implementation!!.instructions.toList()
     val columns = code.indices.filter { at ->
@@ -535,13 +591,20 @@ private fun nameBlockIn(method: Method, styleType: String, type: String?, names:
     var index = at
     var register = listArgument
     var made: Int? = null
+    var factoryMade = false
     while (made == null) {
         val writer = method.writersReaching(index, register).singleOrNull()?.takeIf { it >= 0 }
             ?: refuse("expected one list to reach $where's column")
         val instruction = code[writer]
+        val factory = (code.getOrNull(writer - 1) as? ReferenceInstruction)?.reference as? MethodReference
         when {
             instruction.opcode == Opcode.NEW_INSTANCE && ((instruction as ReferenceInstruction).reference as TypeReference).type == ARRAY_LIST ->
                 made = writer
+            instruction.opcode == Opcode.MOVE_RESULT_OBJECT && code[writer - 1].opcode == Opcode.INVOKE_STATIC &&
+                factory != null && factory.parameterTypes.isEmpty() && factory.returnType == ARRAY_LIST && makesEmptyList(resolve(factory)) -> {
+                made = writer
+                factoryMade = true
+            }
             instruction.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) -> {
                 index = writer
                 register = (instruction as TwoRegisterInstruction).registerB
@@ -549,7 +612,7 @@ private fun nameBlockIn(method: Method, styleType: String, type: String?, names:
             else -> refuse("$where's column takes a list it didn't make")
         }
     }
-    val list = (made + 1 until at).firstOrNull { index ->
+    val list = if (factoryMade) made else (made + 1 until at).firstOrNull { index ->
         isConstructorCall(code[index]) && argument(code[index], 0) == register &&
             ((code[index] as ReferenceInstruction).reference as MethodReference).definingClass == ARRAY_LIST
     } ?: refuse("$where makes its column's list without its constructor")
@@ -737,6 +800,28 @@ internal fun BytecodePatchContext.addReelNameBoxes(
     switchOn("reelNamesInBuild")
     if (look != null) switchOn("feedVideoNamesInBuild")
     if (lines.isNotEmpty()) switchOn("fullNamesInBuild")
+}
+
+/**
+ * Leaves a long reel name whole (#649): right before each of [cuts] ([findReelNameCuts]) the name and its
+ * letter limit go through [CAPTION_BACKDROP], whose answer becomes the limit. The author line may hold
+ * other hooks by now (its props' marks), so the cuts are found again in the method as it is.
+ */
+internal fun BytecodePatchContext.addReelNameCuts(cuts: List<Place>) {
+    if (classDefByOrNull(CAPTION_BACKDROP)?.methods?.any { it.name == "reelNameChars" } != true) {
+        refuse("the extension has no $CAPTION_BACKDROP->reelNameChars()")
+    }
+    val author = cuts.first().method
+    val mutable = mutableClassDefBy(author.definingClass).findMutableMethodOf(author)
+    val code = mutable.implementation!!.instructions.toList()
+    val now = code.indices.filter { isNameCut(code[it]) }
+    if (now.size != cuts.size) refuse("${author.definingClass}->${author.name} cuts a reel's name ${now.size} times now, ${cuts.size} before")
+    now.zip(cuts).sortedByDescending { it.first }.forEach { (at, place) ->
+        val name = argument(code[at], 0)!!
+        val limit = place.register
+        val call = if (code[at] is RegisterRangeInstruction) "invoke-static/range { v$name .. v$limit }" else "invoke-static { v$name, v$limit }"
+        mutable.addInstructions(at, "$call, $REEL_NAME_CHARS\nmove-result v$limit")
+    }
 }
 
 /** Makes [CAPTION_BACKDROP]'s [name] answer true, once. */

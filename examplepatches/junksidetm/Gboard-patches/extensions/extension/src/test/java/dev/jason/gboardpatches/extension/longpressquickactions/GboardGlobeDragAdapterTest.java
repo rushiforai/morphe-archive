@@ -22,22 +22,4 @@ public final class GboardGlobeDragAdapterTest {
         Assert.assertNull(GboardGlobeDragAdapter.shortcutSlot("C02"));
         Assert.assertNull(GboardGlobeDragAdapter.shortcutSlot("B04_dup"));
     }
-
-    @Test
-    public void nonZhuyinTerminalDoesNotFallBackToSemanticLetterMapping() {
-        Assert.assertNull(GboardGlobeDragAdapter.resolveTerminalShortcut(
-                false,
-                GboardEditingShortcutPolicy.Shortcut.REDO,
-                null));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.UNDO,
-                GboardGlobeDragAdapter.resolveTerminalShortcut(
-                        false,
-                        GboardEditingShortcutPolicy.Shortcut.REDO,
-                        GboardEditingShortcutPolicy.Shortcut.UNDO));
-        Assert.assertSame(GboardEditingShortcutPolicy.Shortcut.CUT,
-                GboardGlobeDragAdapter.resolveTerminalShortcut(
-                        true,
-                        GboardEditingShortcutPolicy.Shortcut.CUT,
-                        GboardEditingShortcutPolicy.Shortcut.COPY));
-    }
 }

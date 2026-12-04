@@ -3466,6 +3466,8 @@ public class NativeToolkitDialog {
             if (currentCriteria.source == StorageScanner.SourceType.ALBUMS && !currentCriteria.albumsInclude.isEmpty()) {
                 param = TextUtils.join(",", currentCriteria.albumsInclude);
                 confirmMsg = "Move " + items.size() + " items to Trash and delete " + currentCriteria.albumsInclude.size() + " album(s)?";
+            } else if (currentCriteria.source == StorageScanner.SourceType.SHARED) {
+                confirmMsg = "Move " + items.size() + " items to Trash?\n\nNote: Items only inside shared conversations or un-saved shared albums cannot be trashed here — leave the conversation or use Remove from Album instead.";
             } else {
                 confirmMsg = "Move " + items.size() + " items to Trash?";
             }
@@ -3922,7 +3924,16 @@ public class NativeToolkitDialog {
                         sTvProgressInfo.setText("");
                         sTvProgressInfo.setVisibility(View.GONE);
                     }
-                    Toast.makeText(activity, res.message, Toast.LENGTH_SHORT).show();
+                    if (!res.success && res.message != null && res.message.length() > 80
+                            && activity != null && !activity.isFinishing() && !activity.isDestroyed()) {
+                        new android.app.AlertDialog.Builder(activity)
+                                .setTitle("Action Failed")
+                                .setMessage(res.message)
+                                .setPositiveButton("OK", null)
+                                .show();
+                    } else {
+                        Toast.makeText(activity, res.message, res.success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+                    }
                     if (res.success) {
                         if ("toTrash".equals(actionId) && currentCriteria.source == StorageScanner.SourceType.ALBUMS) {
                             currentCriteria.albumsInclude.clear();

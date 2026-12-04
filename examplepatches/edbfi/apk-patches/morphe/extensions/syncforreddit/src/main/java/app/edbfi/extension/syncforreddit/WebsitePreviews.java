@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
+import app.edbfi.behaviour.tenor.api.TenorLinks;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Inet4Address;
@@ -75,7 +76,7 @@ public final class WebsitePreviews {
      */
     static boolean isWebsite(String link) {
         URI uri = uri(link);
-        return handles(link) && !Tenor.handles(link) && !onDomain(hostOf(uri), "gfycat.com");
+        return handles(link) && !TenorLinks.handles(link) && !onDomain(hostOf(uri), "gfycat.com");
     }
 
     /** Whether the link is one whose page this fetches: https only, as the app's own check requires. */

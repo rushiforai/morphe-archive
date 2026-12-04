@@ -4,6 +4,7 @@ import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFix;
+import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerScriptFixSettings;
 import com.akshaykadam.pixelboard.extension.rambler.GboardRamblerSegmentLock;
 import com.akshaykadam.pixelboard.extension.ramblerlite.GboardRamblerLiteScriptRuntime;
 
@@ -15,6 +16,7 @@ public class RamblerBanglaRuntimeTest {
 
     @After
     public void tearDown() {
+        GboardRamblerScriptFixSettings.setBanglaDigitsOverrideForTesting(null);
         GboardRamblerScriptFix.jvmLayoutKind = 0;
         GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
         GboardRamblerLiteScriptRuntime.resetActiveKeyboardModeForTesting();
@@ -380,7 +382,7 @@ public class RamblerBanglaRuntimeTest {
         Assert.assertNull(RamblerAutoUpdater.parseExpectedSha256(sums, "missing.apk"));
 
         // About → App auto-updates section routes directly to SECTION_UPDATES
-        Assert.assertEquals("33.0.0", RamblerAutoUpdater.CURRENT_VERSION);
+        Assert.assertEquals("35.0.0", RamblerAutoUpdater.CURRENT_VERSION);
         Assert.assertEquals(
                 RamblerEnhancementsActivity.SECTION_UPDATES,
                 RamblerEnhancementsActivity.normalizeSection("updates"));
@@ -681,6 +683,126 @@ public class RamblerBanglaRuntimeTest {
         } finally {
             GboardRamblerScriptFix.jvmLayoutKind = 0;
             GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    @Test
+    public void v34BanglaNumeralsMixedEncliticsAndLoanwordAccuracy() {
+        try {
+            // Pure Bangla mode (বাংলা): default-ON Bengali numerals + protected ASCII spans
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            GboardRamblerScriptFix.jvmLayoutKind = 1;
+
+            String numOut = GboardRamblerScriptFix.processVoice("100% বাংলা 2026 সালে");
+            Assert.assertTrue("Expected ১০০% and ২০২৬ in Pure Bangla: " + numOut,
+                    numOut.contains("১০০%") && numOut.contains("২০২৬"));
+
+            String protectedSpans = GboardRamblerScriptFix.processVoice(
+                    "ভিজিট https://example.com/v34 ইমেইল user42@example.com @dev99 5pm 10:30am v34.0.0");
+            for (String keep : new String[] {
+                    "https://example.com/v34", "user42@example.com", "@dev99", "5pm", "10:30am", "v34.0.0"
+            }) {
+                Assert.assertTrue("Protected span '" + keep + "' must stay ASCII in: " + protectedSpans,
+                        protectedSpans.contains(keep));
+            }
+
+            // Toggle Bengali numerals OFF: runtime, Custom Instructions, and Lite script gate follow
+            GboardRamblerScriptFixSettings.setBanglaDigitsOverrideForTesting(Boolean.FALSE);
+            String asciiNumOut = GboardRamblerScriptFix.processVoice("100% বাংলা");
+            Assert.assertTrue("Expected ASCII 100% when toggle OFF: " + asciiNumOut,
+                    asciiNumOut.contains("100%") && !asciiNumOut.contains("১০০%"));
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = true;
+            String purePromptNoDigits = RamblerCustomInstructionRules.buildActiveBanglaScriptInstruction(null);
+            Assert.assertNotNull(purePromptNoDigits);
+            Assert.assertFalse(purePromptNoDigits.contains(RamblerCustomInstructionRules.GEMINI_PURE_BANGLA_DIGITS_RULE));
+            Assert.assertEquals(
+                    GboardRamblerLiteScriptRuntime.ALL_BANGLA_SCRIPT_RULE_ASCII_DIGITS,
+                    GboardRamblerLiteScriptRuntime.selectHinglishOverrideRule("\n3. Hinglish Override\n", "en-US, bn-BD"));
+
+            // Restore default-ON Bengali numerals and verify loanwords + context-aware 'to'
+            GboardRamblerScriptFixSettings.setBanglaDigitsOverrideForTesting(null);
+            String loans = GboardRamblerScriptFix.processVoice(
+                    "allah not are hundred typed numbers accurately.");
+            for (String exp : new String[] {
+                    "আল্লাহ", "নট", "আর", "হান্ড্রেড", "টাইপড", "নাম্বারস", "অ্যাকিউরেটলি"
+            }) {
+                Assert.assertTrue("Expected '" + exp + "' in: " + loans, loans.contains(exp));
+            }
+            String goToOffice = GboardRamblerScriptFix.processVoice("go to office");
+            Assert.assertTrue("Expected টু in 'go to office': " + goToOffice, goToOffice.contains("টু"));
+            String amiToJabo = GboardRamblerScriptFix.processVoice("ami to jabo");
+            Assert.assertTrue("Expected তো in 'ami to jabo': " + amiToJabo, amiToJabo.contains("তো"));
+            String bnTo = GboardRamblerScriptFix.processVoice("আমি তো যাব");
+            Assert.assertTrue("Expected তো in 'আমি তো যাব': " + bnTo, bnTo.contains("তো"));
+
+            // Mixed mode (abc -> বাংলা): keeps ASCII digits, converts <English/digit>-enclitics & Banglish
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-XU", "ime_bengali_india_transliteration");
+            GboardRamblerScriptFix.jvmLayoutKind = 2;
+
+            String mixNum = GboardRamblerScriptFix.processVoice("100% accurate বাংলা");
+            Assert.assertTrue("Mixed mode must keep ASCII 100% and accurate: " + mixNum,
+                    mixNum.contains("100%") && mixNum.contains("accurate"));
+
+            String mixEnclitic = GboardRamblerScriptFix.processVoice(
+                    "এই project-ta আর output-er keyboard-a 6-ta ঠিক আছে.");
+            for (String exp : new String[] { "project-টা", "output-এর", "keyboard-এ", "6-টা" }) {
+                Assert.assertTrue("Expected Mixed enclitic '" + exp + "' in: " + mixEnclitic,
+                        mixEnclitic.contains(exp));
+            }
+
+            Assert.assertEquals("Keep this up-to-date and built-in.",
+                    GboardRamblerScriptFix.processVoice("Keep this up-to-date and built-in."));
+
+            String mixBanglish = GboardRamblerScriptFix.processVoice(
+                    "Ar banan paishi, 100% accuracy ante hobe.");
+            for (String exp : new String[] { "আর", "বানান", "পাইছি", "100% accuracy", "আনতে", "হবে" }) {
+                Assert.assertTrue("Expected Mixed Banglish '" + exp + "' in: " + mixBanglish,
+                        mixBanglish.contains(exp));
+            }
+        } finally {
+            GboardRamblerScriptFixSettings.setBanglaDigitsOverrideForTesting(null);
+            GboardRamblerScriptFix.jvmLayoutKind = 0;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+        }
+    }
+
+    @Test
+    public void v35SnippetsCombiningMarkDariAndVoiceStartSync() {
+        // 1. Bengali combining-mark boundary in applySnippets: "নাম" must NOT match inside "নামে"
+        java.util.List<RamblerTextPipeline.SnippetRule> rules = java.util.Collections.singletonList(
+                new RamblerTextPipeline.SnippetRule("r1", "নাম", "TITLE", true));
+        Assert.assertEquals("তার নামে ডাকো",
+                RamblerTextPipeline.applySnippets("তার নামে ডাকো", rules));
+        Assert.assertEquals("আমার TITLE ঠিক আছে",
+                RamblerTextPipeline.applySnippets("আমার নাম ঠিক আছে", rules));
+
+        // 2. Bengali dari (।) sentence start triggers lowercase normalization in Auto-Learn
+        RamblerLearnedFixes.DictationEdit edit = RamblerLearnedFixes.classifyEdit(
+                "আমি আসছি। Hellp world",
+                "আমি আসছি। Hellp world",
+                "আমি আসছি। Help world",
+                false);
+        Assert.assertEquals(RamblerLearnedFixes.Outcome.EDITED, edit.outcome);
+        Assert.assertEquals(1, edit.pairs.size());
+        Assert.assertEquals("help", edit.pairs.get(0).meant);
+
+        // 3. onVoiceStart & eager engine preload run safely on null/extension stubs without throwing
+        boolean prevPhonetic = RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC;
+        boolean prevLite = RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT;
+        try {
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = true;
+            RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = true;
+            RamblerTextPipeline.preloadBanglaEnginesAsync();
+            RamblerTextPipeline.onVoiceStart(null);
+            GboardRamblerScriptFix.setActiveGboardKeyboard("bn-BD", "ime_bengali_bangladesh");
+            Assert.assertEquals(
+                    GboardRamblerLiteScriptRuntime.ActiveKeyboardMode.ALL_BANGLA,
+                    GboardRamblerLiteScriptRuntime.getActiveKeyboardMode());
+        } finally {
+            RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC = prevPhonetic;
+            RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT = prevLite;
+            GboardRamblerScriptFix.setActiveGboardKeyboard(null, null);
+            GboardRamblerLiteScriptRuntime.resetActiveKeyboardModeForTesting();
         }
     }
 

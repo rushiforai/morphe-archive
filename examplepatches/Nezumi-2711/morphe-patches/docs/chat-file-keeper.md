@@ -57,7 +57,7 @@ downloads the vault copy to exactly the place Zalo expects. You don't need to do
 
 - Types: photos, videos, files, voice messages. Stickers and GIFs are not backed up.
 - Conversations: all, except Official Accounts (OA), groups above the member limit (100 by default)
-  and conversations you exclude yourself.
+  and conversations you turn off yourself. You can also turn a large group on (section 4.4).
 - Only media received **after** Chat File Keeper is turned on is protected. Older media is not backfilled.
 
 ---
@@ -331,7 +331,22 @@ Turn on **"Back up chat media"**.
 | Wi-Fi only | on | Upload only on Wi‑Fi. Files that have waited more than **3 days** (2 days for files ≥ 100 MB) may use mobile data so they get out before Zalo deletes them. Also applies to automatic restores of autoplaying videos (see section 6). |
 | Max file size | 100 MB | Larger files are skipped. |
 | Group size limit | 100 | Larger groups are skipped. Groups whose size is unknown are still backed up. |
-| Excluded conversations | empty | User or group IDs (`group_…`), comma separated. OA chats are always skipped. |
+| Per-conversation settings | none | Conversations with their own setting, shown as "Not backed up" or "Always backed up", each with a **Remove** button. Settings are made in the conversation itself (below). OA chats are always skipped. |
+
+**Per conversation.** Open a conversation, tap the options button, and use the switch
+**"Back up media with Chat File Keeper"** (vi: *"Sao lưu file bằng Chat File Keeper"*). It is shown in
+one-to-one chats and groups (not in OA chats, My Documents or disbanded groups), also while backups are
+off. The switch shows whether this conversation is backed up:
+
+- Turning it off stops backups for that conversation. Media still waiting in the queue is dropped right
+  away; files already uploaded stay in the vault.
+- Turning it on for a group above the member limit backs that group up anyway.
+- Setting it back to what the conversation would do without a setting removes its own setting.
+
+The line under the switch says why: backups are off, the group is above the limit, or the conversation
+was turned off on its own. Conversations with their own setting are listed under
+**Per-conversation settings**, by name (refreshed from Zalo when the list opens).
+Conversations excluded with the old "Excluded conversations" ID field are moved to this list on update.
 
 ### 4.5. Status
 
@@ -455,7 +470,9 @@ object whose name ends in `/salt`. Lifecycle rules should only match the hex-nam
 | "wrong passphrase" when setting the passphrase | The bucket already holds a vault with a different passphrase | Enter the old passphrase, or use another bucket for a new vault. |
 | "Pending" count does not go down | No Wi‑Fi (with Wi‑Fi only on), the app is blocked in the background, or it was force-stopped | Connect to Wi‑Fi and open Zalo once; review section 5. |
 | Media older than the moment Chat File Keeper was turned on won't open | No backfill | Works as designed. |
-| Media in large groups / OA chats is not backed up | Excluded by the group limit or as OA | Raise "Group size limit" if you want them. |
+| Media in a large group is not backed up | Groups above "Group size limit" are skipped by default | Turn on **"Back up media with Chat File Keeper"** in that group's options, or raise "Group size limit". |
+| Media in an OA chat is not backed up | OA chats are always skipped | Works as designed; OA chats have no switch. |
+| A conversation is not backed up although backups are on | It was turned off on its own | Check **Per-conversation settings** or the switch in the conversation's options. |
 | Autoplaying video doesn't play on mobile data | Wi‑Fi only is on | Tap the video to restore it. |
 
 ---

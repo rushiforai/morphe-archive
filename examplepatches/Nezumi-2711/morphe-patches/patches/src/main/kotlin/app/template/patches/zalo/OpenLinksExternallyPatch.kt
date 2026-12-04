@@ -43,7 +43,10 @@ private const val OPEN_EXTERNALLY = "$EXTERNAL_LINKS->openExternally(Ljava/lang/
 private const val ORIGINAL = "nezumi_link_original"
 private const val HANDLED = "nezumi_link_handled"
 
-/** Zalo's link opener (only runtime reader of "Chọn cách mở link"): mode read, domain check, ACTION_VIEW opener. */
+/**
+ * Zalo's link opener (only runtime reader of "Chọn cách mở link"): mode read, domain check, ACTION_VIEW opener.
+ * The opener call is not used (links go through the extension's Browser.open) but anchors the match.
+ */
 private object JumpLinkOpenFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "V",
@@ -266,18 +269,17 @@ val openLinksExternallyPatch = patch(
         targets = listOf(AppTarget(version = "26.11.01")),
     ))
 
-    dependsOn(nativeSignaturePatch)
+    dependsOn(nativeSignaturePatch, browserQueriesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
         registerApplied(PatchId.OPEN_LINKS_IN_EXTERNAL_BROWSER)
-        // 1. Mode read, Zalo-domain check and browser opener, taken from Zalo's own link opener.
+        // 1. Mode read and Zalo-domain check, taken from Zalo's own link opener.
         check(JumpLinkOpenFingerprint.matchAll(1..1).size == 1)
         val gate = JumpLinkOpenFingerprint.instructionMatches
         val keyResolver = gate[1].methodReference
         val modeReader = gate[2].methodReference
         val domainCheckRef = gate[3].methodReference
-        val browserOpener = gate[4].methodReference
 
         val links = mutableClassDefBy(EXTERNAL_LINKS)
         fun replaceStub(name: String, body: String) {
@@ -295,10 +297,6 @@ val openLinksExternallyPatch = patch(
             invoke-static {p1, p0, p1}, $modeReader
             move-result p0
             return p0
-        """)
-        replaceStub("openInBrowser", """
-            invoke-static {p0, p1}, $browserOpener
-            return-void
         """)
 
         // 2. Zalo-domain check: in browser mode only zalo.me / zaloapp.com hosts count as Zalo links

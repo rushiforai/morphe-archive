@@ -23,7 +23,7 @@
   <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-0B0B0F?style=flat&labelColor=30363d"></a>
   <br>
   <!-- APP_BADGES_START -->
-  <img alt="Instagram 456.1.0.56.78" src="https://img.shields.io/badge/456.1.0.56.78-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
+  <img alt="Instagram 457.0.0.55.73" src="https://img.shields.io/badge/457.0.0.55.73-0B0B0F?style=flat&labelColor=30363d&logo=instagram&logoColor=white">
   <img alt="YouTube Music 9.46.51" src="https://img.shields.io/badge/9.46.51-0B0B0F?style=flat&labelColor=30363d&logo=youtubemusic&logoColor=white">
   <img alt="Spotify 9.2.0.2053" src="https://img.shields.io/badge/9.2.0.2053-0B0B0F?style=flat&labelColor=30363d&logo=spotify&logoColor=white">
   <!-- APP_BADGES_END -->
@@ -80,6 +80,8 @@
 > **YouTube Music** signs in to Google only through **GmsCore support** from Morphe Patches, which Morphe Manager ships with, and [MicroG-RE](https://github.com/MorpheApp/MicroG-RE). Turn on **Expert mode** in Morphe Manager (Settings, Patching), patch with both sources ticked, and install MicroG-RE when the app asks. Without GmsCore support, patching stops with a message saying so.
 >
 > **Spotify** checks the app when you log in: a patched Spotify logs in on a regular phone, but is refused on emulators and other devices that fail Google's integrity check.
+>
+> **Instagram with HushGram:** both can be patched in together, but a few HushGram settings break these patches (Glass tab bar, for one, makes the navigation bar disappear). **Compatibility** in the patches menu on your profile lists the ones you have on and turns them off for you. Turning one on in HushGram's settings shows a warning, and you can keep it on or turn it straight back off. While Glass tab bar hides the bar, a badge at the bottom of the screen takes you there.
 
 > [!WARNING]
 > The terms of Instagram, Spotify and YouTube Music don't allow modified clients. Use these patches at your own risk.
@@ -87,10 +89,10 @@
 ## Patches
 
 <!-- PATCHES_START -->
-**[v1.5.0](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.5.0)**, 12 patches. Click a patch for its settings and how it works.
+**[v1.6.0](https://github.com/southstar21dev/southstar21-patches/releases/tag/v1.6.0)**, 12 patches. Click a patch for its settings and how it works.
 
 <details open>
-<summary><b>Instagram</b>&nbsp;&nbsp;8 patches, 456.1.0.56.78</summary>
+<summary><b>Instagram</b>&nbsp;&nbsp;8 patches, 457.0.0.55.73</summary>
 <br>
 
 | Patch | What it does | Selected |
@@ -337,6 +339,10 @@ YouTube Music gets the same menu, in its dark colors, behind a sliders button ne
 ## Contributing
 
 Bug reports, ideas and code are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug, request a feature, build the patches and add your own.
+
+## Credits
+
+The southstar21 style glass drop is adapted from [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant, under the Apache License 2.0: its lens shader, the drop's movement and the pressed highlight. See [NOTICE](NOTICE).
 
 ## License
 

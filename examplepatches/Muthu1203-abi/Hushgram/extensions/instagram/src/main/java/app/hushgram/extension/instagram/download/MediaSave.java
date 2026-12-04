@@ -20,6 +20,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import app.hushgram.extension.instagram.misc.BackgroundWork;
 import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.L10n;
@@ -73,11 +74,24 @@ public final class MediaSave {
     static final int MAX_IN_FLIGHT = 3;
 
     /**
-     * How many saves wait for a turn. A wait is minutes at most, far inside the hours an address
-     * lives, and the fetch still starts with the address it was given on the tap. A tap past this
-     * many says the line is full.
+     * How many saves wait for a turn. A tap past this many says the line is full. It was twenty,
+     * and a hundred is more than a person taps in a row before the first ones end (#792). The
+     * fetch still starts with the address it was given on the tap. A wait is minutes
+     * at most, far inside the hours an address lives, and one that expired anyway fails like any
+     * other save (Link expired) and hands the turn on. A waiting save is a worker made but not
+     * started, a line in Downloads and a marker on {@link SaveLeftovers}'s list, and only the first
+     * {@link #MAX_WAITING_SHOWN} post a notification.
      */
-    static final int MAX_QUEUED = 20;
+    static final int MAX_QUEUED = 100;
+
+    /**
+     * How many waiting saves post a notification of their own: the whole line before it grew to
+     * {@link #MAX_QUEUED}. Android keeps at most 50 notifications for an app, Instagram's own
+     * included, and drops the rest, so a hundred waiting saves would have taken the room of
+     * Instagram's messages. A save further back is listed in Downloads in HushGram settings, with
+     * its Cancel, and its notification comes when its turn does.
+     */
+    static final int MAX_WAITING_SHOWN = 20;
 
     /** Saves running now. Changed only while holding {@link #QUEUED}. */
     private static final AtomicInteger IN_FLIGHT = new AtomicInteger();
@@ -104,9 +118,12 @@ public final class MediaSave {
     /**
      * Download all requests waiting for the one saving now, in the order they were asked for
      * (#115). Each post's pages are all saved before the next post's first, instead of two posts
-     * running side by side and mixing in the gallery. At most this many wait.
+     * running side by side and mixing in the gallery. At most this many wait: ten filled for a
+     * person saving many posts in a row (#792), and sixty is more than one taps before the first
+     * ones end. A waiting request is its pages' addresses and a marker on {@link SaveLeftovers}'s list,
+     * with no worker and no notification until its turn.
      */
-    static final int MAX_WAITING = 10;
+    static final int MAX_WAITING = 60;
 
     private static final ArrayDeque<BooleanSupplier> WAITING = new ArrayDeque<>();
 
@@ -1753,7 +1770,7 @@ public final class MediaSave {
         if (place > 0) {
             final int waiting = place;
             info(() -> "save queued, " + waiting + " waiting");
-            save.waiting();
+            save.waiting(place <= MAX_WAITING_SHOWN);
             Feedback.note(application, poster == null ? L10n.t(application, "Queued")
                     : L10n.f(application, "Queued: @%1$s", L10n.isolate(poster)), false);
             return worker;
@@ -1801,6 +1818,8 @@ public final class MediaSave {
             failure(() -> "the save failed", t);
             if (pages == 0) Feedback.show(application, L10n.t(application, "Download failed"), true);
         } finally {
+            // A save ending with Instagram behind is counted for the diagnostic report. Never throws.
+            BackgroundWork.ran(BackgroundWork.SAVES);
             // Each step is guarded on its own: one that throws must not keep the in-flight slot
             // or the Download all turn, or every later Download all would wait forever (#115).
             try { SaveLeftovers.finishJob(application, marker); }

@@ -5,10 +5,13 @@
 package app.morphe.patches.facebook.feed.posttext
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.facebook.ads.sponsoredsearch.enumConstantFields
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -214,6 +217,13 @@ val showFullPostTextPatch = patch(
                     patchLog.warning("${missing.message}, so a post's name keeps Facebook's line limit")
                     emptyList()
                 }
+                // A reel's author line cuts a long name to a few letters before the header lays it out (#649).
+                val cuts = try {
+                    findReelNameCuts(reel)
+                } catch (missing: PatchException) {
+                    patchLog.warning("${missing.message}, so a reel's name keeps Facebook's cut")
+                    emptyList()
+                }
                 val look = try {
                     findHeaderLook(reel)
                 } catch (missing: PatchException) {
@@ -257,6 +267,13 @@ val showFullPostTextPatch = patch(
                     }
                 } catch (missing: PatchException) {
                     patchLog.warning("${missing.message}, so the dark box behind reel names isn't in this build")
+                }
+                if (cuts.isNotEmpty()) {
+                    try {
+                        addReelNameCuts(cuts)
+                    } catch (missing: PatchException) {
+                        patchLog.warning("${missing.message}, so a reel's name keeps Facebook's cut")
+                    }
                 }
                 if (feed != null) {
                     try {
@@ -720,16 +737,42 @@ private fun holdsField(code: List<Instruction>, at: Int, register: Int, field: S
 /**
  * Whether [method] is a state update toggling [field]: it stores the field and flips the field's own
  * value with `xor 1`. 588's state class runs all its updates in one method (`LX/09Os;->A01`), which
- * reads and stores its other booleans too, so the `xor` has to start from this one.
+ * reads and stores its other booleans too, so the `xor` has to start from this one. 589 flips it in
+ * an outlined static ([flipsBoxed]) that [outlined] reads.
  */
-private fun toggles(method: Method, field: String): Boolean {
+private fun toggles(method: Method, field: String, outlined: (MethodReference) -> Method?): Boolean {
     val code = method.implementation?.instructions?.toList() ?: return false
     if (code.none { it.opcode == Opcode.IPUT_BOOLEAN && (it as ReferenceInstruction).reference.toString() == field }) return false
     return code.indices.any { at ->
         val flip = code[at]
-        flip.opcode == Opcode.XOR_INT_LIT8 && (flip as NarrowLiteralInstruction).narrowLiteral == 1 &&
-            holdsField(code, at, (flip as TwoRegisterInstruction).registerB, field)
+        val flipped = when {
+            flip.opcode == Opcode.XOR_INT_LIT8 && (flip as NarrowLiteralInstruction).narrowLiteral == 1 ->
+                (flip as TwoRegisterInstruction).registerB
+            flipsBoxed(flip, outlined) -> firstArgument(flip)
+            else -> null
+        }
+        flipped != null && holdsField(code, at, flipped, field)
     }
+}
+
+/**
+ * Whether [instruction] calls a static `(Z)Boolean` whose body ([outlined]) boxes its parameter
+ * flipped: `xor 1` of it, `Boolean.valueOf` of that and its answer returned, the helper Redex
+ * outlines a flip and its boxing into (589 `LX/07cJ;->A0l`).
+ */
+private fun flipsBoxed(instruction: Instruction, outlined: (MethodReference) -> Method?): Boolean {
+    if (instruction.opcode != Opcode.INVOKE_STATIC) return false
+    val call = (instruction as ReferenceInstruction).reference as? MethodReference ?: return false
+    if (call.returnType != BOOLEAN || call.parameterTypes.map(CharSequence::toString) != listOf("Z")) return false
+    val body = outlined(call)?.implementation ?: return false
+    val code = body.instructions.toList()
+    val parameter = body.registerCount - 1
+    val flip = code.getOrNull(0) as? TwoRegisterInstruction ?: return false
+    val boxed = code.getOrNull(2) as? OneRegisterInstruction ?: return false
+    return code.size == 4 && code[0].opcode == Opcode.XOR_INT_LIT8 && (code[0] as NarrowLiteralInstruction).narrowLiteral == 1 &&
+        flip.registerB == parameter && calls(code[1], BOOLEAN_OF) && firstArgument(code[1]) == flip.registerA &&
+        code[2].opcode == Opcode.MOVE_RESULT_OBJECT && code[3].opcode == Opcode.RETURN_OBJECT &&
+        (code[3] as OneRegisterInstruction).registerA == boxed.registerA
 }
 
 /**
@@ -765,7 +808,14 @@ internal fun BytecodePatchContext.findCaptionStart(): CaptionStart {
     }
     val stores = unboxed.filter { (method, index) ->
         val field = booleanSet(method.implementation!!.instructions.elementAt(index))!!
-        classDefByOrNull(field.definingClass)?.methods?.any { toggles(it, field.toString()) } == true
+        classDefByOrNull(field.definingClass)?.methods?.any { method ->
+            toggles(method, field.toString()) { call ->
+                classDefByOrNull(call.definingClass)?.methods?.singleOrNull {
+                    it.name == call.name && it.returnType == call.returnType &&
+                        it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                }
+            }
+        } == true
     }
     val (method, store) = stores.singleOrNull() ?: refuse(
         "expected one state $component starts from a Boolean that its state class flips, found ${stores.size} of " +
@@ -929,12 +979,37 @@ private const val RECT = "Landroid/graphics/Rect;"
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 internal const val FOR_CAPTION = "$CAPTION_BACKDROP->forCaption(I$CHAR_SEQUENCE)$DRAWABLE"
 
+private const val TEXT_PAINT = "Landroid/text/TextPaint;"
+private const val LAYOUT = "Landroid/text/Layout;"
+
+/** How the app sizes a text to fit: its widest paragraph, hidden ones included. */
+internal const val DESIRED_WIDTH = "$LAYOUT->getDesiredWidth($CHAR_SEQUENCE$TEXT_PAINT)F"
+
+/** The extension's stand-in for [DESIRED_WIDTH], which sizes a marked folded caption to what it shows (#490). */
+internal const val FIT_WIDTH = "$CAPTION_BACKDROP->desiredWidth($CHAR_SEQUENCE$TEXT_PAINT)F"
+
+/** Marks a boxed folded caption with its line limit and its "more" (#490). */
+internal const val FOLDED_TEXT = "$CAPTION_BACKDROP->foldedText(${CHAR_SEQUENCE}I$CHAR_SEQUENCE)$CHAR_SEQUENCE"
+
+/** What Facebook's text layout builder logs under, which its build method loads (588 `LX/01ae;->A00`). */
+internal const val TEXT_LAYOUT_BUILDER = "TextLayoutBuilder"
+
+/**
+ * Where a folded caption's box gets fitted to what it shows (#490): [more] is the caption builder's
+ * field for the "more" Facebook ends a folded caption with, and [measurer] the app's text layout build,
+ * whose [calls] size text from its widest paragraph.
+ */
+internal class FoldFit(val more: String, val measurer: Method, val calls: List<Int>)
+
 /**
  * Where an open reel caption gets its dark box (#419). [builder] makes the caption's Litho text
  * builder (a [builderType]) in v[register], puts the caption into its [text] field, sets its line limit
  * [maxLines], and builds it at [buildIndex] by handing it a [CALLER_CONTEXT]. Litho takes a background
  * as a style: [background] makes one from a drawable on top of [emptyStyle], and [setter] hands a style
- * to the builder.
+ * to the builder. [alignSelf] adds Litho's alignSelf to a style, with [flexStart] the value that keeps
+ * the caption as wide as its text, so the box ends where the text does (#490); null when the build has
+ * no such style, which leaves the box as wide as the reel. [fold] fits a folded caption's box to what
+ * it shows; null leaves it as wide as the caption's widest paragraph.
  */
 internal class Backdrop(
     val builder: Method,
@@ -946,7 +1021,19 @@ internal class Backdrop(
     val setter: String,
     val background: String,
     val emptyStyle: String,
+    val alignSelf: String? = null,
+    val flexStart: String? = null,
+    val fold: FoldFit? = null,
 )
+
+/** Litho's alignSelf on a style type: [method] adds it to a style, [flexStart] is YogaAlign's FLEX_START. */
+internal class AlignSelf(val method: String, val flexStart: String)
+
+/** What YogaAlign's constants are called, which Redex leaves in its static initializer. */
+private val YOGA_ALIGN_NAMES = setOf("FLEX_START", "STRETCH", "BASELINE")
+
+/** Whether the caption's text box fits it: the extension's answer for the caption's text. */
+internal const val HUGS_TEXT = "$CAPTION_BACKDROP->hugsText($CHAR_SEQUENCE)Z"
 
 internal fun descriptor(method: Method) =
     "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
@@ -1060,6 +1147,26 @@ internal fun BytecodePatchContext.findCaptionBackdrop(): Backdrop {
         refuse("the extension has no $CAPTION_BACKDROP->inBuild()")
     }
     if (classDefByOrNull(host)!!.methods.any { it.name == BACKDROP_HELPER }) refuse("$host already has $BACKDROP_HELPER")
+    // The box fitting its text is a nicety: a build without alignSelf keeps a box as wide as the reel.
+    val styleType = style.background.substringAfterLast(')')
+    val align = try {
+        findAlignSelf(styleType, host)
+    } catch (missing: PatchException) {
+        patchLog.warning("${missing.message}, so the box behind reel captions stays as wide as the reel")
+        null
+    }
+    fun hasHook(hook: String) =
+        extension.methods.any { "$CAPTION_BACKDROP->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == hook }
+    if (align != null && !hasHook(HUGS_TEXT)) refuse("the extension has no $HUGS_TEXT")
+    // A folded caption measures as wide as its widest paragraph, hidden ones too, so its box can still
+    // run past a short first line; fitting that is a nicety on top of alignSelf (#490).
+    val fold = if (align == null) null else try {
+        findFoldFit(builderType, caption.text)
+    } catch (missing: PatchException) {
+        patchLog.warning("${missing.message}, so the box behind a folded reel caption spans its widest paragraph")
+        null
+    }
+    if (fold != null && !(hasHook(FOLDED_TEXT) && hasHook(FIT_WIDTH))) refuse("the extension has no $FOLDED_TEXT or $FIT_WIDTH")
     return Backdrop(
         builder, caption.buildIndex, caption.register, builderType,
         "${caption.text.definingClass}->${caption.text.name}:$CHAR_SEQUENCE",
@@ -1067,7 +1174,103 @@ internal fun BytecodePatchContext.findCaptionBackdrop(): Backdrop {
         style.setter,
         style.background,
         style.emptyStyle,
+        align?.method,
+        align?.flexStart,
+        fold,
     )
+}
+
+/**
+ * Finds what a folded caption's box needs to fit what it shows (#490). The caption builder keeps one
+ * more text besides the caption, the "more" Facebook ends a folded caption with, read where the
+ * builder sets its text to end at TruncateAt.END (588 `LX/0458;->A0B`). And the app sizes text to fit
+ * in one place, its text layout build: the instance method giving a Layout, with no parameters, that
+ * loads [TEXT_LAYOUT_BUILDER], checks BoringLayout.isBoring and takes the width from [DESIRED_WIDTH]
+ * (588 `LX/01ae;->A00`, which Litho's text and the newer text component both build through).
+ */
+internal fun BytecodePatchContext.findFoldFit(builderType: String, text: FieldReference): FoldFit {
+    val builderClass = classDefByOrNull(builderType) ?: refuse("$builderType isn't in this build")
+    val truncateAtEnd = "Landroid/text/TextUtils\$TruncateAt;->END:Landroid/text/TextUtils\$TruncateAt;"
+    fun reads(method: Method, field: String) = method.implementation?.instructions?.any {
+        ((it as? ReferenceInstruction)?.reference as? FieldReference)?.let { read -> "$read" == field } == true
+    } == true
+    val mores = builderClass.instanceFields.filter { field ->
+        field.type == CHAR_SEQUENCE && field.name != text.name && builderClass.methods.any { method ->
+            reads(method, truncateAtEnd) && reads(method, "$builderType->${field.name}:$CHAR_SEQUENCE")
+        }
+    }
+    val more = mores.singleOrNull()
+        ?: refuse("expected $builderType to keep one text besides its caption that it ends at TruncateAt.END, found ${mores.size}")
+
+    fun desiredWidthCalls(method: Method) = method.implementation?.instructions?.toList()?.let { code ->
+        code.indices.filter { isStaticCall(code[it]) && (code[it] as ReferenceInstruction).reference.toString() == DESIRED_WIDTH }
+    } ?: emptyList()
+    fun checksBoring(method: Method) = method.implementation?.instructions?.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        isStaticCall(instruction) && reference?.definingClass == "Landroid/text/BoringLayout;" && reference.name == "isBoring"
+    } == true
+    val builds = methodsWithString(TEXT_LAYOUT_BUILDER).filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == LAYOUT &&
+            checksBoring(method) && desiredWidthCalls(method).isNotEmpty()
+    }
+    val measurer = builds.singleOrNull() ?: refuse(
+        "expected one text layout build (\"$TEXT_LAYOUT_BUILDER\") sizing text from its widest paragraph, found ${builds.size}",
+    )
+    return FoldFit("$builderType->${more.name}:$CHAR_SEQUENCE", measurer, desiredWidthCalls(measurer))
+}
+
+/**
+ * Has the app's text layout build size text through [FIT_WIDTH] instead of [DESIRED_WIDTH]: each call
+ * keeps its registers and only names the extension, which answers the same for every text but a
+ * folded caption [FOLDED_TEXT] marked (#490).
+ */
+internal fun BytecodePatchContext.fitFoldedCaptions(fold: FoldFit) {
+    val method = mutableClassDefBy(fold.measurer.definingClass).findMutableMethodOf(fold.measurer)
+    for (index in fold.calls) {
+        val registers = when (val call = method.getInstruction(index)) {
+            is RegisterRangeInstruction -> "invoke-static/range { v${call.startRegister} .. v${call.startRegister + call.registerCount - 1} }"
+            is FiveRegisterInstruction -> "invoke-static { v${call.registerC}, v${call.registerD} }"
+            else -> refuse("${fold.measurer.definingClass}->${fold.measurer.name} sizes text with an unexpected call at $index")
+        }
+        method.replaceInstruction(index, "$registers, $FIT_WIDTH")
+    }
+}
+
+/**
+ * Finds Litho's alignSelf for [styleType] styles: the one static method taking a style and a YogaAlign
+ * and giving a style back (588 `LX/02go;->A05`). YogaAlign is the enum naming FLEX_START, STRETCH and
+ * BASELINE (588 `LX/02mn;`); YogaJustify and the other Yoga enums lack one of them. Refuses when
+ * [host] can't call it or read FLEX_START.
+ */
+internal fun BytecodePatchContext.findAlignSelf(styleType: String, host: String): AlignSelf {
+    val shaped = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(styleType)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        classDef.methods.filterTo(shaped) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == styleType &&
+                method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == styleType &&
+                appClass(method.parameterTypes[1].toString())
+        }
+    }
+    val names = mutableMapOf<String, Map<String, String>>()
+    fun constantsOf(type: String) = names.getOrPut(type) {
+        classDefByOrNull(type)?.takeIf { it.superclass == "Ljava/lang/Enum;" }?.let(::enumConstantFields).orEmpty()
+    }
+    val aligners = shaped.filter { constantsOf(it.parameterTypes[1].toString()).values.containsAll(YOGA_ALIGN_NAMES) }
+    val method = aligners.singleOrNull()
+        ?: refuse("expected one static method adding a YogaAlign to a $styleType, found ${aligners.size}")
+    val align = method.parameterTypes[1].toString()
+    val flexStart = constantsOf(align).entries.single { it.value == "FLEX_START" }.key
+    val owner = classDefByOrNull(method.definingClass)!!
+    val alignClass = classDefByOrNull(align)!!
+    val field = alignClass.staticFields.single { it.name == flexStart }
+    fun near(type: String) = type.substringBeforeLast('/') == host.substringBeforeLast('/')
+    fun open(classFlags: Int, flags: Int, type: String) =
+        (AccessFlags.PUBLIC.isSet(classFlags) || near(type)) && (AccessFlags.PUBLIC.isSet(flags) || (near(type) && !AccessFlags.PRIVATE.isSet(flags)))
+    if (!open(owner.accessFlags, method.accessFlags, owner.type) || !open(alignClass.accessFlags, field.accessFlags, align)) {
+        refuse("$host can't call ${descriptor(method)} or read $align->$flexStart")
+    }
+    return AlignSelf(descriptor(method), "$align->$flexStart:$align")
 }
 
 /**
@@ -1158,8 +1361,33 @@ internal fun BytecodePatchContext.addCaptionBackdrop(backdrop: Backdrop) {
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
         null,
         null,
-        MutableMethodImplementation(3),
+        MutableMethodImplementation(5),
     ).toMutable().apply {
+        // A fitted folded caption goes back marked with its line limit and its "more", which the text
+        // layout build reads to measure it to what it shows rather than its widest paragraph (#490).
+        val fold = backdrop.fold?.let { fold ->
+            """
+                iget-object v1, p0, ${backdrop.text}
+                iget v2, p0, ${backdrop.maxLines}
+                iget-object v3, p0, ${fold.more}
+                invoke-static { v1, v2, v3 }, $FOLDED_TEXT
+                move-result-object v1
+                iput-object v1, p0, ${backdrop.text}
+            """
+        }.orEmpty()
+        // With alignSelf at FLEX_START the caption is as wide as its text rather than the reel, so its
+        // box is too (#490). The extension leaves it full width for text running the other way.
+        val fit = if (backdrop.alignSelf == null || backdrop.flexStart == null) "" else """
+                iget-object v1, p0, ${backdrop.text}
+                invoke-static { v1 }, $HUGS_TEXT
+                move-result v1
+                if-eqz v1, :set
+                sget-object v1, ${backdrop.flexStart}
+                invoke-static { v0, v1 }, ${backdrop.alignSelf}
+                move-result-object v0
+                $fold
+                :set
+        """
         addInstructions(
             0,
             """
@@ -1171,6 +1399,7 @@ internal fun BytecodePatchContext.addCaptionBackdrop(backdrop: Backdrop) {
                 sget-object v1, ${backdrop.emptyStyle}
                 invoke-static { v0, v1 }, ${backdrop.background}
                 move-result-object v0
+                $fit
                 invoke-virtual { p0, v0 }, ${backdrop.setter}
                 :facebook
                 return-void
@@ -1186,4 +1415,5 @@ internal fun BytecodePatchContext.addCaptionBackdrop(backdrop: Backdrop) {
     mutableClassDefBy(CAPTION_BACKDROP).methods.single {
         it.name == "inBuild" && it.returnType == "Z" && it.parameterTypes.isEmpty()
     }.returnEarly(true)
+    backdrop.fold?.let { fitFoldedCaptions(it) }
 }

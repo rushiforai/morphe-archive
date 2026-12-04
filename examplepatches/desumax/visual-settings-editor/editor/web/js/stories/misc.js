@@ -1,0 +1,199 @@
+"use strict";
+// Stories: rolling numbers, exit fullscreen, ads, app look, snackbar, playback, DeArrow.
+import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "../env.js";
+import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, def, mode, selected, V, C } from "../core.js";
+import { SCENES } from "../scenes/shared.js";
+import { scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
+import { inkOn } from "./sponsorblock.js";
+
+// ------------------------------------------------------------------ player: rolling numbers, exit fullscreen
+scen("watch", "disable_rolling_number_animations", (box, disabled) => {
+  situation("You tap Like");
+  box.innerHTML = device("port", `${playerArea(0)}<div style="position:absolute;left:6px;top:42%;display:flex;gap:4px;align-items:center;font-size:10px;background:#272727;border-radius:9px;padding:2px 7px">👍 <span class="rn" style="display:inline-block;overflow:hidden;height:13px;line-height:13px"><span class="rni" style="display:block;transition:transform .5s var(--ease)">48,201<br>48,202</span></span></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), rni = box.querySelector(".rni"); const H = dev.clientHeight;
+  at(150, () => fingerTo(f, 14, H * .42 + 7)); at(450, () => tapF(f));
+  at(550, () => { if (disabled) { rni.style.transition = "none"; } rni.style.transform = "translateY(-13px)"; });
+  return disabled ? "The count changes instantly" : "The count rolls to the new number";
+});
+
+// ------------------------------------------------------------------ Ads, App look, Snackbar, Playback, DeArrow
+SECTIONS.push(
+  { id: "ads", icon: "dollar", title: "Ads", scopes: [["ADS", null]] },
+  { id: "look", icon: "palette", title: "App look", scopes: [["GENERAL", null], ["GENERAL", "morphe_custom_filter_screen"], ["GENERAL", "morphe_series_tracker_screen"]] },
+  { id: "snackbar", icon: "chat", title: "Snackbar", scopes: [["GENERAL", "morphe_snackbar_screen"]] },
+  // Morphe's Video screen and its Player screen, kept apart so each tab fits on its group card
+  { id: "playback", icon: "speed", title: "Video & audio", scopes: [["VIDEO", null], ["VIDEO", "morphe_vot_screen"]] },
+  { id: "behaviour", icon: "loop", title: "Behaviour", scopes: [["PLAYER", null], ["PLAYER", "morphe_loop_count_screen"], ["PLAYER", "morphe_external_downloader_screen"]] },
+  { id: "dearrow", icon: "eye", title: "DeArrow", scopes: [["DEARROW", null]] },
+);
+SECTIONS.find(s => s.id === "watch").scopes.push(["RETURN_YOUTUBE_DISLIKE", null]);
+SECTIONS.find(s => s.id === "feed").scopes.push(["FEED", "morphe_post_buttons_screen"], ["FEED", "morphe_hide_aislist_screen"], ["FEED", "morphe_hide_keyword_content_screen"]);
+
+SCENES.ads = () => {
+  const card = (k, inner, o = {}) => C(k, inner, { blk: 1, ...o });
+  return `<div class="inner-scroll" style="background:#0f0f0f;max-height:350px;overflow-y:auto">
+    <div style="position:relative;height:118px;background:${ART[1]}">
+      ${C("hide_video_ads", `<div style="position:absolute;inset:0;background:${ART[5]};display:flex;align-items:flex-end;justify-content:space-between;padding:8px"><span style="font-size:11px;background:#ffcc00;color:#000;font-weight:700;padding:1px 5px;border-radius:3px">Ad · 0:05</span><span class="chip" style="height:26px;font-size:11.5px;background:rgba(0,0,0,.7)">Skip ▸|</span></div>`, { style: "position:absolute;inset:0" })}
+      ${C("hide_paid_promotion_labels", `<span style="font-size:11px;background:rgba(0,0,0,.7);padding:2px 6px;border-radius:3px">Includes paid promotion</span>`, { style: "position:absolute;left:8px;top:8px" })}
+      ${C("hide_player_popup_ads", `<div style="display:flex;gap:6px;align-items:center;background:#fff;color:#000;border-radius:8px;padding:4px 8px 4px 4px;font-size:11px"><div style="width:26px;height:26px;border-radius:5px;background:${ART[7]}"></div><div><b>Pocket Planner</b><div style="color:#555">Install · Free</div></div></div>`, { style: "position:absolute;right:8px;top:8px" })}
+      <div class="seek" style="bottom:0;left:0;right:0;border-radius:0"><div class="played" style="width:22%"></div></div>
+    </div>
+    <div style="padding:10px 12px 4px"><div class="t1" style="font-size:15px">${esc(VIDEOS[1].t)}</div><div class="t2">${VIDEOS[1].c} · ${VIDEOS[1].v}</div></div>
+    ${card("hide_merchandise_banners", `<div style="margin:6px 12px;padding:10px;border-radius:12px;background:#272727;display:flex;gap:10px;align-items:center">${I("shop")}<div><div class="t1" style="font-size:13px">Switch Lab merch</div><div class="t2">Keycap set · €29</div></div></div>`)}
+    ${card("hide_creator_store_shelf", `<div style="padding:6px 12px"><div class="t1" style="font-size:13px;margin-bottom:6px">Store</div><div style="display:flex;gap:8px">${[2, 3, 4].map(i => `<div style="width:90px"><div style="aspect-ratio:1;border-radius:8px;background:${ART[i]}"></div><div class="t2" style="font-size:11px;margin-top:3px">€${12 + i * 5}</div></div>`).join("")}</div></div>`)}
+    ${card("hide_shopping_links", `<div style="margin:6px 12px;font-size:12.5px;color:#3ea6ff">${I("link", "ico", 'style="width:14px;height:14px;fill:#3ea6ff;vertical-align:-2px"')} Products in this video · 3 links</div>`)}
+    ${card("hide_youtube_premium_promotions", `<div style="margin:8px 12px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3a0d12,#1d1d1d)"><div class="t1" style="font-size:13px">Try YouTube Premium</div><div class="t2">Ad-free, background play, downloads</div></div>`)}
+    ${card("hide_self_sponsor_ads", `<div style="margin:8px 12px;padding:10px 12px;border-radius:12px;border:1px solid #333"><div class="t2" style="font-size:11px">Sponsored by the creator</div><div class="t1" style="font-size:13px">Get 20% off at switchlab.shop</div></div>`)}
+    ${card("hide_general_ads", `<div style="margin:8px 12px 12px;border-radius:12px;overflow:hidden;background:#1c1c1c">${thumb(6, "border-radius:0")}<div style="display:flex;gap:8px;padding:8px 10px;align-items:center"><span style="font-size:10.5px;background:#ffcc00;color:#000;font-weight:700;padding:0 4px;border-radius:3px">Sponsored</span><div class="t1" style="font-size:13px;flex:1">Learn to code in 30 days</div><span class="chip" style="height:26px;background:#3ea6ff;color:#000;font-size:11.5px">Sign up</span></div></div>`)}
+  </div>`;
+};
+def("ads", "vis", "hide_video_ads hide_paid_promotion_labels hide_player_popup_ads hide_merchandise_banners hide_creator_store_shelf hide_shopping_links hide_youtube_premium_promotions hide_self_sponsor_ads hide_general_ads");
+
+// A full Android status bar: clock and notification icons left, system icons right
+function statusBar() {
+  const sv = (d, w = 13) => `<svg viewBox="0 0 24 24" style="width:${w}px;height:${w}px;fill:#e8e8e8;flex:none"><path d="${d}"/></svg>`;
+  const left = [P.play, "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z", P.chat, P.dl].map(d => sv(d, 11)).join("");
+  const wifi = "M12 21l3.6-4.8A6 6 0 0 0 12 15a6 6 0 0 0-3.6 1.2L12 21zm0-18C7.95 3 4.21 4.34 1.2 6.6L3 9c2.5-1.88 5.62-3 9-3s6.5 1.12 9 3l1.8-2.4C19.79 4.34 16.05 3 12 3zm0 6c-2.7 0-5.19.89-7.2 2.4L6.6 13.8A8.97 8.97 0 0 1 12 12c2.02 0 3.88.67 5.4 1.8l1.8-2.4C17.19 9.89 14.7 9 12 9z";
+  const sig = "M2 22h20V2L2 22z", alarm = "M22 5.72l-4.6-3.86-1.29 1.53 4.6 3.86L22 5.72zM7.88 3.39 6.6 1.86 2 5.71l1.29 1.53 4.59-3.85zM12 4c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm1 9.41V8h-2v6.41l4.29 4.3 1.41-1.42L13 13.41z";
+  const bat = `<span style="display:inline-flex;align-items:center;gap:2px;font-size:10px">78%<span style="width:18px;height:9px;border:1.3px solid #e8e8e8;border-radius:2.5px;padding:1px;display:inline-block;position:relative"><i style="display:block;height:100%;width:78%;background:#e8e8e8;border-radius:1px"></i></span></span>`;
+  return `<div style="height:22px;display:flex;align-items:center;gap:5px;padding:0 12px;font-size:11.5px;color:#e8e8e8"><b style="font-weight:500;margin-right:3px">9:41</b>${left}<span style="flex:1"></span>${sv(alarm, 11)}${sv(wifi)}${sv(sig, 11)}<span style="font-size:9.5px;font-weight:600">5G</span>${bat}</div>`;
+}
+// ---- Morphe's theme colours, worked out the way its code does (ThemeColorPatch, BaseThemePatch; Max, Nov 25:
+// "the look must react to Dark theme background, Custom dark background and Light theme background exactly
+// as the Morphe code expects"). The colour replaces YouTube's background and raised background (yt_black0-4,
+// raised_background / yt_white1-4), so the page, sheets and Morphe's own settings take it.
+// - App default is YouTube's own: #0F0F0F dark, #FFFFFF light.
+// - Material You colours are the phone's system palette (dark: neutral1_900, accent1/2/3_800; light:
+//   neutral1_100, accent1/2/3_200). The page can't read the phone's wallpaper colours, so they are drawn from
+//   Android's own fallback seed (#1B6EF3) with its Tonal Spot palette: the tone is exact, the hue is Android's
+//   default one.
+// - Custom: Android's Color.parseColor (#RRGGBB, #AARRGGBB or a colour name), made opaque (| 0xFF000000);
+//   anything else falls back to the setting's default (#0F0F0F / #FFFFFF), as Morphe resets it. (Below Android
+//   14 Morphe snaps it to its 256-colour palette; the preview is the Realme GT 8 Pro on Android 16.)
+// - Change foreground colour: text and icons YouTube draws in its foreground white (#F1F1F1) / black
+//   (#0F0F0F) take the other theme's colour, unless the theme shown is App default.
+const THEME_FIXED_DARK = { APP_DEFAULT: "#0f0f0f", PURE_BLACK: "#000000", MATERIAL_YOU_PURE_BLACK: "#000000", CATPPUCCIN_MOCHA: "#181825",
+  CLASSIC_YOUTUBE: "#212121", DARK_PINK: "#290025", DARK_BLUE: "#001029", DARK_GREEN: "#002905", DARK_YELLOW: "#282900", DARK_ORANGE: "#291800", DARK_RED: "#290000" };
+const THEME_FIXED_LIGHT = { APP_DEFAULT: "#ffffff", WHITE: "#ffffff", MATERIAL_YOU_WHITE: "#ffffff", CATPPUCCIN_LATTE: "#e6e9ef",
+  LIGHT_PINK: "#fccff3", LIGHT_BLUE: "#d1e0ff", LIGHT_GREEN: "#ccffcc", LIGHT_YELLOW: "#fdffcc", LIGHT_ORANGE: "#ffe6cc", LIGHT_RED: "#ffd6d6" };
+const THEME_YOU = { MATERIAL_YOU_NEUTRAL: ["n1", 4], MATERIAL_YOU_PRIMARY: ["a1", 36], MATERIAL_YOU_SECONDARY: ["a2", 16], MATERIAL_YOU_TERTIARY: ["a3", 24] };
+const ANDROID_COLOR_NAMES = { black: "#000000", darkgray: "#444444", gray: "#888888", lightgray: "#cccccc", white: "#ffffff", red: "#ff0000", green: "#00ff00", blue: "#0000ff", yellow: "#ffff00", cyan: "#00ffff", magenta: "#ff00ff",
+  aqua: "#00ffff", fuchsia: "#ff00ff", darkgrey: "#444444", grey: "#888888", lightgrey: "#cccccc", lime: "#00ff00", maroon: "#800000", navy: "#000080", olive: "#808000", purple: "#800080", silver: "#c0c0c0", teal: "#008080" };
+function androidColor(v) {
+  const s = String(v ?? "").trim();
+  if (s[0] !== "#") return ANDROID_COLOR_NAMES[s.toLowerCase()] || null;
+  const h = s.slice(1);
+  return /^[0-9a-f]{6}$/i.test(h) ? "#" + h.toLowerCase() : /^[0-9a-f]{8}$/i.test(h) ? "#" + h.slice(2).toLowerCase() : null;
+}
+// CIE L*C*h to sRGB, the chroma lowered until it fits (a tone of a tonal palette: L* is the tone)
+function lchHex(L, C, h) {
+  const f = t => t > 6 / 29 ? t ** 3 : 3 * (6 / 29) ** 2 * (t - 4 / 29), g = c => { c = c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055; return c; };
+  for (let c = C; c >= 0; c -= .5) {
+    const a = c * Math.cos(h * Math.PI / 180), b = c * Math.sin(h * Math.PI / 180), fy = (L + 16) / 116;
+    const X = .95047 * f(fy + a / 500), Y = f(fy), Z = 1.08883 * f(fy - b / 200);
+    const rgb = [3.2406 * X - 1.5372 * Y - .4986 * Z, -.9689 * X + 1.8758 * Y + .0415 * Z, .0557 * X - .2040 * Y + 1.0570 * Z].map(g);
+    if (rgb.every(x => x >= -.001 && x <= 1.001) || c < .5) return "#" + rgb.map(x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0")).join("");
+  }
+}
+const YOU_SEED_HUE = 290; // Android's fallback seed #1B6EF3, as a CIE LCh hue
+// In the app, the phone's own Material You accent (system_accent1_500, WebEditorDialog state().accent) gives
+// the hue, so Material You themes show the colours the phone really has (Max, Dec 1: the redesign follows his
+// accent colours); the web preview keeps Android's fallback seed.
+function youHue() { const h = window.__youHue; return typeof h === "number" && isFinite(h) ? h : YOU_SEED_HUE; }
+function hexHue(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim()); if (!m) return null;
+  const n = parseInt(m[1], 16), lin = c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map(lin);
+  const f = t => t > (6 / 29) ** 3 ? Math.cbrt(t) : t / (3 * (6 / 29) ** 2) + 4 / 29;
+  const X = f((.4124 * r + .3576 * g + .1805 * b) / .95047), Y = f(.2126 * r + .7152 * g + .0722 * b), Z = f((.0193 * r + .1192 * g + .9505 * b) / 1.08883);
+  const a = 500 * (X - Y), bb = 200 * (Y - Z);
+  if (Math.hypot(a, bb) < 4) return null; // a grey accent has no hue to follow
+  return (Math.atan2(bb, a) * 180 / Math.PI + 360) % 360;
+}
+function youColor(name, dark) {
+  const [pal, chroma] = THEME_YOU[name], hue = youHue() + (pal === "a3" ? 60 : 0);
+  return lchHex(dark ? (pal === "n1" ? 10 : 20) : (pal === "n1" ? 90 : 80), chroma, hue);
+}
+// the background a theme shows with the settings as they are (get: V for the preview's values, or the saved state)
+function themeColor(dark, get = V) {
+  if (typeof mode !== "undefined" && mode === "orig") return dark ? "#0f0f0f" : "#ffffff";
+  const t = get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || (dark ? "PURE_BLACK" : "WHITE");
+  if (t === "CUSTOM") return androidColor(get(dark ? "morphe_theme_color_dark_custom" : "morphe_theme_color_light_custom")) || (dark ? "#0f0f0f" : "#ffffff");
+  if (THEME_YOU[t]) return youColor(t, dark);
+  return (dark ? THEME_FIXED_DARK : THEME_FIXED_LIGHT)[t] || (dark ? "#0f0f0f" : "#ffffff");
+}
+// The new content indicators (the dot on Subscriptions, the count on the notification bell) are YouTube red;
+// a Material You theme, Pure black and White ones included, colours them from its palette instead
+// (ThemeColorPatch.getIndicatorColor: system accent1_100 dark, accent1_200 light, the count in neutral1_900).
+// Null: YouTube's own red.
+function indicatorColor(dark, get = V) {
+  if (typeof mode !== "undefined" && mode === "orig") return null;
+  const t = String(get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || "");
+  return /^MATERIAL_YOU_/.test(t) ? { bg: lchHex(dark ? 90 : 80, 36, youHue()), ink: lchHex(10, 4, youHue()) } : null;
+}
+// YouTube's foreground (text and icons) in a theme: its own white / black, or the other theme's colour
+function themeInk(dark, get = V) {
+  const t = get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light");
+  const appDefault = (typeof mode !== "undefined" && mode === "orig") || t === "APP_DEFAULT";
+  return !appDefault && get("morphe_theme_color_change_foreground") ? themeColor(!dark, get) : dark ? "#f1f1f1" : "#0f0f0f";
+}
+const THEME_DARK = THEME_FIXED_DARK; // (kept for older callers)
+// The App look preview shows the light theme while a light theme setting is the one selected (YouTube shows
+// one theme at a time; the light one is how the light background setting can be seen), the dark one otherwise.
+const LIGHT_LOOK = new Set(["morphe_theme_color_light", "morphe_theme_color_light_custom"]);
+SCENES.look = () => {
+  const dark = !LIGHT_LOOK.has(selected), bg = themeColor(dark), ink = themeInk(dark), soft = dark ? "rgba(255,255,255," : "rgba(0,0,0,";
+  const font = V("morphe_custom_font_type") === "SYSTEM" ? "system-ui, sans-serif" : V("morphe_custom_font_type") === "CUSTOM" ? "Georgia, serif" : "inherit";
+  const wide = V("morphe_searchbar_type") === "EXTRA_WIDE";
+  const grad = !!V("morphe_gradient_loading_screen");
+  return `<div class="look7${dark ? "" : " lite7"}" style="--ink7:${ink};background:${bg};color:${ink};fill:${ink};height:330px;position:relative;overflow:hidden;font-family:${font};transition:background .3s,color .3s">
+    ${C("hide_status_bar", statusBar(), { blk: 1 })}
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px">
+      ${wide ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:#ff0033"></div><b style="font-size:16px;letter-spacing:-.4px">YouTube</b><div style="flex:1"></div>`}
+      ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:250px">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? "flex:1" : "" })}
+      <div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>
+    </div>
+    ${C("gradient_loading_screen", `<div style="margin:6px 12px;height:110px;border-radius:12px;background:${grad ? (dark ? "linear-gradient(110deg,#222 30%,#3a3a3a 50%,#222 70%)" : "linear-gradient(110deg,#e5e5e5 30%,#f5f5f5 50%,#e5e5e5 70%)") + " 0 0/300% 100%;animation:shimmer 1.4s linear infinite" : soft + ".1)"}"></div>
+      <div style="margin:8px 12px;height:12px;width:70%;border-radius:6px;background:${soft}.1)"></div><div style="margin:6px 12px;height:12px;width:45%;border-radius:6px;background:${soft}.1)"></div>`, { blk: 1 })}
+    <div style="display:flex;gap:10px;padding:10px 12px">${av(2, 32)}<div><div class="t1">${esc(VIDEOS[2].t)}</div><div class="t2">${VIDEOS[2].c} · ${VIDEOS[2].v}</div></div></div>
+    <style>@keyframes shimmer{to{background-position:-300% 0}}.look7 .t2{color:${dark ? "#aaa" : "#606060"}}[data-icons="REGULAR"] .look7 .pbtn svg:not(.sty) path{stroke:var(--ink7)}.look7 .pbtn svg{fill:var(--ink7)}.look7.lite7 [data-k="morphe_hide_status_bar"]{color:#1f1f1f}.look7.lite7 [data-k="morphe_hide_status_bar"] svg{fill:#1f1f1f!important}</style>
+  </div>`;
+};
+def("look", "vis", "hide_status_bar");
+def("look", "style", "theme_color_dark theme_color_dark_custom theme_color_light theme_color_light_custom custom_font_type searchbar_type gradient_loading_screen");
+
+// The page in both of YouTube's themes side by side, each with its snackbar, so the two colours and the shape are
+// always in view (Max, Nov 29: the page turning light only while the light colour was picked was confusing).
+// SnackbarPatch: stock YouTube draws a snackbar in the opposite theme's colours (light on the dark page, dark on
+// the light one); Custom snackbar uses the dark theme colour on the dark page and the light one on the light page,
+// with black or white text, whichever reads better, and the corner radius and border below.
+SCENES.snackbar = () => {
+  const custom = !!V("morphe_custom_snackbar_theme");
+  const r = custom ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
+  const stroke = custom ? String(V("morphe_custom_snackbar_stroke_color") || "#00000000") : "#00000000";
+  const hex8 = h => { const m = /^#(..)(......)$/.exec(h); return m ? `#${m[2]}${m[1]}` : h; };
+  const panel = lite => {
+    const bg = custom ? String(V(lite ? "morphe_custom_snackbar_color_light" : "morphe_custom_snackbar_color_dark") || (lite ? "#F1F1F1" : "#212121")) : lite ? "#212121" : "#F1F1F1";
+    return `<div style="flex:1;min-width:0;position:relative;overflow:hidden;background:${lite ? "#fff;color:#0f0f0f" : "#0f0f0f"}">
+      ${thumb(0, "border-radius:0")}
+      <div style="display:flex;gap:7px;padding:8px 8px">${av(0, 22)}<div style="min-width:0"><div class="t1" style="font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:10px${lite ? ";color:#606060" : ""}">${VIDEOS[0].c}</div></div></div>
+      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;background:${hex8(bg)};color:${inkOn(hex8(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${hex8(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5});font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme" })}
+    </div>`;
+  };
+  return `<div style="display:flex;height:300px;position:relative;overflow:hidden">${panel(false)}${panel(true)}</div>`;
+};
+def("snackbar", "vis", "hide_snackbar");
+def("snackbar", "style", "custom_snackbar_theme custom_snackbar_color_dark custom_snackbar_color_light custom_snackbar_corner_radius custom_snackbar_stroke_color");
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { lchHex, youHue, hexHue, youColor, themeColor, indicatorColor, themeInk, LIGHT_LOOK };
+expose({ statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK,
+  THEME_FIXED_LIGHT: () => THEME_FIXED_LIGHT, THEME_YOU: () => THEME_YOU,
+  ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor, lchHex: () => lchHex,
+  YOU_SEED_HUE: () => YOU_SEED_HUE, youHue: () => youHue, hexHue: () => hexHue, youColor: () => youColor,
+  themeColor: () => themeColor, indicatorColor: () => indicatorColor, themeInk: () => themeInk,
+  THEME_DARK: () => THEME_DARK, LIGHT_LOOK: () => LIGHT_LOOK },
+  { statusBar: v => (statusBar = v), androidColor: v => (androidColor = v), lchHex: v => (lchHex = v),
+  youHue: v => (youHue = v), hexHue: v => (hexHue = v), youColor: v => (youColor = v),
+  themeColor: v => (themeColor = v), indicatorColor: v => (indicatorColor = v), themeInk: v => (themeInk = v) });

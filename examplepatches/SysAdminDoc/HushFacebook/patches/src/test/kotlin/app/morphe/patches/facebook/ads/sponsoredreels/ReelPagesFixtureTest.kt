@@ -12,7 +12,6 @@ import app.morphe.patches.facebook.reels.FOLLOWED_REEL_SECTION_FILTER
 import app.morphe.patches.facebook.reels.THREADS_CARD_ITEM_FILTER
 import app.morphe.patches.facebook.reels.THREADS_CARD_SECTION_FILTER
 import app.morphe.patches.facebook.reels.filterSectionsWithControllerFirst
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -51,11 +50,12 @@ class ReelPagesFixtureTest {
      * last.
      */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to listOf(6 to 5, 7 to 6, 13 to 12),
             "armeabi-v7a" to listOf(6 to 5, 7 to 6, 13 to 12),
             "arm64-v8a-minapi28-storeless" to listOf(7 to 6, 7 to 6, 12 to 11),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf(6 to 5, 7 to 6, 13 to 12)),
     )
 
     private fun pin(bundle: java.io.File, version: String) =
@@ -74,7 +74,7 @@ class ReelPagesFixtureTest {
 
     @Test
     fun `both page filters go on the three page methods of each declared build in v0 and v1`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -127,7 +127,7 @@ class ReelPagesFixtureTest {
      */
     @Test
     fun `the followed reels section filter passes the controller in each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -176,11 +176,12 @@ class ReelPagesFixtureTest {
      * one-item insert (and the page insert) feed the Reels list. 586's three builds have none either.
      */
     private val inserts = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to listOf(6 to 4, null),
             "armeabi-v7a" to listOf(6 to 4, null),
             "arm64-v8a-minapi28-storeless" to listOf(6 to 4, null),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf(6 to 4, null)),
     )
 
     /** The one-item drop at [at]: the item copied into a one-item list in v0, the filter's answer asked if empty. */
@@ -247,11 +248,12 @@ class ReelPagesFixtureTest {
      * build has the same placer, and its appends have 7 registers (page in v4) and 6 (page in v3).
      */
     private val placers = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
             "armeabi-v7a" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
             "arm64-v8a-minapi28-storeless" to ((7 to 4) to setOf(7 to 4, 6 to 3)),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to ((7 to 4) to setOf(8 to 5, 6 to 3))),
     )
 
     /**

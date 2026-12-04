@@ -6,7 +6,7 @@ import app.morphed.extension.twitch.musicfilter.StatusWords;
 /**
  * The song removal pill's words: what song removal is doing right now, in a few words (it sits among the
  * player's own pills), never the song's name; a problem's few words instead while there is one. A countdown is
- * shown as seconds after the words ("Resting 52 s"). The player's Options have the whole sentence.
+ * shown as seconds after the words ("Retrying 6 s"). The player's Options have the whole sentence.
  */
 public final class SongPillText {
     public enum Tone { WORKING, REMOVING, PROBLEM }

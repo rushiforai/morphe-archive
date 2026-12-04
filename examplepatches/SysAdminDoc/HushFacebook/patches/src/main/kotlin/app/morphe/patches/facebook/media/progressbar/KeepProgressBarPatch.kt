@@ -141,6 +141,8 @@ internal const val SMOOTHS_BAR = "$PROGRESS_BAR->smoothsBar()Z"
 internal const val BAR_WAIT_MS = "$PROGRESS_BAR->barWaitMs()J"
 internal const val LIFTS_FOOTER = "$PROGRESS_BAR->liftsFooter()Z"
 internal const val FOOTER_MADE = "$PROGRESS_BAR->footerMade(Ljava/lang/Object;)V"
+internal const val FOOTER_STATUS = "$PROGRESS_BAR->footerStatus(Ljava/lang/Object;)V"
+internal const val PLAYING_ROOM = "$PROGRESS_BAR->playingRoom(F)F"
 
 /** The extension's stub the patch fills with a call to [FOOTER_LIFT_HELPER]. */
 internal const val LIFT_FOOTER_STUB = "liftFooter"
@@ -186,6 +188,12 @@ internal const val END_SCROLL_STUB = "endScroll"
 
 /** The helper the patch adds to the scrubber base, which [END_SCROLL_STUB] calls. */
 internal const val END_SCROLL_HELPER = "hushfacebookEndScroll"
+
+/** The extension's stub the patch fills with the registry's hand-over of the reel a scrubber holds (#632). */
+internal const val HAND_OVER_HELD_STUB = "handOverHeld"
+
+/** The helper the patch adds to the scrubber base, which [HAND_OVER_HELD_STUB] calls. */
+internal const val HAND_OVER_HELD_HELPER = "hushfacebookHandOverHeld"
 internal const val BAR_RELEASED = "$PROGRESS_BAR->barReleased(Ljava/lang/Object;Landroid/view/View;)V"
 internal const val SEEK_BAR_LISTENER = "Landroid/widget/SeekBar\$OnSeekBarChangeListener;"
 internal const val ON_STOP_TRACKING = "onStopTrackingTouch(Landroid/widget/SeekBar;)V"
@@ -396,21 +404,29 @@ val keepProgressBarPatch = patch(
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) },
             classDefByStrings(SCRUBBER_ACTIVE, StringComparisonType.EQUALS)
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) },
-        )
+        ) { classDefByOrNull(it) }
         // The older bottom bar plugin is kept hooked where a build still has it, but needn't exist.
         val pluginHolders = classDefByStrings(REEL_SEEK_BAR_PLUGIN, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         val plugin = if (pluginHolders.isEmpty()) null else reelSeekBarPlugin(pluginHolders)
-        val sizes = plugin?.let { barSizes(it) }
+        val sizes = plugin?.let {
+            barSizes(it) {
+                buildList {
+                    classDefForEachReferencing(types = listOf(it.type)) { owner -> if (!owner.type.startsWith(EXTENSION_CLASSES)) add(owner) }
+                }
+            }
+        }
         val controls = classDefByOrNull(FULLSCREEN_CONTROLS)?.superclass
             ?.let { classDefByOrNull(it) }
             ?: refuse("FeedFullscreenVideoControlsPlugin or the controls class it extends isn't in this APK")
         val timer = fadeTimer(controls)
-        val (extension, hide) = extensionFadeTimer(
+        val controlsHide = extensionFadeTimer(
             classDefByStrings(CONTROLS_EXTENSION, StringComparisonType.EQUALS)
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) },
-        )
-        val (fade, fadeRun) = extensionFadeRunnable(hide) { classDefByOrNull(it) }
+        ) { type ->
+            buildList { classDefForEachReferencing(types = listOf(type)) { owner -> if (!owner.type.startsWith(EXTENSION_CLASSES)) add(owner) } }
+        }
+        val (fade, fadeRun) = extensionFadeRunnable(controlsHide.method, { classDefByOrNull(it) }, controlsHide.post)
         val updater = controlsUpdater(
             classDefByStrings(PLAYER_CONTROL_UPDATE, StringComparisonType.EQUALS)
                 .filterNot { it.type.startsWith(EXTENSION_CLASSES) },
@@ -452,6 +468,8 @@ val keepProgressBarPatch = patch(
         load.method.freeLocalsAt(PATCH, load.at, 3)
         val holderClear = holderClear(progress.base, returns)
         holderClear.method.freeLocalsAt(PATCH, holderClear.store, 2, targets = listOf(holderClear.store + 1))
+        // #632: the extension has the registry hand a scrubber that reloaded on its reel that reel again.
+        val held = heldHandOver(progress.base, load, returns) { classDefByOrNull(it) }
         // Only a mount of the base's own is run virtually, so only then can a class extending it skip it.
         val baseMount = another.mount.definingClass == progress.base.type
         val delay = frameDelay(progress)
@@ -476,6 +494,7 @@ val keepProgressBarPatch = patch(
         val mountHolders = mutableListOf<ClassDef>()
         val scrubberSubclasses = mutableListOf<ClassDef>()
         val barListeners = mutableListOf<ClassDef>()
+        val liftSites = mutableListOf<PlayingLift>()
         // Each list wants a class naming one of these: the scrubber it extends, the listener it
         // implements, a field's type, the updater its constructor takes, or a type in the signature
         // of a method it shares with the scrubber or the base. A folded updater or a signature of
@@ -494,6 +513,7 @@ val keepProgressBarPatch = patch(
             if (SEEK_BAR_LISTENER in it.interfaces) barListeners += it
             if (takesUpdater(it, updater)) controllers += it
             if (it.fields.any { field -> field.type == status.type }) statusOwners += it
+            liftSites += playingLifts(it, status)
             if (it.fields.any { field -> field.type == FUNCTION1 }) visibilityOwners += it
             if (lengthChecks != null && it.type != checksOwner.type &&
                 it.methods.any { method -> method.sameAs(lengthChecks.minimum) || method.sameAs(lengthChecks.short) }
@@ -507,6 +527,7 @@ val keepProgressBarPatch = patch(
         val footer = statusHolder(statusOwners, status)
         checkFooterLift(statusOwners.first { it.type == footer.type }, footer)
         val footerSeek = footerSeek(visibilityOwners, visibility)
+        if (liftSites.isEmpty()) refuse("no Reels footer column adds its paused lift after testing for ${status.visible}")
         if (classDefByOrNull(PROGRESS_BAR)?.methods?.any(::isLiftFooterStub) != true) {
             refuse("$PROGRESS_BAR has no static boolean $LIFT_FOOTER_STUB(Object)")
         }
@@ -517,7 +538,7 @@ val keepProgressBarPatch = patch(
         if (classDefByOrNull(PROGRESS_BAR)?.methods?.any(::isEndScrollStub) != true) {
             refuse("$PROGRESS_BAR has no static boolean $END_SCROLL_STUB(Object)")
         }
-        val scroll = scrollHide(progress)
+        val scroll = scrollHide(progress) { classDefByOrNull(it) }
         checkEndScroll(progress, scroll) { classDefByOrNull(it) }
         checkHandOverAgain(returns, another) { classDefByOrNull(it) }
         val overrides = if (lengthChecks == null) emptyList() else {
@@ -618,16 +639,27 @@ val keepProgressBarPatch = patch(
             liftsWhenAsked(footer, status)
         }
         fillFooterLift(footer)
+        // A later site's hooks go in first, so an earlier one's indices in the same method hold.
+        for (site in liftSites.sortedByDescending { it.test }) {
+            mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }.roomWhilePlaying(site)
+        }
         mutableClassDefBy(footerSeek.type).methods.single { it.sameAs(footerSeek.method) }.keepsOverlayOnPress(footerSeek, visibility)
         fillUpdateAgain(progress)
         fillEndScroll(progress, scroll)
         fillHandOverAgain(returns, another)
+        fillHandOverHeld(progress.base.type, held, returns, load)
         if (plugin != null && sizes != null) {
-            mutableClassDefBy(plugin.type).methods.single { it.sameAs(sizes.shrink) }
-                .fullSizeInstead(plugin.type, sizes.fullSize)
+            sizes.shrink?.let { shrink ->
+                mutableClassDefBy(plugin.type).methods.single { it.sameAs(shrink) }.fullSizeInstead(plugin.type, sizes.fullSize)
+            }
+            sizes.inlined.forEach { inlined ->
+                mutableClassDefBy(inlined.method.definingClass).methods.single { it.sameAs(inlined.method) }
+                    .fullSizeInstead(inlined, plugin.type, sizes.fullSize)
+            }
         }
         mutableClassDefBy(controls.type).methods.single { it.sameAs(timer) }.noTimerWhileKept()
-        mutableClassDefBy(extension.type).methods.single { it.sameAs(hide) }.noHidePostWhileKept()
+        mutableClassDefBy(controlsHide.owner.type).methods.single { it.sameAs(controlsHide.method) }
+            .noHidePostWhileKept(controlsHide.extension)
         mutableClassDefBy(fade.type).methods.single { it.sameAs(fadeRun) }.noTimerWhileKept()
         mutableClassDefBy(hider.type).methods.single { it.sameAs(hiderRun) }.noTimerWhileKept()
         mutableClassDefBy(barType).methods.single { it.sameAs(touch) }.takesTapsToSeek()
@@ -698,7 +730,11 @@ internal fun scrubberBase(looks: ScrubberLooks): String = looks.viewsField.subst
  * look through the scrubber valid. Refuses unless there's exactly one such class with exactly one
  * method of each.
  */
-internal fun vddScrubber(holders: List<ClassDef>, activeHolders: List<ClassDef> = holders): ScrubberLooks {
+internal fun vddScrubber(
+    holders: List<ClassDef>,
+    activeHolders: List<ClassDef> = holders,
+    classOf: (String) -> ClassDef? = { null },
+): ScrubberLooks {
     fun look(holder: ClassDef, string: String) = methodsHolding(holder, string).filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.isEmpty()
     }
@@ -717,7 +753,7 @@ internal fun vddScrubber(holders: List<ClassDef>, activeHolders: List<ClassDef> 
     val scrubber = scrubbers.singleOrNull()
         ?: refuse("expected one class tracing both \"$SCRUBBER_ACTIVE\" and \"$SCRUBBER_PASSIVE\", found ${scrubbers.size}")
     val passive = look(scrubber, SCRUBBER_PASSIVE).single()
-    val (labelHide, fields) = timeLabelHide(scrubber, passive)
+    val (labelHide, fields) = timeLabelHide(scrubber, passive, classOf)
     val (viewsField, labelField) = fields
     val barField = seekBarField(passive, labelField.substringBefore("->"))
     return ScrubberLooks(scrubber.type, active(scrubber)!!, passive, viewsField, labelField, barField, labelHide)
@@ -744,16 +780,28 @@ internal fun seekBarField(passive: Method, views: String): String {
  * abstract base it extends: 582 moved the scrubber's fields and its looks' signatures to a base
  * (`LX/9c4;`, `LX/9d9;` overriding the looks), and its looks read the fields through the base.
  * 588 moved the hide itself out of the look into a static `(scrubber)V` helper of the scrubber
- * (`LX/0DtI;->A0H`), so the helpers the look calls are read with it. Returns the method holding
- * the read and the two fields. Refuses unless that's exactly one field.
+ * (`LX/0DtI;->A0H`), so the helpers the look calls are read with it. 589 keeps those helpers on the
+ * class extending the scrubber that the look casts itself to (`LX/0A4b;`, found through [classOf]),
+ * with more parameters after the scrubber, and reads the label in two of them. Returns the method
+ * that hides the label and the two fields. Refuses unless that's exactly one field.
  */
-internal fun timeLabelHide(scrubber: ClassDef, passive: Method): Pair<Method, Pair<String, String>> {
+internal fun timeLabelHide(
+    scrubber: ClassDef,
+    passive: Method,
+    classOf: (String) -> ClassDef? = { null },
+): Pair<Method, Pair<String, String>> {
     val owners = setOf(scrubber.type) + listOfNotNull(scrubber.superclass)
-    val helpers = passive.implementation!!.instructions.filter { it.opcode == Opcode.INVOKE_STATIC }
+    val helpers = passive.implementation!!.instructions
+        .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
         .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
-        .filter { it.definingClass == scrubber.type && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(scrubber.type) }
-        .mapNotNull { call -> scrubber.methods.singleOrNull { it.name == call.name && it.parameterTypes.map(CharSequence::toString) == listOf(scrubber.type) && it.returnType == "V" } }
-        .distinctBy { it.name }
+        .filter { it.returnType == "V" && it.parameterTypes.firstOrNull()?.toString() == it.definingClass }
+        .mapNotNull { call ->
+            val owner = if (call.definingClass == scrubber.type) scrubber else
+                classOf(call.definingClass)?.takeIf { it.superclass == scrubber.type }
+            val params = call.parameterTypes.map(CharSequence::toString)
+            owner?.methods?.singleOrNull { it.name == call.name && it.parameterTypes.map(CharSequence::toString) == params && it.returnType == "V" }
+        }
+        .distinctBy { "${it.definingClass}->${it.name}" }
     val found = (listOf(passive) + helpers).flatMap { method ->
         val code = method.implementation?.instructions?.toList().orEmpty()
         code.indices.mapNotNull { index ->
@@ -762,15 +810,25 @@ internal fun timeLabelHide(scrubber: ClassDef, passive: Method): Pair<Method, Pa
             if (label != null && views != null && label.type == VIEW_GROUP && views.definingClass in owners &&
                 views.type == label.definingClass
             ) {
-                method to (views.toString() to label.toString())
+                Triple(method, index, views.toString() to label.toString())
             } else {
                 null
             }
         }
-    }.distinctBy { it.second }
-    return found.singleOrNull()
-        ?: refuse("${scrubber.type}->${passive.name} reads ${found.size} view group fields off the scrubber's views, expected the one time label")
+    }
+    val fields = found.map { it.third }.distinct()
+    val field = fields.singleOrNull()
+        ?: refuse("${scrubber.type}->${passive.name} reads ${fields.size} view group fields off the scrubber's views, expected the one time label")
+    // 589 reads the label in two helpers, one fading it in and one hiding it: the hide makes it INVISIBLE (4).
+    val hide = found.firstOrNull { (method, index, _) ->
+        method.implementation!!.instructions.drop(index).take(LABEL_HIDE_REACH).any { (it as? WideLiteralInstruction)?.wideLiteral == INVISIBLE }
+    } ?: found.first()
+    return hide.first to field
 }
+
+/** How far past the label's read its hide sets it INVISIBLE. */
+private const val LABEL_HIDE_REACH = 8
+private const val INVISIBLE = 4L
 
 /** The "most replayed" graph over the scrubber's bar: the views holder's field holding it, and the flag hiding it. */
 internal class GraphHide(val graphField: String, val hiddenField: String)
@@ -1025,7 +1083,8 @@ internal class ReelHandOver(
  * right after the trace with its `move-result-object` and a test of the id, nothing but the
  * instruction before jumping onto that test, the first read of a [base] field afterwards taken off
  * a holder register written before the test and not in between, both registers and the id's at v15
- * or below, and no other return reachable from the test.
+ * or below, no other return reachable from the test, and nothing reached from the test jumping onto
+ * the return (a jump from before the trace, as on 589, never hands over).
  */
 internal fun reelHandOver(holders: List<ClassDef>, base: String): ReelHandOver {
     val methods = holders.distinctBy { it.type }.flatMap { holder ->
@@ -1047,14 +1106,18 @@ internal fun reelHandOver(holders: List<ClassDef>, base: String): ReelHandOver {
     val result = code.getOrNull(idCall + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
         ?: refuse("$where no longer keeps the reel's id")
     val shown = result.registerA
-    val at = idCall + 2
+    // 589 takes the scrubber off its holder between the id and its test (`LX/09YJ;->A03` 18).
+    fun takesBase(instruction: Instruction?) = instruction?.opcode == Opcode.IGET_OBJECT &&
+        ((instruction as ReferenceInstruction).reference as FieldReference).type == base &&
+        (instruction as TwoRegisterInstruction).registerA != shown
+    val at = if (takesBase(code.getOrNull(idCall + 2))) idCall + 3 else idCall + 2
     val test = code.getOrNull(at)
     if (test == null || (test.opcode != Opcode.IF_NEZ && test.opcode != Opcode.IF_EQZ) || (test as OneRegisterInstruction).registerA != shown) {
         refuse("$where no longer tests the reel's id right after reading it")
     }
     val flow = ControlFlow.of(method)
     if (code.indices.any { it != at - 1 && at in flow.normal[it] }) refuse("$where has a jump onto its test of the reel's id")
-    val take = (at until code.size).firstOrNull { index ->
+    val take = (idCall + 2 until code.size).firstOrNull { index ->
         code[index].opcode == Opcode.IGET_OBJECT && ((code[index] as ReferenceInstruction).reference as FieldReference).type == base
     } ?: refuse("$where no longer takes a $base off the scrubber it picked")
     val holder = (code[take] as TwoRegisterInstruction).registerB
@@ -1080,7 +1143,9 @@ internal fun reelHandOver(holders: List<ClassDef>, base: String): ReelHandOver {
     ) {
         refuse("$where no longer closes its trace right before it returns")
     }
-    if (code.indices.any { it != end - 1 && end in flow.normal[it] }) refuse("$where has a jump onto its return")
+    // 589 jumps onto the return from before the trace when there's no scrubber (`LX/09YJ;->A03` 9),
+    // a way that never reaches the test, so only a jump from past the test is refused.
+    if (reached.any { it != end - 1 && end in flow.normal[it] }) refuse("$where has a jump onto its return")
     return ReelHandOver(method, at, shown, holder, scrubber, end)
 }
 
@@ -1105,8 +1170,10 @@ internal fun shortStops(handOver: ReelHandOver): ShortStops {
     val code = method.implementation!!.instructions.toList()
     val flow = ControlFlow.of(method)
     val close = handOver.end - 1
+    // 589 clears a flag of the scrubber on its way out for a reel with no id (`LX/09YJ;->A03` 20).
     val straight = setOf(
         Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32, Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16,
+        Opcode.IPUT_BOOLEAN,
     )
     fun straightToClose(from: Int): Boolean {
         var index = from
@@ -1145,7 +1212,9 @@ internal fun shortStops(handOver: ReelHandOver): ShortStops {
  * field of the registry read into [flag] right before, which when set has the registry's own
  * one-`Integer` method hide every scrubber's bar for the reel's key ([key]) and returns; and its test
  * for a scrubber holder ([noHolder], of [holder]), the reel's own or its default one, which returns at
- * that same `return-void` when there's neither.
+ * that same `return-void` when there's neither. 589's registry (`LX/09YJ;->A03`) has no hide flag
+ * ([hasFlag] false): [test] is then its test of the reel's key, the first thing it does, and [flag]
+ * a free local the hook sets to no.
  */
 internal class RegistryReturns(
     val method: Method,
@@ -1156,6 +1225,7 @@ internal class RegistryReturns(
     val holder: Int,
     /** The registry's field with the default holder. */
     val defaultHolder: String,
+    val hasFlag: Boolean = true,
 )
 
 /** Whether [instruction] calls [method]. */
@@ -1193,7 +1263,8 @@ private fun hideFlagRead(code: List<Instruction>, before: Int): Int? = (0 until 
  * hand-over that only the instruction before reaches, that instruction reading the default holder off
  * a field of the registry into the register tested; and the flag, key and holder sit at v15 or below.
  * The Android 9 build's registry returns there for a reel whose player has no parameters yet too, ahead
- * of the flag.
+ * of the flag. 589 dropped the flag, and with no caller reading one either, [unflaggedRegistry] reads
+ * the hand-over's own method from its test of the reel's key.
  */
 internal fun registryReturns(handOver: ReelHandOver, callers: () -> List<ClassDef>): RegistryReturns {
     val own = handOver.method.implementation!!.instructions.toList()
@@ -1205,9 +1276,10 @@ internal fun registryReturns(handOver: ReelHandOver, callers: () -> List<ClassDe
                 (method to call).takeIf { hideFlagRead(code, call) != null }
             }
         }
+        if (found.isEmpty()) unflaggedRegistry(handOver)?.let { return it }
         found.singleOrNull() ?: refuse(
             "${handOver.method.definingClass}->${handOver.method.name} no longer reads a hide flag ahead of its hand-over, " +
-                "and ${found.size} of its callers do before calling it, expected one",
+                "or opens with its test of the reel's key, and ${found.size} of its callers read the flag before calling it, expected one",
         )
     }
     val where = "${method.definingClass}->${method.name}"
@@ -1233,6 +1305,48 @@ internal fun registryReturns(handOver: ReelHandOver, callers: () -> List<ClassDe
     val holder = (code[noHolder] as OneRegisterInstruction).registerA
     if (maxOf(flag, key, holder) > 15) refuse("$where keeps its flag, the reel's key or the holder past v15")
     return RegistryReturns(method, test, flag, key, noHolder, holder, (code[noHolder - 1] as ReferenceInstruction).reference.toString())
+}
+
+/**
+ * The registry with no hide flag, in [handOver]'s own method (589 `LX/09YJ;->A03`, whose class holds
+ * no boolean): ahead of the hand-over, an `if-eqz` of the reel's key, the method's one Integer
+ * parameter, whose no side reads the default holder off a field of the method's class right before
+ * the test for a holder, which goes to a `return-void` when there's none. The ask's hook goes in at
+ * the key's test with a free local set to no for the flag. Null unless there's one such test, and
+ * nothing but the instruction before jumps onto either test.
+ */
+private fun unflaggedRegistry(handOver: ReelHandOver): RegistryReturns? {
+    val method = handOver.method
+    val where = "${method.definingClass}->${method.name}"
+    val code = method.implementation!!.instructions.toList()
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    if (parameters.any { it == "J" || it == "D" }) return null
+    val keyParameter = parameters.indices.singleOrNull { parameters[it] == "Ljava/lang/Integer;" } ?: return null
+    // Declared parameters fill the last registers, after this for an instance method.
+    val key = method.implementation!!.registerCount - parameters.size + keyParameter
+    val flow = ControlFlow.of(method)
+    fun other(at: Int) = flow.normal[at].singleOrNull { it != at + 1 }
+    fun readsDefault(at: Int): Boolean {
+        val read = code.getOrNull(at - 1) ?: return false
+        return read.opcode == Opcode.IGET_OBJECT && code[at].opcode == Opcode.IF_EQZ &&
+            (read as TwoRegisterInstruction).registerA == (code[at] as OneRegisterInstruction).registerA &&
+            ((read as ReferenceInstruction).reference as FieldReference).definingClass == method.definingClass &&
+            other(at)?.let { code[it].opcode == Opcode.RETURN_VOID } == true
+    }
+    val tests = (0 until handOver.at).filter { at ->
+        code[at].opcode == Opcode.IF_EQZ && (code[at] as OneRegisterInstruction).registerA == key &&
+            other(at)?.let { readsDefault(it + 1) } == true
+    }
+    val test = tests.singleOrNull() ?: return null
+    val noHolder = other(test)!! + 1
+    if (code.indices.any { it != test - 1 && test in flow.normal[it] }) refuse("$where has a jump onto its test of the reel's key")
+    if (code.indices.any { it != noHolder - 1 && noHolder in flow.normal[it] }) refuse("$where has a jump onto its test for a scrubber holder")
+    val holder = (code[noHolder] as OneRegisterInstruction).registerA
+    if (maxOf(key, holder) > 15) refuse("$where keeps the reel's key or the holder past v15")
+    val flag = method.freeLocalsAt(PATCH, test, 1).single()
+    return RegistryReturns(
+        method, test, flag, key, noHolder, holder, (code[noHolder - 1] as ReferenceInstruction).reference.toString(), hasFlag = false,
+    )
 }
 
 /**
@@ -1527,7 +1641,13 @@ internal fun sameLookSkip(selector: Method, stateClass: (String) -> ClassDef?): 
     }
     val flow = ControlFlow.of(selector)
     val target = flow.normal[branch].firstOrNull { it != branch + 1 }
-    if (target == null || code[target].opcode != Opcode.RETURN_VOID) refuse("$where no longer returns on a look the bar has")
+    // 589 inlines the subclass's own tail after the base's part (`LX/0A4V;->A1U` 93): the skip goes
+    // there, where the selector goes for no look at all, rather than to a return.
+    val noLook = code.indices.filter { code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == look }
+        .mapNotNull { test -> flow.normal[test].firstOrNull { it != test + 1 } }
+    if (target == null || (code[target].opcode != Opcode.RETURN_VOID && target !in noLook)) {
+        refuse("$where no longer returns on a look the bar has")
+    }
     if (code.indices.any { it != branch - 1 && branch in flow.normal[it] }) refuse("$where has a jump onto its skip of a look the bar has")
     val state = read.state
     val integers = stateClass(state)?.fields
@@ -2108,15 +2228,24 @@ private fun holderOf(owner: ClassDef, field: String, update: Method, status: See
     return StatusHolder(owner.type, field, update, store, put.registerA, old, self, receiver, handOn, constructor, initialStore, started)
 }
 
-/** The plugin's two size methods. */
-internal class BarSizes(val shrink: Method, val fullSize: Method)
+/** The plugin's two size methods, or its full-size one and the shrinks [inlined] where it's called (589). */
+internal class BarSizes(val shrink: Method?, val fullSize: Method, val inlined: List<InlinedShrink> = emptyList())
+
+/**
+ * A shrink inlined into a method that calls the full-size one (589 `LX/09Fg;->A06` from 49,
+ * `LX/12El;->A06` from 11): where the hook goes ([at], inside the shrink's straight run, ahead of
+ * its thumb), the SeekBar's and the plugin's registers there, a local the hook may borrow, and
+ * where the shrink goes on to once done ([after], its closing goto's target).
+ */
+internal class InlinedShrink(val method: Method, val at: Int, val seekBar: Int, val plugin: Int, val free: Int, val after: Int)
 
 /**
  * The plugin's static `(SeekBar, plugin)V` size methods, both setting the thumb's alpha and whether
  * the bar takes drags: the full-size one loads 255 for the alpha, the shrinking one doesn't.
- * Refuses unless there's exactly one of each.
+ * Refuses unless there's exactly one of each, or, as on 589, the full-size one alone with the
+ * shrink inlined once into each method of [callers] that calls it ([inlinedShrink]).
  */
-internal fun barSizes(plugin: ClassDef): BarSizes {
+internal fun barSizes(plugin: ClassDef, callers: () -> List<ClassDef> = { emptyList() }): BarSizes {
     val sizes = plugin.methods.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.map(CharSequence::toString) == listOf(SEEK_BAR, plugin.type) &&
@@ -2125,6 +2254,14 @@ internal fun barSizes(plugin: ClassDef): BarSizes {
     val (fullSize, shrink) = sizes.partition { method ->
         method.implementation!!.instructions.any { (it as? WideLiteralInstruction)?.wideLiteral == 255L }
     }
+    if (fullSize.size == 1 && shrink.isEmpty()) {
+        val full = fullSize.single()
+        val asking = callers().distinctBy { it.type }.flatMap { owner -> owner.methods.filter { it.calls(full.toString()) } }
+        val inlined = asking.map { method ->
+            inlinedShrink(method, plugin.type) ?: refuse("${method.definingClass}->${method.name} makes the SeekBar full size but has no one shrink inlined")
+        }
+        if (inlined.isNotEmpty()) return BarSizes(null, full, inlined)
+    }
     if (fullSize.size != 1 || shrink.size != 1) {
         refuse(
             "${plugin.type} has ${fullSize.size} method(s) making its SeekBar full size and ${shrink.size} " +
@@ -2132,6 +2269,50 @@ internal fun barSizes(plugin: ClassDef): BarSizes {
         )
     }
     return BarSizes(shrink.single(), fullSize.single())
+}
+
+private val MOVE_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_WIDE, Opcode.MOVE_RESULT_OBJECT)
+private const val GET_THUMB = "Landroid/widget/AbsSeekBar;->getThumb()Landroid/graphics/drawable/Drawable;"
+
+/**
+ * The one shrink of [plugin]'s SeekBar inlined into [method]: the thumb read off the SeekBar, its
+ * alpha set from a constant other than 255, the bar's drags set, a boolean of the plugin stored and
+ * a goto on, run straight from the start of a stretch nothing jumps into past its first instruction.
+ * The hook goes at the stretch's first instruction that isn't a `move-result`, after the first.
+ * Null unless there's exactly one, the SeekBar and the plugin sit in their registers from there and
+ * at v15 or below, and a local is free there.
+ */
+internal fun inlinedShrink(method: Method, plugin: String): InlinedShrink? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val flow = ControlFlow.of(method)
+    val landings = code.indices.flatMap { at -> flow.normal[at].filter { it != at + 1 } + flow.exceptional[at] }.toSet()
+    fun call(at: Int) = (code.getOrNull(at) as? ReferenceInstruction)?.reference?.toString()
+    fun registers(at: Int) = (code[at] as? FiveRegisterInstruction)?.let { listOf(it.registerC, it.registerD).take(it.registerCount) }
+    val found = code.indices.mapNotNull { thumb ->
+        if (call(thumb) != GET_THUMB || code.getOrNull(thumb + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
+        val seekBar = registers(thumb)?.singleOrNull() ?: return@mapNotNull null
+        val drawable = (code[thumb + 1] as OneRegisterInstruction).registerA
+        val alpha = registers(thumb + 2)?.takeIf { call(thumb + 2) == SET_ALPHA && it.first() == drawable }?.get(1) ?: return@mapNotNull null
+        val values = method.writersReaching(thumb + 2, alpha).map { (code.getOrNull(it) as? WideLiteralInstruction)?.wideLiteral }
+        if (values.isEmpty() || values.any { it == null || it == 255L }) return@mapNotNull null
+        if (call(thumb + 3) != SET_ENABLED || registers(thumb + 3)?.first() != seekBar) return@mapNotNull null
+        val store = code.getOrNull(thumb + 4)?.takeIf { it.opcode == Opcode.IPUT_BOOLEAN } as? TwoRegisterInstruction ?: return@mapNotNull null
+        if (((store as ReferenceInstruction).reference as FieldReference).definingClass != plugin) return@mapNotNull null
+        val close = thumb + 5
+        if (code.getOrNull(close)?.opcode !in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)) return@mapNotNull null
+        val after = flow.normal[close].single()
+        var start = thumb
+        while (start > 0 && start !in landings && code[start - 1].opcode.canContinue() && code[start - 1] !is OffsetInstruction) start--
+        val at = (start + 1..thumb).firstOrNull { code[it].opcode !in MOVE_RESULTS } ?: return@mapNotNull null
+        val holder = store.registerB
+        if (seekBar > 15 || holder > 15 || (at until thumb + 4).any { writes(code[it], seekBar) || writes(code[it], holder) }) {
+            return@mapNotNull null
+        }
+        val live = method.liveAcrossInjection(at, listOf(after))
+        val free = (0 until minOf(method.localRegisterCount(), 16)).firstOrNull { it !in live } ?: return@mapNotNull null
+        InlinedShrink(method, at, seekBar, holder, free, after)
+    }
+    return found.singleOrNull()
 }
 
 /**
@@ -2151,18 +2332,79 @@ internal fun fadeTimer(controls: ClassDef): Method {
 }
 
 /**
- * The newer player's controls hide: the one instance `V` method among [holders] (the classes that
- * load [CONTROLS_EXTENSION]) that drops its pending callbacks and posts a runnable.
+ * The newer player's controls hide: the [method] posting it, the class it's a method of ([owner]),
+ * the [extension] class whose Handler it posts on, and the index of that post.
  */
-internal fun extensionFadeTimer(holders: List<ClassDef>): Pair<ClassDef, Method> {
-    val timers = holders.flatMap { holder ->
+internal data class ControlsHide(val owner: ClassDef, val method: Method, val extension: String, val post: Int)
+
+private const val HANDLER = "Landroid/os/Handler;"
+
+/**
+ * The classes the controls extension's name stands for in [holder]: the holder itself where its
+ * name method just returns [CONTROLS_EXTENSION] (588 `LX/0QX5;`), or where Redex merged the video
+ * extensions' name methods into one that picks the name by class (589 `LX/0U6t;->A0I`), the class
+ * the `instance-of` right before the name tests for (589 `LX/0UAX;`).
+ */
+internal fun controlsExtensionTypes(holder: ClassDef): List<String> = methodsHolding(holder, CONTROLS_EXTENSION).flatMap { method ->
+    val code = method.implementation?.instructions?.toList().orEmpty()
+    code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == CONTROLS_EXTENSION }.map { at ->
+        val test = code.getOrNull(at - 1)?.takeIf { it.opcode == Opcode.IF_EQZ } as? OneRegisterInstruction
+        val check = code.getOrNull(at - 2)?.takeIf { it.opcode == Opcode.INSTANCE_OF } as? TwoRegisterInstruction
+        if (test != null && check != null && check.registerA == test.registerA) {
+            ((check as ReferenceInstruction).reference as TypeReference).type
+        } else {
+            holder.type
+        }
+    }
+}.distinct()
+
+/**
+ * The indexes in [method] that post a runnable with a delay on a Handler read from a Handler field
+ * of [extension], and on nothing else.
+ */
+internal fun hidePosts(method: Method, extension: String): List<Int> {
+    val code = method.implementation?.instructions?.toList().orEmpty()
+    return code.indices.filter { at ->
+        val post = code[at]
+        if ((post as? ReferenceInstruction)?.reference?.toString() != POST_DELAYED) return@filter false
+        val handler = (post as? FiveRegisterInstruction)?.registerC ?: (post as? RegisterRangeInstruction)?.startRegister
+            ?: return@filter false
+        val writers = method.writersReaching(at, handler)
+        writers.isNotEmpty() && writers.all { writer ->
+            val read = code.getOrNull(writer)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? ReferenceInstruction
+            (read?.reference as? FieldReference)?.let { it.definingClass == extension && it.type == HANDLER } == true
+        }
+    }
+}
+
+/**
+ * The newer player's controls hide: the one method that drops its pending callbacks and posts a
+ * runnable on the Handler of the class [CONTROLS_EXTENSION] stands for in [holders] (the classes
+ * loading it), once. Up to 588 that's an instance `V` method of the extension itself. On 589 Redex
+ * merged it with other extensions' into a lambda that picks the extension by class
+ * (`LX/0UBv;->invoke`, among four posts), found through the classes [referencing] reads as using a
+ * type.
+ */
+internal fun extensionFadeTimer(holders: List<ClassDef>, referencing: (String) -> List<ClassDef> = { emptyList() }): ControlsHide {
+    val extensions = holders.flatMap(::controlsExtensionTypes).distinct()
+    val own = holders.flatMap { holder ->
         holder.methods.filter {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.calls(POST_DELAYED) &&
                 it.calls(REMOVE_CALLBACKS)
         }.map { holder to it }
     }
-    return timers.singleOrNull()
-        ?: refuse("expected one method of the classes loading \"$CONTROLS_EXTENSION\" to post the controls' hide, found ${timers.size}")
+    val timers = own.ifEmpty {
+        extensions.flatMap { extension ->
+            referencing(extension).distinctBy { it.type }.flatMap { owner ->
+                owner.methods.filter { it.calls(POST_DELAYED) && it.calls(REMOVE_CALLBACKS) }.map { owner to it }
+            }
+        }
+    }
+    val hides = timers.flatMap { (owner, method) ->
+        extensions.flatMap { extension -> hidePosts(method, extension).map { ControlsHide(owner, method, extension, it) } }
+    }
+    return hides.singleOrNull()
+        ?: refuse("expected one post of the controls' hide on the Handler of \"$CONTROLS_EXTENSION\" (${extensions.joinToString()}), found ${hides.size}")
 }
 
 /**
@@ -2177,14 +2419,17 @@ internal fun extensionFadeTimer(holders: List<ClassDef>): Pair<ClassDef, Method>
  * nothing but constructors and that `run()`, with no switch picking among merged runnables (#447).
  * [classOf] reads a class of the APK.
  */
-internal fun extensionFadeRunnable(hide: Method, classOf: (String) -> ClassDef?): Pair<ClassDef, Method> {
+internal fun extensionFadeRunnable(hide: Method, classOf: (String) -> ClassDef?, postAt: Int? = null): Pair<ClassDef, Method> {
     val code = hide.implementation?.instructions?.toList().orEmpty()
-    val post = code.singleOrNull { (it as? ReferenceInstruction)?.reference?.toString() == POST_DELAYED } as? FiveRegisterInstruction
+    val post = (if (postAt != null) code.getOrNull(postAt)?.takeIf { (it as? ReferenceInstruction)?.reference?.toString() == POST_DELAYED }
+        else code.singleOrNull { (it as? ReferenceInstruction)?.reference?.toString() == POST_DELAYED }) as? FiveRegisterInstruction
         ?: refuse("${hide.definingClass}->${hide.name} has no one invoke-virtual of postDelayed")
+    // Where the hide is merged with other posts (589), only a runnable built for the hide's post counts.
+    val reaching = postAt?.let { hide.writersReaching(it, post.registerD).toSet() }
     val types = code.indices.mapNotNull { at ->
         val build = code[at].takeIf { it.opcode == Opcode.NEW_INSTANCE } ?: return@mapNotNull null
         val register = (build as OneRegisterInstruction).registerA
-        if (register != post.registerD) return@mapNotNull null
+        if (register != post.registerD || (reaching != null && at !in reaching)) return@mapNotNull null
         val cached = code.subList(at + 1, minOf(code.size, at + 3)).any {
             it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == register &&
                 ((it as ReferenceInstruction).reference as FieldReference).type == RUNNABLE
@@ -2536,7 +2781,8 @@ internal fun MutableMethod.notesHandOver(handOver: ReelHandOver, looks: Scrubber
 /**
  * At the hand-over's one `return-void` ([ReelHandOver.end]), which every way on from the hook above
  * reaches: ask the extension whether Facebook left the scrubber on the last reel. It needs nothing
- * from the method, so nothing is borrowed, and nothing jumps onto the return.
+ * from the method, so nothing is borrowed. Nothing past the hook jumps onto the return; 589's jump
+ * from before the trace keeps landing on the return itself, past the ask, as it never handed over.
  */
 internal fun MutableMethod.checksHandOver(handOver: ReelHandOver) {
     addInstructions(handOver.end, "invoke-static { }, $LEFT_ON_LAST_REEL")
@@ -2554,7 +2800,7 @@ internal fun MutableMethod.notesShortStops(stops: ShortStops) {
 }
 
 /**
- * At the registry's test of its hide flag ([RegistryReturns.test]), ahead of [notesRegistryAsk]'s
+ * At the registry's test of its hide flag, or of the reel's key (589) ([RegistryReturns.test]), ahead of [notesRegistryAsk]'s
  * hook once it's in: hand the extension the method's own arguments, still as Facebook got them
  * ([checkHandOverAgain]), so a hand-over that stops short for the reel's player can run again.
  */
@@ -2566,10 +2812,12 @@ internal fun MutableMethod.keepsAsk(returns: RegistryReturns) {
  * In the registry's hand-over, between the read of its hide flag and the test of it
  * ([RegistryReturns.test]): hand the extension the flag and the reel's key, both still in their
  * registers, so each call the registry gets is seen ahead of both early returns. Nothing is
- * borrowed, and only the read reaches the test.
+ * borrowed, and only the read reaches the test. A registry with no flag (589) is asked at its test
+ * of the key, with a free local set to no.
  */
 internal fun MutableMethod.notesRegistryAsk(returns: RegistryReturns) {
-    addInstructions(returns.test, "invoke-static { v${returns.flag}, v${returns.key} }, $REGISTRY_ASKS")
+    val no = if (returns.hasFlag) "" else "const/4 v${returns.flag}, 0x0\n"
+    addInstructions(returns.test, "${no}invoke-static { v${returns.flag}, v${returns.key} }, $REGISTRY_ASKS")
 }
 
 /**
@@ -2725,31 +2973,35 @@ internal class ScrollHide(val state: String, val value: String, val stateType: S
  * method of the base that builds a new state without reading that flag (the flag being its
  * argument) and schedules the next update. Refuses unless there's exactly one of each.
  */
-internal fun scrollHide(progress: ProgressUpdate): ScrollHide {
+internal fun scrollHide(progress: ProgressUpdate, classOf: (String) -> ClassDef? = { null }): ScrollHide {
     val base = progress.base.type
     val body = progress.body
     val code = body.implementation!!.instructions.toList()
     val where = "$base->${body.name}"
     val reads = code.indices.mapNotNull { at ->
-        if (at < 3 || code[at].opcode != Opcode.IGET_BOOLEAN) return@mapNotNull null
+        if (at < 2 || code[at].opcode != Opcode.IGET_BOOLEAN) return@mapNotNull null
         val read = code[at] as TwoRegisterInstruction
         val skip = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.IF_NEZ } as? OneRegisterInstruction
-        val cast = code[at - 1].takeIf { it.opcode == Opcode.CHECK_CAST } as? OneRegisterInstruction
-        val result = code[at - 2].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
-        val ask = code[at - 3].takeIf { it.opcode == Opcode.INVOKE_INTERFACE } as? FiveRegisterInstruction
-        if (skip?.registerA != read.registerA || cast == null || result == null || ask == null || ask.registerCount != 1 ||
-            result.registerA != cast.registerA || read.registerB != cast.registerA
+        // 589 asks a static helper taking the flow for the state (`LX/07cL;->A0N`), which does the
+        // ask and the cast itself.
+        val helped = stateHelper(code[at - 2], classOf)
+        val cast = if (helped != null) null else code[at - 1].takeIf { it.opcode == Opcode.CHECK_CAST } as? OneRegisterInstruction
+        val result = code[if (helped != null) at - 1 else at - 2].takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
+        val askAt = if (helped != null) at - 2 else at - 3
+        val ask = code.getOrNull(askAt)?.takeIf { it.opcode == Opcode.INVOKE_INTERFACE || helped != null } as? FiveRegisterInstruction
+        if (skip?.registerA != read.registerA || (cast == null && helped == null) || result == null || ask == null || ask.registerCount != 1 ||
+            (cast != null && result.registerA != cast.registerA) || read.registerB != result.registerA
         ) {
             return@mapNotNull null
         }
-        val stateType = code[at - 1].reference() ?: return@mapNotNull null
+        val stateType = helped?.second ?: code[at - 1].reference() ?: return@mapNotNull null
         val flag = (read as ReferenceInstruction).reference as FieldReference
-        val value = (ask as ReferenceInstruction).reference as MethodReference
+        val value = helped?.first ?: (ask as ReferenceInstruction).reference as MethodReference
         if (flag.definingClass != stateType || value.returnType != "Ljava/lang/Object;" || value.parameterTypes.isNotEmpty()) {
             return@mapNotNull null
         }
         // The flow is the one the base's own field holds, read into the register the ask is made on.
-        val load = body.writersReaching(at - 3, ask.registerC).singleOrNull()?.let { code.getOrNull(it) }
+        val load = body.writersReaching(askAt, ask.registerC).singleOrNull()?.let { code.getOrNull(it) }
         val field = (load?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? ReferenceInstruction)?.reference as? FieldReference
         if (field == null || field.definingClass != base || field.type != value.definingClass) return@mapNotNull null
         ScrollHide(field.toString(), value.toString(), stateType, flag.toString(), body)
@@ -2776,6 +3028,35 @@ internal fun scrollHide(progress: ProgressUpdate): ScrollHide {
     val setter = setters.singleOrNull()
         ?: refuse("$base has ${setters.size} methods setting ${found.flag} from their flag and scheduling the update, expected one")
     return ScrollHide(found.state, found.value, found.stateType, found.flag, setter)
+}
+
+/**
+ * When [instruction] calls a static helper that only asks the flow it takes for its `()Object` value
+ * and casts it (589 `LX/07cL;->A0N`), the flow's call and the state class; otherwise null.
+ */
+private fun stateHelper(instruction: Instruction, classOf: (String) -> ClassDef?): Pair<MethodReference, String>? {
+    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (instruction.opcode != Opcode.INVOKE_STATIC || call.parameterTypes.size != 1 || !call.returnType.startsWith("L")) return null
+    val helper = classOf(call.definingClass)?.methods?.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.name == call.name && it.returnType == call.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+    }?.implementation ?: return null
+    val steps = helper.instructions.toList()
+    if (steps.size != 4) return null
+    val ask = steps[0] as? FiveRegisterInstruction ?: return null
+    val value = (steps[0] as ReferenceInstruction).reference as? MethodReference ?: return null
+    val result = steps[1] as? OneRegisterInstruction ?: return null
+    val cast = steps[2] as? OneRegisterInstruction ?: return null
+    val back = steps[3] as? OneRegisterInstruction ?: return null
+    val held = result.registerA
+    if (ask.opcode != Opcode.INVOKE_INTERFACE || ask.registerCount != 1 || ask.registerC != helper.registerCount - 1 ||
+        value.parameterTypes.isNotEmpty() || value.returnType != "Ljava/lang/Object;" ||
+        steps[1].opcode != Opcode.MOVE_RESULT_OBJECT || steps[2].opcode != Opcode.CHECK_CAST || cast.registerA != held ||
+        steps[2].reference() != call.returnType || steps[3].opcode != Opcode.RETURN_OBJECT || back.registerA != held
+    ) {
+        return null
+    }
+    return value to call.returnType
 }
 
 /** Whether [method] is the extension's [END_SCROLL_STUB]: static, boolean, taking one Object. */
@@ -2959,6 +3240,274 @@ internal fun BytecodePatchContext.fillHandOverAgain(returns: RegistryReturns, an
             iput-object p1, p0, ${another.info}
         """,
     )
+}
+
+/**
+ * What the scrubber base's helper for #632 needs to run the registry's hand-over on a scrubber of its
+ * own: the load's way to the registry, a static from the scrubber to a context ([context]) and a static
+ * from that context and the registry's id ([id]) to the registry ([lookup]); the registry's hide flag
+ * ([hideFlag]); and the fields of the base, or a class it extends, holding the registry's arguments:
+ * the session, the reel, the host, the surface, the player origin and the reel's index (an Integer).
+ */
+internal class HeldHandOver(
+    val context: String,
+    val lookup: String,
+    val id: Int,
+    /** Null on 589, whose registry has none. */
+    val hideFlag: String?,
+    val session: String,
+    val reel: String,
+    val host: String,
+    val surface: String,
+    val origin: String,
+    val index: String,
+)
+
+/**
+ * 589's load (`LX/0A4V;->onLoad`) stores its holder in what a static of its own class answers on the
+ * scrubber (`LX/0A4V;->A04`), which finds the registry the way 588's load does inline and casts it.
+ * That static, the index of its cast and the register holding the scrubber there, or null unless the
+ * registry at [store] in [method] comes from such a call on [self] and [classOf] has it.
+ */
+private fun registryFinder(
+    method: Method,
+    store: Int,
+    registry: Int,
+    self: Int,
+    registryType: String,
+    classOf: (String) -> ClassDef?,
+): Triple<Method, Int, Int>? {
+    val code = method.implementation!!.instructions.toList()
+    val result = method.writersReaching(store, registry).singleOrNull()
+        ?.takeIf { it > 0 && code[it].opcode == Opcode.MOVE_RESULT_OBJECT } ?: return null
+    val call = code[result - 1] as? FiveRegisterInstruction ?: return null
+    val called = (code[result - 1] as ReferenceInstruction).reference as? MethodReference ?: return null
+    if (code[result - 1].opcode != Opcode.INVOKE_STATIC || call.registerCount != 1 || call.registerC != self ||
+        method.writersReaching(result - 1, self) != listOf(-1) || called.returnType != registryType ||
+        called.definingClass != method.definingClass || called.parameterTypes.map(CharSequence::toString) != listOf(method.definingClass)
+    ) {
+        return null
+    }
+    val finder = classOf(called.definingClass)?.methods?.singleOrNull {
+        it.name == called.name && it.returnType == registryType &&
+            it.parameterTypes.map(CharSequence::toString) == listOf(method.definingClass) && AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: return null
+    val finderCode = finder.implementation?.instructions?.toList() ?: return null
+    val back = finderCode.indices.singleOrNull { finderCode[it].opcode == Opcode.RETURN_OBJECT } ?: return null
+    val cast = finder.writersReaching(back, (finderCode[back] as OneRegisterInstruction).registerA).singleOrNull()
+        ?.takeIf { it > 0 && finderCode[it].opcode == Opcode.CHECK_CAST && finderCode[it].reference() == registryType } ?: return null
+    return Triple(finder, cast, finder.implementation!!.registerCount - 1)
+}
+
+/**
+ * Finds the [HeldHandOver] for [base], whose [load] stores the scrubber's own holder as the registry's
+ * default, and whose registry hands a reel over in [returns]' method. The registry is the one the load
+ * stores in: a cast of what a static `(Context, int)` call answers on a constant and on what a static
+ * `(View)` call answers on the scrubber, in the load or (589) in a static of its own it calls on the
+ * scrubber ([registryFinder]). The reel, host and index fields are the ones the registry stores
+ * its arguments in (the index boxed), and the session, surface and origin fields the one field of each
+ * argument's type in [base] and the classes it extends that [classOf] has. Refuses unless each part is
+ * there once and every field is public or [base]'s own.
+ */
+internal fun heldHandOver(base: ClassDef, load: ScrubberLoad, returns: RegistryReturns, classOf: (String) -> ClassDef?): HeldHandOver {
+    val method = load.method
+    val where = "${method.definingClass}->${method.name}"
+    if (!AccessFlags.PUBLIC.isSet(base.accessFlags)) refuse("${base.type}, which the extension calls for the registry's hand-over, isn't public")
+    val code = method.implementation!!.instructions.toList()
+    val registryType = returns.method.definingClass
+    val types = returns.method.parameterTypes.map(CharSequence::toString)
+    val registryAccess = returns.method.accessFlags
+    if (types.size != HAND_OVER_PARAMETERS || types[0] != "Landroid/content/Context;" || types[6] != "Ljava/lang/Integer;" || types[7] != "I" ||
+        returns.method.returnType != "V" || AccessFlags.STATIC.isSet(registryAccess) || AccessFlags.PRIVATE.isSet(registryAccess) ||
+        returns.method.name == "<init>"
+    ) {
+        refuse("$registryType->${returns.method.name} is no longer a void (Context, ..., Integer, int) method the scrubber can call")
+    }
+    fun writer(at: Int, register: Int, opcode: Opcode) =
+        method.writersReaching(at, register).singleOrNull()?.takeIf { it > 0 && code[it].opcode == opcode }
+    val store = code.indices.singleOrNull { code[it].opcode == Opcode.IPUT_OBJECT && code[it].reference() == returns.defaultHolder }
+        ?: refuse("$where no longer stores the registry's default holder ${returns.defaultHolder} once")
+    val registry = (code[store] as TwoRegisterInstruction).registerB
+    val self = method.implementation!!.registerCount - 1 -
+        method.parameterTypes.map { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }.sum()
+    val (finder, cast, scrubber) = writer(store, registry, Opcode.CHECK_CAST)?.takeIf { code[it].reference() == registryType }
+        ?.let { Triple(method, it, self) }
+        ?: registryFinder(method, store, registry, self, registryType, classOf)
+        ?: refuse("$where no longer stores its holder in a $registryType it has just cast")
+    val finderCode = finder.implementation!!.instructions.toList()
+    fun finderWriter(at: Int, register: Int, opcode: Opcode) =
+        finder.writersReaching(at, register).singleOrNull()?.takeIf { it > 0 && finderCode[it].opcode == opcode }
+    val found = finderWriter(cast, (finderCode[cast] as OneRegisterInstruction).registerA, Opcode.MOVE_RESULT_OBJECT)
+        ?: refuse("$where no longer casts a call's answer as the registry")
+    val lookupCall = finderCode[found - 1] as? FiveRegisterInstruction
+    val lookup = (finderCode[found - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    if (finderCode[found - 1].opcode != Opcode.INVOKE_STATIC || lookupCall == null || lookupCall.registerCount != 2 || lookup == null ||
+        lookup.parameterTypes.map(CharSequence::toString) != listOf("Landroid/content/Context;", "I") || lookup.returnType != "Ljava/lang/Object;"
+    ) {
+        refuse("$where no longer finds the registry with a static (Context, int) call")
+    }
+    val idAt = finder.writersReaching(found - 1, lookupCall.registerD).singleOrNull()
+    val id = idAt?.takeIf { it >= 0 && finderCode[it].opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16) }
+        ?.let { (finderCode[it] as NarrowLiteralInstruction).narrowLiteral }
+        ?: refuse("$where no longer asks for the registry by a constant id")
+    val contextAt = finderWriter(found - 1, lookupCall.registerC, Opcode.MOVE_RESULT_OBJECT)
+        ?: refuse("$where no longer asks for the registry with a context a call answers")
+    val contextCall = finderCode[contextAt - 1] as? FiveRegisterInstruction
+    val context = (finderCode[contextAt - 1] as? ReferenceInstruction)?.reference as? MethodReference
+    if (finderCode[contextAt - 1].opcode != Opcode.INVOKE_STATIC || contextCall == null || contextCall.registerCount != 1 || context == null ||
+        context.parameterTypes.map(CharSequence::toString) != listOf("Landroid/view/View;") || context.returnType != "Landroid/content/Context;" ||
+        contextCall.registerC != scrubber || finder.writersReaching(contextAt - 1, scrubber) != listOf(-1)
+    ) {
+        refuse("$where no longer takes the registry's context from the scrubber with a static (View) call")
+    }
+
+    val registryCode = returns.method.implementation!!.instructions.toList()
+    val basePackage = base.type.substringBeforeLast('/')
+    fun reachable(flags: Int, owner: String) = owner == base.type || !AccessFlags.PRIVATE.isSet(flags) &&
+        (AccessFlags.PUBLIC.isSet(flags) || AccessFlags.PROTECTED.isSet(flags) || owner.substringBeforeLast('/') == basePackage)
+    // 589's registry has no hide flag to read ([RegistryReturns.hasFlag]).
+    val hideFlag = if (!returns.hasFlag) null else {
+        val flag = registryCode[returns.test - 1].reference()?.takeIf { it.substringBefore("->") == registryType }
+            ?: refuse("$registryType's hide flag is no longer a field of its own")
+        val hideField = classOf(registryType)?.fields?.singleOrNull { "${it.definingClass}->${it.name}:${it.type}" == flag }
+            ?: refuse("$flag, $registryType's hide flag, went missing")
+        if (!reachable(hideField.accessFlags, registryType)) refuse("$flag, $registryType's hide flag, isn't for the scrubber to read")
+        flag
+    }
+    val chain = generateSequence(base) { owner -> owner.superclass?.let(classOf) }.take(32).toList()
+    val owners = chain.map { it.type }.toSet()
+    fun usable(field: String, what: String): String {
+        val owner = chain.firstOrNull { it.type == field.substringBefore("->") }
+        val declared = owner?.fields?.singleOrNull { "${it.definingClass}->${it.name}:${it.type}" == field }
+            ?: refuse("$field, the scrubber's $what, isn't a field of ${base.type} or a class it extends")
+        if (AccessFlags.STATIC.isSet(declared.accessFlags)) refuse("$field, the scrubber's $what, is static")
+        if (!reachable(declared.accessFlags, declared.definingClass)) refuse("$field, the scrubber's $what, isn't for the scrubber to read")
+        return field
+    }
+    fun onlyField(type: String, what: String): String {
+        val fields = chain.flatMap { owner -> owner.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type } }
+        val field = fields.singleOrNull()
+            ?: refuse("${base.type} and the classes it extends hold ${fields.size} field(s) of $type for the scrubber's $what, expected one")
+        return usable("${field.definingClass}->${field.name}:${field.type}", what)
+    }
+    val first = returns.method.implementation!!.registerCount - HAND_OVER_PARAMETERS
+    fun unchanged(at: Int, register: Int) = returns.method.writersReaching(at, register) == listOf(-1)
+    fun stored(argument: Int, what: String): String {
+        val register = first + argument
+        val fields = registryCode.indices.filter { at ->
+            registryCode[at].opcode == Opcode.IPUT_OBJECT && (registryCode[at] as TwoRegisterInstruction).registerA == register &&
+                unchanged(at, register)
+        }.mapNotNull { registryCode[it].reference() }
+            .filter { it.substringBefore("->") in owners && it.substringAfter(":") == types[argument] }.distinct()
+        val field = fields.singleOrNull()
+            ?: refuse("${registryType}->${returns.method.name} stores its $what in ${fields.size} field(s) of the scrubber, expected one")
+        return usable(field, what)
+    }
+    val index = first + HAND_OVER_PARAMETERS - 1
+    val boxes = registryCode.indices.filter { at ->
+        val field = registryCode[at].reference()
+        if (registryCode[at].opcode != Opcode.IPUT_OBJECT || field == null || field.substringBefore("->") !in owners ||
+            field.substringAfter(":") != "Ljava/lang/Integer;"
+        ) {
+            return@filter false
+        }
+        val result = returns.method.writersReaching(at, (registryCode[at] as TwoRegisterInstruction).registerA).singleOrNull()
+        val box = result?.let { registryCode.getOrNull(it - 1) }
+        result != null && registryCode[result].opcode == Opcode.MOVE_RESULT_OBJECT && box != null && box.opcode == Opcode.INVOKE_STATIC &&
+            box.reference() == "Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;" &&
+            (box as FiveRegisterInstruction).registerC == index && unchanged(result - 1, index)
+    }.mapNotNull { registryCode[it].reference() }.distinct()
+    val boxed = boxes.singleOrNull()
+        ?: refuse("${registryType}->${returns.method.name} stores its reel's index boxed in ${boxes.size} field(s) of the scrubber, expected one")
+    return HeldHandOver(
+        context = context.toString(),
+        lookup = lookup.toString(),
+        id = id,
+        hideFlag = hideFlag,
+        session = onlyField(types[1], "session"),
+        reel = stored(2, "reel"),
+        host = stored(3, "host"),
+        surface = onlyField(types[4], "surface"),
+        origin = onlyField(types[5], "player origin"),
+        index = usable(boxed, "reel's index"),
+    )
+}
+
+/** Whether [method] is the extension's [HAND_OVER_HELD_STUB]: static, void, taking one Object. */
+internal fun isHandOverHeldStub(method: Method) = method.name == HAND_OVER_HELD_STUB &&
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
+    method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+
+/**
+ * The helper on the scrubber base for #632: the registry's hand-over of the reel the scrubber it's
+ * handed holds, run as the registry runs it on a swipe, on the scrubber's own session, reel, host,
+ * surface, origin and index with no key, so the registry takes its default holder, which is the
+ * scrubber's own for the call and what it was after. A registry with its hide flag set (589's has none), or a scrubber
+ * with no reel, surface or player origin to hand over, is left alone.
+ * Ten locals: the registry and its nine arguments' worth in v0 to v8, the old default in v9.
+ */
+internal fun handOverHeldHelper(base: String, held: HeldHandOver, returns: RegistryReturns, load: ScrubberLoad): MutableMethod {
+    val registry = returns.method
+    return ImmutableMethod(
+        base,
+        HAND_OVER_HELD_HELPER,
+        listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+        "V",
+        AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+        null,
+        null,
+        MutableMethodImplementation(11),
+    ).toMutable().apply {
+        addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, $base
+                invoke-static { p0 }, ${held.context}
+                move-result-object v1
+                const v0, ${held.id}
+                invoke-static { v1, v0 }, ${held.lookup}
+                move-result-object v0
+                check-cast v0, ${registry.definingClass}
+                ${held.hideFlag?.let { "iget-boolean v2, v0, $it\n                if-nez v2, :hidden" }.orEmpty()}
+                iget-object v2, p0, ${held.session}
+                iget-object v3, p0, ${held.reel}
+                if-eqz v3, :hidden
+                iget-object v4, p0, ${held.host}
+                iget-object v5, p0, ${held.surface}
+                if-eqz v5, :hidden
+                iget-object v6, p0, ${held.origin}
+                if-eqz v6, :hidden
+                const/4 v7, 0x0
+                iget-object v8, p0, ${held.index}
+                if-eqz v8, :first
+                invoke-virtual { v8 }, Ljava/lang/Integer;->intValue()I
+                move-result v8
+                goto :call
+                :first
+                const/4 v8, 0x0
+                :call
+                iget-object v9, v0, ${returns.defaultHolder}
+                iget-object p0, p0, ${load.ownHolder}
+                iput-object p0, v0, ${returns.defaultHolder}
+                invoke-virtual/range { v0 .. v8 }, ${registry.definingClass}->${registry.name}(${registry.parameterTypes.joinToString("")})V
+                iput-object v9, v0, ${returns.defaultHolder}
+                :hidden
+                return-void
+            """,
+        )
+    }
+}
+
+/**
+ * Adds [handOverHeldHelper] to the scrubber [base] and fills the extension's [HAND_OVER_HELD_STUB]
+ * with a call to it.
+ */
+internal fun BytecodePatchContext.fillHandOverHeld(base: String, held: HeldHandOver, returns: RegistryReturns, load: ScrubberLoad) {
+    val owner = mutableClassDefBy(base)
+    if (owner.methods.none { it.name == HAND_OVER_HELD_HELPER }) owner.methods.add(handOverHeldHelper(base, held, returns, load))
+    val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isHandOverHeldStub)
+        ?: refuse("$PROGRESS_BAR has no static void $HAND_OVER_HELD_STUB(Object)")
+    stub.addInstructions(0, "invoke-static { p0 }, $base->$HAND_OVER_HELD_HELPER(Ljava/lang/Object;)V")
 }
 
 /**
@@ -3499,6 +4048,179 @@ internal fun BytecodePatchContext.fillFooterLift(holder: StatusHolder) {
 }
 
 /**
+ * Where a Reels footer column works out the lift it adds under itself (588 `LX/09rv;->A0A` for the
+ * caption, `LX/09rk;->A00` for the buttons): [test], an `if-ne` of the footer status in [status]
+ * against [SeekBarStatus.visible], jumps on to [zero], a `const/4` of 0 into [lift], no lift. A
+ * paused reel's lift comes from [liftCall] at [call], a static call taking the column's context
+ * from [env], which moves its answer into [lift] too and jumps back to the instruction after
+ * [zero], where the column adds it.
+ *
+ * The footer builder (588 `LX/09qg;->A1B`, 589 `LX/09Lu;->A18`) lifts the whole footer itself, as
+ * its pause caption lift, and that's the lift the S22's caption shows (#649). Its test compares a
+ * copy of VISIBLE, and its zero runs on into a `move` and a `sub-float/2addr` that empty [lift]
+ * ([builder]). After its paused lift's call come Facebook's own tests of it, which jump onto that
+ * `move` to drop the lift or onto the subtraction to keep it. A playing reel's lift fails them.
+ */
+internal class PlayingLift(
+    val type: String,
+    val method: Method,
+    val test: Int,
+    val status: Int,
+    val zero: Int,
+    val lift: Int,
+    val call: Int,
+    val liftCall: String,
+    val env: Int,
+    val builder: Boolean,
+)
+
+private val gotos = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+
+private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+private val plainMoves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
+
+/**
+ * Whether [zero], a `const/4` of 0 into [lift], runs on into `move vS, lift` and `sub-float/2addr
+ * lift, vS`, with vS one a `const/16` can write.
+ */
+private fun rezeroes(code: List<Instruction>, zero: Int, lift: Int): Boolean {
+    val move = code.getOrNull(zero + 1) ?: return false
+    val subtract = code.getOrNull(zero + 2) ?: return false
+    if (move.opcode !in plainMoves || subtract.opcode != Opcode.SUB_FLOAT_2ADDR) return false
+    val spare = (move as TwoRegisterInstruction).registerA
+    subtract as TwoRegisterInstruction
+    return spare != lift && spare < 256 && move.registerB == lift && subtract.registerA == lift && subtract.registerB == spare
+}
+
+/**
+ * A footer builder's tests of its paused lift, from [from] to the `goto` that ends them: code that
+ * runs straight on, with no return, throw or switch, whose every jump lands on the `move` or the
+ * subtraction after [zero]. Null for anything else.
+ */
+private fun liftTests(code: List<Instruction>, from: Int, zero: Int): IntRange? {
+    val exits = setOf(zero + 1, zero + 2)
+    for (at in from until minOf(from + 32, code.size)) {
+        val opcode = code[at].opcode
+        if (opcode in gotos) return (from..at).takeIf { branchTarget(code, at) in exits }
+        if (opcode == Opcode.THROW || opcode == Opcode.PACKED_SWITCH || opcode == Opcode.SPARSE_SWITCH ||
+            opcode in returns
+        ) return null
+        val target = branchTarget(code, at)
+        if (target != null && target !in exits) return null
+    }
+    return null
+}
+
+private val returns = setOf(Opcode.RETURN, Opcode.RETURN_VOID, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE)
+
+/**
+ * The footer columns' lifts in [owner] ([PlayingLift]): each load of [SeekBarStatus.visible] that
+ * the next instruction or the one after tests the status against in an `if-ne`, jumping ahead to a
+ * `const/4` of 0, where the method has one static float call of one object, whose answer is moved
+ * into the zero's register and followed by a jump to the instruction after the zero. Nothing may
+ * jump onto the test, so the hook in front of it sees every status, and the context the call takes
+ * must be the one that reaches the zero, so the hook can hand it the same.
+ *
+ * The footer builder's test may compare a copy of VISIBLE made right after the load, and its call is
+ * followed by [liftTests] instead of the jump back. Its zero sits in no try block, so the calls the
+ * hook makes there can't throw into a handler Facebook never reaches from it.
+ */
+internal fun playingLifts(owner: ClassDef, status: SeekBarStatus): List<PlayingLift> = owner.methods.flatMap { method ->
+    val code = method.code()
+    if (code.none { it.opcode == Opcode.SGET_OBJECT && it.reference() == status.visible }) return@flatMap emptyList()
+    val targets = branchTargets(code)
+    code.indices.mapNotNull { at -> playingLift(owner.type, method, code, targets, at, status) }
+}
+
+private fun playingLift(
+    type: String,
+    method: Method,
+    code: List<Instruction>,
+    targets: Set<Int>,
+    at: Int,
+    status: SeekBarStatus,
+): PlayingLift? {
+    val load = code[at]
+    if (load.opcode != Opcode.SGET_OBJECT || load.reference() != status.visible) return null
+    val visible = (load as OneRegisterInstruction).registerA
+    // The footer builder tests a copy (588 `move-object/from16 v2, v25`).
+    val copy = code.getOrNull(at + 1)?.takeIf { it.opcode in objectMoves && (it as TwoRegisterInstruction).registerB == visible }
+    val compared = (copy as? TwoRegisterInstruction)?.registerA ?: visible
+    val test = (at + 1..minOf(at + 2, code.lastIndex)).firstOrNull { code[it].opcode == Opcode.IF_NE } ?: return null
+    val between = (at + 1 until test).filter { code[it] !== copy }
+    if (between.any { writes(code[it], visible) || writes(code[it], compared) } || test in targets) return null
+    val compare = code[test] as TwoRegisterInstruction
+    val held = when (compared) {
+        compare.registerA -> compare.registerB
+        compare.registerB -> compare.registerA
+        else -> return null
+    }
+    if (held == compared || held == visible) return null
+    val zero = branchTarget(code, test)?.takeIf { it > test } ?: return null
+    val constant = code[zero]
+    if (constant.opcode != Opcode.CONST_4 || (constant as NarrowLiteralInstruction).narrowLiteral != 0) return null
+    val lift = (constant as OneRegisterInstruction).registerA
+    val builder = rezeroes(code, zero, lift)
+    val calls = code.indices.filter { call ->
+        val reference = (code[call] as? ReferenceInstruction)?.reference as? MethodReference
+        val argument = liftArgument(code[call])
+        val moved = code.getOrNull(call + 1)
+        val back = code.getOrNull(call + 2)
+        reference != null && argument != null && reference.returnType == "F" && reference.parameterTypes.size == 1 &&
+            reference.parameterTypes[0].startsWith("L") &&
+            moved?.opcode == Opcode.MOVE_RESULT && (moved as OneRegisterInstruction).registerA == lift &&
+            if (builder) back != null && back.opcode !in gotos && liftTests(code, call + 2, zero) != null
+            else back?.opcode in gotos && branchTarget(code, call + 2) == zero + 1
+    }
+    val call = calls.singleOrNull() ?: return null
+    val env = liftArgument(code[call])!!
+    if (method.writersReaching(zero, env) != method.writersReaching(call, env)) return null
+    if (builder && ControlFlow.of(method).exceptional[zero].isNotEmpty()) return null
+    return PlayingLift(type, method, test, held, zero, lift, call, code[call].reference()!!, env, builder)
+}
+
+/** The one register a static call of one argument hands on, in either form, or null for anything else. */
+private fun liftArgument(instruction: Instruction): Int? = when (instruction.opcode) {
+    Opcode.INVOKE_STATIC -> (instruction as FiveRegisterInstruction).takeIf { it.registerCount == 1 }?.registerC
+    Opcode.INVOKE_STATIC_RANGE -> (instruction as RegisterRangeInstruction).takeIf { it.registerCount == 1 }?.startRegister
+    else -> null
+}
+
+/**
+ * #649: a Reels footer column asks the extension what to add where it adds no lift. The status goes
+ * to [FOOTER_STATUS] ahead of its test against VISIBLE, and the zero becomes the column's paused lift,
+ * from Facebook's own call with the same context, handed to [PLAYING_ROOM], whose answer is what the
+ * column adds: Facebook's 0 unless the bar is kept and, with the time off, the status was a playing
+ * reel's HIDDEN, or with the time on, it was anything but DRAGGING, as a short reel's footer never
+ * turns VISIBLE (#646). The test still lands on the zero's place, and the paused lift's jump back still lands
+ * on the add, now after the hook.
+ *
+ * In the footer builder the `move` and subtraction after the zero would empty the answer, and
+ * Facebook's own tests after the paused lift's call drop a playing reel's lift (on the S22 the room
+ * went through them and the caption never moved), so the hook zeroes the `move`'s register itself
+ * and jumps straight onto the subtraction, the path a kept paused lift takes. The columns' room never
+ * moved the S22's caption, and with both asked it still sat where the builder's room alone put it.
+ */
+internal fun MutableMethod.roomWhilePlaying(site: PlayingLift) {
+    val subtract = if (site.builder) getInstruction(site.zero + 2) else null
+    val spare = if (site.builder) getInstruction<TwoRegisterInstruction>(site.zero + 1).registerA else 0
+    replaceInstruction(site.zero, "invoke-static/range { v${site.env} .. v${site.env} }, ${site.liftCall}")
+    val asked = """
+            move-result v${site.lift}
+            invoke-static/range { v${site.lift} .. v${site.lift} }, $PLAYING_ROOM
+            move-result v${site.lift}
+        """
+    if (subtract == null) {
+        addInstructions(site.zero + 1, asked)
+    } else {
+        val zeroed = if (spare < 16) "const/4 v$spare, 0x0" else "const/16 v$spare, 0x0"
+        addInstructionsWithLabels(site.zero + 1, asked + "$zeroed\ngoto :kept\n", ExternalLabel("kept", subtract))
+    }
+    addInstructions(site.test, "invoke-static/range { v${site.status} .. v${site.status} }, $FOOTER_STATUS")
+}
+
+/**
  * First thing in the method that shrinks the bar: while the extension keeps it, call [fullSize]
  * with the same two arguments and return, so the bar is made full size instead. Otherwise
  * Facebook's own code runs from its first instruction.
@@ -3519,6 +4241,26 @@ internal fun MutableMethod.fullSizeInstead(plugin: String, fullSize: Method) {
 }
 
 /**
+ * The same for a shrink [inlined] into its caller (589): while the bar is kept, the SeekBar is made
+ * full size and the caller goes on where the shrink would have, past it. The hook goes where nothing
+ * jumps, and the local it borrows is dead on both ways out.
+ */
+internal fun MutableMethod.fullSizeInstead(inlined: InlinedShrink, plugin: String, fullSize: Method) {
+    addInstructionsWithLabels(
+        inlined.at,
+        """
+            invoke-static { }, $KEEPS_REEL_BAR
+            move-result v${inlined.free}
+            if-eqz v${inlined.free}, :facebook
+            invoke-static { v${inlined.seekBar}, v${inlined.plugin} }, $plugin->${fullSize.name}($SEEK_BAR$plugin)V
+            goto :after
+        """,
+        ExternalLabel("facebook", getInstruction(inlined.at)),
+        ExternalLabel("after", getInstruction(inlined.after)),
+    )
+}
+
+/**
  * The newer player's controls hide: its one [POST_DELAYED] call becomes a call to the extension
  * with the same registers, which posts the hide unless the controls are kept. Nothing else in the
  * method changes, so branches that jump there still land on it. On 586 Redex merged the controls
@@ -3526,9 +4268,10 @@ internal fun MutableMethod.fullSizeInstead(plugin: String, fullSize: Method) {
  * class (`LX/0YE3;->A0J`), and a return at its top stopped every one of them while the switch was
  * on, which left a live video's chat folded away (#447).
  */
-internal fun MutableMethod.noHidePostWhileKept() {
+internal fun MutableMethod.noHidePostWhileKept(extension: String? = null) {
     val code = implementation!!.instructions.toList()
-    val posts = code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == POST_DELAYED }
+    val posts = if (extension != null) hidePosts(this, extension)
+        else code.indices.filter { (code[it] as? ReferenceInstruction)?.reference?.toString() == POST_DELAYED }
     val index = posts.singleOrNull()
         ?: refuse("$definingClass->$name posts ${posts.size} runnables with a delay, expected the one controls hide")
     val post = code[index]

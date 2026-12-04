@@ -142,6 +142,8 @@ jobs:
               b"getDuolingoRemoveVideoCallPathNodesPatch",
               b"app/template/patches/duolingo/DuolingoQuestPatchesKt",
               b"getDuolingoHideVideoCallQuestsPatch",
+              b"app/template/patches/acode/AcodeStoragePatchesKt",
+              b"getAcodeStorageImprovementsPatch",
           ]
 
           with zipfile.ZipFile(bundle) as archive:

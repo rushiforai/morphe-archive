@@ -2,7 +2,11 @@
 
 **Zoom article images** is a Morphe-compatible patch for the exact official project-release F-Droid-flavor Feeder **2.25.0** APK. Use the [generated catalogue](../README.md#generated-patch-catalogue) and [releases](https://github.com/pengusto/penguin-patches/releases) for the current published bundle.
 
-## Current upstream assessment
+## Upstream replacement
+
+Feeder [2.26.0](https://github.com/spacecowboy/Feeder/releases/tag/2.26.0) ships the zoomable article image viewer from [PR #1291](https://github.com/spacecowboy/Feeder/pull/1291). Use Feeder 2.26.0 or newer for image zoom. The Penguin backport for Feeder 2.25.0 remains available in [Penguin v1.9.3](https://github.com/pengusto/penguin-patches/releases/tag/v1.9.3). The implementation and verification details below document that historical release.
+
+## Original upstream assessment
 
 Checked on 2026-10-24: [#391](https://github.com/spacecowboy/Feeder/issues/391)
 is open with ten thumbs-up reactions. The maintainer proposed opening images
@@ -81,7 +85,6 @@ replace that parser.
 
 Physical/OEM devices, other Android versions, TalkBack navigation, animated GIF,
 SVG/AVIF, authenticated image servers and arbitrary remote feeds remain unproven.
-A native source PR is a separate implementation and awaits maintainer greenlight.
 
 ## Separately authorized public evidence
 

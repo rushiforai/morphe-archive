@@ -93,6 +93,7 @@ public final class CallRecorder {
         if (state == 6) {
             stop();
             resetAuto();
+            RecordingProgressUi.onCallEnded();
             return;
         }
         // Zalo refreshes the call model in the rest of this method; check it once that has run.
@@ -142,7 +143,9 @@ public final class CallRecorder {
 
     private static void trackCallScreen() {
         try {
-            CallScreen.ensureRegistered(ZaloEnv.appContext(Patch.CALL_RECORDING));
+            Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+            CallScreen.ensureRegistered(context);
+            RecordingProgressUi.ensureStarted(context);
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "call screen tracking unavailable", failure);
         }
@@ -152,6 +155,7 @@ public final class CallRecorder {
     public static void onCallEnded() {
         stop();
         resetAuto();
+        RecordingProgressUi.onCallEnded();
     }
 
     private static synchronized void resetAuto() {
@@ -279,7 +283,7 @@ public final class CallRecorder {
                 int quality = NezumiPrefs.integer(app, NezumiPrefs.CALL_RECORDING_VIDEO_QUALITY,
                     CallVideoCapture.DEFAULT_QUALITY);
                 CallVideoCapture.setListening(true);
-                video = CallVideoCapture.start(app, quality, peerName, pauses);
+                video = CallVideoCapture.start(app, quality, CodecSupport.storedVideoCodec(app), peerName, pauses);
                 if (video != null) {
                     timeline = pauses;
                 } else {
@@ -351,10 +355,20 @@ public final class CallRecorder {
                 job.cuts[job.cuts.length - 1] = Long.MAX_VALUE; // paused until the end: cut the WAV tail too
             }
         }
+        Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
+        RecordingProgressUi.ensureStarted(context);
+        RecordingProgress.Job progress = RecordingProgress.INSTANCE.begin(capture != null, name,
+            job.recordedMs >= 0 ? job.recordedMs : duration,
+            NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_AUTO_SEND, false));
+        progress.start(capture != null ? RecordingProgress.Step.FINISH_VIDEO : RecordingProgress.Step.FINISH_AUDIO);
+        job.progress = progress;
         Thread worker = new Thread(() -> {
             try {
                 if (capture != null) {
                     CallVideoCapture.Result result = capture.finish();
+                    if (capture.codecFallback() && result.file != null) {
+                        progress.codecFallback(RecordingProgress.Step.FINISH_VIDEO);
+                    }
                     job.video = result.file;
                     job.videoFailed |= result.failed;
                 }
@@ -362,7 +376,8 @@ public final class CallRecorder {
                 RecordingSaver.save(job);
             } catch (Throwable failure) {
                 NezumiLog.e(Patch.CALL_RECORDING, TAG, "save failed", failure);
-                toast("Lưu bản ghi thất bại");
+                progress.saveFailed(null);
+                RecordingProgressUi.toastIfHidden("Lưu bản ghi thất bại");
             }
         }, "NezumiCallRecSave");
         worker.start();
@@ -448,11 +463,17 @@ public final class CallRecorder {
 
     /** Best-effort: open Music/ZaloRecordings in the system file browser, else show its path. */
     public static void openFolder(Context context) {
+        openFolder(context, false);
+    }
+
+    /** Like {@link #openFolder(Context)}; {@code video}: Movies/ZaloRecordings, where mp4 recordings go. */
+    static void openFolder(Context context, boolean video) {
         android.net.Uri tree = RecordingFolder.tree(context);
+        String relative = video ? RecordingSaver.VIDEO_RELATIVE_PATH : RecordingSaver.RELATIVE_PATH;
         try {
             android.net.Uri uri = tree != null ? RecordingFolder.folderDocument(tree)
                 : android.provider.DocumentsContract.buildDocumentUri(
-                    "com.android.externalstorage.documents", "primary:" + RecordingSaver.RELATIVE_PATH);
+                    "com.android.externalstorage.documents", "primary:" + relative);
             android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW);
             intent.setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR);
             intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
@@ -460,7 +481,7 @@ public final class CallRecorder {
             context.startActivity(intent);
         } catch (Throwable failure) {
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "open folder failed", failure);
-            String folder = tree != null ? RecordingFolder.describe(context) : RecordingSaver.RELATIVE_PATH;
+            String folder = tree != null ? RecordingFolder.describe(context) : relative;
             Toast.makeText(context, "Thư mục bản ghi: " + folder, Toast.LENGTH_LONG).show();
         }
     }

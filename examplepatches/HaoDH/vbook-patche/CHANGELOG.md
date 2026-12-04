@@ -1,3 +1,16 @@
+## [1.9.0](https://github.com/HaoDH/vbook-patche/compare/v1.8.0...v1.9.0) (2026-12-03)
+
+### ✨ New Features
+
+* **convert-editor-local:** sync listening mode, plain output, chapter context and name normalization (1.4.0) ([5000c03](https://github.com/HaoDH/vbook-patche/commit/5000c036d9c4a0ba49b1eb2d57a8eba522723a88))
+* **convert-editor:** compact usage report with per-day lines and old DeepSeek cost estimates (1.10.1) ([c6a5321](https://github.com/HaoDH/vbook-patche/commit/c6a5321ef9afab636360f76dbf7d60a5938b0896))
+* **convert-editor:** failure reasons, free-source chain, monthly DeepSeek budget, address memory (1.11.0) ([7d8a4ec](https://github.com/HaoDH/vbook-patche/commit/7d8a4ec7feca799dba2b9e633b100d6151091895))
+* **convert-editor:** name list import, gender/role memory, style sample, chapter titles, TOC names (1.12.0, Local 1.6.0) ([c330fc2](https://github.com/HaoDH/vbook-patche/commit/c330fc248930efdde21f94810823afd2ece7d814))
+
+### 🐛 Bug Fixes
+
+* **convert-editor:** turn TTS listening mode off by default (1.11.1, Local 1.5.1) ([e3262a0](https://github.com/HaoDH/vbook-patche/commit/e3262a0414cbfe38c9e03477ced9c1a2d74007c4))
+
 ## [1.8.0](https://github.com/HaoDH/vbook-patche/compare/v1.7.0...v1.8.0) (2026-12-02)
 
 ### ✨ New Features

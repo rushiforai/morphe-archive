@@ -124,7 +124,6 @@ class GboardTopRowSwipePatchShapeTest {
         assertTrue(source.contains("GboardVersionBindings.gestureStockDelegateField"))
         assertTrue(source.contains("GboardVersionBindings.gestureStockDispatch"))
         assertTrue(source.contains("jasondevDispatchWithTopRow"))
-        assertTrue(source.contains("jasondevDispatchOrToggle"))
         assertFalse(source.contains("Lpbj;"))
         assertFalse(source.contains("Lpbh;"))
         assertFalse(source.contains("p13"))

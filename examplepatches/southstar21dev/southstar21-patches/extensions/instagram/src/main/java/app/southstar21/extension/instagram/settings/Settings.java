@@ -100,6 +100,19 @@ public final class Settings {
         return value;
     }
 
+    /** A stored set of strings that isn't a setting (reset leaves it alone). Empty if there are no preferences yet. */
+    public static java.util.Set<String> storedSet(String key) {
+        SharedPreferences prefs = preferencesOrNull();
+        if (prefs == null) return new java.util.HashSet<>();
+        java.util.Set<String> stored = prefs.getStringSet(key, null);
+        return stored == null ? new java.util.HashSet<>() : new java.util.HashSet<>(stored);
+    }
+
+    public static void storeSet(String key, java.util.Set<String> values) {
+        SharedPreferences prefs = preferencesOrNull();
+        if (prefs != null) prefs.edit().putStringSet(key, new java.util.HashSet<>(values)).apply();
+    }
+
     /** The application, or null this early. */
     public static Context applicationOrNull() {
         return contextOrNull();

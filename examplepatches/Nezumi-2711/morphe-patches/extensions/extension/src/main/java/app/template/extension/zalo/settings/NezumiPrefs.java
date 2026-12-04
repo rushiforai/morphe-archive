@@ -34,7 +34,15 @@ public final class NezumiPrefs {
     public static final String HIDE_ZALO_VIDEO_ADS = "hide_zalo_video_ads";
     public static final String KEEP_RECALLED_MESSAGES = "keep_recalled_messages";
     public static final String HIDE_ONLINE_STATUS = "hide_online_status";
+    /* Customize navigation tabs: which hideable tabs are hidden and the tab order. Applied on Settings dismiss. */
+    /** Hide the Contacts (PHONEBOOK) tab; default off. */
+    public static final String HIDE_CONTACTS = "hide_contacts";
+    /** Hide the Discovery tab; default on (key kept from the former Hide Discovery tab patch). */
     public static final String HIDE_DISCOVERY = "hide_discovery";
+    /** Hide the Timeline tab; default off. */
+    public static final String HIDE_TIMELINE = "hide_timeline";
+    /** Tab order: comma-separated tab enum names; unknown names are ignored, missing tabs appended. Absent means Zalo's order. */
+    public static final String NAV_TAB_ORDER = "nav_tab_order";
     /** Liquid glass navigation bar; default on. Read when the main screen is created (the Activity is recreated on change). */
     public static final String LIQUID_GLASS_NAV = "liquid_glass_nav";
     /*
@@ -64,20 +72,35 @@ public final class NezumiPrefs {
     public static final String CALL_RECORDING_AUTO_VOICE = "call_recording_auto_voice";
     /** Auto-record applies to video calls (child of {@link #CALL_RECORDING_AUTO}); default on. */
     public static final String CALL_RECORDING_AUTO_VIDEO = "call_recording_auto_video";
-    /** Record video calls as mp4 (remote video + local picture-in-picture); default on. Off = audio-only m4a. */
+    /** Record video calls as mp4 (remote video + local picture-in-picture); default on. Off = audio only. */
     public static final String CALL_RECORDING_VIDEO = "call_recording_video";
     /** Video quality of {@link #CALL_RECORDING_VIDEO}: 0 low (480p 15 fps), 1 standard (720p 20 fps, default), 2 high (720p 30 fps). */
     public static final String CALL_RECORDING_VIDEO_QUALITY = "call_recording_video_quality";
+    /** Video codec of {@link #CALL_RECORDING_VIDEO}: "avc" (H.264, default) or "hevc" (H.265); both in mp4. */
+    public static final String CALL_RECORDING_VIDEO_CODEC = "call_recording_video_codec";
+    /** Audio codec of voice-call recordings: "aac" (m4a, default) or "opus" (ogg). Video calls always use AAC. */
+    public static final String CALL_RECORDING_AUDIO_CODEC = "call_recording_audio_codec";
+    /** AAC bitrate in kbps (32/48/64/96/128, default 64); other values snap to the nearest. */
+    public static final String CALL_RECORDING_AAC_KBPS = "call_recording_aac_kbps";
+    /** Opus bitrate in kbps (12/16/24/32/48, default 16); other values snap to the nearest. */
+    public static final String CALL_RECORDING_OPUS_KBPS = "call_recording_opus_kbps";
     /** Send each saved recording as a file to the 1-1 call peer; default off. */
     public static final String CALL_RECORDING_AUTO_SEND = "call_recording_auto_send";
     /** With auto-send: delete the saved recording once Zalo confirms the send; default off. */
     public static final String CALL_RECORDING_DELETE_AFTER_SEND = "call_recording_delete_after_send";
+    /** Popup with the processing progress of a finished call recording; default on. Off = the old toasts. */
+    public static final String CALL_RECORDING_PROGRESS = "call_recording_progress";
     /** SAF tree URI of the chosen recordings folder; absent or empty means Music/ZaloRecordings. */
     public static final String CALL_RECORDING_FOLDER = "call_recording_folder";
     /** Cache of the selected launcher icon key (original, nature, glitch, pixel, custom); the enabled alias is the source of truth. */
     public static final String APP_ICON = "app_icon";
     /** Accent color (opaque ARGB int); absent means Zalo's own blue and no accent resources at all. */
     public static final String ACCENT_COLOR = "accent_color";
+    /**
+     * "Custom accent color" switch. Off keeps the stored colors but shows Zalo's own. When absent it
+     * defaults to whether {@link #ACCENT_COLOR} is stored, so existing users stay on.
+     */
+    public static final String ACCENT_ENABLED = "accent_enabled";
     /** Light header gradient end (opaque ARGB int), used while {@link #ACCENT_HEADER_END_CUSTOM} is on. */
     public static final String ACCENT_HEADER_END = "accent_header_end";
     /** Header end follows {@link #ACCENT_HEADER_END} instead of being derived from the accent ("Auto"). */

@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "analysis_date": "2026-12-02",
+  "status": "static_source_sink_analysis; runtime_pending",
+  "inputs": [
+    {
+      "file": "ru.yandex.mail-9.33.0.apk",
+      "size_bytes": 241288379,
+      "sha256": "699e94e1773e3d483a1bceccea3154fbbb4485b8ef4a39797bfb05301af04827",
+      "package": "ru.yandex.mail",
+      "version_name": "9.33.0",
+      "version_code": "127238",
+      "min_sdk": "26",
+      "target_sdk": "36",
+      "certificate_sha256": [
+        "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+      ]
+    },
+    {
+      "file": "ru.yandex.rasp-3.75.0.apk",
+      "size_bytes": 57712307,
+      "sha256": "7ca408d3f23c605bc15442e5abc743880d20ce6cca71ed27f73e0d66633a361c",
+      "package": "ru.yandex.rasp",
+      "version_name": "3.75.0",
+      "version_code": "35000067",
+      "min_sdk": "24",
+      "target_sdk": "36",
+      "certificate_sha256": [
+        "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+      ]
+    },
+    {
+      "file": "ru.yandex.yandexmaps-31.1.5.apk",
+      "size_bytes": 320661625,
+      "sha256": "d853b06f66b1503d1cedb17a979dc469bfc873c919e99822c3deef46cb2d84fc",
+      "package": "ru.yandex.yandexmaps",
+      "version_name": "31.1.5",
+      "version_code": "739740290",
+      "min_sdk": "26",
+      "target_sdk": "36",
+      "certificate_sha256": [
+        "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+      ]
+    }
+  ],
+  "methods": [
+    {
+      "app": "mail",
+      "role": "ad_availability_final_results",
+      "descriptor": "Lcom/yandex/mail/ads/availability/usecase/b;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "061c77953b085d6705016a482af66691f96ae9251ccaa920c98be63c70792c7f",
+      "canonical": "Lcom/yandex/mail/ads/availability/usecase/b;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;\n17:8:67\n0|INSTANCE_OF|0,7||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;|\n1|IF_EQZ|0|||11\n2|MOVE_OBJECT|0,7|||\n3|CHECK_CAST|0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;|\n4|IGET|1,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->label:I|\n5|CONST_HIGH16|2|-2147483648||\n6|AND_INT|3,1,2|||\n7|IF_EQZ|3|||11\n8|SUB_INT_2ADDR|1,2|||\n9|IPUT|1,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->label:I|\n10|GOTO||||13\n11|NEW_INSTANCE|0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;|\n12|INVOKE_DIRECT|0,6,7||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;-><init>(Lcom/yandex/mail/ads/availability/usecase/b;Ll26;)V|\n13|IGET_OBJECT|7,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->result:Ljava/lang/Object;|\n14|SGET_OBJECT|1||Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;|\n15|IGET|2,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->label:I|\n16|CONST_4|3|3||\n17|CONST_4|4|2||\n18|CONST_4|5|1||\n19|IF_EQZ|2|||33\n20|IF_EQ|2,5|||31\n21|IF_EQ|2,4|||29\n22|IF_NE|2,3|||25\n23|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n24|GOTO||||60\n25|CONST_STRING|6||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n26|INVOKE_STATIC|6||Lb0v;->d(Ljava/lang/String;)V|\n27|CONST_4|6|0||\n28|RETURN_OBJECT|6|||\n29|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n30|RETURN_OBJECT|7|||\n31|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n32|GOTO||||41\n33|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n34|IPUT|5,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->label:I|\n35|IGET_OBJECT|7,6||Lcom/yandex/mail/ads/availability/usecase/b;->a:Lpro;|\n36|IGET_OBJECT|7,7||Lpro;->a:Lcom/yandex/mail/ads/availability/usecase/condition/team/a;|\n37|INVOKE_VIRTUAL|7,0||Lcom/yandex/mail/ads/availability/usecase/condition/team/a;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;|\n38|MOVE_RESULT_OBJECT|7|||\n39|IF_NE|7,1|||41\n40|GOTO||||59\n41|CHECK_CAST|7||Ljava/lang/Boolean;|\n42|INVOKE_VIRTUAL|7||Ljava/lang/Boolean;->booleanValue()Z|\n43|MOVE_RESULT|7|||\n44|IF_EQZ|7|||54\n45|IPUT|4,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->label:I|\n46|IGET_OBJECT|6,6||Lcom/yandex/mail/ads/availability/usecase/b;->b:Lg2d;|\n47|IGET_OBJECT|6,6||Lg2d;->a:Lhrc;|\n48|CHECK_CAST|6||Lcom/yandex/mail/clean/data/repository/w;|\n49|INVOKE_VIRTUAL|6,0||Lcom/yandex/mail/clean/data/repository/w;->a(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;|\n50|MOVE_RESULT_OBJECT|6|||\n51|IF_NE|6,1|||53\n52|GOTO||||59\n53|RETURN_OBJECT|6|||\n54|IPUT|3,0||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$isAdEnabled$1;->label:I|\n55|IGET_OBJECT|6,6||Lcom/yandex/mail/ads/availability/usecase/b;->c:Ldbd;|\n56|INVOKE_INTERFACE|6,0||Ldbd;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;|\n57|MOVE_RESULT_OBJECT|7|||\n58|IF_NE|7,1|||60\n59|RETURN_OBJECT|1|||\n60|CHECK_CAST|7||Ljava/lang/Boolean;|\n61|INVOKE_VIRTUAL|7||Ljava/lang/Boolean;->booleanValue()Z|\n62|MOVE_RESULT|6|||\n63|XOR_INT_2ADDR|6,5|||\n64|INVOKE_STATIC|6||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|\n65|MOVE_RESULT_OBJECT|6|||\n66|RETURN_OBJECT|6|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "ad_availability_flow_result",
+      "descriptor": "Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "eacbe2d6a3671769b3628cfa0b635c6271f92fe9da54c383608b6241fab3c218",
+      "canonical": "Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;\n17:6:20\n0|IGET_BOOLEAN|0,4||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->Z$0:Z|\n1|IGET_BOOLEAN|1,4||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->Z$1:Z|\n2|IGET_BOOLEAN|2,4||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->Z$2:Z|\n3|SGET_OBJECT|3||Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;|\n4|IGET|4,4||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->label:I|\n5|IF_NEZ|4|||16\n6|INVOKE_STATIC|5||Lkotlin/b;->b(Ljava/lang/Object;)V|\n7|IF_EQZ|0|||9\n8|GOTO||||13\n9|IF_NEZ|2|||12\n10|CONST_4|1|1||\n11|GOTO||||13\n12|CONST_4|1|0||\n13|INVOKE_STATIC|1||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|\n14|MOVE_RESULT_OBJECT|4|||\n15|RETURN_OBJECT|4|||\n16|CONST_STRING|4||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n17|INVOKE_STATIC|4||Lb0v;->d(Ljava/lang/String;)V|\n18|CONST_4|4|0||\n19|RETURN_OBJECT|4|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "availability_sources_and_flow_combine",
+      "descriptor": "Lcom/yandex/mail/ads/availability/usecase/b;->a()Lkotlinx/coroutines/flow/Flow;",
+      "dex": "classes4.dex",
+      "method_sha256": "7e4a1cbca7b257f7018c8b459913056ee02437817a02fb2b1103b03704df906c",
+      "canonical": "Lcom/yandex/mail/ads/availability/usecase/b;->a()Lkotlinx/coroutines/flow/Flow;\n17:6:35\n0|IGET_OBJECT|0,5||Lcom/yandex/mail/ads/availability/usecase/b;->a:Lpro;|\n1|IGET_OBJECT|0,0||Lpro;->a:Lcom/yandex/mail/ads/availability/usecase/condition/team/a;|\n2|INVOKE_VIRTUAL|0||Lcom/yandex/mail/ads/availability/usecase/condition/team/a;->a()Lkotlinx/coroutines/flow/Flow;|\n3|MOVE_RESULT_OBJECT|0|||\n4|INVOKE_STATIC|0||Lzt5;->z(Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;|\n5|MOVE_RESULT_OBJECT|0|||\n6|IGET_OBJECT|1,5||Lcom/yandex/mail/ads/availability/usecase/b;->b:Lg2d;|\n7|IGET_OBJECT|1,1||Lg2d;->a:Lhrc;|\n8|CHECK_CAST|1||Lcom/yandex/mail/clean/data/repository/w;|\n9|IGET_OBJECT|2,1||Lcom/yandex/mail/clean/data/repository/w;->b:Lgrc;|\n10|IGET_OBJECT|2,2||Lgrc;->a:Lerc;|\n11|IGET_OBJECT|2,2||Lm0s;->c:Lcom/yandex/mail/core/preferences/a;|\n12|INVOKE_VIRTUAL|2||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n13|CONST_4|3|0||\n14|CONST_STRING|4||\"is_ad_shown\"|\n15|INVOKE_VIRTUAL|2,4,3||Lcom/yandex/mail/core/preferences/a;->a(Ljava/lang/String;Z)Lcom/yandex/mail/core/preferences/b;|\n16|MOVE_RESULT_OBJECT|2|||\n17|INVOKE_VIRTUAL|2||Lcom/yandex/mail/core/preferences/b;->a()Lkotlinx/coroutines/flow/b;|\n18|MOVE_RESULT_OBJECT|2|||\n19|IGET_OBJECT|1,1||Lcom/yandex/mail/clean/data/repository/w;->a:Lk56;|\n20|CHECK_CAST|1||Lm56;|\n21|IGET_OBJECT|1,1||Lm56;->b:Lm67;|\n22|INVOKE_STATIC|1,2||Lzt5;->C(Ld56;Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;|\n23|MOVE_RESULT_OBJECT|1|||\n24|IGET_OBJECT|5,5||Lcom/yandex/mail/ads/availability/usecase/b;->c:Ldbd;|\n25|INVOKE_INTERFACE|5||Ldbd;->a()Lkotlinx/coroutines/flow/Flow;|\n26|MOVE_RESULT_OBJECT|5|||\n27|NEW_INSTANCE|2||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;|\n28|CONST_4|3|0||\n29|INVOKE_DIRECT|2,3||Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;-><init>(Ll26;)V|\n30|INVOKE_STATIC|0,1,5,2||Ln26;->m(Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lkotlinx/coroutines/flow/Flow;Lcnc;)Llia;|\n31|MOVE_RESULT_OBJECT|5|||\n32|INVOKE_STATIC|5||Lzt5;->z(Lkotlinx/coroutines/flow/Flow;)Lkotlinx/coroutines/flow/Flow;|\n33|MOVE_RESULT_OBJECT|5|||\n34|RETURN_OBJECT|5|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "legacy_availability_consumer",
+      "descriptor": "Lcom/yandex/mail/ads/CleanAdsAvailability$isAdShown$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "85e143aedbd19a711b975a376887706376ee50e4b1bef3ef406629747b222782",
+      "canonical": "Lcom/yandex/mail/ads/CleanAdsAvailability$isAdShown$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;\n17:5:21\n0|SGET_OBJECT|0||Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;|\n1|IGET|1,3||Lcom/yandex/mail/ads/CleanAdsAvailability$isAdShown$1;->label:I|\n2|CONST_4|2|1||\n3|IF_EQZ|1|||11\n4|IF_NE|1,2|||7\n5|INVOKE_STATIC|4||Lkotlin/b;->b(Ljava/lang/Object;)V|\n6|RETURN_OBJECT|4|||\n7|CONST_STRING|3||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n8|INVOKE_STATIC|3||Lb0v;->d(Ljava/lang/String;)V|\n9|CONST_4|3|0||\n10|RETURN_OBJECT|3|||\n11|INVOKE_STATIC|4||Lkotlin/b;->b(Ljava/lang/Object;)V|\n12|IGET_OBJECT|4,3||Lcom/yandex/mail/ads/CleanAdsAvailability$isAdShown$1;->this$0:Lcom/yandex/mail/ads/b;|\n13|IGET_OBJECT|4,4||Lcom/yandex/mail/ads/b;->a:Lyx;|\n14|IPUT|2,3||Lcom/yandex/mail/ads/CleanAdsAvailability$isAdShown$1;->label:I|\n15|IGET_OBJECT|4,4||Lyx;->a:Lcom/yandex/mail/ads/availability/usecase/b;|\n16|INVOKE_VIRTUAL|4,3||Lcom/yandex/mail/ads/availability/usecase/b;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;|\n17|MOVE_RESULT_OBJECT|3|||\n18|IF_NE|3,0|||20\n19|RETURN_OBJECT|0|||\n20|RETURN_OBJECT|3|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "provider_initial_availability",
+      "descriptor": "Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "86f5b6f92d9eb1fe54c7932a5474c82bf01bb83ad3a3a3896a01f4317d049419",
+      "canonical": "Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;\n17:6:32\n0|SGET_OBJECT|0||Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;|\n1|IGET|1,4||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->label:I|\n2|CONST_4|2|1||\n3|IF_EQZ|1|||13\n4|IF_NE|1,2|||9\n5|IGET_OBJECT|4,4||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->L$0:Ljava/lang/Object;|\n6|CHECK_CAST|4||Lcom/yandex/mail/ads/adapterpresentation/provider/e;|\n7|INVOKE_STATIC|5||Lkotlin/b;->b(Ljava/lang/Object;)V|\n8|GOTO||||26\n9|CONST_STRING|4||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n10|INVOKE_STATIC|4||Lb0v;->d(Ljava/lang/String;)V|\n11|CONST_4|4|0||\n12|RETURN_OBJECT|4|||\n13|INVOKE_STATIC|5||Lkotlin/b;->b(Ljava/lang/Object;)V|\n14|IGET_OBJECT|5,4||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/e;|\n15|IGET_OBJECT|1,5||Lcom/yandex/mail/ads/adapterpresentation/provider/e;->k:Lyx;|\n16|IPUT_OBJECT|5,4||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->L$0:Ljava/lang/Object;|\n17|IPUT|2,4||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBox$1;->label:I|\n18|IGET_OBJECT|1,1||Lyx;->a:Lcom/yandex/mail/ads/availability/usecase/b;|\n19|INVOKE_VIRTUAL|1,4||Lcom/yandex/mail/ads/availability/usecase/b;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;|\n20|MOVE_RESULT_OBJECT|4|||\n21|IF_NE|4,0|||23\n22|RETURN_OBJECT|0|||\n23|MOVE_OBJECT|3,5|||\n24|MOVE_OBJECT|5,4|||\n25|MOVE_OBJECT|4,3|||\n26|CHECK_CAST|5||Ljava/lang/Boolean;|\n27|INVOKE_VIRTUAL|5||Ljava/lang/Boolean;->booleanValue()Z|\n28|MOVE_RESULT|5|||\n29|IPUT_BOOLEAN|5,4||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|\n30|SGET_OBJECT|4||Lsvr;->a:Lsvr;|\n31|RETURN_OBJECT|4|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "provider_flow_updates",
+      "descriptor": "Lhse;->emit(Ljava/lang/Object;Ll26;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "3d2e8d7ff8d7cbe31f095e8b2aef9c4e9b7c69d19167e3c19eeb7ada0570e070",
+      "instruction_windows": [
+        "1066|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "1067|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "1068|MOVE_RESULT|1|||",
+        "1069|IGET_OBJECT|2,0||Lhse;->b:Ljava/lang/Object;|",
+        "1070|CHECK_CAST|2||Lcom/yandex/mail/ads/adapterpresentation/provider/e;|",
+        "1071|IGET_BOOLEAN|2,2||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|",
+        "1072|IF_EQ|2,1|||1079",
+        "1073|IGET_OBJECT|2,0||Lhse;->b:Ljava/lang/Object;|",
+        "1074|CHECK_CAST|2||Lcom/yandex/mail/ads/adapterpresentation/provider/e;|",
+        "1075|IPUT_BOOLEAN|1,2||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|",
+        "1076|IGET_OBJECT|0,0||Lhse;->b:Ljava/lang/Object;|",
+        "1077|CHECK_CAST|0||Lcom/yandex/mail/ads/adapterpresentation/provider/e;|",
+        "1078|INVOKE_VIRTUAL|0||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->b()Lhy;|",
+        "1079|SGET_OBJECT|0||Lsvr;->a:Lsvr;|",
+        "1080|RETURN_OBJECT|0|||",
+        "1081|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "1082|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "1083|MOVE_RESULT|1|||",
+        "1084|IGET_OBJECT|2,0||Lhse;->b:Ljava/lang/Object;|",
+        "1085|CHECK_CAST|2||Lcom/yandex/mail/ads/adapterpresentation/provider/a;|",
+        "1086|IGET_BOOLEAN|2,2||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|",
+        "1087|IGET_OBJECT|3,0||Lhse;->b:Ljava/lang/Object;|",
+        "1088|CHECK_CAST|3||Lcom/yandex/mail/ads/adapterpresentation/provider/a;|",
+        "1089|IPUT_BOOLEAN|1,3||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|",
+        "1090|IF_EQ|2,1|||1094",
+        "1091|IGET_OBJECT|0,0||Lhse;->b:Ljava/lang/Object;|",
+        "1092|CHECK_CAST|0||Lcom/yandex/mail/ads/adapterpresentation/provider/a;|",
+        "1093|INVOKE_VIRTUAL|0||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->b()Lhy;|",
+        "1094|SGET_OBJECT|0||Lsvr;->a:Lsvr;|",
+        "1095|RETURN_OBJECT|0|||"
+      ]
+    },
+    {
+      "app": "mail",
+      "role": "false_clears_payload_and_skips_load",
+      "descriptor": "Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "a594abe4ef9071b26ba49c3b11bff402d003deff9c06e257d133109dd7cdb9dd",
+      "canonical": "Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;\n17:8:45\n0|SGET_OBJECT|0||Lsvr;->a:Lsvr;|\n1|SGET_OBJECT|1||Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;|\n2|IGET|2,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->label:I|\n3|CONST_4|3|0||\n4|CONST_4|4|2||\n5|CONST_4|5|1||\n6|IF_EQZ|2|||16\n7|IF_EQ|2,5|||14\n8|IF_NE|2,4|||11\n9|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n10|GOTO||||42\n11|CONST_STRING|6||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n12|INVOKE_STATIC|6||Lb0v;->d(Ljava/lang/String;)V|\n13|RETURN_OBJECT|3|||\n14|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n15|RETURN_OBJECT|0|||\n16|INVOKE_STATIC|7||Lkotlin/b;->b(Ljava/lang/Object;)V|\n17|IGET_OBJECT|7,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n18|IGET_BOOLEAN|7,7||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|\n19|IGET_OBJECT|2,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n20|IF_EQZ|7|||36\n21|IGET_OBJECT|7,2||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->h:Llbp;|\n22|IF_EQZ|7|||29\n23|INVOKE_VIRTUAL|7||Lkotlinx/coroutines/c;->isActive()Z|\n24|MOVE_RESULT|7|||\n25|IF_NE|7,5|||29\n26|IGET_OBJECT|6,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n27|IPUT_BOOLEAN|5,6||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->j:Z|\n28|RETURN_OBJECT|0|||\n29|IGET_OBJECT|7,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n30|IPUT|5,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->label:I|\n31|INVOKE_VIRTUAL|7,6||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->h(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;|\n32|MOVE_RESULT_OBJECT|6|||\n33|IF_NE|6,1|||35\n34|GOTO||||41\n35|RETURN_OBJECT|0|||\n36|IGET_OBJECT|7,2||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->d:Lkotlinx/coroutines/flow/g0;|\n37|IPUT|4,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->label:I|\n38|INVOKE_VIRTUAL|7,3,6||Lkotlinx/coroutines/flow/g0;->emit(Ljava/lang/Object;Ll26;)Ljava/lang/Object;|\n39|MOVE_RESULT_OBJECT|7|||\n40|IF_NE|7,1|||42\n41|RETURN_OBJECT|1|||\n42|IGET_OBJECT|6,6||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$reloadAds$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n43|IPUT_OBJECT|3,6||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->g:Lkotlin/uuid/Uuid;|\n44|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "false_skips_retry",
+      "descriptor": "Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "211a6a2f6ac95b2e7acc2769bf5b6d133210ba71008e91d47278ac1e78bfc2db",
+      "canonical": "Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;\n17:7:25\n0|SGET_OBJECT|0||Lkotlin/coroutines/intrinsics/CoroutineSingletons;->COROUTINE_SUSPENDED:Lkotlin/coroutines/intrinsics/CoroutineSingletons;|\n1|IGET|1,5||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->label:I|\n2|CONST_4|2|1||\n3|IF_EQZ|1|||11\n4|IF_NE|1,2|||7\n5|INVOKE_STATIC|6||Lkotlin/b;->b(Ljava/lang/Object;)V|\n6|GOTO||||18\n7|CONST_STRING|5||\"call to \\'resume\\' before \\'invoke\\' with coroutine\"|\n8|INVOKE_STATIC|5||Lb0v;->d(Ljava/lang/String;)V|\n9|CONST_4|5|0||\n10|RETURN_OBJECT|5|||\n11|INVOKE_STATIC|6||Lkotlin/b;->b(Ljava/lang/Object;)V|\n12|IGET_WIDE|3,5||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->$delayMs:J|\n13|IPUT|2,5||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->label:I|\n14|INVOKE_STATIC|3,4,5||Lkotlinx/coroutines/a;->h(JLl26;)Ljava/lang/Object;|\n15|MOVE_RESULT_OBJECT|6|||\n16|IF_NE|6,0|||18\n17|RETURN_OBJECT|0|||\n18|IGET_OBJECT|6,5||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n19|IGET_BOOLEAN|6,6||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->f:Z|\n20|IF_EQZ|6|||23\n21|IGET_OBJECT|5,5||Lcom/yandex/mail/ads/adapterpresentation/provider/InteractorAdsProviderBase$scheduleRetry$1;->this$0:Lcom/yandex/mail/ads/adapterpresentation/provider/d;|\n22|INVOKE_VIRTUAL|5||Lcom/yandex/mail/ads/adapterpresentation/provider/d;->i()V|\n23|SGET_OBJECT|5||Lsvr;->a:Lsvr;|\n24|RETURN_OBJECT|5|||\n"
+    },
+    {
+      "app": "mail",
+      "role": "rejected_telemetry_key",
+      "descriptor": "Lcom/yandex/mail/g;->invoke()Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "b8e73737e0421ea44388f9afb28beb62c5c80948b8ab395cffa8ebbfffa13ea9",
+      "instruction_windows": [
+        "137|MOVE_RESULT_OBJECT|5|||",
+        "138|NEW_INSTANCE|8||Lkotlin/Pair;|",
+        "139|CONST_STRING|12||\"install_source\"|",
+        "140|INVOKE_DIRECT|8,12,5||Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V|",
+        "141|INVOKE_STATIC|6||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|",
+        "142|MOVE_RESULT_OBJECT|5|||",
+        "143|NEW_INSTANCE|6||Lkotlin/Pair;|",
+        "144|CONST_STRING|12||\"is_ads_enabled\"|",
+        "145|INVOKE_DIRECT|6,12,5||Lkotlin/Pair;-><init>(Ljava/lang/Object;Ljava/lang/Object;)V|"
+      ]
+    },
+    {
+      "app": "mail",
+      "role": "rejected_billing_feature_key",
+      "descriptor": "Lru/yandex/disk/iap/clean/services/ProductCardService$productCardsFlow$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "method_sha256": "55268a76ce192a20009489946b1fe24448d477b85c2973cb65ac89f76c97a122",
+      "instruction_windows": [
+        "701|SGET_OBJECT|5||Lj33;->INSTANCE:Lj33;|",
+        "702|INVOKE_VIRTUAL|1,5||Ljava/lang/Object;->equals(Ljava/lang/Object;)Z|",
+        "703|MOVE_RESULT|5|||",
+        "704|IF_EQZ|5|||713",
+        "705|CONST_STRING|1||\"mail_ad_disabled\"|",
+        "706|FILLED_NEW_ARRAY|1||[Ljava/lang/String;|",
+        "707|MOVE_RESULT_OBJECT|1|||",
+        "708|CONST_4|3|0||",
+        "709|INVOKE_VIRTUAL|0,2,3,1||Ld6x;->d(Le33;Lru/yandex/disk/iap/clean/mappers/TariffType;[Ljava/lang/String;)Lzcp;|",
+        "710|MOVE_RESULT_OBJECT|0|||"
+      ]
+    },
+    {
+      "app": "maps",
+      "role": "ordinary_disable_flag_registry",
+      "descriptor": "Lbp80;-><clinit>()V",
+      "dex": "classes4.dex",
+      "method_sha256": "4a483601c463c90642a4ce1f70782dec4237f613a56db7a27883788874404f33",
+      "instruction_windows": [
+        "974|CONST_STRING|3||\"disable_advert_layer\"|",
+        "975|INVOKE_STATIC|3||Lbp80;->c(Ljava/lang/String;)Lri80;|",
+        "976|MOVE_RESULT_OBJECT|3|||",
+        "977|SPUT_OBJECT|3||Lbp80;->F2:Lyi80;|",
+        "994|CONST_STRING|3||\"disable_search_ad_icons\"|",
+        "995|INVOKE_STATIC|3||Lbp80;->c(Ljava/lang/String;)Lri80;|",
+        "996|MOVE_RESULT_OBJECT|3|||",
+        "997|SPUT_OBJECT|3||Lbp80;->K2:Lyi80;|",
+        "2456|CONST_STRING|3||\"poi_ads_auction_disabled\"|",
+        "2457|INVOKE_STATIC|3||Lbp80;->c(Ljava/lang/String;)Lri80;|",
+        "2458|MOVE_RESULT_OBJECT|3|||",
+        "2459|SPUT_OBJECT|3||Lbp80;->C8:Lyi80;|"
+      ]
+    },
+    {
+      "app": "maps",
+      "role": "disable_advert_layer_binding",
+      "descriptor": "Lbp80;->p2()Lyi80;",
+      "dex": "classes4.dex",
+      "method_sha256": "b2a76e864951015cc82e8f7808817cd7c809d02fbc12ede360684eb8620ca9a3",
+      "canonical": "Lbp80;->p2()Lyi80;\n9:1:2\n0|SGET_OBJECT|0||Lbp80;->F2:Lyi80;|\n1|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "disable_search_ad_icons_binding",
+      "descriptor": "Lbp80;->t2()Lyi80;",
+      "dex": "classes4.dex",
+      "method_sha256": "7ad8c627e44ce83dea379df3ac50a3c6d3d6c1a827f09a91725cd0d42d0841c5",
+      "canonical": "Lbp80;->t2()Lyi80;\n9:1:2\n0|SGET_OBJECT|0||Lbp80;->K2:Lyi80;|\n1|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "poi_ads_auction_disabled_binding",
+      "descriptor": "Lbp80;->I7()Lyi80;",
+      "dex": "classes4.dex",
+      "method_sha256": "da067dabf4cb074e06107d40ce3e3e722a7c06e2874629e3c3a29d7594a927a8",
+      "canonical": "Lbp80;->I7()Lyi80;\n9:1:2\n0|SGET_OBJECT|0||Lbp80;->C8:Lyi80;|\n1|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "search_ad_icon_disable_result",
+      "descriptor": "Lu1c;->c()Z",
+      "dex": "classes2.dex",
+      "method_sha256": "79853528be53dc2ce7526a3aaa51db36d26cd00be27d4bc3de1b6902fe2d7690",
+      "canonical": "Lu1c;->c()Z\n17:2:12\n0|IGET_OBJECT|1,1||Lu1c;->a:Le6x;|\n1|SGET_OBJECT|0||Lbp80;->a:Lbp80;|\n2|INVOKE_VIRTUAL|0||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n3|INVOKE_STATIC|||Lbp80;->t2()Lyi80;|\n4|MOVE_RESULT_OBJECT|0|||\n5|CHECK_CAST|1||Lf6x;|\n6|INVOKE_VIRTUAL|1,0||Lf6x;->b(Lyi80;)Ljava/lang/Object;|\n7|MOVE_RESULT_OBJECT|1|||\n8|CHECK_CAST|1||Ljava/lang/Boolean;|\n9|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|\n10|MOVE_RESULT|1|||\n11|RETURN|1|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "advert_layer_disable_result",
+      "descriptor": "Lkz0;->a()Z",
+      "dex": "classes3.dex",
+      "method_sha256": "7c5fa5715a4f9a68a3c53ad9906d8c76f2a9db2e2c7dc72061c8c2da65d73934",
+      "canonical": "Lkz0;->a()Z\n17:4:53\n0|IGET_OBJECT|0,3||Lkz0;->b:Le93;|\n1|CHECK_CAST|0||Ldb3;|\n2|INVOKE_VIRTUAL|0||Ldb3;->b()Li73;|\n3|MOVE_RESULT_OBJECT|0|||\n4|CHECK_CAST|0||Lh93;|\n5|INVOKE_VIRTUAL|0||Lh93;->a()Lru/yandex/yandexmaps/multiplatform/core/app/feature/config/AppFeatureConfig$AdsRequests$AdvertLayerRequests;|\n6|MOVE_RESULT_OBJECT|0|||\n7|SGET_OBJECT|1||Ljz0;->a:[I|\n8|INVOKE_VIRTUAL|0||Ljava/lang/Enum;->ordinal()I|\n9|MOVE_RESULT|0|||\n10|AGET|0,1,0|||\n11|CONST_4|1|1||\n12|IF_EQ|0,1|||33\n13|CONST_4|2|2||\n14|IF_NE|0,2|||30\n15|IGET_OBJECT|0,3||Lkz0;->a:Lo890;|\n16|INVOKE_INTERFACE|0||Lo890;->get()Ljava/lang/Object;|\n17|MOVE_RESULT_OBJECT|0|||\n18|CHECK_CAST|0||Le6x;|\n19|SGET_OBJECT|2||Lbp80;->a:Lbp80;|\n20|INVOKE_VIRTUAL|2||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n21|INVOKE_STATIC|||Lbp80;->ob()Lyi80;|\n22|MOVE_RESULT_OBJECT|2|||\n23|CHECK_CAST|0||Lf6x;|\n24|INVOKE_VIRTUAL|0,2||Lf6x;->b(Lyi80;)Ljava/lang/Object;|\n25|MOVE_RESULT_OBJECT|0|||\n26|CHECK_CAST|0||Ljava/lang/Boolean;|\n27|INVOKE_VIRTUAL|0||Ljava/lang/Boolean;->booleanValue()Z|\n28|MOVE_RESULT|0|||\n29|GOTO||||34\n30|INVOKE_STATIC|||Lecq1;->g()V|\n31|CONST_4|3|0||\n32|RETURN|3|||\n33|MOVE|0,1|||\n34|IGET_OBJECT|3,3||Lkz0;->a:Lo890;|\n35|INVOKE_INTERFACE|3||Lo890;->get()Ljava/lang/Object;|\n36|MOVE_RESULT_OBJECT|3|||\n37|CHECK_CAST|3||Le6x;|\n38|SGET_OBJECT|2||Lbp80;->a:Lbp80;|\n39|INVOKE_VIRTUAL|2||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n40|INVOKE_STATIC|||Lbp80;->p2()Lyi80;|\n41|MOVE_RESULT_OBJECT|2|||\n42|CHECK_CAST|3||Lf6x;|\n43|INVOKE_VIRTUAL|3,2||Lf6x;->b(Lyi80;)Ljava/lang/Object;|\n44|MOVE_RESULT_OBJECT|3|||\n45|CHECK_CAST|3||Ljava/lang/Boolean;|\n46|INVOKE_VIRTUAL|3||Ljava/lang/Boolean;->booleanValue()Z|\n47|MOVE_RESULT|3|||\n48|IF_EQZ|0|||51\n49|IF_NEZ|3|||51\n50|RETURN|1|||\n51|CONST_4|3|0||\n52|RETURN|3|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "poi_auction_disable_result",
+      "descriptor": "Lh11;->invoke()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "a2cc1b84a003e07a84b33cb60dd5bb96e309099dba1009ed5ac024bb76c1c625",
+      "instruction_windows": [
+        "0|MOVE_OBJECT_FROM16|0,39|||",
+        "1|IGET|1,0||Lh11;->a:I|",
+        "2|CONST_4|2|0||",
+        "3|CONST_16|3|16||",
+        "4|CONST_16|4|10||",
+        "5|CONST_4|5|0||",
+        "6|IGET_OBJECT|0,0||Lh11;->b:Le6x;|",
+        "7|PACKED_SWITCH|1|||587",
+        "117|SGET_OBJECT|1||Lbp80;->a:Lbp80;|",
+        "118|INVOKE_VIRTUAL|1||Ljava/lang/Object;->getClass()Ljava/lang/Class;|",
+        "119|INVOKE_STATIC|||Lbp80;->I7()Lyi80;|",
+        "120|MOVE_RESULT_OBJECT|1|||",
+        "121|CHECK_CAST|0||Lf6x;|",
+        "122|INVOKE_VIRTUAL|0,1||Lf6x;->b(Lyi80;)Ljava/lang/Object;|",
+        "123|MOVE_RESULT_OBJECT|1|||",
+        "124|CHECK_CAST|1||Ljava/lang/Boolean;|",
+        "125|INVOKE_VIRTUAL|1||Ljava/lang/Boolean;->booleanValue()Z|",
+        "126|MOVE_RESULT|1|||",
+        "127|IF_EQZ|1|||131",
+        "128|INVOKE_STATIC|||Lkotlin/collections/b;->e()Ljava/util/Map;|",
+        "129|MOVE_RESULT_OBJECT|0|||",
+        "130|GOTO_16||||585",
+        "131|INVOKE_STATIC|||Lbp80;->H7()Lyi80;|",
+        "132|MOVE_RESULT_OBJECT|1|||",
+        "133|INVOKE_VIRTUAL|0,1||Lf6x;->b(Lyi80;)Ljava/lang/Object;|",
+        "134|MOVE_RESULT_OBJECT|0|||",
+        "135|CHECK_CAST|0||Ljava/util/Map;|",
+        "136|IF_NEZ|0|||142",
+        "137|SGET_OBJECT|0||Lg11;->a:Lg11;|",
+        "138|INVOKE_VIRTUAL|0||Ljava/lang/Object;->getClass()Ljava/lang/Class;|",
+        "139|INVOKE_STATIC|||Lg11;->b()Ljava/util/Map;|",
+        "140|MOVE_RESULT_OBJECT|0|||",
+        "141|GOTO_16||||585",
+        "142|CONST_STRING|1||\"defaults\"|",
+        "143|INVOKE_INTERFACE|0,1||Ljava/util/Map;->get(Ljava/lang/Object;)Ljava/lang/Object;|",
+        "144|MOVE_RESULT_OBJECT|1|||",
+        "145|CHECK_CAST|1||Lru/yandex/yandexmaps/multiplatform/debug/panel/api/experiments/ads/AdvertPoiExperimentsConfig;|",
+        "583|INVOKE_STATIC|2||Lkotlin/collections/b;->q(Ljava/lang/Iterable;)Ljava/util/Map;|",
+        "584|MOVE_RESULT_OBJECT|0|||",
+        "585|RETURN_OBJECT|0|||",
+        "586|NOP||||",
+        "587|PACKED_SWITCH_PAYLOAD|||||SWITCH:0:220|SWITCH:1:196|SWITCH:2:172|SWITCH:3:148|SWITCH:4:79|SWITCH:5:73"
+      ],
+      "executable_scope": [
+        0,
+        586
+      ],
+      "executable_sha256": "adf0a90b02df00fba531d36f51f3d81c447f1c6dc908be8ccab8c2f188f80729",
+      "payload_index": 587,
+      "payload_key_offsets": [
+        [
+          0,
+          220
+        ],
+        [
+          1,
+          196
+        ],
+        [
+          2,
+          172
+        ],
+        [
+          3,
+          148
+        ],
+        [
+          4,
+          79
+        ],
+        [
+          5,
+          73
+        ]
+      ],
+      "explanation": "Both complete executable fingerprint and exact packed-switch payload are required; nothing in this method is unchecked."
+    },
+    {
+      "app": "maps",
+      "role": "disabled_layer_factory",
+      "descriptor": "Lxz0;->invoke()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "67a9dee7af212f59575f272c7d95c3be574e9b9ddb073d44c40045b5fe98fcc4",
+      "canonical": "Lxz0;->invoke()Ljava/lang/Object;\n17:3:27\n0|IGET|0,2||Lxz0;->a:I|\n1|IGET_OBJECT|2,2||Lxz0;->b:Lqyc0;|\n2|PACKED_SWITCH|0|||26\n3|SGET_OBJECT|0||Lfzx;->Companion:Lezx;|\n4|INVOKE_VIRTUAL|0||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n5|NEW_INSTANCE|0||Lru/yandex/yandexmaps/placecard/tabs/features/internal/e;|\n6|INVOKE_DIRECT|0,2||Lru/yandex/yandexmaps/placecard/tabs/features/internal/e;-><init>(Lgzx;)V|\n7|RETURN_OBJECT|0|||\n8|INVOKE_INTERFACE|2||Lu4s0;->I5()Lkz0;|\n9|MOVE_RESULT_OBJECT|0|||\n10|INVOKE_VIRTUAL|0||Lkz0;->a()Z|\n11|MOVE_RESULT|0|||\n12|IF_EQZ|0|||20\n13|NEW_INSTANCE|0||Lru/yandex/yandexmaps/multiplatform/advert/layer/internal/di/a;|\n14|NEW_INSTANCE|1||Ltz0;|\n15|INVOKE_DIRECT|1,2||Ltz0;-><init>(Lu4s0;)V|\n16|INVOKE_DIRECT|0,1||Lru/yandex/yandexmaps/multiplatform/advert/layer/internal/di/a;-><init>(Ltz0;)V|\n17|INVOKE_VIRTUAL|0||Lru/yandex/yandexmaps/multiplatform/advert/layer/internal/di/a;->l()Lru/yandex/yandexmaps/multiplatform/advert/layer/internal/j;|\n18|MOVE_RESULT_OBJECT|2|||\n19|GOTO||||25\n20|NEW_INSTANCE|0||Lnbu;|\n21|INVOKE_INTERFACE|2||Lmz0;->X()Lcom/yandex/mapkit/map/MapWindow;|\n22|MOVE_RESULT_OBJECT|2|||\n23|INVOKE_DIRECT|0,2||Lnbu;-><init>(Lcom/yandex/mapkit/map/MapWindow;)V|\n24|MOVE_OBJECT|2,0|||\n25|RETURN_OBJECT|2|||\n26|PACKED_SWITCH_PAYLOAD|||||SWITCH:0:14\n"
+    },
+    {
+      "app": "maps",
+      "role": "disabled_layer_preserves_mapwindow",
+      "descriptor": "Lnbu;-><init>(Lcom/yandex/mapkit/map/MapWindow;)V",
+      "dex": "classes2.dex",
+      "method_sha256": "fe757300ea9b08991fd909e2bdc52d4c5517faa115e0af481b058bf87556ccdf",
+      "canonical": "Lnbu;-><init>(Lcom/yandex/mapkit/map/MapWindow;)V\n65537:3:19\n0|INVOKE_DIRECT|1||Ljava/lang/Object;-><init>()V|\n1|INVOKE_INTERFACE|2||Lcom/yandex/mapkit/map/MapWindow;->getMap()Lcom/yandex/mapkit/map/Map;|\n2|MOVE_RESULT_OBJECT|2|||\n3|CONST_STRING|0||\"mpp_advert_layer\"|\n4|INVOKE_INTERFACE|2,0||Lcom/yandex/mapkit/map/Map;->addMapObjectLayer(Ljava/lang/String;)Lcom/yandex/mapkit/map/RootMapObjectCollection;|\n5|SGET_OBJECT|2||Lqmv;->a:Lqmv;|\n6|INVOKE_STATIC|2||Lcom/yandex/mapkit/maps/core/reactive/PlatformReactiveKt;->toPlatformObservable(Lj1z;)Ltuk0;|\n7|MOVE_RESULT_OBJECT|0|||\n8|IPUT_OBJECT|0,1||Lnbu;->a:Ltuk0;|\n9|INVOKE_STATIC|2||Lcom/yandex/mapkit/maps/core/reactive/PlatformReactiveKt;->toPlatformObservable(Lj1z;)Ltuk0;|\n10|MOVE_RESULT_OBJECT|2|||\n11|IPUT_OBJECT|2,1||Lnbu;->b:Ltuk0;|\n12|NEW_INSTANCE|2||Leiq;|\n13|CONST_16|0|23||\n14|INVOKE_DIRECT|2,0||Leiq;-><init>(I)V|\n15|INVOKE_STATIC|2||Lkotlin/a;->c(Lkotlin/jvm/functions/Function0;)Lp890;|\n16|MOVE_RESULT_OBJECT|2|||\n17|IPUT_OBJECT|2,1||Lnbu;->c:Lp890;|\n18|RETURN_VOID||||\n"
+    },
+    {
+      "app": "maps",
+      "role": "disabled_layer_start_contract",
+      "descriptor": "Lnbu;->start()V",
+      "dex": "classes2.dex",
+      "method_sha256": "2e70541dd0d89ef6cfd636f29525a28aede1a748e105b2dfdabef60da2b84178",
+      "canonical": "Lnbu;->start()V\n17:1:1\n0|RETURN_VOID||||\n"
+    },
+    {
+      "app": "maps",
+      "role": "disabled_layer_stop_contract",
+      "descriptor": "Lnbu;->stop()V",
+      "dex": "classes2.dex",
+      "method_sha256": "94bb682768cef592ec74bf6e0d0cb2be9c9d503ba30a29ea39bb987bdbef68fa",
+      "canonical": "Lnbu;->stop()V\n17:1:1\n0|RETURN_VOID||||\n"
+    },
+    {
+      "app": "maps",
+      "role": "search_category_filter",
+      "descriptor": "Lz1c;->f(Ljava/util/ArrayList;Z)Ljava/util/List;",
+      "dex": "classes7.dex",
+      "method_sha256": "7c643f21527436778e12d688688569f367fcc727fabb00249e68511df2ceea6e",
+      "canonical": "Lz1c;->f(Ljava/util/ArrayList;Z)Ljava/util/List;\n9:6:19\n0|IF_EQZ|5|||18\n1|NEW_INSTANCE|5||Ljava/util/ArrayList;|\n2|INVOKE_DIRECT|5||Ljava/util/ArrayList;-><init>()V|\n3|INVOKE_VIRTUAL|4||Ljava/util/ArrayList;->size()I|\n4|MOVE_RESULT|0|||\n5|CONST_4|1|0||\n6|IF_GE|1,0|||17\n7|INVOKE_VIRTUAL|4,1||Ljava/util/ArrayList;->get(I)Ljava/lang/Object;|\n8|MOVE_RESULT_OBJECT|2|||\n9|ADD_INT_LIT8|1,1|1||\n10|MOVE_OBJECT|3,2|||\n11|CHECK_CAST|3||Lru/yandex/yandexmaps/search/categories/service/api/Category;|\n12|INVOKE_STATIC|3||Lwa22;->b(Lru/yandex/yandexmaps/search/categories/service/api/Category;)Z|\n13|MOVE_RESULT|3|||\n14|IF_NEZ|3|||6\n15|INVOKE_VIRTUAL|5,2||Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z|\n16|GOTO||||6\n17|RETURN_OBJECT|5|||\n18|RETURN_OBJECT|4|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "poi_config_selects_mux_case_zero",
+      "descriptor": "Lk11;-><init>(Le6x;Lck20;Lmy80;Lo0n;Lj73;)V",
+      "dex": "classes3.dex",
+      "method_sha256": "68082a2ea1c91f4ad104fc3eab1a830e3f3c0d3fa2e439f24b49c03618025b63",
+      "canonical": "Lk11;-><init>(Le6x;Lck20;Lmy80;Lo0n;Lj73;)V\n65537:12:18\n0|INVOKE_DIRECT|6||Ljava/lang/Object;-><init>()V|\n1|NEW_INSTANCE|0||Lnir1;|\n2|CONST_4|5|1||\n3|MOVE_OBJECT|3,8|||\n4|MOVE_OBJECT|4,9|||\n5|MOVE_OBJECT|1,10|||\n6|MOVE_OBJECT|2,11|||\n7|INVOKE_DIRECT_RANGE|0,1,2,3,4,5||Lnir1;-><init>(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;I)V|\n8|INVOKE_STATIC|0||Lkotlin/a;->c(Lkotlin/jvm/functions/Function0;)Lp890;|\n9|MOVE_RESULT_OBJECT|8|||\n10|IPUT_OBJECT|8,6||Lk11;->a:Lp890;|\n11|NEW_INSTANCE|8||Lh11;|\n12|CONST_4|9|0||\n13|INVOKE_DIRECT|8,7,9||Lh11;-><init>(Le6x;I)V|\n14|INVOKE_STATIC|8||Lkotlin/a;->c(Lkotlin/jvm/functions/Function0;)Lp890;|\n15|MOVE_RESULT_OBJECT|7|||\n16|IPUT_OBJECT|7,6||Lk11;->b:Lp890;|\n17|RETURN_VOID||||\n"
+    },
+    {
+      "app": "maps",
+      "role": "poi_config_map_provider",
+      "descriptor": "Lk11;->b()Ljava/util/Map;",
+      "dex": "classes3.dex",
+      "method_sha256": "84b22a66b2cd8c0f01f0d39000244dff516215050c88beb2c025fe9dbe64bdf2",
+      "canonical": "Lk11;->b()Ljava/util/Map;\n17:1:5\n0|IGET_OBJECT|0,0||Lk11;->b:Lp890;|\n1|INVOKE_INTERFACE|0||Lp890;->getValue()Ljava/lang/Object;|\n2|MOVE_RESULT_OBJECT|0|||\n3|CHECK_CAST|0||Ljava/util/Map;|\n4|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "app": "maps",
+      "role": "empty_poi_config_selects_existing_fallback",
+      "descriptor": "Ls21;->get()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "method_sha256": "c22fae47aa101c20612fff567b1df976da07220cdb791ceba960d597cd272612",
+      "canonical": "Ls21;->get()Ljava/lang/Object;\n17:4:38\n0|IGET_OBJECT|0,3||Ls21;->a:Ly6x0;|\n1|INVOKE_STATIC|0||Ltqt;->a(Ly6x0;)Lo890;|\n2|MOVE_RESULT_OBJECT|0|||\n3|IGET_OBJECT|1,3||Ls21;->b:Ly6x0;|\n4|INVOKE_STATIC|1||Ltqt;->a(Ly6x0;)Lo890;|\n5|MOVE_RESULT_OBJECT|1|||\n6|IGET_OBJECT|3,3||Ls21;->c:Ly6x0;|\n7|INVOKE_STATIC|3||Ltqt;->a(Ly6x0;)Lo890;|\n8|MOVE_RESULT_OBJECT|3|||\n9|SGET_OBJECT|2||Lq21;->a:Lq21;|\n10|INVOKE_VIRTUAL|2||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n11|INVOKE_INTERFACE|3||Lo890;->get()Ljava/lang/Object;|\n12|MOVE_RESULT_OBJECT|3|||\n13|CHECK_CAST|3||Lk11;|\n14|INVOKE_VIRTUAL|3||Lk11;->b()Ljava/util/Map;|\n15|MOVE_RESULT_OBJECT|3|||\n16|INVOKE_INTERFACE|3||Ljava/util/Map;->isEmpty()Z|\n17|MOVE_RESULT|3|||\n18|IF_NEZ|3|||31\n19|SGET_OBJECT|3||Lt11;->Companion:Ls11;|\n20|INVOKE_INTERFACE|0||Lo890;->get()Ljava/lang/Object;|\n21|MOVE_RESULT_OBJECT|0|||\n22|CHECK_CAST|0||La21;|\n23|INVOKE_VIRTUAL|3||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n24|SGET_OBJECT|3||Lx31;->Companion:Lw31;|\n25|INVOKE_VIRTUAL|3||Ljava/lang/Object;->getClass()Ljava/lang/Class;|\n26|NEW_INSTANCE|3||Luw50;|\n27|INVOKE_DIRECT|3,0||Luw50;-><init>(La21;)V|\n28|INVOKE_VIRTUAL|3||Luw50;->e()Lt11;|\n29|MOVE_RESULT_OBJECT|3|||\n30|GOTO||||32\n31|CONST_4|3|0||\n32|IF_NEZ|3|||36\n33|INVOKE_INTERFACE|1||Lo890;->get()Ljava/lang/Object;|\n34|MOVE_RESULT_OBJECT|3|||\n35|CHECK_CAST|3||Lt11;|\n36|INVOKE_STATIC|3||Lpte0;->d(Ljava/lang/Object;)V|\n37|RETURN_OBJECT|3|||\n"
+    },
+    {
+      "app": "rasp",
+      "role": "research_only_safe_mode_source",
+      "descriptor": "Lru/yandex/rasp/util/nativead/AdsManager;->B()Lio/reactivex/Observable;",
+      "dex": "classes11.dex",
+      "method_sha256": "27eb53f5a54b7b13bbf614abd6d55488ab1c4b0c47da1f65a67e1c5951b5c0f4",
+      "canonical": "Lru/yandex/rasp/util/nativead/AdsManager;->B()Lio/reactivex/Observable;\n18:4:21\n0|IGET_OBJECT|0,3||Lru/yandex/rasp/util/nativead/AdsManager;->b:Lru/yandex/rasp/ui/main/settings/ServerSettingsBus;|\n1|INVOKE_VIRTUAL|0||Lru/yandex/rasp/ui/main/settings/ServerSettingsBus;->a()Lio/reactivex/Observable;|\n2|MOVE_RESULT_OBJECT|0|||\n3|NEW_INSTANCE|1||Lru/yandex/rasp/util/nativead/i;|\n4|INVOKE_DIRECT|1,3||Lru/yandex/rasp/util/nativead/i;-><init>(Lru/yandex/rasp/util/nativead/AdsManager;)V|\n5|NEW_INSTANCE|2||Lru/yandex/rasp/util/nativead/j;|\n6|INVOKE_DIRECT|2,1||Lru/yandex/rasp/util/nativead/j;-><init>(Lkotlin/jvm/functions/Function1;)V|\n7|INVOKE_VIRTUAL|0,2||Lio/reactivex/Observable;->map(Lio/reactivex/functions/Function;)Lio/reactivex/Observable;|\n8|MOVE_RESULT_OBJECT|0|||\n9|IGET_OBJECT|1,3||Lru/yandex/rasp/util/nativead/AdsManager;->c:Lru/yandex/rasp/core/featuretoggle/FeatureToggleManager;|\n10|INVOKE_INTERFACE|1||Lru/yandex/rasp/core/featuretoggle/FeatureToggleManager;->a()Z|\n11|MOVE_RESULT|1|||\n12|INVOKE_STATIC|1||Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;|\n13|MOVE_RESULT_OBJECT|1|||\n14|INVOKE_VIRTUAL|0,1||Lio/reactivex/Observable;->startWith(Ljava/lang/Object;)Lio/reactivex/Observable;|\n15|MOVE_RESULT_OBJECT|0|||\n16|INVOKE_VIRTUAL|0||Lio/reactivex/Observable;->distinctUntilChanged()Lio/reactivex/Observable;|\n17|MOVE_RESULT_OBJECT|0|||\n18|CONST_STRING|1||\"distinctUntilChanged(...)\"|\n19|INVOKE_STATIC|0,1||Lkotlin/jvm/internal/Intrinsics;->k(Ljava/lang/Object;Ljava/lang/String;)V|\n20|RETURN_OBJECT|0|||\n"
+    },
+    {
+      "app": "rasp",
+      "role": "research_only_safe_mode_payload_filter",
+      "descriptor": "Lru/yandex/rasp/util/nativead/AdsManager;->F(Ljava/lang/Object;Ljava/lang/Boolean;)Lru/yandex/rasp/util/rx/Optional;",
+      "dex": "classes11.dex",
+      "method_sha256": "1435e5f3e748055f30adf9e7f4f95530642afcd6983e5b27bf60d65a84054837",
+      "canonical": "Lru/yandex/rasp/util/nativead/AdsManager;->F(Ljava/lang/Object;Ljava/lang/Boolean;)Lru/yandex/rasp/util/rx/Optional;\n26:3:13\n0|CONST_STRING|0||\"payload\"|\n1|INVOKE_STATIC|1,0||Lkotlin/jvm/internal/Intrinsics;->l(Ljava/lang/Object;Ljava/lang/String;)V|\n2|CONST_STRING|0||\"safeModeEnabled\"|\n3|INVOKE_STATIC|2,0||Lkotlin/jvm/internal/Intrinsics;->l(Ljava/lang/Object;Ljava/lang/String;)V|\n4|INVOKE_VIRTUAL|2||Ljava/lang/Boolean;->booleanValue()Z|\n5|MOVE_RESULT|2|||\n6|IF_EQZ|2|||10\n7|INVOKE_STATIC|||Lru/yandex/rasp/util/rx/Optional;->a()Lru/yandex/rasp/util/rx/Optional;|\n8|MOVE_RESULT_OBJECT|1|||\n9|RETURN_OBJECT|1|||\n10|INVOKE_STATIC|1||Lru/yandex/rasp/util/rx/Optional;->e(Ljava/lang/Object;)Lru/yandex/rasp/util/rx/Optional;|\n11|MOVE_RESULT_OBJECT|1|||\n12|RETURN_OBJECT|1|||\n"
+    },
+    {
+      "app": "rasp",
+      "role": "research_only_request_not_gated_here",
+      "descriptor": "Lru/yandex/rasp/util/nativead/AdsManager;->n()V",
+      "dex": "classes11.dex",
+      "method_sha256": "2742219b8de23ebc8a92552a8b7ff8fda1ddcf8d0729129d1dfc644b45eabb5b",
+      "canonical": "Lru/yandex/rasp/util/nativead/AdsManager;->n()V\n17:5:6\n0|IGET_OBJECT|0,4||Lru/yandex/rasp/util/nativead/AdsManager;->a:Lru/yandex/rasp/util/nativead/IMobileAdSource;|\n1|CONST_4|1|0||\n2|CONST_4|2|2||\n3|CONST_4|3|1||\n4|INVOKE_STATIC|0,3,1,2,1||Lru/yandex/rasp/util/nativead/IMobileAdSource;->c(Lru/yandex/rasp/util/nativead/IMobileAdSource;ILjava/util/Map;ILjava/lang/Object;)V|\n5|RETURN_VOID||||\n"
+    }
+  ],
+  "limits": [
+    "Mail result overrides occur only at final ad availability outputs; subscriptions, entitlements, team status and billing are unchanged.",
+    "Maps disables three ordinary feature decisions. Placecard banners, Alice advertisements and other formats are not asserted to be covered.",
+    "Rasp rows are research only, not a released patch: hiding payloads is not proof of stopping load requests.",
+    "Static source/sink contracts do not establish device stability."
+  ],
+  "mutation_validation": {
+    "date": "2026-12-02",
+    "kind": "production_DexBacked_method_mutation_audit",
+    "toolchain": {
+      "kotlin": "2.4.10",
+      "morphe_patcher": "1.15.1",
+      "smali": "d92701d947"
+    },
+    "result": "pass",
+    "verified_invariants": [
+      "method identity and access flags",
+      "register count",
+      "all untouched instructions and operands",
+      "all branch destinations using instruction indices",
+      "all try and handler boundaries"
+    ],
+    "android_runtime": false,
+    "dex_serialization_roundtrip": false,
+    "version": "Mail 9.33.0",
+    "methods": [
+      "Lcom/yandex/mail/ads/availability/usecase/b;->b(Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;",
+      "Lcom/yandex/mail/ads/availability/usecase/IsAdEnabledUseCase$getIsAdEnabledFlow$1;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
+    ]
+  }
+}

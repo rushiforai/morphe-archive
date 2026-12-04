@@ -12,6 +12,19 @@ class GboardClipboardTargetSourceContractTest {
     }
 
     @Test
+    fun `clipboard loader and prune delegates terminate labels with nop for Morphe Patcher 2_8`() {
+        val sources = loadSources()
+        listOf(sources.loaderPatch, sources.prunePatch).forEach { src ->
+            check(!Regex(":jasondev_continue\\s*\"\"\"").containsMatchIn(src)) {
+                "Trailing :jasondev_continue without following nop causes IndexOutOfBoundsException in Morphe Patcher"
+            }
+            check(":jasondev_continue\n    nop" in src || ":jasondev_continue\r\n    nop" in src) {
+                "Expected :jasondev_continue followed by nop"
+            }
+        }
+    }
+
+    @Test
     fun `old token wrong member signature and missing target mutations fail`() {
         val stock = loadSources()
         listOf(

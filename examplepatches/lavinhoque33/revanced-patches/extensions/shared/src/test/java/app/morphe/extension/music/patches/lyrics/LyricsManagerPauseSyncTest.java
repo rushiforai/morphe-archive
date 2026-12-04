@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4866
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -119,5 +121,71 @@ public class LyricsManagerPauseSyncTest {
 
         // Genuine large seek > 2,200 ms behind frozen position during pause grace still snaps.
         assertEquals(18_000L, manager.computeExpectedPositionAt(18_000L, 3_000L));
+    }
+
+    @Test
+    public void laggingMediaSessionWhileVideoTimeIsAheadDoesNotSnapBack() {
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 26_000L, 1f, 26_000L, 1_000L);
+        final long syncedPos = manager.computeExpectedPositionAt(27_219L, 2_219L);
+        assertTrue(syncedPos >= 27_200L);
+
+        // The media session lags more than 1.2 s behind the clock while videoTime stays in step.
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 25_600L, 1f, 27_219L, 2_250L);
+        final long afterLag = manager.computeExpectedPositionAt(27_219L, 2_260L);
+        assertTrue("Expected monotonic position >= " + syncedPos + ", got " + afterLag,
+                afterLag >= syncedPos);
+    }
+
+    @Test
+    public void repeatedStaleMediaSessionWhilePlayingDoesNotStallOrSnapBack() {
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 10_000L, 1f, 10_000L, 1_000L);
+        final long ahead = manager.computeExpectedPositionAt(11_000L, 2_000L);
+        assertEquals(11_000L, ahead);
+
+        // The same stale position is sent again while the clock has moved ahead.
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 10_000L, 1f, -1L, 2_050L);
+        final long continued = manager.computeExpectedPositionAt(-1L, 2_250L);
+        assertTrue("Expected smooth advance >= 11,200ms, got " + continued,
+                continued >= 11_200L);
+    }
+
+    @Test
+    public void monotonicVideoTimeSlightOverrunDoesNotSnapBackWhileTrueBackwardSeekDoes() {
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 26_000L, 1f, 26_000L, 1_000L);
+        manager.computeExpectedPositionAt(27_000L, 2_000L);
+
+        // The clock runs to about 27,600 ms while the next videoTime only reaches 27,050 ms.
+        final long smoothed = manager.computeExpectedPositionAt(27_050L, 2_600L);
+        assertTrue("Expected slight overrun not to snap back to 27,050ms, got " + smoothed,
+                smoothed >= 27_500L);
+
+        // A videoTime that moves backward by more than 500 ms still snaps at once.
+        final long seeked = manager.computeExpectedPositionAt(26_400L, 2_700L);
+        assertEquals(26_400L, seeked);
+    }
+
+    @Test
+    public void speedUpdateAppliesEvenWhenMediaSessionPositionLagsVideoTime() {
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 20_000L, 1f, 20_000L, 1_000L);
+        final long syncedPos = manager.computeExpectedPositionAt(21_000L, 2_000L);
+        assertEquals(21_000L, syncedPos);
+
+        // Playback switches to 1.5x while the media session position still lags videoTime.
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 20_200L, 1.5f, 21_000L, 2_000L);
+        assertEquals(1.5f, manager.getPlaybackSpeed(), 0.001f);
+
+        final long advanced = manager.computeExpectedPositionAt(-1L, 2_400L);
+        assertTrue("Expected ~21,600ms at 1.5x speed without lagging snap, got " + advanced,
+                advanced >= 21_550L);
+    }
+
+    @Test
+    public void backwardSeekDetectedAfterSingleVideoTimeSample() {
+        manager.applyPlaybackState(PlaybackState.STATE_PLAYING, 10_000L, 1f, 10_000L, 1_000L);
+        manager.computeExpectedPositionAt(10_000L, 1_000L);
+
+        // The clock runs 700 ms ahead on the first tick, then videoTime seeks back 800 ms.
+        final long seeked = manager.computeExpectedPositionAt(9_900L, 1_700L);
+        assertEquals(9_900L, seeked);
     }
 }

@@ -132,7 +132,13 @@ public final class Features {
         Feature feature = byId.get(id);
         boolean defaultOn = feature == null || feature.defaultOn;
         SharedPreferences store = prefs();
-        return store == null ? defaultOn : store.getBoolean(id, defaultOn);
+        if (store == null) return defaultOn;
+        try {
+            return store.getBoolean(id, defaultOn);
+        } catch (ClassCastException text) {
+            // A feature that keeps a chosen text under its id, such as the icon theme, is on.
+            return true;
+        }
     }
 
     /**

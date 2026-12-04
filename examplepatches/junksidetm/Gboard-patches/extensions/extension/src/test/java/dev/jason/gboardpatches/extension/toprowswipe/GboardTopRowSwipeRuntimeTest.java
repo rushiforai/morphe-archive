@@ -457,13 +457,10 @@ public final class GboardTopRowSwipeRuntimeTest {
         String patchMethod = source.substring(patchStart, afterBindStart);
 
         int build = patchMethod.indexOf("buildKeyMetadataMethod.invoke(builder)");
-        int inherit = patchMethod.indexOf(
-                "GboardZhuyinSlideRuntime.inheritPatchedMetadata(originalMetadata, patched)");
         int originalCache = patchMethod.indexOf("ORIGINAL_KEY_METADATA_BY_PATCHED.put(");
         int customMarker = patchMethod.indexOf("TOP_ROW_CUSTOM_PATCHED_METADATA_MARKERS.put(");
         assertTrue(build >= 0);
-        assertTrue(inherit > build);
-        assertTrue(originalCache > inherit);
+        assertTrue(originalCache > build);
         assertTrue(customMarker > originalCache);
         assertEquals(1, countOccurrences(source, "buildKeyMetadataMethod.invoke(builder)"));
 

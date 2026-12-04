@@ -18,8 +18,10 @@ import app.morphe.patches.facebook.feed.aidetected.isModelListAccessor
 import app.morphe.patches.facebook.feed.fillStoryModelStub
 import app.morphe.patches.facebook.feed.modelAccessors
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
+import app.morphe.patches.facebook.feed.words.REACTORS_FIELD
 import app.morphe.patches.facebook.feed.words.feedbackAccessors
 import app.morphe.patches.facebook.feed.words.hasPublicIntReader
+import app.morphe.patches.facebook.feed.words.reactorsAccessors
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.reels.watchhistory.callRegisters
@@ -67,7 +69,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * LX/03lJ;->A0C draws a drawable icon as an image fitted into a square box that a style helper
  * sizes (LX/03i3;->A0U, which sets the width and then the height). Right after that helper the
  * patch asks the extension whether the Drawable is its faces, and for faces sets the box's width
- * again with the helper's own width setter, so the post's faces fit before the count.
+ * again with the helper's own width setter, so the post's faces fit before the count. 589's renderer
+ * (LX/03v5;->A0A) hands that helper (LX/03fG;->A0U) a double, so the hook turns it back into a float.
+ * 589 also asks a static of the plugin for the face (A00(Context, FbUserSession, LX/02w2;)).
  *
  * The faces at the end of the row are the facepile ReactionPreview.kt finds. Its draw already asks
  * the extension first, and now hands itself over too ([facepileAsk]), so the extension can hold it
@@ -76,11 +80,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * That box fits the post's faces (read from 588, 2026-11-24). The feed's Like item builder
  * (LX/039B;->A04) calls the plugin's look builders and reads its post as a GraphQLStory out of an
  * Object field of its props parameter (LX/02df;->A01). First thing there, the patch hands that
- * field to the extension, which counts the post's top reactions somebody used: GraphQLStory's
- * feedback, the feedback's top_reactions (a TopReactionsConnection, A08()), its edges (TopReactionsEdge,
- * LX/04I4;->A0i()) and each edge's reaction_count, as Facebook's facepile picks them
- * (LX/03ls;->A01). The three accessors are found by field key and type tag and fill the
- * extension's stubs. Every return of the builder clears the count again.
+ * field to the extension, which counts the post's top reactions the way Facebook's facepile picks
+ * them (LX/03m0;->A02, then LX/03ls;->A01; read 2026-12-03): GraphQLStory's feedback, the
+ * feedback's top_reactions (a TopReactionsConnection, A08()), its edges (TopReactionsEdge,
+ * LX/04I4;->A0i()), each edge's reaction_count and visible_in_bling_bar, and the feedback's reactors,
+ * whose count sets the share a reaction needs. The four accessors are found by field key and type
+ * tag and fill the extension's stubs. Every return of the builder clears the count again.
  *
  * Until a row's faces turn up, the button shows Facebook's own thumb (read from 588, 2026-11-25).
  * The renderer's icon method (LX/03lJ;->A0C) draws a thumb glyph (LX/03Av;: the glyph, its variant
@@ -114,6 +119,7 @@ internal const val FACES_CLEAR = "$LIKE_BUTTON_FACES->clearPending()V"
 internal const val FACES_FEEDBACK_STUB = "feedback"
 internal const val FACES_TOP_STUB = "topReactions"
 internal const val FACES_EDGES_STUB = "reactionEdges"
+internal const val FACES_REACTORS_STUB = "reactors"
 internal const val TOP_REACTIONS_FIELD = "top_reactions"
 internal const val TOP_REACTIONS_TYPE = "TopReactionsConnection"
 internal const val EDGES_FIELD = "edges"
@@ -175,7 +181,15 @@ internal fun likeLook(plugin: ClassDef, classOf: (String) -> ClassDef?, why: (St
     val lookInit = inits.singleOrNull() ?: return null.also { why("expected one constructor of $lookType ending in a String, found ${inits.size}") }
     // The look helper rebuilds the look in one invoke and keeps its other fields in v3 to v5.
     if (lookInit.params().size !in 2..4) return null.also { why("$lookInit takes ${lookInit.params().size} values, not 2 to 4") }
-    val faces = calls.filter { (op, ref) -> op == Opcode.INVOKE_VIRTUAL && ref.definingClass == reaction && ref.params().isEmpty() && ref.returnType == DRAWABLE }
+    // 589 asks a static of the plugin for the face, (Context, session, reaction) -> Drawable (589 A00),
+    // which calls the reaction's getter itself.
+    val faceHelpers = calls.filter { (op, ref) ->
+        op == Opcode.INVOKE_STATIC && ref.definingClass == plugin.type && ref.returnType == DRAWABLE && reaction in ref.params()
+    }.mapNotNull { (_, ref) -> plugin.methods.firstOrNull { it.smali() == ref.toString() } }.distinct()
+    val faceCalls = calls + faceHelpers.flatMap { helper ->
+        helper.implementation?.instructions?.mapNotNull { it.methodRef()?.let { ref -> it.opcode to ref } } ?: emptyList()
+    }
+    val faces = faceCalls.filter { (op, ref) -> op == Opcode.INVOKE_VIRTUAL && ref.definingClass == reaction && ref.params().isEmpty() && ref.returnType == DRAWABLE }
         .map { it.second }.distinctBy { it.toString() }
     val face = faces.singleOrNull() ?: return null.also { why("expected one Drawable getter on $reaction, found ${faces.size}") }
     val iconInits = calls.filter { (op, ref) -> op == Opcode.INVOKE_DIRECT && ref.name == "<init>" && ref.params() == listOf(DRAWABLE, "I") }
@@ -427,6 +441,8 @@ internal class FacesBox(
     /** A free wide register pair, its first register. */
     val spare: Int,
     val widthSetter: MethodReference,
+    /** Whether the helper takes the size as a double in [size] and the next register (589), not a float. */
+    val doubleSize: Boolean = false,
 )
 
 /** The [FacesBox] in [renderer], or null with why in [why]. [methodOf] finds a method's body. */
@@ -442,11 +458,13 @@ internal fun facesBox(renderer: Method, methodOf: (MethodReference) -> Method?, 
     val (_, drawable, _, style) = code[image].callRegisters()
     val sizers = (0 until image).filter { i ->
         code[i].opcode == Opcode.INVOKE_STATIC && code[i].methodRef()?.let {
-            it.params() == listOf(styleType, "F") && it.returnType == styleType
+            (it.params() == listOf(styleType, "F") || it.params() == listOf(styleType, "D")) && it.returnType == styleType
         } == true && code.getOrNull(i + 1)?.let { it.opcode == Opcode.MOVE_RESULT_OBJECT && (it as OneRegisterInstruction).registerA == style } == true
     }
     val sizer = sizers.singleOrNull() ?: return null.also { why("expected one square size for the image's style, found ${sizers.size}") }
     val size = code[sizer].callRegisters()[1]
+    val doubleSize = code[sizer].methodRef()!!.params()[1] == "D"
+    val sizeRegisters = if (doubleSize) setOf(size, size + 1) else setOf(size)
     val helper = methodOf(code[sizer].methodRef()!!) ?: return null.also { why("${code[sizer].methodRef()} has no body here") }
     val setters = helper.implementation!!.instructions.mapNotNull { it.methodRef() }
         .filter { it.params() == listOf(styleType, "J") && it.returnType == styleType }
@@ -455,10 +473,10 @@ internal fun facesBox(renderer: Method, methodOf: (MethodReference) -> Method?, 
     val live = RegisterLiveness.of(renderer).liveInto(at)
     val taken = setOf(drawable, style)
     val spare = (0 until 15).firstOrNull { t ->
-        t != size && t !in taken && t + 1 !in taken && t !in live && t + 1 !in live
+        t !in sizeRegisters && t + 1 !in sizeRegisters && t !in taken && t + 1 !in taken && t !in live && t + 1 !in live
     } ?: return null.also { why("no free register pair where ${renderer.smali()} sizes the image") }
-    if (maxOf(drawable, size, style) > 15) return null.also { why("${renderer.smali()} sizes its image past v15") }
-    return FacesBox(renderer, at, drawable, size, style, spare, widthSetter)
+    if (maxOf(drawable, sizeRegisters.max(), style) > 15) return null.also { why("${renderer.smali()} sizes its image past v15") }
+    return FacesBox(renderer, at, drawable, size, style, spare, widthSetter, doubleSize)
 }
 
 /** Sets a faces icon's box width again, right after the renderer's square size. */
@@ -470,7 +488,8 @@ private fun BytecodePatchContext.widenFaces(box: FacesBox) {
             invoke-static { v${box.drawable} }, $FACES_IS
             move-result v${box.spare}
             if-eqz v${box.spare}, :facebooks
-            invoke-static { v${box.drawable}, v${box.size} }, $FACES_WIDTH
+            ${if (box.doubleSize) "double-to-float v${box.spare}, v${box.size}" else ""}
+            invoke-static { v${box.drawable}, v${if (box.doubleSize) box.spare else box.size} }, $FACES_WIDTH
             move-result-wide v${box.spare}
             invoke-static { v${box.style}, v${box.spare}, v${box.spare + 1} }, ${box.widthSetter}
             move-result-object v${box.style}
@@ -508,12 +527,13 @@ internal fun storySource(found: LikeLook, method: Method): StorySource? {
     return StorySource(method, parameterRegister(method, params.indexOf(story.definingClass)), story)
 }
 
-/** The three accessors a post's faces are counted through. */
-internal class FaceAccessors(val feedback: Method, val topReactions: Method, val edges: Method)
+/** The four accessors a post's faces are counted through. */
+internal class FaceAccessors(val feedback: Method, val topReactions: Method, val edges: Method, val reactors: Method)
 
 /**
  * GraphQLStory's feedback, the feedback's top_reactions and their edges, each the one accessor of
- * its field key and type tag, or null with why in [why]. [classOf] loads a type.
+ * its field key and type tag, and the feedback's reactors, whose count the facepile's share is of
+ * (588 `LX/03m0;->A02` reads it as `GB4()`), or null with why in [why]. [classOf] loads a type.
  */
 internal fun faceAccessors(classOf: (String) -> ClassDef?, why: (String) -> Unit): FaceAccessors? {
     val story = classOf(GRAPHQL_STORY) ?: return null.also { why("GraphQLStory isn't in this build") }
@@ -525,9 +545,12 @@ internal fun faceAccessors(classOf: (String) -> ClassDef?, why: (String) -> Unit
     val connection = classOf(top.returnType) ?: return null.also { why("${top.returnType} isn't in this build") }
     val lists = connection.methods.filter { isModelListAccessor(it, connection.type, EDGES_FIELD, TOP_REACTION_EDGE_TYPE) }
     val edges = lists.singleOrNull() ?: return null.also { why("expected one $EDGES_FIELD accessor on ${connection.type}, found ${lists.size}") }
+    val reactorLists = reactorsAccessors(feedbackClass)
+    val reactors = reactorLists.singleOrNull()
+        ?: return null.also { why("expected one $REACTORS_FIELD accessor on GraphQLFeedback, found ${reactorLists.size}") }
     val treeModel = classOf(BASE_MODEL_WITH_TREE) ?: return null.also { why("BaseModelWithTree isn't in this build") }
     if (!hasPublicIntReader(treeModel)) return null.also { why("BaseModelWithTree has no public getCachedInt(int)") }
-    return FaceAccessors(feedback, top, edges)
+    return FaceAccessors(feedback, top, edges, reactors)
 }
 
 /**
@@ -565,6 +588,7 @@ private fun BytecodePatchContext.facesCounted(found: LikeLook) {
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_FEEDBACK_STUB, accessors.feedback)
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_TOP_STUB, accessors.topReactions)
     fillStoryModelStub(LIKE_BUTTON_FACES, FACES_EDGES_STUB, accessors.edges)
+    fillStoryModelStub(LIKE_BUTTON_FACES, FACES_REACTORS_STUB, accessors.reactors)
     for (source in sources.distinctBy { it.builder.smali() }) storyFirst(source)
 }
 

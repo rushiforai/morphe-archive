@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-11-30.
  * Modified by lavinhoque33, 2026-11-29.
  * Modified by lavinhoque33, 2026-11-28.
@@ -309,11 +310,34 @@ private var preferenceKey = mutableMapOf(
     "revanced_preference_screen_lyrics" to "M 180 544.615 C 188.491 544.615 195.385 551.509 195.385 560 C 195.385 568.491 188.491 575.385 180 575.385 L 80 575.385 C 71.503 575.385 64.615 568.497 64.615 560 L 64.615 280 C 64.615 271.503 71.503 264.615 80 264.615 L 400 264.615 C 408.497 264.615 415.385 271.503 415.385 280 L 415.385 560 C 415.385 614.918 398.347 658.636 365.396 688.841 C 333.036 718.504 284.719 735.385 220 735.385 C 211.509 735.385 204.615 728.491 204.615 720 C 204.615 711.509 211.509 704.615 220 704.615 C 275.282 704.615 316.963 691.497 344.604 666.159 C 371.654 641.363 384.615 605.083 384.615 560 L 384.615 295.385 L 95.385 295.385 L 95.385 544.615 L 180 544.615 Z M 660 544.615 C 668.491 544.615 675.385 551.509 675.385 560 C 675.385 568.491 668.491 575.385 660 575.385 L 560 575.385 C 551.503 575.385 544.615 568.497 544.615 560 L 544.615 280 C 544.615 271.503 551.503 264.615 560 264.615 L 880 264.615 C 888.497 264.615 895.385 271.503 895.385 280 L 895.385 560 C 895.385 614.918 878.347 658.636 845.396 688.841 C 813.036 718.504 764.719 735.385 700 735.385 C 691.509 735.385 684.615 728.491 684.615 720 C 684.615 711.509 691.509 704.615 700 704.615 C 755.282 704.615 796.963 691.497 824.604 666.159 C 851.654 641.363 864.615 605.083 864.615 560 L 864.615 295.385 L 575.385 295.385 L 575.385 544.615 L 660 544.615 Z",
     // Material Symbols "hearing", Apache 2.0, Google, via Morphe's scrobbling screen.
     "revanced_preference_screen_scrobbling" to "M680.77,860Q627.23,860 591.58,829.77Q555.92,799.54 535.69,744.15Q520.23,700.31 500.88,676.08Q481.54,651.85 427.08,608.62Q366.62,560.15 333.69,499.85Q300.77,439.54 300.77,360Q300.77,248.69 375.12,174.35Q449.46,100 560.77,100Q667.46,100 740.27,167.81Q813.08,235.62 819.23,340L779.23,340Q773.08,252.69 710.96,196.35Q648.85,140 560.77,140Q468.08,140 404.42,203.65Q340.77,267.31 340.77,360Q340.77,431.08 372.77,486.38Q404.77,541.69 455.54,580.46Q502.92,616.15 528.46,647.92Q554,679.69 571.85,726.31Q588.92,771.08 613.42,795.54Q637.92,820 680.77,820Q716.08,820 743.42,797.27Q770.77,774.54 777.69,740L819.23,740Q812.31,791.38 773.38,825.69Q734.46,860 680.77,860ZM250.31,640.77Q199.77,585.38 170.27,513.19Q140.77,441 140.77,360Q140.77,278.77 170.27,205.69Q199.77,132.62 250.31,77.23L279.08,104Q232.92,156.31 206.85,221.04Q180.77,285.77 180.77,360Q180.77,432.46 206.85,497.08Q232.92,561.69 279.08,614L250.31,640.77ZM560.77,444.62Q524.92,444.62 500.54,420.12Q476.15,395.62 476.15,360Q476.15,324.15 500.54,299.77Q524.92,275.38 560.77,275.38Q596.62,275.38 621,299.77Q645.38,324.15 645.38,360Q645.38,395.62 621,420.12Q596.62,444.62 560.77,444.62Z",
+    // Simple Icons "discord", CC0 1.0, scaled into the 960 icon box.
+    "revanced_preference_screen_discord_rpc" to
+        "M 729.51 251.09 C 682.83 229.67 633.57 214.39 582.96 205.64 C 582.01 205.46 581.06 205.91 580.6 " +
+        "206.75 C 574.27 218.01 567.26 232.69 562.35 244.24 C 507.01 235.95 451.95 235.95 397.75 244.24 C " +
+        "392.84 232.44 385.57 218.01 379.22 206.75 C 378.74 205.93 377.8 205.49 376.86 205.64 C 326.25 214.37 " +
+        "276.98 229.65 230.31 251.09 C 229.91 251.26 229.57 251.55 229.34 251.92 C 136 391.37 110.43 527.4 " +
+        "122.98 661.73 C 123.05 662.4 123.39 663.01 123.91 663.42 C 185.5 708.64 245.15 736.1 303.7 754.3 C " +
+        "304.63 754.58 305.64 754.25 306.23 753.47 C 320.07 734.56 332.42 714.62 343 693.64 C 343.3 693.06 " +
+        "343.33 692.39 343.09 691.78 C 342.85 691.17 342.37 690.7 341.76 690.47 C 322.17 683.05 303.53 673.99 " +
+        "285.59 663.71 C 284.93 663.31 284.5 662.62 284.45 661.85 C 284.41 661.08 284.75 660.34 285.36 659.87 " +
+        "C 289.14 657.05 292.91 654.11 296.52 651.13 C 297.17 650.59 298.07 650.47 298.85 650.82 C 416.68 " +
+        "704.62 544.25 704.62 660.69 650.82 C 661.46 650.45 662.38 650.56 663.04 651.1 C 666.65 654.07 670.42 " +
+        "657.05 674.23 659.87 C 674.84 660.34 675.19 661.07 675.15 661.84 C 675.11 662.61 674.69 663.31 " +
+        "674.03 663.7 C 656.08 674.18 637.29 683.13 617.84 690.44 C 617.23 690.68 616.74 691.16 616.51 691.77 " +
+        "C 616.28 692.38 616.32 693.06 616.62 693.65 C 627.43 714.59 639.77 734.53 653.37 753.44 C 653.94 " +
+        "754.24 654.95 754.59 655.89 754.3 C 714.72 736.1 774.38 708.64 835.96 663.42 C 836.5 663.03 836.84 " +
+        "662.42 836.9 661.76 C 851.91 506.45 811.76 371.54 730.45 251.95 C 730.25 251.56 729.91 251.26 729.51 " +
+        "251.09 L 729.51 251.09 Z M 360.6 579.94 C 325.12 579.94 295.89 547.37 295.89 507.37 C 295.89 467.37 " +
+        "324.56 434.8 360.6 434.8 C 396.93 434.8 425.87 467.66 425.31 507.37 C 425.31 547.37 396.64 579.94 " +
+        "360.6 579.94 L 360.6 579.94 Z M 599.84 579.94 C 564.37 579.94 535.14 547.37 535.14 507.37 C 535.14 " +
+        "467.37 563.8 434.8 599.84 434.8 C 636.17 434.8 665.12 467.66 664.55 507.37 C 664.55 547.37 636.17 " +
+        "579.94 599.84 579.94 L 599.84 579.94 Z",
     "revanced_preference_screen_misc" to "M 658.231 466.308 L 495.231 303.308 L 658.231 140.307 L 821.231 303.308 L 658.231 466.308 Z M 184.615 416.615 L 184.615 184.846 L 415.615 184.846 L 415.615 416.615 L 184.615 416.615 Z M 543.385 775.385 L 543.385 544.385 L 775.154 544.385 L 775.154 775.385 L 543.385 775.385 Z M 184.615 775.385 L 184.615 544.385 L 415.615 544.385 L 415.615 775.385 L 184.615 775.385 Z M 215.384 385.846 L 384.846 385.846 L 384.846 215.615 L 215.384 215.615 L 215.384 385.846 Z M 660.462 425.308 L 780.231 305.538 L 660.462 185 L 539.923 305.538 L 660.462 425.308 Z M 574.154 744.616 L 744.385 744.616 L 744.385 575.154 L 574.154 575.154 L 574.154 744.616 Z M 215.384 744.616 L 384.846 744.616 L 384.846 575.154 L 215.384 575.154 L 215.384 744.616 Z M 384.846 385.846 Z M 539.923 305.538 Z M 384.846 575.154 Z M 574.154 575.154 Z",
 )
 
 private val rvxPreferenceKey = mapOf(
     "morphe_music_hide_get_premium_label" to "revanced_hide_premium_promotion",
+    "revanced_hide_premium_menu_promotion" to "revanced_hide_premium_promotion",
     "morphe_glass_menus_screen" to "revanced_preference_screen_flyout",
     "morphe_glass_menus" to "revanced_preference_screen_flyout",
     "morphe_glass_menus_opacity" to "revanced_enable_custom_navigation_bar_color",
@@ -467,6 +491,8 @@ private val rvxPreferenceKey = mapOf(
     "revanced_replace_navigation_samples_button" to "revanced_hide_search_button",
     "revanced_replace_navigation_upgrade_button" to "revanced_preference_screen_settings",
     "revanced_restore_navigation_samples_tab" to "revanced_hide_navigation_samples_button",
+    "revanced_hide_toolbar_samples_button" to "revanced_hide_navigation_samples_button",
+    "revanced_show_navigation_settings_button" to "revanced_preference_screen_settings",
 
     // Player
     "revanced_enable_mini_player_next_button" to "M 697.222 722.968 L 697.221 236.93 C 696.994 231.868 698.381 228.676 701.97 225.477 C 705.157 221.957 708.323 220.936 713.62 220.936 C 718.889 220.936 722.074 222.072 725.034 225.545 C 728.438 228.728 729.6 231.893 729.4 237.032 L 729.401 723.07 C 729.628 728.132 728.241 731.324 724.652 734.523 C 721.465 738.043 718.299 739.064 713.002 739.064 C 707.733 739.064 704.547 737.928 701.588 734.453 C 698.183 731.272 697.022 728.107 697.222 722.968 Z M 262.765 671.477 L 547.06 479.638 L 262.765 286.615 L 262.765 671.477 Z M 230.588 669.466 L 230.588 289.723 C 230.36 278.965 233.427 271.537 240.608 265.334 C 247.589 258.658 254.82 256.018 264.343 256.018 C 267.999 256.018 271.174 256.427 274.584 257.401 C 277.809 258.237 280.86 259.881 284.273 262.489 L 561.394 450.918 C 566.825 454.511 570.287 458.262 572.688 463.127 C 575.28 467.896 576.3 472.869 576.3 479.448 C 576.3 486.019 575.227 491.153 572.621 496.071 C 570.222 501.038 566.789 504.757 561.369 508.34 L 284.028 696.927 C 280.628 699.526 277.775 701.009 274.535 701.851 C 271.128 702.828 268.001 703.222 264.343 703.222 C 254.822 703.222 247.505 700.505 240.523 693.827 C 233.341 687.628 230.363 680.228 230.588 669.466 Z",
@@ -1296,6 +1322,7 @@ private val rvxPreferenceKey = mapOf(
         "869.23 Z",
     "morphe_music_lyrics_about" to "morphe_music_lyrics_hide_info",
     "morphe_music_lyrics_source_advice" to "morphe_music_lyrics_hide_info",
+    "morphe_music_lyrics_player_live" to "morphe_music_lyrics_enabled",
     // Clear lyrics cache: the trash icon of Delete playlist.
     "morphe_music_lyrics_clear_cache" to "revanced_hide_flyout_menu_delete_playlist",
     "morphe_music_lyrics_allow_transliteration" to "morphe_music_lyrics_romanize_language",
@@ -1542,6 +1569,10 @@ private val rvxPreferenceKey = mapOf(
         "-100.15 H 417.77 v 100.15 q 0 24.58 18.48 42.68 18.48 18.09 43.66 18.09 Z m 307.09 0 q 25.85 0 " +
         "44.04 -18.09 18.19 -18.1 18.19 -42.68 v -100.15 H 724.77 v 100.15 q 0 24.58 18.51 42.68 18.51 18.09 " +
         "43.72 18.09 Z M 173 494.38 Z m 307 0 Z m 307 0 Z",
+    "morphe_music_fade_on_pause_resume" to "morphe_music_fade_out_enabled",
+    "morphe_music_fade_on_pause_resume_duration" to "morphe_music_fade_in_duration",
+    "morphe_music_crossfade_on_seek" to "morphe_music_lyrics_tap_to_seek",
+    "morphe_music_crossfade_on_seek_duration" to "morphe_music_fade_in_duration",
     "morphe_music_crossfade_about" to "morphe_music_lyrics_hide_info",
     "morphe_music_crossfade_about_banner" to "morphe_music_crossfade_screen",
     // Material Symbols: help.
@@ -1777,6 +1808,19 @@ private val rvxPreferenceKey = mapOf(
         "95.92 -233.19 0 -137.38 -95.92 -233.31 -95.93 -95.92 -233.31 -95.92 -137.15 0 -233.19 95.92 -96.04 " +
         "95.93 -96.04 233.31 0 137.15 96.04 233.19 96.04 96.04 233.19 96.04 Z M 480 480 Z",
     "morphe_music_scrobbling_about" to "morphe_music_lyrics_hide_info",
+    // modified by lavinhoque33, 2026-12-02: Discord Rich Presence rows reuse the scrobbling icons.
+    "morphe_music_discord_rpc_enabled" to "morphe_music_listenbrainz_enabled",
+    "morphe_music_discord_rpc_account" to "morphe_music_listenbrainz_account",
+    "morphe_music_discord_rpc_show_timestamps" to "morphe_music_fade_in_duration",
+    "morphe_music_discord_rpc_show_album" to "morphe_music_scrobbling_guess_album",
+    "morphe_music_discord_rpc_show_buttons" to "revanced_hide_cast_button",
+    "morphe_music_discord_rpc_hide_when_paused" to "morphe_music_listenbrainz_now_playing",
+    "morphe_music_discord_rpc_metadata_cleanup" to "morphe_music_scrobbling_metadata_cleanup",
+    "morphe_music_discord_rpc_activity_name" to "morphe_music_lyrics_show_romanize_button",
+    "morphe_music_discord_rpc_details_template" to "morphe_music_lyrics_custom_regex",
+    "morphe_music_discord_rpc_state_template" to "morphe_music_lyrics_custom_regex",
+    "morphe_music_discord_rpc_button_label" to "morphe_music_lyrics_custom_regex",
+    "morphe_music_discord_rpc_about" to "morphe_music_lyrics_hide_info",
     "morphe_music_play_album_songs" to "morphe_music_scrobbling_guess_album",
     "revanced_app_info" to "morphe_music_lyrics_hide_info",
     // Material Symbols: extension.

@@ -33,6 +33,68 @@ EXCLUDED_TYPOS = {
     "ইংগলিশ", "ইংলীশ", "ওয়টেভার", "ওয়াটেভার", "ফনেটিকস", "ফনেটিক",
 }
 
+# Deprecated / non-standard Bangla Academy spellings (often present only in legacy OpenBangla
+# or high-frequency older texts) that must be purged so the LM & repair engine never corrupt
+# modern standard Bengali back into deprecated forms (e.g. জরুরি -> জরুরী, দাদির -> দাদীর).
+DEPRECATED_BANGLA_ACADEMY = {
+    "জরুরী", "সরকারী", "গাড়ী", "বাড়ী", "শাড়ী", "কাহিনী", "শ্রেণী", "ধরণ", "ধারনা",
+    "দুরে", "উচিৎ", "জিনিষ", "পুরষ্কার", "নিশ্চই", "ষ্টেশন", "মাষ্টার", "পোষ্ট", "ভুত",
+    "বেশী", "দেরী", "বাকী", "নীচে", "চাকরী", "দামী", "রাজী", "বিদেশী", "ডিগ্রী",
+    "আসামী", "দাবী", "গরীব", "ডাইনী", "মুরগী", "দাদী", "ঠাণ্ডা", "প্লীজ", "সাক্ষাত",
+    "সনাক্ত", "যাবত", "মূহুর্ত", "মুহুর্ত", "অদ্ভূত", "পরিস্কার", "আবিস্কার", "সাধারন",
+    "কারন", "দূর্ঘটনা", "দূর্নীতি", "দূর্বল", "ভূল", "তৈরী", "ইংরেজী", "পাখী", "পৃথিবি",
+    "ইতিমধ্যে", "জানুয়ারী", "ফেব্রুয়ারী", "লাইব্রেরী", "ডিকশনারী", "কোম্পানী", "ফ্যাক্টরী",
+    "সেক্রেটারী", "ডায়রী", "ব্যাটারী", "মেমোরী", "গ্যালারী", "স্টোরী", "ক্যাটাগরী",
+    "হিস্টরী", "ইন্ডাস্ট্রী", "এনার্জী", "টেকনোলজী", "পলিসী", "সিকিউরিটী", "কোয়ালিটী",
+    "কমিউনিটী", "ইউনিভার্সিটী", "পার্টী", "কপী", "গ্যারান্টী", "স্ক্রীন", "ডেক্সটপ",
+    "ব্যাক্তি", "ব্যাক্তিগত", "ব্যাবহার", "ব্যাবহারিক", "ব্যাবসা", "ব্যাবসায়ী",
+    "ব্যাবস্থা", "ব্যাবস্থাপনা", "ব্যাথা", "ব্যাতিক্রম", "ব্যাবহৃত", "ব্যাস্ত",
+}
+
+_DEPRECATED_SUFFIXES = (
+    "গুলো", "গুলা", "গুলোর", "গুলোকে", "গুলোতে", "ভাবেই", "ভাবে",
+    "টার", "টির", "টাকে", "টাতে", "টায়", "টা", "টি",
+    "তে", "ের", "র", "ে", "য়", "কে", "রা", "দের", "ও", "ই",
+)
+
+# Valid minimal semantic pairs where both spellings represent genuinely distinct words
+# despite collapsing on strict spelling-variant normalization (ি/ী, ু/ূ, শ/স/ষ, ন/ণ, ৎ/ত, ষ্ট/স্ট, ণ্ড/ন্ড).
+DISTINCT_SEMANTIC_ALLOWLIST = {
+    "করুন", "করুণ", "আসি", "আশি", "আস", "আশ", "মানি", "মানী", "করবি", "করবী",
+    "ভাবিনি", "ভাবিনী", "চাস", "চাষ", "শিট", "সিট", "নিচ", "নীচ", "নিলো", "নীলো",
+    "আনব", "আণব", "শেখান", "সেখান", "কিভাবে", "কীভাবে", "কিরকম", "কীরকম",
+    "কিসে", "কীসে", "আসিস", "আশিস", "রোস", "রোষ", "সো", "শো", "বেস", "বেশ",
+    "বন্দি", "বন্দী", "মুসা", "মূসা", "বানি", "বাণী", "কুল", "কূল", "দিন", "দীন",
+    "সুর", "শূর", "সত্য", "সত্ত", "নির", "নীর", "তরি", "তরী", "বিনা", "বীণা",
+    "বিষে", "বিশে", "শব", "সব", "শাপ", "সাপ", "শর", "সর", "সাল", "শাল",
+    "সোনা", "শোনা", "শোভা", "সোভা", "পাশ", "পাস", "সাড়া", "সারা", "বাড়ি", "বারি",
+    "পাড়", "পার", "পড়া", "পরা", "পড়ে", "পরে", "পড়তে", "পরতে", "পাড়ে", "পারে",
+    "গড়া", "গরা", "ছাড়া", "জোড়", "জোর", "নাড়া", "নারা", "তাড়া", "তারা",
+    "ঘোড়া", "ঘোরা", "ধরা", "ধড়া", "ভরা", "ভড়া", "সরা", "সড়া", "কড়া", "করা",
+}
+
+_STRICT_VARIANT_TRANS = str.maketrans({
+    "ী": "ি", "ঈ": "ই", "ূ": "ু", "ঊ": "উ",
+    "ণ": "ন", "শ": "স", "ষ": "স", "ৎ": "ত",
+})
+
+
+def _strict_spelling_key(word):
+    w = unicodedata.normalize("NFC", word)
+    w = w.replace("ষ্ট", "স্ট").replace("ণ্ড", "ন্ড")
+    return w.translate(_STRICT_VARIANT_TRANS)
+
+
+def _is_deprecated_surface(word, deprecated_roots):
+    if word in deprecated_roots:
+        return True
+    for suf in _DEPRECATED_SUFFIXES:
+        if len(word) > len(suf) + 1 and word.endswith(suf):
+            if word[: -len(suf)] in deprecated_roots:
+                return True
+    return False
+
+
 # High-frequency modern colloquial & loanword forms that are always valid in spoken Bangla
 EXTRA_VALID_SPOKEN = [
     "সবকিছুই", "বুঝে", "বুঝি", "বুঝতে", "বুঝলাম", "বুঝবে", "বুঝছে", "বুঝছি",
@@ -45,11 +107,22 @@ EXTRA_VALID_SPOKEN = [
     "পুরা", "পুরাটা", "আসতেছে", "আসতেছি", "করতেছে", "করতেছি", "বলতেছে",
     "বলতেছি", "লিখতেছে", "লিখতেছি", "দেখতেছে", "দেখতেছি", "খুশি", "পোশাক",
     "রাইট", "নাও", "সেয়িং", "রিটেন", "শুড", "অ্যাজ", "ওয়েল", "সাপোজড",
-    # "জোরে" (loudly / forcefully) is everyday spoken Bangla, yet neither OpenBangla nor
-    # bn_BD lists it, while the name "জর্জ" (George) IS listed. Without the adverb the
-    # recogniser's out-of-vocabulary repair snaps "জোরে" to the higher-frequency name, so
-    # dictation writes "জর্জ" for "জোরে". The root "জোর" is already in the sources; only
-    # the locative/adverbial form is missing.
+    # Everyday Bangladeshi spoken pronouns, inflections, verbs & modern Bangla Academy words
+    "এগুলো", "এগুলোর", "এগুলোকে", "এগুলোতে", "ওগুলা", "সেগুলা", "সবগুলা", "ভুলগুলা",
+    "মেয়েকে", "মেয়েদের", "মেয়েটার", "মেয়েটাকে", "লোকদের", "লোকটি",
+    "সরে", "পরতে", "শুকাতে", "বিয়েতে", "ঘুমাই", "ঘুমাব", "ঘুমাবো", "নানু",
+    "আত্মীয়রা", "ধরনি", "ঘুরলে", "ঘুরলেই", "রিকশায়", "প্ল্যাটফর্মে", "এগোবে",
+    "হেঁটেই", "ডেস্কটপে", "ছাড়াই", "সবসময়ই", "মতোই", "দিয়েই", "নিয়েই",
+    "তারাই", "তোমাকেও", "আমাকেও", "রাম্বলার", "রাম্বলারের", "থাকছিলাম", "পাঠাইছি",
+    "ইতোমধ্যে", "স্টেশন", "স্টেশনে", "স্টেশনটা", "জরুরি", "সরকারি", "গাড়ি",
+    "বাড়ি", "শাড়ি", "কাহিনি", "শ্রেণি", "ধরন", "ধারণা", "দূরে", "উচিত",
+    "জিনিস", "পুরস্কার", "নিশ্চয়ই", "ভূত", "বেশি", "দেরি", "বাকি", "নিচে",
+    "চাকরি", "দামি", "রাজি", "বিদেশি", "ডিগ্রি", "আসামি", "দাবি", "গরিব",
+    "ডাইনি", "মুরগি", "দাদি", "ঠান্ডা", "মুহূর্ত", "অদ্ভুত", "পরিষ্কার",
+    "আবিষ্কার", "সাধারণ", "কারণ", "দুর্ঘটনা", "দুর্নীতি", "দুর্বল", "ভুল",
+    "তৈরি", "ইংরেজি", "পাখি", "পৃথিবী", "মেঝে", "বলো", "বসো", "করছো",
+    "বসি", "দুর্গাপুজো", "পুজোয়", "সবজিওয়ালা", "দইটা",
+    "খোলো", "ব্যক্তি", "ব্যক্তিগত", "ব্যবহার", "ব্যবসা", "ব্যবস্থা", "ব্যথা", "ব্যতিক্রম", "ব্যবহৃত", "ব্যস্ত",
     "জোরে",
 ]
 
@@ -193,13 +266,70 @@ def load_sources():
             if len(w) >= 2 and BN_RE.match(w):
                 freq[w] = int(parts[1])
 
-    excluded = {unicodedata.normalize("NFC", x) for x in EXCLUDED_TYPOS} | deprecated
-    valid = (ob_words | bd_words) - excluded
+    deprecated_ba_roots = {unicodedata.normalize("NFC", x) for x in DEPRECATED_BANGLA_ACADEMY}
+    allowlist_nfc = {unicodedata.normalize("NFC", x) for x in DISTINCT_SEMANTIC_ALLOWLIST}
+    bd_strict_best = {}
+    for w in bd_words:
+        k = _strict_spelling_key(w)
+        f = freq.get(w, 0)
+        if k not in bd_strict_best or f > bd_strict_best[k]:
+            bd_strict_best[k] = f
+
+    # Systemically purge deprecated Bangla Academy spellings (+ inflections) and
+    # OpenBangla-only strict spelling variants when LibreOffice bn_BD already has a
+    # matching canonical form at equal or higher spoken frequency (preventing subtitle/dict
+    # typos from outranking modern words while keeping distinct high-freq spoken words like বসি/পিন/শেভ).
+    clean_ob_words = set()
+    ob_variant_rejected = set()
+    for w in ob_words:
+        if _is_deprecated_surface(w, deprecated_ba_roots):
+            ob_variant_rejected.add(w)
+            continue
+        if w not in bd_words and w not in allowlist_nfc:
+            k = _strict_spelling_key(w)
+            if k in bd_strict_best and freq.get(w, 0) <= bd_strict_best[k]:
+                ob_variant_rejected.add(w)
+                continue
+        clean_ob_words.add(w)
+
+    clean_bd_words = {w for w in bd_words if not _is_deprecated_surface(w, deprecated_ba_roots)}
+
+    excluded = (
+        {unicodedata.normalize("NFC", x) for x in EXCLUDED_TYPOS}
+        | deprecated
+        | deprecated_ba_roots
+        | ob_variant_rejected
+    )
+    for w in freq:
+        if _is_deprecated_surface(w, deprecated_ba_roots):
+            excluded.add(w)
+
+    valid = (clean_ob_words | clean_bd_words) - excluded
     for w in EXTRA_VALID_SPOKEN:
         w = unicodedata.normalize("NFC", w)
-        valid.add(w)
-        if freq.get(w, 0) < 500:
-            freq[w] = 500
+        if w not in excluded:
+            valid.add(w)
+            if freq.get(w, 0) < 500:
+                freq[w] = 500
+
+    # Systemically admit attested modern -ো colloquial verb forms (e.g. বলো, বসো, করছো, বললো, করবো)
+    # when the base consonant-final verb stem (and its -ে form) are already valid, never admitting -্রো.
+    for w, f in list(freq.items()):
+        if (
+            f >= 1
+            and len(w) >= 3
+            and w.endswith("\u09cb")
+            and w not in excluded
+            and w not in valid
+        ):
+            stem = w[:-1]
+            if stem.endswith("\u09cd\u09b0"):
+                continue
+            if stem in valid and ("\u0995" <= stem[-1] <= "\u09b9") and (
+                (stem + "\u09c7") in valid
+                or stem.endswith(("ছ", "ল", "ব"))
+            ):
+                valid.add(w)
 
     # Also protect genuine high-frequency spoken inflected Bengali words from OpenSubtitles
     # (e.g. "ভাবে", "লিখতে", "বলতেছে") ONLY if they do NOT collide on Level-1 homophone skeleton
@@ -231,17 +361,16 @@ def load_sources():
         key=lambda w: (-freq[w], len(w), w),
     )
 
-    # Lean high-coverage valid set (~55,000 words: all spoken words + core bn_BD roots length <= 14)
-    # Loads in <60ms on mobile devices and keeps APK overhead minimal (~180KB gzip).
+    # Lean high-coverage valid set (~145,000 words: all spoken words + core bn_BD roots length <= 14 + inflections)
     lean_valid = set(spoken_ranked)
-    for w in bd_words:
+    for w in clean_bd_words:
         if w not in excluded and 2 <= len(w) <= 14:
             lean_valid.add(w)
     stem_count = len(lean_valid)
 
     # Everyday inflected forms generated from those roots (see _NOMINAL_INFLECTIONS).
     # Purely additive: lean_valid is a subset of the result by construction.
-    inflected = expand_inflections(lean_valid, freq)
+    inflected = expand_inflections(lean_valid, freq) - excluded
     lean_valid |= inflected
     all_sorted = sorted(lean_valid)
 

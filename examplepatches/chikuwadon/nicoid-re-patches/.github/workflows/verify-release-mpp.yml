@@ -15,6 +15,14 @@ on:
       - 'porting/revisions/v2.2.0-recovery/**'
       - 'porting/revisions/v2.3.0-release/**'
       - 'porting/revisions/v2.3.1-*/**'
+      - 'porting/revisions/v2.3.2-*/**'
+      - '.github/scripts/prepare-v2.3.2-mpp.sh'
+      - '.github/scripts/verify-v2.3.2-prepared-release.py'
+      - '.github/release-notes/v2.3.2.md'
+      - 'porting/tests/VerifyV232ReleaseContract.py'
+      - 'porting/tests/VerifyCanonicalHelpers.py'
+      - 'extensions/extension/src/main/java/e/e/a/**'
+      - '.github/workflows/codeql-advanced.yml'
       - '.github/release-notes/v2.2.0.md'
       - '.github/release-notes/v2.3.0.md'
       - '.github/release-notes/v2.3.1.md'
@@ -69,6 +77,14 @@ on:
       - 'porting/revisions/v2.2.0-recovery/**'
       - 'porting/revisions/v2.3.0-release/**'
       - 'porting/revisions/v2.3.1-*/**'
+      - 'porting/revisions/v2.3.2-*/**'
+      - '.github/scripts/prepare-v2.3.2-mpp.sh'
+      - '.github/scripts/verify-v2.3.2-prepared-release.py'
+      - '.github/release-notes/v2.3.2.md'
+      - 'porting/tests/VerifyV232ReleaseContract.py'
+      - 'porting/tests/VerifyCanonicalHelpers.py'
+      - 'extensions/extension/src/main/java/e/e/a/**'
+      - '.github/workflows/codeql-advanced.yml'
       - '.github/release-notes/v2.2.0.md'
       - '.github/release-notes/v2.3.0.md'
       - '.github/release-notes/v2.3.1.md'
@@ -154,7 +170,13 @@ jobs:
         run: python3 porting/tests/VerifyCanonicalHelpers.py
       - name: Check the approved stable staging contract and release notes
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            python3 porting/tests/VerifyV232ReleaseContract.py
+            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
+            bash -n .github/scripts/prepare-v2.3.2-mpp.sh
+            bash -n porting/revisions/v2.3.2-release/rebuild_dev8.sh
+            python3 -m py_compile .github/scripts/verify-v2.3.2-prepared-release.py porting/revisions/v2.3.2-release/promote.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
             python3 porting/revisions/v2.3.0-release/tools/check_sources.py
             bash -n .github/scripts/prepare-v2.3.1-mpp.sh

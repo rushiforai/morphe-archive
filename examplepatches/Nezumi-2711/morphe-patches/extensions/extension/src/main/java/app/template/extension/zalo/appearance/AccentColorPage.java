@@ -17,18 +17,13 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
-import android.text.SpannableString;
-import android.text.Spanned;
 import android.text.TextWatcher;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -43,7 +38,7 @@ import app.template.extension.zalo.ui.ZaloUi;
 /**
  * The "Accent color" rows of Nezumi's Settings and the color picker they open (saturation/value
  * square, hue bar, hex field and a live preview of the header and a primary button). The same
- * picker edits the accent and, when "Custom" is on, the header gradient end. Changes are tracked by
+ * picker edits the accent and the header gradient end (or sets it back to "Auto"). Changes are tracked by
  * {@link RestartPrompt}, which offers the restart when Nezumi's Settings closes.
  */
 public final class AccentColorPage {
@@ -61,34 +56,33 @@ public final class AccentColorPage {
         return drawable;
     }
 
-    private static void note(TextView title, String label, String note, int color) {
-        SpannableString text = new SpannableString(label + "\n" + note);
-        text.setSpan(new RelativeSizeSpan(0.8f), label.length() + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        text.setSpan(new ForegroundColorSpan(color), label.length() + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        title.setSingleLine(false);
-        title.setMaxLines(2);
-        title.setText(text);
+    /** Whether the "Custom accent color" switch is on; absent means on when a color is stored. */
+    private static boolean isEnabled(SharedPreferences prefs) {
+        return prefs.getBoolean(NezumiPrefs.ACCENT_ENABLED, prefs.contains(NezumiPrefs.ACCENT_COLOR));
     }
 
-    private static CompoundButton findSwitch(View view) {
-        if (view instanceof CompoundButton) return (CompoundButton) view;
-        if (!(view instanceof ViewGroup)) return null;
-        ViewGroup group = (ViewGroup) view;
-        for (int index = 0; index < group.getChildCount(); index++) {
-            CompoundButton found = findSwitch(group.getChildAt(index));
-            if (found != null) return found;
-        }
-        return null;
+    /** The stored colors whether or not the switch is on, or null when no accent color is stored. */
+    private static AccentColor.Choice stored(Context context) {
+        SharedPreferences prefs = NezumiPrefs.of(context);
+        if (!prefs.contains(NezumiPrefs.ACCENT_COLOR)) return null;
+        int accent = NezumiPrefs.integer(context, NezumiPrefs.ACCENT_COLOR, AccentPalette.ZALO_BLUE);
+        boolean custom = prefs.getBoolean(NezumiPrefs.ACCENT_HEADER_END_CUSTOM, false);
+        int end = NezumiPrefs.integer(context, NezumiPrefs.ACCENT_HEADER_END, AccentPalette.autoHeaderEnd(accent));
+        return new AccentColor.Choice(accent, custom, end);
     }
 
-    /** Adds the accent rows to the Appearance group of the settings page. */
+    /**
+     * Adds the accent rows to the Appearance group of the settings page: the "Custom accent color"
+     * switch with the accent and header gradient end rows linked under it while it is on. Off shows
+     * Zalo's colors but keeps the stored ones, so turning it on again brings them back.
+     */
     public static void addRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
         String title = vietnamese ? "Màu chủ đạo" : "Accent color";
         int secondary = ZaloUi.secondaryText(darkMode);
         int pendingColor = ZaloUi.accentColor(darkMode);
         if (!AccentColor.isSupported()) {
             View row = ZaloUi.row(context, title, swatch(context, AccentPalette.ZALO_BLUE, darkMode), false, darkMode, null);
-            note(ZaloUi.rowTitle(row), title, vietnamese ? "Cần Android 11 trở lên" : "Requires Android 11 or later", secondary);
+            ZaloUi.setRowNote(ZaloUi.rowTitle(row), title, vietnamese ? "Cần Android 11 trở lên" : "Requires Android 11 or later", secondary);
             row.setAlpha(0.6f);
             row.setOnClickListener(view -> Toast.makeText(context,
                 vietnamese ? "Cần Android 11 trở lên" : "Requires Android 11 or later", Toast.LENGTH_SHORT).show());
@@ -98,81 +92,81 @@ public final class AccentColorPage {
 
         SharedPreferences prefs = NezumiPrefs.of(context);
         LinearLayout group = ZaloUi.linkedRows(list, context, darkMode);
+        Runnable[] update = { null };
+        String switchLabel = vietnamese ? "Tùy chỉnh màu chủ đạo" : "Custom accent color";
+        View switchRow = ZaloUi.toggleRow(group, context, switchLabel, "edit", isEnabled(prefs), darkMode,
+            (button, checked) -> {
+                if (isEnabled(prefs) == checked) return;
+                prefs.edit().putBoolean(NezumiPrefs.ACCENT_ENABLED, checked).apply();
+                AccentColor.changed(context);
+                update[0].run();
+            });
+
         GradientDrawable accentSwatch = swatch(context, AccentPalette.ZALO_BLUE, darkMode);
         View accentRow = ZaloUi.row(context, title, accentSwatch, true, darkMode, null);
         group.addView(accentRow);
 
-        Runnable[] update = { null };
-        boolean[] syncing = { false };
-        String customLabel = vietnamese ? "Tự chọn màu cuối thanh tiêu đề" : "Custom header gradient end";
-        View customRow = ZaloUi.toggleRow(group, context, customLabel, "edit",
-            prefs.getBoolean(NezumiPrefs.ACCENT_HEADER_END_CUSTOM, false), darkMode, (button, checked) -> {
-                if (syncing[0]) return;
-                AccentColor.Choice choice = AccentColor.Choice.read(context);
-                SharedPreferences.Editor editor = prefs.edit().putBoolean(NezumiPrefs.ACCENT_HEADER_END_CUSTOM, checked);
-                if (checked && !prefs.contains(NezumiPrefs.ACCENT_HEADER_END) && choice != null) {
-                    editor.putInt(NezumiPrefs.ACCENT_HEADER_END, AccentPalette.autoHeaderEnd(choice.accent));
-                }
-                editor.apply();
-                AccentColor.changed(context);
-                update[0].run();
-            });
-        CompoundButton customSwitch = findSwitch(customRow);
-
         String endTitle = vietnamese ? "Màu cuối thanh tiêu đề" : "Header gradient end";
+        String pickAccentFirst = vietnamese ? "Chọn màu chủ đạo trước" : "Pick an accent color first";
         GradientDrawable endSwatch = swatch(context, AccentPalette.ZALO_HEADER_END, darkMode);
         View endRow = ZaloUi.row(context, endTitle, endSwatch, true, darkMode, null);
         group.addView(endRow);
-
-        String resetTitle = vietnamese ? "Dùng màu mặc định của Zalo" : "Zalo default";
-        View resetRow = ZaloUi.row(context, resetTitle, ZaloUi.zdsIcon(context, "auto_counter_clockwise", darkMode),
-            false, darkMode, null);
-        group.addView(resetRow);
+        // Dim the content, not the row: showing/hiding a child row animates the row's own alpha.
+        View endContent = (View) ZaloUi.rowTitle(endRow).getParent();
 
         update[0] = () -> {
-            AccentColor.Choice choice = AccentColor.Choice.read(context);
-            boolean configured = choice != null;
+            boolean enabled = isEnabled(prefs);
+            AccentColor.Choice choice = stored(context);
             boolean pending = RestartPrompt.isPending(AccentColor.RESTART_KEY);
-            accentSwatch.setColor(configured ? choice.accent : AccentPalette.ZALO_BLUE);
-            String accentNote = configured ? hex(choice.accent) : (vietnamese ? "Mặc định Zalo" : "Zalo default");
-            if (pending) accentNote += vietnamese ? " · chờ khởi động lại" : " · waiting for restart";
-            note(ZaloUi.rowTitle(accentRow), title, accentNote, pending ? pendingColor : secondary);
-
-            syncing[0] = true;
-            if (customSwitch != null) customSwitch.setChecked(configured && choice.customEnd);
-            syncing[0] = false;
-            note(ZaloUi.rowTitle(customRow), customLabel, configured && choice.customEnd
-                ? (vietnamese ? "Tùy chỉnh" : "Custom")
-                : (vietnamese ? "Tự động theo màu chủ đạo" : "Auto, follows the accent"), secondary);
-            if (configured) {
-                endSwatch.setColor(choice.headerEnd());
-                note(ZaloUi.rowTitle(endRow), endTitle, hex(choice.headerEnd()), secondary);
+            String switchNote;
+            if (enabled) {
+                switchNote = choice != null ? (vietnamese ? "Đang dùng " : "Using ") + hex(choice.accent)
+                    : (vietnamese ? "Chưa chọn màu, vẫn dùng màu của Zalo" : "No color picked yet, Zalo colors stay");
+            } else {
+                switchNote = choice != null
+                    ? (vietnamese ? "Đã lưu " + hex(choice.accent) + ", đang dùng màu của Zalo"
+                        : "Saved " + hex(choice.accent) + ", using Zalo colors")
+                    : (vietnamese ? "Đang dùng màu của Zalo" : "Using Zalo colors");
             }
-            ZaloUi.setChildRowVisible(list, customRow, configured, true);
-            ZaloUi.setChildRowVisible(list, endRow, configured && choice.customEnd, true);
-            ZaloUi.setChildRowVisible(list, resetRow, configured, true);
+            if (pending) switchNote += vietnamese ? " · chờ khởi động lại" : " · waiting for restart";
+            ZaloUi.setRowNote(ZaloUi.rowTitle(switchRow), switchLabel, switchNote, pending ? pendingColor : secondary);
+
+            accentSwatch.setColor(choice != null ? choice.accent : AccentPalette.ZALO_BLUE);
+            ZaloUi.setRowNote(ZaloUi.rowTitle(accentRow), title,
+                choice != null ? hex(choice.accent) : (vietnamese ? "Mặc định Zalo" : "Zalo default"), secondary);
+
+            String endNote;
+            if (choice == null) {
+                endSwatch.setColor(AccentPalette.ZALO_HEADER_END);
+                endNote = pickAccentFirst;
+            } else {
+                endSwatch.setColor(choice.headerEnd());
+                endNote = choice.customEnd ? hex(choice.headerEnd())
+                    : (vietnamese ? "Tự động theo màu chủ đạo · " : "Auto, follows the accent · ") + hex(choice.headerEnd());
+            }
+            ZaloUi.setRowNote(ZaloUi.rowTitle(endRow), endTitle, endNote, secondary);
+            endContent.setAlpha(choice == null ? 0.6f : 1f);
+
+            ZaloUi.setChildRowVisible(list, accentRow, enabled, true);
+            ZaloUi.setChildRowVisible(list, endRow, enabled, true);
         };
         accentRow.setOnClickListener(view -> {
-            AccentColor.Choice choice = AccentColor.Choice.read(context);
+            AccentColor.Choice choice = stored(context);
             showPicker(context, darkMode, vietnamese, false, choice == null ? AccentPalette.ZALO_BLUE : choice.accent, update[0]);
         });
         endRow.setOnClickListener(view -> {
-            AccentColor.Choice choice = AccentColor.Choice.read(context);
-            if (choice != null) showPicker(context, darkMode, vietnamese, true, choice.headerEnd(), update[0]);
-        });
-        resetRow.setOnClickListener(view -> {
-            prefs.edit().remove(NezumiPrefs.ACCENT_COLOR).remove(NezumiPrefs.ACCENT_HEADER_END)
-                .remove(NezumiPrefs.ACCENT_HEADER_END_CUSTOM).apply();
-            AccentColor.changed(context);
-            update[0].run();
+            AccentColor.Choice choice = stored(context);
+            if (choice == null) {
+                Toast.makeText(context, pickAccentFirst, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            showPicker(context, darkMode, vietnamese, true, choice.headerEnd(), update[0]);
         });
 
-        // First render without animation: hide the rows that do not apply yet.
-        AccentColor.Choice initial = AccentColor.Choice.read(context);
-        boolean configured = initial != null;
-        customRow.setVisibility(configured ? View.VISIBLE : View.GONE);
-        endRow.setVisibility(configured && initial.customEnd ? View.VISIBLE : View.GONE);
-        resetRow.setVisibility(configured ? View.VISIBLE : View.GONE);
+        // First render without animation: hide the rows while the switch is off.
+        boolean enabled = isEnabled(prefs);
+        accentRow.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        endRow.setVisibility(enabled ? View.VISIBLE : View.GONE);
         update[0].run();
     }
 
@@ -180,13 +174,15 @@ public final class AccentColorPage {
 
     /**
      * The shared picker. {@code headerEnd} edits the header gradient end; otherwise the accent.
-     * Save stores the color, records it for the restart prompt and runs {@code onSaved}.
+     * Save stores the color (a header end also turns custom on), records it for the restart prompt
+     * and runs {@code onSaved}. In header-end mode, "Auto" makes the end follow the accent again and
+     * keeps the stored end color.
      */
     private static void showPicker(Context context, boolean darkMode, boolean vietnamese, boolean headerEnd,
             int initial, Runnable onSaved) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        AccentColor.Choice saved = AccentColor.Choice.read(context);
+        AccentColor.Choice saved = stored(context);
         float[] hsv = new float[3];
         Color.colorToHSV(initial, hsv);
 
@@ -281,6 +277,17 @@ public final class AccentColorPage {
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         TextView cancel = ZaloUi.button(context, vietnamese ? "Hủy" : "Cancel", false, darkMode);
         TextView save = ZaloUi.button(context, vietnamese ? "Lưu" : "Save", true, darkMode);
+        if (headerEnd) {
+            TextView auto = ZaloUi.button(context, vietnamese ? "Tự động" : "Auto", false, darkMode);
+            actions.addView(auto);
+            actions.addView(new View(context), new LinearLayout.LayoutParams(0, 0, 1));
+            auto.setOnClickListener(view -> {
+                NezumiPrefs.of(context).edit().putBoolean(NezumiPrefs.ACCENT_HEADER_END_CUSTOM, false).apply();
+                AccentColor.changed(context);
+                dialog.dismiss();
+                if (onSaved != null) onSaved.run();
+            });
+        }
         actions.addView(cancel);
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

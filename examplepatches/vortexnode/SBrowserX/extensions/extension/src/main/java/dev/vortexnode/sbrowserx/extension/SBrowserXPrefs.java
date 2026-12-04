@@ -3,9 +3,14 @@ package dev.vortexnode.sbrowserx.extension;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import org.json.JSONObject;
+
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public final class SBrowserXPrefs {
@@ -57,6 +62,11 @@ public final class SBrowserXPrefs {
     private static final String KEY_SP_WEATHER_COMPACT = "start_page_weather_compact";
     private static final String KEY_SP_WEATHER_STYLE = "start_page_weather_style";
     private static final String KEY_SP_WEATHER_FORECAST = "start_page_weather_forecast";
+    private static final String KEY_SP_WEATHER_DYNAMIC_BG = "start_page_weather_dynamic_bg";
+    private static final String KEY_FORCE_READER_MODE = "force_reader_mode";
+    private static final String KEY_CLOSE_LAST_TAB_SP = "close_last_tab_start_page";
+    public static final String KEY_PER_SITE_ZOOM_ENABLED = "per_site_zoom_enabled";
+    public static final String KEY_PER_SITE_ZOOM_MAP = "per_site_zoom_map";
     private static final String KEY_SP_GLASS_OPACITY = "start_page_glass_opacity";
     private static final String KEY_SP_HIDE_FABS = "start_page_hide_fabs";
     private static final String KEY_AMOLED_V141_RESET_DONE = "amoled_v141_reset_done";
@@ -107,6 +117,10 @@ public final class SBrowserXPrefs {
     public static final String FEATURE_FORCE_DARK = "feat_force_dark_080";
     public static final String FEATURE_ADDR_BAR_SHORTCUTS = "feat_addr_bar_shortcuts_144";
     public static final String FEATURE_AUTO_HIGH_CONTRAST = "feat_auto_hc_dark_144";
+    public static final String FEATURE_FORCE_READER_MODE = "feat_force_reader_146";
+    public static final String FEATURE_CLOSE_LAST_TAB_SP = "feat_close_last_tab_sp_146";
+    public static final String FEATURE_PER_SITE_ZOOM = "feat_per_site_zoom_146";
+    public static final String FEATURE_WEATHER_DYNAMIC_BG = "feat_weather_dyn_bg_146";
 
     private static final String[] ALL_FEATURES = new String[] {
             FEATURE_WEBRTC,
@@ -120,7 +134,11 @@ public final class SBrowserXPrefs {
             FEATURE_GOOGLE_TRANSLATE,
             FEATURE_HIDE_ADBLOCKERS,
             FEATURE_ADDR_BAR_SHORTCUTS,
-            FEATURE_AUTO_HIGH_CONTRAST
+            FEATURE_AUTO_HIGH_CONTRAST,
+            FEATURE_FORCE_READER_MODE,
+            FEATURE_CLOSE_LAST_TAB_SP,
+            FEATURE_PER_SITE_ZOOM,
+            FEATURE_WEATHER_DYNAMIC_BG
     };
 
     private static final String[] HUB_FEATURES = new String[] {
@@ -132,7 +150,11 @@ public final class SBrowserXPrefs {
             FEATURE_EXT_DOWNLOADER,
             FEATURE_AMOLED,
             FEATURE_BOTTOM_BLUR,
-            FEATURE_ADDR_BAR_SHORTCUTS
+            FEATURE_ADDR_BAR_SHORTCUTS,
+            FEATURE_FORCE_READER_MODE,
+            FEATURE_CLOSE_LAST_TAB_SP,
+            FEATURE_PER_SITE_ZOOM,
+            FEATURE_WEATHER_DYNAMIC_BG
     };
 
     private static volatile Context sAppContext;
@@ -541,7 +563,7 @@ public final class SBrowserXPrefs {
     }
 
     public static int getStartPageTopOffset(Context context) {
-        int v = prefs(context).getInt(KEY_SP_TOP_OFFSET, 56);
+        int v = prefs(context).getInt(KEY_SP_TOP_OFFSET, 24);
         return Math.max(0, Math.min(240, v));
     }
 
@@ -581,6 +603,33 @@ public final class SBrowserXPrefs {
         String norm = ("hourly".equals(forecast) || "daily".equals(forecast) || "off".equals(forecast))
                 ? forecast : "both";
         prefs(context).edit().putString(KEY_SP_WEATHER_FORECAST, norm).apply();
+    }
+
+    public static boolean isStartPageWeatherDynamicBg(Context context) {
+        return prefs(context).getBoolean(KEY_SP_WEATHER_DYNAMIC_BG, false);
+    }
+
+    public static void setStartPageWeatherDynamicBg(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_SP_WEATHER_DYNAMIC_BG, enabled).apply();
+        markFeatureViewed(context, FEATURE_WEATHER_DYNAMIC_BG);
+    }
+
+    public static boolean isForceReaderModeEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_FORCE_READER_MODE, false);
+    }
+
+    public static void setForceReaderModeEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_FORCE_READER_MODE, enabled).apply();
+        markFeatureViewed(context, FEATURE_FORCE_READER_MODE);
+    }
+
+    public static boolean isCloseLastTabStartPageEnabled(Context context) {
+        return prefs(context).getBoolean(KEY_CLOSE_LAST_TAB_SP, false);
+    }
+
+    public static void setCloseLastTabStartPageEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_CLOSE_LAST_TAB_SP, enabled).apply();
+        markFeatureViewed(context, FEATURE_CLOSE_LAST_TAB_SP);
     }
 
     public static int getStartPageGlassOpacity(Context context) {
@@ -797,6 +846,7 @@ public final class SBrowserXPrefs {
     public static boolean isFeatureNew(Context context, String featureId) {
         int days = getHighlightDays(context);
         if (days <= 0) return false;
+        ensureFeatureTimestamps(context);
         SharedPreferences sp = prefs(context);
         if (sp.getBoolean("viewed_" + featureId, false)) return false;
         long firstSeen = sp.getLong("first_seen_" + featureId, System.currentTimeMillis());
@@ -850,5 +900,81 @@ public final class SBrowserXPrefs {
 
     public static void setCustomSearchEnginesJson(Context context, String json) {
         prefs(context).edit().putString(KEY_CUSTOM_SEARCH_ENGINES, json != null ? json : "[]").apply();
+    }
+
+    private static String sCachedPerSiteZoomRaw = null;
+    private static Map<String, Double> sCachedPerSiteZoomMap = new HashMap<>();
+
+    public static boolean isPerSiteZoomEnabled(Context context) {
+        return context != null && prefs(context).getBoolean(KEY_PER_SITE_ZOOM_ENABLED, false);
+    }
+
+    public static void setPerSiteZoomEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        prefs(context).edit().putBoolean(KEY_PER_SITE_ZOOM_ENABLED, enabled).apply();
+        markFeatureViewed(context, FEATURE_PER_SITE_ZOOM);
+    }
+
+    private static synchronized Map<String, Double> getPerSiteZoomMapInternal(Context context) {
+        if (context == null) return Collections.emptyMap();
+        String raw = prefs(context).getString(KEY_PER_SITE_ZOOM_MAP, "{}");
+        if (raw == null || raw.isEmpty()) raw = "{}";
+        if (raw.equals(sCachedPerSiteZoomRaw)) {
+            return sCachedPerSiteZoomMap;
+        }
+        Map<String, Double> parsed = new HashMap<>();
+        try {
+            JSONObject obj = new JSONObject(raw);
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                if (k == null || k.isEmpty()) continue;
+                double v = obj.optDouble(k, -1.0);
+                if (v >= 0.25 && v <= 5.0) {
+                    parsed.put(k, v);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        sCachedPerSiteZoomRaw = raw;
+        sCachedPerSiteZoomMap = parsed;
+        return sCachedPerSiteZoomMap;
+    }
+
+    public static double getPerSiteZoom(Context context, String domain) {
+        if (context == null || domain == null || domain.isEmpty()) return -1.0;
+        Double val = getPerSiteZoomMapInternal(context).get(domain);
+        return val != null ? val : -1.0;
+    }
+
+    public static synchronized void setPerSiteZoom(Context context, String domain, double zoom) {
+        if (context == null || domain == null || domain.isEmpty()) return;
+        if (zoom < 0.25 || zoom > 5.0) return;
+        Map<String, Double> current = new HashMap<>(getPerSiteZoomMapInternal(context));
+        Double prev = current.get(domain);
+        if (prev != null && Math.abs(prev - zoom) < 0.001) return;
+        current.put(domain, zoom);
+        try {
+            JSONObject obj = new JSONObject();
+            for (Map.Entry<String, Double> e : current.entrySet()) {
+                obj.put(e.getKey(), e.getValue());
+            }
+            String json = obj.toString();
+            sCachedPerSiteZoomRaw = json;
+            sCachedPerSiteZoomMap = current;
+            prefs(context).edit().putString(KEY_PER_SITE_ZOOM_MAP, json).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static synchronized int getPerSiteZoomCount(Context context) {
+        return getPerSiteZoomMapInternal(context).size();
+    }
+
+    public static synchronized void clearPerSiteZooms(Context context) {
+        if (context == null) return;
+        sCachedPerSiteZoomRaw = "{}";
+        sCachedPerSiteZoomMap = new HashMap<>();
+        prefs(context).edit().putString(KEY_PER_SITE_ZOOM_MAP, "{}").apply();
     }
 }

@@ -16,7 +16,7 @@ private val MIN_CLIENT_BUILD_GATE_REGEX = Regex(
 )
 
 private val IN_APP_REVIEW_PREPARE_REGEX = Regex(
-    """(async function $IDENT\($IDENT,$IDENT\)\{if\()$IDENT\(\)&&(!$IDENT\)try\{let $IDENT=await $IDENT\()""",
+    """(async function $IDENT\($IDENT,$IDENT\)\{if\()(?:$IDENT|\(0,$IDENT\.$IDENT\))\(\)&&(!$IDENT\)try\{let $IDENT=await $IDENT\()""",
 )
 
 @Suppress("unused")
@@ -39,11 +39,11 @@ val bypassForcedUpdatesPatch = patch(
             var changed = false
 
             if (content.contains("W3SAppUpdateProvider")) {
-                val gateMatch = MIN_CLIENT_BUILD_GATE_REGEX.find(content)
-                    ?: throw PatchException("Found W3SAppUpdateProvider in $entry, but minimumClientBuild check did not match.")
-                content = content.replaceRange(gateMatch.range, "!1&&${gateMatch.groupValues[1]}")
-                patchedUpdateGate++
-                changed = true
+                MIN_CLIENT_BUILD_GATE_REGEX.find(content)?.let { gateMatch ->
+                    content = content.replaceRange(gateMatch.range, "!1&&${gateMatch.groupValues[1]}")
+                    patchedUpdateGate++
+                    changed = true
+                }
             }
 
             if (content.contains("prepareChapterReview")) {
@@ -62,7 +62,7 @@ val bypassForcedUpdatesPatch = patch(
         }
 
         if (patchedUpdateGate == 0) {
-            throw PatchException("Could not find W3SAppUpdateProvider in $CHUNKS_PREFIX.")
+            throw PatchException("Could not find W3SAppUpdateProvider minimumClientBuild check in $CHUNKS_PREFIX.")
         }
     }
 }

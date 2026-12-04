@@ -381,21 +381,49 @@ public final class ProfileSaved {
      */
     @Nullable
     static String sessionToken(Activity activity) {
+        Object session = userSession(activity);
+        try {
+            return session == null ? null : token(session);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "session", failure);
+            return null;
+        }
+    }
+
+    /**
+     * The UserSession of the account [activity] is signed in to, the one holding a token, or null. The shortcut chat
+     * hands it to Instagram's own call that opens a chat ({@link app.hushgram.extension.instagram.direct.ShortcutChat}).
+     */
+    @Nullable
+    public static Object userSession(Activity activity) {
         for (Class<?> type = activity.getClass(); type != null && type != Activity.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 try {
                     if (Modifier.isStatic(field.getModifiers()) || !USER_SESSION.equals(field.getType().getName())) continue;
                     field.setAccessible(true);
                     Object session = field.get(activity);
-                    if (session == null) continue;
-                    Object token = session.getClass().getMethod("getToken").invoke(session);
-                    if (token instanceof String && !((String) token).isEmpty()) return (String) token;
+                    if (session != null && token(session) != null) return session;
                 } catch (Throwable failure) {
                     HookStatus.threw(FamilyNames.SAVED_ON_PROFILE, "session", failure);
                 }
             }
         }
         return null;
+    }
+
+    @Nullable
+    private static String token(Object session) throws ReflectiveOperationException {
+        Object token = session.getClass().getMethod("getToken").invoke(session);
+        return token instanceof String && !((String) token).isEmpty() ? (String) token : null;
+    }
+
+    /**
+     * Opens Instagram's Saved screen over [activity] for a tab's long press (discussion #988), as the
+     * bookmark on your profile does. False, with nothing opened, when this build has no Saved screen or
+     * [activity] holds no session, so the tab keeps its own action. Never throws.
+     */
+    public static boolean openFromTab(Activity activity) {
+        return activity != null && openSavedScreen(activity);
     }
 
     /**

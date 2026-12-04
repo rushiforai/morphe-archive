@@ -1,3 +1,21 @@
+## [0.0.10](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.9...v0.0.10) (2026-12-03)
+
+### ✨ New Features
+
+* **Discord - Custom wallpapers (`customWallpaper`):** Added Custom Wallpapers (`#14`, thanks `@kamadotanjirodemonlayerhashira-web`) with device image upload, URL input, live interactive preview, 1-tap Quick Look presets, scaling (`Cover`/`Contain`/`Stretch`/`Center`), position, blur (`0–24px`), brightness dimming (`20%–100%`), tint overlay, global (`Chat & DMs only` or `All Discord UI`) scope, and per-chat, DM & server pickers
+* **Discord - Custom & local add-ons (`customAddons`):** Added an opt-in, Safe-Mode-guarded experimental local JS add-on loader (`#16`, thanks `@gaiseric56`) with `.js` file import, paste-to-add, starter example template, reload/pause-all controls, and explicit untested/experimental warning banner
+* **Discord - Bettercord Hub, Logs & Battery/Network boosts:** Pointed the Bettercord bar shortcut to **Bettercord Hub**, added Wallpapers/Themes/Search/Health quick chips, 1-tap **Copy Diagnostic Report**, **Export Debug Log (.txt)**, and **Report Bug on GitHub** actions, and added `perfNetworkSaver` + `perfBatterySaver` to **Performance & Speed**
+
+### 🐛 Bug Fixes
+
+* **Discord - Quest autocomplete crash:** Fixed Issue `#15` (thanks `@MalignantApoptosis`) (`TypeError: undefined is not a function` in `handlePress`) by adding `header.onClose` and safe `onPress` guards in `openSimpleSheet()` and `Promise.resolve(questsFetch(true))` safety in `QuestSettings`
+* **Discord - Animation speed & smoothness:** Fixed Issue `#13` (thanks `@NMBlanco`) (`smoothAnimations` having no visible effect on `355.10`) by replacing frozen `#5541`/`#5930` timing/spring config objects and duration constants via `replaceValue()`, hooking `#1655` `useReducedMotion` for `0x` Instant, and syncing `enableLayoutAnimations`
+* **Discord - Startup, `355.10` module IDs & UI fixes:** Fixed early-boot `listImport`/`realImport`/`splitRealImport`/`decorateDefine` crash vectors (`#17`, thanks `@edentenza`), `Diagnostics.kt` `restartApp()` Safe Mode trips (`nitroThemes`, etc.), wallpaper screen bleed-through and cache leaks, `30` stale `351.10` module IDs (`serverInfo`, `serverEdit`, `pauseInvites`, `viewRaw`, `listImport`, `splitRealImport`), `Badge Completer -> Pinned game` sheet selection, and stale `BugIcon` (`13324`)
+
+### 🔧 Improvements
+
+* **Discord - Contributors & thanks:** Huge thanks to `@kamadotanjirodemonlayerhashira-web` (`#14`), `@gaiseric56` (`#16`), `@MalignantApoptosis` (`#15`), `@NMBlanco` (`#13`), and `@edentenza` (`#17`) for feature ideas, bug reports, and device details that helped shape `v0.0.10`
+
 ## [0.0.9](https://github.com/Kevz-ozz/Bettercord-Patches/compare/v0.0.8...v0.0.9) (2026-12-02)
 
 ### ✨ New Features

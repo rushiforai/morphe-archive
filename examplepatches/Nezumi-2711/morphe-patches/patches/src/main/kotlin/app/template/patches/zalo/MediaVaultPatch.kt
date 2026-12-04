@@ -298,7 +298,7 @@ val mediaVaultPatch = patch(
         targets = listOf(AppTarget(version = "26.11.01")),
     ))
 
-    dependsOn(nativeSignaturePatch, vaultJobServicePatch)
+    dependsOn(nativeSignaturePatch, vaultJobServicePatch, chatInfoRowsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -468,6 +468,16 @@ val mediaVaultPatch = patch(
         ) {}
         check(groupLookupFingerprint.matchAll(1..1).size == 1)
         val groupLookup = groupLookupFingerprint.originalMethod
+        // Group name: Conversation.c() reads it from the group it gets via f(Z) (`jrb.c`).
+        check(ConversationNameFingerprint.matchAll(1..1).size == 1)
+        val conversationGroup = ConversationNameFingerprint.instructionMatches[0].instruction.methodRef()!!
+        check(conversationGroup.returnType == groupClass) { "Conversation.f(Z) does not return the group class" }
+        val groupNameField = ConversationNameFingerprint.originalMethod.implementation!!.instructions
+            .drop(ConversationNameFingerprint.instructionMatches[1].index + 1).take(3).firstNotNullOf { instruction ->
+                instruction.fieldRef()?.takeIf {
+                    instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == groupClass && it.type == "Ljava/lang/String;"
+                }
+            }
 
         // MessageId fields a..d in constructor order (clientMsgId, globalMsgId, ownerId, senderId).
         val messageIdInit = classDefBy(MESSAGE_ID).methods.single {
@@ -883,6 +893,15 @@ val mediaVaultPatch = patch(
             return v0
         """)
 
+        rewriteBridge("groupName", 1, """
+            invoke-static {p0}, ${groupLookup.smali()}
+            move-result-object v0
+            if-eqz v0, :zvault_unknown
+            iget-object v0, v0, ${groupNameField.smali()}
+            :zvault_unknown
+            return-object v0
+        """)
+
         // ---------- hooks ----------
         // T1: E6, after `qwu.m()`'s move-result (local file missing, not downloading). Inserting at
         // :cond_96 itself would leave the branch target on the original call, skipping the hook.
@@ -1083,6 +1102,9 @@ val mediaVaultPatch = patch(
         registerHooks(PatchId.CHAT_FILE_KEEPER, dispatch, videoDispatch, rolledCheck, serverRolled, markRolled, incoming,
             trackerMethod, mediaOpen, videoOpen, viewerPrepare, inlineTask)
         registerTouched(PatchId.CHAT_FILE_KEEPER, zCloudThumb)
+
+        // Per-conversation switch in the conversation's ChatInfo list (shared rows hook).
+        registerChatInfoRowFeature(PatchId.CHAT_FILE_KEEPER, VAULT_CHAT_ROW)
 
         attachNezumiSettings("attachZVault")
     }

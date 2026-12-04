@@ -231,6 +231,20 @@ public final class LiquidGlassNavBarPatch {
         return EFFECTS.isActive() && setting.get();
     }
 
+    /** Whether the floating bar is on, in either style. */
+    public static boolean barActive() {
+        return SETTINGS.isActive();
+    }
+
+    /**
+     * Whether Reels run behind the bar with the frosted strip and the zoom: the glass bar,
+     * Blur under Reels and Blur videos all on, on Android 12+ (what {@link ReelsBlur} needs).
+     */
+    public static boolean reelsBlurActive() {
+        return SETTINGS.isActive() && !SOLID.get() && effect(REELS_BLUR) && BLUR_VIDEOS.get()
+                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S;
+    }
+
     /** The patch makes this return true, so the menu only shows patches that were applied. */
     public static boolean isIncluded() {
         return false;

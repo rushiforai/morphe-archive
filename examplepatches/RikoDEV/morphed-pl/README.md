@@ -14,7 +14,7 @@
 
 > [!WARNING]
 > - **No affiliation.** This is an independent community project. It is not affiliated with, endorsed by any app developer, or the Morphe project.
-> - **Trademarks.** Yanosik, Orange, InPost, Żabka, Lidl, OLX, Android Auto and all other product names, logos and brands belong to their respective owners. They are used here only to say which apps the patches work with.
+> - **Trademarks.** Yanosik, Orange, InPost, Żabka, Lidl, OLX, Open FM, Android Auto and all other product names, logos and brands belong to their respective owners. They are used here only to say which apps the patches work with.
 > - **No app files.** This repository contains only patch code. It **does not** host or distribute any original or modified APKs. You need to get the app yourself from an official source.
 > - **Your responsibility.** Modifying an app may break its terms of service, and some patches, change how paid features are offered. You are responsible for making sure your use follows the app's terms. If you find the app useful, consider supporting its developer.
 > - **Road safety.** Patched apps may behave differently from the original, including alerts and Android Auto behaviour. Don't rely on them alone, follow traffic rules, and don't handle your phone while driving.
@@ -29,7 +29,7 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.8.3](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;47 patches total
+> **[v1.8.4](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.8.4)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;50 patches total
 <details open>
 <summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;16 patches</summary>
 <br>
@@ -146,6 +146,23 @@
 |----------|----------------|-----------|
 | [Block telemetry](#block-telemetry) | Blocks the Ninja/Hydra event tracker and everything it forwards to (Braze, Firebase, Adjust, Facebook), Braze, New Relic, Gemius audience measurement, ACRA crash reports, Adjust, Firebase Analytics, Crashlytics and Performance. |  |
 | [Hide ads](#hide-ads) | Removes the advertising banners from the home feed, search results, ad pages and job offers, and blocks interstitial ads, in the native and the Flutter screens. |  |
+
+</details>
+
+<details open>
+<summary>📦 Open FM&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 4.5.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Block telemetry](#block-telemetry) | Blocks Singular attribution and analytics, Sentry crash reporting, Firebase Analytics, and the web app's trackers (WP statistics, Google Tag Manager and Analytics, Facebook, Gemius, Mux and Sentry), and removes the advertising ID permissions. Push notifications keep working. |  |
+| [Remove TV](#remove-tv) | Removes the TV channels: the home page carousel, the TV button in the header, the menu and footer links and the Pilot WP promos. A link to the TV page opens the home page. |  |
+| [Remove ads](#remove-ads) | Removes the banner ads of the open.fm web app, the audio and video ads of its player and the Premium upsell banner, blocks header bidding and ad servers, and disconnects the Google Mobile Ads SDK from the WebView. Ads that a radio station puts into its own stream stay. |  |
 
 </details>
 

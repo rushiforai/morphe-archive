@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      actions: read
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
@@ -41,6 +42,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Require successful main, immutable gate and CodeQL verification for v2.3.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            for workflow in verify-main.yml verify-release-mpp.yml codeql-advanced.yml; do
+              gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs?head_sha=$GITHUB_SHA&status=success&per_page=20" --jq '.workflow_runs | length' | grep -Eq '^[1-9][0-9]*$'
+            done
+          fi
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -64,7 +76,14 @@ jobs:
       - name: Check published source baseline and metadata
         run: |
           python3 porting/tests/VerifyReleaseBaseline.py
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
+            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
+            python3 porting/tests/VerifyV232ReleaseContract.py
+            bash -n .github/scripts/prepare-v2.3.2-mpp.sh
+            bash -n porting/revisions/v2.3.2-release/rebuild_dev8.sh
+            python3 -m py_compile .github/scripts/verify-v2.3.2-prepared-release.py porting/revisions/v2.3.2-release/promote.py
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
             python3 porting/revisions/v2.3.0-release/tools/check_sources.py
             bash -n .github/scripts/prepare-v2.3.1-mpp.sh
@@ -250,7 +269,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            bash .github/scripts/prepare-v2.3.2-mpp.sh
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.1-mpp.sh
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
             bash .github/scripts/prepare-v2.3.0-mpp.sh
@@ -270,7 +291,9 @@ jobs:
           else
             ./gradlew :patches:buildAndroid --no-daemon
           fi
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.0-prepared-release.py 2.3.0
@@ -385,7 +408,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
+          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
+            python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
+          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.1-prepared-release.py 2.3.1
           elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
             python3 .github/scripts/verify-v2.3.0-prepared-release.py 2.3.0

@@ -114,12 +114,12 @@ public final class FavoritesRetryPatch {
         }
     }
 
-    private interface Listener {
+    interface Listener {
         void onInvoke(Object[] args);
     }
 
     /** A kotlin Function2 that calls TikTok's callback (if any) first, then the listener. */
-    private static Object proxy(Object original, Listener listener) throws ClassNotFoundException {
+    static Object proxy(Object original, Listener listener) throws ClassNotFoundException {
         Class<?> function2 = Class.forName(FUNCTION2);
         return Proxy.newProxyInstance(function2.getClassLoader(), new Class<?>[]{function2}, (proxy, method, args) -> {
             String name = method.getName();

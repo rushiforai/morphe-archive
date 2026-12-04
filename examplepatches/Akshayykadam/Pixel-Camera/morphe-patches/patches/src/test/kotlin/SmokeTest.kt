@@ -284,14 +284,10 @@ class SmokeTest {
     @Test
     fun testAssembleDexes() {
         val rootDir = java.io.File("../..")
-        val tomteSmali = java.io.File(rootDir, "smali_patches/TomteInitHelper.smali")
-        assertTrue(tomteSmali.exists(), "TomteInitHelper.smali must exist")
-
-        val tomteSmaliFiles = mutableListOf(tomteSmali)
-        val proPanelSmaliFiles = java.io.File(rootDir, "smali_patches").listFiles { file ->
-            (file.name.startsWith("TomteProSettingsPanel") || file.name.startsWith("TomteProPatcherLoader")) && file.name.endsWith(".smali")
-        }?.toList() ?: emptyList()
-        tomteSmaliFiles.addAll(proPanelSmaliFiles.sortedBy { it.name })
+        val tomteSmaliFiles = java.io.File(rootDir, "smali_patches").listFiles { file ->
+            file.name.startsWith("Tomte") && file.name.endsWith(".smali") && !file.name.startsWith("TomtePreviewRenderer")
+        }?.toList()?.sortedBy { it.name } ?: emptyList()
+        assertTrue(tomteSmaliFiles.isNotEmpty(), "smali_patches/Tomte*.smali must exist")
 
         val optionsTomte = com.android.tools.smali.smali.SmaliOptions()
         val tomteDexOut = java.io.File("src/main/resources/TomteInitHelper.dex")
@@ -350,6 +346,9 @@ class SmokeTest {
             java.io.File(rootDir, "apktool_full/smali_classes2/oaj.smali"),
             java.io.File(rootDir, "apktool_full/smali/pco.smali"),
             java.io.File(rootDir, "apktool_full/smali/oak.smali"),
+            java.io.File(rootDir, "apktool_full/smali/oal.smali"),
+            java.io.File(rootDir, "apktool_full/smali/oao.smali"),
+            java.io.File(rootDir, "apktool_full/smali/oar.smali"),
             java.io.File(rootDir, "apktool_full/smali/oau.smali"),
             java.io.File(rootDir, "apktool_full/smali/plh.smali"),
             java.io.File(rootDir, "apktool_full/smali/pin.smali"),
@@ -360,7 +359,11 @@ class SmokeTest {
             java.io.File(rootDir, "apktool_full/smali_classes2/pul.smali"),
             java.io.File(rootDir, "apktool_full/smali/pzq.smali"),
             java.io.File(rootDir, "apktool_full/smali_classes2/poo.smali"),
-            java.io.File(rootDir, "apktool_full/smali/pqs.smali")
+            java.io.File(rootDir, "apktool_full/smali/pqs.smali"),
+            java.io.File(rootDir, "apktool_full/smali_classes2/qrg.smali"),
+            java.io.File(rootDir, "apktool_full/smali/nia.smali"),
+            java.io.File(rootDir, "apktool_full/smali/lts.smali"),
+            java.io.File(rootDir, "apktool_full/smali/pzj.smali")
         ).filter { it.exists() }
 
         if (quickAccessSmaliFiles.isNotEmpty()) {
@@ -381,7 +384,9 @@ class SmokeTest {
         assertTrue(dexFile.exists(), "QuickAccessControllers.dex must exist")
         val dex = com.android.tools.smali.dexlib2.DexFileFactory.loadDexFile(dexFile, com.android.tools.smali.dexlib2.Opcodes.getDefault())
         val expectedClasses = listOf(
-            "Loaj;", "Lpco;", "Loak;", "Loau;", "Lplh;", "Lpin;", "Lkfc;", "Lpuu;", "Lpuo;", "Lpua;", "Lpul;"
+            "Loaj;", "Lpco;", "Loak;", "Loal;", "Loao;", "Loar;", "Loau;",
+            "Lplh;", "Lpin;", "Lkfc;", "Lpuu;", "Lpuo;", "Lpua;", "Lpul;",
+            "Lqrg;", "Lnia;", "Llts;", "Lpzj;"
         )
         for (className in expectedClasses) {
             val cls = dex.classes.firstOrNull { it.type == className }
@@ -763,7 +768,10 @@ class SmokeTest {
         // 1b. Verify getFlagOverride returns 0 for camera.gouda.mantis
         val flagMethod = tomteCls.methods.firstOrNull { it.name == "getFlagOverride" }
         assertTrue(flagMethod != null, "getFlagOverride method must exist")
-        val flagIns = flagMethod!!.implementation?.instructions?.toList() ?: emptyList()
+        val videoSessionMethod = tomteCls.methods.firstOrNull { it.name == "getVideoSessionFlagOverride" }
+        assertTrue(videoSessionMethod != null, "getVideoSessionFlagOverride method must exist")
+        val flagIns = (flagMethod!!.implementation?.instructions?.toList() ?: emptyList()) +
+            (videoSessionMethod!!.implementation?.instructions?.toList() ?: emptyList())
         var foundMantisString = false
         var mantisReturnsZero = false
         for (i in flagIns.indices) {
@@ -901,7 +909,7 @@ class SmokeTest {
 
         if (foundQwh) {
             assertTrue(qwhLCallsUpdateTone, "qwh.l must call updateToneFineTuning")
-            assertTrue(qwhLDispatchesPco, "qwh.l must dispatch shadows to pco.d")
+            assertTrue(!qwhLDispatchesPco, "qwh.l must not dispatch shadows to pco.d")
             assertTrue(qwhICallsUpdateColor, "qwh.i must call updateColorFineTuning")
             assertTrue(!qwhJCallsUpdateColor, "qwh.j must not call updateColorFineTuning")
             assertTrue(qwhJCallsUpdateDetail, "qwh.j must call updateDetailFineTuning")
@@ -941,7 +949,10 @@ class SmokeTest {
 
         val flagMethod = tomteCls.methods.firstOrNull { it.name == "getFlagOverride" }
         assertTrue(flagMethod != null, "getFlagOverride method must exist")
-        val flagIns = flagMethod!!.implementation?.instructions?.toList() ?: emptyList()
+        val videoSessionMethod = tomteCls.methods.firstOrNull { it.name == "getVideoSessionFlagOverride" }
+        assertTrue(videoSessionMethod != null, "getVideoSessionFlagOverride method must exist")
+        val flagIns = (flagMethod!!.implementation?.instructions?.toList() ?: emptyList()) +
+            (videoSessionMethod!!.implementation?.instructions?.toList() ?: emptyList())
 
         val expectedFlags = listOf(
             "camera.video_smooth_zoom_filter",
@@ -966,13 +977,13 @@ class SmokeTest {
             assertTrue(found, "getFlagOverride must check flag: $flag")
         }
 
-        // 2. Verify interceptFlagA has duration (380) and preset (8)
+        // 2. Verify interceptFlagA has duration (700) and preset (8)
         val flagAMethod = tomteCls.methods.firstOrNull { it.name == "interceptFlagA" }
         assertTrue(flagAMethod != null, "interceptFlagA method must exist")
         val aIns = flagAMethod!!.implementation?.instructions?.toList() ?: emptyList()
 
         var foundDurationString = false
-        var durationHas380 = false
+        var durationHas700 = false
         var foundPresetString = false
         var presetHas8 = false
 
@@ -982,8 +993,8 @@ class SmokeTest {
                 foundDurationString = true
                 for (j in i until (i + 15).coerceAtMost(aIns.size)) {
                     val narrow = aIns[j] as? com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-                    if (narrow != null && narrow.narrowLiteral == 380) {
-                        durationHas380 = true
+                    if (narrow != null && narrow.narrowLiteral == 700) {
+                        durationHas700 = true
                     }
                 }
             }
@@ -998,7 +1009,7 @@ class SmokeTest {
             }
         }
         assertTrue(foundDurationString, "interceptFlagA must check camera.video_zoom_animation_duration")
-        assertTrue(durationHas380, "camera.video_zoom_animation_duration must return 380 ms")
+        assertTrue(durationHas700, "camera.video_zoom_animation_duration must return 700 ms")
         assertTrue(foundPresetString, "interceptFlagA must check camera.zoom_curve_control_preset")
         assertTrue(presetHas8, "camera.zoom_curve_control_preset must return 8 (fast_out_slow_in)")
 

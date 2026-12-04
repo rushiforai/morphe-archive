@@ -17,7 +17,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.20.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.20.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;36 patches total
+> **[v1.21.0](https://github.com/bin0culars/bin0culars-patches/releases/tag/v1.21.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;36 patches total
 <details open>
 <summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;36 patches</summary>
 <br>
@@ -55,8 +55,8 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
 | [High-contrast navigation buttons](#high-contrast-navigation-buttons) | Shows the unselected buttons of the navigation bar and the top tabs in black or white instead of grey. Turn it on in Settings → bin0culars mods. |  |
 | [Home feed tabs](#home-feed-tabs) | Adds swipeable For You, Following and Popular tabs to the home feed. Turn it on in Settings → bin0culars mods. |  |
 | [Navigation bar editor](#navigation-bar-editor) | Adds an editor to reorder, remove and add back navigation bar buttons or add shortcuts, and an option to move You to the Home top bar. Turn it on in Settings → bin0culars mods. |  |
+| [Post quick buttons](#post-quick-buttons) | Adds options to choose the two buttons on the right of the bar under posts (Repost, Share, Download, Copy link, Copy text, Award, Save, Follow post, Hide) or hide them. Set them in Settings → bin0culars mods. |  |
 | [Post side panel](#post-side-panel) | On tablets in landscape, opens posts in a panel on the right while the feed stays visible. Can be turned off in Settings → bin0culars mods. |  |
-| [Repost button downloads](#repost-button-downloads) | Adds an option to turn the Repost button under posts into a one-tap Download button. Turn it on in Settings → bin0culars mods. |  |
 | [Same-subreddit full-screen media](#same-subreddit-full-screen-media) | Lets full-screen videos and images show only posts from the subreddit you opened. Turn it on in Settings → bin0culars mods. |  |
 | [See-through status bar](#see-through-status-bar) | Lets the home feed scroll up under the status bar, fading into it. Turn it on in Settings → bin0culars mods. |  |
 | [Share post content](#share-post-content) | App shortcuts and "Share via…" in the share sheet send the post's image, video or text instead of its link. |  |
@@ -91,7 +91,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - **Custom style:** the bottom bar (side rail on tablets) floats over the feed, which scrolls underneath.
   - **Look:** Colour (Auto, Light or Dark), Effect (Tinted, or Frosted: a real blur with a light edge on Android 14 and newer), Blur, Contrast (Clear, Balanced or Solid), Opacity, Round ends, Labels (Always, Selected only, "Selected, beside icon", which widens the open tab into a pill with its name next to the icon, or Never).
   - **Size and position:** Height, Width, Distance from bottom (the bar keeps the same height on every screen, including Inbox and profiles).
-  - **Search and tabs:** search moves into a round button next to the bar, the menu and avatar float as small circles over the feed, and the For You / Following / Popular tabs move up into a capsule in the same row (Tabs height and Tabs width sliders). To put search inside the bar instead of the round button, add **Search** in Edit navigation bar and drag it where you want it. Turning off **Glass tabs** shows the Home tabs in the top bar as plain tabs with an underline instead of a glass capsule. The selected tab and bar item get a soft pill highlight. On phones the top bar is white or black at the top of Home and see-through once you scroll, with a soft fade that keeps posts clear of the clock.
+  - **Search and tabs:** search moves into a round button next to the bar (under the side rail on tablets), the menu and avatar float as small circles over the feed, and the For You / Following / Popular tabs move up into a capsule in the same row (Tabs height and Tabs width sliders). To put search inside the bar instead of the round button, add **Search** in Edit navigation bar and drag it where you want it. Both open search even when Reddit starts from a link. On tablets the tabs capsule is centred over the feed and at most 420dp wide. Turning off **Glass tabs** shows the Home tabs in the top bar as plain tabs with an underline instead of a glass capsule. The selected tab and bar item get a soft pill highlight, on the tablet side rail too. On phones the top bar is white or black at the top of Home and see-through once you scroll, with a soft fade that keeps posts clear of the clock.
   - **Buttons:** high-contrast icons, labels and top tabs (black or white instead of grey), and a + button in each community's top bar to start a post there.
   - **Behaviour:** keep the bar visible while scrolling. Swipe down on the bar to hide it and let it auto-hide again (handy when it covers a sheet such as the text size slider), or swipe up on it to keep it visible. On by default (Navigation bar → Behaviour → Swipe on bar to hide or pin it).
 - **Navigation bar editor**
@@ -103,6 +103,7 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - Works on its own or with Customize navigation bar; changes apply after a restart.
 - **Custom Feeds sidebar row:** shows Custom Feeds as its own row above Favorites in the side menu instead of at the end of your communities, so you don't scroll past hundreds of subs to reach it. Off by default; turn it on in bin0culars mods → Navigation bar.
 - **Posts and comments**
+  - Quick buttons: pick the two buttons on the right of the bar under posts (Repost, Share, Download, Copy link, Copy text, Award, Save, Follow post or Hide), or set one to None to hide it. Save and Follow post toggle on a second tap. Defaults are Repost and Share.
   - A collapse/expand-all button next to the comment count: fold all comments, only replies, or only deep replies.
   - The full-screen reply editor with the parent comment visible and a Quote button (quote the whole comment, or select part of it).
   - Emoji replies: press and hold a comment for an emoji bar with your six most-used emojis (+ opens more); the one you pick is posted right away as a reply.
@@ -116,7 +117,6 @@ In Morphe Manager, add this repository as a patch source: https://github.com/bin
   - Background playback: when no small window opens, a playing full-screen video keeps its sound going after you leave the app, with a notification to pause it. Off by default. "Skip NSFW videos" turns off both the small window and background playback for NSFW videos.
   - Full-screen media that stays in the subreddit you opened. The list ends when the subreddit runs out of media; videos hosted elsewhere, such as RedGIFs, aren't included.
 - **Sharing**
-  - Turn the Repost button under posts into a one-tap Download button for the image, video or gallery (Repost stays in the Share menu).
   - Share the post's image, video or text instead of its link.
   - Download every item of a gallery at once.
   - Share links on vxreddit.com, redditez.com or your own domain so they show a preview in Discord and other chat apps (Links and sharing → Share link domain). While a domain is on, Reddit's short /s/ links are replaced by the full link; no restart needed.

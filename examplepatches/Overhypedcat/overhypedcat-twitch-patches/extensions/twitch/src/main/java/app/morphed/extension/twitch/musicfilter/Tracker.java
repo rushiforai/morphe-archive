@@ -18,12 +18,15 @@ public final class Tracker {
     static final int MATCH_S = 8; // seconds of the stream a copy is first lined up with
     static final int FOLLOW_S = 4; // seconds checked against the song while it's taken out
     static final int ASK_S = 5; // seconds Shazam hears, sent in one request
-    static final int LISTEN_GAP_S = 3; // Shazam knew nothing: this long, then it hears the next ASK_S (no overlap)
+    /**
+     * Shazam knew nothing: this long, then it hears the next ASK_S (no overlap). With the clip, one ask per
+     * Budget.EVERY_S: listening uses Shazam's limit as fast as it refills, for as long as it takes (no rest), and
+     * keeps one request spare for a song's end, a lost song and the Retry button.
+     */
+    static final int LISTEN_GAP_S = (int) Budget.EVERY_S - ASK_S;
     static final int CHECK_S = 4; // how often the song's place is checked while it's being taken out
     static final int LOST = 6; // checks in a row without finding the song where it should be: it has stopped
     static final int[] SHAZAM_ON_MISSES = {2, 4}; // which of those checks ask Shazam what's playing
-    static final int NOTHING_RUN = 2; // answers in a row without a song: no music now, so Shazam rests...
-    static final int NOTHING_REST_S = 60; // ...this long
     static final int NEXT_SONG_WAIT_S = 0; // once a song is over, this long before Shazam is asked what's next
     static final int LISTEN_S = 6; // a song named but not taken out yet: tried again this soon
     static final int KNOWN_S = 10; // how often the stream is looked for among the songs heard before
@@ -127,7 +130,7 @@ public final class Tracker {
     private int round;
     private String[] avoid; // (song key, video id) of a copy a retry gave up on
     private int misses;
-    private int tries;
+    private boolean routine; // the last clip heard no song: the next is routine listening
     private double nextAt;
     private final Map<String, String> unusable = new HashMap<>();
     private int limited;
@@ -142,7 +145,7 @@ public final class Tracker {
     private final Map<String, Long> shifts = new HashMap<>();
     /** The prints read so far, by video: they don't change, and are looked through every few seconds. */
     private final Map<String, float[]> prints = new HashMap<>();
-    /** What it does between tries (Listening, Resting, Retrying), told again after a step in between; until when. */
+    /** What it does between tries (Listening, Retrying), told again after a step in between; until when. */
     private String between = StatusWords.LISTENING;
     private double betweenUntil;
 
@@ -282,6 +285,8 @@ public final class Tracker {
         unusable.clear();
         mismatched.clear();
         shifts.clear();
+        askAt = 0; // the wait for the next clip is cut short: the viewer hears music now
+        routine = false;
         set(null, 0);
         listener.step(StatusWords.RESTARTING, 0);
         listen(null, true);
@@ -292,7 +297,12 @@ public final class Tracker {
     }
 
     private double shazamWait() {
-        return Math.max(Math.max(budget.waitSeconds(), shazamAfter - clock.seconds()), 0.0);
+        return shazamWait(1);
+    }
+
+    /** Seconds until Shazam may be asked with need requests there (see Budget.waitSeconds(int)). */
+    private double shazamWait(int need) {
+        return Math.max(Math.max(budget.waitSeconds(need), shazamAfter - clock.seconds()), 0.0);
     }
 
     private static boolean contains(int[] values, int value) {
@@ -385,7 +395,9 @@ public final class Tracker {
         }
         if (song == null && !fresh) song = known(); // a song heard before: told without asking Shazam
         if (song == null) {
-            double wait = Math.max(shazamWait(), askAt - now);
+            // A routine clip (the last one heard no song) leaves a request spare: listening alone would use every
+            // refill, and a song's end, a lost song or Retry would then wait. The first clip, and those, need one.
+            double wait = Math.max(shazamWait(routine && !fresh ? 2 : 1), askAt - now);
             if (wait > 0) {
                 nextAt = now + Math.min(wait, KNOWN_S); // meanwhile still looked for among the songs heard before
                 if (betweenUntil > 0 && now >= betweenUntil) sayBetween(); // a rest over, Shazam still busy
@@ -400,20 +412,17 @@ public final class Tracker {
             limited = 0; // Shazam answered
             if (song == null) {
                 if (told != null) tell(null, 0); // Shazam answered: whatever failed before works again
-                tries += 1; // only an answer counts as a try
-                if (tries % NOTHING_RUN == 0) {
-                    askAt = now + NOTHING_REST_S; // (from the ask, as the gap: Shazam's answer may take a while)
-                    between(StatusWords.RESTING, askAt);
-                } else {
-                    between(StatusWords.LISTENING, 0);
-                }
+                routine = true;
+                between(StatusWords.LISTENING, 0);
                 return;
             }
+            routine = false;
             listener.timing("Shazam named " + song);
         }
         if (unusable.containsKey(song.key)) {
             tell(unusable.get(song.key), 0);
             askAt = clock.seconds() + UNUSABLE_S;
+            routine = true; // (asked again on the beat, as for no song: the spare stays)
             between(StatusWords.LISTENING, 0);
             return;
         }
@@ -474,6 +483,7 @@ public final class Tracker {
         }
         tell(unusable.get(song.key), 0);
         askAt = clock.seconds() + UNUSABLE_S;
+        routine = true; // (asked again on the beat, as for no song: the spare stays)
         between(StatusWords.LISTENING, 0);
     }
 
@@ -622,7 +632,7 @@ public final class Tracker {
         boolean had = playing != null;
         playing = next;
         misses = 0;
-        tries = 0;
+        routine = false;
         retrySong = null;
         askAt = had && next == null ? clock.seconds() + wait : 0.0;
         nextAt = clock.seconds() + (next != null ? CHECK_S : 0);

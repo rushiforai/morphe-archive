@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/Parideboy/macrofactor-patches/compare/v1.4.0...v1.5.0) (2026-12-02)
+
+### ✨ New Features
+
+* **hevy:** add Unlock Pro patch resolved from the Hermes bundle ([#13](https://github.com/Parideboy/macrofactor-patches/issues/13)) ([c55751c](https://github.com/Parideboy/macrofactor-patches/commit/c55751c65264642a691323957f889c45582b8cc9))
+
 ## [1.4.0](https://github.com/Parideboy/macrofactor-patches/compare/v1.3.2...v1.4.0) (2026-12-02)
 
 ### ✨ New Features

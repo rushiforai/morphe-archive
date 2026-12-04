@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4439
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics.requests;
@@ -10,6 +11,7 @@ package app.morphe.extension.music.patches.lyrics.requests;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -196,5 +198,108 @@ public class TTMLParserTest {
         assertNotNull(lyrics);
         assertEquals(500L, lyrics.lines().get(0).startTimeMs());
         assertEquals(1000L, lyrics.lines().get(0).endTimeMs());
+    }
+
+    @Test
+    public void sidecarTransliterationPreservesSpacesBetweenSpans() {
+        String ttml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tt xmlns=\"http://www.w3.org/ns/ttml\""
+                + " xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\">"
+                + "<head><iTunesMetadata><transliterations>"
+                + "<transliteration xml:lang=\"ja-Latn\">"
+                + "<text for=\"L1\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.500\">By my side </span>"
+                + "<span begin=\"00:01.500\" end=\"00:02.000\">kimi</span> "
+                + "<span begin=\"00:02.000\" end=\"00:02.500\">to waraitai</span>"
+                + "</text>"
+                + "</transliteration></transliterations></iTunesMetadata></head>"
+                + "<body><div><p itunes:key=\"L1\" begin=\"00:01.000\" end=\"00:02.500\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.500\">By my side </span>"
+                + "<span begin=\"00:01.500\" end=\"00:02.000\">君と</span>"
+                + "<span begin=\"00:02.000\" end=\"00:02.500\">笑いたい</span>"
+                + "</p></div></body></tt>";
+        Lyrics lyrics = TtmlParser.ttmlToLyrics(ttml, "TestProvider", null);
+        assertNotNull(lyrics);
+        assertNotNull(lyrics.romanization());
+        assertEquals(1, lyrics.romanization().size());
+        assertEquals("By my side kimi to waraitai", lyrics.romanization().get(0).text());
+    }
+
+    @Test
+    public void partialSidecarAlignmentLeavesWordsCleanForWholeLineMode() {
+        String ttml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tt xmlns=\"http://www.w3.org/ns/ttml\""
+                + " xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\">"
+                + "<head><iTunesMetadata><transliterations>"
+                + "<transliteration xml:lang=\"ja-Latn\">"
+                + "<text for=\"L1\">"
+                + "<span begin=\"00:01.500\" end=\"00:02.000\">kimi ga fuchidotta ai no kaotsuki</span>"
+                + "</text>"
+                + "</transliteration></transliterations></iTunesMetadata></head>"
+                + "<body><div><p itunes:key=\"L1\" begin=\"00:01.000\" end=\"00:03.000\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.500\">君が</span>"
+                + "<span begin=\"00:01.500\" end=\"00:02.000\">縁取</span>"
+                + "<span begin=\"00:02.000\" end=\"00:03.000\">った愛の顔つき</span>"
+                + "</p></div></body></tt>";
+        Lyrics lyrics = TtmlParser.ttmlToLyrics(ttml, "TestProvider", null);
+        assertNotNull(lyrics);
+        assertNotNull(lyrics.romanization());
+        assertEquals("kimi ga fuchidotta ai no kaotsuki", lyrics.romanization().get(0).text());
+        for (app.morphe.extension.music.patches.lyrics.Word w : lyrics.lines().get(0).words()) {
+            assertNull(w.romaji());
+        }
+    }
+
+    @Test
+    public void sidecarTransliterationPreservesLeadingSpaceBeforeMixedTextNode() {
+        String ttml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tt xmlns=\"http://www.w3.org/ns/ttml\""
+                + " xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\">"
+                + "<head><iTunesMetadata><transliterations>"
+                + "<transliteration xml:lang=\"ja-Latn\">"
+                + "<text for=\"L1\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.500\">kimi</span>"
+                + " no "
+                + "<span begin=\"00:02.000\" end=\"00:02.500\">na</span>"
+                + "</text>"
+                + "</transliteration></transliterations></iTunesMetadata></head>"
+                + "<body><div><p itunes:key=\"L1\" begin=\"00:01.000\" end=\"00:02.500\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.500\">君</span>"
+                + "<span begin=\"00:01.500\" end=\"00:02.000\">の</span>"
+                + "<span begin=\"00:02.000\" end=\"00:02.500\">名</span>"
+                + "</p></div></body></tt>";
+        Lyrics lyrics = TtmlParser.ttmlToLyrics(ttml, "TestProvider", null);
+        assertNotNull(lyrics);
+        assertNotNull(lyrics.romanization());
+        assertEquals("kimi no na", lyrics.romanization().get(0).text());
+    }
+
+    @Test
+    public void timedSidecarWithEqualSpanCountDoesNotForceWrongIndexPairing() {
+        String ttml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+                + "<tt xmlns=\"http://www.w3.org/ns/ttml\""
+                + " xmlns:itunes=\"http://music.apple.com/lyric-ttml-internal\">"
+                + "<head><iTunesMetadata><transliterations>"
+                + "<transliteration xml:lang=\"ja-Latn\">"
+                + "<text for=\"L1\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.250\">kimi</span> "
+                + "<span begin=\"00:01.250\" end=\"00:01.500\">wo</span> "
+                + "<span begin=\"00:01.500\" end=\"00:02.000\">omotte</span> "
+                + "<span begin=\"00:02.000\" end=\"00:02.500\">iru</span>"
+                + "</text>"
+                + "</transliteration></transliterations></iTunesMetadata></head>"
+                + "<body><div><p itunes:key=\"L1\" begin=\"00:01.000\" end=\"00:02.500\">"
+                + "<span begin=\"00:01.000\" end=\"00:01.500\">君を</span>"
+                + "<span begin=\"00:01.500\" end=\"00:01.800\">想</span>"
+                + "<span begin=\"00:01.800\" end=\"00:02.100\">って</span>"
+                + "<span begin=\"00:02.100\" end=\"00:02.500\">いる</span>"
+                + "</p></div></body></tt>";
+        Lyrics lyrics = TtmlParser.ttmlToLyrics(ttml, "TestProvider", null);
+        assertNotNull(lyrics);
+        assertNotNull(lyrics.romanization());
+        assertEquals("kimi wo omotte iru", lyrics.romanization().get(0).text());
+        for (app.morphe.extension.music.patches.lyrics.Word w : lyrics.lines().get(0).words()) {
+            assertNull(w.romaji());
+        }
     }
 }

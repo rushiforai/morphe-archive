@@ -2,7 +2,7 @@
 # Release automation, after game-mods' release.yml. Publish a GitHub release from main tagged
 # vX.Y.Z. One release carries all three bundles. Then:
 #   verify          (unprivileged) the tag is vX.Y.Z, points at the released commit, and that is on main;
-#   ci              (unprivileged) waits until the existing-edition checks pass on main;
+#   ci              (unprivileged) waits until CI, every edition's checks included, passes on main;
 #   revanced-build  (unprivileged) builds patches-X.Y.Z.rvp from the commit, without the Gradle cache;
 #   morphe-build    (unprivileged) builds patches-X.Y.Z.mpp, unsigned, the same way;
 #   morphe-sign     (privileged: MORPHE_SIGNING_KEY; shell only) signs the unsigned .mpp's SHA-256, never
@@ -553,7 +553,7 @@ jobs:
         run: |
           set -euo pipefail
           bundle=reseam/build/reseam/unsigned/edbfi-patches.reseam
-          python3 scripts/reseam-check-docs.py "$bundle"
+          python3 scripts/catalog/parity.py reseam "$bundle"
           sha256="$(sha256sum "$bundle" | cut -d' ' -f1)"
           printf 'artifact=reseam-unsigned-%s\nsha256=%s\n' "$GITHUB_RUN_ATTEMPT" "$sha256" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -12,7 +12,6 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
@@ -31,10 +30,21 @@ import java.nio.file.Files;
  * field 4 = downloaded themes) and the pictures in {@code files/background_images}; the selected theme is
  * {@code theme_id} in {@code files/datastore/theme_settings.preferences_pb}. The app holds both in memory,
  * so the process is restarted afterwards.
+ *
+ * <p>The confirmation is shown by Passport's stub activity ({@link #HOST_ACTIVITY}), which the
+ * stock manifest declares with a transparent theme in the {@code :passport} process. The patch
+ * makes its onCreate call {@link #onCreate(Activity)}. An activity of our own would not open on a
+ * root install, where the system keeps the stock manifest.
  */
 @SuppressWarnings("unused")
-public final class DeleteThemes extends Activity {
+public final class DeleteThemes {
     private static final int DOWNLOADED_THEMES_FIELD = 4;
+    /** Keep in sync with {@code HOST_ACTIVITY} in DeleteThemesPatch. */
+    private static final String HOST_ACTIVITY = "com.yandex.passport.internal.ui.sloth.ebs.StubBiometricActivity";
+    private static final String EXTRA = "nyandex_delete_themes";
+
+    private DeleteThemes() {
+    }
 
     /** The click callback of the button. The patch adds the app's callback interface. */
     public static Object click() {
@@ -45,60 +55,70 @@ public final class DeleteThemes extends Activity {
         public Object invoke() {
             Context context = context();
             if (context != null) {
-                context.startActivity(new Intent(context, DeleteThemes.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                context.startActivity(new Intent()
+                        .setClassName(context, HOST_ACTIVITY)
+                        .putExtra(EXTRA, true)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS));
             }
             return null;
         }
     }
 
-    @Override
-    protected void onCreate(Bundle state) {
-        super.onCreate(state);
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+    /**
+     * Called by the host activity after its super.onCreate. Shows the confirmation when the button
+     * opened the host; otherwise finishes it, which is all the stub did.
+     */
+    public static void onCreate(Activity activity) {
+        if (!activity.getIntent().getBooleanExtra(EXTRA, false)) {
+            activity.finish();
+            return;
+        }
+        boolean night = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
-        new AlertDialog.Builder(this, night
+        new AlertDialog.Builder(activity, night
                 ? android.R.style.Theme_DeviceDefault_Dialog_Alert
                 : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
                 .setTitle("Удалить темы")
                 .setMessage("Удалить скачанные темы и их картинки? Свои темы останутся. Клавиатура перезапустится.")
-                .setPositiveButton("Удалить", (dialog, which) -> deleteAndRestart())
-                .setNegativeButton("Отмена", (dialog, which) -> finish())
-                .setOnCancelListener(dialog -> finish())
+                .setPositiveButton("Удалить", (dialog, which) -> deleteAndRestart(activity))
+                .setNegativeButton("Отмена", (dialog, which) -> activity.finish())
+                .setOnCancelListener(dialog -> activity.finish())
                 .show();
     }
 
     /**
-     * Runs in its own process (see the manifest entry): the keyboard's main process is stopped first so its
+     * Runs in the host's {@code :passport} process: the keyboard's main process is stopped first so its
      * in-memory DataStore cannot write the old themes back, then the files are changed and the settings
      * are opened again from this visible activity (a background process could not start them).
      */
-    private void deleteAndRestart() {
-        stopMainProcess();
+    private static void deleteAndRestart(Activity activity) {
+        stopMainProcess(activity);
         int removed;
         try {
-            removed = deleteDownloadedThemes(getFilesDir());
+            removed = deleteDownloadedThemes(activity.getFilesDir());
         } catch (IOException e) {
             removed = -1;
         }
-        Toast.makeText(this, removed < 0 ? "Не удалось удалить темы" : removed == 0 ? "Скачанных тем нет" : "Темы удалены",
+        Toast.makeText(activity, removed < 0 ? "Не удалось удалить темы" : removed == 0 ? "Скачанных тем нет" : "Темы удалены",
                 Toast.LENGTH_SHORT).show();
         Intent settings = new Intent()
-                .setClassName(getPackageName(), "com.android.inputmethod.latin.settings.SettingsActivity")
+                .setClassName(activity.getPackageName(), "com.android.inputmethod.latin.settings.SettingsActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 // Back to the themes screen, as the setup wizard opens it.
                 .putExtra("open_themes_screen", true)
                 .putExtra("themes_screen_source", "nyandex");
-        startActivity(settings);
-        finish();
+        activity.startActivity(settings);
+        activity.finish();
         new Handler(Looper.getMainLooper()).postDelayed(() -> Process.killProcess(Process.myPid()), 1500);
     }
 
-    private void stopMainProcess() {
-        android.app.ActivityManager manager = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+    private static void stopMainProcess(Activity activity) {
+        android.app.ActivityManager manager =
+                (android.app.ActivityManager) activity.getSystemService(Context.ACTIVITY_SERVICE);
         java.util.List<android.app.ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
         if (processes == null) return;
         for (android.app.ActivityManager.RunningAppProcessInfo process : processes) {
-            if (process.processName.equals(getPackageName())) Process.killProcess(process.pid);
+            if (process.processName.equals(activity.getPackageName())) Process.killProcess(process.pid);
         }
         try {
             Thread.sleep(300);

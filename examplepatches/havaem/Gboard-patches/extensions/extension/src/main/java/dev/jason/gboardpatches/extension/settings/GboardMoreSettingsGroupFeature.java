@@ -4,6 +4,7 @@ import android.content.Context;
 import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature;
+import dev.jason.gboardpatches.extension.diagnostics.GboardBugReportSettingsFeature;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature;
@@ -24,7 +25,8 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
                 List.of(new GboardLanFtpSettingsFeature(context),
                         new GboardSettingsHomepageSettingsFeature(),
                         new GboardBackupRestoreSettingsFeature(context),
-                        new GboardDeveloperOptionsSettingsFeature(context)));
+                        new GboardDeveloperOptionsSettingsFeature(context),
+                        new GboardBugReportSettingsFeature(context)));
     }
 
     @Override public String getEntryTitle() { return delegate.getEntryTitle(); }

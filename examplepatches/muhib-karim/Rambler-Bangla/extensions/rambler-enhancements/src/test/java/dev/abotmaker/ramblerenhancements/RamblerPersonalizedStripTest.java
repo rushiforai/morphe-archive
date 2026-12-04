@@ -98,4 +98,101 @@ public final class RamblerPersonalizedStripTest {
         assertEquals(3, restored.size());
         assertEquals("11alex@example.com", restored.get(0).expansion);
     }
+
+    @Test
+    public void pendingTokenExtractionAndCommitLearnFullEmailsWithoutTrailingPunctuation() {
+        assertEquals("alice@example.com",
+                RamblerAtMentionStore.extractPendingToken("alice@example.com"));
+        assertEquals("alice@example.com",
+                RamblerAtMentionStore.extractPendingToken("alice@example.com."));
+        assertEquals("alice@company.org",
+                RamblerAtMentionStore.extractPendingToken("my email alice@company.org"));
+        assertEquals("@alice", RamblerAtMentionStore.extractPendingToken("@alice"));
+        assertEquals("@alice", RamblerAtMentionStore.extractPendingToken("@alice."));
+        assertNull(RamblerAtMentionStore.extractPendingToken("alice@g"));
+        assertNull(RamblerAtMentionStore.extractPendingToken("@a"));
+        assertEquals("42alex", RamblerAtMentionStore.extractPendingToken("id 42alex"));
+        assertNull(RamblerAtMentionStore.extractPendingToken("hello world."));
+
+        RamblerAtMentionStore.resetCacheForTesting();
+        try {
+            assertEquals(2, RamblerAtMentionStore.recordPendingToken(null, "alice@company.org."));
+            assertEquals(1, RamblerAtMentionStore.recordPendingToken(null, "@alice."));
+            List<RamblerAtMentionStore.Entry> entries = RamblerAtMentionStore.readEntries(null);
+            assertEquals(3, entries.size());
+            boolean hasEmail = false;
+            boolean hasDomain = false;
+            boolean hasHandle = false;
+            for (RamblerAtMentionStore.Entry e : entries) {
+                if ("alice@company.org".equals(e.token)) hasEmail = true;
+                if ("@company.org".equals(e.token)) hasDomain = true;
+                if ("@alice".equals(e.token)) hasHandle = true;
+            }
+            assertTrue(hasEmail);
+            assertTrue(hasDomain);
+            assertTrue(hasHandle);
+        } finally {
+            RamblerAtMentionStore.resetCacheForTesting();
+        }
+    }
+
+    @Test
+    public void emailFieldsAlphanumericPrefixesDomainPriorityRecentSortAndBoundariesWork() {
+        List<RamblerAtMentionStore.Entry> learned = Arrays.asList(
+                new RamblerAtMentionStore.Entry("alex@work.org", 1, 2000L),
+                new RamblerAtMentionStore.Entry("@work.org", 1, 2000L),
+                new RamblerAtMentionStore.Entry("@gmail.com", 5, 1000L),
+                new RamblerAtMentionStore.Entry("alex42@example.com", 2, 1500L));
+
+        // 1. Plain letter-only prefix triggers inside email fields, stays silent in normal prose
+        assertNull(RamblerAtMentionStore.extractActivePrefix("hello username", false));
+        RamblerAtMentionStore.ActivePrefix emailFieldPrefix =
+                RamblerAtMentionStore.extractActivePrefix("al", true);
+        assertNotNull(emailFieldPrefix);
+        assertEquals(RamblerAtMentionStore.PrefixKind.EMAIL_LOCAL_PREFIX, emailFieldPrefix.kind);
+        assertEquals(
+                Arrays.asList("alex42@example.com", "alex@work.org"),
+                RamblerAtMentionStore.suggest(learned, emailFieldPrefix, 5));
+
+        // 2. Letter-starting local part containing digit works in non-email fields too
+        RamblerAtMentionStore.ActivePrefix alphaNumPrefix =
+                RamblerAtMentionStore.extractActivePrefix("email alex42", false);
+        assertNotNull(alphaNumPrefix);
+        assertEquals(RamblerAtMentionStore.PrefixKind.EMAIL_LOCAL_PREFIX, alphaNumPrefix.kind);
+        assertEquals(
+                Arrays.asList("alex42@example.com"),
+                RamblerAtMentionStore.suggest(learned, alphaNumPrefix, 5));
+
+        // 3. EMAIL_DOMAIN prioritizes the domain of a matching learned full email over higher-count fallback
+        RamblerAtMentionStore.ActivePrefix domainPrefix =
+                RamblerAtMentionStore.extractActivePrefix("alex@", false);
+        assertNotNull(domainPrefix);
+        assertEquals(RamblerAtMentionStore.PrefixKind.EMAIL_DOMAIN, domainPrefix.kind);
+        assertEquals("alex", domainPrefix.emailLocalPart);
+        List<String> domainSuggestions = RamblerAtMentionStore.suggest(learned, domainPrefix, 5);
+        assertTrue(!domainSuggestions.isEmpty());
+        assertEquals("@work.org", domainSuggestions.get(0));
+        assertTrue(domainSuggestions.contains("@gmail.com"));
+
+        // 4. Bengali dari boundary is respected
+        assertEquals(
+                Arrays.asList("@user"),
+                RamblerAtMentionStore.extractCompletedTokens("আমার নাম।@user "));
+
+        // 5. readEntries returns most-recently-used entries first & manual numeric add works
+        RamblerAtMentionStore.resetCacheForTesting();
+        try {
+            for (int i = 1; i <= 7; i++) {
+                RamblerAtMentionStore.recordToken(null, "@old" + i, i * 100L);
+            }
+            RamblerAtMentionStore.recordToken(null, "@newest", 9999L);
+            List<RamblerAtMentionStore.Entry> ordered = RamblerAtMentionStore.readEntries(null);
+            assertEquals("@newest", ordered.get(0).token);
+
+            assertEquals(0, RamblerAtMentionStore.recordTokensFromText(null, "01711223344"));
+            assertEquals(1, RamblerAtMentionStore.recordManualTokensFromText(null, "01711223344"));
+        } finally {
+            RamblerAtMentionStore.resetCacheForTesting();
+        }
+    }
 }

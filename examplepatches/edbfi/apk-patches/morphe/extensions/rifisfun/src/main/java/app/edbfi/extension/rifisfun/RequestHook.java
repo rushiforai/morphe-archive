@@ -2,6 +2,7 @@
 package app.edbfi.extension.rifisfun;
 
 import android.util.Log;
+import app.edbfi.behaviour.reddit.api.AppToken;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -131,7 +132,7 @@ public final class RequestHook {
         try {
             URI uri = new URI(url);
             String scheme = uri.getScheme();
-            return "https".equalsIgnoreCase(scheme) && SpoofClient.usesAppToken(scheme, uri.getHost(), uri.getPath());
+            return "https".equalsIgnoreCase(scheme) && AppToken.usesAppToken(scheme, uri.getHost(), uri.getPath());
         } catch (URISyntaxException error) {
             return false;
         }

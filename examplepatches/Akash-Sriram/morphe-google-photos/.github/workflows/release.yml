@@ -65,6 +65,9 @@ jobs:
       - name: Security regression checks
         run: sh tests/security/run.sh
 
+      - name: Fix regression checks
+        run: sh tests/fixes/run.sh
+
       - name: Cache Gradle
         uses: burrunan/gradle-cache-action@v3
 
@@ -100,7 +103,7 @@ jobs:
 
       - name: Purge jsDelivr Cache
         run: |
-          for file in patches-bundle.json patches-list.json; do
+          for file in patches-bundle.json patches-bundle.png patches-list.json; do
             curl -i "https://purge.jsdelivr.net/gh/${{ github.repository }}@${{ github.ref_name }}/$file"
           done
 

@@ -25,10 +25,12 @@ packages=(
   github:com.github.android
   goodreads:com.goodreads
   idn:com.idntimes.idntimes
+  iontv:com.ion.tv
   jira:com.atlassian.android.jira.core
   kompas:com.ertanto.kompas.official
   krisbow:com.kawanlama.smartklic
   linkedin:com.linkedin.android
+  muslimpro:com.bitsmedia.android.muslimpro
   radio:com.appmind.radios.id
   smartlife:com.tuya.smartlife
   todaii:mobi.eup.jpnews

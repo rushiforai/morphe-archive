@@ -23,13 +23,17 @@ object Constants {
     // The rows of the Fakh Patches pages, a page per section and a header per group, in this order. A row is a switch,
     // except the ones the extension opens a sheet for: the navigation bar tabs, the landscape position, the Home header
     // text, the recent branches, the tab width and the download folder.
+    // The theme patches share one row, which opens the Theme page.
     val MATERIAL_YOU = Feature("fakh_material_you", "Material You", "Appearance")
     val PITCH_BLACK = Feature("fakh_amoled", "Pitch black", "Appearance", restart = false, default = false)
+    val CODE_THEME = Feature("fakh_code_theme", "Color theme", "Appearance", restart = false)
+    val FILE_ICON_THEME = Feature("fakh_file_icon_theme", "File icon theme", "Appearance")
     val ICON_ONLY_BUTTONS = Feature(
         "fakh_icon_only_buttons", "Icon-only floating buttons", "Appearance", restart = false,
-        description = "Floating buttons such as Comment show without their text.",
+        description = "Floating buttons such as Comment show without their text.", group = "FAB",
     )
-    val HOME_HEADER_TEXT = Feature("fakh_home_title", "Home header text", "Appearance")
+    val HOME_HEADER_TEXT = Feature("fakh_home_title", "Home header text", "Appearance", group = "Home")
+    val START_PAGE = Feature("fakh_start_page", "Start page", "Appearance", restart = false, group = "Home")
 
     val NAV_TABS = Feature("fakh_nav_tabs", "Navigation bar tabs", "Navigation bar")
     val HIDE_NAV_BAR_LABELS = Feature(

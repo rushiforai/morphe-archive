@@ -29,15 +29,14 @@ public final class PilloWeightSummaryPatch {
             "Adds signed Total weight change, an All default filter, a selectable comparison date, and Last 30 days / Last 15 days / Change summaries using full profile history.",
             false, builder -> {
                 builder.compatibleWith(new Compatibility("xyz.rtrvr.pillo", "Pillo", null, ApkFileType.APK,
-                    null, null, List.of(new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
+                    null, null, List.of(new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
                 builder.extendWith(() -> {
                     var stream = PilloWeightSummaryPatch.class.getClassLoader().getResourceAsStream("extensions/pillo-weight-summary.mpe");
                     if (stream == null) throw new IllegalStateException("Missing Pillo weight summary extension");
                     return stream;
                 });
                 builder.execute(context -> {
-                    if ("xyz.rtrvr.pillo".equals(context.getPackageMetadata().getPackageName())
-                        && "0.6.27".equals(context.getPackageMetadata().getVersionName())) {
+                    if (Pillo627.supports(context)) {
                         Pillo627.weightSummary(context);
                         return Unit.INSTANCE;
                     }

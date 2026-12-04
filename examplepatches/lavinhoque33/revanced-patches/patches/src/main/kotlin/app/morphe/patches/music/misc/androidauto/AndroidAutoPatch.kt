@@ -8,6 +8,7 @@
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork extension, version check and utility
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
  * Modified by lavinhoque33, 2026-11-10: resolve stored queues outside the media-session thread.
+ * Modified by lavinhoque33, 2026-12-02: For You card, Settings tab, startup Home and tab detection.
  */
 
 package app.morphe.patches.music.misc.androidauto
@@ -21,6 +22,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
@@ -44,6 +46,7 @@ import app.morphe.patches.music.utils.settings.CategoryType
 import app.morphe.patches.music.utils.settings.addSwitchPreference
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.addFreeRegisters
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutable
 import app.morphe.util.findFreeRegister
 import app.morphe.util.findMutableMethodOf
@@ -53,6 +56,8 @@ import app.morphe.util.toPublicAccessFlags
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -80,6 +85,10 @@ private const val PHONE_BROWSE_ITEM =
     $$"Lapp/morphe/extension/music/patches/androidauto/AndroidAutoPatch$PhoneBrowseItem;"
 private const val PLAYBACK_CALLBACK =
     $$"Lapp/morphe/extension/music/patches/androidauto/AndroidAutoPatch$PlaybackCallback;"
+private const val BROWSE_CACHE =
+    $$"Lapp/morphe/extension/music/patches/androidauto/AndroidAutoPatch$BrowseCache;"
+private const val MEDIA_ITEM_EXTRAS =
+    $$"Lapp/morphe/extension/music/patches/androidauto/AndroidAutoPatch$MediaItemExtras;"
 private const val MUSIC_BROWSER_SERVICE_CLASS =
     "Lcom/google/android/apps/youtube/music/mediabrowser/MusicBrowserService;"
 
@@ -178,6 +187,21 @@ val androidAutoPatch = bytecodePatch(
         // even evaluated.  Report "not Google-signed" immediately, without touching
         // Dynamite; authorization still succeeds via the fingerprint patch above.
         IsGoogleSignedFingerprint.method.returnEarly(false)
+
+        // Assistant omits its driving mode hint while Android Auto projects; the phone is not in car UI mode then.
+        AssistantBrowseUiModeFingerprint.let {
+            val modeResult = it.instructionMatches.last()
+            val register = modeResult.getInstruction<OneRegisterInstruction>().registerA
+            it.method.addInstructions(
+                modeResult.index + 1,
+                """
+                    invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->getAssistantBrowseUiMode(I)I
+                    move-result v$register
+                """
+            )
+        }
+
+        patchDeviceFileArtworkUri()
         // endregion
 
         hookPlaylistsTitleMediaIds()
@@ -190,6 +214,7 @@ val androidAutoPatch = bytecodePatch(
         patchPlaylistMediaIdBuilder(encodeCommandMediaIdMethod)
         patchCommandEncoder(encodeCommandMediaIdMethod)
         patchSearch()
+        patchSettingsTab()
         patchDownloadedPlaylistPlayback(encodeCommandMediaIdMethod, useStockDownloadedPlaylistBuilder == true)
         patchDownloadedArtwork()
     }
@@ -248,7 +273,7 @@ private fun BytecodePatchContext.patchPhoneBrowseClient() {
         phoneBrowseRequestType,
         sendPhoneBrowseRequestMethod,
     )
-    hookPhoneClientOnServiceCreate(
+    hookMusicBrowserServiceDependency(
         phoneBrowseClientType,
         PHONE_BROWSE_CLIENT,
         "$EXTENSION_CLASS->setPhoneBrowseClient($PHONE_BROWSE_CLIENT)V",
@@ -346,15 +371,21 @@ private fun BytecodePatchContext.addLibraryPaginationRequestMethod(
     )
 }
 
-// Obtain YTM's phone request clients
+// Obtain dependencies when YTM's media service starts
 
-internal fun BytecodePatchContext.hookPhoneClientOnServiceCreate(
-    clientType: String,
-    clientInterface: String,
+/**
+ * Passes a YTM object to the extension when MusicBrowserService starts.
+ *
+ * @param providerReaderClass Limits the provider lookup to this class, if the type alone matches several providers.
+ */
+internal fun BytecodePatchContext.hookMusicBrowserServiceDependency(
+    dependencyType: String,
+    extensionInterface: String,
     setter: String,
+    providerReaderClass: String? = null,
 ) {
     val providerCandidates =
-        phoneClientProviderFingerprint(clientType)
+        dependencyProviderFingerprint(dependencyType, providerReaderClass)
             .matchAll()
             .map { match ->
                 val (providerFieldMatch, providerGetMatch) = match.instructionMatches
@@ -364,7 +395,7 @@ internal fun BytecodePatchContext.hookPhoneClientOnServiceCreate(
                 providerField to providerGetMethod
             }
             .distinctBy { (field, _) -> field }
-    // Several providers create this request sender. Select the one used when MusicBrowserService starts.
+    // Several providers can create the same type. Select the one used when MusicBrowserService starts.
     val (onCreateMatch, providerField, providerGetMethod) = providerCandidates
         .mapNotNull { (providerField, providerGetMethod) ->
             browserServiceOnCreateFingerprint(
@@ -376,7 +407,7 @@ internal fun BytecodePatchContext.hookPhoneClientOnServiceCreate(
         }
         .singleOrNull()
         ?: throw PatchException(
-            "Could not resolve MusicBrowserService's phone client provider: $clientType",
+            "Could not resolve MusicBrowserService's provider for $dependencyType",
         )
     val mutableOnCreateMethod = onCreateMatch.method
     val generatedComponentReadIndex = onCreateMatch.instructionMatches.single { match ->
@@ -386,7 +417,7 @@ internal fun BytecodePatchContext.hookPhoneClientOnServiceCreate(
     val generatedComponentRegister = mutableOnCreateMethod
         .getInstruction<TwoRegisterInstruction>(generatedComponentReadIndex)
         .registerA
-    val clientRegister = mutableOnCreateMethod.findFreeRegister(
+    val dependencyRegister = mutableOnCreateMethod.findFreeRegister(
         generatedComponentReadIndex + 1,
         mutableOnCreateMethod.p0Register,
     )
@@ -394,11 +425,11 @@ internal fun BytecodePatchContext.hookPhoneClientOnServiceCreate(
     mutableOnCreateMethod.addInstructions(
         generatedComponentReadIndex + 1,
         """
-            iget-object v$clientRegister, v$generatedComponentRegister, $providerField
-            invoke-interface/range { v$clientRegister .. v$clientRegister }, $providerGetMethod
-            move-result-object v$clientRegister
-            check-cast v$clientRegister, $clientInterface
-            invoke-static/range { v$clientRegister .. v$clientRegister }, $setter
+            iget-object v$dependencyRegister, v$generatedComponentRegister, $providerField
+            invoke-interface/range { v$dependencyRegister .. v$dependencyRegister }, $providerGetMethod
+            move-result-object v$dependencyRegister
+            check-cast v$dependencyRegister, $extensionInterface
+            invoke-static/range { v$dependencyRegister .. v$dependencyRegister }, $setter
         """
     )
 }
@@ -728,9 +759,49 @@ private fun BytecodePatchContext.addArtworkUriGetter(
 private fun BytecodePatchContext.patchBrowseRequests() {
     val sendEmptyItemsMethod = SendEmptyMediaItemsFingerprint.originalMethod
     addBrowseRequestInterface(sendEmptyItemsMethod)
+    addMediaItemExtrasInterface()
     hookBrowseRequest(
         sendEmptyItemsMethod.definingClass,
         sendEmptyItemsMethod.parameterTypes.first().toString(),
+    )
+}
+
+/** Reads a root tab's extras, such as the flag that marks a promotion. */
+private fun BytecodePatchContext.addMediaItemExtrasInterface() {
+    val descriptionType = "Landroid/support/v4/media/MediaDescriptionCompat;"
+    val mediaItemClass = mutableClassDefBy($$"Landroid/support/v4/media/MediaBrowserCompat$MediaItem;")
+    val descriptionField = mediaItemClass.instanceFields.single { it.type == descriptionType }
+    val extrasField = classDefBy(descriptionType).instanceFields.single { it.type == "Landroid/os/Bundle;" }
+
+    mediaItemClass.interfaces.add(MEDIA_ITEM_EXTRAS)
+    mediaItemClass.addInterfaceMethod(
+        interfaceMethod = findInterfaceMethod(MEDIA_ITEM_EXTRAS, "patch_getExtras"),
+        registerCount = 1,
+        instructions = """
+            iget-object p0, p0, ${descriptionField.definingClass}->${descriptionField.name}:${descriptionField.type}
+            iget-object p0, p0, ${extrasField.definingClass}->${extrasField.name}:${extrasField.type}
+            return-object p0
+        """
+    )
+}
+
+/** A missing MediaStore ID makes YTM build an invalid album art URI that stops Downloads from loading. */
+private fun BytecodePatchContext.patchDeviceFileArtworkUri() {
+    // Return null so YTM uses its default artwork.
+    val artworkUriMethod = DeviceFileArtworkUriFingerprint.matchOrNull()?.method
+    if (artworkUriMethod == null) {
+        printWarn("Android Auto: could not find the device file artwork URI builder. Skipping the missing ID guard.")
+        return
+    }
+    artworkUriMethod.addInstructionsWithLabels(
+        0,
+        """
+            if-nez p0, :resume
+            const/4 v0, 0x0
+            return-object v0
+            :resume
+            nop
+        """
     )
 }
 
@@ -816,12 +887,11 @@ private fun BytecodePatchContext.hookBrowseRequest(
     requestHandlerType: String,
     requestType: String,
 ) {
-    Fingerprint(
-        definingClass = requestHandlerType,
-        returnType = "V",
-        parameters = listOf(requestType),
-        strings = listOf("MBS: Fetching MBFE root for mediaId: `%s`")
-    ).method.addInstructionsWithLabels(
+    val handlerFingerprint = browseRequestHandlerFingerprint(requestHandlerType, requestType)
+    // The root fetch check is found by instruction index, so patch it before inserting at the start.
+    patchPendingRootFetch(handlerFingerprint, requestHandlerType, requestType)
+
+    handlerFingerprint.method.addInstructionsWithLabels(
         0,
         """
             invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->handleBrowseRequest($BROWSE_REQUEST)Z
@@ -831,6 +901,63 @@ private fun BytecodePatchContext.hookBrowseRequest(
             :resume
             nop
         """
+    )
+}
+
+/**
+ * A root request asks YTM which tabs to show in Android Auto, such as Home and Library.
+ * At startup, Android Auto can open two browse connections that each request the same tabs.
+ * Queue the later request so it does not get an empty list while YTM is still loading the tabs.
+ */
+private fun BytecodePatchContext.patchPendingRootFetch(
+    handlerFingerprint: Fingerprint,
+    handlerType: String,
+    requestType: String,
+) {
+    val handler = handlerFingerprint.method
+    val (containsKey, moveResult, cacheBranch) = handlerFingerprint.instructionMatches
+    val containsKeyCall = containsKey.getInstruction<FiveRegisterInstruction>()
+    val fetchMapRegister = containsKeyCall.registerC
+    val clientRegister = containsKeyCall.registerD
+    val resultRegister = moveResult.getInstruction<OneRegisterInstruction>().registerA
+
+    // The check returns a negative number when the request is queued; YTM must not handle it again.
+    handler.addInstructionsWithLabels(
+        cacheBranch.index,
+        """
+            if-gez v$resultRegister, :resume
+            return-void
+            :resume
+            nop
+        """
+    )
+    val checkRootFetchMethod = "$EXTENSION_CLASS->checkRootFetch(" +
+            "Ljava/util/Map;Ljava/lang/Object;$BROWSE_REQUEST$BROWSE_CACHE)I"
+    handler.replaceInstruction(
+        containsKey.index,
+        "invoke-static { v$fetchMapRegister, v$clientRegister, p1, p0 }, $checkRootFetchMethod"
+    )
+
+    val cachedBrowseMethod = cachedBrowseFingerprint(handlerType, requestType).originalMethod
+    val handlerClass = mutableClassDefBy(handlerType)
+    handlerClass.interfaces.add(BROWSE_CACHE)
+    handlerClass.addInterfaceMethod(
+        interfaceMethod = findInterfaceMethod(BROWSE_CACHE, "patch_sendCachedRoot"),
+        registerCount = 3,
+        instructions = """
+            check-cast p1, $requestType
+            invoke-virtual { p0, p1 }, $cachedBrowseMethod
+            move-result v0
+            return v0
+        """
+    )
+
+    // YTM overwrites p0 during delivery, so the copy with a spare register keeps the fetch object.
+    val rootLoadedMethod = RootLoadedFingerprint.instructionMatches.last().getMethodCalled()
+    val delivery = rootLoadedMethod.addFreeRegisters(1).first
+    delivery.addInstructionsAtControlFlowLabel(
+        delivery.instructions.lastIndex,
+        "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->finishRootFetch(Ljava/lang/Object;)V"
     )
 }
 

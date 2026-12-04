@@ -31,7 +31,8 @@ def main():
     if not apkm.is_file():
         raise SystemExit(f"APKM not found: {apkm}")
 
-    mpps = sorted((ROOT / "patches/build/libs").glob("*.mpp"))
+    mpps = sorted((ROOT / "patches/build/libs").glob("*.mpp"),
+                  key=lambda p: tuple(int(n) for n in re.findall(r"\d+", p.stem)))
     if not mpps or not (ROOT / "patches/build/classes.jar").is_file():
         raise SystemExit("Run python scripts/build.py first")
     mpp = mpps[-1]
@@ -94,7 +95,7 @@ def main():
     listed = {p["name"] for p in json.loads((ROOT / "patches-list.json").read_text(encoding="utf-8"))["patches"]}
     applied = set(re.findall(r"Applied: (.+?)\s*$", patch_log.read_text(encoding="utf-8"), re.M))
     missing, extra = sorted(listed - applied), sorted(applied - listed)
-    if missing or extra:
+    if (not recommended and missing) or extra or not applied:
         raise SystemExit(f"Patches not applied: {missing}; applied but not in patches-list.json: {extra}")
     print(f"All {len(listed)} patches applied!", flush=True)
 
@@ -106,7 +107,7 @@ def main():
         str(ROOT / "tests/native/VerifyApk.kt"), "-d", str(verify_jar),
     ], cwd=ROOT, check=True)
 
-    verify_args = [str(patched_apk)] + ([] if unsigned else ["signed"])
+    verify_args = [str(patched_apk)] + ([] if unsigned else ["signed"]) + (["--some"] if recommended else [])
     subprocess.run([
         "java", "-Xmx700m", "-cp", cp(verify_jar, ROOT / "patches/build/classes.jar", TOOLS / "morphe.jar"),
         "VerifyApkKt", *verify_args,

@@ -1,0 +1,137 @@
+"use strict";
+// More of the comparison kit (round 9): the home feed and other screens' building blocks.
+import "../demos/more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "../env.js";
+import { I, ART, AV } from "../core.js";
+import { scen, device, devScale, scStretch, situation, later, at, fingerTo } from "./kit.js";
+import { pageRows, bar7 } from "../demos/more.js";
+
+// ------------------------------------------------------------------ round 9: scenario kit
+// Small phone pages for settings that have no place in the live preview. Most are "remove this
+// element" pages (hidePage), the rest are short stories with a finger, toasts and sheets.
+const ico7 = (n, s = 8, c = "") => I(n, "ico", `style="width:${s}px;height:${s}px;flex:none;${c ? "fill:" + c : ""}"`);
+const top7 = (title = "YouTube", icons = ["cast", "bell", "search"]) => `<div style="display:flex;align-items:center;gap:5px;height:12px"><b style="font-size:7.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${title}</b>${icons.map(n => ico7(n)).join("")}</div>`;
+const row7 = (i, t, extra = "", sub = "") => `<div style="display:flex;gap:4px;align-items:center"><div style="width:30px;height:17px;border-radius:2px;background:${ART[i % ART.length]};flex:none;position:relative">${extra}</div><div style="min-width:0;flex:1"><div style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</div>${sub ? `<div style="font-size:5.5px;color:#aaa;line-height:1.15">${sub}</div>` : bar7(60, "#2a2a2a", 3)}</div></div>`;
+// h: the thumbnail's height (CSS); a story about something drawn on the thumbnail passes a real 16:9 one
+const big7 = (i, t, extra = "", h = "height:38px") => `<div><div class="th7" style="${h};border-radius:3px;background:${ART[i % ART.length]};position:relative">${extra}</div><div style="display:flex;gap:3px;margin-top:3px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${AV[i % AV.length]};flex:none"></span><span style="font-size:6.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span></div></div>`;
+// A menu row's words wrap onto a second line when the phone is too narrow for them, as Android menus do:
+// on one line they ran out past the phone's edge and were cut mid-word ("Allow ads on this cha").
+const item7 = (icon, t, cls = "") => `<div class="${cls}" style="display:flex;gap:5px;align-items:center;padding:2px 0;line-height:1.15">${ico7(icon)}<span style="min-width:0;overflow-wrap:break-word">${t}</span></div>`;
+const chip7 = (t, hi) => `<span style="flex:none;padding:1px 5px;border-radius:5px;background:${hi ? "#f1f1f1" : "#272727"};color:${hi ? "#0f0f0f" : "#ddd"};font-size:6px">${t}</span>`;
+const chips7 = (list) => `<div style="display:flex;gap:3px;overflow:hidden">${list.map((t, i) => chip7(t, i === 0)).join("")}</div>`;
+const tgt7 = (html, w) => `<div class="tgt7${w ? " w7" : ""}">${html}</div>`;
+// A Short filling the phone: video, its channel line at the bottom and the action column on the right.
+// Messages on it go in the free middle (SHORT_PILL), never over the channel line at the bottom.
+const SHORT_PILL = "44%";
+// A swipe to the next Short (shared): the one on screen slides up while the next slides in under the
+// finger, together, as in the app. The next one used to pop in only after the screen had gone black,
+// which read as the picture being replaced. What belongs to a Short (its speed readout, a LIVE badge)
+// is drawn inside it (inner), so it leaves and arrives with its Short: a readout that stayed in place
+// showed the old Short's value on the new one until its text was changed.
+function swipeShort7(dev, art, ms = 400, inner = "") {
+  const cur = dev.querySelector(".sv7"); if (!cur) return null;
+  const nx = cur.cloneNode(false); nx.style.transition = "none"; nx.style.background = art; nx.style.transform = "translateY(100%)"; nx.innerHTML = inner;
+  cur.after(nx); void nx.offsetWidth;
+  const d = Math.round(ms * scStretch);
+  [cur, nx].forEach(e => { e.style.transition = `transform ${d}ms var(--ease)`; });
+  cur.style.transform = "translateY(-100%)"; nx.style.transform = "none";
+  later(() => cur.remove(), d + 50);
+  return nx;
+}
+const short7 = (art, inner = "") => `<div class="pg7" style="position:absolute;inset:0"><div style="position:absolute;inset:0;background:${ART[art]};transition:background .3s"></div>
+  <div style="position:absolute;right:4px;bottom:16px;display:grid;gap:5px;justify-items:center">${["like", "comment", "share"].map(n => ico7(n, 8)).join("")}</div>
+  <b style="position:absolute;left:5px;right:20px;bottom:6px;font-size:6.5px">@fjordtimber · Tiny cabin tour</b>${inner}</div>`;
+const nav7 = (tabs = ["home", "shorts", "plus", "subs", "you"]) => `<div style="position:absolute;left:0;right:0;bottom:0;height:16px;background:#0f0f0f;border-top:1px solid #222;display:flex;justify-content:space-around;align-items:center">${tabs.map(n => /^</.test(n) ? n : ico7(n, 8)).join("")}</div>`; // an icon name, or a button's own markup
+const sheetRows = (rows) => rows.map(r => typeof r === "string" ? `<div>${r}</div>` : item7(r[0], r[1])).join("");
+function x7(dev, el) {
+  const k = devScale(dev), d = dev.getBoundingClientRect(), r0 = el.getBoundingClientRect();
+  const r = { left: (r0.left - d.left) / k, top: (r0.top - d.top) / k, width: r0.width / k, height: r0.height / k }, s = Math.min(r.width, r.height, 22) + 6;
+  dev.insertAdjacentHTML("beforeend", `<div class="x7" style="left:${r.left + r.width / 2 - s / 2 - 3}px;top:${r.top + r.height / 2 - s / 2 - 3}px;width:${s}px;height:${s}px">${ico7("close", s, "#ff0033")}</div>`);
+  return dev.lastElementChild;
+}
+// the X blinks a few times once it is in, so the eye finds it (Max, Dec 2: Series in navigation bar, Hide side)
+const flashX7 = x => x && x.animate([{ opacity: 1 }, { opacity: .15, offset: .5 }, { opacity: 1 }], { duration: 460 * scStretch, delay: 320, iterations: 3, easing: "ease-in-out" });
+function clock7(dev, label) {
+  dev.insertAdjacentHTML("beforeend", `<div class="clock7"><div class="face"><i class="h"></i><i class="m"></i></div><span>${label}</span></div>`);
+  return dev.querySelector(".clock7");
+}
+function check7(dev, text, ok = true) { dev.insertAdjacentHTML("beforeend", `<div class="check7 ${ok ? "ok" : "no"}">${ico7(ok ? "toggle" : "close", 9, ok ? "#4caf50" : "#ff0033")}<span>${text}</span></div>`); }
+// The finger goes to a part of the phone (its middle, or a point inside it given as fractions).
+// A part's flash (flash7: two pulses of a blue ring) settles as the finger is sent to it: the second pulse landed
+// with the tap and read as a double tap (Max, Dec 1: Download post images).
+function calmFlash(el) {
+  const dev = el.closest(".dev"); if (!dev) return;
+  dev.querySelectorAll("*").forEach(x => {
+    const a = x._flash7; if (!a || a.playState !== "running" || !(x.contains(el) || el.contains(x))) return;
+    const cs = getComputedStyle(x), from = { boxShadow: cs.boxShadow };
+    a.cancel(); x._flash7 = x.animate([from, { boxShadow: from.boxShadow.replace(/rgba?\([^)]*\)/, "rgba(62,166,255,0)") }], { duration: 160, easing: "ease-out" });
+    // the pulse's growth (its own animation, added onto the part's moves: flash7) eases back from where it is
+    const g = x._flash7s, o = x._flash7k;
+    if (g && o && g.playState === "running") {
+      const p = g.effect.getComputedTiming().progress || 0, q = (p * 4) % 2, now = 1 + (o.big - 1) * (q <= 1 ? q : 2 - q);
+      g.cancel(); const k = v => o.moved ? { transform: `scale(${v})` } : { scale: v };
+      x._flash7s = x.animate([k(now), k(1)], { duration: 160, easing: "ease-out", composite: o.moved ? "add" : "replace" });
+    }
+  });
+}
+function fingerOn(dev, f, el, fx = .5, fy = .5, ms = 0) {
+  if (!el || !f) return;
+  calmFlash(el);
+  const k = devScale(dev), d = dev.getBoundingClientRect(), r = el.getBoundingClientRect();
+  fingerTo(f, (r.left - d.left + r.width * fx) / k - dev.clientLeft, (r.top - d.top + r.height * fy) / k - dev.clientTop, ms);
+}
+// Every "mark, then remove" story (a part of the page outlined in red, then folded away) runs on one
+// clock, so all of them change speed together (Max, Nov 24: 30% faster than the 350 / 1050 / 1700 ms
+// they had). The fold itself is .tgt7's transition (motion.css), sped up the same way.
+// A part that fills the phone up to its edges (a scrim, a gradient) has its red outline drawn inside
+// itself: drawn outside, the phone cut off all but one side, which read as a stray red line across the
+// video (Max, Nov 25: Tap and hold gradient).
+function atEdges7(e) {
+  const d = e.closest(".dev"); if (!d) return false;
+  const r = e.getBoundingClientRect(), o = d.getBoundingClientRect(), s = o.width / (d.offsetWidth || 1), c = d.clientLeft * s, k = 2.5 * s;
+  return [r.left - o.left - c < k, o.right - c - r.right < k, r.top - o.top - c < k, o.bottom - c - r.bottom < k].filter(Boolean).length >= 2;
+}
+// No wait before a part goes, as the main preview hides a part on a toggle (select.js unghost: it folds away at once
+// while its outline fades): the outline comes on with the phone and the part starts folding a frame later, in every
+// outline-then-remove story (Max, Dec 2: Channel tab filter, "why is there a delay at all? remove it, this is not how
+// other UI element toggles work in other screens. copy the behaviour"; it was 150 / 450 ms, before that 245 / 735)
+const MARK_T = { mark: 0, gone: 40, unmark: 360 };
+function markGone(targets, remove, o = {}) {
+  const t = [...targets];
+  at(MARK_T.mark, () => t.forEach(e => { e.classList.remove("instant7"); if (o.reveal) e.classList.remove("gone7"); e.classList.toggle("in7", atEdges7(e)); e.classList.add("mark7"); }));
+  at(MARK_T.gone, () => { if (remove) t.forEach(e => e.classList.add("gone7")); if (o.then) o.then(); });
+  at(MARK_T.unmark, () => t.forEach(e => e.classList.remove("mark7")));
+}
+// A page where one element (class tgt7) is removed when the setting is on (or added, with invert).
+function hidePage(sec, key, sit, page, o = {}) {
+  scen(sec, key, (box, on) => {
+    situation(sit);
+    const pg = typeof page === "function" ? page() : page; // a page drawn from the settings now (Keyword filter: the typed keyword)
+    box.innerHTML = device(o.dev || "port", (o.raw ? pg : pageRows(pg)) + (o.nav ? nav7(o.nav === true ? undefined : o.nav) : ""));
+    const dev = box.querySelector(".dev"), t = [...dev.querySelectorAll(".tgt7")];
+    const show = o.invert ? on : !on;
+    if (o.invert) t.forEach(e => e.classList.add("gone7", "instant7"));
+    markGone(t, !o.invert && !show, { reveal: o.invert && show });
+    // no caption: "Removed" / "Shown (stock)" only repeated the Hide / Show label above each phone,
+    // and the marked part disappearing shows it; the phones get that room instead
+    return "";
+  });
+}
+const feed7 = (inner, title = "YouTube") => top7(title) + chips7(["All", "Music", "Live", "Gaming"]) + inner;
+const search7 = (q, inner) => `<div style="display:flex;gap:4px;align-items:center">${ico7("back")}<div style="flex:1;min-width:0;height:11px;border-radius:6px;background:#272727;font-size:6.5px;line-height:11px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${q}</div>${ico7("mic")}</div>` + inner;
+const you7 = (inner) => top7("You", ["cast", "search", "gear"]) + `<div style="display:flex;gap:5px;align-items:center"><span style="width:18px;height:18px;border-radius:50%;background:${AV[1]}"></span><div><b style="font-size:7.5px">Kari N.</b><div style="font-size:5.5px;color:#aaa">@kari · View channel</div></div></div>` + inner;
+const player7 = (i = 3, inner = "") => `<div style="height:52px;border-radius:2px;background:${ART[i]};position:relative;margin:-6px -6px 0">${inner}</div>`;
+const chat7 = (rows) => rows.map(([c, n, t]) => `<div style="display:flex;gap:3px;font-size:6px;line-height:1.3"><span style="width:7px;height:7px;border-radius:50%;background:${AV[c]};flex:none"></span><span><b style="color:#aaa">${n}</b> ${t}</span></div>`).join("");
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { ico7, top7, row7, big7, item7, chip7, chips7, tgt7, swipeShort7, nav7, sheetRows, x7, flashX7, clock7, check7,
+  fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, chat7 };
+expose({ ico7: () => ico7, top7: () => top7, row7: () => row7, big7: () => big7, item7: () => item7, chip7: () => chip7,
+  chips7: () => chips7, tgt7: () => tgt7, SHORT_PILL: () => SHORT_PILL, swipeShort7: () => swipeShort7,
+  short7: () => short7, nav7: () => nav7, sheetRows: () => sheetRows, x7: () => x7, flashX7: () => flashX7,
+  clock7: () => clock7, check7: () => check7, calmFlash: () => calmFlash, fingerOn: () => fingerOn,
+  atEdges7: () => atEdges7, MARK_T: () => MARK_T, markGone: () => markGone, hidePage: () => hidePage,
+  feed7: () => feed7, search7: () => search7, you7: () => you7, player7: () => player7, chat7: () => chat7 },
+  { swipeShort7: v => (swipeShort7 = v), x7: v => (x7 = v), clock7: v => (clock7 = v), check7: v => (check7 = v),
+  calmFlash: v => (calmFlash = v), fingerOn: v => (fingerOn = v), atEdges7: v => (atEdges7 = v),
+  markGone: v => (markGone = v), hidePage: v => (hidePage = v) });

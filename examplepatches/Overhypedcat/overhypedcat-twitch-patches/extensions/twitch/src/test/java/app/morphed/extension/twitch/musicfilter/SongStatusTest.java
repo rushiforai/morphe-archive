@@ -31,9 +31,9 @@ public class SongStatusTest {
 
     @Test
     public void theSameStatusToldAgainIsNotShownAnew() {
-        assertTrue(SongRemoval.unchanged("Resting", 52_000, "Resting", 52_400));
-        assertFalse("its end moved", SongRemoval.unchanged("Resting", 52_000, "Resting", 53_000));
-        assertFalse(SongRemoval.unchanged("Resting", 52_000, "Listening", 52_000));
+        assertTrue(SongRemoval.unchanged("Retrying", 52_000, "Retrying", 52_400));
+        assertFalse("its end moved", SongRemoval.unchanged("Retrying", 52_000, "Retrying", 53_000));
+        assertFalse(SongRemoval.unchanged("Retrying", 52_000, "Listening", 52_000));
         assertTrue(SongRemoval.unchanged(null, 0, null, 0));
         assertFalse(SongRemoval.unchanged(null, 0, "Shazam busy | x", 0));
     }

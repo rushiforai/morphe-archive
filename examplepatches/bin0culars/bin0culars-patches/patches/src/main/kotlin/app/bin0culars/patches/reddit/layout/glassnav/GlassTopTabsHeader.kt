@@ -36,7 +36,7 @@ private fun staticMethodRef(inst: Instruction): MethodReference? {
     return if (isStatic) (inst as? ReferenceInstruction)?.reference as? MethodReference else null
 }
 
-private fun findTabHeightRef(tabBarMethod: MutableMethod, composerType: String): MethodReference? =
+internal fun findTabHeightRef(tabBarMethod: MutableMethod, composerType: String): MethodReference? =
     tabBarMethod.instructions.firstNotNullOfOrNull { inst ->
         staticMethodRef(inst)?.takeIf { ref ->
             val p = ref.parameterTypes
@@ -47,7 +47,7 @@ private fun findTabHeightRef(tabBarMethod: MutableMethod, composerType: String):
         }
     }
 
-private fun findTabHeightCallIndices(method: Method, nSmali: String): List<Int> =
+internal fun findTabHeightCallIndices(method: Method, nSmali: String): List<Int> =
     method.implementation?.instructions?.toList()?.let { instructions ->
         (0 until instructions.size - 1).filter { i ->
             staticMethodRef(instructions[i])?.toSmali() == nSmali &&
@@ -143,6 +143,23 @@ internal fun hookHeaderTabsHeight(sites: HeaderTabsSites) {
                     """.trimIndent(),
                 )
             }
+        }
+    }
+}
+
+internal fun hookTabBarHeight(tabBarMethod: MutableMethod, heightRef: MethodReference) {
+    for (callIndex in findTabHeightCallIndices(tabBarMethod, heightRef.toSmali()).reversed()) {
+        val moveResultIndex = callIndex + 1
+        val moveResultInst = tabBarMethod.instructions.getOrNull(moveResultIndex)
+        if (moveResultInst?.opcode == Opcode.MOVE_RESULT && moveResultInst is OneRegisterInstruction) {
+            val vX = moveResultInst.registerA
+            tabBarMethod.addInstructions(
+                moveResultIndex + 1,
+                """
+                    invoke-static/range { v$vX .. v$vX }, $SEARCH_EXTENSION_CLASS->tabBarHeight(F)F
+                    move-result v$vX
+                """.trimIndent(),
+            )
         }
     }
 }

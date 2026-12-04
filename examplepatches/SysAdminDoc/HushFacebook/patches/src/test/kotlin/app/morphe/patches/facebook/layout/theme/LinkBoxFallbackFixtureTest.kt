@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.layout.theme
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -32,7 +31,7 @@ import org.junit.Test
  * the attachment footer's box is one of its callers.
  */
 class LinkBoxFallbackFixtureTest {
-    private val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+    private val versions = Fixtures.versions()
 
     private fun bundles(version: String) = Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }
 
@@ -52,6 +51,9 @@ class LinkBoxFallbackFixtureTest {
      * unboxes one of them with a static null-safe (Number, int) call that answers the int for null.
      */
     private val unboxingsByVersion = mapOf(
+        // 589 arm64: the footer (`LX/08MR;->A00`) and the render that was 588's static null-safe
+        // call (`LX/0J9F;->render`, a null check then intValue) both call intValue.
+        "589.0.0.103.55" to listOf("intValue", "intValue"),
         // 588, both ABIs: the footer (arm64 `LX/082r;->A00`) calls intValue, and one render
         // (`LX/0RBQ;->render`) the static null-safe call, as 586's Android 9 build did.
         "588.0.0.42.55" to listOf("intValue", "static (Number, int)"),
@@ -125,7 +127,7 @@ class LinkBoxFallbackFixtureTest {
                         unboxings.any { it == "Ljava/lang/Number;->intValue" || it == "Ljava/lang/Integer;->intValue" })
                     val android9 = name.substringAfter("-$version-").contains("-minapi")
                     val expected = (if (android9) unboxingsAndroid9 else unboxingsByVersion)[version]
-                    assertTrue("$themes: no unboxings pinned for $version", expected != null)
+                    assertTrue("$themes: no unboxings pinned for $version (found $unboxings in ${sites.keys})", expected != null)
                     assertEquals("$themes: what the fallbacks unbox",
                         expected, unboxings.map { if (it.endsWith("->intValue")) "intValue" else it }.sorted())
                 }

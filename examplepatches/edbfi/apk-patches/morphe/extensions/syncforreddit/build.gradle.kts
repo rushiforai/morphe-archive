@@ -4,6 +4,12 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
     defaultConfig.minSdk = 23
     // Lets unit tests reach code that logs with android.util.Log.
     testOptions.unitTests.isReturnDefaultValues = true
+    // Shared behaviour, compiled in from behaviour/ with its tests; lint checks it against this app's minSdk.
+    for (leaf in listOf("reddit/api", "reddit/media", "reddit/links", "imgur/api", "redgifs/api", "tenor/api")) {
+        val behaviour = rootDir.resolve("../behaviour/app/$leaf")
+        sourceSets.getByName("main").java.srcDir(behaviour.resolve("src/main/java"))
+        sourceSets.getByName("test").java.srcDir(behaviour.resolve("src/test/java"))
+    }
 }
 
 // AGP's built-in Kotlin adds kotlin-stdlib to every Android module; this one is plain Java.

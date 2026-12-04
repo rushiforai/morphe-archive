@@ -29,7 +29,7 @@ These patches modify only code and assets executed on-device. Features validated
 | Feature | Enforced Where | Patched Behavior |
 |---|---|---|
 | Lesson energy (`user-energy` / `decrement`) & energy UI | Client-side JS chunks | **Unlocked** + infinity UI (`Unlimited energy`) |
-| Sequential curriculum map progression & overview upsell | Client-side JS chunks | **Unlocked** (`Unlock curriculum map`) |
+| Sequential curriculum map progression, chapter exercises & overview upsell | Client-side JS chunks | **Unlocked** (`Unlock curriculum map`) |
 | `minimumClientBuild` update lockout & Play review prompts | Client-side JS chunk | **Bypassed** (`Bypass forced updates`) |
 | Meta AppEvents, AAID, AdServices, RC diagnostics | Android DEX / XML / Manifest | **Disabled** (`Disable tracking and analytics`) |
 | Google Sign-In on re-signed APK | Android DEX / Manifest | **Supported** via `MicroG-RE support` (optional) |
@@ -39,4 +39,4 @@ These patches modify only code and assets executed on-device. Features validated
 | Full Access / Hero subscription & trial | Server account entitlements | Remains server-enforced |
 | Certification exams | Server account entitlements | Remains server-enforced |
 | League XP boost / Streak Freeze | Server state | Remains server-enforced |
-| Daily Quests unlocked view | Static placeholder in APK | Mock UI only in `1.0.8` (unpatched) |
+| Daily Quests unlocked view | Static placeholder in APK | Mock UI only in `1.0.8`–`1.0.11` (unpatched) |

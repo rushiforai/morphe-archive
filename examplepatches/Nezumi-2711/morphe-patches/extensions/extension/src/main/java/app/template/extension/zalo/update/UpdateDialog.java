@@ -2,9 +2,7 @@ package app.template.extension.zalo.update;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -15,7 +13,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
@@ -32,6 +29,7 @@ import java.util.List;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.shared.Browser;
 import app.template.extension.zalo.shared.ZaloEnv;
 import app.template.extension.zalo.ui.ZaloUi;
 
@@ -133,7 +131,7 @@ final class UpdateDialog {
 
         view.setOnClickListener(clicked -> {
             dialog.dismiss();
-            openRelease(context, release.version, vietnamese);
+            openRelease(context, release.version);
         });
         skip.setOnClickListener(clicked -> {
             dialog.dismiss();
@@ -160,15 +158,8 @@ final class UpdateDialog {
         return dialog;
     }
 
-    private static void openRelease(Context context, String version, boolean vietnamese) {
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.releaseUrl(version)));
-            if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-        } catch (ActivityNotFoundException | SecurityException failure) {
-            NezumiLog.w(Patch.CORE, TAG, "no app to open the release page", failure);
-            UpdateChecker.toast(context, vietnamese ? "Không mở được trang release" : "Couldn't open the release page");
-        }
+    private static void openRelease(Context context, String version) {
+        Browser.open(context, UpdateChecker.releaseUrl(version), Patch.CORE);
     }
 
     // ==================== changelog ====================

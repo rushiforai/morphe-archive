@@ -132,6 +132,7 @@ public class ConfigurationBackupTest {
         assertTrue(settings.containsKey(Settings.FEED_SEEK_TIME_LEFT.key));
         assertTrue(settings.containsKey(Settings.FEED_SEEK_TIME_UNDER_TAGS.key));
         assertTrue(settings.containsKey(Settings.FEED_SEEK_TIME_TOP.key));
+        assertTrue("#788", settings.containsKey(Settings.FEED_HIDE_COUNTDOWN.key));
         assertTrue(settings.containsKey(Settings.STORY_SEEK_TIME.key));
         assertTrue(settings.containsKey(Settings.STORY_SEEK_TIME_LEFT.key));
     }
@@ -143,12 +144,14 @@ public class ConfigurationBackupTest {
         original.edit().putString("private-session", "secret-token").commit();
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
         JSONObject values = new JSONObject(new String(ConfigurationBackup.export(), StandardCharsets.UTF_8)).getJSONObject("settings");
-        assertEquals(16, values.length());
+        assertEquals(18, values.length());
+        assertFalse("#930", values.getJSONObject(Settings.SETTINGS_FOLLOW_DARK_MODE.key).getBoolean("value"));
         assertEquals("#872: the settings page's own name goes in, blank by default", "",
                 values.getJSONObject(Settings.SETTINGS_HEADER_NAME.key).getString("value"));
         assertFalse("its logo stays on the phone", values.has(Settings.SETTINGS_HEADER_LOGO.key));
         assertFalse(values.getJSONObject(Settings.SETTINGS_LIGHT_LOOK.key).getBoolean("value"));
         assertFalse(values.getJSONObject(Settings.SETTINGS_INSTAGRAM_LOOK.key).getBoolean("value"));
+        assertFalse("#923", values.getJSONObject(Settings.SETTINGS_MATERIAL_SWITCHES.key).getBoolean("value"));
         assertTrue(values.getJSONObject(Settings.CATEGORY_OWN_PAGE.key).getBoolean("value"));
         assertFalse(values.getJSONObject(Settings.DATE_SETTINGS_EXPORT.key).getBoolean("value"));
         assertTrue(values.getJSONObject(Settings.DESCRIPTIONS_BEHIND_INFO.key).getBoolean("value"));
@@ -201,6 +204,53 @@ public class ConfigurationBackupTest {
         Settings.FILENAME_TEMPLATE.save("Old_{date}");
         assertEquals(0, ConfigurationBackup.restore(exported).skipped);
         assertEquals("{shortcode}", Settings.FILENAME_TEMPLATE.savedValue());
+    }
+
+    /** #961: a caption template is a template with a token, so it comes in and goes out as written. */
+    @Test public void captionTemplatesImportAndRoundTripWithoutAnAddedDate() throws Exception {
+        for (String template : new String[]{"{caption}", "{posted} {caption_no_hashtags}"}) {
+            ConfigurationBackup.Result imported = ConfigurationBackup.restore(file(
+                    entry(Settings.FILENAME_TEMPLATE.key, "string", template)));
+            assertEquals(template, 1, imported.applied);
+            assertEquals(template, 0, imported.skipped);
+            assertEquals(template, Settings.FILENAME_TEMPLATE.savedValue());
+            byte[] exported = ConfigurationBackup.export();
+            Settings.FILENAME_TEMPLATE.save("Old_{date}");
+            assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+            assertEquals(template, Settings.FILENAME_TEMPLATE.savedValue());
+        }
+    }
+
+    /**
+     * #959: the comment media folder goes out and comes back as a clean name or blank, the way its
+     * row keeps it. A name its row would have changed, or a path, is skipped.
+     */
+    @Test public void theCommentMediaFolderRoundTripsAsACleanNameOrBlank() throws Exception {
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
+        Settings.COMMENT_SAVE_FOLDER.save("From comments");
+        byte[] exported = ConfigurationBackup.export();
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
+        assertEquals(0, ConfigurationBackup.restore(exported).skipped);
+        assertEquals("From comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+
+        ConfigurationBackup.Result blank = ConfigurationBackup.restore(file(
+                entry(Settings.COMMENT_SAVE_FOLDER.key, "string", "")));
+        assertEquals(1, blank.applied);
+        assertEquals("", Settings.COMMENT_SAVE_FOLDER.savedValue());
+
+        Settings.COMMENT_SAVE_FOLDER.save("Comments");
+        for (String unclean : new String[]{"../Outside", " Comments ", "Clips/Comments"}) {
+            ConfigurationBackup.Result refused = ConfigurationBackup.restore(file(entry(Settings.HIDE_ADS.key, "boolean", false)
+                    + "," + entry(Settings.COMMENT_SAVE_FOLDER.key, "string", unclean)));
+            assertEquals(unclean, 1, refused.applied);
+            assertEquals(unclean, 1, refused.skipped);
+            assertEquals(unclean, "Comments", Settings.COMMENT_SAVE_FOLDER.savedValue());
+        }
+
+        Settings.COMMENT_SAVE_FOLDER.resetToDefault();
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.REEL_DOWNLOAD);
+        assertFalse("its row isn't in a build without Save comment photo",
+                ConfigurationBackup.eligible().containsKey(Settings.COMMENT_SAVE_FOLDER.key));
     }
 
     @Test public void unknownAndAbsentFamilyKeysSkipWithoutChangingThemOrPause() throws Exception {
@@ -257,6 +307,9 @@ public class ConfigurationBackupTest {
                 entry(Settings.TAB_ORDER.key, "string", "FEED,FEED"),
                 entry(Settings.TAB_ORDER.key, "string", "FEED, SEARCH"),
                 entry(Settings.TAB_ORDER.key, "string", "FEED,NOT_A_TAB"),
+                entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN,SEEN"),
+                entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN, BLEND"),
+                entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN,NOT_A_BUTTON"),
                 entry(Settings.LIKE_ANIMATION.key, "string", "<heart>"),
                 entry(Settings.LIKE_ANIMATION.key, "string", new String(new char[ConfigurationBackup.MAX_TEXT + 1]).replace('\0', 'A')),
                 "\"future_key\":{\"type\":\"boolean\",\"value\":null}",
@@ -275,7 +328,8 @@ public class ConfigurationBackupTest {
         assertEquals(PlaybackQuality.AUTO, Settings.PLAYBACK_QUALITY.savedValue());
         assertFalse(Settings.HIDE_REELS_TAB.savedValue());
         for (Setting<?> text : new Setting<?>[]{Settings.SAVE_FOLDER, Settings.FILENAME_TEMPLATE,
-                Settings.SHARING_DOMAIN, Settings.SPOOF_LOCATION_PLACE, Settings.TAB_ORDER, Settings.LIKE_ANIMATION}) {
+                Settings.SHARING_DOMAIN, Settings.SPOOF_LOCATION_PLACE, Settings.TAB_ORDER, Settings.CHAT_HEADER_MENU,
+                Settings.LIKE_ANIMATION}) {
             assertEquals(text.key, text.defaultValue, text.savedValue());
         }
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS);
@@ -290,15 +344,17 @@ public class ConfigurationBackupTest {
                 + entry(Settings.SPOOF_LOCATION_PLACE.key, "string", "40.7128, -74.006") + ","
                 + entry(Settings.TAB_ORDER.key, "string", "SEARCH,FEED") + ","
                 + entry(Settings.LIKE_ANIMATION.key, "string", "FIRE") + ","
-                + entry(Settings.SAVE_FOLDER.key, "string", "Clips");
+                + entry(Settings.SAVE_FOLDER.key, "string", "Clips") + ","
+                + entry(Settings.CHAT_HEADER_MENU.key, "string", "SEEN,VIDEO_CALL");
         ConfigurationBackup.Result result = ConfigurationBackup.restore(file(entries));
-        assertEquals(5, result.applied);
+        assertEquals(6, result.applied);
         assertEquals(0, result.skipped);
         assertEquals("dd.example.com", Settings.SHARING_DOMAIN.savedValue());
         assertEquals("40.7128, -74.006", Settings.SPOOF_LOCATION_PLACE.savedValue());
         assertEquals("SEARCH,FEED", Settings.TAB_ORDER.savedValue());
         assertEquals("FIRE", Settings.LIKE_ANIMATION.savedValue());
         assertEquals("Clips", Settings.SAVE_FOLDER.savedValue());
+        assertEquals("SEEN,VIDEO_CALL", Settings.CHAT_HEADER_MENU.savedValue());
         // The Place row saves blank text as typed, so a file of one restores it.
         assertEquals(1, ConfigurationBackup.restore(file(entry(Settings.SPOOF_LOCATION_PLACE.key, "string", "  "))).applied);
         assertEquals("  ", Settings.SPOOF_LOCATION_PLACE.savedValue());

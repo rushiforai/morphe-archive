@@ -39,11 +39,13 @@ function execute() {
         request_timeout:{title:'Thời gian chờ mỗi chương (giây)',subtitle:'Để trống dùng mặc định: 600 giây cho PC local, 180 giây cho nguồn trên mạng. Tăng nếu model local chạy chậm trên CPU. Tối đa 1800.',default:'',mode:'input',format:'number'},
         temperature:{title:'Độ sáng tạo (temperature)',subtitle:'0–2, để trống = 0.2 (bám sát bản gốc). Tăng nhẹ (0.4–0.7) nếu câu văn quá cứng. Đổi giá trị sẽ tạo kết quả mới cho chương chưa lưu với giá trị đó.',default:'',mode:'input',format:'text'},
         few_shot:{title:'Thêm ví dụ mẫu cho model nhỏ',subtitle:'Gửi kèm 3 cặp câu convert → biên tập cho Groq, Cloudflare, Tùy chỉnh và PC local để model nhỏ hiểu cách sửa. Không áp dụng cho DeepSeek/Gemini/OpenRouter. Không làm mất cache.',default:'true',mode:'toggle'},
-        tts_friendly:{title:'Chế độ dễ nghe (đọc TTS)',subtitle:'Làm sạch văn bản khi hiển thị để giọng đọc trơn hơn: gộp dấu …/!!!/???, bỏ dòng kẻ trang trí và emoji, đổi dấu câu/ngoặc Trung sang dấu Việt, đọc %, km, kg, số La Mã sau tầng/cấp/quyển. Không gọi AI, không đổi cache; tắt là thấy lại bản gốc của AI.',default:'true',mode:'toggle'},
+        tts_friendly:{title:'Chế độ dễ nghe khi đọc bằng TTS (tắt mặc định)',subtitle:'Chỉ bật nếu nghe truyện bằng giọng đọc: viết lại một số ký hiệu (%, km, số La Mã) thành chữ. Làm sạch văn bản khi hiển thị để giọng đọc trơn hơn: gộp dấu …/!!!/???, bỏ dòng kẻ trang trí và emoji, đổi dấu câu/ngoặc Trung sang dấu Việt, đọc %, km, kg, số La Mã sau tầng/cấp/quyển. Không gọi AI, không đổi cache; tắt là thấy lại bản gốc của AI.',default:'false',mode:'toggle'},
         plain_output:{title:'AI trả văn bản thuần (không bọc JSON)',subtitle:'Bật: AI trả thẳng toàn văn, không phải bọc cả chương trong JSON nên bớt token và không còn lỗi “trả sai JSON”. Vẫn nhận kết quả JSON kiểu cũ. Tắt để quay về JSON mode. Không làm mất cache.',default:'true',mode:'toggle'},
         reasoning_effort:{title:'Mức suy nghĩ của model (reasoning)',subtitle:'Để trống = tự động: Gemini Flash và Groq gpt-oss dùng low, Groq Qwen3 dùng none, để tiết kiệm hạn mức và chạy nhanh hơn. off = không gửi. Hoặc nhập none/minimal/low/medium/high. Model không nhận tham số này sẽ tự gửi lại không kèm.',default:'',mode:'input',format:'text'},
         chapter_context:{title:'Giữ mạch giữa các chương',subtitle:'Gửi kèm khoảng 600 ký tự cuối chương trước (đã biên tập) để giữ tên, xưng hô và giọng kể. Chỉ dùng khi tiêu đề có số chương (Chương 12…) và chương trước đã biên tập. Tốn thêm khoảng 250 token mỗi chương. Không làm mất cache.',default:'true',mode:'toggle'},
         normalize_names:{title:'Chuẩn hóa tên sau biên tập',subtitle:'Nếu tên nhân vật/địa điểm trong bộ nhớ còn sót dạng convert trong kết quả, tự thay bằng dạng đã lưu. Không gọi AI thêm.',default:'true',mode:'toggle'},
+        edit_titles:{title:'Biên tập cả tiêu đề chương',subtitle:'Tắt mặc định. Bật: gửi tiêu đề cùng chương để AI sửa cho tự nhiên; chỉ nhận tiêu đề mới khi còn đúng số chương, không thì giữ tiêu đề gốc. Chương đã lưu sẽ được biên tập lại khi đọc (tốn token); tắt chế độ gộp chương ngắn.',default:'false',mode:'toggle'},
+        toc_names:{title:'Chuẩn hóa tên trong mục lục',subtitle:'Thay tên nhân vật/địa điểm trong tiêu đề mục lục bằng dạng đã lưu trong bộ nhớ. Không gọi AI, không tốn token.',default:'true',mode:'toggle'},
         review_pass:{title:'Soát lại chương nghi lỗi',subtitle:'Tắt mặc định. Khi bật: nếu bản biên tập ngắn hơn 70% hoặc dài hơn 150% bản gốc, gọi thêm 1 lượt cùng nguồn để bổ sung ý thiếu/sửa lặp. Tốn thêm khoảng gấp đôi token cho chương đó. Lỗi thì giữ bản nháp.',default:'false',mode:'toggle'},
         batch_short:{title:'Gộp chương ngắn khi chuẩn bị hàng loạt',subtitle:'Trong hành động Chuẩn bị N chương: gộp tối đa 4 chương ngắn (mỗi chương ≤ 3000 ký tự) vào 1 lượt gọi để tiết kiệm lượt và prompt. Kết quả sai dấu chương thì tự biên tập lại từng chương. Cần bật AI trả văn bản thuần.',default:'true',mode:'toggle'},
         offpeak_batch:{title:'Chỉ chuẩn bị hàng loạt ngoài giờ cao điểm DeepSeek',subtitle:'Giờ cao điểm DeepSeek giá gấp đôi: '+cePeakLabel()+'. Bật để hành động Chuẩn bị N chương từ chối chạy bằng DeepSeek trong giờ này. Không ảnh hưởng đọc từng chương.',default:'false',mode:'toggle'},
@@ -58,9 +60,14 @@ function execute() {
     config[instructionsKey] = {title:id?'Yêu cầu biên tập riêng cho truyện':'Yêu cầu biên tập mặc định',subtitle:'Ví dụ: giữ ta/ngươi, không đổi tên nhân vật. Đổi yêu cầu: tải lại chương để bỏ cache của vBook.',default:'',mode:'input',format:'text'};
     config[glossaryKey] = {title:id?'Tên / thuật ngữ của truyện này':'Tên / thuật ngữ mặc định',subtitle:'Yêu cầu thủ công ưu tiên hơn mục học tự động. Có thể ghi cách xưng hô hoặc tên cần giữ.',default:'',mode:'input',format:'text'};
     if (id) {
+        config['name_list_' + id] = {title:'Danh sách tên nhập nhanh',subtitle:'Mỗi dòng (hoặc cách nhau bằng ;): tên convert=tên chuẩn, thêm =place hoặc =term nếu là địa điểm/thuật ngữ. Vd: Lâm động=Lâm Động; thanh vân tông=Thanh Vân Tông=place. Rồi chạy hành động “Nhập danh sách tên”; tên dán ở đây ghi đè tên đã học.',default:'',mode:'input',format:'text'};
+        config['style_sample_' + id] = {title:'Văn mẫu của truyện',subtitle:'Dán 1–3 đoạn văn bạn thích (tối đa 1500 ký tự, vd một đoạn bản dịch chuẩn) để AI bắt chước giọng văn, nhịp câu, xưng hô. Để trống = không dùng. Đổi văn mẫu sẽ biên tập lại các chương đọc sau đó (tốn token).',default:'',mode:'input',format:'text'};
+    }
+    if (id) {
         config.ce_characters = {title:'Bộ nhớ nhân vật của truyện',subtitle:'Key: tên/biệt danh trong bản convert; value: cách viết muốn giữ. Tự học không ghi đè mục đã có.',mode:'database'};
         config.ce_places = {title:'Bộ nhớ địa điểm của truyện',subtitle:'Key: tên trong bản convert; value: cách viết chuẩn. Mỗi truyện lưu riêng.',mode:'database'};
         config.ce_address = {title:'Bộ nhớ xưng hô của truyện',subtitle:'Key: người nói|người nghe (vd Lâm Động|Tiêu Viêm); value: cách xưng – gọi (vd ta – ngươi). Tự học từ lượt biên tập, không ghi đè mục đã có; chỉ gửi khi cả hai tên có trong chương.',mode:'database'};
+        config.ce_people = {title:'Bộ nhớ giới tính / vai vế nhân vật',subtitle:'Key: tên nhân vật như trong bản biên tập; value: giới tính và vai vế (vd nữ, sư tỷ của Tiêu Viêm). Tự học khi chương nói rõ, không ghi đè mục đã có; chỉ gửi khi nhân vật có trong chương.',mode:'database'};
         config.ce_terms = {title:'Bộ nhớ thuật ngữ / tổ chức',subtitle:'Cảnh giới, công pháp, tông môn… Key: tên gốc; value: cách viết muốn dùng.',mode:'database'};
         config['memory_revision_' + id] = {title:'Phiên bản bộ nhớ của truyện',subtitle:'Mặc định 1. Sau khi sửa tên thủ công, tăng số này nếu muốn biên tập lại cả các đoạn đã lưu; có thể tốn API. Sau đó tải lại chương.',default:'1',mode:'input',format:'number'};
     }
@@ -80,10 +87,10 @@ function execute() {
         for (var f=0; f<providerFields[source].length; f++) delete config[providerFields[source][f]];
     }
     if (ceConfig('ce_advanced','false') !== 'true') {
-        var advanced = ['free_chain_order','plain_output','reasoning_effort','chapter_context','normalize_names','review_pass','batch_short','offpeak_batch','remote_catalog','temperature','few_shot','daily_request_limit','daily_token_limit','auto_split','request_timeout','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
+        var advanced = ['edit_titles','toc_names','tts_friendly','free_chain_order','plain_output','reasoning_effort','chapter_context','normalize_names','review_pass','batch_short','offpeak_batch','remote_catalog','temperature','few_shot','daily_request_limit','daily_token_limit','auto_split','request_timeout','auto_memory','shared_glossary','ce_shared_memory','system_prompt','editing_prompts'];
         for (var n=0; n<advanced.length; n++) delete config[advanced[n]];
         if (id) {
-            delete config.ce_characters; delete config.ce_places; delete config.ce_terms; delete config.ce_address;
+            delete config.ce_characters; delete config.ce_places; delete config.ce_terms; delete config.ce_address; delete config.ce_people;
             delete config['memory_revision_' + id];
         }
     }

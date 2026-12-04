@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4866
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics.ui;
@@ -298,6 +299,12 @@ public final class WordSweepAnimator {
     private float[] clusterDrawY;
     private float[] clusterLastDrawY;
     private boolean[] clusterIsYMoving;
+    private float[] clusterRestY;
+
+    private static final float RUBY_LINE_EXTRA_EM = 0.85f;
+
+    private float[][] rubyLineElevY;
+    private int[][][] rubyOverlapClusters;
     private float[] clusterFadeProgress;
     private float[] sylSungFactorValues;
     private float[] lineTotalPushScratch;
@@ -494,7 +501,7 @@ public final class WordSweepAnimator {
         this.gradientWidth = fontSizePx * 1.0f;
         this.extraPaddingPx = fontSizePx * 0.4f;
         this.elevationAmount = fontSizePx * 0.05f;
-        this.glowBlurRadius = fontSizePx * 0.20f;
+        this.glowBlurRadius = fontSizePx * 0.10f;
         this.shadowBlurRadius = fontSizePx * 0.15f;
 
         List<int[]> ranges = WordAnimationUtils.shapingWordRanges(rawWords);
@@ -601,12 +608,12 @@ public final class WordSweepAnimator {
 
     private void recomputeVerticalMetrics() {
         float lineRomanExtra = hasSyllableRomanization ? (fontSizePx * 0.80f) : 0f;
-        float lineRubyExtra = hasRuby ? (fontSizePx * 0.70f) : 0f;
+        float lineRubyExtra = hasRuby ? (fontSizePx * RUBY_LINE_EXTRA_EM) : 0f;
         this.firstLineRubyOffset = lineRubyExtra;
         this.lineExtraHeight = lineRomanExtra + (lineCount > 1 ? lineRubyExtra : 0f);
         int bottomMargin = hasSyllableRomanization ? (int) (fontSizePx * 0.10f) : 0;
         this.extraRomanHeightPx = Math.round(hasSyllableRomanization ? (lineCount * (fontSizePx * 0.80f) + bottomMargin) : 0f);
-        this.extraRubyHeightPx = Math.round(hasRuby ? (lineCount * (fontSizePx * 0.70f)) : 0f);
+        this.extraRubyHeightPx = Math.round(hasRuby ? (lineCount * (fontSizePx * RUBY_LINE_EXTRA_EM)) : 0f);
         int totalExtraPx = (int) (lineCount * lineExtraHeight + firstLineRubyOffset);
         this.measuredHeight = textLayoutResult.getHeight() + totalExtraPx + bottomMargin;
     }
@@ -849,6 +856,9 @@ public final class WordSweepAnimator {
         this.clusterIsGlowing = new boolean[n];
         this.clusterDrawX = new float[n];
         this.clusterDrawY = new float[n];
+        this.clusterRestY = new float[n];
+        this.rubyLineElevY = new float[rubyLines.length][];
+        this.rubyOverlapClusters = buildRubyOverlapClusters(rubyLines, clusters, rubyLineElevY);
         this.clusterLastDrawY = new float[n];
         Arrays.fill(this.clusterLastDrawY, Float.NaN);
         this.clusterIsYMoving = new boolean[n];
@@ -971,17 +981,12 @@ public final class WordSweepAnimator {
             int expressiveAccent,
             boolean hasJoining) {
         List<ClusterMeta> metaList = new ArrayList<>();
-        int i = 0;
         int textLen = formattedMainText.length();
-        while (i < textLen) {
-            int start = i;
-            int end = (i + 1 < textLen
-                    && Character.isHighSurrogate(formattedMainText.charAt(i))
-                    && Character.isLowSurrogate(formattedMainText.charAt(i + 1)))
-                    ? (i + 2) : (i + 1);
-            i = end;
-
-            if (formattedMainText.charAt(start) == '\n') continue;
+        List<int[]> graphemeList = WordAnimationUtils.graphemeRanges(formattedMainText);
+        for (int gi = 0; gi < graphemeList.size(); gi++) {
+            int[] range = graphemeList.get(gi);
+            int start = range[0];
+            int end = range[1];
 
             int safeStart = Math.max(0, Math.min(Math.max(0, textLen - 1), start));
             int safeEnd = Math.min(end, Math.max(0, textLen - 1));
@@ -990,7 +995,7 @@ public final class WordSweepAnimator {
             float hStart = textLayoutResult.getPrimaryHorizontal(safeStart);
             float hEnd = (li == eli)
                     ? textLayoutResult.getPrimaryHorizontal(Math.min(end, textLen))
-                    : textLayoutResult.getLineRight(li);
+                    : (lineIsRtl[li] ? textLayoutResult.getLineLeft(li) : textLayoutResult.getLineRight(li));
             float x = Math.min(hStart, hEnd);
             float w = Math.abs(hEnd - hStart);
             float y = textLayoutResult.getLineTop(li);
@@ -1004,14 +1009,12 @@ public final class WordSweepAnimator {
             ReconstructedWord word = reconstructedWords.get(wIdx);
             if (word.wordLen <= 0 || word.syllables.isEmpty()) continue;
 
-            String firstSylText = word.syllables.get(0).syllable.text;
-            boolean isJoining = LyricsTextUtils.containsJoiningScript(firstSylText);
-
             StringBuilder wordTextSb = new StringBuilder();
             for (int s = 0; s < word.syllables.size(); s++) {
                 wordTextSb.append(word.syllables.get(s).syllable.text);
             }
             String wordText = wordTextSb.toString();
+            boolean isJoining = LyricsTextUtils.containsJoiningScript(wordText);
 
             List<List<ClusterMeta>> charGroups = new ArrayList<>();
             if (!isBackground && !LyricsSpanBuilder.isRtlText(wordText) && !WordAnimationUtils.isNeedSplitOnly(wordText)) {
@@ -1044,10 +1047,8 @@ public final class WordSweepAnimator {
                 double e = Math.max(0.001, (double) wordDurationMs / 1000.0);
                 double delaySec = Math.min((e / numChars) * 0.4, 0.4);
                 float holdMs = (float) (2.0 * e / numChars * 1000.0);
-                float rawAmp = (float) Math.max(0.0, Math.min(1.0, e - 1.0));
-                float amplitude = 0.35f + 0.65f * rawAmp;
-                float rawGlow = (float) Math.max(0.0, Math.min(1.0, (e - 1.0) / 0.5));
-                float glowMax = 0.30f + 0.35f * rawGlow;
+                float amplitude = emphasisAmplitude(e);
+                float glowMax = emphasisGlowMax(e);
                 float half = Math.max(1f, (numChars - 1) / 2f);
 
                 for (int charIdx = 0; charIdx < charGroups.size(); charIdx++) {
@@ -1742,7 +1743,7 @@ public final class WordSweepAnimator {
                         canvas, false, wipeSylIdx, wipeLineIdx, curGX,
                         effLastOfLine, effSylProgress,
                         pastColor, unlitColor, litColor, lineColor,
-                        curSimpleState, expressiveAccent);
+                        curSimpleState, expressiveAccent, null);
                 stillAnimating = false;
             } else if (shiftActive) {
                 drawShiftedInactiveClusters(canvas, inactiveColor, shiftProgress);
@@ -1750,7 +1751,7 @@ public final class WordSweepAnimator {
                         canvas, false, wipeSylIdx, wipeLineIdx, curGX,
                         effLastOfLine, effSylProgress,
                         pastColor, unlitColor, litColor, lineColor,
-                        curSimpleState, expressiveAccent);
+                        curSimpleState, expressiveAccent, null);
                 stillAnimating = false;
             } else {
                 updateSmoothAnimationStates(currentPosition, isActiveLine, safeSpeed, nowUptimeMs);
@@ -1968,7 +1969,8 @@ public final class WordSweepAnimator {
             int litColor,
             int lineColor,
             float curSimpleState,
-            int expressiveAccent) {
+            int expressiveAccent,
+            @Nullable float[][] rubyElevY) {
         final boolean allowMask = shouldRasterizeMaskNow();
         if (!romanStatics.isEmpty() && romaReveal > 0f) {
             WordAnimationUtils.drawRomanizedWordClusters(
@@ -1977,7 +1979,7 @@ public final class WordSweepAnimator {
                     scaleAlpha(pastColor, romaReveal), scaleAlpha(unlitColor, romaReveal), scaleAlpha(litColor, romaReveal),
                     showWipe ? Color.TRANSPARENT : scaleAlpha(lineColor, romaReveal),
                     curSimpleState, scaleAlpha(expressiveAccent, romaReveal),
-                    romaScaleProgress, fontSizePx * 0.14f, alignment, measuredWidth, allowMask);
+                    romaScaleProgress, fontSizePx * 0.14f, alignment, measuredWidth, allowMask, null);
         }
         if (!rubyStatics.isEmpty() && romaReveal > 0f) {
             WordAnimationUtils.drawRomanizedWordClusters(
@@ -1986,7 +1988,7 @@ public final class WordSweepAnimator {
                     scaleAlpha(pastColor, romaReveal), scaleAlpha(unlitColor, romaReveal), scaleAlpha(litColor, romaReveal),
                     showWipe ? Color.TRANSPARENT : scaleAlpha(lineColor, romaReveal),
                     curSimpleState, scaleAlpha(expressiveAccent, romaReveal),
-                    romaScaleProgress, -fontSizePx * 0.14f, alignment, measuredWidth, allowMask);
+                    romaScaleProgress, -fontSizePx * 0.14f, alignment, measuredWidth, allowMask, rubyElevY);
         }
     }
 
@@ -2036,7 +2038,7 @@ public final class WordSweepAnimator {
                 canvas, showWipe, wipeSylIdx, wipeLineIdx, curGX,
                 effLastOfLine, effSylProgress,
                 pastColor, unlitColor, litColor, lineColor,
-                0f, expressiveAccent);
+                0f, expressiveAccent, null);
     }
 
     private void drawSmooth(
@@ -2128,6 +2130,7 @@ public final class WordSweepAnimator {
             clusterIsGlowing[idx] = isGlowing;
             clusterDrawX[idx] = drawX;
             clusterDrawY[idx] = drawY;
+            clusterRestY[idx] = baseY;
 
             float lastY = clusterLastDrawY[idx];
             boolean isYMoving = (!Float.isNaN(lastY) && Math.abs(drawY - lastY) > 0.001f)
@@ -2136,6 +2139,7 @@ public final class WordSweepAnimator {
             clusterLastDrawY[idx] = drawY;
             if (isGlowing) anyGlow = true;
         }
+        updateRubyLineElevY();
 
         if (anyGlow) {
             for (int idx = 0; idx < n; idx++) {
@@ -2187,7 +2191,7 @@ public final class WordSweepAnimator {
             boolean isScaling = cdScale != 1.0f;
             boolean isElevating = clusterIsYMoving[idx];
             boolean isAnimating = (isActiveLine || isFinishing || isDeactivatingFade) && (isScaling || isElevating);
-            Bitmap mask = (isAnimating && maskCache != null) ? maskCache.obtain(idx, vc.subLayout) : null;
+            Bitmap mask = (isAnimating && maskCache != null) ? maskCache.peek(idx) : null;
 
             if (mask == null || maskCache == null) {
                 if (isScaling) {
@@ -2248,7 +2252,7 @@ public final class WordSweepAnimator {
                 canvas, showWipe, wipeSylIdx, wipeLineIdx, curGX,
                 effLastOfLine, effSylProgress,
                 pastColor, unlitColor, litColor, lineColor,
-                curSimpleState, expressiveAccent);
+                curSimpleState, expressiveAccent, rubyLineElevY);
 
         float targetCS = (!isActiveLine || currentPosition > effectiveEndTimeMs) ? 1f : 0f;
         float targetSS = (isActiveLine && currentPosition >= lineStartTime && currentPosition <= effectiveEndTimeMs) ? 1f : 0f;
@@ -2258,6 +2262,78 @@ public final class WordSweepAnimator {
                 || (!isActiveLine && (curSimpleState > 0.002f || (currentPosition >= lineStartTime && currentPosition <= effectiveEndTimeMs)))
                 || Math.abs(curColorState - targetCS) > 0.002f
                 || Math.abs(curSimpleState - targetSS) > 0.002f;
+    }
+
+    private static int[][][] buildRubyOverlapClusters(
+            List<RomanizedWordCluster>[] rubyLines,
+            List<VisualCluster> mainClusters,
+            float[][] outLineElevY) {
+        int[][][] overlaps = new int[rubyLines.length][][];
+        int[] scratch = new int[mainClusters.size()];
+        for (int li = 0; li < rubyLines.length; li++) {
+            List<RomanizedWordCluster> lineClusters = rubyLines[li];
+            int count = (lineClusters != null) ? lineClusters.size() : 0;
+            outLineElevY[li] = new float[count];
+            overlaps[li] = new int[count][];
+            for (int i = 0; i < count; i++) {
+                overlaps[li][i] = overlappingMainClusters(lineClusters.get(i), li, mainClusters, scratch);
+            }
+        }
+        return overlaps;
+    }
+
+    private static int[] overlappingMainClusters(
+            RomanizedWordCluster ruby,
+            int lineIdx,
+            List<VisualCluster> mainClusters,
+            int[] scratch) {
+        int count = 0;
+        for (int k = 0; k < mainClusters.size(); k++) {
+            VisualCluster main = mainClusters.get(k);
+            if (main.lineIdx == lineIdx && main.start < ruby.endIndex && main.end > ruby.startIndex) {
+                scratch[count++] = k;
+            }
+        }
+        return Arrays.copyOf(scratch, count);
+    }
+
+    /** How far the top of a cluster moved up from its rest position, counting growth by its scale. */
+    static float clusterTopDelta(float drawY, float baseY, float scale, float pivotY) {
+        return (drawY - baseY) - Math.max(0f, scale - 1f) * pivotY;
+    }
+
+    /** A ruby never sits lower than its rest position and rises with the highest main cluster under it. */
+    static float resolveRubyElevY(
+            int[] overlapIndices,
+            float[] drawY,
+            float[] baseY,
+            float[] scale,
+            float[] pivotY) {
+        float elevY = 0f;
+        for (int i = 0; i < overlapIndices.length; i++) {
+            int idx = overlapIndices[i];
+            elevY = Math.min(elevY, clusterTopDelta(drawY[idx], baseY[idx], scale[idx], pivotY[idx]));
+        }
+        return elevY;
+    }
+
+    private void updateRubyLineElevY() {
+        for (int li = 0; li < rubyLineElevY.length; li++) {
+            float[] lineElevY = rubyLineElevY[li];
+            int[][] lineOverlaps = rubyOverlapClusters[li];
+            for (int i = 0; i < lineElevY.length; i++) {
+                lineElevY[i] = resolveRubyElevY(lineOverlaps[i], clusterDrawY, clusterRestY, clusterScaleX,
+                        statics.pivotY);
+            }
+        }
+    }
+
+    static float emphasisAmplitude(double durationSec) {
+        return (float) Math.max(0.0, Math.min(1.0, durationSec - 1.0));
+    }
+
+    static float emphasisGlowMax(double durationSec) {
+        return 0.45f * (float) Math.max(0.0, Math.min(1.0, (durationSec - 1.0) / 0.5));
     }
 
     private static int scaleAlpha(int color, float factor) {
@@ -2310,6 +2386,9 @@ public final class WordSweepAnimator {
         Arrays.fill(sylElevAnimTarget, 0f);
         Arrays.fill(sylElevAnimFrom, 0f);
         Arrays.fill(clusterLastDrawY, Float.NaN);
+        for (float[] lineElevY : rubyLineElevY) {
+            Arrays.fill(lineElevY, 0f);
+        }
     }
 
     public void release() {

@@ -1780,7 +1780,7 @@ Open the Story when a creator is LIVE	เปิดสตอรี่เมื่
 When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.	เมื่อผู้สร้างที่กำลัง LIVE มีสตอรี่ด้วยเช่นกัน การแตะรูปภาพของพวกเขาบนโปรไฟล์หรือในแชทของคุณกับพวกเขาในกล่องขาเข้าจะเป็นการเปิดสตอรี่ แตะรูปภาพอีกครั้งเพื่อเข้าร่วม LIVE
 Writing	การเขียน
 Lift text length limits	ปลดขีดจำกัดความยาวข้อความ
-Let comments, repost notes and your bio run past the length TikTok's app stops at. TikTok's servers can still turn down a long one.	อนุญาตให้ความคิดเห็น บันทึกย่อการรีโพสต์ และประวัติของคุณมีความยาวเกินกว่าที่แอป TikTok กำหนดไว้ เซิร์ฟเวอร์ของ TikTok อาจยังคงปฏิเสธข้อความที่ยาวเกินไปได้
+Let comments, repost notes and your bio run past the length TikTok's app stops at, and captions carry more hashtags than its cap. TikTok's servers can still turn down a long text or a post with many hashtags.	อนุญาตให้ความคิดเห็น บันทึกย่อการรีโพสต์ และประวัติของคุณมีความยาวเกินกว่าที่แอป TikTok กำหนดไว้ และให้คำบรรยายมีแฮชแท็กได้มากกว่าขีดจำกัดของแอป เซิร์ฟเวอร์ของ TikTok อาจยังคงปฏิเสธข้อความที่ยาวเกินไปหรือโพสต์ที่มีแฮชแท็กจำนวนมากได้
 Show only mutual friends on the Friends tab	แสดงเฉพาะเพื่อนที่มีร่วมกันในแท็บเพื่อน
 On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.	ในแท็บเพื่อน ให้ซ่อนโพสต์ รีโพสต์ และ LIVE จากบัญชีที่ไม่ได้ติดตามซึ่งกันและกัน รวมถึงบัญชีที่แนะนำด้วย โพสต์ของคุณเองจะยังคงอยู่
 Latest first on Following	แสดงโพสต์ล่าสุดก่อนในการติดตาม
@@ -2153,7 +2153,7 @@ Animated stickers and GIFs decode each frame as it's shown instead of a few ahea
 Stop on-device AI profiling	หยุดการสร้างโปรไฟล์ด้วย AI บนอุปกรณ์
 Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.	หยุดการทำงานของเอนจิน AI ในตัวของ TikTok ไม่ให้เริ่มต้นขึ้น เพื่อไม่ให้ได้รับสำเนาบันทึกข้อมูลการใช้งานทั้งหมดของคุณ TikTok จะทำงานเสมือนว่าไม่มีเอนจินดังกล่าวอยู่
 Allow voice comments	อนุญาตความคิดเห็นด้วยเสียง
-Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. It hasn't been tried on a real account, so it may not work.	แสดงปุ่มของ TikTok สำหรับบันทึกความคิดเห็นด้วยเสียง สำหรับบัญชีที่ยังไม่มีปุ่มนี้ ฟีเจอร์นี้ยังไม่เคยทดลองใช้กับบัญชีจริง จึงอาจใช้งานไม่ได้
+Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.	แสดงปุ่มของ TikTok สำหรับบันทึกความคิดเห็นด้วยเสียง สำหรับบัญชีที่ยังไม่มีปุ่มนี้ คนอื่นเล่นสิ่งที่คุณโพสต์ได้
 Sign in without a passkey	เข้าสู่ระบบโดยไม่ใช้พาสคีย์
 TikTok treats your phone as one without passkeys, so signing in asks for your password or a code by email or text instead. Password managers won't hand a passkey to a patched app. If TikTok's 2-step check still wants only a passkey, add email or text as a way to verify on tiktok.com or another phone first.	TikTok จะถือว่าโทรศัพท์ของคุณไม่รองรับพาสคีย์ ดังนั้นการเข้าสู่ระบบจะขอรหัสผ่านหรือรหัสทางอีเมลหรือข้อความแทน โปรแกรมจัดการรหัสผ่านจะไม่ส่งพาสคีย์ให้กับแอปที่ได้รับการแพตช์ หากการตรวจสอบแบบ 2 ขั้นตอนของ TikTok ยังคงต้องการเฉพาะพาสคีย์ ให้เพิ่มอีเมลหรือข้อความเพื่อใช้ในการยืนยันตัวตนบน tiktok.com หรือโทรศัพท์เครื่องอื่นก่อน
 # context: opens the complete published changelog from the concise What's new dialog.
@@ -2724,9 +2724,9 @@ Clean up your account	ล้างข้อมูลบัญชีของค�
 Remove all reposts	ลบรีโพสต์ทั้งหมด
 Removes every repost from your account one after another.	ลบรีโพสต์ทั้งหมดออกจากบัญชีของคุณตามลำดับ
 Remove all likes	ลบการถูกใจทั้งหมด
-Unlikes every video one after another.	ยกเลิกการถูกใจทุกวิดีโอทีละรายการ
+Unlikes every video one after another. A date range goes by the video's post date.	ยกเลิกการถูกใจทุกวิดีโอทีละรายการ ช่วงวันที่จะนับตามวันที่โพสต์วิดีโอ
 Clear Favorites	ล้างรายการโปรด
-Removes every video from Favorites one after another.	ลบทุกวิดีโอออกจากรายการโปรดทีละรายการ
+Removes every video from Favorites one after another. A date range goes by the video's post date.	ลบทุกวิดีโอออกจากรายการโปรดทีละรายการ ช่วงวันที่จะนับตามวันที่โพสต์วิดีโอ
 Removing all reposts in %1$d	กำลังลบรีโพสต์ทั้งหมดใน %1$d
 Removing all likes in %1$d	กำลังลบการถูกใจทั้งหมดใน %1$d
 Clearing Favorites in %1$d	กำลังล้างรายการโปรดใน %1$d
@@ -3410,11 +3410,11 @@ Draws the comment sheet, the share sheet, a video's long-press menu, the profile
 # context: Settings toggle title under Show follow status: edit counts and pictures of someone else's profile, shown only on this phone
 Local edits on other profiles	การแก้ไขในเครื่องบนโปรไฟล์อื่น
 # context: Settings toggle summary for Local edits on other profiles; Edit on this phone and Use TikTok's are button labels and must match their own rows
-Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. A cover shows only where TikTok shows a picture background. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	เพิ่มปุ่ม แก้ไขบนโทรศัพท์นี้ ใต้ @ชื่อผู้ใช้ในโปรไฟล์ของคนอื่น ตั้งจำนวนผู้ติดตาม กำลังติดตาม และยอดถูกใจ แล้วเลือกรูปโปรไฟล์และภาพปกให้บัญชีนั้น ภาพปกจะแสดงเฉพาะในที่ที่ TikTok แสดงพื้นหลังเป็นรูปภาพ ทุกอย่างเก็บไว้ในโทรศัพท์นี้ ไม่มีอะไรส่งไปที่ TikTok และปุ่ม ค่าของ TikTok ในตัวแก้ไขจะคืนโปรไฟล์กลับเป็นแบบเดิม
+Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.	เพิ่มปุ่ม แก้ไขบนโทรศัพท์นี้ ใต้ @ชื่อผู้ใช้ในโปรไฟล์ของคนอื่น ตั้งจำนวนผู้ติดตาม กำลังติดตาม และยอดถูกใจ แล้วเลือกรูปโปรไฟล์และภาพปกให้บัญชีนั้น ภาพปกจะแสดงเป็นแบนเนอร์ที่ด้านบนของโปรไฟล์ แม้เจ้าของจะไม่เคยตั้งไว้ก็ตาม ทุกอย่างเก็บไว้ในโทรศัพท์นี้ ไม่มีอะไรส่งไปที่ TikTok และปุ่ม ค่าของ TikTok ในตัวแก้ไขจะคืนโปรไฟล์กลับเป็นแบบเดิม
 # context: Small button under the @username on someone else's profile; opens an editor whose changes show only on this phone
 Edit on this phone	แก้ไขบนโทรศัพท์นี้
 # context: Explanation at the top of the editor for someone else's profile counts and pictures
-Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.	เว้นช่องว่างไว้เพื่อแสดงจำนวนของ TikTok มีเพียงโทรศัพท์นี้ที่แสดงค่าเหล่านี้ และไม่มีอะไรส่งไปที่ TikTok
+Leave a field empty to show TikTok's own value. Only this phone shows these, and nothing is sent to TikTok.	เว้นช่องว่างไว้เพื่อแสดงค่าของ TikTok มีเพียงโทรศัพท์นี้ที่แสดงค่าเหล่านี้ และไม่มีอะไรส่งไปที่ TikTok
 # context: Button in the editor for someone else's profile: choose a photo to show as their avatar on this phone
 Pick a profile picture	เลือกรูปโปรไฟล์
 # context: Button in the editor for someone else's profile: choose a photo to show as their profile cover (background) on this phone
@@ -3555,3 +3555,225 @@ Takes out the Comment bar with one-tap emoji that TikTok puts under some videos,
 Hide Not interested	ซ่อนไม่สนใจ
 # context: Summary of Hide Not interested; For You is TikTok's main feed tab
 Removes Not interested from the share sheet, so a stray press can't change your For You feed.	เอาไม่สนใจออกจากเมนูแชร์ เพื่อไม่ให้การแตะโดยไม่ตั้งใจเปลี่ยนฟีด "สำหรับคุณ" ของคุณ
+# context: Settings > Interface, a switch under Liquid glass look that lights the glass pill's rim from the top left
+Light the glass rim	ส่องแสงที่ขอบกระจก
+Light the main feed's glass pill from the top left, so its rim shines on the curve facing the light and stays faint where it turns away, in place of the plain bright line along the top. Needs Liquid glass look and Android 13 and up.	ส่องแสงแถบแคปซูลกระจกของฟีดหลักจากมุมซ้ายบน ขอบจะเป็นประกายตรงส่วนโค้งที่หันเข้าหาแสง และจางลงตรงที่หันออกจากแสง แทนเส้นสว่างธรรมดาตามขอบด้านบน ต้องเปิดใช้งาน "รูปลักษณ์ Liquid glass" และต้องเป็น Android 13 ขึ้นไป
+# context: Settings > Playback, a switch under the hold speed rows that draws TikTok's pull-down lock prompt as a dark see-through pill like the Floating bottom bar
+See-through lock prompt	ข้อความล็อกแบบโปร่งใส
+Draws the prompt to pull down and lock the hold speed like the floating bottom bar, a dark see-through pill, so the video shows behind it. It still turns white once letting go locks.	วาดข้อความที่บอกให้ดึงลงเพื่อล็อกความเร็วเมื่อกดค้างให้เหมือนแถบด้านล่างแบบลอย เป็นแคปซูลสีเข้มแบบโปร่งใส จึงมองเห็นวิดีโอด้านหลังได้ ข้อความยังคงเปลี่ยนเป็นสีขาวเมื่อการปล่อยนิ้วจะล็อกความเร็ว
+# context: Settings > Interface, a picker under Comments beside the video: which side of the window the comments panel sits on while it's beside the video
+Comment panel side	ด้านของแผงความคิดเห็น
+# context: Summary of the row above
+Where the comments sit while they're beside the video.	ตำแหน่งของความคิดเห็นเมื่ออยู่ข้างวิดีโอ
+# context: A choice of Comment panel side: the comments sit on the right of the window
+Right	ขวา
+# context: A choice of Comment panel side: the comments sit on the left of the window
+Left	ซ้าย
+# context: Settings > Interface, a number under Comments beside the video: the comments panel's share of the window's width, in percent
+Comment panel width	ความกว้างของแผงความคิดเห็น
+# context: Summary of the row above
+How much of the window's width the comments take while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. Restart TikTok to apply this.	สัดส่วนความกว้างของหน้าต่างที่ความคิดเห็นใช้เมื่ออยู่ข้างวิดีโอ ใช้ 0 สำหรับความกว้างของ TikTok หรือ %1$d ถึง %2$d เปอร์เซ็นต์ รีสตาร์ท TikTok เพื่อนำการเปลี่ยนแปลงนี้ไปใช้
+# context: What Comment panel width shows when it's 0: TikTok picks the panel's width itself
+TikTok's width	ความกว้างของ TikTok
+# context: Feed tabs row title: a Search tab added after the last bottom tab that opens TikTok's search
+Search in the bottom bar	ค้นหาในแถบด้านล่าง
+# context: Summary of the row above; Home, Friends, Inbox and Profile are TikTok's names for its bottom tabs, and Search instead of Home is the Feed tabs row just above this one
+Adds a Search tab after your last bottom tab. A tap opens TikTok's search, and Home, Friends, Inbox and Profile stay where they are. Search instead of Home replaces it while that's on.	เพิ่มแท็บค้นหาต่อจากแท็บด้านล่างแท็บสุดท้ายของคุณ การแตะจะเปิดการค้นหาของ TikTok และหน้าแรก เพื่อน กล่องขาเข้า และโปรไฟล์จะยังอยู่ที่เดิม เมื่อเปิดค้นหาแทนหน้าแรกไว้ แท็บนี้จะถูกแทนที่
+# context: Playback page row title, under Loop a story and Hold a photo story: a like count shown under the heart on other people's stories
+Show likes on stories	แสดงยอดถูกใจในสตอรี่
+# context: Summary of the row above; "it" in the last sentence is the count, which goes up by one when you like the story yourself
+Show the like count under the like button on someone else's story, when TikTok sends it. Your own like adds to it.	แสดงจำนวนการถูกใจใต้ปุ่มถูกใจในสตอรี่ของคนอื่น เมื่อ TikTok ส่งจำนวนนั้นมา การถูกใจของคุณเองจะถูกนับเพิ่มด้วย
+# context: App page row title, under Profile after Profile background: turns on TikTok's own creator playlists (TikTok's Playlists feature) for an account TikTok hasn't given them to
+Allow playlists	อนุญาตเพลย์ลิสต์
+# context: Summary of the row above; "one" in the last sentence is a playlist, which TikTok's server may refuse to save for such an account
+Shows TikTok's own playlist option on an account TikTok hasn't offered it to yet, so you can make playlists of your videos from your profile, the post page or a video's menu. TikTok's servers may still refuse to save one.	แสดงตัวเลือกเพลย์ลิสต์ของ TikTok เองในบัญชีที่ TikTok ยังไม่ได้เปิดให้ เพื่อให้คุณสร้างเพลย์ลิสต์จากวิดีโอของคุณได้จากโปรไฟล์ หน้าโพสต์ หรือเมนูของวิดีโอ เซิร์ฟเวอร์ของ TikTok อาจยังปฏิเสธการบันทึก
+# context: Inbox page section heading over the activity log rows; TikTok's own name for the green active dot and "Active 5m ago" status (same words as in Hide activity status)
+Activity status	สถานะกิจกรรม
+# context: Switch under that heading: keeps a log on the phone of when TikTok showed people as active
+Keep an activity log	เก็บบันทึกกิจกรรม
+# context: Summary of that switch
+Keeps the times TikTok shows people in your inbox as active, on this phone only, so you can look back at them. TikTok only shows this for people who share their activity status with you.	เก็บเวลาที่ TikTok แสดงว่าคนในกล่องข้อความของคุณกำลังใช้งานอยู่ ไว้ในโทรศัพท์เครื่องนี้เท่านั้น เพื่อให้คุณย้อนดูได้ TikTok แสดงข้อมูลนี้เฉพาะคนที่แชร์สถานะกิจกรรมกับคุณ
+# context: Row that opens the log in a window
+Show the activity log	แสดงบันทึกกิจกรรม
+# context: Summary of that row; "kept" means kept in the log
+Lists the people kept and when TikTok showed them as active, newest first.	แสดงรายชื่อคนที่เก็บไว้และเวลาที่ TikTok แสดงว่าพวกเขากำลังใช้งาน โดยเรียงจากล่าสุด
+# context: Row that empties the log at once, with no question first
+Clear the activity log	ล้างบันทึกกิจกรรม
+# context: Summary of that row; "time" is each moment someone was seen active
+Removes every time kept so far.	ลบเวลาทั้งหมดที่เก็บไว้จนถึงตอนนี้
+# context: Title of the window that shows the log
+Activity log	บันทึกกิจกรรม
+# context: Short toast (two lines of 28 characters at most) when there's nothing in the log
+The activity log is empty	บันทึกกิจกรรมว่างเปล่า
+# context: Short toast (two lines of 28 characters at most) after the log was emptied
+Activity log cleared	ล้างบันทึกกิจกรรมแล้ว
+# context: Settings > Interface, a picker under Keep the letters after the flag: whether a country's code shows two letters (US) or three (USA)
+Country code letters	จำนวนตัวอักษรของรหัสประเทศ
+# context: Summary of the row above. US and USA are the codes for the United States, left as they are. Account facts is a share sheet button's name
+Two letters reads US, three reads USA. It applies by the creator's name, by a commenter's time and in Account facts.	สองตัวอักษรจะแสดงเป็น US สามตัวอักษรจะแสดงเป็น USA ใช้กับข้างชื่อครีเอเตอร์ ข้างเวลาของความคิดเห็น และในข้อมูลบัญชี
+# context: A choice of Country code letters: codes like US
+Two letters	สองตัวอักษร
+# context: A choice of Country code letters: codes like USA
+Three letters	สามตัวอักษร
+# context: Settings > Interface, a text field under Country code letters: the countries whose code keeps two letters while Three letters is picked
+Keep two letters for	คงสองตัวอักษรไว้สำหรับ
+# context: Summary of the row above. Three letters is a choice of Country code letters. FJ and PNG are country codes, left as they are
+Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.	ประเทศที่คงรหัสสองตัวอักษรไว้เมื่อเลือกสามตัวอักษร คั่นรหัสด้วยจุลภาค เช่น FJ, PNG
+# context: Shown when Keep two letters for holds something that isn't a country code; %1$s is what was typed. FJ and FJI are Fiji's codes, left as they are
+%1$s isn't a country code. Use two or three letters, like FJ or FJI.	%1$s ไม่ใช่รหัสประเทศ ใช้สองหรือสามตัวอักษร เช่น FJ หรือ FJI
+# context: Settings > App, a picker under Appearance: the color of TikTok's buttons and red text, changed here without patching again
+Accent color	สีเน้น
+# context: Summary of the row above. As patched is a choice of Accent color. The follow plus is the small plus on a creator's picture; the unread dots are the red dots on unread things
+The color of TikTok's buttons and red text, the follow plus and the unread dots. As patched keeps the one picked while patching.	สีของปุ่มและข้อความสีแดงใน TikTok เครื่องหมายบวกสำหรับติดตาม และจุดที่ยังไม่ได้อ่าน ตามที่แพตช์ไว้จะคงสีที่เลือกไว้ขณะแพตช์
+# context: A choice of Accent color: keeps the color picked while patching
+As patched	ตามที่แพตช์ไว้
+# context: A choice of Accent color: TikTok's own red
+TikTok red	สีแดงของ TikTok
+# context: A choice of Accent color
+Blue	สีน้ำเงิน
+# context: A choice of Accent color
+Green	สีเขียว
+# context: A choice of Accent color
+Purple	สีม่วง
+# context: A choice of Accent color
+Orange	สีส้ม
+# context: A choice of Accent color: a blue green
+Teal	สีเขียวอมฟ้า
+# context: Settings > Playback, a switch under Keep watching in a small window: shows how long a LIVE has been on and how many watch, in the small window
+LIVE time and viewers in the small window	เวลาและผู้ชม LIVE ในหน้าต่างขนาดเล็ก
+# context: Summary of the row above. Ghost mode is the switch of that name in Hushfeed settings
+A LIVE in the small window shows how long it has been on and how many people are watching beside the video, with Ghost mode off too.	LIVE ในหน้าต่างขนาดเล็กจะแสดงข้างวิดีโอว่าไลฟ์มานานเท่าไรและมีคนดูอยู่กี่คน แม้ปิดโหมดล่องหนอยู่ก็ตาม
+# context: Settings > Playback, LIVE rows: a switch that adds a Share button to the small picture-in-picture window a LIVE goes into
+Share in a LIVE's small window	แชร์ในหน้าต่างขนาดเล็กของ LIVE
+# context: Spoken label of the Share button in a LIVE's small window
+Share this LIVE	แชร์ LIVE นี้
+# context: Toast after Share in a LIVE's small window when the room it shows can't be found
+No LIVE found to share. Reopen the LIVE.	ไม่พบ LIVE ที่จะแชร์ โปรดเปิด LIVE ใหม่อีกครั้ง
+# context: Settings > Playback, LIVE rows: a choice under Share in a LIVE's small window, picking what the button in a LIVE's small picture-in-picture window opens
+The small window's button opens	ปุ่มในหน้าต่างขนาดเล็กเปิด
+# context: A choice of the row above, and the name of the button in a LIVE's small window that opens Hushfeed's own menu. Hushfeed is the app's name
+Hushfeed menu	เมนู Hushfeed
+# context: The other choice of that row: Android's own share menu
+Your phone's share sheet	เมนูแชร์ของโทรศัพท์
+# context: Summary of the switch Share in a LIVE's small window. Ghost mode is the switch of that name in Hushfeed settings
+Adds a button to a LIVE's small window that opens Hushfeed's menu or your phone's share sheet while the LIVE keeps playing in the window. Nothing goes to TikTok, so it works with Ghost mode on.	เพิ่มปุ่มในหน้าต่างขนาดเล็กของ LIVE ที่เปิดเมนู Hushfeed หรือเมนูแชร์ของโทรศัพท์ ขณะที่ LIVE ยังเล่นต่อในหน้าต่าง ไม่มีอะไรส่งไปยัง TikTok จึงใช้ได้แม้เปิดโหมดล่องหนอยู่
+# context: Note under the choice row. Record is the button name (same as the existing Record string)
+Hushfeed's menu switches the stream quality, records, copies the host's username, shares the LIVE and sets the recording quality. The share sheet has Record too on Android 14 or later.	เมนู Hushfeed เปลี่ยนคุณภาพสตรีม บันทึก คัดลอกชื่อผู้ใช้ของโฮสต์ แชร์ LIVE และตั้งคุณภาพการบันทึก ใน Android 14 ขึ้นไปเมนูแชร์จะมีบันทึกด้วย
+# context: Heading in the menu a LIVE's small window opens, over the qualities the LIVE's stream comes in
+Stream quality	คุณภาพสตรีม
+# context: Heading in that menu over the qualities a LIVE recording can be saved at
+Recording quality	คุณภาพการบันทึก
+# context: Short toast after picking a stream quality in that menu. %1$s is the quality's name, like 720p or Audio only
+Switched to %1$s	เปลี่ยนเป็น %1$s แล้ว
+# context: Short toast after picking a recording quality in that menu. %1$s is the choice's name, like 720p or Same as the room
+Recording quality: %1$s	คุณภาพการบันทึก: %1$s
+# context: Short toast when the stream quality picked in that menu couldn't be switched to. Two lines of about 28 characters at most
+Couldn't change the quality. Reopen the LIVE.	เปลี่ยนคุณภาพไม่ได้ โปรดเปิด LIVE ใหม่อีกครั้ง
+# context: Short toast when the button in a LIVE's small window can't find the LIVE the window shows. Two lines of about 28 characters at most
+No LIVE found. Reopen the LIVE.	ไม่พบ LIVE โปรดเปิด LIVE ใหม่อีกครั้ง
+# context: A row in the menu a video's small picture-in-picture window opens: saves the video playing there, the way Hushfeed's download button does
+Save video	บันทึกวิดีโอ
+# context: Settings > Playback, a switch under Keep watching in a small window: puts a button in a video's small window that opens Hushfeed's own menu. Hushfeed is the app's name
+Hushfeed menu in the small window	เมนู Hushfeed ในหน้าต่างขนาดเล็ก
+# context: The last choice of Accent color and Lynx text color: opens an editor where any color can be typed or picked with sliders
+Custom	กำหนดเอง
+# context: Settings > App, a picker under Appearance: the color of the red words on pages TikTok draws with its Lynx engine, like the search suggestions. Lynx is a name, keep it
+Lynx text color	สีข้อความ Lynx
+# context: Summary of Lynx text color. As patched is one of its choices
+The red words on TikTok's Lynx pages, like the suggested searches. As patched keeps the color picked while patching.	คำสีแดงในหน้า Lynx ของ TikTok เช่น คำค้นหาที่แนะนำ ตามที่แพตช์ไว้จะคงสีที่เลือกตอนแพตช์
+# context: Shown under the color code field when what was typed isn't a color. Keep #2D7FF9 as it is
+Type a color code of six hex digits, like #2D7FF9.	พิมพ์รหัสสีเลขฐานสิบหกหกหลัก เช่น #2D7FF9
+# context: A line under the color code field: TikTok can only show the colors patched into it, and %1$s is the color code it will show, like #2D7FF9
+TikTok shows %1$s, the closest color this build carries.	TikTok จะแสดง %1$s ซึ่งเป็นสีที่ใกล้ที่สุดในบิลด์นี้
+# context: Label of a slider in the color editor that moves round the color wheel, next to the Brightness slider
+Hue	เฉดสี
+# context: Downloads settings row (#597); tapping it saves every sticker on TikTok's Saved stickers page to the sticker download folder
+Save all saved stickers	บันทึกสติกเกอร์ที่บันทึกไว้ทั้งหมด
+# context: Summary of the Save all saved stickers row (#597); moving ones means animated stickers
+Saves every sticker on your Saved stickers page to the sticker folder, moving ones included. Ones saved here before are skipped.	บันทึกสติกเกอร์ทุกชิ้นในหน้าสติกเกอร์ที่บันทึกไว้ลงในโฟลเดอร์สติกเกอร์ รวมถึงแบบเคลื่อนไหว ชิ้นที่เคยบันทึกจากตรงนี้แล้วจะถูกข้ามไป
+# context: Downloads settings switch (#597); each sticker the user adds to TikTok's Saved stickers is also downloaded to the sticker folder
+Save stickers as you save them	บันทึกสติกเกอร์ลงโฟลเดอร์ทันทีที่คุณบันทึกไว้
+# context: Summary of the Save stickers as you save them switch (#597); Save media is TikTok's label for saving a sticker from a chat
+A sticker you add to Saved stickers is saved to the sticker folder too, like Save media does.	สติกเกอร์ที่คุณเพิ่มไปยังสติกเกอร์ที่บันทึกไว้จะถูกบันทึกลงในโฟลเดอร์สติกเกอร์ด้วย เหมือนที่บันทึกสื่อทำ
+# context: Toast (#597) when Save all saved stickers is tapped while a run is still going
+Already saving your stickers	กำลังบันทึกสติกเกอร์ของคุณอยู่แล้ว
+# context: Toast (#597) while the list of saved stickers is fetched before they are downloaded
+Reading your saved stickers	กำลังอ่านสติกเกอร์ที่บันทึกไว้
+# context: Toast (#597) when TikTok's saved stickers list didn't load
+Couldn't read your saved stickers. Try again.	อ่านสติกเกอร์ไม่ได้ ลองอีกครั้ง
+# context: Toast (#597) when the Saved stickers page is empty
+You have no saved stickers	คุณไม่มีสติกเกอร์ที่บันทึกไว้
+# context: Toast (#597) when every sticker of a Save all saved stickers run failed
+No sticker could be saved. Try again.	บันทึกสติกเกอร์ไม่ได้เลย ลองอีกครั้ง
+# context: Toast (#597) at the end of Save all saved stickers, one sticker saved
+Saved one sticker	บันทึกสติกเกอร์ 1 ชิ้นแล้ว
+# context: Toast (#597) at the end of Save all saved stickers; %1$s is how many stickers were saved
+Saved %1$s stickers	บันทึกสติกเกอร์ %1$s ชิ้นแล้ว
+# context: Privacy settings row title (#598) under Clean up your account; sets which items the whole-list removals take by date
+Date range	ช่วงวันที่
+# context: Second line of the Date range row summary (#598): what each cleanup list is dated by
+Reposts and comments go by when you made them. Likes and Favorites go by the video's post date, since TikTok doesn't say when you liked or saved one.	รีโพสต์และความคิดเห็นนับตามเวลาที่คุณทำ ส่วนการถูกใจและรายการโปรดนับตามวันที่โพสต์วิดีโอ เพราะ TikTok ไม่บอกว่าคุณถูกใจหรือบันทึกวิดีโอเมื่อใด
+# context: Date range choice and summary (#598): the cleanups take every item, as before the setting existed
+Everything	ทั้งหมด
+# context: Date range choice (#598): only items made before a picked day
+Older than a date	เก่ากว่าวันที่
+# context: Date range choice (#598): only items made after a picked day
+Newer than a date	ใหม่กว่าวันที่
+# context: Date range choice (#598): only items made from one picked day to another, both included
+Between two dates	ระหว่างสองวันที่
+# context: Date range row summary (#598); %1$s is a day in the phone's date format
+Older than %1$s	เก่ากว่า %1$s
+# context: Date range row summary (#598); %1$s is a day in the phone's date format
+Newer than %1$s	ใหม่กว่า %1$s
+# context: Date range row summary (#598); first and last day, both included
+From %1$s to %2$s	ตั้งแต่ %1$s ถึง %2$s
+# context: Title of the date picker for Older than a date and Newer than a date (#598)
+Pick a day	เลือกวัน
+# context: Title of the first date picker for Between two dates (#598)
+Pick the first day	เลือกวันแรก
+# context: Title of the second date picker for Between two dates (#598)
+Pick the last day	เลือกวันสุดท้าย
+# context: Second line of the Likes or Favorites cleanup countdown banner with a date range (#598)
+Only videos posted before %1$s	เฉพาะวิดีโอที่โพสต์ก่อน %1$s
+# context: Second line of the Likes or Favorites cleanup countdown banner with a date range (#598)
+Only videos posted after %1$s	เฉพาะวิดีโอที่โพสต์หลัง %1$s
+# context: Second line of the Likes or Favorites cleanup countdown banner with a date range (#598); both days included
+Only videos posted %1$s to %2$s	เฉพาะวิดีโอที่โพสต์ตั้งแต่ %1$s ถึง %2$s
+# context: Second line of the reposts or comments cleanup countdown banner with a date range (#598)
+Only ones older than %1$s	เฉพาะรายการที่เก่ากว่า %1$s
+# context: Second line of the reposts or comments cleanup countdown banner with a date range (#598)
+Only ones newer than %1$s	เฉพาะรายการที่ใหม่กว่า %1$s
+# context: Second line of the reposts or comments cleanup countdown banner with a date range (#598); both days included
+Only ones from %1$s to %2$s	เฉพาะรายการตั้งแต่ %1$s ถึง %2$s
+# context: Reposts cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing reposts in %1$d	กำลังลบรีโพสต์ใน %1$d
+# context: Likes cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing likes in %1$d	กำลังลบการถูกใจใน %1$d
+# context: Comments cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing comments in %1$d	กำลังลบความคิดเห็นใน %1$d
+# context: Favorites cleanup countdown with a date range set (#598); %1$d is seconds left
+Removing Favorites in %1$d	กำลังลบรายการโปรดใน %1$d
+# context: Toast line after a cleanup with a date range (#598): one item had no time in TikTok's list, so it stayed
+Skipped one with no date	ข้าม 1 รายการที่ไม่มีวันที่
+# context: Toast line after a cleanup with a date range (#598): items with no time in TikTok's list stayed; %1$s is the count
+Skipped %1$s with no date	ข้าม %1$s รายการที่ไม่มีวันที่
+# context: Toast after a stream quality tap in the LIVE small window's menu when the player still plays the old quality; %1$s is the quality it plays, like 720p or Original
+The LIVE stayed at %1$s	LIVE ยังอยู่ที่ %1$s
+# context: A row under Stream quality in the menu a LIVE's small window opens, marked while TikTok picks the stream's quality on its own. TikTok's own quality picker calls it Auto
+Auto	อัตโนมัติ
+# context: Summary of the switch Hushfeed menu in the small window. Previous and Next are the small window's previous and next video buttons; Save video, Copy username and Share are the menu's rows
+Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.	ใส่ปุ่มในหน้าต่างขนาดเล็กของวิดีโอที่เปิดเมนู Hushfeed ที่มีบันทึกวิดีโอ คัดลอกชื่อผู้ใช้ และแชร์ วิดีโอก่อนหน้าย้ายไปอยู่ในเมนู และวิดีโอถัดไปด้วยเมื่อหน้าต่างมีขนาดเล็กที่สุด วิดีโอยังเล่นต่อในหน้าต่าง
+# context: Shown over a LIVE's small window after its next or previous arrow moved to another LIVE whose video hasn't started yet; it goes once the video shows
+No picture from this LIVE yet	LIVE นี้ยังไม่มีภาพ
+# context: Settings > App, a picker under Appearance: the color of the heart on a liked video, changed here without patching again
+Like color	สีถูกใจ
+# context: Summary of the row above. As patched is a choice of the row
+The heart on a video you liked and its animation. As patched keeps the color picked while patching.	รูปหัวใจบนวิดีโอที่คุณถูกใจและภาพเคลื่อนไหวของมัน ตามที่แพตช์ไว้จะคงสีที่เลือกตอนแพตช์
+# context: Settings > App, a picker under Appearance: the color of the bookmark on a video saved to Favorites, changed here without patching again
+Save color	สีบันทึก
+# context: Summary of the row above. Favorites is TikTok's own name for the saved videos list
+The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.	บุ๊กมาร์กบนวิดีโอที่คุณบันทึกไว้ในรายการโปรดและภาพเคลื่อนไหวของมัน ตามที่แพตช์ไว้จะคงสีที่เลือกตอนแพตช์
+# context: A choice of Save color: TikTok's own yellow bookmark
+TikTok yellow	สีเหลืองของ TikTok
+# context: Settings > Downloads in TikTok Lite, summary of Remove watermark: videos saved with Lite's own download come without TikTok's watermark, and a change reaches the videos Lite loads after it
+Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.	วิดีโอที่คุณบันทึกใน TikTok Lite จะไม่มีลายน้ำ การเปลี่ยนแปลงมีผลกับวิดีโอที่ Lite โหลดหลังจากนั้น

@@ -1,5 +1,8 @@
 # Stremio for Android TV - Morphe Patches
 
+> [!IMPORTANT]
+> Development has moved to [Stremio Android TV in morphe-patches](https://github.com/liongalahad/morphe-patches/tree/dev/stremio). Report new issues in the [combined issue tracker](https://github.com/liongalahad/morphe-patches/issues). This repository serves existing Morphe Manager links and retains its release history.
+
 > This source downloads the [combined 1.2.0 beta](https://github.com/liongalahad/morphe-patches/releases/tag/v1.2.0) for Stremio Android TV and NuvioTV. [Add the combined source](https://morphe.software/add-source?github=liongalahad/morphe-patches) for regular-feed updates. Keep one patch source enabled if you added more than one of these links.
 
 Public Morphe patch source for the official Stremio Android TV application. The three source patches target `com.stremio.one`. The combined beta supports versions 1.13.1 and 1.10.4.

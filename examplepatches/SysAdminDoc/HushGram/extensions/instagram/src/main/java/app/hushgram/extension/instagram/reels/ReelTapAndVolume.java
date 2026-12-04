@@ -154,6 +154,8 @@ public final class ReelTapAndVolume {
             if (held == null || held.get() != controller) onScreen = new WeakReference<>(controller);
             // A new reel may start muted or with sound, so the icon reads it again.
             ReelMuteButton.refresh();
+            // A reel the long press buttons hold still stays still while they show (#943).
+            LongPressButtons.reelStarting(controller);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_TAP_AND_VOLUME, "reel start", failure);
         }
@@ -189,8 +191,9 @@ public final class ReelTapAndVolume {
         }
     }
 
+    /** The Reels controller that started a reel last, the one on screen; null before any did. */
     @Nullable
-    private static Object controller() {
+    static Object controller() {
         WeakReference<Object> held = onScreen;
         return held == null ? null : held.get();
     }
@@ -223,12 +226,15 @@ public final class ReelTapAndVolume {
      * The hook, in IgFragmentActivity.dispatchTouchEvent, first or right after Tap to play's: every
      * touch on the activity. With Keep playing picked, it notes a finger that goes down on the play
      * icon shown over a reel and comes up still on it. With Show the pause button first on, it notes
-     * where a finger went down and one that goes down on the pause button and comes up on it. Never
-     * takes a touch away from Instagram and never throws.
+     * where a finger went down and one that goes down on the pause button and comes up on it. Every
+     * gesture's start, moves and end also go to {@link ReelLongPress}, which keeps a reel's long press
+     * to a finger still down where it went down (#992). Never takes a touch away from Instagram and
+     * never throws.
      */
     public static void touch(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
             if (event == null) return;
+            ReelLongPress.finger(activity, event);
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     LongPressButtons.fingerDown(event.getRawX(), event.getRawY());

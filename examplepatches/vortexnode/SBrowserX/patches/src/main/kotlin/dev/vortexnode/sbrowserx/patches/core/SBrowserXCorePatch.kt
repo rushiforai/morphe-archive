@@ -320,6 +320,30 @@ internal val sbrowserXCoreResourcePatch = resourcePatch(
                     "Allows up to 9999 open tabs instead of 99", true,
                 ),
             )
+            screen.appendChild(
+                createSwitchPref(
+                    xml, "sbrowserx_text_reflow_zoom", "Reflow text on pinch zoom",
+                    "Automatically wrap text to screen width after zooming in", false,
+                ),
+            )
+            screen.appendChild(
+                createSwitchPref(
+                    xml, "sbrowserx_force_reader_mode", "Force Reader Mode on all pages",
+                    "Show the Reader Mode icon on any webpage, even if not detected as an article", false,
+                ),
+            )
+            screen.appendChild(
+                createSwitchPref(
+                    xml, "sbrowserx_close_last_tab_sp", "Close last tab to Start Page",
+                    "Tapping [x] on the only open webpage opens Start Page instead of exiting", false,
+                ),
+            )
+            screen.appendChild(
+                createSwitchPref(
+                    xml, "sbrowserx_per_site_zoom", "Per-site zoom",
+                    "Remember manual page zoom per domain and include it in backups", false,
+                ),
+            )
         }
     }
 }
@@ -573,7 +597,7 @@ val sbrowserXCorePatch = bytecodePatch(
             }
 
         // Embed native SBrowserX Start Page directly inside Samsung's QuickAccessPageView (internet-native://newtab/)
-        // Note: check p0 liveness carefully — reload() & initializeIfNeeded()'s 2nd return overwrite p0!
+        // Note: check p0 liveness carefully - reload() & initializeIfNeeded()'s 2nd return overwrite p0!
         val qaInitMethod = findMethodOrThrow(
             classType = "Lcom/sec/android/app/sbrowser/quickaccess/ui/page/QuickAccessPageView;",
             methodName = "initializeIfNeeded",
@@ -823,6 +847,7 @@ val sbrowserXCorePatch = bytecodePatch(
                 if-eqz v0, :sbx_stock_hp_settings
                 return-void
                 :sbx_stock_hp_settings
+                nop
             """.trimIndent(),
         )
 
@@ -971,11 +996,12 @@ val sbrowserXCorePatch = bytecodePatch(
         )
 
         // Issue #16: Show SBrowserX Start Page shortcuts popup in SearchWindow when address bar is tapped (opt-in)
-        val swViewClass = "Lcom/sec/android/app/sbrowser/search_window/ui/SearchWindowViewImpl;"
+        // Compact mode status bar blur during URL edit mode (works even when Search History is OFF)
+        val urlEditModeClass = "Lcom/sec/android/app/sbrowser/main_view/MainViewUrlEditMode;"
         findMethodOrThrow(
-            classType = swViewClass,
-            methodName = "show",
-            parameterTypes = listOf("Ln/s;"),
+            classType = urlEditModeClass,
+            methodName = "onUrlEditModeStarted",
+            parameterTypes = emptyList(),
             returnType = "V",
         ).addInstructions(
             0,
@@ -985,8 +1011,8 @@ val sbrowserXCorePatch = bytecodePatch(
             """.trimIndent(),
         )
         findMethodOrThrow(
-            classType = swViewClass,
-            methodName = "dismiss",
+            classType = urlEditModeClass,
+            methodName = "onUrlEditModeFinished",
             parameterTypes = emptyList(),
             returnType = "V",
         ).addInstructions(
@@ -996,6 +1022,86 @@ val sbrowserXCorePatch = bytecodePatch(
                 invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onSearchWindowVisibilityChanged(Z)V
             """.trimIndent(),
         )
+        findMethodOrThrow(
+            classType = urlEditModeClass,
+            methodName = "updateSearchWindowVisibility",
+            parameterTypes = listOf("Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->adjustSearchWindowVisibility(Z)Z
+                move-result p1
+            """.trimIndent(),
+        )
+
+        // Issue #25: Force Reader Mode on all web pages (opt-in, off by default)
+        val readerBtnMethod = findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/omnibox/ReaderButton;",
+            methodName = "updateReaderButtonStatus",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        )
+        val rbInsns = readerBtnMethod.implementation?.instructions
+            ?: error("Missing instructions in ReaderButton.updateReaderButtonStatus")
+        var isArticleIdx = -1
+        for (i in 0 until rbInsns.size - 1) {
+            val insn = rbInsns[i]
+            if (insn is com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction) {
+                val ref = insn.reference.toString()
+                if (ref.contains("TabDelegate;->isArticle()Z") &&
+                    rbInsns[i + 1].opcode == com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT
+                ) {
+                    isArticleIdx = i + 2
+                    break
+                }
+            }
+        }
+        if (isArticleIdx <= 0) error("Could not locate TabDelegate->isArticle()Z in ReaderButton.updateReaderButtonStatus")
+        readerBtnMethod.addInstructions(
+            isArticleIdx,
+            """
+                invoke-static {v0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->shouldTreatAsArticleForReaderButton(Z)Z
+                move-result v0
+            """.trimIndent(),
+        )
+
+        // Issue #35: Closing the only webpage tab opens Start Page instead of exiting app (opt-in)
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/tab_manager/TabManager;",
+            methodName = "closeTabInternal",
+            parameterTypes = listOf("Lcom/sec/android/app/sbrowser/sbrowser_tab/SBrowserTab;", "Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p1}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryHandleCloseLastTabToStartPage(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_stock_close_tab
+                return-void
+                :sbx_stock_close_tab
+                nop
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = "Lcom/sec/android/app/sbrowser/main_view/toolbar/LocationBarListenerHandler${'$'}1;",
+            methodName = "onReaderIconClicked",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryHandleForcedReaderClick()Z
+                move-result v0
+                if-eqz v0, :sbx_stock_reader_click
+                return-void
+                :sbx_stock_reader_click
+                nop
+            """.trimIndent(),
+        )
+
+        val swViewClass = "Lcom/sec/android/app/sbrowser/search_window/ui/SearchWindowViewImpl;"
         findMethodOrThrow(
             classType = swViewClass,
             methodName = "onMainAdapterTypeChanged",
@@ -1019,6 +1125,65 @@ val sbrowserXCorePatch = bytecodePatch(
                 invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->hasSearchWindowItems(Ljava/lang/Object;)Z
                 move-result p0
                 return p0
+            """.trimIndent(),
+        )
+
+        // Per-site zoom hooks (ZoomFactor + SBrowserTabBaseImpl)
+        val zoomFactorClass = "Lcom/sec/android/app/sbrowser/sbrowser_tab/ZoomFactor;"
+        findMethodOrThrow(
+            classType = zoomFactorClass,
+            methodName = "setConfirmedZoomValue",
+            parameterTypes = listOf("D"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0, p1, p2}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onConfirmedZoomValueChanged(Ljava/lang/Object;D)V
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = zoomFactorClass,
+            methodName = "updateZoomValueWithoutSync",
+            parameterTypes = emptyList(),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->tryApplyPerSiteZoomFromZoomFactor(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :sbx_zoom_stock
+                return-void
+                :sbx_zoom_stock
+                nop
+            """.trimIndent(),
+        )
+
+        val tabBaseImplClass = "Lcom/sec/android/app/sbrowser/sbrowser_tab/SBrowserTabBaseImpl;"
+        findMethodOrThrow(
+            classType = tabBaseImplClass,
+            methodName = "onUpdateUrl",
+            parameterTypes = listOf("Ljava/lang/String;"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTabUrlOrLoadUpdated(Ljava/lang/Object;)V
+            """.trimIndent(),
+        )
+
+        findMethodOrThrow(
+            classType = tabBaseImplClass,
+            methodName = "onLoadFinished",
+            parameterTypes = listOf("J", "Ljava/lang/String;", "Z"),
+            returnType = "V",
+        ).addInstructions(
+            0,
+            """
+                if-eqz p4, :sbx_skip_zoom_load
+                invoke-static {p0}, Ldev/vortexnode/sbrowserx/extension/SBrowserXHooks;->onTabUrlOrLoadUpdated(Ljava/lang/Object;)V
+                :sbx_skip_zoom_load
+                nop
             """.trimIndent(),
         )
 

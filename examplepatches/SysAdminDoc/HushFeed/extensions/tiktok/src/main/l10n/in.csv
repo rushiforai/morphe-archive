@@ -1750,7 +1750,7 @@ Open the Story when a creator is LIVE,Buka cerita saat kreator sedang LIVE
 "When a creator who's LIVE also has a Story, tapping their picture on their profile or on your chat with them in the Inbox opens the Story. Tap the picture again to join the LIVE.","Jika kreator yang sedang LIVE juga punya cerita, mengetuk fotonya di profilnya atau di chat kamu dengannya di Kotak Masuk akan membuka cerita. Ketuk foto itu lagi untuk bergabung ke LIVE."
 Writing,Menulis
 Lift text length limits,Lepas batas panjang teks
-"Let comments, repost notes and your bio run past the length TikTok's app stops at. TikTok's servers can still turn down a long one.","Biarkan komentar, catatan repost, dan bio kamu melewati panjang yang dibatasi aplikasi TikTok. Server TikTok tetap bisa menolak teks yang panjang."
+"Let comments, repost notes and your bio run past the length TikTok's app stops at, and captions carry more hashtags than its cap. TikTok's servers can still turn down a long text or a post with many hashtags.","Biarkan komentar, catatan repost, dan bio kamu melewati panjang yang dibatasi aplikasi TikTok, dan keterangan memuat lebih banyak tagar dari batasnya. Server TikTok tetap bisa menolak teks yang panjang atau postingan dengan banyak tagar."
 Show only mutual friends on the Friends tab,Hanya tampilkan teman yang saling mengikuti di tab Teman
 "On the Friends tab, hide posts, reposts and LIVEs from accounts that aren't a mutual follow, suggested accounts included. Your own posts stay.","Di tab Teman, sembunyikan postingan, repost, dan LIVE dari akun yang tidak saling mengikuti dengan Anda, termasuk akun yang disarankan. Postingan Anda sendiri tetap ada."
 Latest first on Following,Terbaru dulu di Mengikuti
@@ -2109,7 +2109,7 @@ Don't decode animated frames ahead,Jangan dekode bingkai animasi lebih dulu
 Stop on-device AI profiling,Hentikan profiling AI di perangkat
 "Stop TikTok's built-in AI engine from starting, so it doesn't get a copy of everything TikTok logs about your use. TikTok works as if the engine weren't there.","Cegah mesin AI bawaan TikTok berjalan, sehingga mesin itu tidak mendapat salinan semua yang dicatat TikTok tentang penggunaanmu. TikTok berjalan seolah mesin itu tidak ada."
 Allow voice comments,Izinkan komentar suara
-"Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. It hasn't been tried on a real account, so it may not work.","Tampilkan tombol TikTok untuk merekam komentar suara di akun yang belum memilikinya. Ini belum dicoba di akun sungguhan, jadi mungkin tidak berfungsi."
+"Show TikTok's button for recording a spoken comment, on accounts that don't have it yet. Other people can play what you post.",Tampilkan tombol TikTok untuk merekam komentar suara di akun yang belum memilikinya. Orang lain bisa memutar yang kamu kirim.
 Sign in without a passkey,Masuk tanpa kunci sandi
 "TikTok treats your phone as one without passkeys, so signing in asks for your password or a code by email or text instead. Password managers won't hand a passkey to a patched app. If TikTok's 2-step check still wants only a passkey, add email or text as a way to verify on tiktok.com or another phone first.","TikTok menganggap ponselmu tidak punya kunci sandi, jadi saat masuk TikTok meminta kata sandimu atau kode lewat email atau SMS. Pengelola kata sandi tidak memberikan kunci sandi ke aplikasi yang sudah di-patch. Jika verifikasi dua langkah TikTok masih hanya meminta kunci sandi, tambahkan dulu email atau SMS sebagai cara verifikasi di tiktok.com atau ponsel lain."
 "Puts a save button in the sheet a story's Share button opens. It saves the story you're watching, and holding a story still pauses it.","Menambahkan tombol simpan ke menu yang dibuka tombol Bagikan pada Story. Tombol itu menyimpan Story yang sedang kamu tonton, dan menahan Story tetap menjedanya."
@@ -3188,7 +3188,7 @@ Glass sheets and menus,Panel dan menu kaca
 Local edits on other profiles,Edit lokal di profil lain
 "Adds an Edit on this phone button under the @username on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Menambahkan tombol Edit di ponsel ini di bawah @nama pengguna pada profil orang lain. Atur jumlah pengikut, mengikuti, dan suka, lalu pilih foto profil dan sampul untuk akun itu. Sampul tampil sebagai banner di bagian atas profilnya, meski mereka tidak pernah memasangnya. Semuanya disimpan di ponsel ini, tidak ada yang dikirim ke TikTok, dan Nilai TikTok di editor mengembalikan profil seperti semula."
 Edit on this phone,Edit di ponsel ini
-"Leave a field empty to show TikTok's count. Only this phone shows these, and nothing is sent to TikTok.","Biarkan kolom kosong untuk menampilkan jumlah dari TikTok. Hanya ponsel ini yang menampilkan nilai ini, dan tidak ada yang dikirim ke TikTok."
+"Leave a field empty to show TikTok's own value. Only this phone shows these, and nothing is sent to TikTok.","Biarkan kolom kosong untuk menampilkan nilai dari TikTok. Hanya ponsel ini yang menampilkan nilai ini, dan tidak ada yang dikirim ke TikTok."
 Pick a profile picture,Pilih foto profil
 Pick a cover,Pilih sampul
 Use TikTok's,Nilai TikTok
@@ -3269,7 +3269,7 @@ Where the comments sit while they're beside the video.,Letak komentar saat berad
 Right,Kanan
 Left,Kiri
 Comment panel width,Lebar panel komentar
-How much of the window's width the comments take while they're beside the video. 0 keeps TikTok's width. Restart TikTok to apply this.,Seberapa banyak lebar jendela yang dipakai komentar saat berada di samping video. 0 mempertahankan lebar dari TikTok. Mulai ulang TikTok agar berlaku.
+"How much of the window's width the comments take while they're beside the video. Use 0 for TikTok's width, or %1$d to %2$d percent. Restart TikTok to apply this.","Seberapa banyak lebar jendela yang dipakai komentar saat berada di samping video. Gunakan 0 untuk lebar dari TikTok, atau %1$d sampai %2$d persen. Mulai ulang TikTok agar berlaku."
 TikTok's width,Lebar dari TikTok
 Search in the bottom bar,Pencarian di bilah bawah
 "Adds a Search tab after your last bottom tab. A tap opens TikTok's search, and Home, Friends, Inbox and Profile stay where they are. Search instead of Home replaces it while that's on.","Menambahkan tab Pencarian setelah tab bawah terakhir Anda. Ketukan membuka pencarian TikTok, dan Beranda, Teman, Kotak Masuk, serta Profil tetap di tempatnya. Cari sebagai pengganti Beranda menggantikannya selama itu aktif."
@@ -3295,7 +3295,7 @@ Keep two letters for,Tetap dua huruf untuk
 "Countries that keep their two letters with Three letters picked. Separate codes with commas, like FJ, PNG.","Negara yang tetap memakai dua huruf saat Tiga huruf dipilih. Pisahkan kode dengan koma, seperti FJ, PNG."
 "%1$s isn't a country code. Use two or three letters, like FJ or FJI.","%1$s bukan kode negara. Gunakan dua atau tiga huruf, seperti FJ atau FJI."
 Accent color,Warna aksen
-The color of TikTok's buttons and red text. As patched keeps the one picked while patching. The follow plus and the unread dots keep that one either way.,Warna tombol dan teks merah TikTok. Seperti saat patching mempertahankan warna yang dipilih saat patching. Tanda plus ikuti dan titik belum dibaca tetap memakai warna itu.
+"The color of TikTok's buttons and red text, the follow plus and the unread dots. As patched keeps the one picked while patching.","Warna tombol dan teks merah TikTok, tanda plus ikuti, dan titik belum dibaca. Seperti saat patching mempertahankan warna yang dipilih saat patching."
 As patched,Seperti saat patching
 TikTok red,Merah TikTok
 Blue,Biru
@@ -3366,3 +3366,21 @@ The LIVE stayed at %1$s,LIVE tetap di %1$s
 Auto,Otomatis
 "Puts a button in a video's small window that opens Hushfeed's menu with Save video, Copy username and Share. Previous moves into the menu, and Next too while the window is at its smallest. The video keeps playing in the window.","Menaruh tombol di jendela kecil video yang membuka menu Hushfeed berisi Simpan video, Salin nama pengguna, dan Bagikan. Video sebelumnya pindah ke menu, begitu juga Video berikutnya saat jendela berukuran paling kecil. Video tetap diputar di jendela."
 No picture from this LIVE yet,Belum ada gambar dari LIVE ini
+Like color,Warna suka
+The heart on a video you liked and its animation. As patched keeps the color picked while patching.,Hati pada video yang kamu sukai beserta animasinya. Seperti saat patching mempertahankan warna yang dipilih saat patching.
+Save color,Warna simpan
+The bookmark on a video you saved to Favorites and its animation. As patched keeps the color picked while patching.,Penanda pada video yang kamu simpan ke Favorit beserta animasinya. Seperti saat patching mempertahankan warna yang dipilih saat patching.
+TikTok yellow,Kuning TikTok
+Videos you save in TikTok Lite come without the watermark. A change applies to videos Lite loads after it.,Video yang kamu simpan di TikTok Lite tersimpan tanpa tanda air. Perubahan berlaku untuk video yang dimuat Lite sesudahnya.
+Reset to TikTok's,Dipulihkan
+Edit button on profiles,Tombol edit di profil
+Also shows Edit on this phone under the @username on someone else's profile. It's in their profile's share sheet either way.,Juga menampilkan Edit di ponsel ini di bawah @nama pengguna pada profil orang lain. Tombol ini tetap ada di lembar bagikan profilnya.
+"Adds Edit on this phone to the share sheet on someone else's profile. Set their follower, following and likes counts, and pick a profile picture and a cover for them. The cover shows as a banner at the top of their profile, even if they never set one. It's all kept on this phone, nothing is sent to TikTok, and Use TikTok's in the editor puts a profile back.","Menambahkan Edit di ponsel ini ke lembar bagikan pada profil orang lain. Atur jumlah pengikut, mengikuti, dan suka, lalu pilih foto profil dan sampul untuk akun itu. Sampul tampil sebagai banner di bagian atas profilnya, meski mereka tidak pernah memasangnya. Semuanya disimpan di ponsel ini, tidak ada yang dikirim ke TikTok, dan Nilai TikTok di editor mengembalikan profil seperti semula."
+Animated comments,Komentar animasi
+Animated counts,Angka animasi
+Moves Animated text's colors along the text of comments too.,Menggerakkan warna Teks animasi di sepanjang teks komentar juga.
+"Moves Animated text's colors along the counts under a video's buttons, and along the view counts on profile grids.","Menggerakkan warna Teks animasi di sepanjang angka di bawah tombol video, serta jumlah tayangan di kisi profil."
+Moves Animated text's colors along the counts under a video's buttons.,Menggerakkan warna Teks animasi di sepanjang angka di bawah tombol video.
+Moves Animated text's colors along the view counts on profile grids.,Menggerakkan warna Teks animasi di sepanjang jumlah tayangan di kisi profil.
+Hide Popular LIVE on the search page,Sembunyikan LIVE Populer di halaman pencarian
+Hide the Popular LIVE list of accounts streaming now on TikTok's search page before you type. Your search history stays.,Sembunyikan daftar LIVE Populer berisi akun yang sedang siaran di halaman pencarian TikTok sebelum mengetik. Riwayat pencarian tetap ada.

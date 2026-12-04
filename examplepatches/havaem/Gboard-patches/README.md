@@ -10,6 +10,11 @@
   <a href="https://morphe.software/add-source?github=havaem/Gboard-patches"><img alt="Add to Morphe" src="https://img.shields.io/badge/Morphe-Add%20Source-00A8FF?style=for-the-badge"></a>
 </p>
 
+
+<p align="center">
+  <a href="https://ko-fi.com/havaem"><img height="40" alt="Buy me a coffee on Ko-fi" src="https://storage.ko-fi.com/cdn/kofi5.png?v=3"></a>
+</p>
+
 ## Overview
 
 A fork of [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches). Every upstream patch is here and I keep merging upstream, plus a few things I wanted for myself. Those are listed below; the upstream list is folded at the bottom.
@@ -20,13 +25,14 @@ A fork of [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-pat
 
 Make your own sticker packs from your own images. They show up in Gboard's Stickers tab next to the official ones.
 
-- Add PNG, WebP, JPEG or GIF images, a bunch at a time. Sharing from Google Photos or another app works too.
+- Add PNG, WebP, JPEG or GIF images, a bunch at a time. Sharing from Google Photos or another app works too. GIF and WebP up to 512 px and 1 MB stay animated.
 - Built-in editor: remove a plain background, round the corners, add an outline. The original is kept, so you can always change your mind later. You can edit several stickers at once.
 - Set default edits per pack, e.g. a white outline on everything you add.
 - Drag to reorder stickers and packs, pick a cover, hide a pack from the keyboard without deleting it.
 - Export a pack as a ZIP, or **Export all packs** into one ZIP as a backup.
 - Import those ZIPs back, WhatsApp `.wastickers` files, or just a ZIP full of images.
 - Got an image in the clipboard? Select it in edit mode and tap the image button to drop it into a pack.
+- Tap a sticker and give it as many **Tags** as you like, like `cười` and `haha`; tags you used before are one tap away. **Tag stickers** in each pack lists every sticker with its tags, and tagged stickers show a **#** on the grid. Type a matching word and the sticker shows up above the keyboard; tap it to send. Case and accents don't matter.
 
 Heads-up: Messenger only treats images with a transparent background as stickers. Anything else gets sent as a photo, so use Remove background or Outline on photos.
 
@@ -35,6 +41,14 @@ Heads-up: Messenger only treats images with a transparent background as stickers
 Type a shortcut like `;addr`, hit Space, and it turns into your full address. Shortcuts live in **Patches → Keyboard tools → Text Expander**.
 
 You can put `{date}`, `{time}` and `{clipboard}` in the text, and `{cursor}` to say where the cursor ends up. It never fires in password fields, and only the on-screen Space key triggers it.
+
+Each shortcut is added and edited in one dialog, with buttons that insert the variables. **Export shortcuts** and **Import shortcuts** move them to another phone.
+
+While you type, shortcuts that start with your word show up above the keyboard with the start of their text, so you can tap one instead of remembering it exactly.
+
+### Vietnamese Tone Style
+
+Pick where the tone mark goes in words ending in oa, oe and uy: old style `hòa`, `thủy` or new style `hoà`, `thuỷ`. Gboard's own output is kept until you pick one under **Patches → Keyboard Tools & Shortcuts → Vietnamese Tone Style**.
 
 ### Clipboard search
 
@@ -45,6 +59,9 @@ Want only one kind of clip? Add `#link`, `#image` or `#text`, e.g. `#link github
 ### Other differences
 
 - The app is named **GboardHavaem** by default.
+- **Incognito mode** can turn itself on in apps you choose (**Always incognito in these apps**).
+- **More settings → Bug report** saves versions, patched features, settings and recent logs in one text file to attach to an issue. Text settings are saved as their length only.
+- **Snippets & Scripts** has two more examples that rewrite text with Gemini or Claude using your own API key.
 
 <details>
 <summary><b>Patches from the original project</b></summary>
@@ -111,6 +128,12 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
 </details>
 
 <details>
+  <summary><code>Hide Long-Press Accents</code></summary>
+
+  Hide accented Latin letter variants in letter long-press popups while keeping long-press symbols, editing shortcuts, and non-Latin keyboards intact. Supports an optional custom keep list and common language presets.
+</details>
+
+<details>
   <summary><code>Toolbar Editing Buttons</code></summary>
 
   Add editing and cursor buttons such as Select All, Copy, Cut, Paste, Forward Delete,
@@ -123,7 +146,8 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
   <summary><code>Snippets & Scripts</code></summary>
 
   Insert saved text snippets or run JavaScript scripts from a floating panel opened by a
-  toolbar button. Actions can be organized into groups and reordered.
+  toolbar button. Actions can be organized into groups and reordered. Examples include
+  rewriting text with Gemini or Claude using your own API key.
 </details>
 
 <details>
@@ -137,7 +161,7 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
 <details>
   <summary><code>Incognito Mode Toggle</code></summary>
 
-  Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.
+  Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active. Pick apps where Incognito turns on by itself.
 </details>
 
 <details>
@@ -149,7 +173,7 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
 <details>
   <summary><code>Custom Stickers</code></summary>
 
-  Create your own sticker packs from PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab alongside the official packs.
+  Create your own sticker packs from PNG, WebP, JPEG, or GIF images and use them in Gboard's Stickers tab alongside the official packs. Tag stickers to have them suggested above the keyboard when you type a matching word.
 </details>
 
 <details>
@@ -168,6 +192,18 @@ Import custom ZIP themes and beautiful themes from the official Rboard repositor
   <summary><code>Shift + Backspace Forward Delete</code></summary>
 
   Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard.
+</details>
+
+<details>
+  <summary><code>Text Expander</code></summary>
+
+  Type a shortcut and press Space to replace it with longer text you set up. Expansions can use `{date}`, `{time}`, `{clipboard}` and `{cursor}`. Matching shortcuts are suggested above the keyboard while you type, and shortcuts can be exported and imported.
+</details>
+
+<details>
+  <summary><code>Vietnamese Tone Style</code></summary>
+
+  Choose where Vietnamese tone marks go in words ending in oa, oe and uy: old style (hòa, thủy) or new style (hoà, thuỷ).
 </details>
 
 <details>

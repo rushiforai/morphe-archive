@@ -102,6 +102,10 @@ public class GlassTabBarTest {
         Settings.GLASS_TAB_BAR_REFRACT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT.resetToDefault();
         Settings.GLASS_TAB_BAR_TINT_CUSTOM.resetToDefault();
+        Settings.GLASS_TAB_BAR_HIDE_OUTLINE.resetToDefault();
+        Settings.GLASS_TAB_BAR_SIDE_MARGIN.resetToDefault();
+        Settings.GLASS_TAB_BAR_SATURATION.resetToDefault();
+        Settings.GLASS_TAB_BAR_STRETCH.resetToDefault();
         GlassTabBar.animationsOnForTests = null;
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -471,6 +475,85 @@ public class GlassTabBarTest {
             assertTrue(report, report.contains(GlassTabBar.COUNT_NAV_BEHIND));
             assertTrue(report, report.contains(GlassTabBar.COUNT_INSETS_AGAIN));
         }
+    }
+
+    /**
+     * #987: a Xiaomi at density 2.75 with a three-button navigation bar 48 dp tall, then gesture insets of 16
+     * and 24 dp. The pill stays as tall as the bar Instagram laid out, less the 1 dp gap above and under it,
+     * whatever the navigation bar: its height only goes into the room kept under the pill. Font scale 1.3
+     * changes nothing, and the [SCREEN] report's line says each number.
+     */
+    @Test
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-440dpi")
+    public void aXiaomisPillKeepsInstagramsHeightOverEveryNavigationBar() {
+        RuntimeEnvironment.setFontScale(1.3f);
+        try {
+            pillKeepsInstagramsHeight(2.75f, 1.3f);
+        } finally {
+            RuntimeEnvironment.setFontScale(1f);
+        }
+    }
+
+    /** #987: the same at density 3.0, the Xiaomi's other setting and the S22's, at font scale 1.0. */
+    @Test
+    @Config(sdk = 33, qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
+    public void aPillAtTheS22sDensityKeepsInstagramsHeightOverEveryNavigationBar() {
+        pillKeepsInstagramsHeight(3f, 1f);
+    }
+
+    private static void pillKeepsInstagramsHeight(float density, float fontScale) {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+            assertEquals(density, host.density, 0.001f);
+            assertEquals(fontScale, host.activity.getResources().getConfiguration().fontScale, 0.001f);
+            host.controller.pause().resume();
+            host.frame();
+            int instagrams = host.dp(52);
+            int pillHeight = instagrams - 2 * host.dp(GlassTabBar.FIT_GAP_DP);
+            int outer = GlassTabBar.outerPx(host.root.getWidth(), density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
+            int pillWidth = host.root.getWidth() - 2 * outer;
+            for (int navDp : new int[] {48, 16, 24}) {
+                int nav = host.dp(navDp);
+                assertEquals(navDp + " dp: shown in front", 0, GlassTabBar.navBarHeight(nav));
+                host.frame();
+                host.frame();
+                assertEquals(navDp + " dp: the bar makes the room under the pill", instagrams + nav, host.bar.getHeight());
+
+                String line = GlassTabBar.sizeLine(host.bar);
+                assertNotNull(line);
+                assertTrue(line, line.startsWith("glass pill: " + pillWidth + "x" + pillHeight + " px ("
+                        + Math.round(pillWidth / density) + "x50 dp), Instagram's bar " + instagrams + " px (52 dp), bar "
+                        + (instagrams + nav) + " px, room under " + nav + " px, navigation bar "));
+                assertTrue(line, line.endsWith(", density " + ScreenReport.number(density)
+                        + ", font scale " + ScreenReport.number(fontScale)));
+                assertTrue(line, ScreenReport.describe(host.activity).contains(line));
+            }
+        }
+    }
+
+    /**
+     * #987: the [SCREEN] report's glass line, numbers only, at a Xiaomi's 2.75 with a three-button bar, a
+     * gesture bar, none and one the phone can't name, and a bar Instagram gave no fixed height.
+     */
+    @Test
+    public void theGlassLineGivesThePillsNumbers() {
+        assertEquals("buttons", GlassTabBar.navKind(132, 132, true));
+        assertEquals("gesture", GlassTabBar.navKind(44, 0, true));
+        assertEquals("none", GlassTabBar.navKind(0, 0, true));
+        assertEquals("unknown", GlassTabBar.navKind(132, 0, false));
+
+        String xiaomi = GlassTabBar.sizeText(new RectF(57, 3, 1074, 141), 143, 275, 132, 132, "buttons", 2.75f, 1.3f);
+        assertEquals("glass pill: 1017x138 px (370x50 dp), Instagram's bar 143 px (52 dp), bar 275 px, room under 132 px, "
+                + "navigation bar 132 px (48 dp, buttons), density 2.75, font scale 1.30", xiaomi);
+        assertEquals("nothing in it is taken out of a report", xiaomi,
+                app.hushgram.extension.shared.diagnostics.DiagnosticRedactor.redact(xiaomi));
+        assertEquals("glass pill: 972x150 px (324x50 dp), Instagram's bar not fixed, bar 204 px, room under 48 px, "
+                        + "navigation bar 48 px (16 dp, gesture), density 3, font scale 1",
+                GlassTabBar.sizeText(new RectF(54, 3, 1026, 153), -1, 204, 48, 48, "gesture", 3f, 1f));
+        String line = GlassTabBar.sizeText(new RectF(0, 0, 10, 10), 0, 0, 0, 0, "none", 0f, 1f);
+        assertTrue(line, line.startsWith("glass pill: 10x10 px (0x0 dp)"));
+        assertNull("a bar without the glass has no line", GlassTabBar.sizeLine(null));
     }
 
     /**
@@ -925,6 +1008,145 @@ public class GlassTabBarTest {
             String report = String.join("\n", HookStatus.report());
             assertTrue(report, report.contains(GlassTabBar.COUNT_SHEETS_LIFTED));
         } finally {
+            synchronized (ids) {
+                if (previousHolder == null) ids.remove(GlassTabBar.SHEET_HOLDER);
+                else ids.put(GlassTabBar.SHEET_HOLDER, previousHolder);
+                if (previousDimmer == null) ids.remove(GlassTabBar.SHEET_DIMMER);
+                else ids.put(GlassTabBar.SHEET_DIMMER, previousDimmer);
+            }
+        }
+    }
+
+    /**
+     * #906: a sheet the floating pill keeps above the navigation bar stopped there with its background, and
+     * the screen under it showed through the navigation bar. The room under it is now painted in the sheet's
+     * color on the window's overlay, from where the holder cuts the sheet off, and the strip goes with the
+     * sheet. A button in the middle of the sheet's bottom doesn't change the color, a sheet with no opaque
+     * bottom gets no strip, a sheet taller than the holder, as the share sheet is, gets one from the
+     * holder's bottom in the color it shows there, and a paused HushGram gives no room and so no strip.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void theRoomUnderASheetOverTheFloatingPillIsPaintedInTheSheetsColor() {
+        GlassTabBar.resetForTests();
+        HookStatus.clear();
+        int holderId = 0x7f0b0122;
+        int dimmerId = 0x7f0b0124;
+        int full = ViewGroup.LayoutParams.MATCH_PARENT;
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Integer previousHolder;
+        Integer previousDimmer;
+        synchronized (ids) {
+            previousHolder = ids.put(GlassTabBar.SHEET_HOLDER, holderId);
+            previousDimmer = ids.put(GlassTabBar.SHEET_DIMMER, dimmerId);
+        }
+        try (GlassHost host = new GlassHost(Color.WHITE, true, GlassHeight.STANDARD, false, false)) {
+            int nav = host.dp(24);
+            host.controller.pause().resume();
+            host.frame();
+            assertEquals(0, GlassTabBar.navBarHeight(nav));
+            host.frame();
+
+            FrameLayout sheets = new FrameLayout(host.activity);
+            View dimmer = new View(host.activity);
+            dimmer.setId(dimmerId);
+            dimmer.setBackgroundColor(0x66000000);
+            sheets.addView(dimmer, new FrameLayout.LayoutParams(full, full));
+            FrameLayout holder = new FrameLayout(host.activity);
+            holder.setId(holderId);
+            sheets.addView(holder, new FrameLayout.LayoutParams(full, full));
+            host.root.addView(sheets, new FrameLayout.LayoutParams(full, full));
+            for (int i = 0; i < 4; i++) host.frame();
+            assertEquals("the holder stops above the navigation bar", nav, bottomMargin(holder));
+            SheetFoot foot = ReflectionHelpers.getField(host.glass(), "sheetFoot");
+            assertNull("no sheet yet, no strip", foot.shown());
+
+            int color = 0xff262626;
+            FrameLayout sheet = new FrameLayout(host.activity);
+            sheet.setBackgroundColor(color);
+            View button = new View(host.activity);
+            button.setBackgroundColor(0xff0095f6);
+            sheet.addView(button, new FrameLayout.LayoutParams(host.dp(60), host.dp(20), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+            holder.addView(sheet, new FrameLayout.LayoutParams(full, host.dp(60), Gravity.BOTTOM));
+            host.frame();
+            host.frame();
+            Rect strip = foot.shown();
+            assertNotNull("a sheet came up on the room, and the room is painted", strip);
+            int[] at = new int[2];
+            sheets.getLocationInWindow(at);
+            int bottom = at[1] + sheets.getHeight();
+            assertEquals("from the sheet's bottom", bottom - nav, strip.top);
+            assertEquals("down to the foot", bottom, strip.bottom);
+            assertEquals(at[0], strip.left);
+            assertEquals(at[0] + sheets.getWidth(), strip.right);
+            assertEquals("in the sheet's color, not the button's at the middle", color, foot.strip.getColor());
+            View decor = host.activity.getWindow().getDecorView();
+            Bitmap shot = Bitmap.createBitmap(decor.getWidth(), decor.getHeight(), Bitmap.Config.ARGB_8888);
+            decor.draw(new Canvas(shot));
+            assertEquals("the window shows the sheet's color under the sheet", color, shot.getPixel(strip.left + 5, strip.bottom - 2));
+            assertEquals(color, shot.getPixel(strip.centerX(), strip.top + 1));
+
+            sheet.setTranslationY(host.dp(10));
+            host.frame();
+            strip = foot.shown();
+            assertNotNull("a sliding sheet keeps its strip", strip);
+            assertEquals("from the holder's bottom, where the holder cuts the sheet off", bottom - nav, strip.top);
+            assertEquals(bottom, strip.bottom);
+            sheet.setTranslationY(host.dp(60));
+            host.frame();
+            assertNull("a sheet slid out of the holder leaves nothing to cover", foot.shown());
+            sheet.setTranslationY(0f);
+            host.frame();
+            assertNotNull(foot.shown());
+
+            holder.removeView(sheet);
+            host.frame();
+            assertNull("the sheet went, and its strip with it", foot.shown());
+            View clear = new View(host.activity);
+            holder.addView(clear, new FrameLayout.LayoutParams(full, host.dp(60), Gravity.BOTTOM));
+            for (int i = 0; i < SheetFoot.LOOKS + 2; i++) host.frame();
+            assertNull("a see-through sheet gets no strip", foot.shown());
+            holder.removeView(clear);
+            holder.addView(sheet, new FrameLayout.LayoutParams(full, host.dp(60), Gravity.BOTTOM));
+            host.frame();
+            host.frame();
+            assertNotNull(foot.shown());
+
+            // The share sheet is taller than the holder and slides up inside it, so its own bottom is
+            // off the screen. Its strip runs from the holder's bottom, in the color it shows there.
+            holder.removeView(sheet);
+            host.frame();
+            int shareColor = 0xfff0f0fa;
+            FrameLayout share = new FrameLayout(host.activity);
+            share.setBackgroundColor(shareColor);
+            View offScreen = new View(host.activity);
+            offScreen.setBackgroundColor(0xff0095f6);
+            share.addView(offScreen, new FrameLayout.LayoutParams(full, host.dp(40), Gravity.BOTTOM));
+            share.setTranslationY(host.dp(20));
+            holder.addView(share, new FrameLayout.LayoutParams(full, host.dp(2000), Gravity.TOP));
+            host.frame();
+            host.frame();
+            strip = foot.shown();
+            assertNotNull("a sheet taller than the holder gets its strip", strip);
+            sheets.getLocationInWindow(at);
+            bottom = at[1] + sheets.getHeight();
+            assertEquals("from the holder's bottom", bottom - nav, strip.top);
+            assertEquals("down to the foot", bottom, strip.bottom);
+            assertEquals("in the color the sheet shows there, not its own bottom's off the screen", shareColor, foot.strip.getColor());
+            share.setTranslationY(host.dp(2000));
+            host.frame();
+            assertNull("slid below the holder, it leaves nothing to cover", foot.shown());
+
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, report.contains(SheetFoot.COUNT_PAINTED));
+
+            PauseForTests.pause(HushgramPause.Reason.SWITCH);
+            host.frame();
+            host.frame();
+            assertNull("a paused HushGram gives the sheet no room, so no strip", foot.shown());
+        } finally {
+            PauseForTests.resume();
             synchronized (ids) {
                 if (previousHolder == null) ids.remove(GlassTabBar.SHEET_HOLDER);
                 else ids.put(GlassTabBar.SHEET_HOLDER, previousHolder);
@@ -2441,6 +2663,113 @@ public class GlassTabBarTest {
         assertEquals(420 * density, width - 2f * outer, 1f);
     }
 
+    /**
+     * The sheen is a white wash from the pill's top down. It thins with Tint intensity and is gone at 0, so glass
+     * with the tint taken off is even from top to bottom instead of lighter at the top (#875, #841).
+     */
+    @Test
+    public void theSheenThinsWithTheTintAndIsGoneAtZero() {
+        for (boolean dark : new boolean[] {true, false}) {
+            int full = GlassTabBar.sheenTop(dark);
+            assertEquals(full, GlassTabBar.sheenTop(dark, 1f));
+            assertEquals("never stronger than the standard sheen", full, GlassTabBar.sheenTop(dark, 2f));
+            assertEquals(0, Color.alpha(GlassTabBar.sheenTop(dark, 0f)));
+            assertEquals(Math.round(Color.alpha(full) * 0.5f), Color.alpha(GlassTabBar.sheenTop(dark, 0.5f)));
+            assertEquals("still white", full & 0x00ffffff, GlassTabBar.sheenTop(dark, 0.3f) & 0x00ffffff);
+        }
+    }
+
+    /** Slim (#875) takes up to 8dp off each side of the pill, but leaves it at least 34dp tall. */
+    @Test
+    public void aSlimPillIsSlimmerThanCompactButKeepsRoomForAnIcon() {
+        float density = 3f;
+        int gap = 3;
+        int bar = Math.round(52 * density);
+        int slim = GlassTabBar.pillInsetPx(GlassHeight.SLIM, bar, gap, density);
+        assertTrue(slim > GlassTabBar.pillInsetPx(GlassHeight.COMPACT, bar, gap, density));
+        assertEquals(Math.round(8 * density), slim);
+        for (int dp = 20; dp <= 90; dp++) {
+            int height = Math.round(dp * density);
+            int inset = GlassTabBar.pillInsetPx(GlassHeight.SLIM, height, gap, density);
+            assertTrue(dp + "dp", inset >= 0 && inset <= Math.round(8 * density));
+            assertTrue(dp + "dp", inset == 0 || height - 2 * gap - 2 * inset >= 34 * density - 1);
+        }
+        assertEquals("the bar keeps its height", bar, GlassTabBar.barHeightPx(GlassHeight.SLIM, bar, density));
+    }
+
+    /** Extra tall (#875) grows the bar by 16dp, up to 80dp, and never shrinks one already taller. */
+    @Test
+    public void anExtraTallBarGrowsBySixteenDpUpToEighty() {
+        float density = 2f;
+        assertEquals(Math.round(68 * density), GlassTabBar.barHeightPx(GlassHeight.EXTRA_TALL, Math.round(52 * density), density));
+        assertEquals(Math.round(80 * density), GlassTabBar.barHeightPx(GlassHeight.EXTRA_TALL, Math.round(70 * density), density));
+        assertEquals(Math.round(90 * density), GlassTabBar.barHeightPx(GlassHeight.EXTRA_TALL, Math.round(90 * density), density));
+        assertEquals(0, GlassTabBar.pillInsetPx(GlassHeight.EXTRA_TALL, Math.round(52 * density), 3, density));
+    }
+
+    /** Side margin (#875): 100% is the margin the pill always had, 0 runs it to the edges, and more never squeezes it to nothing. */
+    @Test
+    public void theSideMarginSliderScalesTheRoomAtEachSide() {
+        float density = 2.625f;
+        int standard = GlassTabBar.outerPx(1080, density);
+        assertEquals(standard, GlassTabBar.outerPx(1080, density, 100));
+        assertEquals(0, GlassTabBar.outerPx(1080, density, 0));
+        assertEquals(Math.round(standard * 0.5f), GlassTabBar.outerPx(1080, density, 50));
+        assertEquals(Math.round(standard * 2f), GlassTabBar.outerPx(1080, density, 200));
+        assertEquals(Math.round(standard * 3f), GlassTabBar.outerPx(1080, density, 300));
+        assertTrue(GlassTabBar.outerPx(2560, 2f) * 3 > Math.round(2560 * 0.375f));
+        assertEquals("a wide screen's pill keeps a quarter of the width", Math.round(2560 * 0.375f),
+                GlassTabBar.outerPx(2560, 2f, 300));
+        assertEquals(0, GlassTabBar.outerPx(1080, density, -20));
+        assertEquals(100, (int) Settings.GLASS_TAB_BAR_SIDE_MARGIN.defaultValue);
+    }
+
+    /** Color saturation (#875): 150% is the boost the blur always had, 100 leaves colors alone, 0 is grey. */
+    @Test
+    public void colorSaturationIsAShareOfTheColors() {
+        assertEquals(1.5f, GlassTabBar.saturation(Settings.GLASS_TAB_BAR_SATURATION.defaultValue), 0f);
+        assertEquals(1f, GlassTabBar.saturation(100), 0f);
+        assertEquals(0f, GlassTabBar.saturation(0), 0f);
+        assertEquals(0f, GlassTabBar.saturation(-5), 0f);
+        assertEquals(3f, GlassTabBar.saturation(400), 0f);
+    }
+
+    /** Hide the pill's outline (#875) starts off, and the outline shows until it's on. */
+    @Test
+    public void thePillKeepsItsOutlineUntilHideTheOutlineIsOn() {
+        assertEquals(Boolean.FALSE, Settings.GLASS_TAB_BAR_HIDE_OUTLINE.defaultValue);
+        Settings.GLASS_TAB_BAR.save(true);
+        assertTrue(GlassTabBar.outlined());
+        Settings.GLASS_TAB_BAR_HIDE_OUTLINE.save(true);
+        assertFalse(GlassTabBar.outlined());
+        Settings.GLASS_TAB_BAR.save(false);
+        assertTrue("with the glass tab bar off the row isn't there to count", GlassTabBar.outlined());
+    }
+
+    /**
+     * Stretch between tabs (#912): the bubble draws out most halfway between two tabs and is whole as it leaves
+     * and as it lands, and on the spring's way back past the tab.
+     */
+    @Test
+    public void theBubbleStretchesMostHalfwayAndIsWholeAtEachEnd() {
+        assertEquals(0f, GlassTabBar.stretchShare(0f), 0f);
+        assertEquals(0f, GlassTabBar.stretchShare(1f), 0f);
+        assertEquals(0f, GlassTabBar.stretchShare(1.1f), 0f);
+        assertEquals(0f, GlassTabBar.stretchShare(Float.NaN), 0f);
+        assertEquals(GlassTabBar.STRETCH_SHARE, GlassTabBar.stretchShare(0.5f), 1e-6f);
+        assertTrue(GlassTabBar.stretchShare(0.25f) > 0f && GlassTabBar.stretchShare(0.25f) < GlassTabBar.STRETCH_SHARE);
+        assertEquals(GlassTabBar.stretchShare(0.25f), GlassTabBar.stretchShare(0.75f), 1e-6f);
+
+        assertEquals(Boolean.FALSE, Settings.GLASS_TAB_BAR_STRETCH.defaultValue);
+        assertFalse(GlassTabBar.stretches());
+        Settings.GLASS_TAB_BAR.save(true);
+        Settings.GLASS_TAB_BAR_LIQUID.save(true);
+        Settings.GLASS_TAB_BAR_STRETCH.save(true);
+        assertTrue(GlassTabBar.stretches());
+        Settings.GLASS_TAB_BAR_LIQUID.save(false);
+        assertFalse("it's the liquid bubble's", GlassTabBar.stretches());
+    }
+
     /** With the phone's animations off, a slide that starts now is already over, so the capsule jumps. */
     @Test
     public void withAnimationsOffTheCapsuleJumpsToTheNewTab() {
@@ -2678,6 +3007,72 @@ public class GlassTabBarTest {
                 glass.hold((first.getLeft() + first.getRight()) / 2f);
                 try (Pixels ignored = host.background()) { }
                 assertEquals("animations off, it grows at once", 1f, (float) ReflectionHelpers.getField(pill, "holdNow"), 0.001f);
+            }
+        }
+    }
+
+    /** #912: a tap's slide grows the lens from nothing to full mid-slide and back, and only inside the slide. */
+    @Test
+    public void aTapsSlideGrowsTheLensAndEasesItBack() {
+        long slide = GlassTabBar.SLIDE_MS;
+        assertEquals("before the slide", 0f, GlassTabBar.tapLens(0), 0f);
+        assertEquals("a clock behind", 0f, GlassTabBar.tapLens(-30), 0f);
+        assertEquals("full mid-slide", 1f, GlassTabBar.tapLens(slide / 2), 0.001f);
+        assertEquals("over", 0f, GlassTabBar.tapLens(slide), 0f);
+        assertEquals("long over", 0f, GlassTabBar.tapLens(GlassTabBar.SPRING_MS), 0f);
+        float last = 0f;
+        for (long t = 10; t <= slide / 2; t += 10) {
+            float now = GlassTabBar.tapLens(t);
+            assertTrue(t + " ms grows", now >= last && now <= 1f);
+            last = now;
+        }
+        for (long t = slide / 2 + 10; t < slide; t += 10) {
+            float now = GlassTabBar.tapLens(t);
+            assertTrue(t + " ms eases back", now <= last && now >= 0f);
+            last = now;
+        }
+    }
+
+    /**
+     * #912: with Glass lens under your finger on, tapping another tab grows the liquid bubble into the lens on its
+     * way there, as big as a held finger grows it, and it lands at its rest size. With the switch off the tap's
+     * slide only swells it by {@link GlassTabBar#BUBBLE_SWELL}, as before.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aTapGrowsTheBubbleIntoTheLensOnItsWayWithGlassLensUnderYourFinger() {
+        for (boolean on : new boolean[]{true, false}) {
+            GlassTabBar.animationsOnForTests = true;
+            try (GlassHost host = new GlassHost(Color.BLACK, true, GlassHeight.STANDARD, false, false)) {
+                String where = on ? "on" : "off";
+                Settings.GLASS_TAB_BAR_LIQUID.save(true);
+                Settings.GLASS_TAB_BAR_HOLD_LENS.save(on);
+                assertTrue(host.bar.getChildAt(0).performClick());
+                GlassTabBar.apply(host.activity);
+                host.frame();
+                Object pill = host.bar.getBackground();
+                RectF capsule = ReflectionHelpers.getField(pill, "capsule");
+                try (Pixels ignored = host.background()) { }
+                settle(pill, GlassTabBar.SLIDE_MS * 4);
+                try (Pixels ignored = host.background()) { }
+                float rest = capsule.height();
+                assertEquals(where + ": at rest", 0f, (float) ReflectionHelpers.getField(pill, "lensNow"), 0f);
+
+                assertTrue(host.bar.getChildAt(3).performClick());
+                try (Pixels ignored = host.background()) { }
+                settle(pill, GlassTabBar.SLIDE_MS / 2);
+                try (Pixels ignored = host.background()) { }
+                float lens = ReflectionHelpers.getField(pill, "lensNow");
+                float swollen = (1f + GlassTabBar.BUBBLE_SWELL) * (on ? 1f + GlassTabBar.HOLD_SWELL : 1f);
+                assertEquals(where + ": the lens mid-slide", on ? 1f : 0f, lens, 0.01f);
+                assertEquals(where + ": its size mid-slide", rest * swollen, capsule.height(), 1f);
+                assertEquals(where + ": no finger held it", 0f, (float) ReflectionHelpers.getField(pill, "holdNow"), 0f);
+
+                settle(pill, GlassTabBar.SLIDE_MS * 4);
+                try (Pixels ignored = host.background()) { }
+                assertEquals(where + ": eased back", 0f, (float) ReflectionHelpers.getField(pill, "lensNow"), 0f);
+                assertEquals(where + ": landed at its rest size", rest, capsule.height(), 0.5f);
             }
         }
     }
@@ -4355,6 +4750,22 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #843: Run Reels behind the tab bar keeps a reel shorter than its viewer centred on the whole screen, auto-hide
+     * or not, so a whole reel on a tall phone isn't lifted a slot's height clear of the pill. Only a Reels auto-hide
+     * on its own lifts it to where the slot would put it (#450).
+     */
+    @Test
+    public void runReelsBehindTheTabBarLeavesAShortReelCentred() {
+        assertFalse("the switch", GlassTabBar.reelsMediaLifted(true, GlassReelsHide.NEVER));
+        assertFalse("the switch with no hide saved", GlassTabBar.reelsMediaLifted(true, null));
+        assertFalse("the switch and an auto-hide", GlassTabBar.reelsMediaLifted(true, GlassReelsHide.THREE_SECONDS));
+        assertTrue("an auto-hide alone", GlassTabBar.reelsMediaLifted(false, GlassReelsHide.THREE_SECONDS));
+        assertTrue(GlassTabBar.reelsMediaLifted(false, GlassReelsHide.EIGHT_SECONDS));
+        assertFalse("neither", GlassTabBar.reelsMediaLifted(false, GlassReelsHide.NEVER));
+        assertFalse(GlassTabBar.reelsMediaLifted(false, null));
+    }
+
+    /**
      * #450: a 1920 pixel reel centred in a 2260 pixel viewer that runs behind a 250 pixel slot sat 125
      * pixels lower than in the 2010 pixel viewer stopped at the slot. A 250 margin puts it back. A reel
      * with only 100 pixels to spare rises by those and no further, a reel filling the viewer or laid
@@ -4575,6 +4986,55 @@ public class GlassTabBarTest {
     }
 
     /**
+     * #903: Seek bar right above the gesture line takes the pill's lift and the seek bar's room down to the
+     * navigation bar alone, together, so neither adds to the other's.
+     */
+    @Test
+    public void onTheGestureLineThePillAndTheRoomStopAtTheNavigationBar() {
+        Settings.REEL_SEEK_ON_GESTURE_LINE.save(true);
+        try {
+            int lift = GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63);
+            assertEquals("past the bar alone", 48, lift);
+            int room = ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "liftFor",
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600 - lift),
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600),
+                    ReflectionHelpers.ClassParameter.from(int.class, ReelSeekRoom.strip(48, 64, 63)));
+            assertEquals("the room has nothing to add", 0, room);
+            assertEquals("a phone reporting no bar keeps the gesture area", 64,
+                    GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 0, 64, 63));
+        } finally {
+            Settings.REEL_SEEK_ON_GESTURE_LINE.resetToDefault();
+        }
+        assertEquals("off again", 64, GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63));
+    }
+
+    /**
+     * #956: Gap above the gesture line raises the pill's lift and the seek bar's room together by as many dp,
+     * and only with Seek bar right above the gesture line on and a navigation bar reported.
+     */
+    @Test
+    public void theGapAboveTheGestureLineRaisesThePillAndTheRoomTogether() {
+        int gap = Math.round(8 * android.content.res.Resources.getSystem().getDisplayMetrics().density);
+        Settings.REEL_SEEK_GESTURE_GAP.save(8);
+        try {
+            assertEquals("the switch off leaves the gap out", 64, GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63));
+            Settings.REEL_SEEK_ON_GESTURE_LINE.save(true);
+            int lift = GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 48, 64, 63);
+            assertEquals("the bar and the gap", 48 + gap, lift);
+            int room = ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "liftFor",
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600 - lift),
+                    ReflectionHelpers.ClassParameter.from(int.class, 1600),
+                    ReflectionHelpers.ClassParameter.from(int.class, ReelSeekRoom.strip(48, 64, 63)));
+            assertEquals("the room has nothing to add", 0, room);
+            assertEquals("a phone reporting no bar keeps the gesture area alone", 64,
+                    GlassTabBar.intoTheSeekBarsStrip(1600, 1600, 0, 64, 63));
+        } finally {
+            Settings.REEL_SEEK_ON_GESTURE_LINE.resetToDefault();
+            Settings.REEL_SEEK_GESTURE_GAP.resetToDefault();
+        }
+    }
+
+    /**
      * #466, #467: with a Reels auto-hide the reel runs behind the pill, so it keeps one size as the pill
      * slides instead of growing into its slot, and leaves no black band while it's away (#335).
      */
@@ -4741,7 +5201,8 @@ public class GlassTabBarTest {
                 ReflectionHelpers.ClassParameter.from(int.class, 48));
         ReflectionHelpers.callStaticMethod(ReelSeekRoom.class, "along",
                 ReflectionHelpers.ClassParameter.from(View.class, row), ReflectionHelpers.ClassParameter.from(int.class, info));
-        assertEquals("the room lifted the row", -48f, row.getTranslationY(), 0f);
+        float mark = ReflectionHelpers.getStaticField(ReelSeekRoom.class, "MARK");
+        assertEquals("the room lifted the row", mark - 48f, row.getTranslationY(), 0f);
         assertEquals("and scrolled the caption", 48, caption.getScrollY());
         assertFalse("the room's lift is the pill's to take", GlassTabBar.othersTranslation(row, null));
         assertFalse("and so is the caption's scroll", GlassTabBar.othersScroll(caption, null));

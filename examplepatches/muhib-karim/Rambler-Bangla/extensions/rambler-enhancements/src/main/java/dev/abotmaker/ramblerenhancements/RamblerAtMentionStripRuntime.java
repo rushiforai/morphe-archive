@@ -13,6 +13,7 @@ import android.content.Context;
 import android.inputmethodservice.InputMethodService;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -116,11 +117,11 @@ public final class RamblerAtMentionStripRuntime {
     private static WeakReference<InputMethodService> activeService = new WeakReference<>(null);
     private static WeakReference<Object> activeInputBundle = new WeakReference<>(null);
     private static boolean sensitiveSession;
+    private static boolean emailFieldSession;
     private static boolean nativeSuggestionsActive;
     private static String lastNativeRenderKey;
     private static final Set<String> sessionLearnedKeys = new HashSet<String>();
     private static String pendingToken;
-    private static boolean pendingEmailContext;
     private static int pendingBeforeLen = -1;
     // Cursor text snapshot the strip was last re-cased for (see stripCaseContextIsStale).
     private static String stripCaseContext;
@@ -144,6 +145,7 @@ public final class RamblerAtMentionStripRuntime {
 
     public static void onInputViewStarted(Object receiver, EditorInfo info) {
         try {
+            RamblerTextPipeline.preloadBanglaEnginesAsync();
             if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
                 return;
             }
@@ -153,15 +155,36 @@ public final class RamblerAtMentionStripRuntime {
             flushPendingToken(service);
             boolean sensitive = RamblerTextPipeline.isSensitiveOrIncognitoField(info)
                     || isNumericOnlyField(info);
+            boolean emailField = !sensitive && isEmailInputField(info);
             synchronized (LOCK) {
                 activeService = new WeakReference<>(service);
                 sensitiveSession = sensitive;
+                emailFieldSession = emailField;
                 nativeSuggestionsActive = false;
                 lastNativeRenderKey = null;
                 sessionLearnedKeys.clear();
                 clearPendingLocked();
             }
             clearStripCaseState();
+        } catch (Throwable ignored) {
+            // Never disrupt Gboard.
+        }
+    }
+
+    public static void onInputViewFinished(Object receiver) {
+        try {
+            if (!RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
+                return;
+            }
+            InputMethodService service = receiver instanceof InputMethodService ims
+                    ? ims
+                    : null;
+            if (service == null) {
+                synchronized (LOCK) {
+                    service = activeService.get();
+                }
+            }
+            flushPendingToken(service);
         } catch (Throwable ignored) {
             // Never disrupt Gboard.
         }
@@ -216,6 +239,7 @@ public final class RamblerAtMentionStripRuntime {
                 activeService.clear();
                 activeInputBundle.clear();
                 sensitiveSession = false;
+                emailFieldSession = false;
                 nativeSuggestionsActive = false;
                 lastNativeRenderKey = null;
                 sessionLearnedKeys.clear();
@@ -241,10 +265,12 @@ public final class RamblerAtMentionStripRuntime {
             }
             InputMethodService service;
             boolean sensitive;
+            boolean emailField;
             synchronized (LOCK) {
                 activeInputBundle = new WeakReference<>(inputBundle);
                 service = activeService.get();
                 sensitive = sensitiveSession;
+                emailField = emailFieldSession;
             }
             if (hasCandidates || sensitive || service == null
                     || !isStripFeatureActive(service)) {
@@ -277,10 +303,12 @@ public final class RamblerAtMentionStripRuntime {
             }
             InputMethodService service;
             boolean sensitive;
+            boolean emailField;
             synchronized (LOCK) {
                 activeInputBundle = new WeakReference<>(inputBundle);
                 service = activeService.get();
                 sensitive = sensitiveSession;
+                emailField = emailFieldSession;
             }
             if (sensitive || service == null || !isStripFeatureActive(service)) {
                 return false;
@@ -327,7 +355,7 @@ public final class RamblerAtMentionStripRuntime {
                 return true;
             }
 
-            ResolvedCandidates resolved = resolveCandidates(service, before, after, limit);
+            ResolvedCandidates resolved = resolveCandidates(service, before, after, limit, emailField);
             if (resolved == null || resolved.specs.isEmpty()) {
                 synchronized (LOCK) {
                     nativeSuggestionsActive = false;
@@ -420,10 +448,15 @@ public final class RamblerAtMentionStripRuntime {
                 }
                 return;
             }
+            boolean emailField;
+            synchronized (LOCK) {
+                emailField = emailFieldSession;
+            }
             boolean committed = false;
+            CharSequence beforeCursor = null;
+            int deleteCount = -1;
             if (ic != null) {
-                CharSequence beforeCursor = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
-                int deleteCount = -1;
+                beforeCursor = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
                 if (tag.isShortcut) {
                     RamblerSwiftKeyShortcutsStore.ActiveMatch m =
                             RamblerSwiftKeyShortcutsStore.matchBeforeCursor(service, beforeCursor, 1);
@@ -432,7 +465,7 @@ public final class RamblerAtMentionStripRuntime {
                     }
                 } else {
                     RamblerAtMentionStore.ActivePrefix current =
-                            RamblerAtMentionStore.extractActivePrefix(beforeCursor);
+                            RamblerAtMentionStore.extractActivePrefix(beforeCursor, emailField);
                     if (current != null) {
                         deleteCount = current.deleteCount;
                     }
@@ -454,6 +487,17 @@ public final class RamblerAtMentionStripRuntime {
             }
             if (!tag.isShortcut) {
                 RamblerAtMentionStore.recordToken(service, tag.token);
+                if (committed && tag.emailDomainContext
+                        && beforeCursor != null && deleteCount > 0
+                        && beforeCursor.length() >= deleteCount) {
+                    String completedBefore = beforeCursor
+                            .subSequence(0, beforeCursor.length() - deleteCount).toString()
+                            + tag.token;
+                    String fullEmail = RamblerAtMentionStore.extractPendingToken(completedBefore);
+                    if (fullEmail != null && RamblerAtMentionStore.isValidFullEmail(fullEmail)) {
+                        RamblerAtMentionStore.recordToken(service, fullEmail);
+                    }
+                }
             }
         } finally {
             synchronized (LOCK) {
@@ -759,10 +803,12 @@ public final class RamblerAtMentionStripRuntime {
 
     private static void refreshNativeStrip(InputMethodService service) {
         try {
+            boolean emailField;
             synchronized (LOCK) {
                 if (sensitiveSession || activeService.get() != service) {
                     return;
                 }
+                emailField = emailFieldSession;
             }
             if (!isStripFeatureActive(service)) {
                 return;
@@ -803,11 +849,19 @@ public final class RamblerAtMentionStripRuntime {
                 List<String> completed = RamblerAtMentionStore.extractCompletedTokens(beforeStr);
                 if (!completed.isEmpty()) {
                     int searchFrom = 0;
+                    int prevPos = 0;
+                    String prevToken = null;
                     for (String token : completed) {
-                        int pos = beforeStr.indexOf(token, searchFrom);
+                        int from = (prevToken != null && token.startsWith("@")
+                                && prevToken.endsWith(token))
+                                ? prevPos
+                                : searchFrom;
+                        int pos = beforeStr.indexOf(token, from);
                         if (pos >= 0) {
-                            searchFrom = pos + token.length();
+                            prevPos = pos;
+                            searchFrom = Math.max(searchFrom, pos + token.length());
                         }
+                        prevToken = token;
                         String learnedKey = token.toLowerCase(Locale.US) + "#" + pos;
                         boolean isNew;
                         synchronized (LOCK) {
@@ -818,12 +872,10 @@ public final class RamblerAtMentionStripRuntime {
                         }
                     }
                 }
-                RamblerAtMentionStore.ActivePrefix pending =
-                        RamblerAtMentionStore.extractActivePrefix(beforeStr);
+                String pending = RamblerAtMentionStore.extractPendingToken(beforeStr);
                 synchronized (LOCK) {
                     if (pending != null) {
-                        pendingToken = pending.prefix;
-                        pendingEmailContext = pending.emailDomainContext;
+                        pendingToken = pending;
                         pendingBeforeLen = beforeStr.length();
                     } else {
                         clearPendingLocked();
@@ -833,7 +885,8 @@ public final class RamblerAtMentionStripRuntime {
 
             // 2. Resolve SwiftKey strip-casing, text-expansion shortcuts, @/email/digit candidates.
             ResolvedCandidates resolved = resolveCandidates(
-                    service, beforeStr, ic.getTextAfterCursor(TEXT_LOOKBACK, 0), MAX_CANDIDATES);
+                    service, beforeStr, ic.getTextAfterCursor(TEXT_LOOKBACK, 0), MAX_CANDIDATES,
+                    emailField);
             if (resolved == null || resolved.specs.isEmpty()) {
                 boolean wasShowing;
                 synchronized (LOCK) {
@@ -867,9 +920,13 @@ public final class RamblerAtMentionStripRuntime {
         if (ic == null) {
             return false;
         }
+        boolean emailField;
+        synchronized (LOCK) {
+            emailField = emailFieldSession;
+        }
         CharSequence before = ic.getTextBeforeCursor(TEXT_LOOKBACK, 0);
         ResolvedCandidates resolved = resolveCandidates(
-                service, before, ic.getTextAfterCursor(TEXT_LOOKBACK, 0), 1);
+                service, before, ic.getTextAfterCursor(TEXT_LOOKBACK, 0), 1, emailField);
         return resolved != null && !resolved.specs.isEmpty();
     }
 
@@ -892,6 +949,24 @@ public final class RamblerAtMentionStripRuntime {
                 || cls == android.text.InputType.TYPE_CLASS_PHONE;
     }
 
+    private static boolean isEmailInputField(EditorInfo info) {
+        if (info == null) {
+            return false;
+        }
+        int cls = info.inputType & InputType.TYPE_MASK_CLASS;
+        int var = info.inputType & InputType.TYPE_MASK_VARIATION;
+        if (cls == InputType.TYPE_CLASS_TEXT
+                && (var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                        || var == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS)) {
+            return true;
+        }
+        if (info.hintText != null) {
+            String hint = info.hintText.toString().toLowerCase(Locale.US);
+            return hint.contains("email") || hint.contains("e-mail");
+        }
+        return false;
+    }
+
     /** Called by SwiftKey Mode when the mirrored Shift state changes; forces a strip refresh. */
     public static void refreshForStripCaseChange(InputMethodService service) {
         if (service == null || !RamblerDynamicConfig.FEATURE_AT_MENTION_SUGGESTIONS) {
@@ -910,7 +985,11 @@ public final class RamblerAtMentionStripRuntime {
     }
 
     private static ResolvedCandidates resolveCandidates(
-            Context context, CharSequence beforeCursor, CharSequence afterCursor, int limit) {
+            Context context,
+            CharSequence beforeCursor,
+            CharSequence afterCursor,
+            int limit,
+            boolean emailField) {
         if (context == null || beforeCursor == null || beforeCursor.length() == 0 || limit <= 0) {
             return null;
         }
@@ -956,7 +1035,7 @@ public final class RamblerAtMentionStripRuntime {
             return null;
         }
         RamblerAtMentionStore.ActivePrefix active =
-                RamblerAtMentionStore.extractActivePrefix(beforeCursor);
+                RamblerAtMentionStore.extractActivePrefix(beforeCursor, emailField);
         if (active == null) {
             return null;
         }
@@ -1133,26 +1212,21 @@ public final class RamblerAtMentionStripRuntime {
 
     private static void clearPendingLocked() {
         pendingToken = null;
-        pendingEmailContext = false;
         pendingBeforeLen = -1;
     }
 
     private static void flushPendingToken(Context context) {
         String toLearn;
-        boolean emailCtx;
         synchronized (LOCK) {
             if (sensitiveSession) {
                 clearPendingLocked();
                 return;
             }
             toLearn = pendingToken;
-            emailCtx = pendingEmailContext;
             clearPendingLocked();
         }
-        if (context != null && toLearn != null
-                && RamblerAtMentionStore.isEnabled(context)
-                && RamblerAtMentionStore.isValidPendingTokenForCommit(toLearn, emailCtx)) {
-            RamblerAtMentionStore.recordToken(context, toLearn);
+        if (context != null && toLearn != null && RamblerAtMentionStore.isEnabled(context)) {
+            RamblerAtMentionStore.recordPendingToken(context, toLearn);
         }
     }
 

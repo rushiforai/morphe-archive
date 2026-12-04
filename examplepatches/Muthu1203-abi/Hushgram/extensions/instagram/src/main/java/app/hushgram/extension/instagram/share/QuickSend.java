@@ -7,6 +7,9 @@ package app.hushgram.extension.instagram.share;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -20,6 +23,7 @@ import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.Logger;
 import app.hushgram.extension.shared.Utils;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
+import app.hushgram.extension.shared.settings.HushgramPause;
 
 /**
  * More people in the row a long press on a post's Share button opens (discussion #811). Instagram
@@ -57,7 +61,41 @@ public final class QuickSend {
     /** The bar the faces sit on. */
     static final String BAR = "quick_send_popup_window";
 
+    /**
+     * What the Diagnostics line for Hide group buttons on the share sheet counts about a hold on Share
+     * (#889), so a report from a phone without the row says how far its holds got: what Instagram's
+     * row test answered and what the switch made of it, what stopped a hold on a post before the row,
+     * where the row took its people from, and whether it opened. Fixed text, no people.
+     */
+    static final String TEST_YES = "row test said yes";
+    static final String TEST_TURNED_ON = "row test turned on";
+    static final String TEST_NO = "row test said no";
+    static final String UPDATE_PROMPT = "post hold showed the update prompt";
+    static final String FEED_BUSY = "post hold turned away by the feed";
+    static final String REACHED_ROW = "hold reached the row";
+    static final String KEPT_ROW = "hold found a kept row";
+    static final String LET_GO = "kept row let go";
+    static final String FROM_SHEET = "row people from the share sheet";
+    static final String FETCHED = "row people fetched";
+    static final String OPENED = "row opened";
+    static final String NEVER_OPENED = "row never opened";
+    /** Instagram's server tests on the way to the row, by id, for the log. */
+    static final String ROW_TEST = "2081039400000e7e";
+    static final String FETCH_TEST = "810f0c00005436";
+    /** How long after a row is built the log and Diagnostics call it never opened. */
+    static final long OPEN_CHECK_MS = 5000;
+
     private static boolean logged;
+    /** Whether the log has said the switch turned the row on, and that a hold reached the row, once each. */
+    private static boolean turnedOn;
+    private static boolean reached;
+    /** Whether the log has said Instagram's test said yes, and that it said no and the switch left it, once each. */
+    private static boolean saidYes;
+    private static boolean leftNo;
+    /** How long a row Instagram just started may wait for its people before a hold lets it go. */
+    static final long LOADING_MS = 2000;
+    /** When the newest hold went on to build a row, in uptime milliseconds, zero before the first. */
+    private static long built;
     /** The layout the newest popup was made from, for the copies its extra slots come from. */
     private static int layout;
     /** How many faces the newest popup had slots for, {@link #MOST} until one is made. */
@@ -67,6 +105,187 @@ public final class QuickSend {
     private static final int[] labelIds = new int[MOST];
 
     private QuickSend() { }
+
+    /**
+     * Injected after each read of Instagram's server test that gives an account the row a long press
+     * on Share opens (#889), with the test's answer: yes while Turn on Hold Share to send is on, and
+     * Instagram's own answer while it's off, paused, before the settings are ready or when anything
+     * goes wrong, so an account that already has the row keeps it. Never throws.
+     */
+    public static boolean enabled(int answer) {
+        boolean instagram = answer != 0;
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (instagram) {
+                count(TEST_YES);
+                if (!saidYes) {
+                    saidYes = true;
+                    Logger.printDebug(() -> "Quick send: Instagram's row test " + ROW_TEST + " said yes");
+                }
+                return true;
+            }
+            if (!switchedOn()) {
+                count(TEST_NO);
+                if (!leftNo) {
+                    leftNo = true;
+                    Logger.printDebug(() -> "Quick send: Instagram's row test " + ROW_TEST + " said no, left as is");
+                }
+                return false;
+            }
+            count(TEST_TURNED_ON);
+            if (!turnedOn) {
+                turnedOn = true;
+                Logger.printDebug(() -> "Quick send: turned on the hold row Instagram's test " + ROW_TEST + " leaves off");
+            }
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send test", failure);
+            return instagram;
+        }
+    }
+
+    /**
+     * Injected where Instagram starts the row a hold on Share opens, for posts, reels and stories
+     * (#889), with the row it kept from the last hold. Instagram builds no new row while it keeps
+     * one, and only closing a row lets it go, but a row it had nobody to show in never opens, so it's
+     * never closed and every hold after it does nothing until Instagram restarts. A row left showing
+     * on a screen that's gone is kept the same way. With Turn on Hold Share to send on, a kept row
+     * that isn't on screen is let go, so this hold builds a new one, unless the last one was built
+     * under {@link #LOADING_MS} ago and may still be waiting for its people; otherwise, paused, before
+     * the settings are ready or when anything goes wrong, the kept row comes back as it was. Never
+     * throws.
+     */
+    public static PopupWindow keptRow(PopupWindow kept) {
+        return keptRowAt(kept, SystemClock.uptimeMillis());
+    }
+
+    /** {@link #keptRow} at [now], in uptime milliseconds. */
+    static PopupWindow keptRowAt(PopupWindow kept, long now) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            count(REACHED_ROW);
+            if (!reached) {
+                reached = true;
+                Logger.printDebug(() -> "Quick send: a hold on Share reached Instagram's row");
+            }
+            if (kept == null) {
+                built = now;
+                return null;
+            }
+            if (onScreen(kept) || !switchedOn() || (built != 0 && now - built < LOADING_MS)) {
+                count(KEPT_ROW);
+                Logger.printDebug(() -> "Quick send: Instagram still keeps the last row, so this hold opens nothing");
+                return kept;
+            }
+            count(LET_GO);
+            Logger.printDebug(() -> "Quick send: let go of a row that never opened, so this hold builds a new one");
+            built = now;
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send row", failure);
+            return kept;
+        }
+    }
+
+    /** Whether [row] is open on a screen that's still there: shown and not yet closed, and in a window. */
+    private static boolean onScreen(PopupWindow row) {
+        View content = row.getContentView();
+        return row.isShowing() && content != null && content.isAttachedToWindow();
+    }
+
+    /** Whether Turn on Hold Share to send is on, read only once the settings are ready and never while paused. */
+    private static boolean switchedOn() {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && Settings.QUICK_SEND.get();
+    }
+
+    /**
+     * Injected in the long press on a post's Share button (#889) after Instagram asks whether to show
+     * its prompt to update the app instead of the row, with the answer, which it passes on unchanged:
+     * yes ends that hold at the prompt. The same question is asked by the share sheet and other
+     * screens, so it's only counted here. Never throws.
+     */
+    public static int updateDialog(int answer) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (answer != 0) {
+                count(UPDATE_PROMPT);
+                Logger.printDebug(() -> "Quick send: a hold on a post's Share showed Instagram's update prompt instead of the row");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send update prompt", failure);
+        }
+        return answer;
+    }
+
+    /**
+     * Injected in the long press on a post's Share button (#889) after it reads the feed's own flag
+     * that turns a hold away, which the drag over the row reads too, with the flag, which it passes
+     * on unchanged: set, the hold ends there. Never throws.
+     */
+    public static int pageAway(int answer) {
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            if (answer != 0) {
+                count(FEED_BUSY);
+                Logger.printDebug(() -> "Quick send: the feed turned a hold on a post's Share away before the row test");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send feed", failure);
+        }
+        return answer;
+    }
+
+    /**
+     * Injected where the row's builder reads Instagram's server test {@link #FETCH_TEST} (#889),
+     * with its answer, which it passes on unchanged: yes fetches the row's people after the hold, no
+     * takes them off the top of the share sheet's list. A row with nobody in it never opens. Never
+     * throws.
+     */
+    public static boolean fetched(int answer) {
+        boolean fetch = answer != 0;
+        try {
+            HookStatus.invoked(FamilyNames.SHARE_SHEET);
+            count(fetch ? FETCHED : FROM_SHEET);
+            Logger.printDebug(() -> "Quick send: test " + FETCH_TEST + " said " + (fetch
+                    ? "yes, so the row fetches its people after the hold"
+                    : "no, so the row takes its people from the top of the share sheet's list"));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send people", failure);
+        }
+        return fetch;
+    }
+
+    /** Counts [what] on the Diagnostics line of the share sheet's family. */
+    private static void count(String what) {
+        HookStatus.counted(FamilyNames.SHARE_SHEET, what);
+    }
+
+    /**
+     * Counts whether a row Instagram just built opens, which it does only once it has people for it:
+     * when its content goes into a window, or not within {@link #OPEN_CHECK_MS}.
+     */
+    private static void watch(PopupWindow popup) {
+        View content = popup.getContentView();
+        if (content == null) return;
+        boolean[] opened = new boolean[1];
+        content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                view.removeOnAttachStateChangeListener(this);
+                opened[0] = true;
+                count(OPENED);
+                Logger.printDebug(() -> "Quick send: the row opened");
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) { }
+        });
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (opened[0]) return;
+            count(NEVER_OPENED);
+            Logger.printDebug(() -> "Quick send: the row never opened; Instagram opens it only once it has people for it");
+        }, OPEN_CHECK_MS);
+    }
 
     /**
      * How many people the row shows where Instagram shows [stock]: [stock] while the switch is off,
@@ -103,6 +322,11 @@ public final class QuickSend {
      * can't be found, so the row is never asked for a face it has no slot for. Never throws.
      */
     public static int addSlots(PopupWindow popup, int faces) {
+        try {
+            watch(popup);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.SHARE_SHEET, "quick send watch", failure);
+        }
         if (faces <= STOCK) return faces;
         int made = STOCK;
         try {
@@ -176,6 +400,11 @@ public final class QuickSend {
         layout = 0;
         room = MOST;
         logged = false;
+        turnedOn = false;
+        reached = false;
+        saidYes = false;
+        leftNo = false;
+        built = 0;
         Arrays.fill(avatarIds, 0);
         Arrays.fill(labelIds, 0);
     }

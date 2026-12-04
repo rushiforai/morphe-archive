@@ -99,7 +99,7 @@ public class SettingsVisualCaptureTest {
         RuntimeEnvironment.setFontScale(1f);
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         Settings.CATEGORY_PAGES.save(true);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         BaseSettings.PAUSED.save(false);
         BaseSettings.SAFE_MODE.save(false);
         PauseForTests.resume();
@@ -111,7 +111,7 @@ public class SettingsVisualCaptureTest {
         Utils.awaitBackgroundTasksForTests();
         PatchFamily.inBuildForTests = null;
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         Settings.DATE_SETTINGS_EXPORT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
@@ -127,16 +127,23 @@ public class SettingsVisualCaptureTest {
         PreferenceGroup screen = page.getPreferenceScreen();
         assertEquals(SettingsHeader.KEY, screen.getPreference(0).getKey());
         assertEquals("hushgram_settings_search", screen.getPreference(1).getKey());
-        assertEquals("hushgram_view_toggle", screen.getPreference(2).getKey());
-        // #984: with the notice hidden, Export and Import come right after the view switch.
-        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(3).getKey());
-        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(4).getKey());
+        // #970: with the notice off for this test, the categories start right under Search. The view
+        // switches' card, Export and Import's, then If your account gets suspended sit at the bottom
+        // over Support HushGram.
+        assertTrue("a group's name under Search", screen.getPreference(2) instanceof CategoryGroups.Label);
+        int count = screen.getPreferenceCount();
+        assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.getPreference(count - 1).getKey());
+        assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, screen.getPreference(count - 2).getKey());
+        assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, screen.getPreference(count - 3).getKey());
+        assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, screen.getPreference(count - 4).getKey());
+        assertEquals(HushgramPreferenceFragment.GRID_TOGGLE_KEY, screen.getPreference(count - 5).getKey());
+        assertEquals("hushgram_view_toggle", screen.getPreference(count - 6).getKey());
+        assertEquals(HushgramPreferenceFragment.REPORT_ROW_KEY, screen.getPreference(count - 7).getKey());
         assertNull("the active banner must not occupy a row", screen.findPreference("hushgram_status"));
         capturePage("00-overview", false);
         ListView list = page.getView().findViewById(android.R.id.list);
         // #642: the categories sit in groups under their names, so the first screen shows the whole first
-        // group. It showed the start of the next one too until Export and Import took that room at the
-        // top (#984).
+        // group.
         int[] inGroup = new int[CategoryGroups.COUNT];
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
@@ -161,18 +168,12 @@ public class SettingsVisualCaptureTest {
         clickInList(feed);
         assertNotNull(page.findPreference(Settings.START_ON_FOLLOWING.key));
         capturePage("01-feed", false);
-        // #650: once the chips scroll away, their copy over the list names every chip, the picked one too.
+        // #970: the main list's group chips went with the redesign, so Feed open under its row has no
+        // chips and no copy of them over the list. A category's own page keeps both, and the copy
+        // down a long page (#650) is CategoryPagesSettingsTest.theChipsStayOverTheTopDownALongPage.
+        assertNull(page.getPreferenceScreen().findPreference(CategoryStrip.KEY));
         View pinned = ((View) list.getParent()).findViewWithTag(CategoryStrip.PINNED_TAG);
-        assertNotNull(pinned);
-        assertEquals("the copy shows", View.VISIBLE, pinned.getVisibility());
-        ViewGroup copied = (ViewGroup) ((ViewGroup) pinned).getChildAt(0);
-        assertTrue(copied.getChildCount() > 1);
-        for (int i = 0; i < copied.getChildCount(); i++) {
-            TextView name = copied.getChildAt(i).findViewById(CategoryStrip.NAME_ID);
-            assertEquals(name.getText() + " shows", View.VISIBLE, name.getVisibility());
-            assertTrue(name.getText() + " fits", name.length() > 0 && name.getLayout() != null
-                    && name.getWidth() >= Math.ceil(name.getLayout().getLineWidth(0)));
-        }
+        assertTrue("no copy of chips that aren't there", pinned == null || pinned.getVisibility() != View.VISIBLE);
         list.setSelectionFromTop(0, 0);
         settle();
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
@@ -998,7 +999,8 @@ public class SettingsVisualCaptureTest {
         for (int i = 0; i < screen.getPreferenceCount(); i++) {
             Preference item = screen.getPreference(i);
             if (item instanceof HushgramPreferenceFragment.Heading
-                    && ((HushgramPreferenceFragment.Heading) item).collapsible) result.add(item);
+                    && ((HushgramPreferenceFragment.Heading) item).collapsible
+                    && !HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) result.add(item);
         }
         return result;
     }
@@ -1035,6 +1037,141 @@ public class SettingsVisualCaptureTest {
             }
         }
         fail("No live row for " + preference.getTitle());
+    }
+
+    /**
+     * The redesign (#970) in each size and direction and in the light look: the main page, Sharing
+     * and Meta AI on their own pages, a "?" sheet and the Undo after Reset to defaults.
+     */
+    @Test public void redesignRendersAtNormalText() throws Exception {
+        captureRedesign("redesign-normal", 1f, false, false);
+    }
+
+    @Test public void redesignRendersAtLargerText() throws Exception {
+        captureRedesign("redesign-large", 1.3f, false, false);
+    }
+
+    @Test public void redesignRendersAtTwiceTheTextSize() throws Exception {
+        captureRedesign("redesign-extra-large", 2f, false, false);
+    }
+
+    @Test @Config(qualifiers = "ar-rEG-ldrtl-w411dp-h891dp-xhdpi")
+    public void redesignRendersRightToLeft() throws Exception {
+        captureRedesign("redesign-rtl", 1f, true, false);
+    }
+
+    @Test public void redesignRendersInTheLightLook() throws Exception {
+        captureRedesign("redesign-light", 1f, false, true);
+    }
+
+    private void captureRedesign(String output, float fontScale, boolean rtl, boolean light) throws Exception {
+        scale = output;
+        RuntimeEnvironment.setFontScale(fontScale);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        Settings.SETTINGS_LIGHT_LOOK.save(light);
+        // The main page as people see it, with the risk notice (Your account could get banned) on top.
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
+        app.hushgram.extension.shared.settings.Setting<?> changed = null;
+        try {
+            open();
+            if (rtl) dialog.getView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            settle();
+            assertEquals(light, ScreenColors.current().light);
+            // #970: the header, the notice, Search, then the categories from Ads and privacy's group
+            // down; Export and Import, If your account gets suspended and Support HushGram end it.
+            PreferenceGroup home = page.getPreferenceScreen();
+            assertEquals(SettingsHeader.KEY, home.getPreference(0).getKey());
+            assertEquals(HushgramPreferenceFragment.RISK_NOTICE_KEY, home.getPreference(1).getKey());
+            assertEquals("hushgram_settings_search", home.getPreference(2).getKey());
+            assertTrue("a group's name under Search", home.getPreference(3) instanceof CategoryGroups.Label);
+            assertTrue("then the first category", home.getPreference(4) instanceof HushgramPreferenceFragment.Heading);
+            int last = home.getPreferenceCount() - 1;
+            assertEquals(HushgramPreferenceFragment.SUPPORT_ROW_KEY, home.getPreference(last).getKey());
+            assertEquals(HushgramPreferenceFragment.SUSPENDED_KEY, home.getPreference(last - 1).getKey());
+            assertEquals(HushgramPreferenceFragment.IMPORT_ROW_KEY, home.getPreference(last - 2).getKey());
+            assertEquals(HushgramPreferenceFragment.EXPORT_ROW_KEY, home.getPreference(last - 3).getKey());
+            capturePage("00-main", true);
+
+            openCategory("Sharing");
+            capturePage("01-sharing", true);
+            android.preference.TwoStatePreference marked = null;
+            TextView title = null;
+            for (int i = 0; i < page.getPreferenceScreen().getRootAdapter().getCount() && marked == null; i++) {
+                Object item = page.getPreferenceScreen().getRootAdapter().getItem(i);
+                if (!(item instanceof android.preference.TwoStatePreference)) continue;
+                View row = liveRow((Preference) item);
+                TextView named = row.findViewById(android.R.id.title);
+                if (named.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark) {
+                    marked = (android.preference.TwoStatePreference) item;
+                    title = named;
+                }
+            }
+            assertNotNull("a switch with a ? on Sharing", marked);
+            float x = -1;
+            for (int at = 0; at < title.getWidth() && x < 0; at++) if (DescriptionInfo.onMark(title, at)) x = at;
+            assertTrue("the ? can be tapped", x >= 0);
+            pressAt(title, x);
+            settle();
+            AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals(marked.getSummary().toString(), HelpSheet.text(sheet).getText().toString());
+            captureAlert("02-help-sheet");
+
+            changed = ConfigurationBackup.eligible().get(marked.getKey());
+            assertNotNull(changed);
+            marked.setChecked(!marked.isChecked());
+            settle();
+            Preference reset = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RESET_ROW_KEY);
+            assertNotNull(reset);
+            tap(reset);
+            settle();
+            assertTrue(dialog.undoShown());
+            ListView list = page.getView().findViewById(android.R.id.list);
+            list.setSelection(list.getCount() - 1);
+            settle();
+            capture(dialog.getView(), "03-sharing-undo");
+            assertTrue(dialog.getView().findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+            settle();
+
+            assertTrue(page.closeCategory());
+            settle();
+            openCategory("Meta AI");
+            capturePage("04-meta-ai", true);
+            list = page.getView().findViewById(android.R.id.list);
+            list.setSelectionFromTop(0, 0);
+            settle();
+            assertNotNull("Meta AI's page opens on its icon and name", list.findViewWithTag(PageHero.TAG));
+        } finally {
+            if (changed != null) changed.resetToDefault();
+            Settings.CATEGORY_OWN_PAGE.resetToDefault();
+            Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+            Settings.SETTINGS_LIGHT_LOOK.resetToDefault();
+        }
+    }
+
+    /** [wanted]'s row as the list draws it, scrolled to the top of the list. */
+    private View liveRow(Preference wanted) throws Exception {
+        ListView list = page.getView().findViewById(android.R.id.list);
+        ListAdapter adapter = list.getAdapter();
+        for (int i = 0; i < adapter.getCount(); i++) {
+            if (adapter.getItem(i) != wanted) continue;
+            list.setSelectionFromTop(i, 0);
+            settle();
+            return list.getChildAt(i - list.getFirstVisiblePosition());
+        }
+        fail("No live row for " + wanted.getTitle());
+        return null;
+    }
+
+    private static void pressAt(TextView title, float x) {
+        long now = android.os.SystemClock.uptimeMillis();
+        float y = title.getHeight() / 2f;
+        android.view.MotionEvent down = android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+        android.view.MotionEvent up = android.view.MotionEvent.obtain(now, now + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
+        title.dispatchTouchEvent(down);
+        title.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
     }
 
     private void captureAlert(String name) throws Exception {

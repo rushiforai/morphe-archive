@@ -93,8 +93,12 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.shift_forward_delete";
     public static final String FEATURE_TEXT_EXPANDER =
             "dev.jason.gboardpatches.feature.text_expander";
+    public static final String FEATURE_VIETNAMESE_TONE_STYLE =
+            "dev.jason.gboardpatches.feature.vietnamese_tone_style";
     public static final String FEATURE_SECOND_TOOLBAR =
             "dev.jason.gboardpatches.feature.second_toolbar";
+    public static final String FEATURE_HIDE_LONG_PRESS_ACCENTS =
+            "dev.jason.gboardpatches.feature.hide_long_press_accents";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

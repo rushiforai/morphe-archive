@@ -5,6 +5,7 @@
 package app.morphe.patches.instagram.reels.fullscreen
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -243,16 +244,97 @@ internal fun findReelVideoBox(bind: Method): ReelVideoBox {
  * A post's own getter for one of its sizes (Media.A6Z for [POST_WIDTH] and A6X for [POST_HEIGHT] on
  * 454): the one instance method on the post taking nothing and answering an Integer that opens with
  * the size's name. Instagram's binder reads the post's shape through its clips model instead, which a
- * post doesn't implement itself, so the hook asks the post for both sizes and divides them.
+ * post doesn't implement itself, so the hook asks the post for both sizes and divides them. Fails
+ * naming [patch] when there isn't one.
  */
-internal fun BytecodePatchContext.findPostSize(size: String): MethodReference {
-    val post = classDefByOrNull(POST) ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: no $POST")
+internal fun BytecodePatchContext.findPostSize(size: String, patch: String = FULL_SCREEN_BARS_PATCH): MethodReference {
+    val post = classDefByOrNull(POST) ?: throw PatchException("$patch: no $POST")
     val found = post.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
             method.returnType == "Ljava/lang/Integer;" && loadsString(method, size)
     }
     return found.singleOrNull()?.let { ImmutableMethodReference(it.definingClass, it.name, it.parameterTypes, it.returnType) }
-        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: expected one getter on $POST naming \"$size\", found ${found.size}")
+        ?: throw PatchException("$patch: expected one getter on $POST naming \"$size\", found ${found.size}")
+}
+
+/** The reel video binder, the one method opening [REEL_BIND_TRACE], as the class it's changed in holds it. */
+internal fun BytecodePatchContext.reelVideoBinder(): MutableMethod {
+    val binds = classesLoadingString(REEL_BIND_TRACE).flatMap { it.methods }.filter { loadsString(it, REEL_BIND_TRACE) }
+    val found = binds.singleOrNull()
+        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: expected one method opening \"$REEL_BIND_TRACE\", found ${binds.size}")
+    val types = found.parameterTypes.map(CharSequence::toString)
+    return mutableClassDefBy(found.definingClass).methods.single {
+        it.name == found.name && it.returnType == found.returnType && it.parameterTypes.map(CharSequence::toString) == types
+    }
+}
+
+internal const val REEL_COVER = "$EXTENSION_PACKAGE/reels/ReelCover;"
+internal const val COVER_BOUND_HOOK = "$REEL_COVER->bound(Landroid/view/View;I)V"
+
+/** The reel video holder's own method the binder sets with whether the cover goes on top of the video. */
+internal const val COVER_ORDER = "setCoverPrioritized"
+
+/** The reel video holder's own getter for its cover. */
+internal const val COVER_GETTER = "getImagePlaceHolder"
+
+internal const val IG_IMAGE_VIEW = "Lcom/instagram/common/ui/widget/imageview/IgImageView;"
+
+/**
+ * Where the reel video binder [bind] tells its holder whether the cover goes on top of the video: the
+ * index of its one call to the holder's [COVER_ORDER] taking a boolean, that call, and the holder's
+ * [COVER_GETTER] answering an IgImageView. Fails naming why when any of it isn't there once.
+ */
+internal data class CoverOrder(val call: Int, val invoke: FiveRegisterInstruction, val getter: MethodReference)
+
+internal fun BytecodePatchContext.findCoverOrder(bind: Method): CoverOrder {
+    val code = bind.implementation?.instructions?.toList().orEmpty()
+    val calls = code.indices.filter { at ->
+        val called = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && called != null && called.name == COVER_ORDER &&
+            called.returnType == "V" && called.parameterTypes.map(CharSequence::toString) == listOf("Z")
+    }
+    val call = calls.singleOrNull()
+        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder calls $COVER_ORDER ${calls.size} times, not once")
+    val holder = ((code[call] as ReferenceInstruction).reference as MethodReference).definingClass
+    val getters = (classDefByOrNull(holder)?.methods?.toList() ?: emptyList()).filter {
+        it.name == COVER_GETTER && it.parameterTypes.isEmpty() && it.returnType == IG_IMAGE_VIEW &&
+            !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    val getter = getters.singleOrNull()
+        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video holder $holder has ${getters.size} $COVER_GETTER getters, not one")
+    return CoverOrder(call, code[call] as FiveRegisterInstruction,
+        ImmutableMethodReference(getter.definingClass, getter.name, getter.parameterTypes, getter.returnType))
+}
+
+/**
+ * Hide the cover before a reel plays (#740). The reel video binder puts the cover under the video for a
+ * video reel, and the video's TextureView draws nothing until its first frame, so the cover shows until
+ * then. Right after the binder's one [COVER_ORDER] call ([findCoverOrder]), while that call's registers
+ * still hold the holder and whether the cover went on top, the holder's [COVER_GETTER] fetches the cover
+ * into a free local and [COVER_BOUND_HOOK] gets it with that answer. Nothing jumps to the instruction
+ * after the call, and the call names both registers in four bits.
+ */
+internal fun BytecodePatchContext.hideReelCover() {
+    val bind = reelVideoBinder()
+    val order = findCoverOrder(bind)
+    if (order.invoke.registerCount != 2) {
+        throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder's $COVER_ORDER call names ${order.invoke.registerCount} registers, not two")
+    }
+    val holder = order.invoke.registerC
+    val onTop = order.invoke.registerD
+    val at = order.call + 1
+    if (at in bind.jumpTargets()) {
+        throw PatchException("$FULL_SCREEN_BARS_PATCH: something jumps to right after the reel video binder's $COVER_ORDER call")
+    }
+    val cover = bind.freeLocalsAt(FULL_SCREEN_BARS_PATCH, at, 1, except = listOf(holder, onTop)).first()
+    bind.addInstructions(
+        at,
+        """
+            invoke-virtual { v$holder }, ${order.getter}
+            move-result-object v$cover
+            invoke-static { v$cover, v$onTop }, $COVER_BOUND_HOOK
+        """,
+    )
 }
 
 /**
@@ -268,13 +350,7 @@ internal fun BytecodePatchContext.findPostSize(size: String): MethodReference {
  * gravity starts.
  */
 internal fun BytecodePatchContext.fitReelVideo() {
-    val binds = classesLoadingString(REEL_BIND_TRACE).flatMap { it.methods }.filter { loadsString(it, REEL_BIND_TRACE) }
-    val found = binds.singleOrNull()
-        ?: throw PatchException("$FULL_SCREEN_BARS_PATCH: expected one method opening \"$REEL_BIND_TRACE\", found ${binds.size}")
-    val types = found.parameterTypes.map(CharSequence::toString)
-    val bind = mutableClassDefBy(found.definingClass).methods.single {
-        it.name == found.name && it.returnType == found.returnType && it.parameterTypes.map(CharSequence::toString) == types
-    }
+    val bind = reelVideoBinder()
     if (AccessFlags.STATIC.isSet(bind.accessFlags)) {
         throw PatchException("$FULL_SCREEN_BARS_PATCH: the reel video binder is static, so it holds no post")
     }

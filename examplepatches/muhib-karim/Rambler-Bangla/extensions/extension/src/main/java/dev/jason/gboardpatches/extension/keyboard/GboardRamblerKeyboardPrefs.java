@@ -150,7 +150,7 @@ public final class GboardRamblerKeyboardPrefs {
         try {
             Class<?> storeClass = Class.forName(AT_MENTION_STORE_CLASS);
             java.lang.reflect.Method method = storeClass.getMethod(
-                    "recordTokensFromText", Context.class, CharSequence.class);
+                    "recordManualTokensFromText", Context.class, CharSequence.class);
             Object result = method.invoke(null, context, rawText);
             return result instanceof Integer ? (Integer) result : 0;
         } catch (Throwable err) {

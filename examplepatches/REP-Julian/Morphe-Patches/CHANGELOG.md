@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.15.1](https://github.com/REP-Julian/Morphe-Patches/compare/v1.15.0...v1.15.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **mini-militia:** real-time mod menu toggle restore, unlimited bullet range, and enhanced Facebook/MicroG patch ([15c057e](https://github.com/REP-Julian/Morphe-Patches/commit/15c057e19603db7940398147bff36996ec49f567))
+
+## [1.15.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.14.0...v1.15.0) (2026-12-02)
+
+### ✨ New Features
+
+* **mini-militia:** add Multi-Shot 3x, 0.05s Rapid Fire, Instant Auto-Heal, Super Thrust dash, and REP-Julian Credits tab ([f9f2f95](https://github.com/REP-Julian/Morphe-Patches/commit/f9f2f95f86cc04dd1e55a46fa438fd1d4eb7af48))
+
+## [1.14.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.13.0...v1.14.0) (2026-12-02)
+
+### ✨ New Features
+
+* **mini-militia:** add velocity prediction to Auto Aim and post-update same-frame Melee Aura ([e0f8f77](https://github.com/REP-Julian/Morphe-Patches/commit/e0f8f7737db67780f08b3d875bfbd4b57a2a151f))
+
+## [1.13.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.12.0...v1.13.0) (2026-12-02)
+
+### ✨ New Features
+
+* **mini-militia:** add Gas/Prox/EMP bullet types and aim-snapped Melee Auto-Kill Aura ([8a0d820](https://github.com/REP-Julian/Morphe-Patches/commit/8a0d820552fca42da3eba53f3af8833c66406af2))
+
 ## v1.5.2
 
 ### Patches for Mini Militia (`com.appsomniacs.da2`, v5.6.0 APKS)

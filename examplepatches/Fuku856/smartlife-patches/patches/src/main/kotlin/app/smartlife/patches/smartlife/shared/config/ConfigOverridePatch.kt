@@ -10,6 +10,7 @@ import app.smartlife.patches.smartlife.shared.logInfo
 import app.smartlife.patches.smartlife.shared.logWarning
 import app.smartlife.patches.smartlife.shared.matchAllLogged
 import app.smartlife.patches.smartlife.shared.parameterRegister
+import app.smartlife.patches.smartlife.shared.settings.appliedPatchesPatch
 import app.smartlife.patches.smartlife.shared.signature
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -41,8 +42,8 @@ internal fun forceConfigBoolean(key: String, value: Boolean) {
 internal val configOverridePatch = bytecodePatch(
     description = "Hooks the app's feature-flag getters so flags can be overridden.",
 ) {
-    // Provides the extension (and the app context the AI toggle needs).
-    dependsOn(spoofSignaturePatch)
+    // Provides the extension (and the app context and applied-patch marker the AI toggle needs).
+    dependsOn(spoofSignaturePatch, appliedPatchesPatch)
 
     execute {
         // Dependents register their keys after this runs (they execute later).

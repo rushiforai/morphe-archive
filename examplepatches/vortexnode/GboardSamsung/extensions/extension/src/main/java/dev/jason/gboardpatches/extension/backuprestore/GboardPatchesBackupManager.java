@@ -80,7 +80,10 @@ public final class GboardPatchesBackupManager {
                     GboardPinnedClipboardBackupBridge::restoreFromMirror),
             new BackupModuleDescriptor("gboard-stock.settings",
                     "Gboard settings", GboardStockSettingsBackupBridge.MIRROR_PREF_FILE,
-                    GboardStockSettingsBackupBridge::restoreFromMirror)));
+                    GboardStockSettingsBackupBridge::restoreFromMirror),
+            new BackupModuleDescriptor("gboard-patches.custom-sounds",
+                    "Custom key sounds", GboardKeySoundsBackupBridge.MIRROR_PREF_FILE,
+                    GboardKeySoundsBackupBridge::restoreFromMirror)));
 
     private GboardPatchesBackupManager() {
     }
@@ -318,6 +321,8 @@ public final class GboardPatchesBackupManager {
                 storageContext, stores.get(GboardPinnedClipboardBackupBridge.MIRROR_PREF_FILE));
         GboardStockSettingsBackupBridge.snapshotToMirror(
                 storageContext, stores.get(GboardStockSettingsBackupBridge.MIRROR_PREF_FILE));
+        GboardKeySoundsBackupBridge.snapshotToMirror(
+                storageContext, stores.get(GboardKeySoundsBackupBridge.MIRROR_PREF_FILE));
         return stores;
     }
 
@@ -646,6 +651,8 @@ public final class GboardPatchesBackupManager {
                 synchronizedAll &= GboardPersonalDictionaryBackupBridge.restoreFromMirror(context, merge);
             } else if ("gboard-stock.pinned-clipboard".equals(descriptor.logicalId)) {
                 synchronizedAll &= GboardPinnedClipboardBackupBridge.restoreFromMirror(context, merge);
+            } else if ("gboard-patches.custom-sounds".equals(descriptor.logicalId)) {
+                synchronizedAll &= GboardKeySoundsBackupBridge.restoreFromMirror(context, merge);
             } else {
                 synchronizedAll &= descriptor.mirrorSynchronizer.synchronize(context);
             }

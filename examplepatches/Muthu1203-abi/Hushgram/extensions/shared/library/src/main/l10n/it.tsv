@@ -15,9 +15,9 @@ Adds Copy text to the menu a story's three dots open. It copies the words Instag
 Ads and privacy	Annunci e privacy
 Also in comments	Anche nei commenti
 Asks Android to run Instagram at your screen's fastest refresh rate, at the same resolution. Some phones keep their own limit for apps, and battery saver can still lower it.	Chiede ad Android di eseguire Instagram alla massima frequenza di aggiornamento dello schermo, con la stessa risoluzione. Alcuni telefoni pongono un limite proprio alle app e il risparmio energetico può comunque abbassarla.
-# context: Layout: a switch under Use the highest refresh rate (#868). While a video plays it tells Android the video's frames per second and asks Instagram's window for a refresh rate that frame rate divides into (60 Hz for a 30 fps video, 120 Hz for 24 fps). Use the highest refresh rate is the other switch's name, as on its own row.
+# context: Layout: a switch under Use the highest refresh rate (#868). While a video plays it tells Android the video's frames per second and asks Instagram's window for a refresh rate that frame rate divides into (60 Hz for a 30 fps video, 120 Hz for 24 fps). Use the highest refresh rate is the other switch's name, as on its own row. With Use the highest refresh rate on, the window gets the fastest refresh rate the video's frame rate divides into.
 Match the video's frame rate	Adatta alla frequenza dei fotogrammi del video
-While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. Use the highest refresh rate comes first while it's on.	Mentre un video è in riproduzione, dice ad Android la sua frequenza dei fotogrammi e chiede una frequenza di aggiornamento che ne sia un multiplo, come 60 Hz per un reel a 30 fps. Se Usa la frequenza di aggiornamento più alta è attivo, vale quello.
+While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Mentre un video è in riproduzione, dice ad Android la sua frequenza dei fotogrammi e chiede una frequenza di aggiornamento che ne sia un multiplo, come 60 Hz per un reel a 30 fps. Se Usa la frequenza di aggiornamento più alta è attivo, chiede la più veloce compatibile.
 Back	Indietro
 Before you sign in	Prima di accedere
 Cancel	Annulla
@@ -193,6 +193,10 @@ Hide Reels in the feed	Nascondi i reel nel feed
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	Le righe di reel suggeriti tra i post nel tuo feed della Home. Un reel pubblicato da qualcuno che segui resta.
 Hide the Follow button	Nascondi il pulsante Segui
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	I pulsanti Segui e Iscriviti accanto all'autore di un reel. Il suo profilo li ha comunque.
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	Nascondi la foto dell'autore sui reel
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	Il nome e le righe sotto prendono il suo posto, e toccando il nome si apre ancora il profilo. Se sono mostrati sia l'ora sia quanto tempo fa, stanno su una sola riga.
 Hide promotion buttons on reels	Nascondi i pulsanti promozionali sui reel
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	Nascondi le ricerche suggerite nei reel
@@ -225,6 +229,10 @@ Each video saves at the best quality Instagram offers for it.	Ogni video viene s
 Each video saves at its lowest quality, for the smallest file.	Ogni video viene salvato alla qualità più bassa, per il file più piccolo.
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	Ogni video viene salvato a %1$s o alla qualità più vicina sotto. Un video senza niente di così basso viene salvato alla qualità più vicina sopra.
 Save folder	Cartella di salvataggio
+Comment media folder	Cartella dei media dei commenti
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	Foto, GIF e video che salvi dai commenti vanno in questa cartella, sotto Movies e Pictures o dentro la cartella che hai scelto. I caratteri non validi diventano trattini bassi. Lascia vuoto per tenerli insieme agli altri salvataggi.
+Photos, GIFs and videos you save from comments go with your other saves.	Foto, GIF e video che salvi dai commenti vanno insieme agli altri salvataggi.
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	Foto, GIF e video che salvi dai commenti vanno in %1$s dentro la cartella che hai scelto.
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	Scegli un nome di cartella sotto Movies e Pictures. I caratteri non validi diventano trattini bassi. Lascia vuoto per usare la cartella predefinita, %1$s. Per una scheda SD o un altro posto, usa Scegli una cartella.
 Use Choose a folder for a path or an SD card.	Per percorso o scheda SD: Scegli una cartella.
 Save	Salva
@@ -380,7 +388,7 @@ Removes the summary, Sources and Ask Meta AI box from a reel's more menu. In you
 Hide Ask Meta AI in About this reel	Nascondi Chiedi a Meta AI in Informazioni su questo reel
 About this reel keeps its summary and Sources, and only the Ask Meta AI box under them goes.	Informazioni su questo reel mantiene il riepilogo e le Fonti, e sparisce solo la casella Chiedi a Meta AI sotto di essi.
 Hide Meta AI in the share sheet	Nascondi Meta AI nel foglio di condivisione
-Removes Meta AI from the row at the bottom of the share sheet. Some accounts see it as Muse.	Rimuove Meta AI dalla riga in fondo al foglio di condivisione. Alcuni account lo vedono come Muse.
+Removes Meta AI from the share sheet, both from the people you can send to and from the row at the bottom. Some accounts see it as Muse.	Rimuove Meta AI dal foglio di condivisione, sia dalle persone a cui puoi inviare sia dalla riga in fondo. Alcuni account lo vedono come Muse.
 Hide the Muse card	Nascondi la scheda Muse
 Removes the Meet Muse card, with its Try Muse button, from Home and your profile. Your other cards stay.	Rimuove dalla Home e dal tuo profilo la scheda Meet Muse, con il suo pulsante Try Muse. Le altre schede restano.
 Hide the Muse button on your profile	Nascondi il pulsante Muse sul tuo profilo
@@ -418,6 +426,9 @@ Hide your active status	Nascondi il tuo stato di attività
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	Le persone non vedono Attivo ora per te mentre usi Instagram, e tu vedi comunque quando sono attive. Ha effetto la prossima volta che torni su Instagram.
 Start Home on Following	Apri la Home su Seguiti
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	Apre la Home sui post degli account che segui invece di Per te. Tocca la parte alta della Home per cambiare. Riavvia Instagram per vedere la modifica.
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	Apri la Home sui Preferiti
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	Apre la Home sui tuoi Preferiti, con la fila delle storie sempre in alto. Ha la precedenza su Apri la Home su Seguiti. Riavvia Instagram per vedere la modifica.
 Hide suggested stories	Nascondi le storie suggerite
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	Nasconde le storie di account che non segui, e gli account suggeriti da Instagram, nella riga in alto nella Home. Le storie degli account che segui restano.
 Hide the Stories tray	Nascondi la barra delle storie
@@ -449,6 +460,9 @@ Hide group buttons	Nascondi i pulsanti dei gruppi
 Leaves New group out of the share sheet, and the button that sends to the people you picked as a group. Send separately stays, and you can still start a group from your messages.	Esclude Nuovo gruppo dal foglio di condivisione, e il pulsante che invia alle persone scelte come gruppo. Invia separatamente resta, e puoi comunque creare un gruppo dai tuoi messaggi.
 Hide the search bar	Nascondi la barra di ricerca
 Takes the search bar off the top of the share sheet. The people you can send to still show.	Toglie la barra di ricerca dalla parte alta del foglio di condivisione. Le persone a cui puoi inviare restano visibili.
+# context: Sharing > title and summary of Hide people until you search (#899), the switch that keeps the people on the share sheet hidden while its search bar is empty, so a tap on Copy link (Instagram's button under them) can't land on a person
+Hide people until you search	Nascondi le persone finché non cerchi
+The people on the share sheet stay hidden until you type in its search bar, so a tap meant for Copy link can't land on someone.	Le persone nel foglio di condivisione restano nascoste finché non scrivi nella barra di ricerca, così un tocco pensato per Copia link non finisce su qualcuno.
 Story ring size	Dimensione dei cerchi delle storie
 Hide rings outside the stories row	Nascondi i cerchi fuori dalla riga delle storie
 Takes the story and live rings off profile pictures on posts, comments, reels and profiles. The pictures stay, and so do the rings in the stories row.	Toglie i cerchi delle storie e delle dirette dalle immagini del profilo su post, commenti, reel e profili. Le immagini restano, e anche i cerchi nella riga delle storie.
@@ -469,7 +483,7 @@ Layout	Layout
 Remove the empty space at the bottom	Rimuovi lo spazio vuoto in basso
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	Rimuove il vuoto sotto la barra delle schede di Instagram che compare quando il telefono nasconde la barra di navigazione o Instagram è in una finestra a comparsa. Riavvia Instagram per vedere la modifica.
 Only accounts you follow	Solo account che segui
-Removes For you from the choices at the top of Home, so it stays on Following or Favorites. Needs Start Home on Following. Restart Instagram to see the change.	Toglie Per te dalle scelte in alto nella Home, così resta su Seguiti o Preferiti. Richiede Apri la Home su Seguiti. Riavvia Instagram per vedere la modifica.
+Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a post from an account you don't follow is left out. Restart Instagram to see the change.	Tiene la Home sugli account che segui. Per te esce dalle scelte in alto nella Home e i post di account che non segui vengono tolti. Riavvia Instagram per vedere la modifica.
 Instagram logo on Home	Logo di Instagram nella Home
 Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.	Mantiene il logo di Instagram in alto nella Home al posto del nome del feed. Toccalo per cambiare feed. Riavvia Instagram per vedere la modifica.
 Profiles	Profili
@@ -497,6 +511,9 @@ Hide Featured in notifications	Nascondi In evidenza nelle notifiche
 Takes the Featured section off the top of your notifications, the posts and threads Instagram picks to show you there. Everything under it stays.	Toglie la sezione In evidenza dalla parte alta delle tue notifiche, i post e i thread che Instagram sceglie di mostrarti lì. Tutto quello che c'è sotto resta.
 Keep Featured off the heart's dot	Niente puntino sul cuore per In evidenza
 Stops the red dot on the heart from showing up for Featured alone. Likes, comments and new followers still light it.	Impedisce che il puntino rosso sul cuore compaia solo per In evidenza. Mi piace, commenti e nuovi follower continuano ad accenderlo.
+# context: Notifications > title and summary of Hide the heart's badge (#908), the switch that keeps the red dot and the popup with counts off the heart (Activity) icon at the top of Home; the messages badge is a different one and stays
+Hide the heart's badge	Nascondi il badge sul cuore
+The red dot and the popup with numbers on the heart don't show, so likes, comments and replies wait until you open it. Messages keep their badge.	Il puntino rosso e il popup con i numeri sul cuore non compaiono, quindi Mi piace, commenti e risposte aspettano finché non lo apri. I messaggi mantengono il loro badge.
 Hide highlights	Nascondi In evidenza
 Takes the row of story highlights off profiles, yours included. Bios, counts and posts stay, and so does Add to highlight on your stories.	Toglie la riga delle storie in evidenza dai profili, compreso il tuo. Bio, conteggi e post restano, e così Aggiungi a In evidenza sulle tue storie.
 # context: "Followers" and "Following" are the two buttons under a profile's name, beside the post count; use the words Instagram shows there in this language (#771)
@@ -520,7 +537,6 @@ The cards of people and creators to follow that Instagram puts between reels. Ev
 Hide stories in Reels	Nascondi le storie nei Reels
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	Le pagine di storie degli amici che Instagram mette tra i reel. Le storie restano in cima alla Home.
 Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch.	Esclude i reel con l'etichetta Partnership a pagamento e i reel che Instagram segna come sponsorizzati. Gli annunci hanno un interruttore a parte.
-Turn on Start Home on Following to use this choice.	Attiva Apri la Home su Seguiti per usare questa scelta.
 # context: Settings page: the summary of a greyed-out slider in place of its value; %1$s is the title of the switch it waits on, like Glass tab bar
 Turn on %1$s to use this slider.	Attiva %1$s per usare questo cursore.
 Turn on Story ring size to use this choice.	Attiva Dimensione dei cerchi delle storie per usare questa scelta.
@@ -584,6 +600,15 @@ Copy without the @names at the start	Copia senza i @nomi iniziali
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	Se un commento inizia con dei @nomi, come la maggior parte delle risposte, Copia li tralascia. Il commento su Instagram resta invariato.
 Copy the commenter's username	Copia il nome utente di chi commenta
 Adds Copy username to a selected comment's menu, for the account that wrote it.	Aggiunge Copia nome utente al menu di un commento selezionato, per l'account che l'ha scritto.
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	Vedi il profilo di chi commenta
+Adds View profile to a selected comment's menu, for the account that wrote it.	Aggiunge Vedi profilo al menu di un commento selezionato, per l'account che l'ha scritto.
+Translate from a comment's menu	Traduci dal menu di un commento
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	Aggiunge Traduci al menu di un commento selezionato finché Instagram offre di tradurlo, come se avessi toccato Visualizza traduzione.
+View profile	Vedi profilo
+Translate	Traduci
+Couldn't open the profile	Impossibile aprire il profilo
+Couldn't translate the comment	Impossibile tradurre il commento
 Comment copied	Commento copiato
 Couldn't copy comment	Impossibile copiare il commento
 Save comment photo	Salva la foto del commento
@@ -605,6 +630,9 @@ Adds an eye button to the top of each story while you view anonymously. Tap it t
 Mark as seen	Segna come visto
 Marked as seen. Tap again to undo.	Segnato come visto. Tocca di nuovo per annullare.
 Marked as seen and sent	Segnato come visto e inviato
+# context: View stories anonymously's third switch, after Mark as seen button. A like is the heart under a story, a quick reaction is an emoji from the row above a story's reply box
+Mark a story seen when you like or reply	Segna una storia come vista quando metti mi piace o rispondi
+While you view anonymously, liking a story, replying to it or sending it a quick reaction puts you on that story's viewer list first. The other stories stay hidden.	Mentre guardi in modo anonimo, mettere mi piace a una storia, risponderle o inviarle una reazione rapida ti fa comparire prima nell'elenco di chi ha visto quella storia. Le altre storie restano nascoste.
 View DM photos and videos anonymously	Guarda foto e video dei messaggi in modo anonimo
 Stops people seeing that you opened their view once photos and videos. They still disappear after you view them. This is a test feature and starts off.	Impedisce che le persone vedano che hai aperto le loro foto e i loro video a visualizzazione singola. Scompaiono comunque dopo che li hai visti. È una funzione di prova e parte disattivata.
 Restored %1$d settings. Kept %2$d newer choices.	Ripristinate %1$d impostazioni. Mantenute %2$d scelte più recenti.
@@ -620,6 +648,8 @@ Bigger seek bar on reels	Barra di avanzamento più grande sui reel
 Makes the seek bar thicker, with a round white handle and the time above it, over a soft dark fade so it shows on any video. Drag it to seek. It also keeps the bar on short reels.	Rende la barra di avanzamento più spessa, con una maniglia rotonda bianca e il tempo sopra, su una morbida sfumatura scura così si vede su qualsiasi video. Trascinala per spostarti. Mantiene la barra anche sui reel brevi.
 Seek bar like DM videos	Barra di avanzamento come i video nei messaggi
 Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek bar on reels is on too, this look wins. It also keeps the bar on short reels.	Dà ai reel la barra di avanzamento di un video in una chat, una sottile linea grigia che diventa bianca durante la riproduzione, con una grande maniglia rotonda bianca. Il tempo si vede sopra. Trascinala per spostarti. Se è attiva anche Barra di avanzamento più grande sui reel, vince questo aspetto. Mantiene la barra anche sui reel brevi.
+Line up the seek bar	Allinea la barra di avanzamento
+Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	Dà alla barra di avanzamento dei reel estremità arrotondate e lo stesso spazio su ogni lato, così inizia dove iniziano il nome e la didascalia e finisce al bordo dei pulsanti. Il tempo sta alla sua estremità destra.
 Seek bar on photos with music	Barra di avanzamento sulle foto con musica
 Reels that are a photo with a song get the same seek bar and time as a video reel, following the song. Drag it to seek.	I reel composti da una foto con una canzone hanno la stessa barra di avanzamento e lo stesso tempo di un reel video, che seguono la canzone. Trascinala per spostarti.
 Hide the seek bar on reels	Nascondi la barra di avanzamento nei reel
@@ -822,6 +852,9 @@ Takes the gift button off the right end of the comment box. The box itself stays
 # context: Comments: a Hide comments switch (#869) that hides the round (i) info button some comment sheets draw at the top right, just above the first comment. Write (i) as is.
 Hide the (i) button in comments	Nascondi il pulsante (i) nei commenti
 Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.	Toglie il pulsante (i) in alto a destra nei commenti di un post o di un reel e la riga con una (i) che può stare sopra il primo commento di un reel. Non tutti i post li hanno.
+# context: Comments: a Hide comments switch (#869) that hides the row "18 comments from Facebook" at the end of a post's comments, which opens the comments people left on Facebook. Keep Facebook as is.
+Hide comments from Facebook	Nascondi i commenti da Facebook
+Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.	Toglie dai commenti di un post la riga che apre i suoi commenti da Facebook, come 18 commenti da Facebook. Non tutti i post ce l'hanno.
 # context: Comments: the switch that hides the row of quick emoji above the comment box (#248). Comment box is the field where you type a comment.
 Hide the emoji row	Nascondi la riga di emoji
 Takes the row of quick emoji off above the comment box. The box itself stays.	Toglie la riga di emoji rapide sopra la casella dei commenti. La casella resta.
@@ -837,6 +870,24 @@ Searching...	Ricerca in corso...
 No more matches	Nessun altro risultato
 Open comments without the keyboard	Apri i commenti senza tastiera
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	I commenti si aprono con la tastiera abbassata. Un tocco nella casella del commento, o su Rispondi, la fa comparire comunque.
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	Indietro chiude la foto del commento
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	Indietro su una foto aperta da un commento chiude la foto e lascia aperti i commenti, invece di chiudere i commenti sotto.
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	Non rispondere toccando un commento
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	Toccare un commento non apre più la barra di risposta e la tastiera. Rispondi sotto il commento lo fa ancora.
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	Apri le GIF dei commenti a schermo intero
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	Toccare una GIF in un commento la apre a schermo intero invece di iniziare una risposta.
+# context: Comments: the switch that translates comments and post captions as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment or a caption, use Instagram's label for it in your language
+Translate comments automatically	Traduci i commenti automaticamente
+Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	I commenti e le didascalie che Instagram offre di tradurre vengono tradotti quando appaiono, come se avessi toccato Visualizza traduzione, uno al secondo.
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	Lingue da non tradurre
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	Codici o nomi di lingua, separati da virgola o a capo, come en, Hindi o Español. I commenti in queste lingue restano come sono stati scritti. Lascia vuoto per tradurre tutte le lingue.
+Translates every language	Traduce tutte le lingue
+Leaves %1$s alone	Non traduce %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	Non traduce %1$s. Non riconosciuto: %2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	Nascondi Segui sui post
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	Toglie i pulsanti Segui e Iscriviti dalla parte alta dei post nel tuo feed. Nome, ora e menu restano.
@@ -845,6 +896,18 @@ Hide Subscribe on posts	Nascondi Iscriviti sui post
 Takes only the Subscribe button off the top of posts in your feed. Follow stays.	Toglie solo il pulsante Iscriviti dalla parte alta dei post nel tuo feed. Segui resta.
 Takes the memories, recaps, follow anniversaries and birthday cards Instagram makes out of the row of stories at the top of Home. Stories people post stay.	Toglie dalla riga delle storie in alto nella Home i ricordi, i riepiloghi, gli anniversari dei follower e le schede dei compleanni che Instagram crea. Le storie pubblicate dalle persone restano.
 Hides the rewind cards, which bring back old highlights, from the row of stories at the top of Home.	Nasconde dalla riga delle storie in alto nella Home le schede di riavvolgimento, che riportano vecchi contenuti in evidenza.
+# context: Stories > title and summary of Hide lives in the Stories tray (#886), the switch that takes accounts live right now out of the row of stories at the top of Home; use the word Instagram shows for a live broadcast in this language
+Hide lives in the Stories tray	Nascondi le dirette nella riga delle storie
+Takes accounts that are live right now out of the row of stories at the top of Home. Pull down on Home to refresh after changing it.	Toglie dalla riga delle storie in alto nella Home gli account in diretta in questo momento. Dopo averlo cambiato, trascina in basso la Home per aggiornarla.
+# context: Stories > title and summary of Hide stories you've watched (#940), the switch that takes accounts whose stories you've all watched out of the row of stories at the top of Home; reuse this table's names for View stories anonymously and Gray out stories you've watched
+Hide stories you've watched	Nascondi le storie che hai già visto
+Takes an account out of the row of stories at the top of Home once you've watched all its stories, so the row and the stories it opens show only what's new. With View stories anonymously on, turn on Gray out stories you've watched too. Pull down on Home to refresh after changing it.	Toglie un account dalla riga delle storie in alto nella Home quando hai visto tutte le sue storie, così la riga e le storie che apre mostrano solo le novità. Se Guarda le storie in modo anonimo è attivo, attiva anche Ingrigisci le storie che hai già visto. Dopo averlo cambiato, trascina in basso la Home per aggiornarla.
+# context: Stories > title and summary of Hide stories you've muted (#977), the switch that takes accounts whose stories you muted in Instagram out of the row of stories at the top of Home; use Instagram's own word for Mute in this language
+Hide stories you've muted	Nascondi le storie che hai silenziato
+Takes accounts whose stories you've muted out of the row of stories at the top of Home and the stories it opens. Pull down on Home to refresh after changing it.	Toglie gli account di cui hai silenziato le storie dalla riga delle storie in alto nella Home e dalle storie che apre. Dopo averlo cambiato, trascina in basso la Home per aggiornarla.
+# context: Stories > title and summary of Hide stories from business and creator accounts (#940), the switch that takes stories of business and creator (professional) accounts out of the row of stories at the top of Home; reuse this table's words from Hide posts from business and creator accounts
+Hide stories from business and creator accounts	Nascondi le storie degli account business e creator
+Takes stories from business and creator accounts, like brands, shops and pages, out of the row of stories at the top of Home. Friends with a creator account go too. To pick accounts one at a time, mute their stories and turn on Hide stories you've muted instead. Pull down on Home to refresh after changing it.	Toglie le storie degli account business e creator, come brand, negozi e pagine, dalla riga delle storie in alto nella Home. Spariscono anche gli amici con un account creator. Per scegliere gli account uno alla volta, silenzia le loro storie e attiva invece Nascondi le storie che hai silenziato. Dopo averlo cambiato, trascina in basso la Home per aggiornarla.
 A double tap on a comment doesn't like it. Starts off, so comments keep double tap to like until you turn this on.	Un doppio tocco su un commento non mette Mi piace. Parte off, quindi i commenti mantengono il doppio tocco per il Mi piace finché non lo attivi.
 On messages	Sui messaggi
 A double tap on a message in a chat doesn't react to it. Starts off. A long press still shows the reactions.	Un doppio tocco su un messaggio in una chat non reagisce. Parte off. Una pressione lunga mostra comunque le reazioni.
@@ -950,7 +1013,7 @@ Hide the comment bar on all reels	Nascondi la barra dei commenti su tutti i reel
 The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	La barra Aggiungi un commento sotto ogni reel, compresi quelli nella scheda Reel. Il pulsante dei commenti apre comunque i commenti.
 Keep the comment bar's space	Mantieni lo spazio della barra dei commenti
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	Lascia una fascia nera vuota dove c'era la barra dei commenti nascosta nei reel fuori dalla scheda Reel, come quelli che apri da Esplora o da un profilo, così il reel, i suoi pulsanti e la barra di avanzamento non scendono.
-Adds Copy username and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Aggiunge Copia il nome utente e Copia la bio al menu sul profilo di qualcuno. Ognuno copia il testo esattamente come lo ha l'account.
+Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	Aggiunge Copia il nome utente, Copia il nome completo e Copia la bio al menu sul profilo di qualcuno. Ognuno copia il testo esattamente come lo ha l'account.
 Adds View profile picture to the menu on someone's profile. Opens their picture full screen at the largest size Instagram has, with pinch zoom and a Save button.	Aggiunge Vedi la foto profilo al menu sul profilo di qualcuno. Apre la sua foto a schermo intero alla dimensione massima che ha Instagram, con zoom a pizzico e un pulsante Salva.
 Bio	Bio
 Bio copied	Bio copiata
@@ -1001,7 +1064,9 @@ Icons in the accent color	Icone nel colore di accento
 Reel buttons in the accent color	Pulsanti dei reel nel colore di accento
 The buttons beside a reel and their counts take the color you picked instead of white. Restart Instagram to see the change.	I pulsanti accanto a un reel e i loro contatori prendono il colore che hai scelto al posto del bianco. Riavvia Instagram per vedere la modifica.
 Text in the accent color	Testo nel colore di accento
+Gray text in the accent color	Testo grigio nel colore di accento
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	Nomi, didascalie e altro testo principale prendono lo stesso colore delle icone. Il testo grigio resta grigio. Riavvia Instagram per vedere la modifica.
+Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	Il testo grigio, come orari ed etichette, prende una tonalità più tenue dello stesso colore. Riavvia Instagram per vedere la modifica.
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	Filtri nel colore di accento
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	I filtri in alto in Elementi salvati e sotto una ricerca prendono il colore che hai scelto, e quello attivo viene riempito con esso. Riavvia Instagram per vedere la modifica.
@@ -1036,7 +1101,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	Pulsante di download sui post del feed
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	Mette un'icona di download nella riga sotto un post, a sinistra di Salva, così un tocco lo salva senza aprire il menu. Su un carosello chiede questa pagina o tutte. Richiede Scarica i video del feed o le foto.
 Download button on reels	Pulsante di download sui reel
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	Mette un'icona di download sotto Salva accanto a un reel, così un tocco lo salva come fa Scarica nel suo menu. Richiede Scarica sui reel.
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	Mette un'icona di download sotto Salva accanto a un reel, così un tocco lo salva come fa Scarica nel suo menu. Tienila premuta per scegliere il reel, la sua copertina o il suo audio. Richiede Scarica sui reel.
 Ask what to save	Chiedi cosa salvare
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	Toccando l'icona di download accanto a un reel puoi scegliere il reel, la sua copertina o il suo audio, in base a cosa ha.
 Nothing to download on this post	Niente da scaricare su questo post
@@ -1103,6 +1168,8 @@ Stop the analytics upload alarm	Ferma la sveglia di invio dell'analisi
 Instagram sets an alarm to wake your phone and send its usage events five minutes later. This stops that alarm. The events go the next time you use the app.	Instagram imposta una sveglia per risvegliare il telefono e inviare i suoi eventi di utilizzo cinque minuti dopo. Questo ferma quella sveglia. Gli eventi partono la prossima volta che usi l'app.
 Stop background feed refresh	Ferma l'aggiornamento del feed in background
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	Circa ogni mezz'ora, Instagram sveglia il telefono per scaricare il tuo feed in anticipo. Questo lo ferma. Il feed si carica quando apri l'app, e messaggi e notifiche continuano ad arrivare.
+Stop background photo scans	Ferma la scansione delle foto in background
+About 10 minutes after you leave Instagram, it scans the photos on your phone for its camera roll suggestions. This stops that. Picking photos to post works as before.	Circa 10 minuti dopo che esci da Instagram, l'app analizza le foto sul telefono per i suggerimenti del rullino. Questo la ferma. Scegliere le foto da pubblicare funziona come prima.
 Let Instagram close after account checks	Lascia chiudere Instagram dopo i controlli degli account
 When your phone checks its accounts, as it does at startup and when an account changes, Instagram never answers. Android then keeps it running for up to 15 minutes, even after you swipe it away. This answers right away so Instagram can close. Your login is unaffected.	Quando il telefono controlla i suoi account, come all'avvio e quando un account cambia, Instagram non risponde mai. Android allora lo tiene in esecuzione fino a 15 minuti, anche dopo che l'hai chiuso con uno swipe. Questo risponde subito, così Instagram può chiudersi. Il tuo accesso non cambia.
 Haptic style	Stile del feedback aptico
@@ -1181,7 +1248,8 @@ This button needs Search on your tab bar.	Serve Cerca nella barra delle schede.
 Turn off Hide the Search tab and restart.	Disattiva Nascondi la scheda Cerca e riavvia.
 Restart Instagram to bring Search back to your tab bar.	Riavvia Instagram per riavere Cerca.
 Tab order	Ordine delle schede
-The tab bar keeps Instagram's order.	La barra delle schede mantiene l'ordine di Instagram.
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	Scegli quali schede mostra la barra, Attività compresa, e trascinale nell'ordine che vuoi. Ora mantiene l'ordine di Instagram.
 Tabs go in this order: %1$s. Restart Instagram to see the change.	Le schede vanno in quest'ordine: %1$s. Riavvia Instagram per vedere la modifica.
 Show and reorder tabs	Mostra e riordina le schede
 Drag to move %1$s	Trascina per spostare %1$s
@@ -1272,13 +1340,16 @@ Tap a feed video to pause it	Tocca un video del feed per metterlo in pausa
 Tap the video playing in a feed to pause it in place instead of opening it in Reels, and tap it again to play it. Ads keep Instagram's own tap.	Tocca il video in riproduzione in un feed per metterlo in pausa sul posto invece di aprirlo nei reel, e toccalo di nuovo per riprenderlo. Gli annunci mantengono il tocco di Instagram.
 Hold for 2x on feed videos	Tieni premuto per 2x sui video del feed
 Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.	Tieni premuto un video nel feed per riprodurlo a 2x, e rilascia per tornare alla velocità normale.
+# context: Stories > title and summary of Hold for 2x on video stories (#967), a switch that plays a held video story at 2x instead of pausing it; reuse this table's words from Hold for 2x on feed videos and Speed button on stories
+Hold for 2x on video stories	Tieni premuto per 2x sulle storie video
+Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes back to the speed it was playing at. Photos and ads still pause.	Tieni premuta una storia video per riprodurla a 2x invece di metterla in pausa. Rilascia e torna alla velocità di prima. Foto e pubblicità si mettono ancora in pausa.
 Long press a photo to zoom	Pressione lunga su una foto per ingrandirla
 Press and hold a photo in a feed to see it twice as big around your finger, and slide to look around. Let go to close it. While this is on, it takes the place of Instagram's own long press on a photo.	Tieni premuta una foto in un feed per vederla due volte più grande intorno al dito, e scorri per guardarti intorno. Lascia per chiudere. Finché è attivo, sostituisce la pressione lunga di Instagram su una foto.
 Keep the zoom open	Mantieni lo zoom aperto
 The zoom stays up after you let go. Drag to look around, pinch to zoom from 1x to 4x, and tap or press Back to close it.	Lo zoom resta aperto dopo che lasci. Trascina per guardarti intorno, pizzica per ingrandire da 1x a 4x, e tocca o premi Indietro per chiuderlo.
 # context: Feed settings, right under Keep the zoom open, and the toast when a post's video can't be opened in the full screen viewer. Close matches the viewer's Close button.
 Long press a post for full screen	Tieni premuto un post per lo schermo intero
-Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press.	Tieni premuto un post nel feed per aprirlo a schermo intero. Pizzica una foto per ingrandirla e toccala per chiuderla. Un video si riproduce con un cursore e un pulsante Chiudi. Finché è attivo, viene prima dello zoom e della pressione prolungata di Instagram.
+Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press. With Hold for 2x on feed videos on, holding a video's left or right third plays it at 2x.	Tieni premuto un post nel feed per aprirlo a schermo intero. Pizzica una foto per ingrandirla e toccala per chiuderla. Un video si riproduce con un cursore e un pulsante Chiudi. Finché è attivo, viene prima dello zoom e della pressione prolungata di Instagram. Con Tieni premuto per 2x sui video del feed attivo, tenere premuto il terzo sinistro o destro di un video lo riproduce a 2x.
 Couldn't play this video	Impossibile riprodurre il video
 # context: what TalkBack reads for the zoomed photo left open over the feed
 Zoomed photo	Foto ingrandita
@@ -1367,6 +1438,14 @@ Hide share counts on reels	Nascondi il numero di condivisioni sui reel
 Takes away the number under the Share button beside a reel. The button stays.	Toglie il numero sotto il pulsante Condividi accanto a un reel. Il pulsante resta.
 Hide save counts on reels	Nascondi il numero di salvataggi sui reel
 Takes away the number under the Save button beside a reel. The button stays.	Toglie il numero sotto il pulsante Salva accanto a un reel. Il pulsante resta.
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	Mostra le visualizzazioni sui reel
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	Mostra quante volte è stato riprodotto un reel, sotto il numero di commenti. Instagram invia quel numero solo con alcuni reel, quindi gli altri non ne mostrano nessuno.
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	%1$s visualizzazione
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	%1$s visualizzazioni
 Hide the pause icon on reels	Nascondi l'icona di pausa sui reel
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	Un reel in pausa mostra solo il suo fotogramma, senza la grande icona di pausa e il pulsante dell'audio sopra. Tocca il reel per riprodurlo di nuovo.
 Keep clear mode on	Mantieni attiva la modalità pulita
@@ -1456,6 +1535,10 @@ Already saved. Download again within 30 seconds for a copy.	Già salvato. Scaric
 Already saved %1$d. Download again within 30 seconds for those.	Già salvati %1$d. Scarica di nuovo entro 30 secondi per quelli.
 Skip what's already saved	Salta ciò che è già salvato
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	Ricorda ciò che salvi finché è attivo, così un post, una pagina di carosello, un reel o una storia non viene salvato due volte. Salva tutto salta le pagine che hai già. Scarica di nuovo entro 30 secondi per salvare un'altra copia. Un file che hai eliminato o spostato viene salvato di nuovo.
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	Segna ciò che hai salvato
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	Mette un piccolo punto verde sull'icona Scarica accanto a un reel che hai già salvato. Serve Salta ciò che è già salvato, che tiene l'elenco.
 Clear download history	Cancella la cronologia dei download
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	Dimentica tutto ciò che ricorda Salta ciò che è già salvato, per tutti i tuoi account. I file salvati restano.
 Download history cleared.	Cronologia dei download cancellata.
@@ -1486,6 +1569,9 @@ Couldn't load your font. Pick it again in Layout.	Font non caricato. Sceglilo di
 Hide AI-labeled reels	Nascondi i reel con etichetta IA
 # context: the line under the Hide AI-labeled reels switch
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	Esclude i reel che portano l'etichetta IA di Instagram. Un reel senza quell'etichetta resta, anche se l'ha creato l'IA.
+# context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
+Hide AI labels under names	Nascondi le etichette IA sotto i nomi
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	Toglie Info IA, l'etichetta di profilo generato dall'IA, Tradotto con l'IA e i crediti di Meta AI dalla riga sotto il nome nei reel e nei post. Il brano e il luogo restano.
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	Salva tutte le pagine senza chiedere
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	In un carosello, l'icona di download salva tutte le pagine in una volta invece di chiedere. Una foto con musica viene salvata come foto.
@@ -1500,6 +1586,10 @@ Words or phrases, with a comma or a new line between them. Capital letters don't
 No words yet	Ancora nessuna parola
 %1$d word	%1$d parola
 %1$d words	%1$d parole
+# context: Reels > Blocked words as regular expressions (#883): the switch right under the Blocked words row that reads each entry of that list as a regular expression, and the line the Blocked words row adds naming the entries it matches as plain words instead (%1$s is those entries as typed, already joined into a list); keep Blocked words as that row's name above
+Blocked words as regular expressions	Parole bloccate come espressioni regolari
+Reads each entry in Blocked words as a regular expression, whatever the case. One that isn't valid, or could take too long to check, is matched as plain words, and Blocked words says which.	Legge ogni voce di Parole bloccate come un'espressione regolare, senza distinguere maiuscole e minuscole. Una voce non valida, o che potrebbe richiedere troppo tempo per il controllo, viene cercata come parole normali, e Parole bloccate indica quale.
+Matched as plain words: %1$s	Cercate come parole normali: %1$s
 # context: Reels > Show a reel's exact time: how long ago a reel was posted (#195). %1$s is a short span like 1d 2h 5m, already in this language.
 Show how long ago a reel was posted	Mostra quanto tempo fa è stato pubblicato un reel
 Shows the days, hours and minutes since it went up on a line under the time, like 1d 2h 5m ago.	Mostra i giorni, le ore e i minuti da quando è stato pubblicato su una riga sotto l'orario, come 1g 2h 5min fa.
@@ -1580,6 +1670,14 @@ All of them. Tap to leave some out, and Ghost mode leaves those as you set them.
 %1$s. The others stay as you set them.	%1$s. Gli altri restano come li hai impostati.
 Switches Ghost mode turns	Interruttori che la modalità Ghost cambia
 Ghost mode needs at least one switch to turn.	La modalità Ghost richiede almeno un interruttore.
+# context: Ghost mode: the switch under its rows in Ads and privacy that holds likes, story replies, comments, share links and new stories and posts back while Ghost mode is on (#876). A like is the heart under a post, a reel, a story or a comment, a share link is what Copy link and sharing a post out make, and posting is sharing a new story, post or reel from Instagram's camera; the five short ones are toasts shown when a tap is held back
+Block likes, replies and posts in Ghost mode	Blocca mi piace, risposte e post in modalità Ghost
+While Ghost mode is on, liking, commenting, replying to a story, posting a story or post and copying or sharing a link do nothing, and a message says why. Nothing is sent.	Mentre la modalità Ghost è attiva, mettere mi piace, commentare, rispondere a una storia, pubblicare una storia o un post e copiare o condividere un link non fa nulla, e un messaggio spiega perché. Non viene inviato niente.
+Likes are off in Ghost mode.	I mi piace sono disattivati in modalità Ghost.
+Replies are off in Ghost mode.	Le risposte sono disattivate in modalità Ghost.
+Comments are off in Ghost mode.	I commenti sono disattivati in modalità Ghost.
+Share links are off in Ghost mode.	I link sono disattivati in modalità Ghost.
+Posting is off in Ghost mode.	Pubblicare è disattivato in modalità Ghost.
 # context: Ghost mode: turning it on or off with a long press on a tab (#255). %1$s is a tab's name
 Turn Ghost mode on or off with a tab long press	Attiva o disattiva la modalità Ghost con una pressione lunga su una scheda
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	Le pressioni lunghe sulle schede mantengono l'azione di Instagram. Scegline una per attivare o disattivare invece la modalità Ghost.
@@ -1677,6 +1775,8 @@ Hand-drawn Instagram	Instagram disegnato a mano
 Instagram's own	Quella di Instagram
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	Quella di Instagram. Scegline un'altra per cambiare l'icona nella schermata Home e nel cassetto delle app.
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s. Compare quando esci da Instagram. Se l'icona sparisce dalla schermata Home, aggiungila di nuovo dal cassetto delle app.
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	Il tema delle icone del tuo telefono disegna una sua icona per Instagram, quindi la schermata Home continua a mostrare quella. Icona personalizzata dell'app funziona comunque.
 the home screen icon you picked	l'icona della schermata Home che hai scelto
 # context: Your fonts in story text switch under Stories and the Your story fonts row and dialog under it; the fonts are .ttf or .otf files picked from the phone, shown in Instagram's story text editor after its own
 Your fonts in story text	I tuoi caratteri nel testo delle storie
@@ -1705,6 +1805,8 @@ Date in backup file names	Data nei nomi dei file di backup
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	Aggiunge la data e l’ora attuali quando esporti le impostazioni. Se disattivato, resta HushGram-settings.json.
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s è il codice breve del post. Viene omesso per storie e post sconosciuti. Usandolo, il modello vale anche per le foto.
 Videos and photos use %1$s. Unknown codes are left out.	Video e foto usano %1$s. I codici sconosciuti vengono omessi.
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s è la didascalia del post su una riga, accorciata per starci, e %2$s è la stessa senza hashtag. Usandone uno, il modello vale anche per le foto.
+Videos and photos use %1$s. A post without a caption leaves it out.	Video e foto usano %1$s. Viene omessa per i post senza didascalia.
 Tab bar layout	Layout della barra delle schede
 Swipe between tabs	Scorri tra le schede
 Classic	Classica
@@ -1726,7 +1828,7 @@ Couldn't use that folder. Saves go where they did.	Cartella non usabile. Si salv
 Saves go to Movies and Pictures again.	I salvataggi tornano in Movies e Pictures.
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s non ha accettato questo salvataggio, quindi è finito in Movies e Pictures.
 Start reels with sound	Avvia i reel con l'audio
-A reel you open from the Reels tab, a profile or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Un reel che apri dalla scheda Reels, da un profilo o da un post nella Home parte con l'audio, e la Home torna muta quando torni indietro. Suoneria e volume del telefono contano ancora.
+A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	Un reel che apri dalla scheda Reels, da un profilo, da una chat o da un post nella Home parte con l'audio, e la Home torna muta quando torni indietro. Suoneria e volume del telefono contano ancora.
 Keep your place in Home	Mantieni la posizione in Home
 Coming back to Instagram leaves Home on the post you were on, however long you were away. Pull down to refresh still reloads it.	Quando torni su Instagram, la Home resta sul post in cui eri, per quanto tempo tu sia stato via. Trascinare verso il basso per aggiornare la ricarica comunque.
 Filter the Stories tray by verified accounts	Filtra la barra delle storie per account verificati
@@ -1820,7 +1922,7 @@ Previous page	Pagina precedente
 Next page	Pagina successiva
 # context: Feed settings: the Page dots on a pill switch, right under Carousel arrows (#419). A pill is a small bar with round ends that holds the dots.
 Page dots on a pill	Puntini di pagina su una pillola
-Moves a carousel post's page dots onto a round pill at the bottom of its photo or video, with the page you're on in blue. Hold the pill and slide left or right to move through the pages.	Sposta i puntini di pagina di un post a carosello su una pillola arrotondata in fondo alla foto o al video, con la pagina in cui sei in blu. Tieni premuta la pillola e scorri a sinistra o a destra per cambiare pagina.
+Moves a carousel post's page dots onto a round pill at the bottom of its photo or video, with the page you're on in blue, or your accent color when Accent color is on. Hold the pill and slide left or right to move through the pages.	Sposta i puntini di pagina di un post a carosello su una pillola arrotondata in fondo alla foto o al video, con la pagina in cui sei in blu, o nel tuo colore di risalto quando Colore di risalto è attivo. Tieni premuta la pillola e scorri a sinistra o a destra per cambiare pagina.
 # context: Feed settings: the Hide page number switch, under Carousel arrows (#581). The number is the 3/5 in the corner of a carousel post.
 Hide page number	Nascondi numero di pagina
 Takes the number like 3/5 off the corner of a carousel post's photo or video.	Toglie il numero come 3/5 dall'angolo della foto o del video di un post a carosello.
@@ -1956,6 +2058,10 @@ Hide the Map bubble	Nascondi la bolla della mappa
 Takes only the Map bubble out of the row of notes. Your notes stay.	Toglie solo la bolla della mappa dalla riga delle note. Le tue note restano.
 Split the notes row	Dividi la riga delle note
 Splits the row of notes into three stacks, Instants, Notes and Stories, the layout Instagram is trying out. Restart Instagram to see the change.	Divide la riga delle note in tre pile, Instants, Note e Storie, il layout che Instagram sta provando. Riavvia Instagram per vedere la modifica.
+# context: Messages: a switch under Split the notes row (#832). Primary and General are the two tabs Instagram shows professional accounts at the top of their messages. Use the names Instagram's own messages page gives them in this language.
+Primary and General tabs	Schede Principale e Generale
+# context: the summary under Primary and General tabs; Primary is the tab's name again
+Experimental. Adds the Primary and General tabs that professional accounts get to your messages. Instagram may put every chat in Primary at first. Starts off. Restart Instagram to see the change.	Sperimentale. Aggiunge ai tuoi messaggi le schede Principale e Generale che hanno gli account professionali. All'inizio Instagram potrebbe mettere tutte le chat in Principale. Parte off. Riavvia Instagram per vedere la modifica.
 Hide Saved in the plus menu	Nascondi Salvati nel menu più
 Takes Saved off the menu the plus button opens in a chat's message bar.	Toglie Salvati dal menu che il pulsante più apre nella barra dei messaggi di una chat.
 Hide AI images in the plus menu	Nascondi le immagini IA nel menu più
@@ -1982,6 +2088,27 @@ Glass buttons in chats	Pulsanti di vetro nelle chat
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	Disattivalo per una sfocatura semplice, senza il vetro rotondo dietro i pulsanti in alto in una chat.
 Blur the chat behind a held message	Sfoca la chat dietro un messaggio tenuto premuto
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	Tieni premuto un messaggio e il resto della chat si sfoca dietro il messaggio e le sue reazioni. Richiede Android 12 o successivo.
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+Chat background	Sfondo della chat
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	Mostra un'immagine, una GIF o un breve video tuo dietro i messaggi di una chat. Un video viene riprodotto senza audio. Scegline uno qui sotto per tutte le chat, o uno per una sola chat. Resta sul tuo telefono.
+Picture for every chat	Immagine per tutte le chat
+Picture for the chat you opened last	Immagine per l'ultima chat aperta
+Remove a chat background	Rimuovi uno sfondo della chat
+Pick the one to take off. A chat with its own picture goes back to the one for every chat.	Scegli quello da togliere. Una chat con la sua immagine torna a quella per tutte le chat.
+Turn on Chat background to use this choice.	Attiva Sfondo della chat per usare questa scelta.
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	Scegli un'immagine, una GIF o un breve video dal telefono da mostrare dietro i messaggi in tutte le chat.
+%1$s shows behind the messages in every chat. Tap to pick another.	%1$s appare dietro i messaggi in tutte le chat. Tocca per sceglierne un'altra.
+Open a chat in Instagram, then come back here to give it a picture of its own.	Apri una chat in Instagram, poi torna qui per darle un'immagine tutta sua.
+%1$s has a picture of its own. Tap to pick another.	%1$s ha un'immagine tutta sua. Tocca per sceglierne un'altra.
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	Scegli un'immagine, una GIF o un breve video solo per %1$s. Appare lì al posto di quello per tutte le chat.
+Chat background set.	Sfondo della chat impostato.
+%1$s has its own background now.	Ora %1$s ha uno sfondo tutto suo.
+Every chat	Tutte le chat
+No chat has a background picture.	Nessuna chat ha un'immagine di sfondo.
+Chat background removed.	Sfondo della chat rimosso.
+# context: Liquid glass section, a switch under Glass top bar in chats that puts a soft shadow behind the chat header's name and the line under it (username or status), then its summary (#966)
+Shadow behind a chat's name	Ombra dietro il nome della chat
+Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	Mette un'ombra morbida dietro il nome in alto in una chat e la riga sotto, così restano facili da leggere sopra i messaggi che passano sotto il vetro.
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	Nascondi i reel con poche visualizzazioni
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	Esclude dalla scheda Reels i reel fuori dai numeri qui sotto. I reel degli account che segui, quelli che ti vengono inviati e quelli che non mostrano un numero restano visibili.
@@ -2077,6 +2204,10 @@ Black settings page	Pagina delle impostazioni nera
 Black rows and dialogs, with HushGram's name at the top.	Righe e finestre nere, con il nome di HushGram in alto.
 Light settings page	Pagina delle impostazioni chiara
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	Righe e finestre bianche, con il nome di HushGram in alto. Prende il posto di Pagina delle impostazioni nera finché è attiva.
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	La pagina delle impostazioni segue la modalità scura
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	Bianca quando Instagram è chiaro e scura quando è scuro. Prende il posto di Pagina delle impostazioni chiara finché è attiva.
 Mark as read	Segna come letto
 Nothing to mark as read	Niente da segnare come letto
 Mark as read button in chats	Pulsante Segna come letto nelle chat
@@ -2085,8 +2216,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	Scegli Visualizzato per ogni chat
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	Un occhio in cima a ogni chat trattiene o invia Visualizzato solo in quella chat, qualunque cosa dica Leggi i messaggi senza conferma di lettura. Cambiarlo non invia nulla da solo.
 Use the HushGram setting	Usa l'impostazione di HushGram
-Hold Seen in this chat	Trattieni Visualizzato in questa chat
-Send Seen in this chat	Invia Visualizzato in questa chat
+Always hold Seen in this chat	Trattieni sempre Visualizzato in questa chat
+Always send Seen in this chat	Invia sempre Visualizzato in questa chat
 Seen held in this chat	Visualizzato trattenuto in questa chat
 Seen goes out in this chat	Visualizzato viene inviato in questa chat
 This chat uses the setting	Questa chat segue l'impostazione
@@ -2109,6 +2240,7 @@ Pause a reel and Burn-in guard brings the buttons back to full brightness until 
 Grow the heart	Ingrandisci il cuore
 Double tap the same post again within a second and a half and the heart pops up bigger, up to nearly twice its size. A pause and it starts small again.	Tocca due volte di nuovo lo stesso post entro un secondo e mezzo e il cuore compare più grande, fino a quasi il doppio. Dopo una pausa riparte piccolo.
 Instagram in pink	Instagram in rosa
+Instagram in glass	Instagram in vetro
 # context: Stories settings: a speed button in a video story's header, cycling 1x, 1.5x and 2x (#469)
 Speed button on stories	Pulsante velocità nelle storie
 Puts a speed button at the top of a video story, beside the three dots. Tap it for 1.5x, again for 2x and once more for 1x. Later video stories keep the speed until you change it or restart Instagram. Ads play at normal speed.	Mette un pulsante velocità in alto in una storia video, accanto ai tre puntini. Toccalo per 1,5x, di nuovo per 2x e ancora una volta per 1x. Le storie video successive mantengono la velocità finché non la cambi o riavvii Instagram. Le pubblicità vengono riprodotte a velocità normale.
@@ -2139,9 +2271,11 @@ Solid	Pieno
 See-through	Trasparente
 # context: a look for the page-dots pill and the seek bars: blurs what's under it
 Frosted glass	Vetro smerigliato
+Dots only	Solo puntini
 A light pill with dark dots, as it's always been.	Una pillola chiara con puntini scuri, come sempre.
 A see-through dark pill with white dots, so more of the photo shows.	Una pillola scura trasparente con puntini bianchi, così si vede più foto.
 A frosted glass pill that blurs the photo under it. Before Android 12 it's see-through instead.	Una pillola di vetro smerigliato che sfoca la foto sotto. Prima di Android 12 è invece trasparente.
+Just the white dots with no pill behind them. A soft shadow keeps them clear on a bright photo.	Solo i puntini bianchi, senza pillola dietro. Un'ombra leggera li tiene visibili su una foto chiara.
 Turn on Page dots on a pill to use this choice.	Attiva Puntini di pagina su una pillola per usare questa scelta.
 Turn on Seek bar on feed videos or its button to use this choice.	Attiva Barra di scorrimento nei video del feed o il suo pulsante per usare questa scelta.
 Turn on Seek bar on stories to use this choice.	Attiva Barra di scorrimento nelle storie per usare questa scelta.
@@ -2157,6 +2291,8 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	Layout da telefono sugli schermi grandi
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	Su un pieghevole o un tablet, Instagram mantiene il layout da telefono su tutto lo schermo, con la barra delle schede in basso invece che di lato. Riavvia Instagram per vedere la modifica.
+See-through status bar	Barra di stato trasparente
+Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	I post della Home scorrono fin dietro l'orologio invece di fermarsi sotto una striscia. La barra in alto della Home resta sotto l'orologio, e le altre pagine hanno l'aspetto di sempre.
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.
 Preview chats	Anteprima chat
 Long press a chat in your messages and tap Preview to read its newest messages without opening it, so nobody sees Seen. You can reply from there too.	Tieni premuta una chat nei tuoi messaggi e tocca Anteprima per leggere i messaggi più recenti senza aprirla, così nessuno vede Visualizzato. Puoi anche rispondere da lì.
@@ -2182,6 +2318,9 @@ Attachment	Allegato
 Send	Invia
 Dim stories too	Attenua anche le storie
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	La protezione burn-in attenua anche la parte alta e bassa di una storia mentre guardi senza toccare, occhio compreso. Qualsiasi tocco le riporta.
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+Dim the like animation too	Attenua anche l'animazione del Mi piace
+While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	Mentre la Protezione burn-in tiene attenuati i pulsanti, il cuore del doppio tocco, o la tua immagine al suo posto, appare attenuato allo stesso modo invece che a piena luminosità.
 # context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
 Speed button on reels	Pulsante velocità sui reel
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	Mette un'icona della velocità accanto a un reel. Toccala per scegliere una velocità da 0,5x a 3x. Con Mantieni la velocità dei reel attivo, anche i reel successivi vanno a quella velocità.
@@ -2361,6 +2500,9 @@ Photo and carousel reels go in Instagram's small window for reels too. A carouse
 # context: a switch on the Playback page under Picture in picture for reels; Android's own name for picture in picture, and it keeps moving on to the next stories inside the small window
 Picture in picture for stories	Picture in picture per le storie
 Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.	Se esci da Instagram mentre una storia è in riproduzione, si riduce in una piccola finestra sopra le altre app, dove continua a scorrere le storie.
+# context: Playback settings switch under Picture in picture for stories (#497)
+Keep the window playing with the screen off	Continua la finestra a schermo spento
+A reel or story playing in its small window keeps going when you turn the screen off. A notification lets you pause or stop it.	Un reel o una storia nella sua finestra piccola continua quando spegni lo schermo. Una notifica ti permette di metterlo in pausa o fermarlo.
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	Mostralo sull'immagine del profilo
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	Mette una spunta verde sull'immagine di ogni account che ti segue a sua volta e una croce rossa su ognuno che non lo fa, al posto delle parole.
@@ -2608,13 +2750,17 @@ Removed @%s from the list	Hai rimosso @%s dalla lista
 # context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	Apri i link dei reel su quel reel
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	Un link a un reel apre il reel a cui punta. Instagram non riproduce un altro reel salvato sul telefono mentre quello si carica.
+# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+Hide who shared a link	Nascondi chi ha condiviso un link
+# context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
+A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	Un reel che qualcuno ti ha mandato come link si apre senza la scheda con il suo nome e il pulsante Segui. A Instagram non viene chiesto chi l'ha condiviso.
 # context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	Lascia spegnere lo schermo quando un reel si ferma
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram tiene lo schermo acceso finché Reels è aperto. Con questa opzione attiva, un reel in pausa lascia scorrere lo spegnimento automatico dello schermo del telefono, e uno in riproduzione lo tiene acceso.
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
 Speed in the story menu	Velocità nel menu della storia
 # context: Summary of Speed in the story menu; Playback speed is the row's own label (#621)
-Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x, and keeps the speed button off the story. Later video stories keep the speed you pick until you change it or restart Instagram.	Aggiunge Velocità di riproduzione al menu che si apre dai tre puntini di una storia video, con gli stessi 1x, 1,5x e 2x, e toglie il pulsante velocità dalla storia. Le storie video successive mantengono la velocità che scegli finché non la cambi o riavvii Instagram.
+Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x. Later video stories keep the speed you pick until you change it or restart Instagram.	Aggiunge Velocità di riproduzione al menu che si apre dai tre puntini di una storia video, con gli stessi 1x, 1,5x e 2x. Le storie video successive mantengono la velocità che scegli finché non la cambi o riavvii Instagram.
 # context: Reels settings: hides the Create (+) button only on reels opened from Saved or a saved collection (#620)
 Hide the Create button on saved reels	Nascondi il pulsante Crea sui reel salvati
 # context: Summary of Hide the Create button on saved reels; Saved is Instagram's own Saved page (#620)
@@ -2642,10 +2788,25 @@ Time on each post	Tempo su ogni post
 Hide posts when you block someone	Nascondi i post quando blocchi qualcuno
 # context: Summary of Hide posts when you block someone, a Feed switch (#861)
 When you block someone, their posts in Home go away right away instead of after you refresh it.	Quando blocchi qualcuno, i suoi post nella Home spariscono subito invece che dopo un aggiornamento.
+# context: Feed > title and summary of Skip the message after you block someone (#888), the switch that keeps the confirmation Instagram shows at the bottom of the screen after a block from showing; the block itself still happens
+Skip the message after you block someone	Salta il messaggio dopo aver bloccato qualcuno
+The message Instagram shows at the bottom of the screen once you block someone doesn't show. The block goes through as always.	Il messaggio che Instagram mostra in fondo allo schermo quando blocchi qualcuno non compare. Il blocco avviene come sempre.
 # context: Reels settings: switch that lets a tap on the reel shown above an open comments sheet pause or play it, and a hold play it at 2x, without closing the comments (#665)
 Control the reel above comments	Controlla il reel sopra i commenti
 # context: Summary of Control the reel above comments (#665)
 With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.	Con i commenti di un reel aperti, tocca il reel sopra di essi per metterlo in pausa o riprodurlo, oppure tienilo premuto per riprodurlo a 2x. I commenti restano aperti.
+# context: Reels settings, under Control the reel above comments; moves Instagram's round sound (mute) button from the top of the comments sheet onto the reel above it (#928)
+Put the sound button on the reel	Metti il pulsante dell'audio sul reel
+# context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
+With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	Con i commenti di un reel aperti, il pulsante dell'audio sta nell'angolo in basso a destra del reel, come nei video del feed, invece che sopra i commenti.
+# context: Reels settings, under Put the sound button on the reel; with a wide (landscape) reel's comments open, moves the comments sheet up so it starts right at the bottom of the video (#928)
+Move comments up to the reel	Sposta i commenti fino al reel
+# context: Reels settings > summary of Move comments up to the reel; a landscape reel is a wide video, which leaves empty space between it and the comments (#928)
+With comments open on a landscape reel, the comments move up to meet the video, leaving no gap between them.	Con i commenti aperti su un reel orizzontale, i commenti salgono fino al video, senza spazio vuoto tra loro.
+# context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
+Keep the reel above other sheets	Tieni il reel sopra gli altri pannelli
+# context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	Mi piace e riproduzioni, Condividi e il menu Altro si aprono a metà su un reel, come i suoi commenti, e il reel continua a essere riprodotto sopra.
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	Nascondi il messaggio di blocco della velocità
 # context: Summary of Hide the speed lock message (#702)
@@ -2654,7 +2815,7 @@ Remove hidden data from saved photos	Rimuovi i dati nascosti dalle foto salvate
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	Toglie il tag di tracciamento FBMD di Meta da ogni foto che salvi, insieme a eventuali dati su fotocamera, luogo e ora. L'immagine e i suoi colori restano uguali. Con «Aggiungi l'origine alle foto e ai video salvati» attivo, l'origine viene comunque scritta dopo. Solo foto JPEG.
 Ask for VP9 instead of AV1	Chiedi VP9 invece di AV1
 # context: summary under Ask for VP9 instead of AV1 in HushGram settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
-Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Dice a Instagram che il telefono non ha un decoder AV1, e richiede un riavvio. Un post o un reel che arriva comunque in AV1 viene salvato in VP9 dal sito di Instagram, quando lo offre. Le storie possono restare in AV1, e Converti per mantenere la dimensione piena le trasforma in H.264.
+Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Dice a Instagram che il telefono non ha un decoder AV1, e richiede un riavvio. Un post o un reel pubblico viene salvato dal sito di Instagram quando quella copia è VP9 dove l'app ha AV1, oppure più nitida o più fluida, fino a 1440p a 60 fps. Le storie possono restare in AV1, e Converti per mantenere la dimensione piena le trasforma in H.264.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Due frecce lampeggiano sul lato dove hai toccato due volte, con i secondi saltati sotto.
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
@@ -2689,6 +2850,10 @@ Puts the time in the corner under the tags button instead of the middle of the b
 Time in the top corner	Tempo nell'angolo in alto
 # context: Summary of Time in the top corner (#788)
 Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.	Mette il tempo nell'angolo in alto del video invece che sopra la barra, subito sotto ciò che Instagram mostra lì, come il suo conto alla rovescia.
+# context: Feed settings: a switch that hides the time left Instagram counts down in a feed video's top corner (#788)
+Hide Instagram's countdown	Nascondi il conto alla rovescia di Instagram
+# context: Summary of Hide Instagram's countdown (#788)
+Hides the time left Instagram counts down in the top corner of feed videos, so a video with the time on its seek bar doesn't show it twice.	Nasconde il tempo rimanente che Instagram conta alla rovescia nell'angolo in alto dei video del feed, così un video con il tempo sulla barra di scorrimento non lo mostra due volte.
 # context: Feed settings: a switch under Tap a feed video to pause it that keeps any tap on a feed video from opening Reels (#706)
 Taps on feed videos stay in the feed	I tocchi sui video del feed restano nel feed
 # context: Summary of Taps on feed videos stay in the feed; Tap a feed video to pause it is the switch above it, use its translation (#706)
@@ -2697,6 +2862,16 @@ A tap on a feed video, or on the screen it shows when it ends, no longer opens i
 Only the middle pauses it	Solo il centro lo mette in pausa
 # context: Summary of Only the middle pauses it; Taps on feed videos stay in the feed is another switch, use its translation (#706)
 Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.	Solo un tocco al centro del video, dove Instagram mette il suo pulsante di riproduzione, lo mette in pausa o lo riproduce. Un tocco altrove lo apre in Reels, a meno che I tocchi sui video del feed restano nel feed sia attivo.
+# context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
+Show the pause button first	Mostra prima il pulsante di pausa
+# context: Summary of Show the pause button first (#706)
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	Un tocco sul video in riproduzione mostra un pulsante di pausa e il video continua. Tocca il pulsante per metterlo in pausa. Un tocco altrove mentre è visibile apre il video in Reels, a meno che I tocchi sui video del feed restano nel feed sia attivo.
+# context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
+A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	Un tocco su un reel in riproduzione mostra un pulsante di pausa e il reel continua a essere riprodotto. Tocca il pulsante per metterlo in pausa. Un tocco altrove mentre è visibile lo nasconde. Con Un tocco su un reel impostato su Disattiva l'audio, un tocco disattiva l'audio.
+# context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
+Floating buttons on a long press	Pulsanti fluttuanti con una pressione prolungata
+# context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
+A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	Una pressione prolungata su un reel mostra pulsanti rotondi intorno al dito al posto del menu di Instagram. Toccane uno per usarlo. Tocca altrove o premi Indietro per chiuderli. Un menu con più di quanto i pulsanti possano mostrare si apre come prima.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Segnala
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -2804,7 +2979,7 @@ Biggest: %1$s.	I più grandi: %1$s.
 HushGram's own files take up %1$s.	I file di HushGram occupano %1$s.
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	Lente di vetro sotto il dito
-Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Tieni un dito sulla bolla della pillola liquid glass, o falla scorrere sulle schede, e la bolla si gonfia e piega di più ciò che c'è dietro, come il vetro sotto un polpastrello. Torna com'era quando lasci. La piega richiede Sfocatura dietro la barra delle schede e Android 13 o versioni successive. Riavvia Instagram dopo averlo cambiato.
+Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	Tieni un dito sulla bolla della pillola liquid glass, o falla scorrere sulle schede, e la bolla si gonfia e piega di più ciò che c'è dietro, come il vetro sotto un polpastrello. Torna com'era quando lasci. Toccando un'altra scheda si gonfia anche mentre ci arriva. La piega richiede Sfocatura dietro la barra delle schede e Android 13 o versioni successive. Riavvia Instagram dopo averlo cambiato.
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	Tieni Cerca nella pillola
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	Con Aspetto liquid glass attivo, Cerca resta nella pillola con le altre schede invece che in un cerchio di vetro a parte. Riavvia Instagram dopo averlo cambiato.
@@ -2988,13 +3163,16 @@ Queued: @%1$s	In coda: @%1$s
 Not saved: %1$d saves are already waiting	Non salvato: %1$d già in attesa
 # context: a waiting save's notification text and its line in Downloads (#792)
 Waiting for the saves before it	In attesa dei salvataggi precedenti
-# context: Feed settings: a switch under Start feed videos with sound that starts them with sound while the phone is on silent or vibrate too (#762)
+# context: Feed and Stories settings: a switch under Start feed videos with sound (#762) and under Start stories with sound (#907) that starts them with sound while the phone is on silent or vibrate too
 Even on silent	Anche in silenzioso
 # context: Summary of Even on silent, a switch under Start feed videos with sound (#762)
 Feed videos start with sound with the phone on silent or vibrate too. Only the media volume counts.	I video del feed partono con l'audio anche con il telefono in silenzioso o in vibrazione. Conta solo il volume multimediale.
 Also in search	Anche nella ricerca
 Takes rows of the Explore grid and of search results out when a post in them holds a word or phrase from the list, or comes from an account the list names with @.	Toglie le righe della griglia Esplora e dei risultati di ricerca quando un post al loro interno contiene una parola o una frase dell'elenco, o viene da un account che l'elenco indica con @.
 Holding a post's Share button shows a row of people to send it to. Instagram shows four, and this shows as many as fit across the screen.	Tenendo premuto il pulsante Condividi di un post compare una fila di persone a cui inviarlo. Instagram ne mostra quattro, e così ne vedi quante ne entrano nella larghezza dello schermo.
+# context: Sharing > title and summary of Turn on Hold Share to send (#889), the switch that turns on Instagram's row of people a long press on a post's Share button opens, for accounts Instagram hasn't given it to
+Turn on Hold Share to send	Attiva l'invio tenendo premuto Condividi
+Holding a post's Share button opens a row of people to send it to, on accounts Instagram hasn't given it to yet. Experimental.	Tenendo premuto il pulsante Condividi di un post si apre una fila di persone a cui inviarlo, sugli account a cui Instagram non l'ha ancora dato. Sperimentale.
 More people when you hold Share	Più persone tenendo premuto Condividi
 Copy hashtags	Copia gli hashtag
 Hashtags	Hashtag
@@ -3100,8 +3278,12 @@ Your picture	La tua immagine
 Settings page logo	Logo della pagina delle impostazioni
 # context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
 Settings page name	Nome della pagina delle impostazioni
+# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+Settings language	Lingua delle impostazioni
+# context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
+Same as Instagram	Come Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Un nome a tua scelta in alto in questa pagina, al posto di HushGram. Fino a %1$d caratteri. Lascialo vuoto per HushGram.
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	Un nome a tua scelta in alto nella pagina principale di HushGram, al posto di HushGram. Fino a %1$d caratteri. Lascialo vuoto per HushGram.
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	Ripristina l'intestazione della pagina delle impostazioni
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3111,9 +3293,9 @@ Settings page header reset.	Intestazione ripristinata.
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	Logo delle impostazioni impostato.
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	In alto in questa pagina c'è HushGram.
+The top of HushGram's main page says HushGram.	In alto nella pagina principale di HushGram c'è scritto HushGram.
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	In alto in questa pagina c'è scritto %1$s.
+The top of HushGram's main page says %1$s.	In alto nella pagina principale di HushGram c'è scritto %1$s.
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	Data i salvataggi con l'ora del post
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3127,3 +3309,312 @@ Double tap the top to share	Tocca due volte in alto per condividere
 A double tap near the top of a reel opens its share sheet instead of liking it, in clear mode too. A double tap anywhere else works as before.	Un doppio tocco vicino alla parte superiore di un reel apre il menu di condivisione invece di mettere mi piace, anche in modalità pulita. Un doppio tocco altrove funziona come prima.
 # context: Slider title under Double tap the top to share: how much of the reel, from its top, shares
 Share area	Area di condivisione
+# context: Explore > title of the switch that leaves out the tall reels of the Explore grid, the ones one tile wide and two rows high, below Hide You may also like in search; Explore as in the Explore category's name (#880)
+Hide tall reels in Explore	Nascondi i reel alti in Esplora
+# context: Explore > summary of Hide tall reels in Explore; the few posts are the small tiles sharing the tall reel's block of the grid; pull down means the swipe down that refreshes the Explore grid (#880)
+Leaves the reels that take up two rows out of the Explore grid, with the few posts beside each one. Pull down on Explore to refresh it.	Toglie dalla griglia di Esplora i reel che occupano due righe, insieme ai pochi post accanto a ciascuno. Trascina verso il basso in Esplora per aggiornarla.
+# context: Explore > title of the switch that keeps only the search results posted between two days, below Hide tall reels in Explore; search results are the posts Instagram shows for a search (#898)
+Filter search results by date	Filtra i risultati di ricerca per data
+# context: Explore > summary of Filter search results by date; From and To are the two rows right below it, so use the same words as their titles in this language (#898)
+Keeps only the search results posted from the From day through the To day, both today to start. It filters what Instagram sent back, so a search can show few posts or none.	Tiene solo i risultati di ricerca pubblicati dal giorno in Da al giorno in A, entrambi oggi all'inizio. Filtra ciò che ha inviato Instagram, quindi una ricerca può mostrare pochi post o nessuno.
+# context: Explore > title of the row below Filter search results by date that picks the first day of posts to keep; a short label like a date range's start (#898)
+From	Da
+# context: Explore > title of the row below From that picks the last day of posts to keep; a short label like a date range's end (#898)
+To	A
+# context: Explore > what the From and To rows show when no day is picked, and the date picker's button that sets the row back to today (#898)
+Today	Oggi
+# context: Stories > title of the switch that stops a tap on the left or right side of a story from moving to the previous or next story, below Stop swipe up to reply (#887)
+Stop story side taps	Disattiva i tocchi laterali sulle storie
+# context: Stories > summary of Stop story side taps; the one before or after means the previous or next story; swipe means the sideways swipe that moves to the next person's stories (#887)
+A tap on the left or right of a story no longer moves to the one before or after, and the story keeps playing. Swipe to go to the next person's stories.	Un tocco a sinistra o a destra di una storia non passa più a quella precedente o successiva, e la storia continua. Scorri per passare alle storie della persona successiva.
+# context: Summary of Even on silent, a switch under Start stories with sound (#907)
+Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.	Le storie si aprono con l'audio anche con il telefono in silenzioso o in vibrazione. Conta solo il volume multimediale.
+# context: Stories > title of a switch under Keep story buttons below the story that moves the story's header and its reply box off the picture into the black space around it (#902)
+Move story controls off the story	Sposta i controlli fuori dalla storia
+# context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
+Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	Se una storia lascia spazio nero sopra e sotto, il nome e la barra di avanzamento salgono in quello spazio e la casella di risposta scende in fondo.
+# context: Stories > title of a switch under Move story controls off the story that keeps the progress bar (the segments) on top of the account name row once both move up (#902)
+Progress bar above the name	Barra di avanzamento sopra il nome
+# context: Stories > summary of Progress bar above the name; without it the name row goes on top and the progress bar under it (#902)
+When the name and progress bar move up, the progress bar stays on top with the name under it.	Quando il nome e la barra di avanzamento salgono, la barra di avanzamento resta in alto e il nome sotto.
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	Nascondi le didascalie nei reel
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	Toglie la didascalia dai reel e la lascia sui post del tuo feed.
+# context: Row in the menu on someone's profile that copies the account's full name, the name the profile shows over the bio (#912)
+Copy full name	Copia il nome completo
+# context: Label of the clipboard entry that Copy full name puts on the clipboard, the account's full name (#912)
+Full name	Nome completo
+# context: Toast after Copy full name put the account's full name on the clipboard (#912)
+Full name copied	Nome completo copiato
+# context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
+Couldn't copy the full name	Impossibile copiare il nome completo
+# context: Feed settings, under Seek bar button on feed videos; photo posts that play a song, a carousel of photos included, get no seek bar (#912)
+No seek bar on photos with music	Nessuna barra di scorrimento nelle foto con musica
+# context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
+Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	I post di foto che riproducono una canzone non hanno la barra di scorrimento, il suo pulsante né il tempo. I video li mantengono.
+# context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
+Caption at the top of reel comments	Didascalia in cima ai commenti dei reel
+# context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
+A reel's comments open with its caption at the top, the way a post's comments do.	I commenti di un reel si aprono con la sua didascalia in cima, come quelli di un post.
+# context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
+Keep your place in comments	Ricorda dove eri nei commenti
+# context: Comments settings > summary of Keep your place in comments (#895)
+Opening the same post's or reel's comments again takes you back to where you left off in them.	Riaprendo i commenti dello stesso post o reel torni al punto in cui eri rimasto.
+# context: Stories settings, under Hide Follow on stories; hides the line under a story's name that names the camera tool (Layout, Boomerang) or effect it was made with (#866)
+Hide camera credits on stories	Nascondi i crediti della fotocamera nelle storie
+# context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
+Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	Toglie da sotto il nome la riga che indica lo strumento della fotocamera o l'effetto con cui è stata creata una storia, come Layout o Boomerang. La storia resta.
+# context: Stories settings, beside Hide camera credits on stories; hides the line on a story that names the app it was made with, like Made with Edits (#570)
+Hide app credits on stories	Nascondi i crediti delle app nelle storie
+# context: Stories settings > summary of Hide app credits on stories; Made with Edits is Instagram's label for its Edits app, keep it as Instagram shows it in your language (#570)
+Takes the line naming the app a story was made with, like Made with Edits, off the story. The story stays.	Toglie la riga che indica l'app con cui è stata creata una storia, come Made with Edits. La storia resta.
+# context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
+Hide See translation on stories	Nascondi Visualizza traduzione nelle storie
+# context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
+Takes the See translation line out from under a story's name. The story stays as it was posted.	Toglie la riga Visualizza traduzione da sotto il nome di una storia. La storia resta come è stata pubblicata.
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	Tocca al centro per mettere in pausa
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	Un tocco al centro di una storia la mette in pausa e lì compare il simbolo di pausa. Un altro tocco al centro la fa ripartire.
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	Doppio tocco per saltare nelle storie
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	Un doppio tocco a sinistra di una storia video torna indietro e a destra va avanti, quanto indica Durata del salto. Un tocco singolo lì aspetta un attimo prima di passare a un'altra storia.
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	Pulsanti storia precedente e successiva
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	Mette un pulsante sui bordi sinistro e destro di una storia che passa alla storia precedente o successiva. Funzionano anche con Disattiva i tocchi laterali sulle storie attivo.
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	Storia precedente
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	Storia successiva
+# context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
+Reel buttons in a row	Pulsanti dei reel in fila
+# context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
+Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	Sposta la colonna di pulsanti accanto a un reel in una fila vicino al nome dell'autore, così non coprono il video. Si attenuano comunque nella modalità pulita e con Protezione burn-in.
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	Barra di avanzamento subito sopra la barra dei gesti
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	Nei reel che arrivano fino in fondo allo schermo con la navigazione tramite gesti, la barra di avanzamento sta subito sopra la barra dei gesti invece che un po' più in alto, lontano dalla zona in cui uno scorrimento verso l'alto porta alla schermata Home. Un trascinamento che parte dal bordo inferiore della barra può quindi portarti alla schermata Home.
+# context: Reels settings, a slider under Seek bar right above the gesture line; how much space, in dp, the seek bar keeps between itself and the gesture line, the system's gesture navigation handle at the foot of the screen (#956)
+Gap above the gesture line	Spazio sopra la barra dei gesti
+# context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
+Hide the cover before a reel plays	Nascondi la copertina prima che parta un reel
+# context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
+A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	Un reel resta nero finché non parte il video, invece di mostrare prima la sua copertina. Funziona senza Reel a schermo intero.
+# context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
+Material 3 switches	Interruttori Material 3
+Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	Gli interruttori Material 3 di Android in questa pagina. Spenti hanno un bordo e un cursore piccolo, accesi sono pieni con un cursore più grande.
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	GIF dei commenti preferite
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	Il menu della GIF di un commento può aggiungerla alle tue preferite, e il menu di ogni commento ha Rispondi con una GIF preferita.
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	Aggiungi alle GIF preferite
+Remove from favorite GIFs	Rimuovi dalle GIF preferite
+Reply with a favorite GIF	Rispondi con una GIF preferita
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	Aggiunta alle GIF preferite
+Removed from favorite GIFs	Rimossa dalle GIF preferite
+No room for more favorite GIFs	Non c'è spazio per altre GIF preferite
+Couldn't update favorite GIFs	Impossibile aggiornare le GIF preferite
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	GIF preferite
+Remove	Rimuovi
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	Nome sulle GIF a schermo intero
+A GIF you open full screen shows its name under it, with Copy name.	Una GIF che apri a schermo intero mostra il suo nome sotto, con Copia nome.
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	Copia nome
+Favorite	Preferita
+Remove favorite	Rimuovi preferita
+# context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
+Zoom comment photos	Zoom sulle foto dei commenti
+Tapping a photo in a comment opens it full screen, where you can zoom in.	Toccare una foto in un commento la apre a schermo intero, dove puoi ingrandirla.
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	il reindirizzamento a microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	I servizi Google passano da microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE, che è installato e attivo.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE. È disattivato, quindi le notifiche push potrebbero non arrivare finché non lo riattivi.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE. Non è installato, quindi le notifiche push potrebbero non arrivare finché non lo installi.
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	Le notifiche push e le altre richieste di Instagram ai servizi Google Play vanno a microG-RE.
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	Immagine del cuore
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	Scegli un'immagine o una GIF dal telefono da mostrare al posto del cuore quando tocchi due volte un post.
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s compare al posto del cuore, anche con un'animazione scelta qui sopra. Tocca per sceglierne un'altra.
+Remove the heart picture	Rimuovi l'immagine del cuore
+The heart goes back to the animation picked above, or to Instagram's own.	Il cuore torna all'animazione scelta qui sopra, o a quello di Instagram.
+Heart picture set.	Immagine del cuore impostata.
+Heart picture removed.	Immagine del cuore rimossa.
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	Liquid glass
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	Vetro e sfocatura sulla barra delle schede, sulla Home, nelle chat, nei pannelli e nei Reel.
+Stretch between tabs	Allunga tra le schede
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	L'evidenziazione liquida si allunga verso la scheda scelta e si ricompatta quando arriva, come una goccia di liquido.
+Glass buttons on Home's header	Pulsanti di vetro nell'intestazione della Home
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	Mette ogni pulsante in alto nella Home su un disco di vetro rotondo, compresi i pulsanti di HushGram.
+Frosted edges on Home and Search	Bordi smerigliati nella Home e in Cerca
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	Home, Cerca ed Esplora si sfocano dolcemente in alto e in basso sullo schermo, e la casella di Cerca diventa di vetro. La sfocatura richiede Android 12 o successivo.
+Frosted edges on reels	Bordi smerigliati sui reel
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	Un reel si sfoca dolcemente in alto e in basso senza essere ingrandito o tagliato, e la casella dei commenti sotto diventa di vetro. Vale anche per i reel aperti dal feed o da un profilo. La sfocatura richiede Android 12 o successivo.
+Frosted edges on stories	Bordi smerigliati sulle storie
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	La parte bassa di una storia si sfoca dolcemente, e i pulsanti Mi piace e Condividi stanno su dischi di vetro. La sfocatura richiede Android 12 o successivo.
+Glass share and comments sheets	Pannelli di condivisione e commenti di vetro
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	I pannelli di condivisione e dei commenti diventano trasparenti, con lo schermo dietro sfocato, compreso un reel in riproduzione. Sopra un video nel feed il pannello è trasparente senza sfocatura. La sfocatura richiede Android 12 o successivo.
+Soft fade under glass top bars	Dissolvenza morbida sotto le barre in alto di vetro
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	La barra in alto trasparente della Home e quella di vetro di una chat sfumano dolcemente su un tratto più lungo, senza una linea dove finiscono.
+Home header buttons	Pulsanti dell'intestazione della Home
+Both sides	Entrambi i lati
+Left	Sinistra
+Right	Destra
+The buttons stay on both sides of the logo, as Instagram has them.	I pulsanti restano ai due lati del logo, come li ha Instagram.
+Every button sits together on the left of the logo. Restart Instagram to see the change.	Tutti i pulsanti stanno insieme a sinistra del logo. Riavvia Instagram per vedere la modifica.
+Every button sits together on the right of the logo. Restart Instagram to see the change.	Tutti i pulsanti stanno insieme a destra del logo. Riavvia Instagram per vedere la modifica.
+Turn on Center the logo on Home's header to use this choice.	Attiva Centra il logo nell'intestazione della Home per usare questa scelta.
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	Saturazione del colore
+Side margin	Margine laterale
+Slim	Sottile
+Extra tall	Extra alta
+Hide the pill's outline	Nascondi il bordo della pillola
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	Toglie il bordo sottile dalla pillola di vetro e dalla sua evidenziazione, così il vetro non ha una linea sul bordo.
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	Spaziatura dei controlli della storia
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	Spaziatura di Instagram
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	Centrato sopra la storia
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	Spazi di 4 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	Spazi di 6 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	Spazi di 8 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	Spazi di 12 dp
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	Il nome e la barra di avanzamento mantengono la spaziatura di Instagram e salgono fin dove c'è spazio.
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	Il nome e la barra di avanzamento stanno al centro dello spazio nero sopra la storia.
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo stesso piccolo spazio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo stesso spazio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Uno spazio più ampio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	Lo spazio più ampio tra nome, barra di avanzamento, storia, barra di scorrimento e casella di risposta. La storia scende per fare spazio.
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	Attiva Sposta i controlli fuori dalla storia per usare questa scelta.
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	Vibra quando tocchi Scarica
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Una breve vibrazione quando tocchi una delle icone Scarica di HushGram, accanto a un post o a un reel, su una storia o sulla pagina di un brano. È sempre l'impostazione del feedback al tocco del telefono a decidere se la senti.
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	Il file delle emoji non è su questo telefono, quindi vedi le emoji del telefono. I backup delle impostazioni non lo includono, quindi sceglilo di nuovo qui.
+No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Nessuna app di sistema su questo telefono fornisce a Instagram il suo font delle emoji, quindi il testo mantiene le emoji del telefono. Sulla maggior parte dei telefoni quell'app è Google Play Services.
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	Questa non è un'immagine né un video.
+Android can't play that video.	Android non riesce a riprodurre il video.
+That video is over %1$d MB.	Il video supera %1$d MB.
+Couldn't save the video.	Impossibile salvare il video.
+Couldn't read that video.	Impossibile leggere il video.
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	Freccia avanti a sinistra
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	Scambia le due frecce: avanti va sul bordo sinistro del carosello e indietro su quello destro. Comodo quando tocchi con il pollice sinistro.
+# context: Downloads settings: a switch under Download feed photos (discussion #980). On a photo post that plays a song, Download saves the photo without first asking Download as video or Download as photo.
+Save photos with music as photos	Salva le foto con musica come foto
+# context: Summary of Save photos with music as photos (discussion #980). Download is the Download row or icon; the Download icon beside a reel is the one in the Reels viewer.
+Download on a photo post with a song saves the photo right away, without asking photo or video. Press and hold the Download icon beside a reel to still get the choice.	Scarica su un post con foto e canzone salva subito la foto, senza chiedere se foto o video. Tieni premuta l'icona di download accanto a un reel per scegliere comunque.
+# context: iOS look for shared posts switch under Stories (#968); it restyles the sticker of a feed post you share to your story in Instagram's story composer to look like the iPhone app's. iOS is Apple's iPhone system, keep the name as is
+iOS look for shared posts	Aspetto iOS per i post condivisi
+# context: Summary of the iOS look for shared posts switch under Stories (#968): the card of a post shared to your story gets wider, a soft drop shadow and the account name in a semibold weight, as Instagram's iPhone app draws it; story is Instagram's Stories feature
+A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	Un post che condividi nella tua storia ha una scheda più grande con un'ombra morbida e il nome in semigrassetto, come appare su un iPhone.
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's video call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Video call	Videochiamata
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's audio call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Audio call	Chiamata vocale
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
+Blend	Blend
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+Chat history	Cronologia chat
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+Seen	Visualizzato
+# context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
+Chat menu buttons	Pulsanti del menu della chat
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	Scegli i pulsanti in cima a una chat da mettere in un unico menu a tre puntini, nel tuo ordine. Per ora restano tutti sulla barra.
+# context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
+In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	Nel menu a tre puntini: %1$s. Il resto rimane sulla barra. Si vede la prossima volta che apri una chat.
+# context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
+Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	I pulsanti spuntati vanno nel menu a tre puntini, in quest'ordine. Il resto rimane sulla barra.
+# context: Liquid glass switch title (#966): frosted blur bands on Instagram's Activity screen, the one the heart on Home opens. Activity is the page name used in the Show the Activity tab row.
+Frosted edges on Activity	Bordi smerigliati in Attività
+# context: Summary of Frosted edges on Activity (#966).
+Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	Attività, la schermata che apre il cuore, si sfoca dolcemente sotto la sua barra in alto e sopra la barra delle schede. La sfocatura richiede Android 12 o successivo.
+# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+Glass menus	Menu di vetro
+# context: Summary of Glass menus (#966).
+HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	I menu a comparsa di HushGram si aprono su un pannello di vetro arrotondato, con quello che c'è dietro sfocato. La sfocatura richiede Android 12 o successivo.
+# context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
+Oldest first	Prima i più vecchi
+# context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
+By username	Per nome utente
+# context: Profiles: row under Keep profile history that opens a list of usernames; with names on it, only those profiles are kept (#966)
+Only these profiles	Solo questi profili
+# context: Profiles: what the Only these profiles row says under its title while its list is empty, so Keep profile history keeps every profile opened (#966)
+Every profile you open	Ogni profilo che apri
+# context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
+Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	Nomi utente, uno per riga. Lascialo vuoto per tenere ogni profilo che apri. Una @ iniziale e le maiuscole non contano.
+# context: Settings > Tab bar: title of a note shown when the build lacks the Hide the Reels tab patch, which brings the Tab order row (#971). Tab order is that row's title.
+Tab order isn't in this build	Ordine delle schede non è in questa build
+# context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
+Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	Scegliere le schede e il loro ordine, Attività sulla barra delle schede e i pulsanti in cima alla Home arrivano con la patch Hide the Reels tab. Sceglila in Morphe Manager la prossima volta che patchi Instagram. I suoi interruttori partono tutti spenti, quindi Reels resta dov'è.
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	Pulsante mappa in Cerca
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	Aggiunge un pulsante mappa alla barra in alto della scheda Cerca. Apre la mappa di Instagram, dove puoi cercare un luogo e vedere i post nei dintorni.
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	Mappa
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	La mappa di Instagram non si è aperta.
+# context: Battery settings: title of the switch that stops the feed download Instagram queues each time you leave it
+Stop feed downloads after you leave	Ferma i download del feed quando esci
+# context: Battery settings: summary of the Stop feed downloads after you leave switch
+Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	Ogni volta che esci da Instagram, l'app pianifica un'attività che scarica il tuo feed prima che tu torni. Questo la ferma. Il feed si carica quando apri l'app.
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	Nascondi i video larghi in Esplora
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	Toglie dalla griglia di Esplora i video larghi e orizzontali, e il resto della griglia si ricompatta. Trascina verso il basso in Esplora per aggiornarla.
+# context: Stories > title of a switch under Hold for 2x on video stories: a hold plays at 2x only on the story's left or right third, and a hold on the middle third pauses as Instagram does (#967); reuse this table's words from Hold the middle to pause it
+Only at the sides	Solo ai lati
+# context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
+Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	Tenere premuto il terzo sinistro o destro riproduce a 2x. Tenere premuto il centro mette in pausa la storia, come fa Instagram.
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	Scorri tra i reel salvati
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Un reel che apri in Reels dai post salvati o da una raccolta, con Guarda altri reel o con un tocco, scorre tra i reel che hai salvato lì invece di quelli scelti da Instagram e si ferma all'ultimo.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
+Open Saved with a tab long press	Apri Salvati con una pressione lunga su una scheda
+# context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
+Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Le pressioni lunghe sulle schede mantengono l'azione di Instagram. Scegline una per aprire invece i tuoi post e reel salvati.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Tieni premuto %1$s per aprire i tuoi post e reel salvati al posto dell'azione abituale di quella scheda. I tocchi normali e le altre schede restano uguali. Se la stessa scheda apre HushGram, sceglie la qualità di riproduzione, cambia la modalità Ghost o apre Profili salvati o Preferiti, quello ha la precedenza.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
+Set as the shortcut chat	Imposta come chat rapida
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
+Remove the shortcut chat	Rimuovi la chat rapida
+# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+Shortcut chat set	Chat rapida impostata
+# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+Shortcut chat removed	Chat rapida rimossa
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	Impossibile aprire la chat.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	Apri la chat rapida con una pressione lunga su una scheda
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	Prima scegli una chat. Tienila premuta nella posta in arrivo e tocca Imposta come chat rapida.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Le pressioni lunghe sulle schede mantengono l'azione di Instagram. Scegline una per aprire invece la tua chat rapida.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Tieni premuto %1$s per aprire la tua chat rapida al posto dell'azione abituale di quella scheda. I tocchi normali e le altre schede restano uguali. Se la stessa scheda apre HushGram, sceglie la qualità di riproduzione, cambia la modalità Ghost o apre Profili salvati, Preferiti o Salvati, quello ha la precedenza.

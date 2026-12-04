@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "issue_url": "https://github.com/Basil-AS/ru-apps-patches/issues/46",
+  "scope": "Observed feed and upstream client snapshots plus an offline Java 21 parser reproduction; no on-device source refresh or remote publication performed by this check",
+  "client": {
+    "repository": "MorpheApp/morphe-manager",
+    "commit": "b98942d8e8a3c6abee969c1f26072eddb402eb1f",
+    "tree": "3633b6424cae073bd639c70854e3480dbcee8d76",
+    "files": [
+      {
+        "file": "app/src/main/java/app/morphe/manager/network/dto/ReleaseAsset.kt",
+        "url": "https://github.com/MorpheApp/morphe-manager/blob/b98942d8e8a3c6abee969c1f26072eddb402eb1f/app/src/main/java/app/morphe/manager/network/dto/ReleaseAsset.kt",
+        "sha256": "f189648670f7111d6942a236feb4b1fae3674f81a81d27d37be5399a03d69c3c",
+        "git_blob_sha1": "529328cb154eee44a5f7e75e911f352fbd26881a",
+        "git_blob_matches_upstream_tree": true
+      },
+      {
+        "file": "app/src/main/java/app/morphe/manager/domain/bundles/RemotePatchBundle.kt",
+        "url": "https://github.com/MorpheApp/morphe-manager/blob/b98942d8e8a3c6abee969c1f26072eddb402eb1f/app/src/main/java/app/morphe/manager/domain/bundles/RemotePatchBundle.kt",
+        "sha256": "258515fda1724a70c33f0311912735853cc97720bd86c8bf9915400237764bec",
+        "git_blob_sha1": "d0d3fef80c73e7ce7c288e127b238220fe6c0c3d",
+        "git_blob_matches_upstream_tree": true
+      }
+    ],
+    "created_at_contract": "ISO local date-time without an offset; value is interpreted as UTC by createdAtMillis",
+    "prerelease_fallback": "getLatestInfo catches each manifest failure with runCatching(...).getOrNull(); when dev is null and stable exists, stableAsset is returned"
+  },
+  "observed_feeds": [
+    {
+      "branch": "main",
+      "url": "https://raw.githubusercontent.com/Basil-AS/ru-apps-patches/main/patches-bundle.json",
+      "sha256": "a4f1f0f16e2b4620741ea006a5ff22fcb5043050c997412f24e146404143d95f",
+      "version": "1.4.0",
+      "created_at": "2026-10-14T20:31:57",
+      "bundle_sha256": "8729e64ad1c15af7449fd1f91df2b36a5215b8755eaa990f1dab3ad703b815cf",
+      "source_commit": null,
+      "local_datetime_parse": "accepted",
+      "parser_case": "main_control"
+    },
+    {
+      "branch": "dev",
+      "url": "https://raw.githubusercontent.com/Basil-AS/ru-apps-patches/dev/patches-bundle.json",
+      "sha256": "2f53e20f5b7bd12cfb95471e0c7ada959f6e88a23498b9e9a8d2bde62c9960fd",
+      "version": "1.5.0-beta.2",
+      "created_at": "2026-12-02T17:53:54Z",
+      "bundle_sha256": "4819995d57f73128e3fab83b0b3f68b6addffb1c3c3a3a5a25f96082046d4ebb",
+      "source_commit": "a0712941a810251697796e5abf4b407e1c771823",
+      "local_datetime_parse": "rejected",
+      "parser_case": "observed_beta_before_fix"
+    },
+    {
+      "branch": "beta",
+      "url": "https://raw.githubusercontent.com/Basil-AS/ru-apps-patches/beta/patches-bundle.json",
+      "sha256": "2f53e20f5b7bd12cfb95471e0c7ada959f6e88a23498b9e9a8d2bde62c9960fd",
+      "version": "1.5.0-beta.2",
+      "created_at": "2026-12-02T17:53:54Z",
+      "bundle_sha256": "4819995d57f73128e3fab83b0b3f68b6addffb1c3c3a3a5a25f96082046d4ebb",
+      "source_commit": "a0712941a810251697796e5abf4b407e1c771823",
+      "local_datetime_parse": "rejected",
+      "parser_case": "observed_beta_before_fix"
+    }
+  ],
+  "reproduction": {
+    "runtime": [
+      "openjdk version \"21.0.13.1\" 2026-11-17",
+      "OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)",
+      "OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)"
+    ],
+    "fixture": "scripts/fixtures/MorpheTimestampContract.java",
+    "fixture_sha256": "525381f0ed6cf5d13a3ee13dc700f9ec66678d9c121b09f8af6fe3cf31865bdc",
+    "parser_expression": "LocalDateTime.parse(value).toInstant(ZoneOffset.UTC).toEpochMilli()",
+    "default_java_timezone": "Pacific/Honolulu for acceptance controls; explicit ZoneOffset.UTC matches the client",
+    "observed_beta_before_fix": {
+      "input": "2026-12-02T17:53:54Z",
+      "generator_output": "2026-12-02T17:53:54Z",
+      "exit_code": 1,
+      "exception_class": "java.time.format.DateTimeParseException",
+      "error_index": 19,
+      "stderr_first_line": "Exception in thread \"main\" java.time.format.DateTimeParseException: Text '2026-12-02T17:53:54Z' could not be parsed, unparsed text found at index 19"
+    },
+    "main_control": {
+      "input": "2026-10-14T20:31:57",
+      "exit_code": 0,
+      "epoch_millis": 1792009917000,
+      "stderr_first_line": ""
+    },
+    "generated_after_fix": {
+      "input": "2026-12-02T17:53:54",
+      "exit_code": 0,
+      "epoch_millis": 1796234034000,
+      "stderr_first_line": ""
+    },
+    "source_epoch_seconds": 1796234034,
+    "source_utc_instant_preserved": true
+  },
+  "fix": {
+    "file": "scripts/prepare_beta_release.py",
+    "function": "source_timestamp",
+    "timestamp_is_source_commit_time": true,
+    "timestamp_is_wall_clock": false,
+    "encoding": "UTC calendar fields as YYYY-MM-DDTHH:MM:SS without Z or offset",
+    "existing_assets_modified": false,
+    "remote_feeds_republished_by_this_check": false
+  },
+  "validation": {
+    "test_file": "scripts/test_beta_release.py",
+    "targeted_tests": 11,
+    "targeted_result": "pass",
+    "actual_java_parser_regression": true,
+    "network_required_for_tests": false,
+    "on_device_refresh_tested": false
+  },
+  "interpretation": "For the pinned Morphe client path, the observed dev timestamp is invalid while main is valid; the fallback therefore explains receiving 1.4.0 despite prerelease being enabled. Other client versions and cached states were not exercised."
+}

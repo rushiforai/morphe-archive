@@ -9,7 +9,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.*;
 import java.util.*;
 import kotlin.Unit;
 
-/** 0.6.27 replacement for the external premium patch's obsolete fingerprints. */
+/** 0.6.27/0.6.30 replacement for the external premium patch's obsolete fingerprints. */
 public final class PilloPremiumPatch {
     public static final String NAME = "Pillo - Premium and ad-free";
     static final String OWNER = "Lxyz/rtrvr/pillo/data/subscription/SubscriptionStateProvider;";
@@ -19,14 +19,13 @@ public final class PilloPremiumPatch {
 
     public static BytecodePatch getPilloPremiumPatch() {
         return PatchKt.bytecodePatch(NAME,
-            "Enables premium and ad-free state through Pillo's native subscription setters. For 0.6.27; select instead of an external Unlock Premium patch.",
+            "Enables premium and ad-free state through Pillo's native subscription setters. For 0.6.30 and 0.6.27; select instead of an external Unlock Premium patch.",
             false, builder -> {
                 builder.compatibleWith(new Compatibility("xyz.rtrvr.pillo", "Pillo", null, ApkFileType.APK,
-                    null, null, List.of(new AppTarget("0.6.27", null, false, null, null)), FormFactor.MOBILE, false));
+                    null, null, List.of(new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null)), FormFactor.MOBILE, false));
                 builder.execute(context -> {
-                    if (!"xyz.rtrvr.pillo".equals(context.getPackageMetadata().getPackageName())
-                        || !"0.6.27".equals(context.getPackageMetadata().getVersionName()))
-                        throw unsupported("Expected original xyz.rtrvr.pillo 0.6.27");
+                    if (!Pillo627.supports(context))
+                        throw unsupported("Expected original xyz.rtrvr.pillo " + String.join(" or ", Pillo627.VERSIONS));
                     List<Method> matched = validate(Pillo627.classes(context));
                     Method callback = validateProfileCallback(Pillo627.classes(context));
                     List<MutableMethod> mutable = new ArrayList<>();
@@ -50,7 +49,7 @@ public final class PilloPremiumPatch {
             });
     }
     static IllegalStateException unsupported(String reason) {
-        return new IllegalStateException("Unsupported Pillo 0.6.27 premium bytecode: " + reason);
+        return new IllegalStateException("Unsupported Pillo " + Pillo627.version() + " premium bytecode: " + reason);
     }
     static List<Method> validate(List<? extends ClassDef> classes) {
         List<ClassDef> owners = new ArrayList<>();
@@ -83,7 +82,7 @@ public final class PilloPremiumPatch {
             }
             for (var i : PilloHybridNotificationPatch.instructions(body)) {
                 if (i.getOpcode() == Opcode.IGET_BOOLEAN && reference(i, coroutine + "->" + field + ":Z")) reads++;
-                if (PilloHybridNotificationPatch.calls(i, "Lmw/q2;", "k", "V", "Ljava/lang/Object;")) emissions++;
+                if (PilloHybridNotificationPatch.calls(i, Pillo627.t("Lmw/q2;"), "k", "V", "Ljava/lang/Object;")) emissions++;
                 if (PilloHybridNotificationPatch.calls(i, "Lxyz/rtrvr/pillo/data/persistence/preferences/Preferences;",
                     name.equals("setIsPremiumState") ? "setLastIsPremiumSubscriptionState" : "setLastIsAdfreeSubscriptionState", "V", "Z")) stores++;
             }
@@ -94,7 +93,7 @@ public final class PilloPremiumPatch {
         return result;
     }
     static boolean reference(Instruction i, String expected) {
-        return i instanceof ReferenceInstruction && ((ReferenceInstruction)i).getReference().toString().equals(expected);
+        return i instanceof ReferenceInstruction && ((ReferenceInstruction)i).getReference().toString().equals(Pillo627.t(expected));
     }
     static Method validateProfileCallback(List<? extends ClassDef> classes) {
         List<Method> matches = new ArrayList<>();
@@ -115,9 +114,9 @@ public final class PilloPremiumPatch {
         var ins = PilloHybridNotificationPatch.instructions(method);
         String prefs = "Lxyz/rtrvr/pillo/data/persistence/preferences/Preferences;";
         if (ins.size() != 9 || !branchTo(ins, 0, Opcode.IF_EQZ, 1, 2)
-            || !instanceCall(ins.get(1), "enableMultiDependents", "Ljw/q1;", 0)
+            || !instanceCall(ins.get(1), "enableMultiDependents", Pillo627.t("Ljw/q1;"), 0)
             || !branchTo(ins, 2, Opcode.IF_NEZ, 1, 7)
-            || !instanceCall(ins.get(3), "resetDailyInterruptSetting", "Ljw/q1;", 0)
+            || !instanceCall(ins.get(3), "resetDailyInterruptSetting", Pillo627.t("Ljw/q1;"), 0)
             || ins.get(4).getOpcode() != Opcode.IGET_OBJECT
             || !reference(ins.get(4), OWNER + "->preferences:" + prefs)
             || !(ins.get(4) instanceof TwoRegisterInstruction)
@@ -159,7 +158,7 @@ public final class PilloPremiumPatch {
     }
     static void validateSetter(Method method) {
         if (!OWNER.equals(method.getDefiningClass()) || !SETTERS.contains(method.getName())
-            || !PilloHybridNotificationPatch.signature(method, "Ljw/q1;", "Z")
+            || !PilloHybridNotificationPatch.signature(method, Pillo627.t("Ljw/q1;"), "Z")
             || method.getAccessFlags() != 18 || method.getImplementation() == null)
             throw unsupported("Setter signature or instance/private/final contract changed");
         var ins = PilloHybridNotificationPatch.instructions(method);
@@ -173,8 +172,8 @@ public final class PilloPremiumPatch {
             || !(ins.get(3) instanceof FiveRegisterInstruction)
             || ins.get(3).getOpcode() != Opcode.INVOKE_DIRECT
             || ins.get(5).getOpcode() != Opcode.INVOKE_STATIC
-            || !PilloHybridNotificationPatch.calls(ins.get(5), "Ljw/j0;", "v", "Ljw/j2;",
-                "Ljw/f0;", "Lkotlin/coroutines/CoroutineContext;", "Ljw/h0;", "Lkotlin/jvm/functions/Function2;", "I")
+            || !PilloHybridNotificationPatch.calls(ins.get(5), Pillo627.t("Ljw/j0;"), "v", Pillo627.t("Ljw/j2;"),
+                Pillo627.t("Ljw/f0;"), "Lkotlin/coroutines/CoroutineContext;", Pillo627.t("Ljw/h0;"), "Lkotlin/jvm/functions/Function2;", "I")
             || ins.get(6).getOpcode() != Opcode.MOVE_RESULT_OBJECT || ins.get(7).getOpcode() != Opcode.RETURN_OBJECT)
             throw unsupported("Setter layout changed or already patched: " + method.getName());
         var call = (FiveRegisterInstruction)ins.get(3);

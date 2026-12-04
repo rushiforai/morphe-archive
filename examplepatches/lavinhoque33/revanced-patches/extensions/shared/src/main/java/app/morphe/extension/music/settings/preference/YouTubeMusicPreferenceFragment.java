@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-12-02.
  * Modified by lavinhoque33, 2026-11-11.
  *
  * ------------------------------------------------------------------------
@@ -59,6 +60,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Toolbar;
 
+import app.morphe.extension.music.patches.discordrpc.DiscordRpcPatch;
 import app.morphe.extension.music.settings.ActivityHook;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.settings.BaseActivityHook;
@@ -100,6 +102,11 @@ public class YouTubeMusicPreferenceFragment extends ToolbarPreferenceFragment {
         } catch (Exception ex) {
             Logger.printException(() -> "initialize failure", ex);
         }
+    }
+
+    @Override
+    protected void onSettingChanged(Setting<?> setting) {
+        DiscordRpcPatch.onSettingChanged(setting);
     }
 
     /**

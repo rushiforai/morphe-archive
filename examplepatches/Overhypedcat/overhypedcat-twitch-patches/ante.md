@@ -1,0 +1,326 @@
+# Ante spec: Twitch Morphed
+<!-- ante-format 2 -->
+
+> Written in Ante for the builder. Conventions:
+> - Parts form a tree. `in` names the containing part; `-` means top level.
+> - `kind` gives the part's category and, in parentheses, what that category means.
+> - Other fields are the author's answers. A missing field is unanswered: choose sensibly and state the choice.
+> - `tech.<key>: decide` leaves that technical choice to you.
+> - Links read `from -> to: what passes between them`.
+> - Flow steps run in listed order. A `question` jumps along its branches; an `end` stops. `by` names the part doing the step.
+> - Values are single lines; `\n` is a line break. `[Name]` after an id is a reminder of that part's name.
+> - `## Style` is the look of the software; `decide` leaves a value to you.
+> - `## Screens` designs pages as trees of elements, indented two spaces per level. Rows, columns and grids lay out their children and adapt to the width; `size` is fill, fit or a share of the row or column.
+> - In a screen, `-> P5` goes to page P5, or opens it if it is a dialog, sheet or pop-up; `=> P7` sends to part P7; `-> close` closes the dialog it is on.
+
+Status: v4.5.0 released (2026-12-04); written from the code on 2026-12-04. Supported Twitch version: 31.8.0. Testing is on a real phone through the dev pre-release channel: Twitch's login sends a Google Play Integrity token to its login server (PassportPlayIntegrityAttestationRequest), which emulators fail.
+
+## Overview
+Patches for the Twitch Android app, applied with Morphe. They block the ads Twitch stitches into live streams and its banner and feed ads, take recorded songs out of a stream's sound, unlock the higher qualities Twitch offers only in some countries through the viewer's own WireGuard server, start every stream at its highest quality, and add a screen lock in full screen. Each feature is switched in the video player's Options, says what it is doing or what went wrong, and Debug mode writes a log for problem reports.
+
+## Parts
+### P1: Viewer
+- kind: user (a person or role who uses or is affected by the software; context only, nothing to build)
+- in: -
+- does: Watches Twitch streams on an Android phone with the patched app
+- wants: No ads, no copyrighted music in the sound, the best quality, and a locked screen while watching
+
+### P2: Patched Twitch app
+- kind: frontend (the user-facing application: a web app, desktop app or mobile app; its pages go inside it)
+- in: -
+- does: Twitch's own Android app (tv.twitch.android.app 31.8.0) with calls inserted into its code and views added to its player and Settings
+- users: Viewer
+- tech.platform: Android
+- tech.framework: Twitch's React Native and native views; video by the Amazon IVS player
+
+### P3: Extension
+- kind: group (groups parts that belong together, such as a subsystem; the parts are inside it)
+- in: -
+- does: The Java code bundled into the patched app that does the work the inserted calls ask for
+- tech.stack: Java, compiled against stubs of the Amazon IVS player (extensions/twitch/stub), no third-party libraries
+
+### P4: Twitch servers
+- kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
+- in: -
+- does: Playback access tokens (GQL) and HLS playlists and segments (usher, video edge)
+- which: gql.twitch.tv, usher.ttvnw.net
+- account: The viewer's own Twitch login, or none; public web and Android client ids
+- tech.api: GQL persisted queries, HLS
+
+### P5: Shazam
+- kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
+- in: -
+- does: Names the song in a few seconds of the stream's sound
+- which: Shazam song recognition, with a signature computed in the app
+- account: None
+- tech.api: Shazam recognition over HTTPS
+
+### P6: YouTube
+- kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
+- in: -
+- does: Supplies the clean recorded copy of a named song
+- which: YouTube search and audio streams (webm or m4a)
+- account: None
+- tech.api: YouTube InnerTube over HTTPS
+
+### P7: WireGuard VPN server
+- kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
+- in: -
+- does: Gives the app an address in a country that gets the higher qualities
+- which: Any WireGuard provider or self-hosted server
+- account: The viewer's own VPN subscription; its .conf file is imported in Patch settings
+- tech.api: WireGuard over UDP
+
+### P8: Debug log
+- kind: files (files and media kept on disk or in object storage, such as uploads, exports or backups)
+- in: -
+- does: Debug mode's text log: what the patches do, the player's connections, the video's state and the phone's load; access tokens removed
+- lifetime: Until the viewer deletes it; one file per day
+- access: The viewer, to send with a problem report
+- tech.storage: Downloads/TwitchMorphed-log-<date>.txt through MediaStore
+
+### P9: Song library
+- kind: files (files and media kept on disk or in object storage, such as uploads, exports or backups)
+- in: -
+- does: Clean song copies already downloaded, so a song heard before is recognised again without a new download
+- lifetime: App cache: until Android or the viewer clears it
+- access: Song removal only
+- tech.storage: App cache folder songs/
+
+### P10: Patch settings store
+- kind: database (structured persistent data the software stores and queries)
+- in: -
+- does: The patches' switches and settings
+- records: Switch: feature, on or off (song removal per channel)\nVPN server: name, WireGuard config (files/vpn)\nDebug mode: on or off, log window position and folding
+- lifetime: As long as the app is installed
+- access: The extension; the viewer through Options and Patch settings
+- tech.storage: Android SharedPreferences
+
+### P11: Patches
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: -
+- does: Morphe bytecode patches that find Twitch's methods by fingerprint and insert calls into the extension
+- trigger: Morphe, when the viewer patches the Twitch APK
+- result: The patched app, with the extension bundled in
+- tech.language: Kotlin
+- tech.runtime: Morphe patcher 2.x (patches/)
+
+### P12: Morphe
+- kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
+- in: -
+- does: Patches the Twitch APK with the patch bundle and installs the result
+- which: Morphe 2.6.0 or newer (morphe.software)
+- account: None; the patch source is added by its GitHub address
+- tech.api: Morphe patch source (patches-bundle.json, .mpp)
+
+### P13: Release pipeline
+- kind: job (work that runs on its own, on a schedule, a queue or an event, with no user waiting for it)
+- in: -
+- does: Runs the unit tests, builds the patch bundle and publishes a release
+- trigger: A push to dev (pre-release vX.Y.Z-dev.N) or main (release), from conventional commits
+- result: patches-<version>.mpp, patches-bundle.json, patches-list.json, the README's patch table and CHANGELOG.md
+- tech.runtime: GitHub Actions with semantic-release, JDK 21
+
+### P14: GitHub Releases
+- kind: external (a third-party API or platform the software uses but does not build, such as payments, email, maps, AI or sign-in)
+- in: -
+- does: Hosts the released patch bundles Morphe downloads
+- which: github.com/Overhypedcat/overhypedcat-twitch-patches
+- account: MORPHE_SIGNING_KEY secret signs the bundle; GITHUB_TOKEN with read:packages to build
+- tech.api: GitHub Releases
+
+### P15: Player Options: Patches
+- kind: page (one page, screen or window of a frontend)
+- in: P2 [Patched Twitch app]
+- does: The patches' switches in the video player's Options sheet, in every layout (a Patches row opens them in the vertical view)
+- shows: Ad blocker, Song removal, Quality unlock and Highest quality switches, each with a line saying what it is doing now or what went wrong (codes E1 to E7)
+- actions: Switch each feature on or off
+
+### P16: Patch settings
+- kind: page (one page, screen or window of a frontend)
+- in: P2 [Patched Twitch app]
+- does: The Patch settings group added to the app's Settings
+- shows: VPN servers, Debug mode
+- actions: Open the VPN servers, switch Debug mode
+
+### P17: VPN servers
+- kind: page (one page, screen or window of a frontend)
+- in: P2 [Patched Twitch app]
+- does: Lists the WireGuard servers the quality unlock uses
+- shows: Each imported server and its state
+- actions: Import a .conf file, remove a server
+
+### P18: Log window
+- kind: page (one page, screen or window of a frontend)
+- in: P2 [Patched Twitch app]
+- does: Debug mode's live log over the app
+- shows: The newest log lines
+- actions: Move, fold and close the window
+
+### P19: Player overlay
+- kind: page (one page, screen or window of a frontend)
+- in: P2 [Patched Twitch app]
+- does: Views added into the React Native and native player controls, following them on every frame
+- shows: Ad label ("Blocking ads (480p)", "Ad blocked"), song pill beside the viewer count ("Listening", "Removing song", "Retrying 6 s" or the problem), padlock in full screen
+- actions: Lock the screen with the padlock; tap three times to unlock
+
+### P20: Player HTTP hook
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Wraps the IVS player's HTTP client so every playlist request and response passes through the extension
+- trigger: The IVS HttpClientFactory, when the player starts
+- result: Playlists as the ad blocker and quality unlock return them
+- tech.language: Java (com.amazonaws.ivs.net.MorphedHttpClient)
+- tech.runtime: Inside the patched app, on the phone
+
+### P21: Ad blocker
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Replaces playlists with stitched ads by the same stream requested as another player type without the ad, with continuous segment numbering; cuts the ad segments out when every player type has it
+- trigger: Every live media playlist
+- result: An ad-free playlist, or Twitch's own when it has no ad; a problem code when it can't (E1 to E4)
+- tech.language: Java (adblock/, hls/)
+- tech.runtime: Inside the patched app, on the phone
+
+### P22: Quality unlock
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Asks for a stream's master playlist also through the VPN tunnel, and routes that stream through it when it offers more qualities
+- trigger: A new stream's master playlist, with Quality unlock on and a server added
+- result: The richer master playlist, and that stream's requests routed through the tunnel
+- tech.language: Java (unlock/)
+- tech.runtime: Inside the patched app, on the phone
+
+### P23: WireGuard client
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: User-space WireGuard (Curve25519, ChaCha20-Poly1305, BLAKE2s) with its own TCP/IP and TLS stack, so no Android VPN permission is needed and nothing else in the app uses it
+- trigger: The quality unlock's requests
+- result: HTTPS responses fetched through the tunnel
+- tech.language: Java (vpn/)
+- tech.runtime: Inside the patched app, on the phone
+
+### P24: Song removal
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Names the playing song with Shazam (a 5 s clip every 20 s, one request of its budget kept spare), gets its clean copy (Opus decoded in the app with Concentus, in up to four parts at once; AAC, surround and any file it can't decode by Android's decoder), aligns it by cross-correlation of reduced spectra and subtracts it live with an adaptive per-frequency filter (2048-point FFT frames); delays the sound a fraction of a second and keeps the picture in step
+- trigger: The IVS AudioTrackRenderer's render and flush, with Song removal on for the channel
+- result: The stream's sound without the song; a status for the song pill
+- tech.language: Java (musicfilter/); 48 kHz streams only
+- tech.runtime: Inside the patched app, on the phone
+
+### P25: Ad server block
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Refuses ad and tracking hosts (edge.ads.twitch.tv and others) in the app's DNS lookup
+- trigger: The app's OkHttp route lookup
+- result: No address for blocked hosts
+- tech.language: Java (dns/, patches/TwitchDns)
+- tech.runtime: Inside the patched app, on the phone
+
+### P26: Client ad check
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Makes the app's own ad eligibility check answer as for a Turbo viewer, so it never starts the ads it plays itself
+- trigger: The app's ad eligibility check
+- result: Ad declined, and the "Ad blocked" label; E5 when the check has changed
+- tech.language: Java (patches/ClientAdsPatch)
+- tech.runtime: Inside the patched app, on the phone
+
+### P27: Highest quality
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Starts every stream at its highest quality instead of Auto; a quality picked by hand afterwards stays
+- trigger: The IVS player's quality list and its READY state
+- result: The player set to the highest quality
+- tech.language: Java (quality/)
+- tech.runtime: Inside the patched app, on the phone
+
+### P28: Player UI
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Adds the switches, the ad label, the song pill and the screen lock into Twitch's player controls, found by their test ids and resource ids
+- trigger: The player's controls being shown, on every frame
+- result: The views of Player Options: Patches and the Player overlay
+- tech.language: Java (ui/, settings/)
+- tech.runtime: Inside the patched app, on the phone
+
+### P29: Debug mode
+- kind: module (a piece of code with one job inside a frontend or backend: a component, library or service class)
+- in: P3 [Extension]
+- does: Collects what the patches do, the player's connections, the video's state, the phone's load and crashes; ends with the app, and says so at its next start
+- trigger: Debug mode switched on in Patch settings
+- result: The log file and the log window
+- tech.language: Java (diag/, patches/DebugLog, ui/LogWindow)
+- tech.runtime: Inside the patched app, on the phone
+
+## Links
+- L1: P1 [Viewer] -> P2 [Patched Twitch app]: watches streams and switches the patches
+- L2: P2 [Patched Twitch app] -> P3 [Extension]: playlists, audio frames, player state and views, through the inserted calls
+- L3: P3 [Extension] -> P4 [Twitch servers]: access tokens and playlists for other player types
+- L4: P3 [Extension] -> P5 [Shazam]: song signatures; song names back
+- L5: P3 [Extension] -> P6 [YouTube]: song searches; clean copies back
+- L6: P3 [Extension] -> P7 [WireGuard VPN server]: master playlists and video through the tunnel
+- L7: P3 [Extension] -> P8 [Debug log]: writes the log
+- L8: P3 [Extension] -> P9 [Song library]: keeps and reads clean copies
+- L9: P3 [Extension] -> P10 [Patch settings store]: reads and saves switches and servers
+- L10: P13 [Release pipeline] -> P11 [Patches]: tests and builds them
+- L11: P13 [Release pipeline] -> P14 [GitHub Releases]: publishes the signed patch bundle
+- L12: P12 [Morphe] -> P14 [GitHub Releases]: downloads the patch bundle
+- L13: P12 [Morphe] -> P2 [Patched Twitch app]: patches the Twitch APK and installs it
+- L14: P1 [Viewer] -> P12 [Morphe]: patches and installs Twitch
+- L15: P16 [Patch settings] -> P17 [VPN servers]: opens the server list
+- L16: P16 [Patch settings] -> P18 [Log window]: Debug mode shows it
+- L17: P15 [Player Options: Patches] -> P19 [Player overlay]: switches what the overlay shows
+- L18: P20 [Player HTTP hook] -> P21 [Ad blocker]: every media playlist
+- L19: P20 [Player HTTP hook] -> P22 [Quality unlock]: master playlists
+- L20: P22 [Quality unlock] -> P23 [WireGuard client]: requests through the tunnel
+- L21: P21 [Ad blocker] -> P28 [Player UI]: ad label and problem codes
+- L22: P24 [Song removal] -> P28 [Player UI]: song pill status
+- L23: P26 [Client ad check] -> P28 [Player UI]: "Ad blocked" label
+- L24: P28 [Player UI] -> P27 [Highest quality]: the Highest quality switch
+- L25: P25 [Ad server block] -> P29 [Debug mode]: blocked hosts
+
+## Flows
+### F1: Watch a stream with a stitched ad
+- S1 step by P2 [Patched Twitch app]: Viewer opens a live stream; the IVS player asks for its media playlist
+- S2 step by P20 [Player HTTP hook]: The wrapped HTTP client hands the playlist to the ad blocker
+- S3 question by P21 [Ad blocker]: Does the playlist carry stitched ad markers?
+  - "no" -> S4
+  - "yes" -> S5
+- S4 end by P21 [Ad blocker]: The playlist goes to the player as Twitch sent it
+- S5 step by P21 [Ad blocker]: Requests the same stream as other player types
+- S6 question by P21 [Ad blocker]: Did a player type return a playlist without the ad?
+  - "yes" -> S7
+  - "no" -> S8
+- S7 end by P28 [Player UI]: The ad-free playlist is stitched in with continuous numbering; the label says "Blocking ads (480p)"
+- S8 end by P28 [Player UI]: The ad segments are cut out; the line under the switch shows E2
+
+### F2: Remove a song
+- S9 step by P15 [Player Options: Patches]: Viewer switches Song removal on for the channel
+- S10 step by P24 [Song removal]: Takes 5 s of the stream's sound every 20 s and asks Shazam to name the song
+- S11 question by P24 [Song removal]: Did Shazam name a song?
+  - "no" -> S10
+  - "yes" -> S12
+- S12 question by P24 [Song removal]: Is its clean copy in the song library?
+  - "yes" -> S14
+  - "no" -> S13
+- S13 step by P24 [Song removal]: Downloads the clean copy from YouTube and decodes it, in up to four parts at once
+- S14 step by P24 [Song removal]: Aligns the copy with the stream
+- S15 end by P28 [Player UI]: Subtracts the song live; the pill says "Removing song"
+
+### F3: Unlock a higher quality
+- S16 step by P22 [Quality unlock]: For a new stream, asks for the master playlist directly and through the VPN tunnel
+- S17 question by P22 [Quality unlock]: Does the tunnel's playlist offer more qualities?
+  - "yes" -> S19
+  - "no" -> S18
+- S18 end by P22 [Quality unlock]: The stream plays directly
+- S19 end by P23 [WireGuard client]: That stream's requests go through the tunnel
+
+### F4: Release the patches
+- S20 step by P13 [Release pipeline]: A push to dev or main runs the unit tests
+- S21 step by P13 [Release pipeline]: semantic-release builds the patch bundle and publishes it (dev as a pre-release)
+- S22 step by P12 [Morphe]: Morphe downloads the bundle and patches Twitch 31.8.0
+- S23 end by P1 [Viewer]: Viewer installs the patched app and tests it on the phone
+
+<!-- ante-layout {"P1":[0,0],"P10":[460,-220],"P11":[0,440],"P12":[460,440],"P13":[0,660],"P14":[460,660],"P15":[0,0],"P16":[460,0],"P17":[920,0],"P18":[460,220],"P19":[0,220],"P2":[460,0],"P20":[0,0],"P21":[460,0],"P22":[460,220],"P23":[920,220],"P24":[1380,0],"P25":[0,440],"P26":[1380,-220],"P27":[920,-220],"P28":[920,0],"P29":[0,220],"P3":[920,0],"P4":[1380,0],"P5":[1380,220],"P6":[1380,440],"P7":[1380,-220],"P8":[920,-220],"P9":[920,220]} -->

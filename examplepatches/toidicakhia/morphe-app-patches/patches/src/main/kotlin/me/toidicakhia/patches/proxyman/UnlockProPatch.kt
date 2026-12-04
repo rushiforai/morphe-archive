@@ -8,9 +8,7 @@ import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
 @Suppress("unused")
 val proxymanUnlockProPatch = bytecodePatch(
     name = "Unlock Pro",
-    description = "Unlocks Pro: unlimited SSL proxying entries, filters, pinning, block/map/rewrite " +
-        "and breakpoint rules, the advanced body editor, Compose entries, Live Update and the " +
-        "widget. Also bypasses the PairIP license check so the repacked app starts.",
+    description = "Unlocks all Pro features and bypasses the PairIP license check.",
     default = true
 ) {
     compatibleWith(PROXYMAN_COMPATIBILITY)

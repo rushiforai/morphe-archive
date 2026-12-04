@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-03: Morphe's icon for the idle and searching states, tinted to the theme.
  * Modified by lavinhoque33, 2026-11-17: support older versions and reset the button on every panel header bind.
  */
 
@@ -56,6 +57,7 @@ import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.youtube.shared.VideoInformation;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
+import app.morphe.extension.youtube.utils.ThemeUtils;
 
 /**
  * Shows only the comments that contain the searched words.
@@ -570,7 +572,7 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
         button.setFocusable(true);
 
         ImageView iconView = new ImageView(context);
-        iconView.setImageDrawable(icon.mutate());
+        iconView.setImageDrawable(icon);
         iconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.addView(iconView, new FrameLayout.LayoutParams(Dim.dp24, Dim.dp24, Gravity.CENTER));
         button.setOnClickListener(view -> showSearchDialog(view.getContext(), view));
@@ -580,16 +582,26 @@ public final class CommentsSearchFilter extends LazyBufferFilter {
     }
 
     /**
-     * Matches the icon style used by YouTube and the custom flyout actions in both search states.
+     * The icon of the icon style used by YouTube and the custom flyout actions, for both search states.
+     * The drawables are white, so the icon is tinted to the foreground color of the app theme,
+     * which keeps it visible in the light and the dark theme.
      */
     @Nullable
     private static Drawable getSearchButtonIcon(boolean active) {
         String iconName = active ? "morphe_search_comments_button_active" : "morphe_search_comments_button";
-        return ResourceUtils.getDrawable(USE_BOLD_ICONS ? iconName + "_bold" : iconName);
+        Drawable icon = ResourceUtils.getDrawable(USE_BOLD_ICONS ? iconName + "_bold" : iconName);
+        if (icon == null) {
+            return null;
+        }
+
+        // Drawables of a resource share their state, so the tint is set on a copy.
+        icon = icon.mutate();
+        icon.setTint(ThemeUtils.getAppForegroundColor());
+        return icon;
     }
 
     /**
-     * Both icons stay white; a dot marks an active search so it's clear why comments are missing.
+     * The lens is filled while searching, so it's clear why comments are missing.
      */
     private static void updateSearchButtonIcon(View searchButton) {
         if (searchButton instanceof ViewGroup group && group.getChildAt(0) instanceof ImageView iconView) {

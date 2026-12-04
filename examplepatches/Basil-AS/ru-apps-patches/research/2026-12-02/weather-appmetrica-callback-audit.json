@@ -1,0 +1,388 @@
+{
+  "schema_version": 1,
+  "scope": "Read-only original-versus-existing-beta3 DEX callback audit; no APK execution or modification",
+  "package": "ru.yandex.weatherplugin",
+  "version_name": "26.11.32",
+  "version_code": 260110032,
+  "original": {
+    "basename": "ru.yandex.weatherplugin-26.11.32.apk",
+    "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf"
+  },
+  "patched": {
+    "basename": "ru.yandex.weatherplugin-26.11.32-beta3.apk",
+    "sha256": "9614ec413a1bd0d40822333cb8a237835b1cfceeeb7b55b408215f710a4521e2",
+    "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+    "bundle_sha256": "afb8920d59b423ad8b725071f79e801cb52792930ec1f06292fd624c47b4f475",
+    "selected_patches": [
+      "Disable AppsFlyer",
+      "Disable analytics libraries",
+      "Spoof VPN status",
+      "Spoof VPN telemetry field",
+      "Disable Yandex Weather ads",
+      "Fix Yandex credential permission conflict"
+    ]
+  },
+  "method_comparison": {
+    "before_methods": 210195,
+    "after_methods": 210201,
+    "changed": 207,
+    "added": 6,
+    "removed": 0,
+    "appmetrica_changed_methods": 185,
+    "appmetrica_change_kinds": {
+      "telemetry_return_stub": 170,
+      "sending_boolean_false": 8,
+      "configuration_constructor_sending_false": 6,
+      "vpn_network_type_helper": 1
+    }
+  },
+  "request_startup_params_direct_callers": [
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/c;->a(Landroid/content/Context;Lcom/yandex/varioqub/analyticadapter/AdapterIdentifiersCallback;)V",
+      "instruction_index": 5,
+      "sdk_internal": false,
+      "canonical_sha256": "31bca894df9b4ce1cf9dcfd05d31b6cf5aa32e7be9de154e84b7e1d07d8a2637"
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/c;->c(Landroid/content/Context;Lcom/yandex/varioqub/analyticadapter/AdapterIdentifiersCallback;)V",
+      "instruction_index": 5,
+      "sdk_internal": false,
+      "canonical_sha256": "eb591524da26c512101631d63ec061cd1c5480d8a6c84eed490d8e7e02b94206"
+    },
+    {
+      "method": "Lio/appmetrica/analytics/impl/U0;->a(Landroid/content/Context;Lio/appmetrica/analytics/IAdvIdentifiersCallback;)V",
+      "instruction_index": 21,
+      "sdk_internal": true,
+      "canonical_sha256": "cf258a91659a798e225ec9fb0d79c2728862a47ac8e62a3d050b73d1e986ff44"
+    },
+    {
+      "method": "Lio/appmetrica/analytics/impl/U0;->a(Landroid/content/Context;Lio/appmetrica/analytics/IParamsCallback;Ljava/util/List;)V",
+      "instruction_index": 16,
+      "sdk_internal": true,
+      "canonical_sha256": "c4bc0eb454ede4fa9b7c124f97e9941d6002c9ee86545c0a2152255aabb19c08"
+    },
+    {
+      "method": "Lujp;->a(Lzw4;)Ljava/lang/Object;",
+      "instruction_index": 42,
+      "sdk_internal": false,
+      "canonical_sha256": "5a7e443d70a3d1c3335399f554524276085a58eedaba5b868aad154c0b1160c4"
+    }
+  ],
+  "verified_unchanged_methods": [
+    {
+      "method": "Laej;->a(Lall;Lww4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "d91a34f93cddd61d051028198dedc00ddaa1466320c613c16a134cd2173297b3",
+      "patched_canonical_sha256": "d91a34f93cddd61d051028198dedc00ddaa1466320c613c16a134cd2173297b3",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/a;->onReceive(Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "original_canonical_sha256": "b4592f4903990b979450347c76e1a25bd28d6d288e8c593998c0d18856bfdb56",
+      "patched_canonical_sha256": "b4592f4903990b979450347c76e1a25bd28d6d288e8c593998c0d18856bfdb56",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/a;->onRequestError(Lio/appmetrica/analytics/StartupParamsCallback$Reason;Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "original_canonical_sha256": "474226ed3e41f77262c79b31a9cedbd37c99788109874eeb2eef6c355f3b308b",
+      "patched_canonical_sha256": "474226ed3e41f77262c79b31a9cedbd37c99788109874eeb2eef6c355f3b308b",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/b;->onReceive(Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "original_canonical_sha256": "2771d1bc1242e9c388c3cba4d78c61f653cfb8e9979f0684e018514ec950c7e1",
+      "patched_canonical_sha256": "2771d1bc1242e9c388c3cba4d78c61f653cfb8e9979f0684e018514ec950c7e1",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/b;->onRequestError(Lio/appmetrica/analytics/StartupParamsCallback$Reason;Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "original_canonical_sha256": "be7016ffabe35f842152f4083db4dc368aaf86bf73a79239cf7a843551bbcc39",
+      "patched_canonical_sha256": "be7016ffabe35f842152f4083db4dc368aaf86bf73a79239cf7a843551bbcc39",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/c;->a(Landroid/content/Context;Lcom/yandex/varioqub/analyticadapter/AdapterIdentifiersCallback;)V",
+      "original_canonical_sha256": "31bca894df9b4ce1cf9dcfd05d31b6cf5aa32e7be9de154e84b7e1d07d8a2637",
+      "patched_canonical_sha256": "31bca894df9b4ce1cf9dcfd05d31b6cf5aa32e7be9de154e84b7e1d07d8a2637",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/appmetricaadapter/impl/c;->c(Landroid/content/Context;Lcom/yandex/varioqub/analyticadapter/AdapterIdentifiersCallback;)V",
+      "original_canonical_sha256": "eb591524da26c512101631d63ec061cd1c5480d8a6c84eed490d8e7e02b94206",
+      "patched_canonical_sha256": "eb591524da26c512101631d63ec061cd1c5480d8a6c84eed490d8e7e02b94206",
+      "unchanged": true
+    },
+    {
+      "method": "Lcom/yandex/varioqub/config/Varioqub;->init(Lcom/yandex/varioqub/config/VarioqubSettings;Lcom/yandex/varioqub/analyticadapter/VarioqubConfigAdapter;Landroid/content/Context;)V",
+      "original_canonical_sha256": "e33f35cdd5b8cefc6a44520f2f3b95a2fa8325caf844b0759ebf3b2280cc554c",
+      "patched_canonical_sha256": "e33f35cdd5b8cefc6a44520f2f3b95a2fa8325caf844b0759ebf3b2280cc554c",
+      "unchanged": true
+    },
+    {
+      "method": "Lduq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "original_canonical_sha256": "1976829daf3e8ff96be284f9e5bd5fab58345201f153e02313de131bfedf8872",
+      "patched_canonical_sha256": "1976829daf3e8ff96be284f9e5bd5fab58345201f153e02313de131bfedf8872",
+      "unchanged": true
+    },
+    {
+      "method": "Lhdq;->onReceive(Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "original_canonical_sha256": "f5b3b311a835d6f0cf951b450de44afd2a0d3ecf8ac388f3593699eb825492d9",
+      "patched_canonical_sha256": "f5b3b311a835d6f0cf951b450de44afd2a0d3ecf8ac388f3593699eb825492d9",
+      "unchanged": true
+    },
+    {
+      "method": "Lhdq;->onRequestError(Lio/appmetrica/analytics/StartupParamsCallback$Reason;Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "original_canonical_sha256": "67acd54b59c0c20b2fac0c534ae63a417165910f5223ce19c94bd87982c231e8",
+      "patched_canonical_sha256": "67acd54b59c0c20b2fac0c534ae63a417165910f5223ce19c94bd87982c231e8",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->activate(Landroid/content/Context;Lio/appmetrica/analytics/AppMetricaConfig;)V",
+      "original_canonical_sha256": "3e2d02238dc0fc6a1b88f1f74711a6e5355d77675f80c43658b8a51355aba21c",
+      "patched_canonical_sha256": "3e2d02238dc0fc6a1b88f1f74711a6e5355d77675f80c43658b8a51355aba21c",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->activateReporter(Landroid/content/Context;Lio/appmetrica/analytics/ReporterConfig;)V",
+      "original_canonical_sha256": "eeade0647a1e8f02a8a3e2251a45e5991d9cf4c100f7a65d15f753cbcd41190f",
+      "patched_canonical_sha256": "eeade0647a1e8f02a8a3e2251a45e5991d9cf4c100f7a65d15f753cbcd41190f",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->getDeviceId(Landroid/content/Context;)Ljava/lang/String;",
+      "original_canonical_sha256": "687d8ade397d911ab1b40404bbddd2f863ca6af41e39fb3bee8a9d26f90f7ac1",
+      "patched_canonical_sha256": "687d8ade397d911ab1b40404bbddd2f863ca6af41e39fb3bee8a9d26f90f7ac1",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->getUuid(Landroid/content/Context;)Ljava/lang/String;",
+      "original_canonical_sha256": "ba97fa467a4b2e313e3d873061b0ea36de36b2ffa413030545c47d6c0672518b",
+      "patched_canonical_sha256": "ba97fa467a4b2e313e3d873061b0ea36de36b2ffa413030545c47d6c0672518b",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->requestDeferredDeeplink(Lio/appmetrica/analytics/DeferredDeeplinkListener;)V",
+      "original_canonical_sha256": "03d419101bfd85752682a15b4a41e0850dcdabbfcd48ea1f2d6c509c62992922",
+      "patched_canonical_sha256": "03d419101bfd85752682a15b4a41e0850dcdabbfcd48ea1f2d6c509c62992922",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->requestDeferredDeeplinkParameters(Lio/appmetrica/analytics/DeferredDeeplinkParametersListener;)V",
+      "original_canonical_sha256": "48219923884289c96ba5372fd89da75c4d456b45823f00c522c08e94a7f184e1",
+      "patched_canonical_sha256": "48219923884289c96ba5372fd89da75c4d456b45823f00c522c08e94a7f184e1",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetrica;->requestStartupParams(Landroid/content/Context;Lio/appmetrica/analytics/StartupParamsCallback;Ljava/util/List;)V",
+      "original_canonical_sha256": "e2fbedab99f2c419d9ea45fa481b844685d3bd373f13c2e764cf6f6be5402ee0",
+      "patched_canonical_sha256": "e2fbedab99f2c419d9ea45fa481b844685d3bd373f13c2e764cf6f6be5402ee0",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetricaYandex;->initialize(Landroid/content/Context;Lio/appmetrica/analytics/AppMetricaYandexConfig;)V",
+      "original_canonical_sha256": "28bf1ccd8f4974d207b9a7d901c1c170890ba5ecb1dadbb09120f52694c487a0",
+      "patched_canonical_sha256": "28bf1ccd8f4974d207b9a7d901c1c170890ba5ecb1dadbb09120f52694c487a0",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetricaYandex;->requestStartupParams(Landroid/content/Context;Lio/appmetrica/analytics/IParamsCallback;Ljava/util/List;)V",
+      "original_canonical_sha256": "6312e2934ba2f8bc23ad964486a10836ce897b1512dcf4be766dd7d77cf2cb37",
+      "patched_canonical_sha256": "6312e2934ba2f8bc23ad964486a10836ce897b1512dcf4be766dd7d77cf2cb37",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/AppMetricaYandex;->requestStartupParams(Landroid/content/Context;Lio/appmetrica/analytics/IParamsCallback;[Ljava/lang/String;)V",
+      "original_canonical_sha256": "ca231244cd34d28fcbd50b2f9135506b8e025dba8723328004012ef515492226",
+      "patched_canonical_sha256": "ca231244cd34d28fcbd50b2f9135506b8e025dba8723328004012ef515492226",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/impl/A1;->run()V",
+      "original_canonical_sha256": "3912641582370234fd7e46fe63e5b7ed6bc7755ce2a30ae5846e9cf7ead0de39",
+      "patched_canonical_sha256": "3912641582370234fd7e46fe63e5b7ed6bc7755ce2a30ae5846e9cf7ead0de39",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/impl/M1;->a(Landroid/content/Context;Lio/appmetrica/analytics/StartupParamsCallback;Ljava/util/List;)V",
+      "original_canonical_sha256": "d939cc89d3d840c04321e6058b2eb978af01a8d18aee83132f253a27eec0b019",
+      "patched_canonical_sha256": "d939cc89d3d840c04321e6058b2eb978af01a8d18aee83132f253a27eec0b019",
+      "unchanged": true
+    },
+    {
+      "method": "Lio/appmetrica/analytics/impl/ep;->a(Landroid/os/Bundle;Lio/appmetrica/analytics/StartupParamsCallback;)V",
+      "original_canonical_sha256": "b68e5da697af198019c265c935fa2b3fab7169b2a45a27dca00732cea946d44d",
+      "patched_canonical_sha256": "b68e5da697af198019c265c935fa2b3fab7169b2a45a27dca00732cea946d44d",
+      "unchanged": true
+    },
+    {
+      "method": "Llb1;->a(Ljava/lang/String;Lzw4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "cb85018e2697efba7ef1383ef80604ddc0faf6b6395ef3936e378a8e1f684b94",
+      "patched_canonical_sha256": "cb85018e2697efba7ef1383ef80604ddc0faf6b6395ef3936e378a8e1f684b94",
+      "unchanged": true
+    },
+    {
+      "method": "Llb1;->b(Ljava/lang/String;Lzw4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "e6401b5b8302a543971d8b8b596c0b8c22686ed86071ae231070ba27f7b28998",
+      "patched_canonical_sha256": "e6401b5b8302a543971d8b8b596c0b8c22686ed86071ae231070ba27f7b28998",
+      "unchanged": true
+    },
+    {
+      "method": "Lm3b;->a(Lall;Lww4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "1740ac2757b4c85c560e8e4b7bd2741a33b501b77b61f956076fbc3cffca1336",
+      "patched_canonical_sha256": "1740ac2757b4c85c560e8e4b7bd2741a33b501b77b61f956076fbc3cffca1336",
+      "unchanged": true
+    },
+    {
+      "method": "Lp2r;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "original_canonical_sha256": "9fc120302b4db75ff7ec6e71c1815c29280989c22feafe08370a0560417e00e7",
+      "patched_canonical_sha256": "9fc120302b4db75ff7ec6e71c1815c29280989c22feafe08370a0560417e00e7",
+      "unchanged": true
+    },
+    {
+      "method": "Lpvd;->onReceive(Lio/appmetrica/analytics/IParamsCallback$Result;)V",
+      "original_canonical_sha256": "7931b5cc7b680de90f0d8d99a4b44884b77d0ccd46e038db3302556267d5d4c2",
+      "patched_canonical_sha256": "7931b5cc7b680de90f0d8d99a4b44884b77d0ccd46e038db3302556267d5d4c2",
+      "unchanged": true
+    },
+    {
+      "method": "Lpvd;->onRequestError(Lio/appmetrica/analytics/IParamsCallback$Reason;Lio/appmetrica/analytics/IParamsCallback$Result;)V",
+      "original_canonical_sha256": "03b13e299e6c4f997ff58b6548318dc37207baa9770729cd3b530c6d5e19442e",
+      "patched_canonical_sha256": "03b13e299e6c4f997ff58b6548318dc37207baa9770729cd3b530c6d5e19442e",
+      "unchanged": true
+    },
+    {
+      "method": "Lq3b;->a(Lall;Lww4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "ecbcaec3508ff1a6290813d71c6804ec154b91cc9e5b43b97e53931b5ae39df0",
+      "patched_canonical_sha256": "ecbcaec3508ff1a6290813d71c6804ec154b91cc9e5b43b97e53931b5ae39df0",
+      "unchanged": true
+    },
+    {
+      "method": "Lsjr;->b()Ltlq;",
+      "original_canonical_sha256": "0d492aa48392e3fb2fca41e19df6916a926f87828f68bed3cab1dbf18a79742b",
+      "patched_canonical_sha256": "0d492aa48392e3fb2fca41e19df6916a926f87828f68bed3cab1dbf18a79742b",
+      "unchanged": true
+    },
+    {
+      "method": "Lslm;->c(JLr79;Lww4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "ea17821bcd96f699fe906f2da1a956aab2c202e9ce0c94b18e5f149910c13bf9",
+      "patched_canonical_sha256": "ea17821bcd96f699fe906f2da1a956aab2c202e9ce0c94b18e5f149910c13bf9",
+      "unchanged": true
+    },
+    {
+      "method": "Lujp;->a(Lzw4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "5a7e443d70a3d1c3335399f554524276085a58eedaba5b868aad154c0b1160c4",
+      "patched_canonical_sha256": "5a7e443d70a3d1c3335399f554524276085a58eedaba5b868aad154c0b1160c4",
+      "unchanged": true
+    },
+    {
+      "method": "Lujp;->b(Lzw4;)Ljava/lang/Object;",
+      "original_canonical_sha256": "582c4a1ce3036f7e55fc66859e65a7d191d158756d02e6ee80b81c65b688ffe1",
+      "patched_canonical_sha256": "582c4a1ce3036f7e55fc66859e65a7d191d158756d02e6ee80b81c65b688ffe1",
+      "unchanged": true
+    },
+    {
+      "method": "Lvud;->g()V",
+      "original_canonical_sha256": "1b358b63fca11d1a5faa19df2531916a278b31b191681f9f251f871bf9c5d75a",
+      "patched_canonical_sha256": "1b358b63fca11d1a5faa19df2531916a278b31b191681f9f251f871bf9c5d75a",
+      "unchanged": true
+    }
+  ],
+  "findings": [
+    {
+      "id": "activation_and_callback_api_not_stubbed",
+      "status": "confirmed",
+      "detail": "activate, activateReporter, requestStartupParams, requestDeferredDeeplink, requestDeferredDeeplinkParameters, getUuid and getDeviceId retain the original canonical implementation."
+    },
+    {
+      "id": "identifier_request_suspends_coroutine",
+      "status": "confirmed",
+      "method": "Lujp;->a(Lzw4;)Ljava/lang/Object;",
+      "request_index": 42,
+      "continuation_result_index": 43,
+      "detail": "Constructs Lhdq StartupParamsCallback around Luo2 continuation and returns the coroutine suspended marker while pending."
+    },
+    {
+      "id": "both_app_callback_branches_complete_continuation",
+      "status": "confirmed",
+      "success_method": "Lhdq;->onReceive(Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "success_resume_index": 56,
+      "error_method": "Lhdq;->onRequestError(Lio/appmetrica/analytics/StartupParamsCallback$Reason;Lio/appmetrica/analytics/StartupParamsCallback$Result;)V",
+      "error_resume_index": 39,
+      "condition": "resumeWith runs when continuation.isActive is true; error becomes an error result."
+    },
+    {
+      "id": "identifier_request_is_background_work",
+      "status": "confirmed",
+      "caller": "Lsjr;->b()Ltlq;",
+      "launch_index": 29,
+      "return_current_identifiers_index": 30,
+      "detail": "Gets current identifiers, constructs Ltlq, launches Lp2r in the separate Lzar coroutine scope and returns Ltlq without awaiting the job."
+    },
+    {
+      "id": "identifier_await_has_timeout_wrapper",
+      "status": "confirmed",
+      "method": "Lp2r;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "duration_literal": 30000,
+      "literal_index": 41,
+      "wrapper_index": 42,
+      "wrapper": "Lslm;->c(JLr79;Lww4;)Ljava/lang/Object;",
+      "detail": "The timeout wrapper creates Lqlm with the supplied duration; its own timeout exception returns null. No wall-clock execution is inferred from this static audit."
+    },
+    {
+      "id": "varioqub_adapter_callbacks_preserved",
+      "status": "confirmed",
+      "detail": "The two Varioqub adapters forward success to AdapterIdentifiersCallback.onSuccess and failure to onError; all four callbacks and both request callers retain canonical hashes."
+    },
+    {
+      "id": "startup_metrica_request_callback_is_logging_only",
+      "status": "confirmed",
+      "entrypoint": "Lm3b;->a(Lall;Lww4;)Ljava/lang/Object;",
+      "initializer": "Lvud;->g()V",
+      "initialize_index": 179,
+      "request_index": 201,
+      "after_request_index": 202,
+      "callbacks": [
+        "Lpvd;->onReceive(Lio/appmetrica/analytics/IParamsCallback$Result;)V",
+        "Lpvd;->onRequestError(Lio/appmetrica/analytics/IParamsCallback$Reason;Lio/appmetrica/analytics/IParamsCallback$Result;)V"
+      ],
+      "detail": "Initializer calls AppMetricaYandex.initialize then requestStartupParams and continues after the request. Both callbacks only format and forward log messages; neither writes the startup completion flow or resumes a continuation."
+    },
+    {
+      "id": "other_analytics_startup_tasks_have_no_sdk_callback_await",
+      "status": "confirmed_within_named_entrypoints",
+      "varioqub_entrypoint": "Lq3b;->a(Lall;Lww4;)Ljava/lang/Object;",
+      "user_id_entrypoint": "Laej;->a(Lall;Lww4;)Ljava/lang/Object;",
+      "detail": "Varioqub entrypoint calls the void init facade then returns Unit. User-ID task suspends on the account flow and Lbfj storage read/write via Llb1.b/a, then calls AppMetricaYandex.setUserInfo and returns Unit. No SDK callback continuation is passed by those entrypoints. Internal blocking inside unchanged SDK init was not excluded."
+    },
+    {
+      "id": "direct_callback_stub_causes_splash_wait",
+      "status": "not_supported_by_inspected_code",
+      "detail": "No inspected activation/request/callback method is stubbed. The concrete app identifier await is background work and returns current data immediately to its caller. No direct dependency from Splash completion to this await was established."
+    },
+    {
+      "id": "indirect_sending_disabled_causes_startup_delay",
+      "status": "unproven",
+      "detail": "The config constructors and setters do force dataSendingEnabled=false. Preserved method bodies alone do not prove that SDK behavior with those settings is identical. Runtime isolation remains necessary."
+    }
+  ],
+  "limitations": [
+    "No APK was launched in this audit.",
+    "The audit covers the named AppMetrica callback route, not every dynamic/reflection or SDK-internal startup path.",
+    "Method equality does not imply runtime equivalence when configuration values change.",
+    "The exact runtime APK identity must be matched separately before attributing runtime observations to this analyzed file.",
+    "No claim that Weather startup is fixed or that AppMetrica is fully exonerated."
+  ],
+  "sources": [
+    "../../scripts/java/ApkMethodContexts.java",
+    "../../scripts/java/ApkMethodDiff.java",
+    "../../patches/src/main/kotlin/app/privacy/patches/analytics/jl4ctuk/DisableAnalyticsDependency.kt",
+    "apk-build-validation.json",
+    "weather-appsflyer-callback-audit.json"
+  ],
+  "runtime_context": {
+    "source": "yandex-original-patched-api36.json",
+    "runtime_apk_sha256": "a9538d820742c6c4b6586f0fb7b9d429a5cb55f7eed90f3649a665c2ee1e9f90",
+    "runtime_bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+    "byte_identical_to_analyzed_apk": false,
+    "runtime_apk_not_downloaded_or_compared_by_this_audit": true
+  }
+}

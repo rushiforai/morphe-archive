@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2269
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-25.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics.ui;
@@ -563,7 +563,7 @@ public final class LyricsPanelView extends FrameLayout
         footerBlur = new LyricsViewSupport.BlurTarget(footerContainer);
         footerContainer.setOrientation(LinearLayout.VERTICAL);
         // The bottom padding keeps the last lines clear of the pinned buttons.
-        footerContainer.setPadding(0, Dim.dp16, 0, Dim.dp(200));
+        footerContainer.setPadding(0, Dim.dp24, 0, Dim.dp(128));
 
         creditView = new TextView(context);
         creditView.setTextSize(TypedValue.COMPLEX_UNIT_SP, FOOTER_TEXT_SIZE_SP);
@@ -623,6 +623,21 @@ public final class LyricsPanelView extends FrameLayout
                 updateLinesContainerPadding();
             }
         });
+        final Runnable refreshFooterPadding = () -> {
+            if (isAttachedToWindow() && scrollView.getHeight() > 0) {
+                updateLinesContainerPadding();
+            }
+        };
+        OnLayoutChangeListener footerContentLayoutListener = (v, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> {
+            if ((bottom - top) != (oldBottom - oldTop) && scrollView.getHeight() > 0) {
+                // Defer past the active layout pass so parent setPadding/requestLayout isn't dropped mid-layout.
+                footerContainer.removeCallbacks(refreshFooterPadding);
+                footerContainer.post(refreshFooterPadding);
+            }
+        };
+        creditView.addOnLayoutChangeListener(footerContentLayoutListener);
+        footerView.addOnLayoutChangeListener(footerContentLayoutListener);
         scrollView.addView(linesContainer, new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT));
@@ -797,7 +812,7 @@ public final class LyricsPanelView extends FrameLayout
                 });
     }
 
-    /** Room below the footer, so the last lines can scroll up to the anchor too. */
+    /** Room below the footer so the last lines and credits clear the bottom toolbar without overscrolling. */
     private void updateLinesContainerPadding() {
         final int top = Dim.dp16;
         final int bottom = Dim.dp(32);
@@ -806,9 +821,14 @@ public final class LyricsPanelView extends FrameLayout
         }
         final int viewportH = scrollView.getHeight();
         if (viewportH > 0) {
-            final int footerBottom = Math.max(Dim.dp(240), viewportH);
-            if (footerContainer.getPaddingBottom() != footerBottom) {
-                footerContainer.setPadding(0, Dim.dp24, 0, footerBottom);
+            final int footerTop = Dim.dp24;
+            final int footerContentH = (creditView.getVisibility() == VISIBLE ? creditView.getHeight() + Dim.dp16 : 0)
+                    + (footerView.getVisibility() == VISIBLE ? footerView.getHeight() : 0);
+            final int footerBottom = LyricsViewSupport.computeFooterBottomPaddingPx(
+                    viewportH, footerTop, footerContentH, bottom,
+                    getScrollAnchorPx(), Dim.dp(96), Dim.dp(128));
+            if (footerContainer.getPaddingTop() != footerTop || footerContainer.getPaddingBottom() != footerBottom) {
+                footerContainer.setPadding(0, footerTop, 0, footerBottom);
             }
         }
     }
@@ -2771,6 +2791,7 @@ public final class LyricsPanelView extends FrameLayout
         }
         footerContainer.setVisibility(VISIBLE);
         footerView.setVisibility(VISIBLE);
+        updateLinesContainerPadding();
         restoreToolbarButtons();
         updateButtonRowVisibility();
         updateTranslateLabel();
@@ -4483,6 +4504,14 @@ public final class LyricsPanelView extends FrameLayout
         return activeGroupEdge(targetIndex, true);
     }
 
+    private int clampScrollTargetY(int rawTargetY) {
+        return LyricsViewSupport.clampScrollTargetY(
+                rawTargetY,
+                scrollView.getHeight(),
+                linesContainer.getHeight(),
+                pendingGapDeltaBefore(Integer.MAX_VALUE));
+    }
+
     /**
      * {@return the scroll position that puts this line, or the whole run of active lines it is
      * in, at the anchor, or -1 when it is not laid out yet}
@@ -4500,7 +4529,7 @@ public final class LyricsPanelView extends FrameLayout
             if (footerContainer.getVisibility() == View.GONE || footerContainer.getHeight() <= 0) {
                 return -1;
             }
-            return Math.max(0, footerContainer.getTop() + pendingGapDeltaBefore(Integer.MAX_VALUE) - anchorPx);
+            return clampScrollTargetY(footerContainer.getTop() + pendingGapDeltaBefore(Integer.MAX_VALUE) - anchorPx);
         }
 
         View targetRow = lineRows.get(targetIndex);
@@ -4523,7 +4552,7 @@ public final class LyricsPanelView extends FrameLayout
             bottom = Math.max(bottom, rowTop + (row.getHeight() > 0 ? row.getHeight() : getPrimaryChildHeight(row)));
         }
         if (top == Integer.MAX_VALUE) {
-            return Math.max(0, targetRow.getTop() - anchorPx);
+            return clampScrollTargetY(targetRow.getTop() - anchorPx);
         }
 
         // A run taller than the screen shows its end, where the singing is.
@@ -4532,7 +4561,7 @@ public final class LyricsPanelView extends FrameLayout
         if (bottom - top > availableH && availableH > 0) {
             targetTop = bottom - availableH;
         }
-        return Math.max(0, targetTop - anchorPx);
+        return clampScrollTargetY(targetTop - anchorPx);
     }
 
     /** {@return the row a scroll comes from: the line that was sung before, or the fallback} */
@@ -4682,7 +4711,7 @@ public final class LyricsPanelView extends FrameLayout
         final int beforeIdx = gv.getInterval().beforeLineIndex();
         return beforeIdx == 0
                 ? 0
-                : Math.max(0, gv.getTop() + pendingGapDeltaBefore(beforeIdx - 1) - getScrollAnchorPx());
+                : clampScrollTargetY(gv.getTop() + pendingGapDeltaBefore(beforeIdx - 1) - getScrollAnchorPx());
     }
 
     private void scrollToGapView(GapLineView gv, boolean forceInstant) {
@@ -5146,7 +5175,7 @@ public final class LyricsPanelView extends FrameLayout
                     clamped = gapScrollTarget(gv);
                 } else if (lineRow != null && lineRow.getTop() > 0) {
                     // The dots are not laid out yet, but go right above the line.
-                    clamped = Math.max(0, lineRow.getTop() + pendingGapDeltaBefore(targetIdx)
+                    clamped = clampScrollTargetY(lineRow.getTop() + pendingGapDeltaBefore(targetIdx)
                             - Utils.dipToPixels(GapLineView.TARGET_HEIGHT_DP) - anchorPx);
                 } else {
                     clamped = -1;
@@ -6014,8 +6043,14 @@ public final class LyricsPanelView extends FrameLayout
         final int count = Math.min(lineViews.size(), lineIsBackground.size());
         for (int i = 0; i < count; i++) {
             final boolean isBackground = Boolean.TRUE.equals(lineIsBackground.get(i));
-            lineViews.get(i).setTextSize(TypedValue.COMPLEX_UNIT_SP,
+            TextView lineView = lineViews.get(i);
+            lineView.setTextSize(TypedValue.COMPLEX_UNIT_SP,
                     LyricsViewSupport.lineTextSizeSp(isBackground, textSize));
+            // Same inputs as styleLineView, so a resize gives the spacing a rebuild would.
+            LyricsLine line = (lyrics != null && i < lyrics.lines().size()) ? lyrics.lines().get(i) : null;
+            if (line != null) {
+                lineView.setLetterSpacing(LyricsViewSupport.lineLetterSpacing(line.text(), textSize));
+            }
         }
         final int tagSize = LyricsViewSupport.sectionTagTextSizeSp();
         for (TextView tag : sectionTags) {

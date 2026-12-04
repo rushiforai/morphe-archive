@@ -11,8 +11,44 @@ import com.android.tools.smali.dexlib2.immutable.reference.*;
 import java.util.*;
 import kotlin.Unit;
 
-/** Exact 0.6.27 contracts. Historical patches and their runtime remain separate. */
+/**
+ * Exact 0.6.27 contracts, also applied to 0.6.30 through {@link #t(String)}: 0.6.30 keeps every
+ * app-named hook but R8 renamed the obfuscated Compose/coroutine/Room library classes it uses.
+ * Historical (0.6.20 and older) patches and their runtime remain separate.
+ */
 final class Pillo627 {
+    static final String PACKAGE = "xyz.rtrvr.pillo";
+    static final String V627 = "0.6.27";
+    static final String V630 = "0.6.30";
+    /** Releases served by these contracts, newest first. */
+    static final List<String> VERSIONS = List.of(V630, V627);
+    /** Release being patched; selected at the start of every Pillo patch execution. */
+    private static String version = V627;
+
+    /** 0.6.27 R8 class name -> 0.6.30 name, for every obfuscated type the contracts use. */
+    private static final Map<String, String> TYPES_630 = new HashMap<>();
+    /** 0.6.27 member prefix (owner;->name) -> 0.6.30 prefix, applied before type renames. */
+    private static final Map<String, String> MEMBERS_630 = new LinkedHashMap<>();
+    static {
+        String[] types = {
+            "g3/q", "e3/q", "g3/v", "e3/v", "g3/n1", "e3/m1", "g3/m3", "e3/j3", "g3/n3", "e3/k3",
+            "g3/i2", "e3/h2", "g3/l1", "e3/k1", "g3/n0", "e3/m0", "g3/q0", "e3/p0", "g3/u1", "e3/t1",
+            "s3/s", "q3/s", "s3/d", "q3/d", "s3/p", "q3/p",
+            "jw/q1", "fw/p1", "jw/f0", "fw/f0", "jw/h0", "fw/h0", "jw/j0", "fw/j0", "jw/j2", "fw/i2",
+            "mw/l", "iw/m", "mw/o2", "iw/p2", "mw/q2", "iw/r2", "mw/w1", "iw/x1",
+            "lb/a", "jb/a", "lb/f", "jb/f",
+            "e2/i1", "c2/n1", "e2/k", "c2/m", "g2/c0", "e2/f0", "g2/u", "e2/u", "a2/h2", "y1/o1",
+            "y1/b1", "w1/e1", "z0/l", "k0/h", "jv/e", "fv/g"};
+        for (int i = 0; i < types.length; i += 2) TYPES_630.put("L" + types[i] + ";", "L" + types[i + 1] + ";");
+        MEMBERS_630.put("Ljv/e;->s1(", "Lfv/g;->G1(");                         // takeLast(int, List)
+        MEMBERS_630.put("Lkotlin/comparisons/ComparisonsKt;->t(", "Ll8/d;->v(");  // collectAsState
+        MEMBERS_630.put("Lz0/l;->c(", "Lk0/h;->b(");                          // LazyColumn
+        MEMBERS_630.put("Lxyz/rtrvr/pillo/ui/report/ProgressScreenKt;->ProgressScreen$lambda$5(",
+            "Lxyz/rtrvr/pillo/ui/report/ProgressScreenKt;->ProgressScreen$lambda$6(");
+    }
+    /** A whole lowercase R8 class descriptor; it may follow a primitive (FLs3/d;) but not a name part. */
+    private static final java.util.regex.Pattern TYPE =java.util.regex.Pattern.compile("(?<![a-z0-9_$/])L[a-z0-9/]+;");
+
     static final String ROOT = "Lxyz/rtrvr/pillo/";
     static final String BACKUP = "Lsoftware/santodan/extension/pillobackup/PilloLocalBackup627;";
     static final String IMPORT = "Lsoftware/santodan/extension/pilloweight/PilloWeightImport627;";
@@ -27,28 +63,63 @@ final class Pillo627 {
     static final String PROGRESS_SCREEN = ROOT + "ui/report/ProgressScreenKt;";
     static final String PROGRESS_CONTENT = "ProgressScreen$lambda$5";
 
+    /** Select the release from the input metadata; any other Pillo release keeps 0.6.27 names. */
+    static String select(BytecodePatchContext context) {
+        String selected = context.getPackageMetadata().getVersionName();
+        version = selected;
+        return selected;
+    }
+    /** True when the input is a release served by these contracts. */
+    static boolean supports(BytecodePatchContext context) {
+        return PACKAGE.equals(context.getPackageMetadata().getPackageName()) && VERSIONS.contains(select(context));
+    }
+    /** For verifiers: select the release whose original DEX is being checked. */
+    static void use(String selected) {
+        if (!VERSIONS.contains(selected)) throw new IllegalArgumentException(selected);
+        version = selected;
+    }
+    static String version() { return version; }
+    /** Translate a 0.6.27 descriptor (type, member or signature) to the selected release. */
+    static String t(String descriptor) {
+        if (!V630.equals(version)) return descriptor;
+        for (var member : MEMBERS_630.entrySet()) descriptor = descriptor.replace(member.getKey(), member.getValue());
+        var matcher = TYPE.matcher(descriptor);
+        StringBuilder out = new StringBuilder();
+        while (matcher.find()) matcher.appendReplacement(out,
+            java.util.regex.Matcher.quoteReplacement(TYPES_630.getOrDefault(matcher.group(), matcher.group())));
+        return matcher.appendTail(out).toString();
+    }
+    /** Translate a 0.6.27 method name on its owner. */
+    static String name(String owner, String name) {
+        String member = t(owner + "->" + name + "(");
+        return member.substring(member.indexOf("->") + 2, member.length() - 1);
+    }
+
     static List<ClassDef> classes(BytecodePatchContext context) {
         List<ClassDef> result = new ArrayList<>();
         context.classDefForEach(c -> { result.add(c); return Unit.INSTANCE; });
         return result;
     }
     static IllegalStateException unsupported(String reason) {
-        return new IllegalStateException("Unsupported Pillo 0.6.27 bytecode: " + reason);
+        return new IllegalStateException("Unsupported Pillo " + version + " bytecode: " + reason);
     }
-    static MutableMethod method(BytecodePatchContext context, String owner, String name) {
+    static MutableMethod method(BytecodePatchContext context, String nativeOwner, String nativeName) {
+        String name = name(nativeOwner, nativeName), owner = t(nativeOwner);
         var methods = context.mutableClassDefBy(owner).getMethods().stream()
             .filter(m -> m.getName().equals(name)).collect(java.util.stream.Collectors.toList());
         if (methods.size() != 1) throw unsupported("Missing or ambiguous " + owner + "->" + name);
         return methods.get(0);
     }
-    static void require(List<? extends ClassDef> classes, String descriptor) {
+    static void require(List<? extends ClassDef> classes, String nativeDescriptor) {
+        String descriptor = t(nativeDescriptor);
         String owner = descriptor.substring(0, descriptor.indexOf("->"));
         long count = classes.stream().filter(c -> c.getType().equals(owner)).flatMap(c -> {
             List<Method> ms = new ArrayList<>(); c.getMethods().forEach(ms::add); return ms.stream();
         }).filter(m -> m.toString().equals(descriptor)).count();
         if (count != 1) throw unsupported("Missing or ambiguous contract " + descriptor);
     }
-    static void requireField(List<? extends ClassDef> classes, String descriptor, boolean isStatic) {
+    static void requireField(List<? extends ClassDef> classes, String nativeDescriptor, boolean isStatic) {
+        String descriptor = t(nativeDescriptor);
         String owner = descriptor.substring(0, descriptor.indexOf("->"));
         long count = classes.stream().filter(c -> c.getType().equals(owner)).flatMap(c -> {
             List<Field> fields = new ArrayList<>(); c.getFields().forEach(fields::add); return fields.stream();
@@ -134,7 +205,10 @@ final class Pillo627 {
         require(classes, "Llb/f;->getWritableDatabase()Llb/a;");
         require(classes, "Llb/a;->query(Ljava/lang/String;)Landroid/database/Cursor;");
         requireField(classes, ROOT + "data/persistence/database/AppDatabase;->Companion:" + ROOT + "data/persistence/database/AppDatabase$Companion;", true);
-        for (String step : List.of("51_52", "52_53")) {
+        // Restore upgrades older archives with every native migration up to the current schema.
+        int target = V630.equals(version) ? 60 : 53;
+        for (int from = 51; from < target; from++) {
+            String step = from + "_" + (from + 1);
             String migration = ROOT + "data/persistence/database/migrations/Migration" + step.replace("_", "To") + ";";
             require(classes, ROOT + "data/persistence/database/AppDatabase$Companion;->getMIGRATION_" + step + "()" + migration);
             require(classes, migration + "->migrate(Llb/a;)V");
@@ -148,6 +222,7 @@ final class Pillo627 {
         requireField(classes, "Lkotlin/Unit;->a:Lkotlin/Unit;", true);
         require(classes, ROOT + "PilloApp;->getAlarmAuditScheduler()" + ROOT + "domain/audit/AlarmAuditScheduler;");
         require(classes, ROOT + "domain/audit/AlarmAuditScheduler;->schedule()V");
+        String identity = V630.equals(version) ? "402ac8fb48b652baa358133379b9940e" : "0b0400f334f4d39ec5f093b3c677e070";
         boolean schema = false, name = false, prefs = false;
         for (var c : classes) {
             if (!c.getType().startsWith(ROOT + "data/persistence/database/AppDatabase_Impl")
@@ -156,7 +231,7 @@ final class Pillo627 {
             for (var m : c.getMethods()) for (var i : PilloHybridNotificationPatch.instructions(m)) {
             if (!(i instanceof ReferenceInstruction) || !(((ReferenceInstruction)i).getReference() instanceof StringReference)) continue;
             String value = ((StringReference)((ReferenceInstruction)i).getReference()).getString();
-            if (c.getType().startsWith(ROOT + "data/persistence/database/AppDatabase_Impl") && value.equals("0b0400f334f4d39ec5f093b3c677e070")) schema = true;
+            if (c.getType().startsWith(ROOT + "data/persistence/database/AppDatabase_Impl") && value.equals(identity)) schema = true;
             if (c.getType().equals(ROOT + "data/persistence/database/AppDatabaseManager;") && value.equals("pillo.db")) name = true;
             if (c.getType().equals(ROOT + "di/PersistenceModule;") && value.equals("pillo_preferences")) prefs = true;
         }
@@ -171,7 +246,8 @@ final class Pillo627 {
         redirect(footer, PilloWeightImportPatch.BOTTOM, "LoggingBottomBar", IMPORT, "footer");
         lifecycle(activity, IMPORT, "attach", "Landroid/app/Activity;", false);
     }
-    static void redirect(MutableMethod method, String owner, String name, String extension, String hook) {
+    static void redirect(MutableMethod method, String nativeOwner, String nativeName, String extension, String hook) {
+        String name = name(nativeOwner, nativeName), owner = t(nativeOwner);
         var ins = PilloHybridNotificationPatch.instructions(method);
         List<Integer> matches = new ArrayList<>();
         for (int i = 0; i < ins.size(); i++) if (ins.get(i) instanceof ReferenceInstruction) {

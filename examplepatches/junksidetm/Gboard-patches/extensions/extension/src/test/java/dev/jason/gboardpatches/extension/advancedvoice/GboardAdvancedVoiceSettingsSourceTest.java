@@ -35,8 +35,6 @@ public final class GboardAdvancedVoiceSettingsSourceTest {
         Assert.assertTrue(settingsText.contains(
                 "Voice typing has three modes: Standard, Standard - Advanced features "
                         + "(colorful microphone), and Rambler."));
-        Assert.assertTrue(settingsText.contains(
-                "語音輸入分為三種：標準、標準-進階功能（彩色麥克風）以及 Rambler。"));
         Assert.assertEquals(2, count(feature,
                 "new GboardPatchesSettingsContract.ToggleRow("));
         Assert.assertEquals(1, count(feature,

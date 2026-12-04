@@ -2,10 +2,12 @@ package app.template.patches.zalo
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.anyInstruction
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
@@ -45,6 +47,12 @@ import org.w3c.dom.Element
 private const val ACTION_BAR = "Lcom/zing/zalo/zview/actionbar/ActionBar;"
 private const val ACTION_BAR_MENU = "Lcom/zing/zalo/zview/actionbar/ActionBarMenu;"
 private const val ACTION_BAR_MENU_ITEM = "Lcom/zing/zalo/zview/actionbar/ActionBarMenuItem;"
+private const val CHAT_VIEW = "Lcom/zing/zalo/ui/chat/ChatView;"
+private const val CHAT_HEADER_BUTTON = "Lcom/zing/zalo/ui/chat/actionbar/ChatViewActionBarButton;"
+private const val ZDS_ACTION_BAR = "Lcom/zing/zalo/zdesign/component/header/ZdsActionBar;"
+private const val ZALO_WEB_VIEW = "Lcom/zing/zalo/ui/zviews/ZaloWebView;"
+private const val MINIMIZABLE_ACTION_BAR = "Lcom/zing/zalo/zview/actionbar/MinimizableActionBar;"
+private const val ROBOTO_TEXT_VIEW = "Lcom/zing/zalo/ui/widget/RobotoTextView;"
 private const val PARSE_COLOR = "Landroid/graphics/Color;->parseColor(Ljava/lang/String;)I"
 private const val RED_DOT_IMAGE_BUTTON = "Lcom/zing/zalo/uicomponents/reddot/RedDotImageButton;"
 private const val ZOM_IMAGE = "Lcom/zing/zalo/zinstant/zom/node/ZOMImage;"
@@ -228,6 +236,150 @@ private object RedDotImageButtonInitFingerprint : Fingerprint(
 )
 
 /**
+ * ChatView's header styling (`Pb()`): picks the bar background (postfeed, gray `0xFF727D87`, chat
+ * theme gradient or the accent `stencil_bg_action_bar`), then on the last three paths sets the title
+ * white and the subtitle `0xB4FFFFFF` through `vc(int)`. The match runs from the first bar field read
+ * (reused by the hook) through the gray path to its `vc`; the hook finds both `vc` sites by reference.
+ */
+private object ChatHeaderStyleFingerprint : Fingerprint(
+    definingClass = CHAT_VIEW,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = ZDS_ACTION_BAR),
+        literal(-0x4b000001),
+        literal(-0x8d8279),
+        methodCall(definingClass = "Landroid/view/View;", name = "setBackgroundColor", location = MatchAfterImmediately()),
+        methodCall(definingClass = ZDS_ACTION_BAR, name = "getMiddleTitleItem"),
+        methodCall(definingClass = "Landroid/widget/TextView;", name = "setTextColor", parameters = listOf("I")),
+        methodCall(definingClass = CHAT_VIEW, parameters = listOf("I"), returnType = "V", location = MatchAfterImmediately()),
+    ),
+)
+
+/**
+ * ChatView's subtitle color setter (`vc(int)`), the one place the chat subtitle color is set (Pb, the
+ * chip-end reset, typing/status chips): gets the subtitle (`a8()` = `ZdsActionBar.getMiddleSubTitleItem()`),
+ * returns when null, else `setTextColor(color)` then `return-void`.
+ */
+private object ChatSubtitleColorFingerprint : Fingerprint(
+    definingClass = CHAT_VIEW,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        anyInstruction(
+            methodCall(definingClass = ZDS_ACTION_BAR, name = "getMiddleSubTitleItem"),
+            methodCall(definingClass = CHAT_VIEW, parameters = emptyList(), returnType = ROBOTO_TEXT_VIEW),
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(definingClass = "Landroid/widget/TextView;", name = "setTextColor", parameters = listOf("I")),
+        opcode(Opcode.RETURN_VOID, MatchAfterImmediately()),
+    ),
+)
+
+/**
+ * ChatView's subtitle text setter (`tc(CharSequence, rx0)`): the group member count and chips. Starts
+ * with the subtitle getter (`a8()`), then hands the text and background to an animated static helper
+ * (`a410.a(RobotoTextView, CharSequence, rx0)`); no color is set.
+ */
+private object ChatSubtitleTextFingerprint : Fingerprint(
+    definingClass = CHAT_VIEW,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/CharSequence;", "L"),
+    filters = listOf(
+        methodCall(definingClass = CHAT_VIEW, parameters = emptyList(), returnType = ROBOTO_TEXT_VIEW, location = MatchFirst()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(definingClass = "Landroid/text/TextUtils;", name = "isEmpty"),
+        methodCall(parameters = listOf(ROBOTO_TEXT_VIEW, "Ljava/lang/CharSequence;", "L"), returnType = "V"),
+    ),
+)
+
+/**
+ * ChatView's subtitle icon setter (`uc(int)`, the disappearing messages countdown or -1 for none):
+ * starts with the subtitle getter, then `getDrawable`, `setCompoundDrawables`, `setCompoundDrawablePadding`.
+ */
+private object ChatSubtitleIconFingerprint : Fingerprint(
+    definingClass = CHAT_VIEW,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        methodCall(definingClass = CHAT_VIEW, parameters = emptyList(), returnType = ROBOTO_TEXT_VIEW, location = MatchFirst()),
+        opcode(Opcode.MOVE_RESULT_OBJECT, MatchAfterImmediately()),
+        methodCall(definingClass = "Landroid/content/Context;", name = "getDrawable"),
+        methodCall(name = "setCompoundDrawables"),
+        methodCall(definingClass = "Landroid/widget/TextView;", name = "setCompoundDrawablePadding"),
+    ),
+)
+
+/**
+ * ZdsActionBar.setMiddleTitleTextColor / setMiddleSubTitleTextColor: store the color in a field
+ * first (`iput p1`; the lazily created views read it), then apply it to the view.
+ */
+private class ZdsHeaderTextColorFingerprint(method: String) : Fingerprint(
+    definingClass = ZDS_ACTION_BAR,
+    name = method,
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        opcode(Opcode.IPUT, MatchFirst()),
+        methodCall(definingClass = "Landroid/widget/TextView;", name = "setTextColor", parameters = listOf("I")),
+    ),
+)
+
+private val ZdsTitleColorFingerprint = ZdsHeaderTextColorFingerprint("setMiddleTitleTextColor")
+private val ZdsSubtitleColorFingerprint = ZdsHeaderTextColorFingerprint("setMiddleSubTitleTextColor")
+
+/**
+ * In-app browser header styling (ZaloWebView `g9()`): ZDS header (`d3.a`) or legacy ActionBar (`I`,
+ * inside MinimizableActionBar `Z2`), each with a white-page path (`ActionBarInAppBrowserColor`,
+ * status bar request TRUE) and an accent path (`stencil_bg_action_bar`, white text, request FALSE).
+ * Matched: the ZDS bar read, the ZDS accent path's `dsp.m(Boolean.FALSE)`, the legacy bar read, and
+ * the legacy accent path's `dsp.m(Boolean.FALSE)`; both paths then reach `f6()` and `return-void`.
+ */
+private object WebHeaderStyleFingerprint : Fingerprint(
+    definingClass = ZALO_WEB_VIEW,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = ZALO_WEB_VIEW, location = MatchFirst()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = ZDS_ACTION_BAR),
+        methodCall(definingClass = ZDS_ACTION_BAR, name = "setMiddleSubTitleTextColor"),
+        fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = "Ljava/lang/Boolean;", name = "FALSE"),
+        methodCall(parameters = listOf("Ljava/lang/Boolean;"), returnType = "V", location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = ACTION_BAR),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = MINIMIZABLE_ACTION_BAR),
+        methodCall(definingClass = "Landroid/view/View;", name = "setBackgroundResource"),
+        methodCall(definingClass = ACTION_BAR, name = "setSubTitleColor"),
+        fieldAccess(opcode = Opcode.SGET_OBJECT, definingClass = "Ljava/lang/Boolean;", name = "FALSE"),
+        methodCall(parameters = listOf("Ljava/lang/Boolean;"), returnType = "V", location = MatchAfterImmediately()),
+    ),
+)
+
+/**
+ * ChatViewActionBarButton.setIconDrawable / setIconResId (call, video, menu): set the icon, tint it
+ * with `btn_icon_tertiary_alpha` (white), then `e()`, `requestLayout()`, `return-void`.
+ */
+private class ChatHeaderButtonIconFingerprint(method: String, parameter: String) : Fingerprint(
+    definingClass = CHAT_HEADER_BUTTON,
+    name = method,
+    returnType = "V",
+    parameters = listOf(parameter),
+    filters = listOf(
+        methodCall(definingClass = "Landroid/graphics/drawable/Drawable;", name = "setTint"),
+        methodCall(definingClass = CHAT_HEADER_BUTTON, parameters = emptyList(), returnType = "V"),
+        methodCall(definingClass = "Landroid/view/View;", name = "requestLayout", location = MatchAfterImmediately()),
+        opcode(Opcode.RETURN_VOID, MatchAfterImmediately()),
+    ),
+)
+
+private val ChatHeaderButtonDrawableFingerprint = ChatHeaderButtonIconFingerprint("setIconDrawable", "Landroid/graphics/drawable/Drawable;")
+private val ChatHeaderButtonResIdFingerprint = ChatHeaderButtonIconFingerprint("setIconResId", "I")
+
+/**
  * Zinstant image state update (`k7u.d(pdw)`): copies the node's scale type, then reads
  * `ZOMImage.mTintColor` into the state that is later applied as a SRC_ATOP color filter. The tint of
  * server-driven layouts (Me tab rows) is a literal from the layout, not a resource.
@@ -347,12 +499,24 @@ val customAccentColorPatch = patch(
         check(FeedProgressFingerprint.matchAll(1..1).size == 1)
         check(CallNotificationTitleFingerprint.matchAll(1..1).size == 1)
         check(RedDotImageButtonInitFingerprint.matchAll(3..3).size == 3)
+        check(ChatHeaderStyleFingerprint.matchAll(1..1).size == 1)
+        check(ChatSubtitleColorFingerprint.matchAll(1..1).size == 1)
+        check(ChatSubtitleTextFingerprint.matchAll(1..1).size == 1)
+        check(ChatSubtitleIconFingerprint.matchAll(1..1).size == 1)
+        check(ZdsTitleColorFingerprint.matchAll(1..1).size == 1)
+        check(ZdsSubtitleColorFingerprint.matchAll(1..1).size == 1)
+        check(WebHeaderStyleFingerprint.matchAll(1..1).size == 1)
+        check(ChatHeaderButtonDrawableFingerprint.matchAll(1..1).size == 1)
+        check(ChatHeaderButtonResIdFingerprint.matchAll(1..1).size == 1)
         check(ZinstantImageTintFingerprint.matchAll(1..1).size == 1)
         check(TabIconFingerprint.matchAll(1..1).size == 1)
 
         hookThemeFunnel()
         hookActionBar()
         hookHeaderButtons()
+        hookChatHeader()
+        hookZdsHeaderText()
+        hookWebHeader()
         hookZinstantTint()
         hookTabIcons()
         hookStatusBar()
@@ -458,6 +622,137 @@ private fun hookHeaderButtons() {
             "invoke-static {p0}, $ACCENT_COLOR->tintHeaderIcon(Landroid/widget/ImageView;)V")
         registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
     }
+}
+
+/**
+ * Chat header (a ZdsActionBar, which the ActionBar hooks above never see): after Pb has styled the
+ * bar, AccentColor.syncHeader gives the back button, title, subtitle and trailing icons one
+ * foreground. Trailing chat buttons are created later too, so their icon setters sync themselves.
+ */
+private fun hookChatHeader() {
+    val method = ChatHeaderStyleFingerprint.method
+    val bar = ChatHeaderStyleFingerprint.instructionMatches[0].getInstruction<ReferenceInstruction>().reference as FieldReference
+    val subtitleColor = ChatHeaderStyleFingerprint.instructionMatches[6].getInstruction<ReferenceInstruction>().reference
+    val original = ChatHeaderStyleFingerprint.originalMethod.implementation!!.instructions.toList()
+    val sites = original.indices.filter {
+        original[it].opcode == Opcode.INVOKE_VIRTUAL && (original[it] as ReferenceInstruction).reference == subtitleColor
+    }
+    check(sites.size == 2) { "Accent color: expected 2 subtitle color calls in ChatView.${method.name}, found ${sites.size}" }
+    // v0 is free right after each site: the next call's move-result-object overwrites it.
+    for (site in sites.reversed()) {
+        val next = original[site + 2]
+        check(next.opcode == Opcode.MOVE_RESULT_OBJECT && (next as OneRegisterInstruction).registerA == 0) {
+            "Accent color: v0 is not free after ChatView.${method.name} index $site"
+        }
+        method.addInstructions(site + 1, """
+            iget-object v0, p0, $bar
+            invoke-static {v0}, $ACCENT_COLOR->syncHeader(Landroid/view/View;)V
+        """.trimIndent())
+    }
+    registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
+
+    // Subtitle color: every vc(color) goes through the same rule, so the chip-end reset to white
+    // follows the header too. setTextColor is a branch target (after the null check), so it is
+    // replaced in place (keeping the label) and re-added after the helper's result.
+    ChatSubtitleColorFingerprint.let {
+        val set = it.instructionMatches[2]
+        val call = set.getInstruction<FiveRegisterInstruction>()
+        val view = call.registerC
+        val color = call.registerD
+        check(view < 16 && color < 16)
+        it.method.replaceInstruction(set.index,
+            "invoke-static {v$view, v$color}, $ACCENT_COLOR->chatSubtitleColor(Landroid/widget/TextView;I)I")
+        it.method.addInstructions(set.index + 1, """
+            move-result v$color
+            invoke-virtual {v$view, v$color}, ${(call as ReferenceInstruction).reference}
+        """.trimIndent())
+        registerHooks(PatchId.CUSTOM_ACCENT_COLOR, it.method)
+    }
+
+    // Subtitle text (tc) and icon (uc) change without vc: sync after them, posted from their start.
+    // Both begin with the subtitle getter outside any branch, so its result register is free at 0.
+    for (fingerprint in listOf(ChatSubtitleTextFingerprint, ChatSubtitleIconFingerprint)) {
+        val getter = fingerprint.instructionMatches[0]
+        val result = fingerprint.instructionMatches[1].getInstruction<OneRegisterInstruction>().registerA
+        val original = fingerprint.originalMethod.implementation!!.instructions.toList()
+        check(getter.index == 0 && getter.instruction.opcode == Opcode.INVOKE_VIRTUAL && result < 16 && 0 !in branchTargets(original)) {
+            "Accent color: ChatView.${fingerprint.method.name} does not start with the subtitle getter"
+        }
+        fingerprint.method.addInstructions(0, """
+            invoke-virtual {p0}, ${getter.getInstruction<ReferenceInstruction>().reference}
+            move-result-object v$result
+            invoke-static {v$result}, $ACCENT_COLOR->syncChatSubtitle(Landroid/widget/TextView;)V
+        """.trimIndent())
+        registerHooks(PatchId.CUSTOM_ACCENT_COLOR, fingerprint.method)
+    }
+
+    for (fingerprint in listOf(ChatHeaderButtonDrawableFingerprint, ChatHeaderButtonResIdFingerprint)) {
+        fingerprint.method.addInstructions(fingerprint.instructionMatches[3].index,
+            "invoke-static {p0}, $ACCENT_COLOR->tintChatHeaderButton(Landroid/widget/TextView;)V")
+        registerHooks(PatchId.CUSTOM_ACCENT_COLOR, fingerprint.method)
+    }
+}
+
+/**
+ * ZDS title/subtitle colors set in code (in-app browser on the accent header sets white): the color
+ * goes through the header rule before the setter stores it.
+ */
+private fun hookZdsHeaderText() {
+    for (fingerprint in listOf(ZdsTitleColorFingerprint, ZdsSubtitleColorFingerprint)) {
+        val method = fingerprint.method
+        val color = method.implementation!!.registerCount - 1 // p1
+        val store = fingerprint.instructionMatches[0].getInstruction<com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction>()
+        check(fingerprint.instructionMatches[0].index == 0 && store.registerA == color && color < 16 &&
+            0 !in branchTargets(fingerprint.originalMethod.implementation!!.instructions.toList())) {
+            "Accent color: ZdsActionBar.${method.name} does not start by storing p1"
+        }
+        method.addInstructions(0, """
+            invoke-static {p0, p1}, $ACCENT_COLOR->zdsHeaderTextColor(Landroid/view/View;I)I
+            move-result p1
+        """.trimIndent())
+        registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
+    }
+}
+
+/**
+ * In-app browser header on the accent: both accent paths' status bar request (FALSE, white icons)
+ * goes through the header rule, and the legacy path syncs its bar (title/subtitle set white on the
+ * views, white icons set in code). The ZDS path's text and buttons are covered by the ZDS setters.
+ */
+private fun hookWebHeader() {
+    val method = WebHeaderStyleFingerprint.method
+    val matches = WebHeaderStyleFingerprint.instructionMatches
+    val original = WebHeaderStyleFingerprint.originalMethod.implementation!!.instructions.toList()
+    fun field(index: Int) = matches[index].getInstruction<ReferenceInstruction>().reference as FieldReference
+    // Scratch: the highest local (FeatureId / text colors earlier), dead at both sites: each request is
+    // followed directly by f6() (its own copy per path) and return-void.
+    val scratch = method.implementation!!.registerCount - 2
+    val targets = branchTargets(original)
+    val finish = original[original.size - 2] as ReferenceInstruction // f6(), then return-void
+    check(scratch < 16 && original.last().opcode == Opcode.RETURN_VOID && finish.opcode == Opcode.INVOKE_VIRTUAL) {
+        "Accent color: ZaloWebView.${method.name} no longer ends with f6() and return-void"
+    }
+
+    // Filter indexes: legacy FALSE request (9) with its bar I (5); ZDS FALSE request (3) with d3.a (0, 1).
+    // Legacy first: it is the higher index.
+    for ((request, bar) in listOf(9 to listOf(5), 3 to listOf(0, 1))) {
+        val flag = matches[request].getInstruction<OneRegisterInstruction>().registerA
+        val call = matches[request + 1]
+        val next = original[call.index + 1]
+        check(call.getInstruction<FiveRegisterInstruction>().registerD == flag && call.index !in targets &&
+            (next as? ReferenceInstruction)?.reference == finish.reference) {
+            "Accent color: unexpected status bar request in ZaloWebView.${method.name} at ${call.index}"
+        }
+        val smali = bar.mapIndexed { step, index ->
+            "iget-object v$scratch, ${if (step == 0) "p0" else "v$scratch"}, ${field(index)}"
+        } + listOfNotNull(
+            "invoke-static {v$scratch}, $ACCENT_COLOR->syncActionBar(Landroid/view/View;)V".takeIf { request == 9 },
+            "invoke-static {v$scratch, v$flag}, $ACCENT_COLOR->lightStatusBarOnHeader(Landroid/view/View;Ljava/lang/Boolean;)Ljava/lang/Boolean;",
+            "move-result-object v$flag",
+        )
+        method.addInstructions(call.index, smali.joinToString("\n"))
+    }
+    registerHooks(PatchId.CUSTOM_ACCENT_COLOR, method)
 }
 
 /** Zinstant image tints: brand blues follow the accent. */

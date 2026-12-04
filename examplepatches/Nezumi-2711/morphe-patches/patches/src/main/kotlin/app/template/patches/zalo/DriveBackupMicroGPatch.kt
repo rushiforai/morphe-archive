@@ -134,11 +134,8 @@ private val driveMicroGManifest = patch{
 
     execute {
         document("AndroidManifest.xml").use { document ->
-            val manifest = document.documentElement
             val application = document.getElementsByTagName("application").item(0) as Element
-            val queries = (0 until manifest.childNodes.length).map { manifest.childNodes.item(it) }
-                .filterIsInstance<Element>().firstOrNull { it.tagName == "queries" }
-                ?: document.createElement("queries").also { manifest.appendChild(it) }
+            val queries = document.manifestQueries()
             if ((0 until queries.childNodes.length).none {
                     val node = queries.childNodes.item(it) as? Element
                     node?.tagName == "package" && node.getAttribute("android:name") == "app.revanced.android.gms"
@@ -212,7 +209,7 @@ val driveBackupMicroGPatch = patch(
 ) {
     compatibleWith(driveCompatibility)
     dependsOn(nativeSignaturePatch)
-    dependsOn(driveMicroGManifest)
+    dependsOn(driveMicroGManifest, browserQueriesPatch)
     extendWith("extensions/extension.mpe")
 
     execute {

@@ -38,7 +38,7 @@ public class PlayerOverlayTest {
         assertEquals("Listening", SongPillText.of(null, 0, null, 0, 0).text);
         for (String step : new String[]{StatusWords.LISTENING, StatusWords.CHECKING, StatusWords.ASKING,
                 StatusWords.FINDING, StatusWords.DOWNLOADING, StatusWords.DECODING, StatusWords.LINING_UP,
-                StatusWords.LOST_SYNC, StatusWords.RESTING, StatusWords.RETRYING, StatusWords.RESTARTING,
+                StatusWords.LOST_SYNC, StatusWords.RETRYING, StatusWords.RESTARTING,
                 StatusWords.WAITING}) {
             assertTrue("short enough for the row of pills: " + step, SongPillText.of(step, 0, null, 0, 0).text.length() <= 20);
         }
@@ -46,11 +46,11 @@ public class PlayerOverlayTest {
 
     @Test
     public void thePillCountsDown() {
-        SongPillText resting = SongPillText.of(StatusWords.RESTING, 52_000, null, 0, 0);
-        assertEquals("Resting 52 s", resting.text);
+        SongPillText resting = SongPillText.of(StatusWords.RETRYING, 52_000, null, 0, 0);
+        assertEquals("Retrying 52 s", resting.text);
         assertEquals(1005, resting.nextTick);
-        assertEquals("Resting 1 s", SongPillText.of(StatusWords.RESTING, 52_000, null, 0, 51_500).text);
-        assertEquals("Resting", SongPillText.of(StatusWords.RESTING, 52_000, null, 0, 52_000).text);
+        assertEquals("Retrying 1 s", SongPillText.of(StatusWords.RETRYING, 52_000, null, 0, 51_500).text);
+        assertEquals("Retrying", SongPillText.of(StatusWords.RETRYING, 52_000, null, 0, 52_000).text);
     }
 
     @Test
@@ -165,5 +165,30 @@ public class PlayerOverlayTest {
         assertFalse("the video", PlayerOverlay.isControlsPart("video-player"));
         assertFalse("the chat beside it", PlayerOverlay.isControlsPart("theatre-chat"));
         assertFalse(PlayerOverlay.isControlsPart(null));
+    }
+
+    @Test
+    public void theFullScreenBandIsHiddenEvenBelowTheShrunkVideo() {
+        assertTrue(PlayerOverlay.isFullScreenBand("theatre-fullbleed-metadata-band"));
+        assertFalse("a channel panel beside the video stays (a tablet's page)", PlayerOverlay.isFullScreenBand("channel-metadata"));
+        assertFalse(PlayerOverlay.isFullScreenBand(null));
+    }
+
+    @Test
+    public void theBandsContentsBelowTheShrunkVideoAreHiddenWithIt() {
+        // As on a phone held horizontal with the controls up: the video above, the band and its contents below.
+        int[] video = {0, 0, 2340, 584}, band = {0, 584, 2340, 1080}, none = {0, 0, 0, 0};
+        assertTrue("touching the video's edge isn't over it, but it's in the band",
+                PlayerOverlay.hidesPart("channel-metadata", new int[]{0, 584, 2340, 1080}, video, band));
+        assertTrue(PlayerOverlay.hidesPart("channel-metadata-collapsible", new int[]{0, 584, 2340, 934}, video, band));
+        assertTrue(PlayerOverlay.hidesPart("player-controls-scrim", new int[]{0, 0, 2340, 595}, video, none));
+        assertFalse("a channel panel beside the video, without a band, is the page's own",
+                PlayerOverlay.hidesPart("channel-metadata", new int[]{1600, 0, 2340, 584}, new int[]{0, 0, 1600, 584}, none));
+        assertTrue("whatever is in the band goes with it", PlayerOverlay.hidesPart("subscribe-button", new int[]{1300, 962, 2324, 1052}, video, band));
+        assertFalse("over the video, only the controls' parts", PlayerOverlay.hidesPart("video-player", new int[]{0, 0, 2340, 584}, video, band));
+        assertFalse("bigger than the band: the screen around it", PlayerOverlay.hidesPart("theatre-screen", new int[]{0, 0, 2340, 1080}, video, band));
+        assertFalse("unnamed", PlayerOverlay.hidesPart(null, new int[]{0, 600, 100, 700}, video, band));
+        assertTrue(PlayerOverlay.hidesPart("theatre-fullbleed-metadata-band", null, video, none));
+        assertFalse("out of sight: nothing to hide", PlayerOverlay.hidesPart("channel-metadata", null, video, band));
     }
 }

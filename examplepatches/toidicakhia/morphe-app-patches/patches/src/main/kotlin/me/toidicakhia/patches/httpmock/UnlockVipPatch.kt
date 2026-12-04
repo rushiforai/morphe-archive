@@ -9,7 +9,7 @@ import app.morphe.patcher.patch.bytecodePatch
 @Suppress("unused")
 val unlockVipPatch = bytecodePatch(
     name = "Unlock VIP",
-    description = "Forces permanent professional VIP tier, removes ads and upgrade popups, bypasses PairIP.",
+    description = "Unlocks permanent VIP, removes ads and upgrade prompts, and bypasses PairIP.",
     default = true
 ) {
     compatibleWith(HTTPMOCK_COMPATIBILITY)

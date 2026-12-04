@@ -46,10 +46,12 @@ public final class GboardExpressiveKeyboardTest {
     public void masterToggleGatesHubFeaturesAndTakesPriorityWhenEnabled() {
         GboardExpressiveKeyboardFeature feature = new GboardExpressiveKeyboardFeature(context);
         Assert.assertTrue(feature.hasRootEntryToggle());
+        Assert.assertEquals("BETA", feature.getEntryBadge());
         Assert.assertEquals(7, feature.getNavigationChildren().size());
 
         GboardPatchesSettingsTestHost host = new GboardPatchesSettingsTestHost(context);
         GboardPatchesSettingsContract.Screen gatedScreen = feature.buildScreen(host);
+        Assert.assertEquals("BETA", gatedScreen.getHeaderBadge());
         Assert.assertEquals(2, gatedScreen.getSections().size());
         Assert.assertEquals("Status", gatedScreen.getSections().get(1).getTitle());
 
@@ -196,6 +198,9 @@ public final class GboardExpressiveKeyboardTest {
             header.setTag(".keyboard-header-area");
             ColorDrawable origHeaderBg = new ColorDrawable(Color.DKGRAY);
             header.setBackground(origHeaderBg);
+            TextView headerTitle = new TextView(activity);
+            headerTitle.setText("Suggestions");
+            header.addView(headerTitle);
 
             FrameLayout body = new FrameLayout(activity);
             body.setTag(".keyboard-body-area");
@@ -211,6 +216,12 @@ public final class GboardExpressiveKeyboardTest {
             label.setText("Q");
             keytop.addView(label);
             softKey.addView(keytop);
+
+            FrameLayout placeholderKeytop = new FrameLayout(activity);
+            placeholderKeytop.setTag(".keytop");
+            ColorDrawable transparentPlaceholder = new ColorDrawable(Color.TRANSPARENT);
+            placeholderKeytop.setBackground(transparentPlaceholder);
+            body.addView(placeholderKeytop);
 
             FrameLayout actionSoftKey = new FrameLayout(activity);
             ImageView actionBg = new ImageView(activity);
@@ -238,6 +249,7 @@ public final class GboardExpressiveKeyboardTest {
 
             Assert.assertNull(softKey.getBackground());
             Assert.assertTrue(keytop.getBackground() instanceof ExpressiveKeyDrawable);
+            Assert.assertSame(transparentPlaceholder, placeholderKeytop.getBackground());
             Assert.assertTrue(actionBg.getBackground() instanceof ExpressiveKeyDrawable);
             Assert.assertEquals(0, actionBg.getImageAlpha());
             Assert.assertNotNull(actionIcon.getColorFilter());

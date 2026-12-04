@@ -33,31 +33,32 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
             GboardTopRowSwipeSettingsFeature feature =
                     new GboardTopRowSwipeSettingsFeature(null);
 
-            Assert.assertEquals("自訂第一排按鍵", feature.getEntryTitle());
+            Assert.assertEquals("Snippets & Scripts", feature.getEntryTitle());
             Assert.assertEquals(
-                    "左右滑動第一排，打開可自訂文字與 JavaScript slot 的列。",
+                    "透過工具列中的 Snippets & Scripts 按鈕開啟懸浮面板，插入文字片段或執行 JavaScript 腳本。",
                     feature.getEntrySummary());
 
             GboardPatchesSettingsContract.Screen screen = feature.buildScreen(host);
+            GboardTopRowSwipeStrings strings = GboardTopRowSwipeStrings.from(null);
 
             GboardPatchesSettingsContract.ToggleRow enabledRow =
                     (GboardPatchesSettingsContract.ToggleRow)
                             screen.getSections().get(0).getItems().get(0);
-            GboardPatchesSettingsContract.ToggleRow zhuyinRow =
+            GboardPatchesSettingsContract.ToggleRow toolbarPanelRow =
                     (GboardPatchesSettingsContract.ToggleRow)
                             screen.getSections().get(1).getItems().get(0);
             Assert.assertFalse(enabledRow.isChecked());
-            Assert.assertFalse(zhuyinRow.isEnabled());
-            Assert.assertTrue(zhuyinRow.isChecked());
+            Assert.assertFalse(toolbarPanelRow.isEnabled());
             Assert.assertEquals(
-                    Arrays.asList("行為", "支援的版面", "JavaScript", "Slot", "匯入匯出", "進階",
-                            "JavaScript 說明"),
+                    Arrays.asList(strings.sectionGeneral, strings.sectionFloatingPanel,
+                            strings.sectionJavaScript, strings.sectionTransfer,
+                            strings.sectionJavaScriptGuide),
                     sectionTitles(screen.getSections()));
             Assert.assertEquals(
                     "啟用",
                     screen.getSections().get(0).getItems().get(0).getTitle().toString());
             Assert.assertEquals(
-                    "注音",
+                    "工具列面板按鈕",
                     screen.getSections().get(1).getItems().get(0).getTitle().toString());
             Assert.assertEquals(
                     "全域 JavaScript",
@@ -85,7 +86,7 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
     }
 
     @Test
-    public void enabledRowUsesSinglePreviewVideoAsset() throws Exception {
+    public void toolbarPanelRowUsesSinglePreviewImageAsset() throws Exception {
         InMemorySharedPreferences preferences = new InMemorySharedPreferences();
         GboardTopRowSwipeSettings.ensureDefaults(preferences);
         CapturingHost host = new CapturingHost(preferences);
@@ -93,31 +94,33 @@ public final class GboardTopRowSwipeSettingsFeatureTest {
         GboardPatchesSettingsContract.Screen screen =
                 new GboardTopRowSwipeSettingsFeature(null).buildScreen(host);
 
-        GboardPatchesSettingsContract.ToggleRow enabledRow = null;
+        GboardTopRowSwipeStrings strings = GboardTopRowSwipeStrings.from(null);
+        GboardPatchesSettingsContract.ToggleRow toolbarPanelRow = null;
         for (GboardPatchesSettingsContract.Row row : screen.getRows()) {
             if (row instanceof GboardPatchesSettingsContract.ToggleRow toggleRow
-                    && "Enabled".contentEquals(toggleRow.getTitle())) {
-                enabledRow = toggleRow;
+                    && strings.toolbarPanelTitle.contentEquals(toggleRow.getTitle())) {
+                toolbarPanelRow = toggleRow;
                 break;
             }
         }
-        Assert.assertNotNull("Missing enabled row", enabledRow);
-        Assert.assertNotNull("Missing enabled preview", enabledRow.getPreviewSpec());
-        Assert.assertEquals("Custom Top Row", enabledRow.getPreviewSpec().getTitle());
-        Assert.assertEquals(1, enabledRow.getPreviewSpec().getMediaItems().size());
+        Assert.assertNotNull("Missing toolbar panel row", toolbarPanelRow);
+        Assert.assertNotNull("Missing toolbar panel preview", toolbarPanelRow.getPreviewSpec());
+        Assert.assertEquals(strings.toolbarPanelTitle,
+                toolbarPanelRow.getPreviewSpec().getTitle());
+        Assert.assertEquals(1, toolbarPanelRow.getPreviewSpec().getMediaItems().size());
         Assert.assertEquals(
-                "settings-previews/keyboard/gboard_top_row_swipe_enabled_preview.mp4",
-                assetPath(enabledRow.getPreviewSpec().getMediaItems().get(0)));
+                "settings-previews/keyboard/gboard_top_row_toolbar_panel_preview.png",
+                assetPath(toolbarPanelRow.getPreviewSpec().getMediaItems().get(0)));
         Assert.assertEquals("",
-                enabledRow.getPreviewSpec().getMediaItems().get(0).getCaption());
+                toolbarPanelRow.getPreviewSpec().getMediaItems().get(0).getCaption());
     }
 
     @Test
-    public void enabledPreviewVideoAssetExists() {
+    public void toolbarPanelPreviewImageAssetExists() {
         Assert.assertTrue(Files.exists(java.nio.file.Path.of(
                 "..", "..", "..", "src", "main", "resources",
                 "settings-previews", "keyboard",
-                "gboard_top_row_swipe_enabled_preview.mp4")));
+                "gboard_top_row_toolbar_panel_preview.png")));
     }
 
     private static String assetPath(GboardPatchesSettingsContract.PreviewMedia previewMedia)

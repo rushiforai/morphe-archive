@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
+ * Modified by lavinhoque33, 2026-12-02: outline a response without reading it.
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork extension, version check and utility
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
  */
@@ -31,6 +32,7 @@ final class ProtoMessage {
     static final int WIRE_LENGTH_DELIMITED = WireFormat.WIRETYPE_LENGTH_DELIMITED;
     private static final int WIRE_FIXED32 = WireFormat.WIRETYPE_FIXED32;
     static final ProtoMessage EMPTY = new ProtoMessage(new byte[0]);
+    private static final int OUTLINE_LIMIT = 1500;
     private final byte[] data;
     private final int start;
     private final int end;
@@ -104,5 +106,52 @@ final class ProtoMessage {
             throw new IllegalArgumentException("Invalid protobuf response", ex);
         }
         return matches;
+    }
+
+    /** The field numbers of the nested messages, such as {@code 9{58173949{1{58174010{4{49399797}}}}}}, for logs. */
+    String outline(int maxDepth) {
+        StringBuilder outline = new StringBuilder();
+        appendOutline(outline, maxDepth);
+        return outline.toString();
+    }
+
+    private void appendOutline(StringBuilder outline, int depth) {
+        List<Field> fields = lengthDelimitedFields();
+        if (fields == null || fields.isEmpty() || depth < 0 || outline.length() > OUTLINE_LIMIT) return;
+        outline.append('{');
+        for (int i = 0; i < fields.size() && outline.length() <= OUTLINE_LIMIT; i++) {
+            if (i > 0) outline.append(',');
+            outline.append(fields.get(i).number);
+            fields.get(i).value.appendOutline(outline, depth - 1);
+        }
+        outline.append('}');
+    }
+
+    /** The length-delimited fields in wire order, or null when the bytes are not a protobuf message. */
+    private List<Field> lengthDelimitedFields() {
+        List<Field> fields = new ArrayList<>();
+        CodedInputStream input = CodedInputStream.newInstance(data, start, end - start);
+        try {
+            for (int tag; (tag = input.readTag()) != 0;) {
+                int wireType = WireFormat.getTagWireType(tag);
+                if (wireType == WIRE_LENGTH_DELIMITED) {
+                    int length = input.readRawVarint32();
+                    int valueStart = start + input.getTotalBytesRead();
+                    input.skipRawBytes(length);
+                    fields.add(new Field(WireFormat.getTagFieldNumber(tag),
+                            new ProtoMessage(data, valueStart, valueStart + length)));
+                } else if (wireType == WIRE_VARINT || wireType == WIRE_FIXED64 || wireType == WIRE_FIXED32) {
+                    input.skipField(tag);
+                } else {
+                    return null;
+                }
+            }
+        } catch (IOException ex) {
+            return null;
+        }
+        return fields;
+    }
+
+    private record Field(int number, ProtoMessage value) {
     }
 }

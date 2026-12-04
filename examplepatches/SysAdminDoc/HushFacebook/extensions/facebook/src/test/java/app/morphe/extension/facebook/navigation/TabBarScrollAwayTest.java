@@ -71,6 +71,10 @@ public class TabBarScrollAwayTest {
     @Before
     public void start() {
         HookStatus.clear();
+        // Pagers an earlier test gave a listener would be padded again as the Reels tab bar goes.
+        synchronized (TabBarScrollAway.CLEARED_PAGERS) {
+            TabBarScrollAway.CLEARED_PAGERS.clear();
+        }
     }
 
     @After
@@ -430,6 +434,105 @@ public class TabBarScrollAwayTest {
         assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.TOP_BAR_UNFADED + " 2"));
     }
 
+    /**
+     * #588: Facebook fades the top bar as it slides it away on some accounts. With See-through
+     * bars on, the bar's fills keep Facebook's color over the feed's empty top padding, and the
+     * fade let the page's darker background through them as a strip mid-slide. The see-through top
+     * bar slides away fully drawn; its distance still moves, and off the feed Facebook's fade stays.
+     */
+    @Test
+    public void aSeeThroughTopBarSlidesAwayWithoutFading() {
+        Settings.TRANSLUCENT_BARS.save(true);
+        try {
+            assertEquals("the see-through top bar faded", 0f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.APP_HEADER, 0.6f), 0f);
+            assertEquals("the see-through top bar with the tabs in it faded", 0f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+            assertEquals("the see-through top bar was held instead of sliding", -120,
+                    TabBarScrollAway.topBarOffset(TabBarScrollAway.APP_HEADER, -120));
+            assertEquals("the bottom bar's entry was kept from fading", 0.5f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.BOTTOM_TABS, 0.5f), 0f);
+            String line = statusLine();
+            assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.SEE_THROUGH_UNFADED + " 2"));
+
+            TabBarScrollAway.topBarsLetGo();
+            assertEquals("off the feed the top bar was kept from fading", 0.6f,
+                    TabBarScrollAway.topBarFade(TabBarScrollAway.APP_HEADER, 0.6f), 0f);
+        } finally {
+            TabBarScrollAway.topBarsTakenBack();
+        }
+
+        Settings.TRANSLUCENT_BARS.save(false);
+        assertEquals("with the bars plain the top bar was kept from fading", 0.6f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.APP_HEADER, 0.6f), 0f);
+    }
+
+    @Test
+    public void aTabBarAtTheTopThatStaysOnScreenHoldsTheTopBarItRidesIn() {
+        // #662: Tab bar position At the top, Tab bar while scrolling Stays on screen, Keep the top
+        // bar off. Facebook moves the tabs at the top in one entry with the top bar, and the tabs
+        // slid off with it.
+        Settings.TOP_TAB_BAR.save(true);
+        Settings.KEEP_TAB_BAR.save(true);
+        assertFalse(Settings.KEEP_TOP_BAR.get());
+        assertEquals("the tabs at the top slid away", 0,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertEquals("the tabs at the top faded", 0f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+        assertTrue("the Reels layout didn't count the top bar as kept", TabBarScrollAway.topBarKept(TabBarScrollAway.tabsOnTop()));
+        // The top bar's own entry, which carries no tabs, is still Keep the top bar's to hold.
+        assertEquals("the top bar without the tabs was held", -120,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.APP_HEADER, -120));
+        assertFalse("a bottom tab bar's top bar counted as kept", TabBarScrollAway.topBarKept(false));
+
+        // Hide the tab bar while scrolling wins, as it does at the bottom.
+        Settings.TAB_BAR_SCROLL_AWAY.save(true);
+        assertEquals("the sliding tabs at the top were held", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertFalse(TabBarScrollAway.topBarKept(true));
+        Settings.TAB_BAR_SCROLL_AWAY.save(false);
+
+        // As Facebook has it leaves the entry to Facebook.
+        Settings.KEEP_TAB_BAR.save(false);
+        assertEquals("the tabs at the top were held as Facebook has it", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertEquals("the tabs at the top were kept from fading as Facebook has it", 1f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.TOP_BAR_HELD + " 1"));
+        assertTrue(line, line.contains(TabBarScrollAway.TOP_BAR_UNFADED + " 1"));
+    }
+
+    @Test
+    public void aBottomTabBarThatStaysOnScreenLeavesTheTopBarToSlide() {
+        // #588: Tab bar at the bottom on, Stays on screen, Keep the top bar off. Facebook still named
+        // the top bar's entry for the tabs, and the top bar was held on screen instead of sliding.
+        Settings.BOTTOM_TAB_BAR.save(true);
+        Settings.KEEP_TAB_BAR.save(true);
+        assertFalse(Settings.KEEP_TOP_BAR.get());
+        assertEquals("the top bar was held with the tabs at the bottom", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertEquals("the top bar was kept from fading with the tabs at the bottom", 1f,
+                TabBarScrollAway.topBarFade(TabBarScrollAway.TITLE_AND_TABS, 1f), 0f);
+        assertFalse("the Reels layout counted the top bar as kept", TabBarScrollAway.topBarKept(TabBarScrollAway.tabsOnTop()));
+
+        // Put the tab bar at the top as well: the bottom switch still wins.
+        Settings.TOP_TAB_BAR.save(true);
+        assertEquals("the top bar was held with both tab bar switches on", -80,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+        assertFalse(TabBarScrollAway.topBarKept(true));
+
+        // Keep the top bar on screen still holds it.
+        Settings.KEEP_TOP_BAR.save(true);
+        assertEquals("Keep the top bar on screen let it slide", 0,
+                TabBarScrollAway.topBarOffset(TabBarScrollAway.TITLE_AND_TABS, -80));
+
+        String line = statusLine();
+        assertTrue(line, line != null && line.contains("Counted: " + TabBarScrollAway.TOP_BAR_HELD + " 1"));
+        assertFalse(line, line.contains(TabBarScrollAway.TOP_BAR_UNFADED));
+    }
+
     @Test
     public void aKeptTopBarGoesWithFacebooksOwnHideOffTheFeedAndComesBackWithIt() {
         Settings.KEEP_TOP_BAR.save(true);
@@ -502,12 +605,12 @@ public class TabBarScrollAwayTest {
     public void aKeptBarsPagesClearTheNavigationBarTheyReachUnder() {
         // The Android 16 emulator: the pager runs to the bottom of a 2400 px window, the bar is
         // 147 px and the navigation bar under it 63 px.
-        assertEquals(210, TabBarScrollAway.keptPadding(147, 147, -1, 2400, 2400, 63));
-        assertEquals("the padding already set here was changed", 210, TabBarScrollAway.keptPadding(210, 147, 210, 2400, 2400, 63));
-        assertEquals("a window that stops above the navigation bar got more", 147, TabBarScrollAway.keptPadding(147, 147, -1, 2337, 2400, 63));
-        assertEquals("part of the navigation bar", 147 + 33, TabBarScrollAway.keptPadding(147, 147, -1, 2370, 2400, 63));
-        assertEquals("no navigation bar", 147, TabBarScrollAway.keptPadding(147, 147, -1, 2400, 2400, 0));
-        assertEquals("a padding Facebook set since was taken over", -1, TabBarScrollAway.keptPadding(0, 147, 210, 2400, 2400, 63));
+        assertEquals(210, TabBarScrollAway.keptPadding(147, 147, -1, 2400, 2400, 63, false));
+        assertEquals("the padding already set here was changed", 210, TabBarScrollAway.keptPadding(210, 147, 210, 2400, 2400, 63, false));
+        assertEquals("a window that stops above the navigation bar got more", 147, TabBarScrollAway.keptPadding(147, 147, -1, 2337, 2400, 63, false));
+        assertEquals("part of the navigation bar", 147 + 33, TabBarScrollAway.keptPadding(147, 147, -1, 2370, 2400, 63, false));
+        assertEquals("no navigation bar", 147, TabBarScrollAway.keptPadding(147, 147, -1, 2400, 2400, 0, false));
+        assertEquals("a padding Facebook set since was taken over", -1, TabBarScrollAway.keptPadding(0, 147, 210, 2400, 2400, 63, false));
     }
 
     @Test
@@ -1072,6 +1175,89 @@ public class TabBarScrollAwayTest {
         assertEquals("its list laid out says how tall it is", 2274, TabBarScrollAway.rowFor(2041, -1, 2274, 2316));
         Settings.HIDE_REELS_TAB_BAR.save(false);
         assertEquals("the switch off, a list laid out", 2316, TabBarScrollAway.rowFor(2041, -1, 2316, 2316));
+    }
+
+    @Test
+    public void aReelsRowMadeAheadWithTheReelsTabBarHiddenStartsUnderTheStatusBarWherePagesDontStretch() {
+        // #646 on the S22 (2026-12-03): Hide the tab bar on the Reels tab with See-through bars and
+        // Rounded tab bar off. The Reels list starts under the 75 px status bar there, so rows made
+        // ahead the 2316 window less its 42 px navigation bar ran 75 px past the list's 2199.
+        ReelsTabBarHidden.insetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 42))
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 75, 0, 0))
+                .setVisible(WindowInsets.Type.statusBars(), true).build();
+        Settings.TRANSLUCENT_BARS.save(false);
+        Settings.ROUNDED_TAB_BAR.save(false);
+        Settings.TOP_TAB_BAR.save(true);
+        Settings.HIDE_REELS_TAB_BAR.save(true);
+        onTabOf(new FeedTab(), new FeedTab(), new WatchTab(), new NotificationsTab());
+        assertEquals("made ahead on Home ran past the list", 2199, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+
+        Settings.TRANSLUCENT_BARS.save(true);
+        assertEquals("see-through pages run up the whole window", 2274, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.TRANSLUCENT_BARS.save(false);
+        Settings.ROUNDED_TAB_BAR.save(true);
+        assertEquals("Rounded tab bar's pages run up the whole window", 2274, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+        Settings.ROUNDED_TAB_BAR.save(false);
+
+        ReelsTabBarHidden.insetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 42))
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 75, 0, 0))
+                .setVisible(WindowInsets.Type.statusBars(), false).build();
+        assertEquals("a hidden status bar leaves the page the whole window", 2274, TabBarScrollAway.rowFor(2041, -1, 0, 2316));
+    }
+
+    @Test
+    public void aKeptBarsPagerKeepsOnlyTheNavigationBarWhileTheReelsTabBarIsHidden() {
+        // #646 on the S22 (2026-12-03): with the tab bar kept on screen and See-through bars off,
+        // Facebook pads the tab pager by the bar's height for every tab. Hide the tab bar on the
+        // Reels tab took the bar away and left that padding, a black band over the bottom 158 px
+        // of the Reels page (list [75,2116] in a 2316 window over a 42 px navigation bar).
+        assertEquals("the hidden bar's padding stayed", 42, TabBarScrollAway.keptPadding(158, 158, -1, 2316, 2316, 42, true));
+        assertEquals("the bar back, its padding back", 200, TabBarScrollAway.keptPadding(42, 158, 42, 2316, 2316, 42, false));
+        assertEquals("hidden again from the kept padding", 42, TabBarScrollAway.keptPadding(200, 158, 200, 2316, 2316, 42, true));
+        assertEquals("a window that stops above the navigation bar", 0, TabBarScrollAway.keptPadding(158, 158, -1, 2274, 2316, 42, true));
+        assertEquals("a padding Facebook set since stays", -1, TabBarScrollAway.keptPadding(0, 158, 42, 2316, 2316, 42, true));
+
+        // In a window, so the pager's posted padding runs; it reaches the window's bottom, so the
+        // whole 42 px navigation bar is under it.
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ReelsTabBarHidden.insetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 42)).build();
+        Settings.KEEP_TAB_BAR.save(true);
+        Settings.TRANSLUCENT_BARS.save(false);
+        Settings.HIDE_REELS_TAB_BAR.save(true);
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout pager = new FrameLayout(activity);
+        root.addView(pager, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        View bar = new View(activity);
+        root.addView(bar, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, 200, Gravity.BOTTOM));
+        TabBarScrollAway.padsPager(pager, 0, 0, 0, 158);
+        activity.setContentView(root);
+        shadowOf(Looper.getMainLooper()).idle();
+        int[] at = new int[2];
+        pager.getLocationInWindow(at);
+        assertEquals("the pager stops short of the window's bottom", root.getRootView().getHeight(), at[1] + pager.getHeight());
+        assertEquals("Home's pages lost the bar's room", 200, pager.getPaddingBottom());
+
+        ReelsTabBarHidden.tabShown(bar, new WatchTab());
+        assertEquals(View.GONE, bar.getVisibility());
+        assertEquals("the Reels page kept the hidden bar's room", 42, pager.getPaddingBottom());
+        pager.requestLayout();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("a layout on the Reels tab put the bar's room back", 42, pager.getPaddingBottom());
+
+        ReelsTabBarHidden.tabShown(bar, new FeedTab());
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals("Home's pages didn't get the bar's room back", 200, pager.getPaddingBottom());
+        String line = statusLine();
+        assertTrue(line, line.contains(ReelsTabBarHidden.UNPADDED + " 1"));
+
+        Settings.HIDE_REELS_TAB_BAR.save(false);
+        ReelsTabBarHidden.tabShown(bar, new WatchTab());
+        pager.requestLayout();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the switch off, the Reels page lost the bar's room", 200, pager.getPaddingBottom());
     }
 
     @Test

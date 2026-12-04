@@ -468,6 +468,17 @@ public final class GboardToolbarRoundChipsRuntime {
         return resolveChipAppearance(softKeyView, resolveDensity(softKeyView)).fillColor;
     }
 
+    public static boolean isToolbarChipsEnabled(Context context) {
+        return context != null && GboardToolbarRoundChipsSettings.isEnabled(context);
+    }
+
+    public static int resolveToolbarChipColor(View anchorView) {
+        if (anchorView == null) {
+            return 0x26FFFFFF;
+        }
+        return resolveChipAppearance(anchorView, resolveDensity(anchorView)).fillColor;
+    }
+
     static boolean isDynamicColorThemeSelected(Context context) {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
         try {

@@ -9,24 +9,29 @@ Morphe patches for **W3Schools** (`com.w3schools.app.prod`).
 
 **Manually:** Morphe Manager → patch sources **+** → **Remote** → paste
 `https://github.com/RyuuseiAkira/w3s-patches`
+Enable **Use pre-releases** on the source if you want `dev` builds ahead of `main`.
 
 Uninstall the Play Store version of W3Schools first. The patched build is signed with a different key.
 For Google Sign-In, install [**MicroG-RE**](https://github.com/MorpheApp/MicroG-RE/releases)
 (`app.revanced.android.gms`) and add your Google account there before signing in.
 
 > GPLv3 · Not affiliated with W3Schools. Targets the W3Schools versions in the patch list below.
-> *MicroG-RE support* is **off by default** — enable it if you want to sign in with Google.
-> All patches include an internal Pairip license check bypass so sideloaded builds start cleanly.
-> Server-enforced features (Code Duel daily cap, Full Access, certification exams, avatar asset claims,
-> and backend League XP boost) stay controlled by W3Schools' servers.
+> *MicroG-RE support* (Google Sign-In on re-signed builds) and *Enable developer tools* (`/billing-debug` and `/devconsole` in Settings) are **off by default**.
+> Chapter lessons and exercises are unlocked via *Unlock curriculum map* and *Unlimited energy*, and all patches include an internal Pairip license check bypass so sideloaded builds start cleanly.
+> Server-enforced features (Code Duel daily cap, Full Access, certification exams, avatar asset claims, backend League XP boost, and the static Daily Quests placeholder UI) remain controlled by W3Schools' servers.
 
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.1](https://github.com/RyuuseiAkira/w3s-patches/releases/tag/v1.2.1)**&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
+> **[v1.2.2](https://github.com/RyuuseiAkira/w3s-patches/releases/tag/v1.2.2)**&nbsp;&nbsp;•&nbsp;&nbsp;7 patches total
 <details open>
 <summary>📦 W3Schools&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
+
+**🎯 Supported versions:**
+
+| 1.0.11 |
+| :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description |
 |----------|----------------|

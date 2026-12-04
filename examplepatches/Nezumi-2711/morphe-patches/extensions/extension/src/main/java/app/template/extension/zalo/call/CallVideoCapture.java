@@ -43,7 +43,7 @@ import app.template.extension.zalo.buglog.Patch;
  *
  * <p>Encoding: a main-thread frame clock copies the two views with {@link TextureView#getBitmap(Bitmap)}
  * into reused bitmaps (skipped while the previous frame is still being drawn). A render thread
- * composes them on the H.264 encoder's input surface with {@link Surface#lockHardwareCanvas()}:
+ * composes them on the H.264 (or H.265) encoder's input surface with {@link Surface#lockHardwareCanvas()}:
  * portrait canvas, remote center-cropped full frame, local as a rounded picture-in-picture top right.
  * A drain thread writes the encoded samples to a video-only mp4 in the cache; the audio is muxed in
  * at stop by {@link RecordingSaver}. While {@link CallScreen} says the call screen is not full screen
@@ -51,7 +51,6 @@ import app.template.extension.zalo.buglog.Patch;
  */
 public final class CallVideoCapture {
     private static final String TAG = "CallVideoCapture";
-    private static final String MIME = MediaFormat.MIMETYPE_VIDEO_AVC;
     /** A view without a new frame for this long counts as camera off. */
     private static final long STALE_NS = 1_000_000_000L;
     private static final long PAUSE_TOAST_DELAY_MS = 800;
@@ -114,13 +113,13 @@ public final class CallVideoCapture {
 
     // ---- quality ----
 
-    /** Thấp / Chuẩn / Cao. */
+    /** Thấp / Chuẩn / Cao: width, height, fps. Bitrates per codec in {@link RecordingCodecs#videoBitRate}. */
     static final int[][] QUALITIES = {
-        { 480, 854, 15, 1_500_000 },
-        { 720, 1280, 20, 3_000_000 },
-        { 720, 1280, 30, 5_000_000 },
+        { 480, 854, 15 },
+        { 720, 1280, 20 },
+        { 720, 1280, 30 },
     };
-    static final int DEFAULT_QUALITY = 1;
+    static final int DEFAULT_QUALITY = RecordingCodecs.DEFAULT_VIDEO_LEVEL;
 
     // ---- session ----
 
@@ -144,6 +143,7 @@ public final class CallVideoCapture {
     private final int height;
     private final long periodMs;
     private final File file;
+    private volatile boolean codecFallback; // H.265 was chosen but could not be set up, H.264 is used
     private final MediaCodec codec;
     private final Surface surface;
     private final MediaMuxer muxer;
@@ -183,15 +183,15 @@ public final class CallVideoCapture {
     private final Runnable tick = this::tick;
     private final Runnable pauseToast = this::showPauseToast;
 
-    private CallVideoCapture(Context context, PauseTimeline timeline, String peerName, int[] quality, File file)
-            throws IOException {
+    private CallVideoCapture(Context context, PauseTimeline timeline, String peerName, int[] quality, int bitRate,
+            String mime, File file) throws IOException {
         this.context = context;
         this.timeline = timeline;
         this.peerName = peerName == null ? "" : peerName;
         this.periodMs = Math.max(1, 1000 / quality[2]);
         this.file = file;
-        MediaCodec created = MediaCodec.createEncoderByType(MIME);
-        int[] size = configure(created, quality);
+        MediaCodec created = MediaCodec.createEncoderByType(mime);
+        int[] size = configure(created, quality, bitRate, mime);
         if (size == null) {
             created.release();
             throw new IOException("no supported encoder size for " + quality[0] + "x" + quality[1]);
@@ -228,7 +228,7 @@ public final class CallVideoCapture {
     }
 
     /** Configures the encoder for the quality, trying a 16-aligned size when the exact one is refused. */
-    private static int[] configure(MediaCodec codec, int[] quality) {
+    private static int[] configure(MediaCodec codec, int[] quality, int bitRate, String mime) {
         int[][] sizes = {
             { quality[0], quality[1] },
             { quality[0] / 16 * 16, quality[1] / 16 * 16 },
@@ -236,11 +236,11 @@ public final class CallVideoCapture {
         for (int[] size : sizes) {
             try {
                 MediaCodecInfo.VideoCapabilities capabilities =
-                    codec.getCodecInfo().getCapabilitiesForType(MIME).getVideoCapabilities();
+                    codec.getCodecInfo().getCapabilitiesForType(mime).getVideoCapabilities();
                 if (capabilities != null && !capabilities.isSizeSupported(size[0], size[1])) continue;
-                MediaFormat format = MediaFormat.createVideoFormat(MIME, size[0], size[1]);
+                MediaFormat format = MediaFormat.createVideoFormat(mime, size[0], size[1]);
                 format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-                format.setInteger(MediaFormat.KEY_BIT_RATE, quality[3]);
+                format.setInteger(MediaFormat.KEY_BIT_RATE, bitRate);
                 format.setInteger(MediaFormat.KEY_FRAME_RATE, quality[2]);
                 format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
                 codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
@@ -257,28 +257,58 @@ public final class CallVideoCapture {
         return null;
     }
 
-    /** Starts a capture session, or returns null when the encoder cannot be set up. */
-    static CallVideoCapture start(Context context, int quality, String peerName, PauseTimeline timeline) {
-        int[] chosen = QUALITIES[quality >= 0 && quality < QUALITIES.length ? quality : DEFAULT_QUALITY];
+    /**
+     * Starts a capture session, or returns null when the encoder cannot be set up. {@code codec} is
+     * {@link RecordingCodecs#AVC} or {@link RecordingCodecs#HEVC}; an H.265 encoder that cannot be set up
+     * falls back to H.264 ({@link #codecFallback()}).
+     */
+    static CallVideoCapture start(Context context, int quality, String codec, String peerName, PauseTimeline timeline) {
+        int level = quality >= 0 && quality < QUALITIES.length ? quality : DEFAULT_QUALITY;
+        boolean hevc = RecordingCodecs.HEVC.equals(RecordingCodecs.videoCodec(codec));
+        if (hevc && !CodecSupport.canEncodeHevc()) {
+            NezumiLog.i(Patch.CALL_RECORDING, TAG, "no H.265 encoder, recording H.264");
+            hevc = false;
+        }
+        if (hevc) {
+            CallVideoCapture capture = start(context, level, MediaFormat.MIMETYPE_VIDEO_HEVC, RecordingCodecs.HEVC,
+                peerName, timeline);
+            if (capture != null) return capture;
+            NezumiLog.w(Patch.CALL_RECORDING, TAG, "H.265 encoder setup failed, falling back to H.264");
+            capture = start(context, level, MediaFormat.MIMETYPE_VIDEO_AVC, RecordingCodecs.AVC, peerName, timeline);
+            if (capture != null) capture.codecFallback = true;
+            return capture;
+        }
+        return start(context, level, MediaFormat.MIMETYPE_VIDEO_AVC, RecordingCodecs.AVC, peerName, timeline);
+    }
+
+    private static CallVideoCapture start(Context context, int level, String mime, String codec, String peerName,
+            PauseTimeline timeline) {
+        int[] chosen = QUALITIES[level];
+        int bitRate = RecordingCodecs.videoBitRate(level, codec);
         File file = null;
         try {
             File dir = new File(context.getCacheDir(), "nezumi_call_rec");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("cache dir");
             file = File.createTempFile("video_", ".mp4", dir);
-            CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, chosen, file);
-            NezumiLog.i(Patch.CALL_RECORDING, TAG, "video start " + capture.width + "x" + capture.height
-                + " @" + chosen[2] + "fps " + chosen[3] / 1000 + "kbps");
+            CallVideoCapture capture = new CallVideoCapture(context, timeline, peerName, chosen, bitRate, mime, file);
+            NezumiLog.i(Patch.CALL_RECORDING, TAG, "video start " + RecordingCodecs.videoLabel(codec) + " " + capture.width
+                + "x" + capture.height + " @" + chosen[2] + "fps " + bitRate / 1000 + "kbps");
             MAIN.post(() -> {
                 capture.nextTickAt = SystemClock.uptimeMillis();
                 capture.tick();
             });
             return capture;
         } catch (Throwable failure) {
-            NezumiLog.e(Patch.CALL_RECORDING, TAG, "video encoder setup failed", failure);
+            NezumiLog.e(Patch.CALL_RECORDING, TAG, "video encoder setup failed (" + mime + ")", failure);
             if (file != null) //noinspection ResultOfMethodCallIgnored
                 file.delete();
             return null;
         }
+    }
+
+    /** True when H.265 was chosen but its encoder could not be set up, so this session records H.264. */
+    boolean codecFallback() {
+        return codecFallback;
     }
 
     // ---- frame clock (main thread) ----

@@ -27,7 +27,7 @@ public final class PageCache {
         final byte[] data; final long at;
         Entry(byte[] data, long at) { this.data = data; this.at = at; }
     }
-    public static synchronized void refresh() { generation++; pages.clear(); bytes = 0; }
+    public static synchronized void refresh() { generation++; pages.clear(); bytes = 0; flights.clear(); }
     static synchronized byte[] lookup(String key, long now) {
         Entry entry = pages.get(key);
         if (entry == null) return null;
@@ -79,13 +79,31 @@ public final class PageCache {
     private static String key(HttpURLConnection connection) {
         try {
             if (!"GET".equals(connection.getRequestMethod())) return null;
-            Map<String, java.util.List<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            // Natural ordering preserves distinct names even for unusual custom
+            // connection implementations. Differing header case may miss the
+            // cache but must never silently discard a distinct value.
+            Map<String, java.util.List<String>> headers = new TreeMap<>();
             headers.putAll(connection.getRequestProperties());
             String url = connection.getURL().toExternalForm();
             if (headers.isEmpty()) return url;
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(headers.toString().getBytes(StandardCharsets.UTF_8));
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            DataOutputStream encoded = new DataOutputStream(buffer);
+            encoded.writeInt(headers.size());
+            for (Map.Entry<String, java.util.List<String>> entry : headers.entrySet()) {
+                encoded.writeUTF(entry.getKey());
+                java.util.List<String> values = entry.getValue();
+                if (values == null) return null;
+                encoded.writeInt(values.size());
+                for (String value : values) {
+                    if (value == null) return null;
+                    encoded.writeUTF(value);
+                }
+            }
+            // Modified UTF-8 is length-framed and preserves Java code units.
+            // The memory-only streams need no close or flush.
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(buffer.toByteArray());
             return url + "\n" + java.util.Arrays.toString(digest);
-        } catch (IllegalStateException | java.security.NoSuchAlgorithmException error) { return null; }
+        } catch (IllegalStateException | IOException | NullPointerException | java.security.NoSuchAlgorithmException error) { return null; }
     }
     private static InputStream await(Flight flight, HttpURLConnection connection) throws IOException {
         long timeout = Math.max(20000L, (long)connection.getConnectTimeout() + connection.getReadTimeout());

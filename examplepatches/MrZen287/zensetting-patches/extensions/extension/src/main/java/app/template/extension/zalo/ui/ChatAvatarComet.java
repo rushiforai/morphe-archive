@@ -13,6 +13,7 @@ import android.view.View;
 import app.template.extension.zalo.settings.NezumiPrefs;
 
 public final class ChatAvatarComet {
+    public static final String MASTER_ENABLED = "avatar_borders_enabled";
     public static final String ENABLED = "chat_avatar_comet";
     public static final String LIST_ENABLED = "chat_avatar_comet_list";
     public static final String COLOR = "chat_avatar_comet_color";
@@ -58,10 +59,14 @@ public final class ChatAvatarComet {
         }
     }
 
+    public static boolean isEnabled(SharedPreferences prefs) {
+        return prefs.getBoolean(MASTER_ENABLED, prefs.getBoolean(ENABLED, true) || prefs.getBoolean(LIST_ENABLED, true));
+    }
+
     private static boolean drawRing(View view, Canvas canvas, float centerX, float centerY, float halfSize, String enableKey) {
         if (!view.isShown()) return false;
         SharedPreferences prefs = NezumiPrefs.of(view.getContext());
-        if (!prefs.getBoolean(enableKey, true)) return false;
+        if (!isEnabled(prefs) || !prefs.getBoolean(enableKey, true)) return false;
         int color = prefs.getInt(COLOR, 0);
         if (color < 0 || color >= COLORS.length) color = 0;
         float density = view.getResources().getDisplayMetrics().density;

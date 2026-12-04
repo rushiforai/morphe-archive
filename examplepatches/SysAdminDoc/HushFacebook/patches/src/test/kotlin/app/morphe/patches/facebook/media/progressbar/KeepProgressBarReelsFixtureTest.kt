@@ -7,18 +7,19 @@ package app.morphe.patches.facebook.media.progressbar
 import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.resume.VIDEO_PLAYER_PARAMS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -36,6 +37,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -63,8 +65,14 @@ class KeepProgressBarReelsFixtureTest {
         const val GET_MAX = "Landroid/widget/ProgressBar;->getMax()I"
     }
 
+    /** Whether a build's scrubber registry reads a hide flag first; 589's (`LX/09YJ;->A03`) has none. */
+    private val hidesFlag = mapOf("588.0.0.42.55" to true, "589.0.0.103.55" to false)
+
+    /** Whether a build's look selector returns on a null look; 589's goes on to the scrubber's own inlined tail. */
+    private val nullLookReturns = mapOf("588.0.0.42.55" to true, "589.0.0.103.55" to false)
+
     private fun bundles(check: (File) -> Unit) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -96,7 +104,7 @@ class KeepProgressBarReelsFixtureTest {
 
     private fun scrubber(bundle: File): Scrubber {
         val holders = FixtureDex.classesHolding(bundle, SCRUBBER_PASSIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val looks = vddScrubber(holders, FixtureDex.classesHolding(bundle, SCRUBBER_ACTIVE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         val scrubber = holders.single { it.type == looks.type }
         val progress = progressUpdate(
             FixtureDex.classesHolding(bundle, SCRUBBER_UPDATE).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
@@ -677,6 +685,158 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: something jumps past the press hook", setOf(store), pressed.indices.filter { store + 1 in pressFlow.normal[it] }.toSet())
     }
 
+    /**
+     * #649: with Show a reel's time off a playing reel's footer stays HIDDEN, and the caption's and
+     * the buttons' columns add no lift under it, so the caption's last line sat on the kept bar.
+     * Each column hands its status to the extension before testing it, and its zero becomes the
+     * extension's answer for the column's own paused lift.
+     */
+    @Test
+    fun `each declared build asks the extension for room under a playing reel's caption and buttons`() = bundles { bundle ->
+        val name = bundle.name
+        val status = seekBarStatus(FixtureDex.classesHolding(bundle, STATUS_DRAGGING).filterNot { it.type.startsWith(EXTENSION_CLASSES) })
+        val owners = mutableListOf<ClassDef>()
+        val sites = mutableListOf<PlayingLift>()
+        FixtureDex.forEach(bundle) { dex ->
+            if (dex.stringSection.none { it == status.type }) return@forEach
+            for (classDef in dex.classes) {
+                if (classDef.type.startsWith(EXTENSION_CLASSES)) continue
+                val found = playingLifts(classDef, status)
+                if (found.isEmpty()) continue
+                owners += ImmutableClassDef.of(classDef)
+                sites += found
+            }
+        }
+        // A footer builder's zero runs on into a move and a subtraction that empty it (#649, S22).
+        fun rezeroes(site: PlayingLift) = site.method.code().getOrNull(site.zero + 2)?.opcode == Opcode.SUB_FLOAT_2ADDR
+        val (builders, columns) = sites.partition(::rezeroes)
+        val named = sites.map { "${it.type}->${it.method.name}" }
+        assertEquals("$name: the caption's and the buttons' columns, $named", 2, columns.size)
+        assertEquals("$name: the footer builder's own lift, $named", 1, builders.size)
+        assertEquals("$name: every paused lift is one call", 1, sites.map { it.liftCall }.distinct().size)
+        val context = PatchContexts.of(owners)
+        for (site in builders) builderRoom(name, context, site)
+        for (site in columns) {
+            val where = "$name: ${site.type}->${site.method.name}"
+            val method = context.mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }
+            val original = method.code()
+            assertEquals("$where: the zero isn't Facebook's const 0", Opcode.CONST_4, original[site.zero].opcode)
+            method.roomWhilePlaying(site)
+            val patched = method.code()
+            val test = site.test
+            val zero = site.zero + 1
+            val handed = patched[test]
+            assertEquals("$where: the status goes to the extension ahead of its test", FOOTER_STATUS, handed.reference())
+            assertEquals("$where: the status it's handed", site.status, (handed as RegisterRangeInstruction).startRegister)
+            val compare = patched[test + 1] as TwoRegisterInstruction
+            assertEquals("$where: the test stays", Opcode.IF_NE, patched[test + 1].opcode)
+            assertTrue("$where: and tests that status", site.status in listOf(compare.registerA, compare.registerB))
+            val paused = patched[zero] as RegisterRangeInstruction
+            assertEquals("$where: the zero is the column's paused lift", site.liftCall, patched[zero].reference())
+            assertEquals("$where: with the context Facebook hands it", listOf(site.env, 1), listOf(paused.startRegister, paused.registerCount))
+            assertEquals("$where: moved into the lift's register", listOf(Opcode.MOVE_RESULT, site.lift),
+                listOf(patched[zero + 1].opcode, (patched[zero + 1] as OneRegisterInstruction).registerA))
+            val asked = patched[zero + 2] as RegisterRangeInstruction
+            assertEquals("$where: the extension is asked with it", PLAYING_ROOM, patched[zero + 2].reference())
+            assertEquals(listOf(site.lift, 1), listOf(asked.startRegister, asked.registerCount))
+            assertEquals("$where: its answer is the lift", listOf(Opcode.MOVE_RESULT, site.lift),
+                listOf(patched[zero + 3].opcode, (patched[zero + 3] as OneRegisterInstruction).registerA))
+
+            // The longer method can need a wider jump than Facebook's, which changes nothing else.
+            fun Instruction.widened() = if (opcode == Opcode.GOTO || opcode == Opcode.GOTO_16) Opcode.GOTO_32 else opcode
+            val added = setOf(test, zero + 1, zero + 2, zero + 3)
+            val kept = patched.filterIndexed { index, _ -> index !in added }.map { it.widened() }.toMutableList()
+            kept[site.zero] = Opcode.CONST_4
+            assertEquals("$where: the rest of Facebook's code stays", original.map { it.widened() }, kept)
+
+            val flow = ControlFlow.of(method)
+            assertTrue("$where: a status other than VISIBLE lands on the paused lift's call", zero in flow.normal[test + 1])
+            val back = site.call + (if (site.call > site.test) 1 else 0) + (if (site.call > site.zero) 3 else 0) + 2
+            assertEquals("$where: the paused lift's own call", site.liftCall, patched[back - 2].reference())
+            assertEquals("$where: still jumps back to the add, past the hook", setOf(zero + 4), flow.normal[back].toSet())
+            for (inside in zero + 1..zero + 3) {
+                assertEquals("$where: something jumps into the hook at $inside", setOf(inside - 1),
+                    patched.indices.filter { inside in flow.normal[it] }.toSet())
+            }
+            assertTrue("$where: nothing jumps past the status hook",
+                patched.indices.none { it != test && test + 1 in flow.normal[it] })
+        }
+    }
+
+    /**
+     * #649, S22: the footer builder (588 `LX/09qg;->A1B`) lifts the footer itself, as its pause
+     * caption lift, and on the S22's layout that's the lift the caption shows; the columns' room never
+     * moved it. Its zero runs on into a `move` and a `sub-float/2addr` that empty whatever the zero
+     * holds, and Facebook's own tests after the paused lift's call drop the room while a reel plays,
+     * so the hook zeroes the `move`'s register itself and jumps straight onto the subtraction, the
+     * path a kept paused lift takes.
+     */
+    private fun builderRoom(name: String, context: BytecodePatchContext, site: PlayingLift) {
+        val where = "$name: ${site.type}->${site.method.name}"
+        val method = context.mutableClassDefBy(site.type).methods.single { it.sameAs(site.method) }
+        val original = method.code()
+        assertEquals("$where: the zero isn't Facebook's const 0", Opcode.CONST_4, original[site.zero].opcode)
+        assertTrue("$where: the paused lift's call comes after the zero", site.call > site.zero + 2)
+        val spare = (original[site.zero + 1] as TwoRegisterInstruction).registerA
+        val before = ControlFlow.of(method)
+        val dropped = original.indices.filter { it != site.zero && site.zero + 1 in before.normal[it] }.toSet()
+        val kept = original.indices.filter { it != site.zero + 1 && site.zero + 2 in before.normal[it] }.toSet()
+        method.roomWhilePlaying(site)
+        val patched = method.code()
+        val test = site.test
+        val zero = site.zero + 1
+        val handed = patched[test]
+        assertEquals("$where: the status goes to the extension ahead of its test", FOOTER_STATUS, handed.reference())
+        assertEquals("$where: the status it's handed", site.status, (handed as RegisterRangeInstruction).startRegister)
+        assertEquals("$where: the test stays", Opcode.IF_NE, patched[test + 1].opcode)
+        val paused = patched[zero] as RegisterRangeInstruction
+        assertEquals("$where: the zero is the paused lift", site.liftCall, patched[zero].reference())
+        assertEquals("$where: with the context Facebook hands it", listOf(site.env, 1), listOf(paused.startRegister, paused.registerCount))
+        assertEquals("$where: moved into the lift's register", listOf(Opcode.MOVE_RESULT, site.lift),
+            listOf(patched[zero + 1].opcode, (patched[zero + 1] as OneRegisterInstruction).registerA))
+        val asked = patched[zero + 2] as RegisterRangeInstruction
+        assertEquals("$where: the extension is asked with it", PLAYING_ROOM, patched[zero + 2].reference())
+        assertEquals(listOf(site.lift, 1), listOf(asked.startRegister, asked.registerCount))
+        assertEquals("$where: its answer is the lift", listOf(Opcode.MOVE_RESULT, site.lift),
+            listOf(patched[zero + 3].opcode, (patched[zero + 3] as OneRegisterInstruction).registerA))
+        val zeroed = patched[zero + 4]
+        assertTrue("$where: then the move's register is zeroed", zeroed.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16))
+        assertEquals(listOf(spare, 0), listOf((zeroed as OneRegisterInstruction).registerA, (zeroed as NarrowLiteralInstruction).narrowLiteral))
+        assertTrue("$where: then a jump", patched[zero + 5].opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32))
+
+        fun Instruction.widened() = if (opcode == Opcode.GOTO || opcode == Opcode.GOTO_16) Opcode.GOTO_32 else opcode
+        val added = setOf(test, zero + 1, zero + 2, zero + 3, zero + 4, zero + 5)
+        val rest = patched.filterIndexed { index, _ -> index !in added }.map { it.widened() }.toMutableList()
+        rest[site.zero] = Opcode.CONST_4
+        // An odd number of added code units moves the array payload, and dexlib2 pads it with a nop.
+        assertEquals("$where: the rest of Facebook's code stays", original.map { it.widened() }.filter { it != Opcode.NOP },
+            rest.filter { it != Opcode.NOP })
+
+        val flow = ControlFlow.of(method)
+        assertTrue("$where: a status other than VISIBLE lands on the paused lift's call", zero in flow.normal[test + 1])
+        val subtract = patched[zero + 7] as TwoRegisterInstruction
+        assertEquals("$where: the room goes straight onto the subtraction", setOf(zero + 7), flow.normal[zero + 5].toSet())
+        assertEquals("$where: which takes the zeroed register off the lift", listOf(Opcode.SUB_FLOAT_2ADDR, site.lift, spare),
+            listOf(patched[zero + 7].opcode, subtract.registerA, subtract.registerB))
+        val call = site.call + 6
+        assertEquals("$where: the paused lift's own call", site.liftCall, patched[call].reference())
+        assertEquals("$where: its answer in the lift's register", listOf(Opcode.MOVE_RESULT, site.lift),
+            listOf(patched[call + 1].opcode, (patched[call + 1] as OneRegisterInstruction).registerA))
+        for (inside in zero + 1..zero + 5) {
+            assertEquals("$where: something jumps into the hook at $inside", setOf(inside - 1),
+                patched.indices.filter { inside in flow.normal[it] }.toSet())
+        }
+        fun shifted(at: Int) = at + (if (at >= test) 1 else 0) + (if (at > site.zero) 5 else 0)
+        assertTrue("$where: Facebook drops the paused lift through the move", dropped.isNotEmpty())
+        assertEquals("$where: and still does, never through the hook", dropped.map(::shifted).toSet(),
+            patched.indices.filter { zero + 6 in flow.normal[it] }.toSet())
+        assertTrue("$where: Facebook keeps the paused lift by jumping onto the subtraction", kept.isNotEmpty())
+        assertEquals("$where: and still does, beside the move and the hook", (kept.map(::shifted) + listOf(zero + 5, zero + 6)).toSet(),
+            patched.indices.filter { zero + 7 in flow.normal[it] }.toSet())
+        assertTrue("$where: nothing jumps past the status hook",
+            patched.indices.none { it != test && test + 1 in flow.normal[it] })
+    }
+
     /** #120: a press of the bar asks first, and a yes hands the footer's call its everyday look instead of the seek one. */
     @Test
     fun `each declared build can keep the overlay on a press of the bar`() = bundles { bundle ->
@@ -1000,6 +1160,9 @@ class KeepProgressBarReelsFixtureTest {
         while (queue.isNotEmpty()) flow.normal[queue.removeFirst()].forEach { if (reached.add(it)) queue += it }
         assertEquals("$where: a way on from the hook returns without asking at the return", setOf(end + 1),
             reached.filter { patched[it].opcode == Opcode.RETURN_VOID }.toSet())
+        // 589 jumps onto the return from before the trace when there's no scrubber; that way never handed over.
+        assertEquals("$where: something past the hook jumps onto the return, past its ask", emptyList<Int>(),
+            patched.indices.filter { it != end && it in reached && end + 1 in flow.normal[it] })
         extensionHas(where, HANDS_OVER)
         extensionHas(where, LEFT_ON_LAST_REEL)
     }
@@ -1020,10 +1183,21 @@ class KeepProgressBarReelsFixtureTest {
         val handsOver = if (owner.type == handOver.method.definingClass && registry.sameAs(handOver.method)) handOver.at
             else original.indexOfFirst { it.calls(handOver.method) }
         assertTrue("$where: the holder's test isn't ahead of the hand-over", returns.noHolder < handsOver)
+        val flagged = hidesFlag.getValue(Fixtures.versions().single { name.contains("-$it-") })
+        assertEquals("$where: a hide flag", flagged, returns.hasFlag)
         // 585's Android 9 build returns there too when the player isn't the Reels one.
         val back = returns.test + 2
         val originalFlow = ControlFlow.of(registry)
         val earlier = original.indices.filter { it < returns.test && back in originalFlow.normal[it] }.toSet()
+        if (!flagged) {
+            // 589: the key is the registry's Integer parameter, and the flag's register a free local.
+            val parameters = registry.parameterTypes.map(CharSequence::toString)
+            assertEquals("$where: the reel's key is its Integer", registry.implementation!!.registerCount - parameters.size +
+                parameters.indexOf("Ljava/lang/Integer;"), returns.key)
+            val locals = registry.implementation!!.registerCount - parameters.size - 1
+            assertTrue("$where: the flag's register is a low local", returns.flag < minOf(locals, 16))
+            assertTrue("$where: that nothing reads on", returns.flag !in RegisterLiveness.of(registry).liveInto(returns.test))
+        }
 
         val context = PatchContexts.of(listOf(owner))
         val method = context.mutableClassDefBy(owner.type).methods.single { it.sameAs(registry) }
@@ -1031,14 +1205,23 @@ class KeepProgressBarReelsFixtureTest {
         method.notesRegistryAsk(returns)
         val patched = method.code()
         val test = returns.test
-        val none = returns.noHolder + 1
-        assertEquals("$where gains four instructions", original.size + 4, patched.size)
-        assertEquals("$where: the extension is asked at the flag's test", REGISTRY_ASKS, patched[test].reference())
-        val ask = patched[test] as FiveRegisterInstruction
+        // With no flag the hook sets the flag's register to no first.
+        val set = if (flagged) 0 else 1
+        val none = returns.noHolder + 1 + set
+        assertEquals("$where gains its instructions", original.size + 4 + set, patched.size)
+        if (!flagged) {
+            assertEquals("$where: no hide flag", Opcode.CONST_4, patched[test].opcode)
+            assertEquals("$where: in the flag's register", returns.flag, (patched[test] as OneRegisterInstruction).registerA)
+            assertEquals("$where: as no", 0L, (patched[test] as NarrowLiteralInstruction).wideLiteral)
+        }
+        assertEquals("$where: the extension is asked at the flag's test", REGISTRY_ASKS, patched[test + set].reference())
+        val ask = patched[test + set] as FiveRegisterInstruction
         assertEquals("$where: with the flag and the reel's key", listOf(2, returns.flag, returns.key),
             listOf(ask.registerCount, ask.registerC, ask.registerD))
-        assertEquals("$where: Facebook's test of the flag comes right after", Opcode.IF_EQZ, patched[test + 1].opcode)
-        assertEquals("$where: Facebook's return after hiding every bar", Opcode.RETURN_VOID, patched[test + 3].opcode)
+        assertEquals("$where: Facebook's test of the flag or the key comes right after", Opcode.IF_EQZ, patched[test + set + 1].opcode)
+        assertEquals("$where: on its register", if (flagged) returns.flag else returns.key,
+            (patched[test + set + 1] as OneRegisterInstruction).registerA)
+        if (flagged) assertEquals("$where: Facebook's return after hiding every bar", Opcode.RETURN_VOID, patched[test + 3].opcode)
         assertEquals("$where: the holder's test is the hook's", Opcode.IF_NEZ, patched[none].opcode)
         assertEquals("$where: on the holder", returns.holder, (patched[none] as OneRegisterInstruction).registerA)
         assertEquals("$where: the extension is told there's no scrubber", NO_SCRUBBER, patched[none + 1].reference())
@@ -1057,10 +1240,15 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: a holder doesn't go straight on to Facebook's test", setOf(none + 1, none + 3), flow.normal[none].toSet())
         assertEquals("$where: something jumps onto Facebook's test for a holder", setOf(none, none + 2),
             patched.indices.filter { none + 3 in flow.normal[it] }.toSet())
-        assertEquals("$where: no holder no longer returns where the hide does", earlier + setOf(test + 2, none + 3),
-            patched.indices.filter { test + 3 in flow.normal[it] }.toSet())
+        if (flagged) {
+            assertEquals("$where: no holder no longer returns where the hide does", earlier + setOf(test + 2, none + 3),
+                patched.indices.filter { test + 3 in flow.normal[it] }.toSet())
+        } else {
+            assertEquals("$where: no holder no longer returns", Opcode.RETURN_VOID,
+                patched[flow.normal[none + 3].single { it != none + 4 }].opcode)
+        }
         assertEquals("$where: Facebook's code changed", original.map { it.opcode },
-            patched.indices.filterNot { it in setOf(test, none, none + 1, none + 2) }.map { patched[it].opcode })
+            patched.indices.filterNot { it in setOf(test, test + set, none, none + 1, none + 2) }.map { patched[it].opcode })
         extensionHas(where, REGISTRY_ASKS)
         extensionHas(where, NO_SCRUBBER)
         extensionHas(where, MISSES_HAND_OVER)
@@ -1130,8 +1318,10 @@ class KeepProgressBarReelsFixtureTest {
         val registers = registry.implementation!!.registerCount
         assertEquals("$registryWhere: with all its arguments, the instance first", listOf(HAND_OVER_PARAMETERS + 1, registers - HAND_OVER_PARAMETERS - 1),
             listOf(kept.registerCount, kept.startRegister))
-        assertEquals("$registryWhere: then it's told of the ask", REGISTRY_ASKS, asked[test + 1].reference())
-        assertEquals("$registryWhere: then Facebook's test of the flag", Opcode.IF_EQZ, asked[test + 2].opcode)
+        // With no hide flag (589) the flag's register is set to no in between.
+        val set = if (returns.hasFlag) 0 else 1
+        assertEquals("$registryWhere: then it's told of the ask", REGISTRY_ASKS, asked[test + 1 + set].reference())
+        assertEquals("$registryWhere: then Facebook's test of the flag or the key", Opcode.IF_EQZ, asked[test + 2 + set].opcode)
         assertEquals("$registryWhere: something jumps onto the kept call", setOf(test - 1),
             asked.indices.filter { test in ControlFlow.of(asks).normal[it] }.toSet())
         extensionHas(where, REGISTRY_NO_ID)
@@ -1182,8 +1372,9 @@ class KeepProgressBarReelsFixtureTest {
         }
         assertEquals("$where: a missing views holder goes on to Facebook", setOf(load.at + 4, load.at + 7),
             ControlFlow.of(loading).normal[load.at + 3].toSet())
-        assertEquals("$where: Facebook's code changed", loadCode.map { it.opcode },
-            (loaded.take(load.at) + loaded.drop(load.at + 7)).map { it.opcode })
+        // 589's onLoad has a goto the hook pushes past a plain goto's reach.
+        assertEquals("$where: Facebook's code changed", loadCode.kinds(),
+            (loaded.take(load.at) + loaded.drop(load.at + 7)).kinds())
 
         // #120: an older scrubber unloading late cleared the default holder of the one that loaded after it.
         val unloading = context.mutableClassDefBy(base.type).methods.single { it.sameAs(clear.method) }
@@ -1209,8 +1400,8 @@ class KeepProgressBarReelsFixtureTest {
         for (register in listOf(asked.registerC, asked.registerD)) {
             assertTrue("$where: the hook borrows v$register, which Facebook reads on", register !in liveThere)
         }
-        assertEquals("$where: Facebook's code changed", unloadCode.map { it.opcode },
-            (unloaded.take(at) + unloaded.drop(at + 6)).map { it.opcode })
+        assertEquals("$where: Facebook's code changed", unloadCode.kinds(),
+            (unloaded.take(at) + unloaded.drop(at + 6)).kinds())
         extensionHas(where, LOADS)
         extensionHas(where, KEEPS_DEFAULT_HOLDER)
     }
@@ -1252,8 +1443,8 @@ class KeepProgressBarReelsFixtureTest {
             assertTrue("$where: the hook writes v$register, which isn't a low local", register < minOf(mount.localRegisterCount(), 16))
             assertTrue("$where: the hook borrows v$register, which Facebook reads on", register !in live)
         }
-        assertEquals("$where: Facebook's code stays", mountCode.map { it.opcode },
-            (mounted.take(start) + mounted.drop(start + 6)).map { it.opcode })
+        assertEquals("$where: Facebook's code stays", mountCode.kinds(),
+            (mounted.take(start) + mounted.drop(start + 6)).kinds())
         assertEquals("$where: a missing views holder goes on to Facebook", setOf(start + 3, start + 6),
             ControlFlow.of(mount).normal[start + 2].toSet())
         val mountFlow = ControlFlow.of(another.mount)
@@ -1286,8 +1477,18 @@ class KeepProgressBarReelsFixtureTest {
         val nullCheck = original.indexOfFirst { it.opcode == Opcode.IF_EQZ && (it as OneRegisterInstruction).registerA == look }
         assertTrue("$where no longer tests the look for null first", nullCheck in 0..2 &&
             original.take(nullCheck).none { it.opcode.name.startsWith("invoke") || it.opcode.name.startsWith("if-") })
-        val onNull = ControlFlow.of(selector).normal[nullCheck].single { it != nullCheck + 1 }
-        assertEquals("$where no longer returns on a null look", Opcode.RETURN_VOID, original[onNull].opcode)
+        val selectorFlow = ControlFlow.of(selector)
+        val onNull = selectorFlow.normal[nullCheck].single { it != nullCheck + 1 }
+        val returnsOnNull = nullLookReturns.getValue(Fixtures.versions().single { name.contains("-$it-") })
+        assertEquals("$where no longer returns on a null look", returnsOnNull, original[onNull].opcode == Opcode.RETURN_VOID)
+        if (!returnsOnNull) {
+            // 589 inlines the scrubber's own tail after the base's part (LX/0A4V;->A1U 93): a null look goes
+            // there, where a look the bar already has goes too, so a dropped look is that look again.
+            assertEquals("$where: a null look goes where the look the bar has does", 1, original.indices.count { at ->
+                original[at].opcode == Opcode.IF_EQ && onNull in selectorFlow.normal[at] &&
+                    (original[at] as TwoRegisterInstruction).let { look in listOf(it.registerA, it.registerB) }
+            })
+        }
         extensionHas(where, MOUNTS)
         extensionHas(where, LOOK_FOR)
     }
@@ -1340,7 +1541,7 @@ class KeepProgressBarReelsFixtureTest {
         val progress = scrubber(bundle).progress
         val base = progress.base
         val where = "$name: ${base.type}->${progress.body.name}"
-        val scroll = scrollHide(progress)
+        val scroll = scrollHide(progress) { type -> FixtureDex.classes(bundle, setOf(type))[type] }
         assertEquals("$where: the state field is the base's own", base.type, scroll.state.substringBefore("->"))
         assertEquals("$where: the flag is the state's", scroll.stateType, scroll.flag.substringBefore("->"))
         assertTrue("$where: the flag is a boolean", scroll.flag.endsWith(":Z"))
@@ -1676,5 +1877,131 @@ class KeepProgressBarReelsFixtureTest {
         extensionHas(where, "$PROGRESS_BAR->$HAND_OVER_AGAIN_STUB(${MISSES_HAND_OVER.substringAfter("(")}")
         extensionHas(where, "$PROGRESS_BAR->$HELD_BAR_INFO_STUB(Ljava/lang/Object;)Ljava/lang/Object;")
         extensionHas(where, "$PROGRESS_BAR->$SET_BAR_INFO_STUB(Ljava/lang/Object;Ljava/lang/Object;)V")
+    }
+
+    /**
+     * #632: Facebook moves a feed video's player to another view right after it opens full screen, and
+     * the scrubber reloads on the same reel keeping the old player's bus, so a seek finds no player until
+     * the registry hands the reel over again, which only a swipe away and back did. The extension has the
+     * registry hand a scrubber that reloaded on its reel, with nothing drawn since, that reel again,
+     * through a helper on the base that runs the registry's method the way a swipe does, with no key, so
+     * the registry takes its default holder, set to the scrubber's own for the call and put back after.
+     */
+    @Test
+    fun `each declared build lets the extension have the registry hand a scrubber its reel again`() = bundles { bundle ->
+        val name = bundle.name
+        val found = scrubber(bundle)
+        val base = found.progress.base
+        val holders = FixtureDex.classesHolding(bundle, NEW_REELS_UNIT_SHOWN).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        val handOver = reelHandOver(holders, base.type)
+        val returns = registry(bundle, handOver).returns
+        val another = anotherVideo(base, barInfo(base, found.lengthChecks?.minimum).builder.returnType, handOver)
+        val load = scrubberLoad(base, another, returns)
+        val registry = returns.method
+        val where = "$name: ${base.type}"
+        val known = mutableMapOf<String, ClassDef?>(base.type to base)
+        val held = heldHandOver(base, load, returns) { type -> known.getOrPut(type) { FixtureDex.classes(bundle, setOf(type))[type] } }
+
+        // What the helper hands the registry is what the registry takes and keeps on the scrubber.
+        val types = registry.parameterTypes.map(CharSequence::toString)
+        assertEquals("$where: the fields hold the registry's session, reel, host, surface, origin and boxed index",
+            listOf(types[1], types[2], types[3], types[4], types[5], "Ljava/lang/Integer;"),
+            listOf(held.session, held.reel, held.host, held.surface, held.origin, held.index).map { it.substringAfter(":") })
+        val registryCode = registry.code()
+        listOf(held.reel, held.host, held.index).forEach { field ->
+            assertTrue("$where: the registry stores $field", registryCode.any { it.opcode == Opcode.IPUT_OBJECT && it.reference() == field })
+        }
+        // 589's registry has no hide flag, so the helper reads none.
+        val flagged = returns.hasFlag
+        if (flagged) {
+            assertEquals("$where: the hide flag is the one the registry tests", registryCode[returns.test - 1].reference(), held.hideFlag)
+        } else {
+            assertNull("$where: a hide flag the registry doesn't have", held.hideFlag)
+        }
+        // 589's load finds the registry in a static of its own class it calls on the scrubber.
+        val loadCode = load.method.code()
+        val finders = loadCode.mapNotNull { call ->
+            (call.takeIf { it.opcode == Opcode.INVOKE_STATIC } as? ReferenceInstruction)?.reference as? MethodReference
+        }.filter { it.definingClass == load.method.definingClass && it.returnType == registry.definingClass }
+            .distinctBy { it.toString() }.mapNotNull { call ->
+                val owner = known.getOrPut(call.definingClass) { FixtureDex.classes(bundle, setOf(call.definingClass))[call.definingClass] }
+                owner?.methods?.singleOrNull {
+                    it.name == call.name && it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
+                }
+            }
+        val finding = (listOf(load.method) + finders).map { it.code() }.filter { code ->
+            code.indices.any { at -> code[at].reference() == held.lookup && code.getOrNull(at - 2)?.reference() == held.context }
+        }
+        assertEquals("$where: the load or a static it calls finds the registry by that context and lookup", 1, finding.size)
+        assertTrue("$where: on the id ${held.id}", finding.single().any { it is NarrowLiteralInstruction && it.narrowLiteral == held.id })
+
+        val context = PatchContexts.of(listOf(base, ExtensionDex.classDef(PROGRESS_BAR)))
+        context.fillHandOverHeld(base.type, held, returns, load)
+        // d8 leaves the stub no local of its own, so it hands the scrubber to a helper on the base.
+        val stubMethod = context.mutableClassDefBy(PROGRESS_BAR).methods.single(::isHandOverHeldStub)
+        val stub = stubMethod.code()
+        assertEquals("$where: the stub calls the helper", listOf(Opcode.INVOKE_STATIC, Opcode.RETURN_VOID), stub.map { it.opcode })
+        assertEquals("$where: the stub calls the helper", "${base.type}->$HAND_OVER_HELD_HELPER(Ljava/lang/Object;)V", stub[0].reference())
+        val parameter = stubMethod.implementation!!.registerCount - 1
+        assertEquals("$where: with the scrubber it's handed", listOf(1, parameter),
+            (stub[0] as FiveRegisterInstruction).let { listOf(it.registerCount, it.registerC) })
+
+        val helperMethod = context.mutableClassDefBy(base.type).methods.single { it.name == HAND_OVER_HELD_HELPER }
+        assertTrue("$where: the helper is public static",
+            AccessFlags.PUBLIC.isSet(helperMethod.accessFlags) && AccessFlags.STATIC.isSet(helperMethod.accessFlags))
+        assertEquals("$where: the helper's registers, ten locals and the scrubber", 11, helperMethod.implementation!!.registerCount)
+        val helper = helperMethod.code()
+        // Past the registry's cast, every place sits two earlier with no hide flag to test.
+        val f = if (flagged) 0 else 2
+        assertEquals("$where: the helper's code", listOf(
+            // The registry, found the way the load finds it.
+            Opcode.CHECK_CAST, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.CONST, Opcode.INVOKE_STATIC,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+        ) + listOfNotNull(
+            // Nothing while it hides every bar.
+            Opcode.IGET_BOOLEAN.takeIf { flagged }, Opcode.IF_NEZ.takeIf { flagged },
+        ) + listOf(
+            // The scrubber's session, reel, host, surface and origin, none of the last three missing.
+            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+            Opcode.IGET_OBJECT, Opcode.IF_EQZ,
+            // No key, and the reel's index, or 0 with none.
+            Opcode.CONST_4, Opcode.IGET_OBJECT, Opcode.IF_EQZ, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.GOTO, Opcode.CONST_4,
+            // The scrubber's own holder as the default for the hand-over, then the old default back.
+            Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.IPUT_OBJECT, Opcode.INVOKE_VIRTUAL_RANGE, Opcode.IPUT_OBJECT,
+            Opcode.RETURN_VOID,
+        ), helper.map { it.opcode })
+        assertEquals("$where: the scrubber is cast to the base", base.type, helper[0].reference())
+        assertEquals("$where: its context", held.context, helper[1].reference())
+        assertEquals("$where: the registry's id", held.id, (helper[3] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals("$where: the registry's lookup", held.lookup, helper[4].reference())
+        assertEquals("$where: on the context and the id", listOf((helper[2] as OneRegisterInstruction).registerA, (helper[3] as OneRegisterInstruction).registerA),
+            (helper[4] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals("$where: cast to the registry", registry.definingClass, helper[6].reference())
+        if (flagged) assertEquals("$where: the hide flag", held.hideFlag, helper[7].reference())
+        val fields = listOf(9, 10, 12, 13, 15, 18).map { it - f }
+        assertEquals("$where: the arguments' fields", listOf(held.session, held.reel, held.host, held.surface, held.origin, held.index),
+            fields.map { helper[it].reference() })
+        assertEquals("$where: each in its argument's register", (2..6).toList() + 8,
+            fields.map { (helper[it] as TwoRegisterInstruction).registerA })
+        assertEquals("$where: no key", 7, (helper[17 - f] as OneRegisterInstruction).registerA)
+        assertEquals("$where: the index unboxed", "Ljava/lang/Integer;->intValue()I", helper[20 - f].reference())
+        val landings = (if (flagged) mapOf(8 to 29) else emptyMap()) +
+            mapOf(11 to 29, 14 to 29, 16 to 29, 19 to 23, 22 to 24).entries.associate { (from, to) -> from - f to to - f }
+        assertEquals("$where: the branches land on the return, the index's 0 and the hand-over", landings,
+            landings.keys.associateWith { (helper[it] as BuilderOffsetInstruction).target.location.index })
+        assertEquals("$where: the default saved, set to the scrubber's own holder and put back",
+            listOf(returns.defaultHolder, load.ownHolder, returns.defaultHolder, returns.defaultHolder),
+            listOf(24, 25, 26, 28).map { helper[it - f].reference() })
+        val scrubber = helperMethod.implementation!!.registerCount - 1
+        assertEquals("$where: the saved default in v9, the holder read off the scrubber into its register, and stored",
+            listOf(9, scrubber, scrubber, scrubber, 9),
+            listOf((helper[24 - f] as TwoRegisterInstruction).registerA, (helper[25 - f] as TwoRegisterInstruction).registerA,
+                (helper[25 - f] as TwoRegisterInstruction).registerB, (helper[26 - f] as TwoRegisterInstruction).registerA,
+                (helper[28 - f] as TwoRegisterInstruction).registerA))
+        val call = helper[27 - f] as RegisterRangeInstruction
+        assertEquals("$where: the helper runs the registry's hand-over",
+            "${registry.definingClass}->${registry.name}(${types.joinToString("")})V", helper[27 - f].reference())
+        assertEquals("$where: on the registry and its eight arguments", listOf(HAND_OVER_PARAMETERS + 1, 0), listOf(call.registerCount, call.startRegister))
+        extensionHas(where, "$PROGRESS_BAR->$HAND_OVER_HELD_STUB(Ljava/lang/Object;)V")
     }
 }

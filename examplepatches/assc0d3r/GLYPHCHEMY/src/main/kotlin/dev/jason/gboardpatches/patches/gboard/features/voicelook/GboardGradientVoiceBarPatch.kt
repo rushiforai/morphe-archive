@@ -23,11 +23,13 @@ private const val GRADIENT_CALL =
 
 val gboardGradientVoiceBarPatch = bytecodePatch(
     name = "Gboard Default (Gradient) Listening Bar",
-    // Exclusive with Rambler Waveform Animation: both own the same draw(Canvas).
+    // Coexists with Rambler Waveform Animation: this paints the stock draw path, which the
+    // waveform's own draw hook falls through to whenever its animation is not drawing.
     description = "Paints Gboard's own Rambler listening bar with the GLIF colour wheel instead " +
         "of the flat theme accent: blue, purple, pink, red, orange, yellow, green, teal and blue, " +
         "faded at both ends. The bar keeps Gboard's own geometry, fade and visibility. " +
-        "Owns the bar exclusively: turn off Rambler Waveform Animation first.",
+        "Falls back to the GLIF gradient whenever Rambler Waveform Animation is not drawing, " +
+        "including when both are selected.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
 
@@ -72,19 +74,9 @@ val gboardGradientVoiceBarPatch = bytecodePatch(
 
         val instructions = drawMethod.implementation?.instructions?.toList()
             ?: throw PatchException("$bar->draw has no implementation")
-        // Only one patch may own this bar. Rambler Waveform Animation draws into the very same
-        // draw(Canvas) and would paint over the gradient (or the gradient over its animation), so
-        // the second owner fails closed instead of silently double-patching.
-        val waveformOwnsBar = instructions.any { insn ->
-            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-            ref != null && ref.definingClass == "Ldev/abotmaker/ramblerenhancements/RamblerWaveformRuntime;"
-        }
-        if (waveformOwnsBar) {
-            throw PatchException(
-                "Rambler Waveform Animation already owns Gboard's Rambler light bar; turn that " +
-                    "patch off to paint the bar with the GLIF gradient.",
-            )
-        }
+        // Rambler Waveform Animation hooks this same draw(Canvas), but it returns before touching
+        // these Canvas passes whenever it is not drawing, so the two patches can coexist: the
+        // waveform wins while it draws, and these gradient passes paint the fallback.
         // Gboard paints the band, its glow and its core in separate Canvas passes; every one of
         // them is replaced, otherwise a later solid pass would paint over the gradient.
         val canvasDraws = instructions.withIndex().filter { (_, insn) ->

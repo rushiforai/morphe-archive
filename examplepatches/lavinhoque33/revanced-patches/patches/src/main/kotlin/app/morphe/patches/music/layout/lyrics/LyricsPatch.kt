@@ -4,7 +4,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3033
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.patches.music.layout.lyrics
@@ -18,11 +18,14 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getReference
+import app.morphe.patches.music.player.components.ModernMiniPlayerConstructorFingerprint
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC_THIRD_PARTY_LYRICS
 import app.morphe.patches.music.utils.extension.sharedExtensionPatch
 import app.morphe.patches.music.utils.patch.PatchList.THIRD_PARTY_LYRICS
 import app.morphe.patches.music.utils.playservice.is_9_00_or_greater
 import app.morphe.patches.music.utils.playservice.versionCheckPatch
+import app.morphe.patches.music.utils.proto.hookElement
+import app.morphe.patches.music.utils.proto.hookElementProtoParser
 import app.morphe.patches.music.utils.settings.CategoryType
 import app.morphe.patches.music.utils.settings.ResourceUtils
 import app.morphe.patches.music.utils.settings.addCustomPreference
@@ -44,6 +47,7 @@ import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.adoptChild
 import app.morphe.util.copyResources
+import app.morphe.util.findElementByAttributeValue
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.findMutableClassOrThrow
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -56,9 +60,11 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.util.logging.Logger
 import org.w3c.dom.Element
+import org.w3c.dom.NodeList
 
 private const val EXTENSION_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LyricsPatch;"
 internal const val PANEL_INSTALLER_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LyricsPanelInstaller;"
+private const val LYRICS_BUTTON_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LyricsButtonPatch;"
 private const val LOCKSCREEN_CLASS = "Lapp/morphe/extension/music/patches/lyrics/LockScreenLyrics;"
 private const val MINIPLAYER_LYRICS_CLASS = "Lapp/morphe/extension/music/patches/lyrics/MiniPlayerLyrics;"
 
@@ -66,6 +72,52 @@ private const val DEVICE_LYRICS_TAB_CLASS = "Lapp/morphe/extension/music/patches
 
 private const val LYRICS_PANEL_FILTER =
     "Lapp/morphe/extension/music/patches/components/LyricsPanelFilter;"
+
+private const val PLAYER_LIVE_LYRICS_VIEW =
+    "app.morphe.extension.music.patches.lyrics.ui.PlayerLiveLyricsView"
+
+/**
+ * The vertical container of the title and artist in the player layout, where the live lyrics strip goes below them.
+ * Music 9.15 and older wrap them in title_and_artist_container beside the secondary action bar, and newer
+ * versions use current_song_view itself. A horizontal container would put the strip beside the title.
+ */
+private fun NodeList.findPlayerTitleHost(): Element? {
+    val host = findElementByAttributeValue("android:id", "@id/title_and_artist_container")
+        ?: findElementByAttributeValue("android:id", "@id/current_song_view")
+
+    return host?.takeIf { it.getAttribute("android:orientation") == "vertical" }
+}
+
+/**
+ * Adds the live lyrics strip to the player layout. A server flag on 9.39+ can inflate the deferred
+ * watch_while_layout_player instead of watch_while_layout, so both get the strip.
+ */
+private val playerLiveLyricsResourcePatch = resourcePatch {
+    dependsOn(versionCheckPatch)
+
+    execute {
+        if (!is_9_00_or_greater) return@execute
+
+        listOf("watch_while_layout.xml", "watch_while_layout_player.xml").forEach { name ->
+            val path = "res/layout/$name"
+            if (!get(path).exists()) return@forEach
+
+            document(path).use { document ->
+                val host = document.documentElement.childNodes.findPlayerTitleHost()
+                if (host == null) {
+                    printWarn("Live lyrics below the track title: no vertical title layout in $name. Skipping it.")
+                    return@use
+                }
+
+                host.adoptChild(PLAYER_LIVE_LYRICS_VIEW) {
+                    setAttribute("android:layout_width", "match_parent")
+                    setAttribute("android:layout_height", "wrap_content")
+                    setAttribute("android:visibility", "gone")
+                }
+            }
+        }
+    }
+}
 
 @Suppress("unused")
 val lyricsPatch = bytecodePatch(
@@ -78,6 +130,7 @@ val lyricsPatch = bytecodePatch(
         lithoFilterPatch,
         videoInformationPatch,
         versionCheckPatch,
+        playerLiveLyricsResourcePatch,
         fixProtoLibraryPatch,
         // The copy, romanize, and jump-to-current buttons need their icons whether or not the patches
         // that own these resources are applied.
@@ -354,6 +407,12 @@ val lyricsPatch = bytecodePatch(
         )
         addSwitchPreference(
             CategoryType.LYRICS,
+            "morphe_music_lyrics_player_live",
+            "false",
+            "morphe_music_lyrics_enabled"
+        )
+        addSwitchPreference(
+            CategoryType.LYRICS,
             "morphe_music_lyrics_miniplayer",
             "false",
             "morphe_music_lyrics_enabled",
@@ -428,6 +487,15 @@ val lyricsPatch = bytecodePatch(
         // The panel content is built by Elements, so there is no view to hook. The timed
         // lyrics component is the earliest signal that the opened panel is the lyrics one.
         addLithoFilter(LYRICS_PANEL_FILTER)
+
+        // The server disables the Lyrics button under the player for tracks it has no lyrics
+        // for, so it is enabled again to open the panel with the third-party lyrics. A version
+        // without the hook keeps the disabled button; the lyrics tab is enabled in either case.
+        if (hookElementProtoParser()) {
+            hookElement("$LYRICS_BUTTON_CLASS->enableLyricsButton([B)[B")
+        } else {
+            printWarn("The Lyrics button of tracks without official lyrics cannot be enabled in this version.")
+        }
 
         // The app builds the watch next response of device files itself, with only a Songs tab,
         // so there is no lyrics tab to show the panel in. A lyrics tab is added to that response,
@@ -652,6 +720,30 @@ val lyricsPatch = bytecodePatch(
                 index,
                 "invoke-static { v$sessionRegister, v$metadataRegister }, " +
                     "$MINIPLAYER_LYRICS_CLASS->onMediaSessionSetMetadata(Landroid/media/session/MediaSession;Landroid/media/MediaMetadata;)V"
+            )
+        }
+
+        // The miniplayer constructor looks up the title and subtitle of the miniplayer, which is where the lyrics
+        // line is written. The player components patch hooks the same constructor, and every insertion shifts the
+        // matched indices, so the match is resolved again before and after instead of reusing a stale one.
+        ModernMiniPlayerConstructorFingerprint.clearMatch()
+        val miniPlayerMatch = ModernMiniPlayerConstructorFingerprint.matchOrNull()
+        if (miniPlayerMatch != null) {
+            miniPlayerMatch.method.apply {
+                val findViewByIdIndex = miniPlayerMatch.instructionMatches[1].index
+                val parentViewRegister = getInstruction<FiveRegisterInstruction>(findViewByIdIndex).registerC
+
+                addInstruction(
+                    miniPlayerMatch.instructionMatches.first().index,
+                    "invoke-static { v$parentViewRegister }, " +
+                        "$MINIPLAYER_LYRICS_CLASS->onMiniPlayerViewCreated(Landroid/view/View;)V"
+                )
+            }
+            ModernMiniPlayerConstructorFingerprint.clearMatch()
+        } else {
+            printWarn(
+                "Show Miniplayer Lyrics: the miniplayer was not found in ${packageMetadata.versionName}. " +
+                    "The setting has no effect."
             )
         }
 

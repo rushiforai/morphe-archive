@@ -263,6 +263,7 @@ public class HlidacShopuClient {
             if (claimedDiscount != null && claimedDiscount > 0.0 && claimedDiscount <= 1.0) {
                 claimedDiscount = claimedDiscount * 100.0;
             }
+            Log.i(TAG, "Hlídač shopů discounts: claimed=" + claimedDiscount + ", real=" + realDiscount);
 
             List<PriceHistoryData.PricePoint> currentPricePoints = new ArrayList<PriceHistoryData.PricePoint>();
             List<PriceHistoryData.PricePoint> originalPricePoints = new ArrayList<PriceHistoryData.PricePoint>();

@@ -1,6 +1,9 @@
 package dev.jason.gboardpatches.extension.textexpander;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -36,6 +39,25 @@ public final class GboardTextExpander {
         int start = end;
         while (start > 0 && !Character.isWhitespace(before.charAt(start - 1))) start--;
         return start == end ? null : before.subSequence(start, end).toString();
+    }
+
+    /**
+     * Shortcuts that start with the word being typed, ignoring case, for the suggestion row.
+     * A single letter or digit is too common to suggest on; a single symbol such as ';' is not.
+     */
+    public static List<String> matchingShortcuts(Map<String, String> shortcuts, String token,
+            int limit) {
+        List<String> matches = new ArrayList<>();
+        if (token == null || token.isEmpty() || shortcuts == null) return matches;
+        if (token.length() == 1 && Character.isLetterOrDigit(token.charAt(0))) return matches;
+        String typed = token.toLowerCase(Locale.ROOT);
+        for (String shortcut : shortcuts.keySet()) {
+            if (shortcut.toLowerCase(Locale.ROOT).startsWith(typed)) {
+                matches.add(shortcut);
+                if (matches.size() == limit) break;
+            }
+        }
+        return matches;
     }
 
     public static Expansion expand(String template, Variables variables) {
@@ -82,7 +104,7 @@ public final class GboardTextExpander {
     public static Map<String, String> decode(String value) {
         Map<String, String> result = new LinkedHashMap<>();
         if (value == null || value.isEmpty()) return result;
-        for (String line : value.split("\n")) {
+        for (String line : value.split("\r?\n")) {
             int tab = line.indexOf('\t');
             if (tab <= 0) continue;
             String shortcut = unescape(line.substring(0, tab));

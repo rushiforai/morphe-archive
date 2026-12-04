@@ -2,6 +2,7 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-11-14.
+ * Modified by lavinhoque33, 2026-12-03.
  * Written by lavinhoque33, 2026-11-12.
  */
 package app.morphe.extension.music.patches.crossfade;
@@ -322,6 +323,17 @@ public class CrossfadeEngineTest {
         h.engine.pause(false);
         assertTrue(h.playing.get(in.identity));
         assertTrue(h.playing.get(h.first));
+    }
+
+    @Test public void resumeAsksTheOutputToPlayEvenForAPlayerObservedBeforeItStarted() {
+        Harness h = new Harness();
+        h.engine.observe(h.first, 0.6f, false);
+        h.engine.pause(true);
+        assertFalse(h.playing.get(h.first));
+
+        h.engine.pause(false);
+
+        assertTrue("a stale intent must not pause the output on resume", h.playing.get(h.first));
     }
 
     @Test public void pauseDuringPreparingDefersEnvelopeUntilResume() {

@@ -67,6 +67,7 @@ final class RecordingSaver {
             try {
                 String name = base + ".m4a";
                 saveEncoded(context, wav, info, name);
+                RecordingLibrary.rememberCaller(context, peerId, peerName);
                 //noinspection ResultOfMethodCallIgnored
                 wav.delete();
                 return;
@@ -77,6 +78,7 @@ final class RecordingSaver {
         try {
             String name = base + ".wav";
             saveWavCopy(context, wav, name);
+            RecordingLibrary.rememberCaller(context, peerId, peerName);
             //noinspection ResultOfMethodCallIgnored
             wav.delete();
         } catch (Throwable failure) {
@@ -85,7 +87,7 @@ final class RecordingSaver {
         }
     }
 
-    private static String fileBase(Context context, String peerName, boolean outgoing, long when) {
+    static String fileBase(Context context, String peerName, boolean outgoing, long when) {
         String template = app.template.extension.zalo.settings.NezumiPrefs.of(context)
             .getString("recording_filename_template", "Cuoc_goi_{name}_{date}_{direction}");
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date(when));

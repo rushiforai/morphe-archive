@@ -119,7 +119,9 @@ public final class OAuthRedirect {
         String query;
         try {
             URI uri = new URI(callback);
-            if (uri.getRawFragment() != null) return false;
+            // Reddit ends its authorization redirect with "#_"; any other fragment isn't Reddit's answer.
+            String fragment = uri.getRawFragment();
+            if (fragment != null && !fragment.equals("_")) return false;
             query = uri.getRawQuery();
             if (query == null) return false;
         } catch (URISyntaxException ignored) {

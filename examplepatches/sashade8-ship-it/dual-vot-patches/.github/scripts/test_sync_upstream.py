@@ -196,6 +196,81 @@ class SyncUpstreamTests(unittest.TestCase):
                 with self.assertRaises(sync_upstream.SyncError):
                     sync_upstream.resolve_dev2411_settings_conflict()
 
+    def test_dev2509_settings_keep_yandex_with_the_relocated_morphe_settings(self):
+        fixture = MODULE_PATH.parent / "fixtures/Settings-dev2509-conflict.txt"
+        conflict = textwrap.dedent(fixture.read_text(encoding="utf-8"))
+        ours, theirs = re.fullmatch(
+            r"(?ms)^<<<<<<< [^\n]+\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]+\n", conflict
+        ).groups()
+        dual = ours[ours.index("    // Dual VoT - Yandex engine."):ours.index("\n    // Ghost mode")]
+        self.assertIn("DUAL_VOT_YANDEX_ENABLED", dual)
+        self.assertIn("DUAL_VOT_YANDEX_OAUTH_TOKEN", dual)
+        self.assertIn("PLAYER_OVERLAY_OPACITY", theirs)
+        prefix = "class Settings {\n"
+        moved = "    // Ghost mode (General)\n\n    // Voice over translation (Video)\n"
+        anchor = (
+            '    public static final BooleanSetting VOT_HIDE_EXPORT_WARNING = '
+            'new BooleanSetting("morphe_vot_hide_export_warning", FALSE, false, false);\n'
+        )
+        suffix = "\n    // Migration\n}\n"
+        source = prefix + conflict + moved + anchor + suffix
+        path = sync_upstream.DEV148_SETTINGS_PATH
+        mute = '    public static final BooleanSetting MUTE_VIDEO_BUTTON = '
+        do_not_remember_loop = (
+            '    public static final BooleanSetting DO_NOT_REMEMBER_LOOP_VIDEO = '
+            'new BooleanSetting("morphe_do_not_remember_loop_video", FALSE, parent(LOOP_VIDEO_BUTTON));\n'
+        )
+        updated_source = source.replace(mute, do_not_remember_loop + mute)
+        updated_theirs = theirs.replace(mute, do_not_remember_loop + mute)
+        for blobs, conflicted, overlay_settings in (
+            (sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS, source, theirs),
+            (sync_upstream.DEV2510_SETTINGS_CONFLICT_BLOBS, updated_source, updated_theirs),
+        ):
+            with (self.subTest(upstream_blob=blobs[2]),
+                  mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+                  mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                  mock.patch.object(sync_upstream, "ROOT") as root,
+                  mock.patch.object(sync_upstream, "run") as run):
+                destination = root.__truediv__.return_value
+                destination.read_text.return_value = conflicted
+                sync_upstream.resolve_dev2509_settings_conflict()
+                destination.write_text.assert_called_once_with(
+                    prefix + overlay_settings + moved + anchor + "\n" + dual + suffix,
+                    encoding="utf-8", newline="",
+                )
+                run.assert_called_once_with("git", "add", "--", path)
+
+        dev9_sides = sync_upstream.DEV2509_SETTINGS_CONFLICT_SIDES[
+            sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS
+        ]
+        for invalid in (
+            source.replace("PLAYER_OVERLAY_OPACITY", "UNKNOWN_OVERLAY_OPACITY"),
+            source.replace(anchor, ""),
+            source.replace(anchor, anchor * 2),
+            source + conflict,
+            updated_source,
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                sync_upstream.merge_dev2509_settings_conflict(invalid, dev9_sides)
+
+    def test_yandex_oauth_dialog_migration_requires_both_reviewed_blobs(self):
+        new_dialog = "423ff86e619085f567f21556a1cbc947500ae347"
+        old_preference = "c22d2b486d1674dbffe856bd410d5c521719543a"
+        patch = ".github/scripts/migrations/yandex-oauth-custom-dialog-builder.patch"
+        for blobs, should_apply in (
+            ((new_dialog, old_preference), True),
+            (("0" * 40, old_preference), False),
+            ((new_dialog, "0" * 40), False),
+        ):
+            with (self.subTest(blobs=blobs),
+                  mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                  mock.patch.object(sync_upstream, "run") as run):
+                sync_upstream.migrate_yandex_oauth_dialogs()
+                if should_apply:
+                    run.assert_called_once_with("git", "apply", "--index", patch)
+                else:
+                    run.assert_not_called()
+
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(
             encoding="utf-8"
@@ -795,6 +870,10 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.DEV2412_PLAYER_OVERLAY_PATH, sync_upstream.resolve_dev2412_player_overlay_conflict),
             (sync_upstream.STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS,
              sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
+            (sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS,
+             sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
+            (sync_upstream.DEV2510_SETTINGS_CONFLICT_BLOBS,
+             sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
             (sync_upstream.DEV2411_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2411_settings_conflict),
             (sync_upstream.DEV2411_ARRAYS_CONFLICT_BLOBS,
@@ -1345,26 +1424,9 @@ class SyncUpstreamTests(unittest.TestCase):
             sync_upstream.merge_streaming_data_request_dev10(conflict + "<<<<<<< another\n")
 
     def test_known_dev148_settings_merge_preserves_both_engines(self):
-        root = MODULE_PATH.parents[2]
-        path = root / sync_upstream.DEV148_SETTINGS_PATH
-        source = path.read_text(encoding="utf-8")
-        ours = source
-        # On dev the published file already includes upstream Series Tracker.
-        # Reconstruct the pre-merge Dual source for this isolated resolver test.
-        # This keeps the same test meaningful before AND after publication.
-        series_start = (
-            "    // Series tracking. Consent is account-bound and excluded "
-            "from settings import/export."
-        )
-        if series_start in ours:
-            original_series = sync_upstream._single_settings_block(
-                ours,
-                series_start,
-                "    public static final IntegerSetting SERIES_TRACKER_COMPLETION_SECONDS = ",
-            )
-            self.assertIn(original_series + "\n", ours)
-            ours = ours.replace(original_series + "\n", "", 1)
-            self.assertNotIn(series_start, ours)
+        # Keep the reviewed Dual fields and sliders independent of later Settings.java layouts.
+        fixture = MODULE_PATH.parent / "fixtures/Settings-dev148-dual-excerpt.txt"
+        ours = fixture.read_text(encoding="utf-8")
         # A deterministic synthetic upstream projection exercises the same
         # identity/volume changes as Morphe dev.8.
         dual = sync_upstream._single_settings_block(

@@ -150,6 +150,13 @@ private object ListTabHostFragmentsStubFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/Object;"),
 )
 
+private object GetTabHostFragmentManagerStubFingerprint : Fingerprint(
+    definingClass = EXTENSION_CLASS,
+    name = "getTabHostFragmentManager",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+)
+
 // Optional HushGram Settings > Tab bar integration fingerprint.
 private object HushgramTabBarCategoryAddFingerprint : Fingerprint(
     definingClass = HUSHGRAM_TAB_BAR_CATEGORY_CLASS,
@@ -423,47 +430,58 @@ private fun wireNativeSavedOnTab() {
             if (callIndices.size != 1) continue
             val callIdx = callIndices.single()
             val moveInsn = code.getOrNull(callIdx + 1) ?: continue
-        if (moveInsn.opcode != Opcode.MOVE_RESULT) continue
-        val hookAt = callIdx + 2
-        if (hookAt in jumpTargetsOf(code)) continue
+            if (moveInsn.opcode != Opcode.MOVE_RESULT) continue
+            val hookAt = callIdx + 2
+            if (hookAt in jumpTargetsOf(code)) continue
 
-        val answerReg = (moveInsn as OneRegisterInstruction).registerA
-        val hostReg = impl.registerCount - 1
-        if (answerReg > 15 || hostReg > 15 || hostReg < 0) continue
-        val hostWritten = (0 until hookAt).any { idx ->
-            val insn = code[idx]
-            insn.opcode.setsRegister() && (insn as? OneRegisterInstruction)?.registerA == hostReg
-        }
-        if (hostWritten) continue
-
-        val managerGetters = code.mapNotNull { it.methodRef() }
-            .filter {
-                it.definingClass == FRAGMENT_TYPE &&
-                    it.parameterTypes.isEmpty() &&
-                    it.returnType == rootCheck.managerType
+            val answerReg = (moveInsn as OneRegisterInstruction).registerA
+            val hostReg = impl.registerCount - 1
+            if (answerReg > 15 || hostReg > 15 || hostReg < 0) continue
+            val hostWritten = (0 until hookAt).any { idx ->
+                val insn = code[idx]
+                insn.opcode.setsRegister() && (insn as? OneRegisterInstruction)?.registerA == hostReg
             }
-            .distinctBy { it.descriptor() }
-        val managerGetter = managerGetters.singleOrNull() ?: continue
-        if (!isMethodRefPublic(managerGetter)) continue
+            if (hostWritten) continue
 
-        if (!fragmentStubWritten) {
-            ListTabHostFragmentsStubFingerprint.clearMatch()
-            val listStub = ListTabHostFragmentsStubFingerprint.method
-            val storeRead = rootCheck.storeField?.let { "iget-object p0, p0, ${it.descriptor()}" } ?: ""
-            listStub.addInstructions(
-                0,
-                """
-                    check-cast p0, $FRAGMENT_TYPE
-                    invoke-virtual { p0 }, ${managerGetter.descriptor()}
-                    move-result-object p0
-                    $storeRead
-                    invoke-virtual { p0 }, ${rootCheck.fragmentsCall.descriptor()}
-                    move-result-object p0
-                    return-object p0
-                """.trimIndent(),
-            )
-            fragmentStubWritten = true
-        }
+            val managerGetters = code.mapNotNull { it.methodRef() }
+                .filter {
+                    it.definingClass == FRAGMENT_TYPE &&
+                        it.parameterTypes.isEmpty() &&
+                        it.returnType == rootCheck.managerType
+                }
+                .distinctBy { it.descriptor() }
+            val managerGetter = managerGetters.singleOrNull() ?: continue
+            if (!isMethodRefPublic(managerGetter)) continue
+
+            if (!fragmentStubWritten) {
+                ListTabHostFragmentsStubFingerprint.clearMatch()
+                val listStub = ListTabHostFragmentsStubFingerprint.method
+                val storeRead = rootCheck.storeField?.let { "iget-object p0, p0, ${it.descriptor()}" } ?: ""
+                listStub.addInstructions(
+                    0,
+                    """
+                        check-cast p0, $FRAGMENT_TYPE
+                        invoke-virtual { p0 }, ${managerGetter.descriptor()}
+                        move-result-object p0
+                        $storeRead
+                        invoke-virtual { p0 }, ${rootCheck.fragmentsCall.descriptor()}
+                        move-result-object p0
+                        return-object p0
+                    """.trimIndent(),
+                )
+                GetTabHostFragmentManagerStubFingerprint.clearMatch()
+                val managerStub = GetTabHostFragmentManagerStubFingerprint.method
+                managerStub.addInstructions(
+                    0,
+                    """
+                        check-cast p0, $FRAGMENT_TYPE
+                        invoke-virtual { p0 }, ${managerGetter.descriptor()}
+                        move-result-object p0
+                        return-object p0
+                    """.trimIndent(),
+                )
+                fragmentStubWritten = true
+            }
 
             method.addInstructions(
                 hookAt,
@@ -485,6 +503,7 @@ private fun findSavedMakerInfo(): SavedMakerInfo? {
 
     val built = code.filter { it.opcode == Opcode.NEW_INSTANCE }
         .mapNotNull { ((it as? ReferenceInstruction)?.reference as? TypeReference)?.type }
+        .filter { it != "Landroid/os/Bundle;" }
     val factories = code.filter { it.isStaticInvoke() }
         .mapNotNull { it.methodRef() }
         .filter { it.parameterTypes.size == 1 && it.returnType == it.definingClass }
@@ -520,13 +539,25 @@ private fun findNavigatorPushInfo(): NavigatorPushInfo? {
         for (i in 0 until code.size - 1) {
             if (code[i].opcode != Opcode.NEW_INSTANCE) continue
             val navType = ((code[i] as? ReferenceInstruction)?.reference as? TypeReference)?.type ?: continue
-            val initCall = code[i + 1].methodRef() ?: continue
-            if (code[i + 1].opcode != Opcode.INVOKE_DIRECT) continue
-            if (initCall.name != "<init>" || initCall.definingClass != navType) continue
-            if (initCall.parameterTypes.size != 2) continue
-            if (initCall.parameterTypes[0].toString() != FRAGMENT_ACTIVITY_TYPE) continue
+            var initIdx = -1
+            var initCall: MethodReference? = null
+            val maxInitIdx = minOf(i + 4, code.size - 1)
+            for (j in (i + 1)..maxInitIdx) {
+                if (code[j].opcode != Opcode.INVOKE_DIRECT) continue
+                val cand = code[j].methodRef() ?: continue
+                if (cand.name == "<init>" &&
+                    cand.definingClass == navType &&
+                    cand.parameterTypes.size == 2 &&
+                    cand.parameterTypes[0].toString() == FRAGMENT_ACTIVITY_TYPE
+                ) {
+                    initIdx = j
+                    initCall = cand
+                    break
+                }
+            }
+            if (initIdx < 0 || initCall == null) continue
 
-            val steps = (i + 2 until code.size).mapNotNull { at ->
+            val steps = (initIdx + 1 until code.size).mapNotNull { at ->
                 if (code[at].opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
                 val ref = code[at].methodRef() ?: return@mapNotNull null
                 if (ref.definingClass != navType) return@mapNotNull null

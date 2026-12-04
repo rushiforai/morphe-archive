@@ -8,7 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-03.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -830,10 +830,14 @@ private val rvxPreferenceKey = mapOf(
     "revanced_hide_shorts_hashtag_button" to "M 363.85 603.08 L 327 749.46 Q 325.54 756.31 320.92 759.69 Q 316.31 763.08 309.23 763.08 Q 300.23 763.08 294.38 755.77 Q 288.54 748.46 291.23 739.69 L 325.38 603.08 L 206.38 603.08 Q 196.38 603.08 190.15 595.65 Q 183.92 588.23 186.62 578.46 Q 188.85 571.38 194.08 567.23 Q 199.31 563.08 206.38 563.08 L 335.38 563.08 L 376.92 396.92 L 257.92 396.92 Q 247.92 396.92 241.69 389.5 Q 235.46 382.08 238.15 372.31 Q 240.38 365.23 245.62 361.08 Q 250.85 356.92 257.92 356.92 L 386.92 356.92 L 423.77 210.54 Q 425.23 203.69 429.85 200.31 Q 434.46 196.92 441.54 196.92 Q 450.54 196.92 456.38 204.23 Q 462.23 211.54 459.54 220.31 L 425.38 356.92 L 596.15 356.92 L 633 210.54 Q 634.46 203.69 639.08 200.31 Q 643.69 196.92 650.77 196.92 Q 659.77 196.92 665.62 204.23 Q 671.46 211.54 668.77 220.31 L 634.62 356.92 L 753.62 356.92 Q 763.62 356.92 769.85 364.35 Q 776.08 371.77 773.38 381.54 Q 771.15 388.62 765.92 392.77 Q 760.69 396.92 753.62 396.92 L 624.62 396.92 L 583.08 563.08 L 702.08 563.08 Q 712.08 563.08 718.31 570.5 Q 724.54 577.92 721.85 587.69 Q 719.62 594.77 714.38 598.92 Q 709.15 603.08 702.08 603.08 L 573.08 603.08 L 536.23 749.46 Q 534.77 756.31 530.15 759.69 Q 525.54 763.08 518.46 763.08 Q 509.46 763.08 503.62 755.77 Q 497.77 748.46 500.46 739.69 L 534.62 603.08 L 363.85 603.08 Z M 373.85 563.08 L 544.62 563.08 L 586.15 396.92 L 415.38 396.92 L 373.85 563.08 Z",
     "revanced_hide_shorts_info_panel" to "about_key",
     "revanced_hide_shorts_join_button" to "revanced_hide_navigation_create_button",
+    "revanced_hide_shorts_lens_button" to "revanced_disable_resuming_miniplayer",
     "revanced_hide_shorts_like_button" to "revanced_hide_quick_actions_like_button",
     "revanced_hide_shorts_live_header" to "live_chat_key",
     "revanced_hide_shorts_live_preview" to "revanced_preference_screen_ads",
     "revanced_hide_shorts_location_button" to "M 480 690.15 Q 582.85 602.54 636.04 516.04 Q 689.23 429.54 689.23 357.69 Q 689.23 266.85 630.42 208.81 Q 571.62 150.77 480 150.77 Q 388.38 150.77 329.58 208.81 Q 270.77 266.85 270.77 357.69 Q 270.77 429.31 323.96 515.81 Q 377.15 602.31 480 690.15 Z M 480 713.69 Q 471 713.69 462.25 710.69 Q 453.5 707.69 446.54 701.69 Q 343.85 611.62 291.92 523.81 Q 240 436 240 357.69 Q 240 253.15 307.73 186.58 Q 375.46 120 480 120 Q 584.54 120 652.27 186.58 Q 720 253.15 720 357.69 Q 720 435.23 668.08 523.04 Q 616.15 610.85 513.44 701.35 Q 506.23 707.69 497.62 710.69 Q 489 713.69 480 713.69 Z M 479.91 424.62 Q 506.85 424.62 525.73 405.59 Q 544.62 386.57 544.62 359.86 Q 544.62 333.15 525.59 314.27 Q 506.57 295.38 479.63 295.38 Q 452.92 295.38 434.15 314.41 Q 415.38 333.43 415.38 360.14 Q 415.38 386.85 434.29 405.73 Q 453.2 424.62 479.91 424.62 Z M 255.38 840 Q 248.58 840 244.29 835.7 Q 240 831.41 240 824.59 Q 240 817.77 244.29 813.5 Q 248.58 809.23 255.38 809.23 L 704.62 809.23 Q 711.42 809.23 715.71 813.53 Q 720 817.82 720 824.64 Q 720 831.46 715.71 835.73 Q 711.42 840 704.62 840 L 255.38 840 Z M 480 360 Z",
+    "revanced_hide_shorts_menu_report" to "revanced_hide_report_button",
+    "revanced_hide_shorts_menu_send_feedback" to "revanced_hide_help_feedback_menu",
+    "revanced_hide_shorts_menu_stats_for_nerds" to "revanced_hide_player_flyout_menu_stats_for_nerds",
     "revanced_hide_shorts_navigation_bar" to "revanced_preference_screen_navigation_bar",
     "revanced_hide_shorts_new_posts_button" to "M 215.38 800 Q 192.33 800 176.16 783.84 Q 160 767.67 160 744.62 L 160 215.38 Q 160 192.33 176.16 176.16 Q 192.33 160 215.38 160 L 536.08 160 Q 543.77 160 547.62 164.85 Q 551.46 169.69 551.46 175.2 Q 551.46 180.71 547.24 185.74 Q 543.02 190.77 536.08 190.77 L 215.38 190.77 Q 206.15 190.77 198.46 198.46 Q 190.77 206.15 190.77 215.38 L 190.77 744.62 Q 190.77 753.85 198.46 761.54 Q 206.15 769.23 215.38 769.23 L 744.62 769.23 Q 753.85 769.23 761.54 761.54 Q 769.23 753.85 769.23 744.62 L 769.23 418.62 Q 769.23 410.92 774.08 407.08 Q 778.92 403.23 784.43 403.23 Q 789.94 403.23 794.97 407.08 Q 800 410.92 800 418.62 L 800 744.62 Q 800 767.67 783.84 783.84 Q 767.67 800 744.62 800 L 215.38 800 Z M 480 480 Z M 400 532.31 L 400 478.85 Q 400 467.17 404.62 456.66 Q 409.23 446.15 417.23 438.15 L 765.08 90.31 Q 769.46 85.92 775.08 84.23 Q 780.69 82.54 787.08 82.54 Q 792.69 82.54 798.33 84.35 Q 803.98 86.15 808.54 90.54 L 865.38 146.08 Q 870.92 151.19 873.3 157.55 Q 875.69 163.92 875.69 170.34 Q 875.69 176.77 873.72 182.59 Q 871.74 188.42 866.92 193.38 L 518 543.54 Q 510 550.77 499.49 555.38 Q 488.98 560 477.31 560 L 427.69 560 Q 415.73 560 407.87 552.13 Q 400 544.27 400 532.31 Z M 844.92 171.15 L 787.85 111 L 844.92 171.15 Z M 430.77 529.23 L 488.08 529.23 L 764.15 253.15 L 735.77 224.23 L 704.31 194.54 L 430.77 467.85 L 430.77 529.23 Z M 735.77 224.23 L 704.31 194.54 L 735.77 224.23 L 764.15 253.15 L 735.77 224.23 Z",
     "revanced_hide_shorts_paused_header" to "revanced_disable_resuming_miniplayer",
@@ -1010,6 +1014,7 @@ private val rvxPreferenceKey = mapOf(
     "revanced_shorts_custom_actions_voice_over_translation" to "M 175.38 200 L 232.46 316.62 L 357.08 316.62 L 300 200 L 384.38 200 L 441.46 316.62 L 566.08 316.62 L 509 200 L 592.62 200 L 650.46 316.62 L 775.08 316.62 L 717.23 200 L 784.62 200 Q 807.67 200 823.84 216.16 Q 840 232.33 840 255.38 L 840 704.62 Q 840 727.67 823.84 743.84 Q 807.67 760 784.62 760 L 175.38 760 Q 152.33 760 136.16 743.84 Q 120 727.67 120 704.62 L 120 255.38 Q 120 232.33 136.16 216.16 Q 152.33 200 175.38 200 Z M 150.77 347.38 L 150.77 704.62 Q 150.77 715.38 157.69 722.31 Q 164.62 729.23 175.38 729.23 L 784.62 729.23 Q 795.38 729.23 802.31 722.31 Q 809.23 715.38 809.23 704.62 L 809.23 347.38 L 150.77 347.38 Z M 150.77 347.38 L 150.77 729.23 L 150.77 347.38 Z",
     "revanced_shorts_player_type" to "revanced_preference_screen_player",
     "revanced_shorts_overlay_opacity" to "revanced_swipe_overlay_background_opacity",
+    "revanced_shorts_play_pause_button_background_opacity" to "revanced_swipe_overlay_background_opacity",
     "revanced_shorts_immersive_status_bar" to "revanced_hide_status_bar",
     "revanced_shorts_ambient_mode" to "revanced_preference_screen_ambient_mode",
     "revanced_show_offline_library_button" to "M 380.77 599.92 L 201.54 419.92 L 223 397.92 L 380.77 556.46 L 737.23 200 L 759.23 222.23 L 380.77 599.92 Z M 240 760 L 240 729.23 L 720 729.23 L 720 760 L 240 760 Z",
@@ -1118,6 +1123,8 @@ private val rvxPreferenceKey = mapOf(
     "morphe_fullscreen_video_scale_button_fullscreen_only" to "revanced_preference_screen_fullscreen",
     "morphe_hide_aislist_about" to "about_key",
     "morphe_hide_aislist_attribution" to "about_key",
+    "morphe_hide_comments_gifs_and_images" to "revanced_hide_image_shelf",
+    "morphe_hide_live_chat_gift_animation_and_cards" to "morphe_hide_live_chat_gift_button",
     "morphe_hide_seekbar_thumbnail_preview_border" to "morphe_seekbar_thumbnail_preview",
     "morphe_light_theme_custom_color" to "morphe_light_theme",
     "morphe_live_chat_translate" to "live_chat_key",
@@ -1395,6 +1402,29 @@ private val rvxPreferenceKey = mapOf(
         "M 160 180 L 800 180 L 800 211 L 160 211 Z M 465 550 L 465 310 L 362 413 " +
         "L 340 391 L 480 251 L 620 391 L 598 413 L 496 310 L 496 550 Z " +
         "M 160 620 L 800 620 L 800 800 L 160 800 Z M 191 651 L 191 769 L 769 769 L 769 651 Z",
+    "morphe_hide_comments_gif_button" to
+        "M 190 330 L 390 330 L 390 360.77 L 190 360.77 Z " +
+        "M 190 330 L 220.77 330 L 220.77 630 L 190 630 Z " +
+        "M 190 599.23 L 390 599.23 L 390 630 L 190 630 Z " +
+        "M 359.23 464.62 L 390 464.62 L 390 630 L 359.23 630 Z " +
+        "M 290 464.62 L 390 464.62 L 390 495.38 L 290 495.38 Z " +
+        "M 480 330 L 510.77 330 L 510.77 630 L 480 630 Z " +
+        "M 600.77 330 L 631.54 330 L 631.54 630 L 600.77 630 Z " +
+        "M 600.77 330 L 770.77 330 L 770.77 360.77 L 600.77 360.77 Z " +
+        "M 600.77 464.62 L 740.77 464.62 L 740.77 495.38 L 600.77 495.38 Z",
+    "morphe_hide_live_chat_gift_button" to
+        "M 160 330 L 800 330 L 800 360.77 L 160 360.77 Z " +
+        "M 160 429.23 L 800 429.23 L 800 460 L 160 460 Z " +
+        "M 160 330 L 190.77 330 L 190.77 460 L 160 460 Z " +
+        "M 769.23 330 L 800 330 L 800 460 L 769.23 460 Z " +
+        "M 200 460 L 230.77 460 L 230.77 800 L 200 800 Z " +
+        "M 729.23 460 L 760 460 L 760 800 L 729.23 800 Z " +
+        "M 200 769.23 L 760 769.23 L 760 800 L 200 800 Z " +
+        "M 464.62 330 L 495.38 330 L 495.38 800 L 464.62 800 Z " +
+        "M 343.8 183.86 A 100 55 47 1 1 480.2 330.14 A 100 55 47 1 1 343.8 183.86 Z " +
+        "M 364.79 206.37 A 69.23 24.23 47 1 0 459.21 307.63 A 69.23 24.23 47 1 0 364.79 206.37 Z " +
+        "M 479.8 330.14 A 100 55 -47 1 1 616.2 183.86 A 100 55 -47 1 1 479.8 330.14 Z " +
+        "M 500.79 307.63 A 69.23 24.23 -47 1 0 595.21 206.37 A 69.23 24.23 -47 1 0 500.79 307.63 Z",
 )
 
 private val sponsorBlockDetailIconSources = mapOf(

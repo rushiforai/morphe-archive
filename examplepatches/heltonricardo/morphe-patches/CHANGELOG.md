@@ -1,3 +1,22 @@
+## [1.1.0](https://github.com/heltonricardo/morphe-patches/compare/v1.0.3...v1.1.0) (2026-12-02)
+
+### ✨ New Features
+
+* **waze:** play speed camera sound at any speed ([4e26073](https://github.com/heltonricardo/morphe-patches/commit/4e26073cee5dd6dcfd38e3347fcd8da013857dfc))
+* **waze:** play speed camera sound at any speed ([a0f8a1d](https://github.com/heltonricardo/morphe-patches/commit/a0f8a1dbb52b7a84a1f2bda447688a06704e6b77))
+
+## [1.1.0-dev.2](https://github.com/heltonricardo/morphe-patches/compare/v1.1.0-dev.1...v1.1.0-dev.2) (2026-12-02)
+
+### ✨ New Features
+
+* **waze:** play speed camera sound at any speed ([4e26073](https://github.com/heltonricardo/morphe-patches/commit/4e26073cee5dd6dcfd38e3347fcd8da013857dfc))
+
+## [1.1.0-dev.1](https://github.com/heltonricardo/morphe-patches/compare/v1.0.3...v1.1.0-dev.1) (2026-12-02)
+
+### ✨ New Features
+
+* **waze:** play speed camera sound at any speed ([a0f8a1d](https://github.com/heltonricardo/morphe-patches/commit/a0f8a1dbb52b7a84a1f2bda447688a06704e6b77))
+
 ## [1.0.3](https://github.com/heltonricardo/morphe-patches/compare/v1.0.2...v1.0.3) (2026-12-01)
 
 ### 🐛 Bug Fixes

@@ -233,9 +233,9 @@ val glassNavigationPatch =
                     section = NAVIGATION,
                     parentKey = "glass_navigation",
                     title = "Search button and Home tabs",
-                    summary = "Moves search into a round button next to the bar and the Home tabs into the top bar. " +
+                    summary = "Moves search into a round button next to the bar (under the side rail on tablets) and the Home tabs into the top bar. " +
                         "The menu and avatar float as small circles over the feed. " +
-                        "To put Search inside the bar instead, add it in Edit navigation bar. Phone only.",
+                        "To put Search inside the bar instead, add it in Edit navigation bar.",
                     default = false,
                     group = NAV_SEARCH_TABS,
                 ),

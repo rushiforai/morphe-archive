@@ -9,6 +9,7 @@ package app.morphe.extension.tiktok.settings;
 import static java.lang.Boolean.FALSE;
 import static java.lang.Boolean.TRUE;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.FloatSetting;
@@ -94,7 +95,19 @@ public class Settings extends BaseSettings {
             }
     );
     public static final BooleanSetting FOLDABLE_SPLIT_VIEW = new BooleanSetting("foldable_split_view", FALSE, true);
-    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP = new IntegerSetting("foldable_split_view_min_width_dp", 600, true).withRange(320, 1600);
+    // The rows under Comments beside the video do nothing while it's off, so they follow it (#589).
+    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP = new IntegerSetting("foldable_split_view_min_width_dp", 600, true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(320, 1600);
+    /** The side the split's comments sit on (#589): TikTok's own (the end of the reading direction), right or left. */
+    public static final StringSetting FOLDABLE_SPLIT_VIEW_PANEL_SIDE = new StringSetting("foldable_split_view_panel_side", "tiktok", true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW));
+    /**
+     * The split's comments panel in percent of the window's width (#589). 0 leaves TikTok's width;
+     * FoldableSplitView.panelShare holds anything else to 35 to 65. The top is written out, since
+     * scripts/gen-patch-defaults.ps1 reads it from this line; it's FoldableSplitView.MOST_PANEL_PERCENT.
+     */
+    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_PANEL_WIDTH = new IntegerSetting("foldable_split_view_panel_width", 0, true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(0, 65);
     public static final BooleanSetting DOWNLOAD_SUBTITLES = new BooleanSetting("download_subtitles", FALSE);
     // Each value below is read only while the switch above it is on, so its row greys with it
     // and says which switch to turn on, instead of taking a choice that does nothing.
@@ -144,15 +157,25 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting IMPORTED_FONT = new BooleanSetting("imported_font", FALSE, true);
     // The same hook puts this file behind the text font, for emoji alone (#458).
     public static final BooleanSetting IMPORTED_EMOJI_FONT = new BooleanSetting("imported_emoji_font", FALSE, true);
-    // On by default: AMOLED dark theme is in a build only when it was picked, so black is the ask.
-    // Off puts TikTok's own dark grays back at the next start (#372).
-    public static final BooleanSetting AMOLED_DARK_MODE = new BooleanSetting("amoled_dark_mode", TRUE, true);
+    // Off by default, so AMOLED dark theme can be one of Morphe's default picks without turning
+    // every dark mode black (#521). Off keeps TikTok's own dark grays (#372). A phone that had it
+    // on under the old default keeps it on (migrateAmoledDefault).
+    public static final BooleanSetting AMOLED_DARK_MODE = new BooleanSetting("amoled_dark_mode", FALSE, true);
+    // The accent picked in settings (#591): a color AccentPick names, a color code for Custom, or
+    // "patched" for the one picked while patching. Read as TikTok starts.
+    public static final StringSetting ACCENT_PICK = new StringSetting("accent_pick", "patched", true);
+    // The color of the red text on Lynx pages (#591), picked the same way. Read as TikTok starts.
+    public static final StringSetting LYNX_TEXT_PICK = new StringSetting("lynx_text_pick", "patched", true);
+    // The liked heart's color and the saved bookmark's (#591), picked the same way; Save color also
+    // takes "yellow", TikTok's own. Read as TikTok starts.
+    public static final StringSetting LIKE_PICK = new StringSetting("like_pick", "patched", true);
+    public static final StringSetting SAVE_PICK = new StringSetting("save_pick", "patched", true);
     // TikTok Lite only: its own dark theme, which nothing in Lite lets you pick (#543). Off leaves
     // Lite on the mode it saved, light unless something saved another.
     public static final BooleanSetting LITE_DARK_MODE = new BooleanSetting("lite_dark_mode", FALSE, true);
-    // Saved the first time a build with that switch runs (#521). For AMOLED dark theme to be
-    // picked by default its switch has to start off, or every dark mode turns black at the next
-    // update (#372), and this is what will keep it on for the people who already had it.
+    // Saved by 0.86.0 and the builds before this one each time a build with that switch ran, while
+    // the switch still started on. Nothing writes it now: migrateAmoledDefault reads it once, to
+    // keep AMOLED on for the phones that had it, and clears it (#521).
     public static final BooleanSetting AMOLED_SWITCH_BUILT_IN = new BooleanSetting(
             "amoled_switch_built_in", FALSE, false, false);
     /** Colors of Hushfeed's settings and its own pop-ups: TikTok's mode, or always dark or light (#434). */
@@ -259,6 +282,8 @@ public class Settings extends BaseSettings {
     public static final StringSetting DOWNLOAD_STICKER_FORMAT = new StringSetting("download_sticker_format", "mp4");
     /** Hushfeed's own Save media box after a received chat sticker's tap (#274). */
     public static final BooleanSetting DM_STICKER_SAVE_BOX = new BooleanSetting("dm_sticker_save_box", TRUE);
+    /** A sticker added to Saved is saved to the sticker folder as it's added (#597). */
+    public static final BooleanSetting SAVE_NEW_SAVED_STICKERS = new BooleanSetting("save_new_saved_stickers", FALSE);
     public static final BooleanSetting SAVE_PROFILE_PICTURE = new BooleanSetting("save_profile_picture", FALSE);
     /** Holding a profile picture shows it full screen with a Save button instead of saving it at once (#467). */
     public static final BooleanSetting PROFILE_PICTURE_VIEWER = new BooleanSetting("profile_picture_viewer", FALSE,
@@ -778,6 +803,11 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SEARCH_INSTEAD_OF_HOME = new BooleanSetting("search_instead_of_home", FALSE);
     /**
+     * One more bottom tab, after TikTok's last, that opens TikTok's search page (#558). Home,
+     * Friends, Inbox and Profile stay. It steps aside while Search instead of Home is on.
+     */
+    public static final BooleanSetting SEARCH_BOTTOM_TAB = new BooleanSetting("search_bottom_tab", FALSE);
+    /**
      * A long press on the Profile tab opens TikTok's Watch history (#199). Off by default: on some
      * accounts that press is TikTok's account switcher, which this takes over while it's on.
      */
@@ -913,6 +943,11 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting STORY_LOOP = new BooleanSetting("story_loop", FALSE, true);
     /** Keeps a photo story on screen until you tap or swipe; the Story controls patch. */
     public static final BooleanSetting STORY_PHOTO_HOLD = new BooleanSetting("story_photo_hold", FALSE, true);
+    /**
+     * Shows the like count under the like button on someone else's story; the Story controls
+     * patch. Read at each bind and before each frame, so no restart.
+     */
+    public static final BooleanSetting STORY_LIKE_COUNT = new BooleanSetting("story_like_count", FALSE);
     /**
      * Keeps a LIVE preview in the feed from counting down into the room; the LIVE controls patch.
      * Read each time a preview would start its countdown, so no restart.
@@ -1088,6 +1123,44 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LIVE_BUTTONS_IN_MENU = new BooleanSetting("live_buttons_in_menu", FALSE);
     /**
+     * A button in TikTok's small window for a LIVE (#554, #413): it opens Hushfeed's menu for the
+     * LIVE, or Android's share sheet with the room's link, while the LIVE keeps playing there (see
+     * {@link #LIVE_WINDOW_SHARE_OPENS}). The LIVE controls patch. Read as the window's buttons are
+     * set, so no restart. Under {@link #PICTURE_IN_PICTURE} in a build with that patch, since Home
+     * leaves a LIVE with no window while it's off (#413).
+     */
+    public static final BooleanSetting LIVE_WINDOW_SHARE = new BooleanSetting("live_window_share", FALSE, false,
+            // Not Setting.parent(PICTURE_IN_PICTURE): that switch is declared further down this
+            // file, and a static initializer can't read it yet. Named inside the methods instead.
+            new Setting.Availability() {
+                @Override public boolean isAvailable() {
+                    return !SettingsStatus.pictureInPictureEnabled || PICTURE_IN_PICTURE.savedValue();
+                }
+
+                @Override public java.util.List<Setting<?>> getParentSettings() {
+                    return SettingsStatus.pictureInPictureEnabled
+                            ? java.util.Collections.singletonList(PICTURE_IN_PICTURE)
+                            : java.util.Collections.emptyList();
+                }
+            });
+    /**
+     * What that button opens (#413): "menu", Hushfeed's menu for the LIVE with its stream and
+     * recording qualities, Record, Copy username and Share, or "sheet", the phone's share sheet.
+     * Under {@link #LIVE_WINDOW_SHARE}. Read as the button is set and pressed, so no restart.
+     */
+    public static final StringSetting LIVE_WINDOW_SHARE_OPENS = new StringSetting(
+            "live_window_share_opens", "menu", false, new Setting.Availability() {
+                @Override public boolean isAvailable() {
+                    return LIVE_WINDOW_SHARE.isAvailable() && LIVE_WINDOW_SHARE.savedValue();
+                }
+
+                @Override public java.util.List<Setting<?>> getParentSettings() {
+                    java.util.List<Setting<?>> parents = new java.util.ArrayList<>(LIVE_WINDOW_SHARE.getParentSettings());
+                    parents.add(LIVE_WINDOW_SHARE);
+                    return parents;
+                }
+            });
+    /**
      * Alerts you when your name comes up in a LIVE (#424); the LIVE controls patch. Read on each
      * message the room gets, so no restart.
      */
@@ -1121,10 +1194,35 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting ORIGINAL_AUDIO = new BooleanSetting("original_audio", FALSE);
     /**
+     * Whether TikTok's own auto dubbing preference was last turned off by {@link #ORIGINAL_AUDIO}
+     * (#463). No row of its own: it is how turning the switch off knows to turn that preference
+     * back on, rather than one that was off before. Kept out of import and export like
+     * {@link #COMMENT_TRANSLATE_BUTTON_TURNED_ON}: the preference it describes lives in TikTok's
+     * storage on one phone.
+     */
+    public static final BooleanSetting ORIGINAL_AUDIO_TURNED_DUBBING_OFF =
+            new BooleanSetting("original_audio_turned_dubbing_off", FALSE, false, false);
+    /**
      * Keeps the playing video going in a small window when the reader leaves TikTok; the
      * Picture-in-picture patch. Read as the reader leaves, so no restart.
      */
     public static final BooleanSetting PICTURE_IN_PICTURE = new BooleanSetting("picture_in_picture", FALSE);
+    /**
+     * A button in a video's small window that opens Hushfeed's menu for the video playing there,
+     * with Save video, Copy username and Share (#413). It takes Previous's place when the window
+     * holds three buttons, and the menu carries Previous; at the smallest size, where the window
+     * holds two, it sits beside play or pause and the menu carries Next too. Where Android allows
+     * more it comes as a fourth. Read as the window's buttons are set, so no restart.
+     */
+    public static final BooleanSetting PICTURE_IN_PICTURE_MENU = new BooleanSetting(
+            "picture_in_picture_menu", FALSE, false, Setting.parent(PICTURE_IN_PICTURE));
+    /**
+     * How long a LIVE has been on and how many are watching, beside its video in the small window
+     * with Ghost mode off too (#554). The window keeps only the video, so TikTok's own count goes.
+     * Read once a second while the window is up, so no restart.
+     */
+    public static final BooleanSetting LIVE_WINDOW_LINE = new BooleanSetting(
+            "live_window_line", FALSE, false, Setting.parent(PICTURE_IN_PICTURE));
     public static final BooleanSetting RESUME_VIDEO_AFTER_SCROLL = new BooleanSetting(
             "resume_video_after_scroll",
             TRUE,
@@ -1214,6 +1312,12 @@ public class Settings extends BaseSettings {
             "hold_speed_slide_axis", "sideways", false, Setting.parent(HOLD_SPEED_SLIDE));
     /** Leaves out TikTok's message when a speed is picked from the menu or locked with a hold (#248). */
     public static final BooleanSetting HIDE_SPEED_TOASTS = new BooleanSetting("hide_speed_toasts", FALSE);
+    /**
+     * Draws the prompt TikTok shows while a video is held with the pull-down lock on, a pale
+     * white pill, as the floating bar's dark see-through pill with its thin edge; the solid white
+     * it turns once letting go locks stays (#587). Read as it shows.
+     */
+    public static final BooleanSetting SEE_THROUGH_LOCK_PROMPT = new BooleanSetting("see_through_lock_prompt", FALSE);
     public static final BooleanSetting AUTO_ADVANCE = new BooleanSetting("auto_advance", FALSE, true);
     public static final IntegerSetting AUTO_ADVANCE_LIMIT = new IntegerSetting(
             "auto_advance_limit", 0, false, Setting.parent(AUTO_ADVANCE)).withRange(0, 1000);
@@ -1557,6 +1661,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting GLASS_REFRACTION = new BooleanSetting(
             "glass_refraction", FALSE, false, Setting.parent(GLASS_VIDEO_BLUR));
     /**
+     * With Liquid glass look on Android 13 and newer, lights the glass pill's rim from the top
+     * left (#573): the curve facing the light shines, the edge fades where it turns away and the
+     * far curve catches a little back, in place of the plain line that brightens toward the top.
+     * The bar's dark glass only. Read on each draw.
+     */
+    public static final BooleanSetting GLASS_EDGE_LIGHT = new BooleanSetting(
+            "glass_edge_light", FALSE, false, Setting.parent(LIQUID_GLASS_BOTTOM_BAR));
+    /**
      * With Liquid glass look, how solid the glass's tint is: "clear", "light", "standard" or
      * "frosted", which scale the tint by a half, three quarters, one and 1.35. Glass sheets and
      * menus follow it too. Read on each draw.
@@ -1649,6 +1761,22 @@ public class Settings extends BaseSettings {
     /** The two letters kept after the flag, so a flag nobody knows still names its country (#547). */
     public static final BooleanSetting REGION_FLAG_WITH_CODE = new BooleanSetting("region_flag_with_code", FALSE,
             false, Setting.parent(REGION_AS_FLAG));
+    /** How many letters a country's code shows with: TikTok's two (US), or the three ISO 3166 gives it (USA) (#592). */
+    public static final StringSetting REGION_CODE_LETTERS = new StringSetting("region_code_letters", "two");
+    private static final Setting.Availability THREE_LETTER_CODES = new Setting.Availability() {
+        @Override
+        public boolean isAvailable() {
+            return "three".equals(REGION_CODE_LETTERS.get());
+        }
+
+        @Override
+        public java.util.List<Setting<?>> getParentSettings() {
+            return Collections.singletonList(REGION_CODE_LETTERS);
+        }
+    };
+    /** Countries that keep their two letters with three picked, by either code: "FJ, PNG" (#592). */
+    public static final StringSetting REGION_CODE_KEEP_TWO = new StringSetting("region_code_keep_two", "",
+            false, THREE_LETTER_CODES);
     /** The country and the post time on a line of their own under the caption, off the creator's row (#410). */
     public static final BooleanSetting COUNTRY_DATE_UNDER_CAPTION = new BooleanSetting("country_date_under_caption", FALSE);
     /** That line's own text size in points; 0 keeps the size of the post time it carries (#500). */
@@ -1768,6 +1896,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting KEEP_CHAT_PLACE =
             new BooleanSetting("keep_chat_place", FALSE);
+    /**
+     * #594: keeps when TikTok showed people in the inbox as active, in a file on this phone only.
+     * Read each time TikTok reads a response of activity statuses. See ActivityLog.
+     */
+    public static final BooleanSetting ACTIVITY_LOG =
+            new BooleanSetting("activity_log", FALSE);
     public static final StringSetting HIDE_INBOX_CUSTOM_TITLES =
             new StringSetting("hide_inbox_custom_titles", "");
     /**
@@ -1898,6 +2032,9 @@ public class Settings extends BaseSettings {
     // Off by default: with it on, a tap in your own Liked videos, Favorites or Reposts removes
     // the video instead of opening it (#401). Read at each tap by QuickRemove.
     public static final BooleanSetting TAP_TO_REMOVE = new BooleanSetting("tap_to_remove", FALSE);
+    // Empty takes everything, as the removals did before (#598). Read by CleanupRange when a
+    // countdown starts.
+    public static final StringSetting ACCOUNT_CLEANUP_RANGE = new StringSetting("account_cleanup_range", "");
     public static final BooleanSetting CAMERA_MIC_INDICATOR = new BooleanSetting("camera_mic_indicator", FALSE);
     // On once the patch is picked, which is the opt-in. A restart, because TikTok works its
     // signature hash out once and keeps it.
@@ -1929,6 +2066,9 @@ public class Settings extends BaseSettings {
     // Edit profile or a profile is built, but the allow-list value its profile requests send is
     // snapshotted once per account and process, so a change takes a restart to reach the server.
     public static final BooleanSetting PROFILE_BACKGROUND = new BooleanSetting("profile_background", FALSE, true);
+    // Enable creator playlists (#593), in the default selection with this off. TikTok reads its
+    // playlist permission each time the profile, a video's menu or Creator tools asks, so no restart.
+    public static final BooleanSetting CREATOR_PLAYLISTS = new BooleanSetting("creator_playlists", FALSE);
     // App lock. Off until the reader turns it on, and read as each screen starts, so no restart.
     // The delay is whole minutes TikTok may spend in the background before it asks again.
     public static final BooleanSetting APP_LOCK = new BooleanSetting("app_lock", FALSE);
@@ -2197,6 +2337,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting ACCOUNT_FACTS_HIDE_NAME_CHANGE =
             new BooleanSetting("account_facts_hide_name_change", FALSE);
     public static final BooleanSetting ACCOUNT_FACTS_HIDE_PRIVATE = new BooleanSetting("account_facts_hide_private", FALSE);
+    public static final BooleanSetting ACCOUNT_FACTS_HIDE_USER_ID = new BooleanSetting("account_facts_hide_user_id", FALSE);
     public static final BooleanSetting ACCOUNT_FACTS_HIDE_SEC_UID = new BooleanSetting("account_facts_hide_sec_uid", FALSE);
     public static final BooleanSetting ACCOUNT_FACTS_HIDE_PICTURES = new BooleanSetting("account_facts_hide_pictures", FALSE);
     public static final BooleanSetting ACCOUNT_FACTS_HIDE_COVER = new BooleanSetting("account_facts_hide_cover", FALSE);
@@ -2317,16 +2458,28 @@ public class Settings extends BaseSettings {
             DOWNLOAD_PATHS_MIGRATED.save(TRUE);
         }
         migrateCaptionWeight();
+        migrateAmoledDefault();
     }
 
-    /** Called at each start of a build with AMOLED dark mode's switch in it. */
-    public static void rememberAmoledSwitchBuiltIn() {
-        if (!AMOLED_SWITCH_BUILT_IN.savedValue()) AMOLED_SWITCH_BUILT_IN.save(TRUE);
-    }
-
-    /** Whether a build with AMOLED dark mode's switch has run on this phone. */
-    public static boolean amoledSwitchWasBuiltIn() {
-        return AMOLED_SWITCH_BUILT_IN.savedValue();
+    /**
+     * AMOLED dark mode's switch started on until it was put in Morphe's default picks, and starts
+     * off now (#521). A phone where a build with the switch already ran, with the switch never
+     * turned off, had it on, so it keeps it on. One that turned it off saved that, since off
+     * wasn't the default then, and keeps it off. Once: the marker is cleared, so a switch turned
+     * off from here on, which saves nothing now that off is the default, stays off.
+     */
+    public static void migrateAmoledDefault() {
+        if (!AMOLED_SWITCH_BUILT_IN.savedValue()) return;
+        if (Setting.preferences.preferences.contains(AMOLED_DARK_MODE.key)) {
+            AMOLED_SWITCH_BUILT_IN.save(FALSE);
+            return;
+        }
+        if (!Utils.isMainProcess()) {
+            // Only the main process saves; a process started before it follows the same answer.
+            if (!AMOLED_DARK_MODE.defaultValue) BooleanSetting.privateSetValue(AMOLED_DARK_MODE, TRUE);
+            return;
+        }
+        if (AMOLED_DARK_MODE.save(TRUE)) AMOLED_SWITCH_BUILT_IN.save(FALSE);
     }
 
     /** A Normal-weight captions switch left on becomes Caption boldness's Normal, once. */

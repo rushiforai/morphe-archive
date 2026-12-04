@@ -83,6 +83,7 @@ private val LIGHT_SURFACES_V34 = mapOf(
     "backgroundPrimary" to "system_surface_container_low_light",
     "backgroundElevatedPrimary" to "system_surface_container_low_light",
     "appBackground" to "system_surface_light",
+    "gradientHeaderBackgroundStart" to "system_surface_light",
     "backgroundSecondary" to "system_surface_light",
     "backgroundTertiary" to "system_surface_light",
     "backgroundElevatedSecondary" to "system_surface_container_high_light",
@@ -97,6 +98,7 @@ private val LIGHT_SURFACES_V31 = mapOf(
     "backgroundPrimary" to "system_neutral2_100",
     "backgroundElevatedPrimary" to "system_neutral2_100",
     "appBackground" to "system_neutral2_50",
+    "gradientHeaderBackgroundStart" to "system_neutral2_50",
     "backgroundSecondary" to "system_neutral2_50",
     "backgroundTertiary" to "system_neutral2_50",
     "backgroundElevatedSecondary" to "system_neutral2_100",
@@ -113,6 +115,7 @@ private val LIGHT_SURFACES_V31 = mapOf(
  */
 private val DARK_SURFACES_V34 = mapOf(
     "appBackground" to "system_surface_dark",
+    "gradientHeaderBackgroundStart" to "system_surface_dark",
     "backgroundPrimary" to "system_surface_dark",
     "backgroundSecondary" to "system_surface_container_dark",
     "backgroundTertiary" to "system_surface_container_high_dark",
@@ -122,11 +125,13 @@ private val DARK_SURFACES_V34 = mapOf(
     "backgroundInset" to "system_surface_container_high_dark",
     "borderPrimary" to "system_surface_container_highest_dark",
     "borderOpaque" to "system_surface_container_highest_dark",
+    "gray_850" to "system_surface_container_highest_dark",
 )
 
 /** [DARK_SURFACES_V34] as the neutral tones closest to them, for Android 12 and 13. */
 private val DARK_SURFACES_V31 = mapOf(
     "appBackground" to "system_neutral1_1000",
+    "gradientHeaderBackgroundStart" to "system_neutral1_1000",
     "backgroundPrimary" to "system_neutral1_1000",
     "backgroundSecondary" to "system_neutral1_900",
     "backgroundTertiary" to "system_neutral2_800",
@@ -136,6 +141,7 @@ private val DARK_SURFACES_V31 = mapOf(
     "backgroundInset" to "system_neutral2_800",
     "borderPrimary" to "system_neutral2_700",
     "borderOpaque" to "system_neutral2_700",
+    "gray_850" to "system_neutral2_700",
 )
 
 /**
@@ -161,7 +167,9 @@ private val DARK_DIVIDERS = mapOf("border" to "system_neutral1_800")
  * extension forces on only while the setting is on; it outranks round, night and the API level, so it wins over
  * the Material You surfaces on every Android version.
  */
-private val AMOLED_SURFACES = listOf("appBackground", "backgroundPrimary", "backgroundSecondary")
+private val AMOLED_SURFACES = listOf(
+    "appBackground", "backgroundPrimary", "backgroundSecondary", "gradientHeaderBackgroundStart",
+)
 
 /**
  * The Material You colors live under the round qualifier, which the extension forces on only while the setting is
@@ -266,10 +274,10 @@ private fun Instruction.isColorLiteral() =
 
 
 /**
- * Lets the extension recolor the app, as the Material You and Pitch black switches say: each switch acts only with the
- * patch that adds it applied.
+ * Lets the extension recolor the app, as the Theme page says: Material You, a color theme and Pitch black each act
+ * only with the patch that adds it applied.
  */
-private val themeColorsPatch = patch {
+internal val themeColorsPatch = patch {
     dependsOn(materialYouResourcePatch, githubSettingsPatch)
     extendWith("extensions/extension.mpe")
 

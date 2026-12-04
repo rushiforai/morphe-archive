@@ -914,4 +914,16 @@ public class AdBlockerTest {
         assertTrue(problems.contains(Problem.BACKUPS_UNAVAILABLE));
         assertFalse(out.contains("/ads/"));
     }
+
+    @Test
+    public void theServedLineSaysWhatThePlayerWasGiven() {
+        String text = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:100\n"
+                + "#EXT-X-PROGRAM-DATE-TIME:2026-12-03T23:34:10.000Z\n#EXTINF:2.000,live\nhttps://a/1.ts\n"
+                + "#EXT-X-DISCONTINUITY\n#EXT-X-PROGRAM-DATE-TIME:2026-12-03T23:34:12.000Z\n#EXTINF:2.000,live\nhttps://a/2.ts\n"
+                + "#EXT-X-TWITCH-PREFETCH:https://a/3.ts\n";
+        String newest = java.time.Instant.parse("2026-12-03T23:34:12.000Z").atZone(java.time.ZoneId.systemDefault())
+                .toLocalTime().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss.SSS"));
+        assertEquals("numbers 100-101, newest from " + newest + ", 1 discontinuities, 1 prefetch",
+                AdBlocker.servedSummary(app.morphed.extension.twitch.hls.MediaPlaylist.parse(text, "https://a/p.m3u8")));
+    }
 }

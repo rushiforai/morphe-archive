@@ -61,6 +61,7 @@ internal object ImageNgAot {
             b.copyOfRange(0xaa7400,0xaa7400+capture().size).contentEquals(capture())
     }
     /** Only called after the branding finalizer has verified its full input hash. */
+    fun supportsUnbranded(b: ByteArray)=hash(b) in supported
     fun applyVerifiedBranding(b: ByteArray){apply(b,true)}
     fun applyUnbranded(b: ByteArray){apply(b,false)}
     private fun apply(b: ByteArray,brandingVerified: Boolean){

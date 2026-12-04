@@ -1,3 +1,33 @@
+## [0.11.1](https://github.com/stivencop-lab/PatchLab/compare/v0.11.0...v0.11.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **youtube:** restore exact Smali labels in SpoofVideoStreamsHelper ([43dfee8](https://github.com/stivencop-lab/PatchLab/commit/43dfee8d86d72704f017e8b77fd4488e9b8a61fb))
+
+## [0.11.0](https://github.com/stivencop-lab/PatchLab/compare/v0.10.1...v0.11.0) (2026-12-03)
+
+### ✨ New Features
+
+* **youtube:** fix bot-check playability, tighten feed ads, add share tracking strip and Shorts feed filter ([67b58e5](https://github.com/stivencop-lab/PatchLab/commit/67b58e509436d73bb076a14530cd3afdbc9ab744))
+
+## [0.10.1](https://github.com/stivencop-lab/PatchLab/compare/v0.10.0...v0.10.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **youtube:** execute VR stream swap past :cond_0, force ExoPlayer over Platypus SABR, and block Home/WatchNext banner ad slots ([#18](https://github.com/stivencop-lab/PatchLab/issues/18)) ([95ebb4c](https://github.com/stivencop-lab/PatchLab/commit/95ebb4cb2b8de9e62f3ecd0b49a0b9594516b82e))
+
+## [0.10.0](https://github.com/stivencop-lab/PatchLab/compare/v0.9.6...v0.10.0) (2026-12-03)
+
+### ✨ New Features
+
+* **youtube:** restore player controls/miniplayer X, fix AV1 stutters, add background/PiP, and consolidate patches ([#17](https://github.com/stivencop-lab/PatchLab/issues/17)) ([aad4442](https://github.com/stivencop-lab/PatchLab/commit/aad4442063e51b260b3a85b896e888d737ff87a9))
+
+## [0.9.6](https://github.com/stivencop-lab/PatchLab/compare/v0.9.5...v0.9.6) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **youtube:** fix video playback, ad blocking, and 2026 recap stability ([#16](https://github.com/stivencop-lab/PatchLab/issues/16)) ([d876fc5](https://github.com/stivencop-lab/PatchLab/commit/d876fc55ec62333b6c5d46b0fa0e5eccfa771bc1))
+
 ## [0.9.5](https://github.com/stivencop-lab/PatchLab/compare/v0.9.4...v0.9.5) (2026-12-02)
 
 ### 🐛 Bug Fixes

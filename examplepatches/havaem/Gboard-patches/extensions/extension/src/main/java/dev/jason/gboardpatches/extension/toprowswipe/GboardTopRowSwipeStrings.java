@@ -267,6 +267,10 @@ public final class GboardTopRowSwipeStrings {
     final String javaScriptExampleScratchpadSummary;
     final String javaScriptExampleWebhookPostTitle;
     final String javaScriptExampleWebhookPostSummary;
+    final String javaScriptExampleGeminiTitle;
+    final String javaScriptExampleGeminiSummary;
+    final String javaScriptExampleClaudeTitle;
+    final String javaScriptExampleClaudeSummary;
 
     private GboardTopRowSwipeStrings(Context context) {
         headerBadge = GboardSettingsText.get(context,
@@ -781,6 +785,14 @@ public final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_js_example_webhook_post_title);
         javaScriptExampleWebhookPostSummary = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_js_example_webhook_post_summary);
+        javaScriptExampleGeminiTitle = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_example_gemini_title);
+        javaScriptExampleGeminiSummary = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_example_gemini_summary);
+        javaScriptExampleClaudeTitle = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_example_claude_title);
+        javaScriptExampleClaudeSummary = GboardSettingsText.get(context,
+                R.string.gboard_patches_top_row_js_example_claude_summary);
     }
 
     public static GboardTopRowSwipeStrings from(Context context) {

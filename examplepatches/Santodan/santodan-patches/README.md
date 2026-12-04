@@ -14,7 +14,7 @@ https://github.com/Santodan/santodan-patches
 ## Patches
 
 <!-- PATCHES_START -->
-> **[v0.23.0](https://github.com/Santodan/santodan-patches/releases/tag/v0.23.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;43 patches total
+> **[v0.24.0](https://github.com/Santodan/santodan-patches/releases/tag/v0.24.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;45 patches total
 <details>
 <summary>📦 Car Scanner ELM OBD2&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -220,7 +220,7 @@ Metadata selection and the independent Continue Watching/library artwork switche
 </details>
 
 <details>
-<summary>📦 Pillo&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
+<summary>📦 Pillo&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
 
 Pillo's hybrid notification patch supports 0.6.27, with existing 0.6.19/0.6.20 support retained. In Pillo's Banner/Light mode, it keeps fullscreen alarms while the device is locked and uses banner notifications while the device is unlocked.
@@ -242,15 +242,16 @@ The premium patch also prevents subscription refreshes from resetting the notifi
 
 **🎯 Supported versions:**
 
-| 0.6.27 | 0.6.20 | 0.6.19 |
-| :---: | :---: | :---: |
+| 0.6.30 | 0.6.27 |
+| :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [Pillo - Export weight history to JSON](#pillo-export-weight-history-to-json) | Adds an Export weights button to Pillo's Weight > Add record screen that saves the selected profile's weight history to a JSON file ({"weights":[{"date":<epoch ms>,"weight":<kg>}]}), the format the Simple Weight Tracker importer reads. Epoch seconds and pounds are converted to epoch milliseconds and kilograms. For Pillo 0.6.30 and 0.6.27. |  |
 | [Pillo - Hybrid Lock-Screen Notifications](docs/Pillo627.md) | Use fullscreen alarms while the phone is locked and banner notifications while it is unlocked. Select Pillo's Banner/Light notification mode. |  |
 | [Pillo - Import weight history from JSON](docs/PilloWeightImport.md) | Adds a native Import weights JSON button above Skip in Weight > Add record. Imports SWT backup weights with their dates into the selected profile, with kg/lb selection and duplicate skipping. |  |
 | [Pillo - Local backup and restore](docs/PilloLocalBackup.md) | Adds local-file export and restore of Pillo's database, settings and app-managed files, without Google sign-in. Restore replaces current data, keeps a recovery backup and restarts Pillo. |  |
-| [Pillo - Premium and ad-free](docs/Pillo627.md) | Enables premium and ad-free state through Pillo's native subscription setters. For 0.6.27; select instead of an external Unlock Premium patch. |  |
+| [Pillo - Premium and ad-free](docs/Pillo627.md) | Enables premium and ad-free state through Pillo's native subscription setters. For 0.6.30 and 0.6.27; select instead of an external Unlock Premium patch. |  |
 | [Pillo - Weight change summaries](docs/PilloWeightSummary.md) | Adds signed Total weight change, an All default filter, a selectable comparison date, and Last 30 days / Last 15 days / Change summaries using full profile history. |  |
 | [Pillo - Weight in Progress](docs/PilloProgressWeight.md) | Shows the native weight graph, weight-change summaries and dated record list below the existing Progress calendar. Includes Weight change summaries. |  |
 
@@ -274,7 +275,7 @@ The premium patch also prevents subscription refreshes from resetting the notifi
 </details>
 
 <details>
-<summary>📦 Simple Weight Tracker&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<summary>📦 Simple Weight Tracker&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -284,6 +285,7 @@ The premium patch also prevents subscription refreshes from resetting the notifi
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [Simple Weight Tracker - Import weights from JSON](#simple-weight-tracker-import-weights-from-json) | Adds an Import weights button to the Records screen that reads a weights JSON ({"weights":[{"date":<epoch ms>,"weight":<kg>}]}) and inserts the records into Simple Weight Tracker, skipping timestamps that already exist. Verified bytecode target: Simple Weight Tracker 4.0.0. |  |
 | [Simple Weight Tracker - Unlock premium](#simple-weight-tracker-unlock-premium) | Unlock Simple Weight Tracker premium features locally and remove the purchase prompts by forcing the native entitlement gates to report an active subscription. Verified bytecode target: Simple Weight Tracker 4.0.0. Native billing and cache paths are left intact. |  |
 
 </details>

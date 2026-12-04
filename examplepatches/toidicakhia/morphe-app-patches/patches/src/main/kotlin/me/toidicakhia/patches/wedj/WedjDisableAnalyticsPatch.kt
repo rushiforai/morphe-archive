@@ -8,8 +8,7 @@ import me.toidicakhia.patches.shared.Constants.WEDJ_COMPATIBILITY
 @Suppress("unused")
 val wedjDisableAnalyticsPatch = bytecodePatch(
     name = "Disable analytics / telemetry",
-    description = "Stops WeDJ's Mobylog tracking client from uploading playback, " +
-        "device-connection and startup app-check events.",
+    description = "Stops WeDJ's Mobylog tracker from uploading usage events.",
     default = true
 ) {
     compatibleWith(WEDJ_COMPATIBILITY)

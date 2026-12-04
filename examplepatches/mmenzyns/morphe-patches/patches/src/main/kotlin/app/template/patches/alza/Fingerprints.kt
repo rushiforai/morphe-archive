@@ -138,3 +138,45 @@ object AlzeeButtonSettingsFingerprint : Fingerprint(
         "button_visibility_key" in strings && "isMagicButtonHideEnabled" in strings
     }
 )
+
+private fun com.android.tools.smali.dexlib2.iface.Method.stringLiterals(): List<String> =
+    implementation?.instructions?.mapNotNull { inst ->
+        ((inst as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
+    } ?: emptyList()
+
+/** Splash screen setup: picks the seasonal CustomSplash when remote "isChristmasModeEnabled" is on. */
+object ChristmasSplashFingerprint : Fingerprint(
+    returnType = "V",
+    custom = { method, _ ->
+        val strings = method.stringLiterals()
+        "isChristmasModeEnabled" in strings && "keepSplashScreen" in strings
+    }
+)
+
+/** Compose MotionDurationScale.scaleFactor getter (reads system animator_duration_scale). */
+object MotionDurationScaleFingerprint : Fingerprint(
+    returnType = "F",
+    parameters = emptyList(),
+    custom = { method, _ ->
+        "MotionDurationScale scale factor requested before recomposer loop start" in method.stringLiterals()
+    }
+)
+
+/** Alza's referral share settings store (key "productDetailReferralShare"), constructor. */
+object ReferralSettingsStoreInitFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { inst ->
+            ((inst as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference)
+                ?.string == "productDetailReferralShare"
+        } == true
+    }
+)
+
+object ReferralShareParamsGetShareUrlFingerprint : Fingerprint(
+    definingClass = "Lcz/alza/base/lib/product/detail/model/referralshare/data/ProductDetailReferralShareParams;",
+    name = "getShareUrl",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList()
+)

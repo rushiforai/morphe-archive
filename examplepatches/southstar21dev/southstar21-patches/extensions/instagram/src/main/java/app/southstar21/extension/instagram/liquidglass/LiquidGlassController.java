@@ -61,6 +61,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private int appliedPadLeft = -1, appliedPadTop = -1, appliedPadRight = -1, appliedPadBottom = -1;
     private int basePadLeft, basePadTop, basePadRight, basePadBottom;
     private int appliedForWidth = -1;
+    /** How much taller than Instagram's the pill was made when the padding was last applied. */
+    private int appliedGrow = -1;
+    /** The side padding of Instagram's that the padding was last applied with (see sidePadding). */
+    private int keptPadLeft = -1, keptPadRight = -1;
     /** The NavbarStyle version the geometry and shadow were last applied for. */
     private int appliedStyleVersion = -1;
     /** Driving a preview in the settings rather than Instagram's bar. */
@@ -247,13 +251,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
             if (reelsBlur != null) {
                 try {
-                    boolean on = !solid && isBarShown() && isReelsSelected();
+                    // Slid off by another patch (HushGram's Hide the tab bar on Reels), the reels still
+                    // fill the screen and shrink above sheets; only the strip under the bar goes.
+                    boolean slidOff = isBarSlidOff();
+                    boolean on = !solid && (isBarShown() || slidOff) && isReelsSelected();
                     ViewGroup parent = (ViewGroup) bar.getParent();
                     parent.getLocationInWindow(location);
                     // A little above the pill, from its layout position: the bar shrinking while
                     // scrolling mustn't move the strip or the caption above it.
                     int stripTop = location[1] + bar.getTop() + Math.round(glass.getPill().top) - dp(REELS_STRIP_ABOVE_PILL_DP);
-                    reelsBlur.onPreDraw(on, stripTop);
+                    reelsBlur.onPreDraw(on, slidOff ? -1 : stripTop);
                     // The bar goes with the reel's own UI while the reel is small above a sheet.
                     float alpha = 1f - reelsBlur.smallReel();
                     if (bar.getAlpha() != alpha) bar.setAlpha(alpha);
@@ -403,7 +410,33 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private void captureForeignBackground() {
         Drawable bg = bar.getBackground();
         if (bg == null || bg == glass) return;
+        // Another patch's drawable wrapped round ours isn't Instagram changing its colors: keep the hint.
+        if (wrapsGlass(bg)) return;
         glass.setHostColorHint(bg instanceof ColorDrawable ? ((ColorDrawable) bg).getColor() : null);
+    }
+
+    /**
+     * Whether {@code bg} is another patch's drawable holding our glass, like HushGram's Blur the bars
+     * around a reel, which puts the reel under the bar on Reels and keeps the background it covered.
+     * Read as Instagram's, it dropped the black Reels hint and the bar went light in light mode.
+     */
+    private boolean wrapsGlass(Drawable bg) {
+        String name = bg.getClass().getName();
+        // Never dig through Android's or Instagram's own drawables.
+        if (name.startsWith("android.") || name.startsWith("X.")) return false;
+        try {
+            for (Class<?> c = bg.getClass(); c != null && c != Drawable.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                            || !Drawable.class.isAssignableFrom(field.getType())) continue;
+                    field.setAccessible(true);
+                    if (field.get(bg) == glass) return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Can't tell: read it as Instagram's.
+        }
+        return false;
     }
 
     /** Clearer glass over Reels or not, for the settings preview; null to follow Instagram. */
@@ -468,12 +501,26 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         ViewGroup.LayoutParams lp = bar.getLayoutParams();
         // A height we didn't set is Instagram's own: the base everything is added to.
         if (lp != null && lp.height > 0 && lp.height != appliedHeight) baseHeight = lp.height;
+        int empty = emptyAboveTabs();
         // Grow the bar until the pill (the bar less its bottom padding) is the chosen height. A
         // bar that wraps its content grows through the padding alone, from Android's 48dp.
-        int pillBase = baseHeight > 0 ? baseHeight - basePadBottom : dp(48);
+        int pillBase = baseHeight > 0 ? baseHeight - empty - basePadBottom : dp(48);
         int grow = Math.max(0, dp(style.heightDp) - pillBase);
+        // The padding centers the tabs in what we grew: Instagram changing the height alone
+        // (it does on page switches) needs it again.
+        if (grow != appliedGrow) {
+            appliedGrow = grow;
+            appliedForWidth = -1;
+        }
+        int padLeft = sidePadding(basePadLeft, true);
+        int padRight = sidePadding(basePadRight, false);
+        if (padLeft != keptPadLeft || padRight != keptPadRight) {
+            keptPadLeft = padLeft;
+            keptPadRight = padRight;
+            appliedForWidth = -1;
+        }
         if (lp != null && lp.height > 0) {
-            int want = baseHeight + gap + grow;
+            int want = baseHeight - empty + gap + grow;
             if (lp.height != want) {
                 lp.height = want;
                 appliedHeight = want;
@@ -491,20 +538,68 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
         int side = dp(style.sideMarginDp);
         int maxPill = dp(MAX_PILL_WIDTH_DP);
-        int usable = width - basePadLeft - basePadRight;
+        int usable = width - padLeft - padRight;
         if (usable - 2 * side > maxPill) side = (usable - maxPill) / 2;
 
         int inner = dp(style.tabInsetDp);
-        appliedPadLeft = basePadLeft + side + inner;
+        appliedPadLeft = padLeft + side + inner;
         appliedPadTop = basePadTop + grow / 2;
-        appliedPadRight = basePadRight + side + inner;
+        appliedPadRight = padRight + side + inner;
         appliedPadBottom = basePadBottom + gap + (grow - grow / 2);
         appliedForWidth = width;
 
-        glass.setPillInsets(basePadLeft + side, basePadRight + side, basePadBottom + gap);
+        glass.setPillInsets(padLeft + side, padRight + side, basePadBottom + gap);
         bar.setPadding(appliedPadLeft, appliedPadTop, appliedPadRight, appliedPadBottom);
         relaidOut = true;
         bar.invalidateOutline();
+    }
+
+    /**
+     * How much of Instagram's side padding to keep: only what keeps the tabs clear of the system
+     * bars and the display cutout (in landscape). The newer floating bar (rolled out server side)
+     * also pads each side by 24dp for its own pill, and on top of the Side margin that made ours
+     * 48dp narrower than it was with the full width bar. Never more than Instagram's padding.
+     */
+    private int sidePadding(int base, boolean left) {
+        if (base <= 0) return base;
+        android.view.WindowInsets insets = bar.getRootWindowInsets();
+        // Not attached yet: keep Instagram's padding until the insets are known.
+        if (insets == null) return base;
+        int inset;
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            android.graphics.Insets i = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            inset = left ? i.left : i.right;
+        } else {
+            inset = left ? insets.getSystemWindowInsetLeft() : insets.getSystemWindowInsetRight();
+        }
+        bar.getLocationInWindow(location);
+        int edge = left ? location[0] : bar.getRootView().getWidth() - (location[0] + bar.getWidth());
+        return Math.min(base, Math.max(0, inset - edge));
+    }
+
+    /**
+     * Room in Instagram's own bar height that no tab fills. The newer floating bar (rolled out
+     * server side) is taller than its tabs, 8dp more on most pages than on Reels, and keeps them
+     * at the bottom. Counted as part of the pill, that room pushed the tabs below its center
+     * everywhere but Reels, and a low Height setting couldn't shrink the pill past it. 0 until
+     * the tabs are measured, and for a bar whose tabs fill it.
+     */
+    private int emptyAboveTabs() {
+        if (baseHeight <= 0) return 0;
+        int tallest = 0;
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (child.getVisibility() == View.GONE) continue;
+            int height = child.getMeasuredHeight();
+            if (child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) child.getLayoutParams();
+                height += lp.topMargin + lp.bottomMargin;
+            }
+            tallest = Math.max(tallest, height);
+        }
+        int room = baseHeight - basePadTop - basePadBottom;
+        return tallest > 0 && tallest < room ? room - tallest : 0;
     }
 
     /**
@@ -524,6 +619,15 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private boolean isBarShown() {
         return bar.getVisibility() == View.VISIBLE && bar.getHeight() > 0
                 && bar.getTranslationY() < bar.getHeight();
+    }
+
+    /**
+     * The bar is there but slid all the way off the screen, as other patches hide it. Instagram
+     * hides it itself by taking it away (gone), as over a reel opened from a post.
+     */
+    private boolean isBarSlidOff() {
+        return bar.getVisibility() == View.VISIBLE && bar.getHeight() > 0
+                && bar.getTranslationY() >= bar.getHeight();
     }
 
     private boolean isReelsSelected() {

@@ -38,7 +38,7 @@
 The bundle summary below is refreshed automatically by the release workflow.
 
 <!-- PATCHES_START -->
-> **[v2.16.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;46 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.16.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.16.0/patches-2.16.0.mpp)**
+> **[v2.17.0](https://github.com/ginDoki19/GinArena-patch/releases/tag/v2.17.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[⬇️ Download patches-2.17.0.mpp](https://github.com/ginDoki19/GinArena-patch/releases/download/v2.17.0/patches-2.17.0.mpp)**
 <details>
 <summary>📦 1DM&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
@@ -247,6 +247,23 @@ The bundle summary below is refreshed automatically by the release workflow.
 </details>
 
 <details>
+<summary>📦 Quick Rename&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 7.3 |
+| :---: |
+| APKCube bundles (armeabi-v7a 32-bit & arm64-v8a 64-bit), build 73 — dex byte-identical across ABIs (verified af9bde46/f71c0100) |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Neutralize Quick Rename Pairip license check](#neutralize-quick-rename-pairip-license-check) | No-ops the Pairip Play licence check and kills every exit path (paywall/error doors, System.exit action, 30-scheduled shutdown) so the re-signed build boots and runs. Mirrors the audited community PairIP bypass. |  |
+| [Unlock Quick Rename Pro](#unlock-quick-rename-pro) | Forces the DataStore-backed Pro entitlement flow (pro_owned \|\| reviewer_pro) to always resolve true, unlocking Smart Rename and every Pro-gated feature without touching the billing stack. |  |
+
+</details>
+
+<details>
 <summary>📦 Xodo PDF&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -298,7 +315,7 @@ The bundle summary below is refreshed automatically by the release workflow.
 <!-- PATCHES_END -->
 
 <details>
-<summary><b>🗺️ Supported Apps at a Glance</b> — 14 apps, exact target builds &amp; input formats</summary>
+<summary><b>🗺️ Supported Apps at a Glance</b> — 15 apps, exact target builds &amp; input formats</summary>
 <br>
 
 | App | Package | Target Version (Build) | Input Format |
@@ -311,6 +328,7 @@ The bundle summary below is refreshed automatically by the release workflow.
 | **AdGuard Mini** | `com.adguard.android.contentblocker` | `3.1.1` (`30705001`) | Universal APK |
 | **APK Decompiler** | `com.apktools.app.decompile` | `4.12.0` (`4120`), `5.0.4` (`5004`) | Standalone APK |
 | **Xodo PDF** | `com.xodo.pdf.reader` | `11.4.0` (`111040001` 32-bit / `211040001` 64-bit) | Standalone APK (`armeabi-v7a` / `arm64-v8a`, separate builds) |
+| **Quick Rename** | `com.krepelstudio.quickrename` | `7.3` (`73` 32-bit / `73` 64-bit) | Standalone APK bundle via APKCube (`armeabi-v7a` / `arm64-v8a`) |
 | **CRICFy TV** | `com.cricfytv.sports` | `7.5` (`55`) | Universal APK |
 | **CricZ TV** | `com.pro.cricztv` | `7.3` (`10`) | Universal APK |
 | **CrexiFy TV** | `com.crexify.tv` | `4.5` (`12`) | Universal APK |
@@ -720,6 +738,30 @@ This patch also neuters Xodo's hidden self-verification (`XodoVerificationHelper
 | Stock Download | [Google Play — Xodo PDF Reader &amp; Editor](https://play.google.com/store/apps/details?id=com.xodo.pdf.reader) serves the build matching your device; per-ABI APKs are also on APK mirror sites — verify the build number: `111040001` (32-bit) / `211040001` (64-bit) |
 | Audited Builds | 32-bit SHA-256 `7e55f9262ed74aaf80e2ca8a211275411d6f2fba59184f64094ad0471c5b8cf6` · 64-bit SHA-256 `d68fbbb444dbe221df4add208d7c17f7624e1758f8c6eaf19d6e008cb8f2a8b3` |
 | Signing Cert SHA-256 | `4b64ff7b9eabd688754309e19167b3db49cd327577f37081c9bcbf19deab10a3` (identical in both builds) |
+
+</details>
+
+<details>
+<summary><b>📦 Quick Rename</b> (<code>7.3</code>, 32-bit &amp; 64-bit) — Pro unlock, Pairip licence neuter &amp; stock APKs</summary>
+<br>
+
+Makes **Quick Rename 7.3** (`com.krepelstudio.quickrename`) fully Pro — including **Smart Rename**, which runs fully on-device via ML Kit OCR — with no licence redirect. The app ships the Pairip licence-check tier only (no signature check, no VM), and its sole Java trigger is `attachBaseContext → checkLicense`.
+
+#### Neutralize Quick Rename Pairip license check
+
+*On by default.* No-ops the Pairip Play licence check and kills every exit path — the paywall/error activity doors (including the `PendingIntent.send` paywall launcher), the licensing-service bind/response chain, the AIDL response listener, the delayed re-check scheduler, the trial doors, and every close-app helper (`System.exit` action, 30-second shutdown scheduler, `closeApp`/`exitApp`/`closeAllTasks`). `LicenseActivity` becomes a shell (`onStart` = super + `finish`), so nothing renders no matter what fires it — 30 guard heads total, every one verified after writing, and the patch fails closed on any SDK layout drift. The app itself boots stock.
+
+#### Unlock Quick Rename Pro
+
+*On by default.* Forces the single DataStore-backed Pro entitlement flow — `pro_owned || reviewer_pro` inside the obfuscated reader state machine — to always resolve `true` by NOPing its final branch, matched by a six-instruction pattern that fails closed on any drift. The emitted boolean feeds `RenamePickUiState.isPro`, so every Pro and Smart-Rename gate unlocks; the Play Billing stack stays stock and truthful (Pro simply always resolves to owned). The write-only `is_pro` migration key and the unused `pro_debug_override` developer key are left untouched.
+
+**32-bit &amp; 64-bit:** Quick Rename 7.3 ships two per-ABI bundles of this release — `armeabi-v7a` 32-bit and `arm64-v8a` 64-bit (both versionCode `73`). Their dex bytecode is byte-identical (verified bundle-by-bundle: same `base.apk`, same patched dex `8de592bd…`), so this one patch covers both — pick the bundle matching your device's architecture.
+
+| Field | Value |
+|---|---|
+| Package & Targets | `com.krepelstudio.quickrename` — **7.3** (versionCode `73`), both ABIs: 32-bit `armeabi-v7a` &amp; 64-bit `arm64-v8a`, Android 10+ |
+| Stock Download | Fetched through [APKCube](https://apkcube.com/): search for **Quick Rename**, pick version **7.3**, and download the bundle matching your device — `armeabi_v7a` is the 32-bit build, `arm64_v8a` is the 64-bit build (both are versionCode `73`) |
+| Signing Cert SHA-256 | `d77177c55219ffabc4299f69adcbabaf0660fa99e87b8a539e490fb9cc351298` (Google Play signing, identical in both bundles) |
 
 </details>
 

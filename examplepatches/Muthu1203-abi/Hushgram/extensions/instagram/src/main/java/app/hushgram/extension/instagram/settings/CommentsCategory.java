@@ -8,6 +8,7 @@ package app.hushgram.extension.instagram.settings;
 
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.skipLanguagesRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
 
 import android.content.Context;
@@ -30,7 +31,9 @@ final class CommentsCategory {
         if (build.contains(PatchFamily.COMMENT_COPY) || build.contains(PatchFamily.COMMENT_PHOTO)
                 || build.contains(PatchFamily.HIDE_COMMENTS) || build.contains(PatchFamily.COMMENT_EMOJI_ROW)
                 || build.contains(PatchFamily.COMMENT_KEYBOARD) || build.contains(PatchFamily.COMMENT_GIFS)
-                || build.contains(PatchFamily.COMMENT_SEARCH)) {
+                || build.contains(PatchFamily.COMMENT_SEARCH) || build.contains(PatchFamily.COMMENT_PHOTO_BACK)
+                || build.contains(PatchFamily.COMMENT_TAP_REPLY) || build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)
+                || build.contains(PatchFamily.COMMENT_PHOTO_ZOOM) || build.contains(PatchFamily.COMMENT_TRANSLATE)) {
             PreferenceCategory comments = category(screen, L10n.t("Comments"), SettingsIcons.COMMENTS,
                     L10n.t("Copy, save or hide comments."));
             if (build.contains(PatchFamily.COMMENT_COPY)) {
@@ -43,6 +46,12 @@ final class CommentsCategory {
                 if (PatchFamily.commentAuthorInBuild()) {
                     comments.addPreference(toggle(context, Settings.COPY_COMMENT_AUTHORS, L10n.t("Copy the commenter's username"),
                             L10n.t("Adds Copy username to a selected comment's menu, for the account that wrote it.")));
+                    comments.addPreference(toggle(context, Settings.COMMENT_MENU_PROFILE, L10n.t("View the commenter's profile"),
+                            L10n.t("Adds View profile to a selected comment's menu, for the account that wrote it.")));
+                    if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
+                        comments.addPreference(toggle(context, Settings.COMMENT_MENU_TRANSLATE, L10n.t("Translate from a comment's menu"),
+                                L10n.t("Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.")));
+                    }
                 }
             }
             if (build.contains(PatchFamily.COMMENT_PHOTO)) {
@@ -59,6 +68,10 @@ final class CommentsCategory {
                 if (PatchFamily.commentGifPickInBuild()) {
                     comments.addPreference(toggle(context, Settings.SEND_SAVED_GIFS, L10n.t("Send saved GIFs as GIFs"),
                             L10n.t("A comment GIF you saved with Save comment photo, picked from your gallery in the comment box, goes up right away as the same GIF, animated. Other pictures go up as before.")));
+                }
+                if (PatchFamily.commentGifFavoritesInBuild()) {
+                    comments.addPreference(toggle(context, Settings.FAVORITE_COMMENT_GIFS, L10n.t("Favorite comment GIFs"),
+                            L10n.t("A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.")));
                 }
             }
             if (build.contains(PatchFamily.HIDE_COMMENTS)) {
@@ -83,6 +96,10 @@ final class CommentsCategory {
                     comments.addPreference(toggle(context, Settings.HIDE_COMMENT_ABOUT_BUTTON, L10n.t("Hide the (i) button in comments"),
                             L10n.t("Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.")));
                 }
+                if (PatchFamily.commentFacebookRowInBuild()) {
+                    comments.addPreference(toggle(context, Settings.HIDE_COMMENT_FACEBOOK_ROW, L10n.t("Hide comments from Facebook"),
+                            L10n.t("Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.")));
+                }
                 comments.addPreference(onFlip(toggle(context, Settings.HIDE_COMMENT_BOX, L10n.t("Hide the comment box"),
                         L10n.t("Takes the comment box, with your picture and Post, off the bottom of a post's or reel's comments. Turn it off when you want to comment.")),
                         CommentBox::switchChanged));
@@ -99,6 +116,29 @@ final class CommentsCategory {
                 comments.addPreference(toggle(context, Settings.COMMENT_KEYBOARD_DOWN, L10n.t("Open comments without the keyboard"),
                         L10n.t("Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.")));
             }
+            if (build.contains(PatchFamily.COMMENT_PHOTO_BACK)) {
+                comments.addPreference(toggle(context, Settings.COMMENT_PHOTO_BACK, L10n.t("Back closes the comment photo"),
+                        L10n.t("Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_TAP_REPLY)) {
+                comments.addPreference(toggle(context, Settings.COMMENT_TAP_NO_REPLY, L10n.t("Don't reply on comment tap"),
+                        L10n.t("Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_GIF_FULL_SCREEN)) {
+                comments.addPreference(toggle(context, Settings.COMMENT_GIF_FULL_SCREEN, L10n.t("Open comment GIFs full screen"),
+                        L10n.t("Tapping a GIF in a comment opens it full screen instead of starting a reply.")));
+                comments.addPreference(toggle(context, Settings.SHOW_FULL_SCREEN_GIF_NAMES, L10n.t("Name on full screen GIFs"),
+                        L10n.t("A GIF you open full screen shows its name under it, with Copy name.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_PHOTO_ZOOM)) {
+                comments.addPreference(toggle(context, Settings.ZOOM_COMMENT_PHOTOS, L10n.t("Zoom comment photos"),
+                        L10n.t("Tapping a photo in a comment opens it full screen, where you can zoom in.")));
+            }
+            if (build.contains(PatchFamily.COMMENT_TRANSLATE)) {
+                comments.addPreference(toggle(context, Settings.AUTO_TRANSLATE_COMMENTS, L10n.t("Translate comments automatically"),
+                        L10n.t("Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.")));
+                comments.addPreference(skipLanguagesRow(context));
+            }
             if (build.contains(PatchFamily.COMMENT_GIFS)) {
                 comments.addPreference(onFlip(toggle(context, Settings.HIDE_COMMENT_GIFS, L10n.t("Hide GIFs in comments"),
                         L10n.t("Takes GIFs and stickers out of comments, and the GIF button off the comment box. A comment with words keeps them. One that's only a GIF goes, along with its replies.")),
@@ -107,6 +147,8 @@ final class CommentsCategory {
             if (build.contains(PatchFamily.COMMENT_SEARCH)) {
                 comments.addPreference(toggle(context, Settings.COMMENT_SEARCH, L10n.t("Search comments"),
                         L10n.t("Adds a search box above a post's comments. Type a word or a name and the comments scroll to the next one that has it. Replies you haven't opened aren't searched.")));
+                comments.addPreference(toggle(context, Settings.COMMENT_KEEP_PLACE, L10n.t("Keep your place in comments"),
+                        L10n.t("Opening the same post's or reel's comments again takes you back to where you left off in them.")));
             }
         }
     }

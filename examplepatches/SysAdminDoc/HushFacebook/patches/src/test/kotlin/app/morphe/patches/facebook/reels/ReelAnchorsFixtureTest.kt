@@ -17,7 +17,6 @@ import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.shared.redexOriginalName
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -66,7 +65,7 @@ class ReelAnchorsFixtureTest {
      * picks over the plain query's, and 587's `$2` (arm64 LX/0CT7;) hands a lambda the plain or XAR
      * query beside the MFC `$1` (LX/0WKq;), with no query name of its own (#464).
      */
-    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2)
+    private val hotCommentRunnables = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
     /** One pass over the bundle for everything but the Follow getter's readers. */
     private fun scan(bundle: File): Found {
@@ -144,7 +143,7 @@ class ReelAnchorsFixtureTest {
 
     @Test
     fun `every declared build has each anchor once, with registers for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -195,6 +194,8 @@ class ReelAnchorsFixtureTest {
                         "588.0.0.42.55 armeabi-v7a" to "LX/09w8;:56:A08 LX/09w8;:57:A0f",
                         // Its Android 9 build keeps them apart, the second flag read in a lambda's invoke as on 586's.
                         "588.0.0.42.55 arm64-v8a-minapi28-storeless" to "LX/0A0p;:85:A09 LX/0A0s;:68:invoke",
+                        // 589 keeps both in one lambda class too.
+                        "589.0.0.103.55 arm64-v8a" to "LX/06rn;:60:A0X LX/06rn;:61:A0W",
                     )["$version $abi"]
                     assertEquals(name, pinned, follow.flags.joinToString(" ") { "${it.lambda}:${it.key}:${it.reader.name}" })
                 } else {
@@ -229,7 +230,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build's author row asks one Follow check, with a local for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -267,7 +268,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build has one Reels tab audio line row, with a local for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -292,7 +293,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build has one Made with Edits line, with a local for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -321,7 +322,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build has one reel attribution list, with a local for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         val footersRead = mutableListOf<String>()
@@ -369,7 +370,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build words a reel's AI label in one method, and its words go through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val declutter = "$EXTENSION_PACKAGE/reels/ReelDeclutter;"
         val checked = mutableSetOf<String>()
@@ -434,7 +435,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build asks one builder for a reel's AI content button, and its answer goes through the extension`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val hook = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->hideAiLabelButton(Ljava/lang/Object;)Z"
         val extension = ExtensionDex.classDef("$EXTENSION_PACKAGE/reels/ReelDeclutter;")
@@ -540,7 +541,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build has one Made with Edits pill check, with a local for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {
@@ -571,7 +572,7 @@ class ReelAnchorsFixtureTest {
      */
     @Test
     fun `every declared build has one feed video chip row, with a free register for its hook`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableMapOf<String, String>()
         for (version in versions) {

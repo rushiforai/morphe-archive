@@ -21,6 +21,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
+import app.morphe.patches.tiktok.misc.settings.isTikTokLite
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.misc.theme.declaredVersions
 import app.morphe.patches.tiktok.shared.guardAtEntry
@@ -114,6 +115,45 @@ internal fun MutableMethod.injectDownloadNameHook(pathField: FieldReference, awe
     )
 }
 
+/** The extension call that names the folder a photo post video's gallery copy really went to. */
+internal const val GALLERY_VIDEO_FOLDER =
+    "$EXTENSION_CLASS_DESCRIPTOR->galleryVideoFolder(Ljava/lang/String;)Ljava/lang/String;"
+
+/**
+ * Where the gallery copy step of TikTok's photo post video keeps the folder it looks in (#605):
+ * the move-result-object of its first call that takes nothing and returns a String, TikTok's
+ * DCIM/Camera path. Throws when there's none or when something jumps to right after it.
+ */
+internal fun planGalleryFolderLook(method: MutableMethod): Int {
+    val instructions = method.implementation?.instructions?.toList()
+        ?: throw PatchException("Downloads: ${method.definingClass} has no code.")
+    val call = instructions.indexOfFirst { instruction ->
+        instruction.opcode == Opcode.INVOKE_STATIC && instruction.getReference<MethodReference>()?.let {
+            it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
+        } == true
+    }
+    val kept = call + 1
+    if (call < 0 || kept >= instructions.size || instructions[kept].opcode != Opcode.MOVE_RESULT_OBJECT) {
+        throw PatchException("Downloads: the photo post video's gallery copy no longer asks for its folder.")
+    }
+    if (kept + 1 < instructions.size && instructions[kept + 1].location.labels.isNotEmpty()) {
+        throw PatchException("Downloads: something in the photo post video's gallery copy jumps past its folder.")
+    }
+    return kept
+}
+
+/** The extension turns TikTok's DCIM/Camera into the video folder, in the register it's kept in. */
+internal fun MutableMethod.lookInVideoFolderAt(kept: Int) {
+    val folder = getInstruction<OneRegisterInstruction>(kept).registerA
+    addInstructions(
+        kept + 1,
+        """
+            invoke-static/range { v$folder .. v$folder }, $GALLERY_VIDEO_FOLDER
+            move-result-object v$folder
+        """,
+    )
+}
+
 /**
  * Checks the four instructions the download path redirect is about to delete.
  *
@@ -161,16 +201,24 @@ private fun MutableMethod.checkCameraPathRun(fieldIndex: Int) {
 val downloadsPatch = bytecodePatch(
     name = "Downloads",
     description = "Saves videos and photos without TikTok's watermark, even when the creator " +
-        "turned downloads off. You can also choose the folders and file names. On by default. " +
-        "Turn it off in Hushfeed settings > Downloads.",
+        "turned downloads off. You can also choose the folders and file names. In TikTok Lite, " +
+        "Lite's own save works on those videos too, and its copies come without the watermark. " +
+        "On by default. Turn it off in Hushfeed settings > Downloads.",
     default = true,
 ) {
     category("Downloads")
     dependsOn(settingsPatch, sharedExtensionPatch)
 
-    compatibleWith(*AppCompatibilities.tiktok())
+    compatibleWith(*AppCompatibilities.tiktokAndLite())
 
     execute {
+        // Lite has none of the downloader hooks below (#588): its permissions are opened where
+        // they're read, and its page holds Remove watermark alone.
+        if (isTikTokLite(packageMetadata.packageName)) {
+            openDownloadsOnLite()
+            return@execute
+        }
+
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableDownload()V",
@@ -304,6 +352,9 @@ val downloadsPatch = bytecodePatch(
         // the Saved stickers list bridged into SavedStickerSaves, the start of its add to Saved
         // (which every Save sticker runs, a comment's too) handed the sticker's id, and its
         // repository's add (which Create and Photo to sticker also run) handed the new sticker.
+        // Where TikTok's chat module does the add, in code the patch never sees, the sticker
+        // store's front in the app's own code hands the sticker over instead, and with Log
+        // diagnostics on each sticker request is logged with the code that sent it.
         // All are found before any goes in. Required where SavedStickerSavesAnchorsTest holds
         // them, left out with a note anywhere else, and then the two rows stay hidden.
         val savedStickers = try {
@@ -311,8 +362,9 @@ val downloadsPatch = bytecodePatch(
                 fingerprint.method to (savedStickerAddStart(fingerprint.originalMethod)
                     ?: throw PatchException("Downloads: the add to Saved lost its sticker parameters"))
             }
+            val ends = listOf(SavedStickerStoreFrontFingerprint.method, RetrofitInvokeFingerprint.method)
             Triple(savedStickerRead(StickerApiGetterFingerprint.originalMethod, classDefBy(STICKER_API)),
-                SavedStickerAddFingerprint.method, addStart)
+                listOf(SavedStickerAddFingerprint.method) + ends, addStart)
         } catch (problem: Exception) {
             if (packageMetadata.versionName in declaredVersions()) throw problem
             println("[Downloads] Left out saving saved stickers on ${packageMetadata.versionName}: ${problem.message}")
@@ -320,7 +372,10 @@ val downloadsPatch = bytecodePatch(
         }
         if (savedStickers != null) {
             mutableClassDefBy(SAVED_STICKER_SAVES).swapSavedStickerStubs(savedStickers.first)
-            savedStickers.second.addSavedStickerHook()
+            val (repositoryAdd, storeFront, requests) = savedStickers.second
+            repositoryAdd.addSavedStickerHook()
+            storeFront.addSavedStickerStoreFrontHook()
+            requests.addStickerRequestLog()
             savedStickers.third.let { (method, start) -> method.addSavedStickerAddStartHook(start) }
             SettingsStatusLoadFingerprint.method.addInstruction(
                 0,
@@ -556,6 +611,10 @@ val downloadsPatch = bytecodePatch(
             }.first()
             replaceInstruction(collectionIndex, "invoke-static {}, $EXTENSION_CLASS_DESCRIPTOR->getVideoCollectionUri()Landroid/net/Uri;")
         }
+
+        // TikTok's photo post video looks for its gallery copy where the redirect above no
+        // longer puts it (#605).
+        PhotoVideoGalleryCopyFingerprint.method.apply { lookInVideoFolderAt(planGalleryFolderLook(this)) }
 
         PhotoMediaStoreInsertFingerprint.method.apply {
             val collectionIndex = findInstructionIndicesReversedOrThrow {

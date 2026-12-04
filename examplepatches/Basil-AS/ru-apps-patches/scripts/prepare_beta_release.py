@@ -51,7 +51,10 @@ def source_timestamp(root: Path, source_sha: str) -> str:
     ).strip()
     if not re.fullmatch(r"[0-9]+", epoch):
         raise ValueError("Invalid source commit timestamp")
-    return datetime.fromtimestamp(int(epoch), timezone.utc).isoformat().replace("+00:00", "Z")
+    # Morphe ReleaseAsset uses LocalDateTime.parse and interprets that value as
+    # UTC. Keep the source instant, but encode ISO_LOCAL_DATE_TIME without Z or
+    # an offset; otherwise the prerelease manifest is rejected by the client.
+    return datetime.fromtimestamp(int(epoch), timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
 
 
 def prepare(output: Path, root: Path = ROOT) -> dict:

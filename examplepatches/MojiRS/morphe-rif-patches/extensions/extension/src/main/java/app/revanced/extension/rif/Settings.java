@@ -25,11 +25,18 @@ public final class Settings {
     public static final String KEY_INLINE_IMAGES_LONG_PRESS_DELAY = "INLINE_IMAGES_LONG_PRESS_DELAY";
     public static final String KEY_INLINE_VIDEOS = "INLINE_VIDEOS";
     public static final String KEY_INLINE_VIDEOS_AUTOPLAY = "INLINE_VIDEOS_AUTOPLAY";
+    public static final String KEY_INLINE_IMAGES_HIDE_URL = "INLINE_IMAGES_HIDE_URL";
+    public static final String KEY_INLINE_VIDEOS_HIDE_URL = "INLINE_VIDEOS_HIDE_URL";
+    public static final String KEY_INLINE_VIDEOS_PROGRESS_BAR = "INLINE_VIDEOS_PROGRESS_BAR";
     public static final String KEY_INLINE_TABLES = "INLINE_TABLES";
     public static final String KEY_YOUTUBE_CAPTIONS_LANDSCAPE = "YOUTUBE_CAPTIONS_LANDSCAPE";
     public static final String KEY_YOUTUBE_CAPTIONS_VERTICAL = "YOUTUBE_CAPTIONS_VERTICAL";
     public static final String KEY_YOUTUBE_CAPTIONS_SHORTS = "YOUTUBE_CAPTIONS_SHORTS";
     public static final String KEY_HIDE_BLOCKED_DISTINGUISHED = "HIDE_BLOCKED_DISTINGUISHED";
+    public static final String KEY_RANDNSFW_SIDEBAR = "RANDNSFW_SIDEBAR";
+
+    // Not a setting: set once the 1.10.1 videos-follow-images migration has run (see migrate()).
+    private static final String KEY_MIGRATED_VIDEOS_FROM_IMAGES = "MIGRATED_INLINE_VIDEOS_FROM_IMAGES";
 
     private static SharedPreferences prefs;
     private static Context appContext;
@@ -46,7 +53,28 @@ public final class Settings {
             if (context != null && appContext == null) {
                 appContext = context.getApplicationContext();
                 prefs = null; // re-resolve against the real context
+                migrate();
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * One-time upgrade step. Before 1.10.1 inline videos only worked with inline images on, so a
+     * user who switched Inline images off got no inline videos either; the dependency is gone, and
+     * their stored-true default would now turn videos on. Keep what they had: Inline images stored
+     * off -> Inline videos stored off. The marker is written on the first run either way, so fresh
+     * installs and later changes are never touched.
+     */
+    private static void migrate() {
+        try {
+            SharedPreferences p = prefs();
+            if (p == null || p.contains(KEY_MIGRATED_VIDEOS_FROM_IMAGES)) return;
+            SharedPreferences.Editor e = p.edit();
+            if (p.contains(KEY_INLINE_IMAGES) && !p.getBoolean(KEY_INLINE_IMAGES, true)) {
+                e.putBoolean(KEY_INLINE_VIDEOS, false);
+            }
+            e.putBoolean(KEY_MIGRATED_VIDEOS_FROM_IMAGES, true).apply();
         } catch (Throwable ignored) {
         }
     }
@@ -81,6 +109,11 @@ public final class Settings {
             }
         }
         return prefs;
+    }
+
+    /** The "settings" SharedPreferences (what the settings screen writes), for the screen's change listener. */
+    static SharedPreferences sharedPreferences() {
+        return prefs();
     }
 
     private static boolean get(String key, boolean def) {
@@ -138,8 +171,9 @@ public final class Settings {
         return get(KEY_INLINE_ALBUM_NAVIGATION, true);
     }
 
+    /** Inline videos, independent of "Inline images" (like tables). Left to the other bundle in tables-only mode. */
     public static boolean inlineVideos() {
-        return inlineImages() && get(KEY_INLINE_VIDEOS, true);
+        return !inlineTablesOnly() && get(KEY_INLINE_VIDEOS, true);
     }
 
     /** Markdown tables drawn inline (on by default; independent of "Inline images"). */
@@ -149,6 +183,21 @@ public final class Settings {
 
     public static boolean autoplayInlineVideos() {
         return get(KEY_INLINE_VIDEOS_AUTOPLAY, true);
+    }
+
+    /** A bare image link (or "[gif]") is replaced by the image; off: the link text stays, image below it. */
+    public static boolean hideBareImageLinks() {
+        return get(KEY_INLINE_IMAGES_HIDE_URL, true);
+    }
+
+    /** A bare video link is replaced by the video; off: the link text stays, video below it. */
+    public static boolean hideBareVideoLinks() {
+        return get(KEY_INLINE_VIDEOS_HIDE_URL, true);
+    }
+
+    /** Thin progress line over the bottom edge of a started inline video while its controls are hidden. */
+    public static boolean videoProgressBar() {
+        return get(KEY_INLINE_VIDEOS_PROGRESS_BAR, true);
     }
 
     /** Captions on by default: landscape videos (also when the shape is unknown). Off unless turned on. */
@@ -171,8 +220,14 @@ public final class Settings {
         return get(KEY_HIDE_BLOCKED_DISTINGUISHED, false);
     }
 
+    /** Show a randnsfw row below Random in the subreddit picker. Off unless turned on. */
+    public static boolean randnsfwSidebar() {
+        return get(KEY_RANDNSFW_SIDEBAR, false);
+    }
+
+    /** Long press on an inline image, video or table selects its comment. Off when all three are off (its UI dependency). */
     public static boolean longPressImageSelectsComment() {
-        return get(KEY_INLINE_IMAGES_LONG_PRESS_SELECT, true);
+        return (inlineImages() || inlineVideos() || inlineTables()) && get(KEY_INLINE_IMAGES_LONG_PRESS_SELECT, true);
     }
 
     /** Hold time (ms) for a long press on an inline image (a slider, 100-1000). */

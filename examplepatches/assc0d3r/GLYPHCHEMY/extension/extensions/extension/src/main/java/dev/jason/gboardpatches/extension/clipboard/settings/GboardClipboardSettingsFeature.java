@@ -92,6 +92,7 @@ public final class GboardClipboardSettingsFeature
                 context,
                 GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_ENHANCEMENTS,
                 GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_CONTENT_LIMIT,
+                GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_LINK_CLEANER,
                 GboardPatchesFeatureAvailability.FEATURE_WEB_CLIPBOARD);
     }
 
@@ -115,80 +116,102 @@ public final class GboardClipboardSettingsFeature
                             context,
                             GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_CONTENT_LIMIT)
                     : true;
+            boolean hasClipboardLinkCleaner = canQueryAvailability
+                    ? GboardPatchesFeatureAvailability.hasFeature(
+                            context,
+                            GboardPatchesFeatureAvailability.FEATURE_CLIPBOARD_LINK_CLEANER)
+                    : true;
             boolean hasWebClipboard = canQueryAvailability
                     ? webClipboardFeature.isAvailable(context)
                     : true;
             List<GboardPatchesSettingsContract.Section> sections =
                     new ArrayList<GboardPatchesSettingsContract.Section>();
 
-            if (hasClipboardEnhancements) {
+            if (hasClipboardEnhancements || hasClipboardLinkCleaner) {
                 boolean clipboardEnabled = GboardClipboardSettings.readClipboardEnabled(
                         preferences);
                 List<GboardPatchesSettingsContract.Row> generalRows =
                         new ArrayList<GboardPatchesSettingsContract.Row>();
-                generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                        entryTitle,
-                        entrySummary,
-                        true,
-                        clipboardEnabled,
-                        value -> preferences.edit()
-                                .putBoolean(
-                                        GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED,
-                                        value)
-                                .apply()));
-                generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_clipboard_show_sensitive_content_title),
-                        GboardSettingsText.get(
-                                context,
-                                R.string.gboard_patches_clipboard_show_sensitive_content_summary),
-                        clipboardEnabled,
-                        GboardClipboardSettings.readClipboardShowSensitiveContent(preferences),
-                        value -> preferences.edit()
-                                .putBoolean(
-                                        GboardClipboardSettings
-                                                .PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT,
-                                        value)
-                                .apply(),
-                        buildSensitiveContentPreview(context)));
-                generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_clipboard_card_preview_limit_title),
-                        GboardSettingsText.get(context,
-                                R.string.gboard_patches_clipboard_card_preview_limit_summary),
-                        clipboardEnabled,
-                        GboardClipboardSettings.readClipboardCardPreviewLimitEnabled(
-                                preferences),
-                        value -> preferences.edit()
-                                .putBoolean(
-                                        GboardClipboardSettings
-                                                .PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED,
-                                        value)
-                                .apply()));
-
-                appendSelectAllRows(generalRows, host, context, preferences, clipboardEnabled);
-
-                List<GboardPatchesSettingsContract.Row> metadataRows =
-                        new ArrayList<GboardPatchesSettingsContract.Row>();
-                metadataSection.appendRows(metadataRows, host, preferences, clipboardEnabled);
-
-                List<GboardPatchesSettingsContract.Row> layoutRows =
-                        new ArrayList<GboardPatchesSettingsContract.Row>();
-                layoutSection.appendRows(layoutRows, host, preferences, clipboardEnabled);
-
-                List<GboardPatchesSettingsContract.Row> retentionRows =
-                        new ArrayList<GboardPatchesSettingsContract.Row>();
-                retentionSection.appendRows(retentionRows, host, preferences, clipboardEnabled);
-
-                sections.add(new GboardPatchesSettingsContract.Section(sectionGeneral, generalRows));
-                sections.add(new GboardPatchesSettingsContract.Section(sectionMetadata, metadataRows));
-                sections.add(new GboardPatchesSettingsContract.Section(sectionLayout, layoutRows));
-                if (hasClipboardContentLimit) {
-                    contentLimitSettingsRow.appendRow(retentionRows, host);
+                if (hasClipboardEnhancements) {
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            entryTitle,
+                            entrySummary,
+                            true,
+                            clipboardEnabled,
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings.PREF_KEY_CLIPBOARD_ENABLED,
+                                            value)
+                                    .apply()));
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            GboardSettingsText.get(
+                                    context,
+                                    R.string.gboard_patches_clipboard_show_sensitive_content_title),
+                            GboardSettingsText.get(
+                                    context,
+                                    R.string.gboard_patches_clipboard_show_sensitive_content_summary),
+                            clipboardEnabled,
+                            GboardClipboardSettings.readClipboardShowSensitiveContent(preferences),
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings
+                                                    .PREF_KEY_CLIPBOARD_SHOW_SENSITIVE_CONTENT,
+                                            value)
+                                    .apply(),
+                            buildSensitiveContentPreview(context)));
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_card_preview_limit_title),
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_card_preview_limit_summary),
+                            clipboardEnabled,
+                            GboardClipboardSettings.readClipboardCardPreviewLimitEnabled(
+                                    preferences),
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings
+                                                    .PREF_KEY_CLIPBOARD_CARD_PREVIEW_LIMIT_ENABLED,
+                                            value)
+                                    .apply()));
+                    appendSelectAllRows(generalRows, host, context, preferences, clipboardEnabled);
                 }
-                sections.add(new GboardPatchesSettingsContract.Section(
-                        sectionRetention, retentionRows));
+                if (hasClipboardLinkCleaner) {
+                    generalRows.add(new GboardPatchesSettingsContract.ToggleRow(
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_clean_links_title),
+                            GboardSettingsText.get(context,
+                                    R.string.gboard_patches_clipboard_clean_links_summary),
+                            true,
+                            GboardClipboardSettings.readClipboardCleanLinks(preferences),
+                            value -> preferences.edit()
+                                    .putBoolean(
+                                            GboardClipboardSettings.PREF_KEY_CLIPBOARD_CLEAN_LINKS,
+                                            value)
+                                    .apply()));
+                }
+                sections.add(new GboardPatchesSettingsContract.Section(sectionGeneral, generalRows));
+                if (hasClipboardEnhancements) {
+                    List<GboardPatchesSettingsContract.Row> metadataRows =
+                            new ArrayList<GboardPatchesSettingsContract.Row>();
+                    metadataSection.appendRows(metadataRows, host, preferences, clipboardEnabled);
+
+                    List<GboardPatchesSettingsContract.Row> layoutRows =
+                            new ArrayList<GboardPatchesSettingsContract.Row>();
+                    layoutSection.appendRows(layoutRows, host, preferences, clipboardEnabled);
+
+                    List<GboardPatchesSettingsContract.Row> retentionRows =
+                            new ArrayList<GboardPatchesSettingsContract.Row>();
+                    retentionSection.appendRows(retentionRows, host, preferences, clipboardEnabled);
+                    if (hasClipboardContentLimit) {
+                        contentLimitSettingsRow.appendRow(retentionRows, host);
+                    }
+                    sections.add(new GboardPatchesSettingsContract.Section(
+                            sectionMetadata, metadataRows));
+                    sections.add(new GboardPatchesSettingsContract.Section(
+                            sectionLayout, layoutRows));
+                    sections.add(new GboardPatchesSettingsContract.Section(
+                            sectionRetention, retentionRows));
+                }
             } else if (hasClipboardContentLimit) {
                 List<GboardPatchesSettingsContract.Row> retentionRows =
                         new ArrayList<GboardPatchesSettingsContract.Row>();

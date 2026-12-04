@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.api.otherdiscussions
 
+import app.edbfi.extension.syncforreddit.otherdiscussions.bindings.OtherDiscussions
 import app.edbfi.patches.syncforreddit.SyncPatchStrings
 import app.edbfi.patches.syncforreddit.syncForReddit
 import app.reseam.patch.Type
@@ -9,15 +10,18 @@ import app.reseam.patch.dex.AccessFlags
 import app.reseam.patch.method
 import app.reseam.patch.patch
 
-private const val SEEN_PREFIX = "seen###"
-
+/** Sync's check for an "Other discussions" listing key, `seen###<URL-encoded link>`. */
 private val isDiscussion = method("Other discussions listing key check") {
-    strings(SEEN_PREFIX)
+    strings("seen###")
     params(Type.String)
     returns(Type.Boolean)
     flags(AccessFlags.STATIC)
 }
 
+/**
+ * Builds every post listing's URL from its key, given twice (second and third parameters). "Other discussions" becomes
+ * `submit.json?url=`; a search key, `search###<subreddit>###<query>`, becomes `search.json?q=`.
+ */
 private val postsUrl = method("Posts request URL builder") {
     strings("submit.json?url=", "search.json?q=")
     paramCount(6)
@@ -34,20 +38,11 @@ val fixOtherDiscussions = patch(SyncPatchStrings.fixOtherDiscussions) {
 
     execute {
         postsUrl.method
-        isDiscussion.method
-        // Keep the stock title and listing controls. Convert the two keys only inside the request builder.
+        // Reddit refuses submit.json?url=. As a search key, Sync's own search code builds the request: on
+        // oauth.reddit.com with the token, its sort, paging and NSFW setting. The listing keeps its key and title.
         postsUrl.before {
-            for (index in 1..2) {
-                val key = param(index)
-                whenTrue(call(isDiscussion, key)) {
-                    val link = key.callVirtual(Type.String, "substring", "(I)Ljava/lang/String;", int(SEEN_PREFIX.length))
-                    whenFalse(link.callVirtual(Type.String, "isEmpty", "()Z")) {
-                        key.assign(string("search######url%3A").callVirtual(
-                            Type.String, "concat", "(Ljava/lang/String;)Ljava/lang/String;", link,
-                        ))
-                    }
-                }
-            }
+            param(1).assign(OtherDiscussions.asSearch(param(1)))
+            param(2).assign(OtherDiscussions.asSearch(param(2)))
         }
     }
 }

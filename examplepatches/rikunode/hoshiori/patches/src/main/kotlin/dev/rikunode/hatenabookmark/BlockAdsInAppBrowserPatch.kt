@@ -53,6 +53,29 @@ val blockAdsInAppBrowserPatch = bytecodePatch(
     extendWith("extensions/adblock.mpe")
 
     execute {
+        // setupView configures only the article WebView, before its first navigation.
+        val setupClass = "Lcom/hatena/android/bookmark/extensions/WebViewExtensionsKt;"
+        val setup = classDefBy(setupClass).methods.singleOrNull {
+            it.name == "setupView" &&
+                it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Lcom/hatena/android/bookmark/presentation/activity/WebViewActivity;") &&
+                it.returnType == "V"
+        } ?: throw PatchException("Hatena 5.80 article setupView signature guard failed")
+        val setupImpl = setup.implementation ?: throw PatchException("Missing setupView code")
+        val setupInsns = setupImpl.instructions.toList()
+        if (setupImpl.registerCount != 7 || setupInsns.sumOf { it.codeUnits } != 288 ||
+            (setupInsns.getOrNull(34) as? ReferenceInstruction)?.reference?.toString() !=
+                "Landroid/webkit/WebSettings;->setLoadWithOverviewMode(Z)V" ||
+            (setupInsns.getOrNull(35) as? ReferenceInstruction)?.reference?.toString() !=
+                "Landroid/webkit/WebSettings;->setUseWideViewPort(Z)V" ||
+            (setupInsns.getOrNull(36) as? ReferenceInstruction)?.reference?.toString() !=
+                "Landroid/webkit/WebSettings;->setDomStorageEnabled(Z)V"
+        ) throw PatchException("Hatena 5.80 article WebView settings guard failed")
+        mutableClassDefBy(setupClass).methods.single {
+            it.name == "setupView" && it.parameterTypes.size == 1
+        }.addInstructions(37,
+            "invoke-static { p0, v0 }, Ldev/rikunode/adblock/ArticleMobileView;->apply(Landroid/content/Context;Landroid/webkit/WebSettings;)V")
+
         val cls = classDefBy(WEBVIEW_CLIENT)
         if (cls.type != WEBVIEW_CLIENT || cls.superclass != SUPER_CLIENT) {
             throw PatchException("Hatena 5.80 article WebView class/superclass guard failed")
@@ -108,6 +131,42 @@ val blockAdsInAppBrowserPatch = bytecodePatch(
         )
 
         if (blockInAppBrowserAds == false) return@execute
+
+        // API 26+ target: the request overload identifies main frames. The
+        // superclass forwards ordinary navigation to the existing String overload.
+        val legacyNavigation = cls.methods.singleOrNull {
+            it.name == "shouldOverrideUrlLoading" &&
+                it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Landroid/webkit/WebView;", "Ljava/lang/String;") &&
+                it.returnType == "Z"
+        } ?: throw PatchException("Hatena article legacy navigation guard failed")
+        if (legacyNavigation.implementation?.registerCount != 6 ||
+            legacyNavigation.implementation?.instructions?.sumOf { it.codeUnits } != 64 ||
+            cls.methods.any { it.name == "shouldOverrideUrlLoading" &&
+                it.parameterTypes.map(CharSequence::toString) ==
+                    listOf("Landroid/webkit/WebView;", "Landroid/webkit/WebResourceRequest;") }
+        ) throw PatchException("Hatena article navigation shape guard failed")
+        val navigation = ImmutableMethod(
+            WEBVIEW_CLIENT, "shouldOverrideUrlLoading",
+            listOf(
+                ImmutableMethodParameter("Landroid/webkit/WebView;", null, null),
+                ImmutableMethodParameter("Landroid/webkit/WebResourceRequest;", null, null),
+            ), "Z", AccessFlags.PUBLIC.value, null, null,
+            ImmutableMethodImplementation(4, emptyList(), emptyList(), emptyList()),
+        ).toMutable()
+        navigation.addInstructions(0, """
+            invoke-static { p1, p2 }, ${HELPER}->blockReportNavigation(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Z
+            move-result v0
+            if-eqz v0, :stock_navigation
+            return v0
+            :stock_navigation
+            invoke-super { p0, p1, p2 }, ${SUPER_CLIENT}->shouldOverrideUrlLoading(Landroid/webkit/WebView;Landroid/webkit/WebResourceRequest;)Z
+            move-result v0
+            return v0
+        """.trimIndent())
+        if (!mutable.methods.add(navigation)) {
+            throw PatchException("Could not append article navigation guard")
+        }
 
         // New virtual method: null from the helper means allow via the superclass.
         // The helper internally catches Throwable and returns null on all failures.

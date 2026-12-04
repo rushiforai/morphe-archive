@@ -16,6 +16,8 @@ android {
 
 dependencies {
     compileOnly(project(":extensions:twitch:stub"))
+    // Opus decoded in the app (a Java port of libopus, BSD): Android's decoder takes a song 20 ms at a time.
+    implementation("io.github.jaredmdobson:concentus:1.0.2")
     // Tests load the IVS classes the wrapper implements; the real ones come from Twitch.
     testImplementation(project(":extensions:twitch:stub"))
     testImplementation("junit:junit:4.13.2")

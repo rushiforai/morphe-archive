@@ -2,10 +2,14 @@ package dev.jason.gboardpatches.extension.spacebarlogo;
 
 import org.junit.Assert;
 import org.junit.Test;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 public final class GboardSpacebarLogoSourceContractTest {
     private final Path root = Path.of(".").toAbsolutePath().normalize();
@@ -99,12 +103,185 @@ public final class GboardSpacebarLogoSourceContractTest {
     }
 
     private static Object targetMetadataWithKeyCode(int keyCode) throws Exception {
-        java.lang.reflect.Field metadataClassField = GboardZhuyinSlideTargetFixture.class
-                .getDeclaredField("METADATA_CLASS");
-        metadataClassField.setAccessible(true);
-        Class<?> metadataClass = (Class<?>) metadataClassField.get(null);
-        return metadataClass.getMethod("actionWithKeyCode", int.class, int.class)
+        return METADATA_CLASS.getMethod("actionWithKeyCode", int.class, int.class)
                 .invoke(null, Integer.valueOf(1), Integer.valueOf(keyCode));
+    }
+
+    private static final Class<?> METADATA_CLASS = createMetadataFixtureClass();
+
+    private static Class<?> createMetadataFixtureClass() {
+        String actionType = "qae";
+        String actionEntry = "qbc";
+        String actionDef = "com/google/android/libraries/inputmethod/metadata/ActionDef";
+        String softKeyDef = "com/google/android/libraries/inputmethod/metadata/SoftKeyDef";
+        String softKeyView = "com/google/android/libraries/inputmethod/widgets/SoftKeyView";
+
+        ClassWriter qaeWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        qaeWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM,
+                actionType, "Ljava/lang/Enum<Lqae;>;", "java/lang/Enum", null);
+        qaeWriter.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ENUM,
+                "PRESS", "Lqae;", null, null).visitEnd();
+        qaeWriter.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_SYNTHETIC,
+                "$VALUES", "[Lqae;", null, null).visitEnd();
+        MethodVisitor qaeInit = qaeWriter.visitMethod(Opcodes.ACC_PRIVATE, "<init>", "(Ljava/lang/String;I)V", null, null);
+        qaeInit.visitCode();
+        qaeInit.visitVarInsn(Opcodes.ALOAD, 0);
+        qaeInit.visitVarInsn(Opcodes.ALOAD, 1);
+        qaeInit.visitVarInsn(Opcodes.ILOAD, 2);
+        qaeInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Enum", "<init>", "(Ljava/lang/String;I)V", false);
+        qaeInit.visitInsn(Opcodes.RETURN);
+        qaeInit.visitMaxs(0, 0);
+        qaeInit.visitEnd();
+        MethodVisitor qaeClinit = qaeWriter.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
+        qaeClinit.visitCode();
+        qaeClinit.visitTypeInsn(Opcodes.NEW, actionType);
+        qaeClinit.visitInsn(Opcodes.DUP);
+        qaeClinit.visitLdcInsn("PRESS");
+        qaeClinit.visitInsn(Opcodes.ICONST_0);
+        qaeClinit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionType, "<init>", "(Ljava/lang/String;I)V", false);
+        qaeClinit.visitFieldInsn(Opcodes.PUTSTATIC, actionType, "PRESS", "Lqae;");
+        qaeClinit.visitInsn(Opcodes.ICONST_1);
+        qaeClinit.visitTypeInsn(Opcodes.ANEWARRAY, actionType);
+        qaeClinit.visitInsn(Opcodes.DUP);
+        qaeClinit.visitInsn(Opcodes.ICONST_0);
+        qaeClinit.visitFieldInsn(Opcodes.GETSTATIC, actionType, "PRESS", "Lqae;");
+        qaeClinit.visitInsn(Opcodes.AASTORE);
+        qaeClinit.visitFieldInsn(Opcodes.PUTSTATIC, actionType, "$VALUES", "[Lqae;");
+        qaeClinit.visitInsn(Opcodes.RETURN);
+        qaeClinit.visitMaxs(0, 0);
+        qaeClinit.visitEnd();
+        MethodVisitor qaeValues = qaeWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "values", "()[Lqae;", null, null);
+        qaeValues.visitCode();
+        qaeValues.visitFieldInsn(Opcodes.GETSTATIC, actionType, "$VALUES", "[Lqae;");
+        qaeValues.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "[Lqae;", "clone", "()Ljava/lang/Object;", false);
+        qaeValues.visitTypeInsn(Opcodes.CHECKCAST, "[Lqae;");
+        qaeValues.visitInsn(Opcodes.ARETURN);
+        qaeValues.visitMaxs(0, 0);
+        qaeValues.visitEnd();
+        MethodVisitor qaeValueOf = qaeWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "valueOf", "(Ljava/lang/String;)Lqae;", null, null);
+        qaeValueOf.visitCode();
+        qaeValueOf.visitLdcInsn(org.objectweb.asm.Type.getObjectType(actionType));
+        qaeValueOf.visitVarInsn(Opcodes.ALOAD, 0);
+        qaeValueOf.visitMethodInsn(Opcodes.INVOKESTATIC, "java/lang/Enum", "valueOf", "(Ljava/lang/Class;Ljava/lang/String;)Ljava/lang/Enum;", false);
+        qaeValueOf.visitTypeInsn(Opcodes.CHECKCAST, actionType);
+        qaeValueOf.visitInsn(Opcodes.ARETURN);
+        qaeValueOf.visitMaxs(0, 0);
+        qaeValueOf.visitEnd();
+        qaeWriter.visitEnd();
+
+        ClassWriter qbcWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        qbcWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, actionEntry, null, "java/lang/Object", null);
+        qbcWriter.visitField(Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, "c", "I", null, null).visitEnd();
+        MethodVisitor qbcInit = qbcWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null);
+        qbcInit.visitCode();
+        qbcInit.visitVarInsn(Opcodes.ALOAD, 0);
+        qbcInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        qbcInit.visitVarInsn(Opcodes.ALOAD, 0);
+        qbcInit.visitVarInsn(Opcodes.ILOAD, 1);
+        qbcInit.visitFieldInsn(Opcodes.PUTFIELD, actionEntry, "c", "I");
+        qbcInit.visitInsn(Opcodes.RETURN);
+        qbcInit.visitMaxs(0, 0);
+        qbcInit.visitEnd();
+        qbcWriter.visitEnd();
+
+        ClassWriter actionDefWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        actionDefWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, actionDef, null, "java/lang/Object", null);
+        actionDefWriter.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "entry", "Lqbc;", null, null).visitEnd();
+        MethodVisitor actionDefInit = actionDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(Lqbc;)V", null, null);
+        actionDefInit.visitCode();
+        actionDefInit.visitVarInsn(Opcodes.ALOAD, 0);
+        actionDefInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        actionDefInit.visitVarInsn(Opcodes.ALOAD, 0);
+        actionDefInit.visitVarInsn(Opcodes.ALOAD, 1);
+        actionDefInit.visitFieldInsn(Opcodes.PUTFIELD, actionDef, "entry", "Lqbc;");
+        actionDefInit.visitInsn(Opcodes.RETURN);
+        actionDefInit.visitMaxs(0, 0);
+        actionDefInit.visitEnd();
+        MethodVisitor actionDefB = actionDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "b", "()Lqbc;", null, null);
+        actionDefB.visitCode();
+        actionDefB.visitVarInsn(Opcodes.ALOAD, 0);
+        actionDefB.visitFieldInsn(Opcodes.GETFIELD, actionDef, "entry", "Lqbc;");
+        actionDefB.visitInsn(Opcodes.ARETURN);
+        actionDefB.visitMaxs(0, 0);
+        actionDefB.visitEnd();
+        actionDefWriter.visitEnd();
+
+        ClassWriter softKeyDefWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        softKeyDefWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, softKeyDef, null, "java/lang/Object", null);
+        softKeyDefWriter.visitField(Opcodes.ACC_PRIVATE | Opcodes.ACC_FINAL, "action", "L" + actionDef + ";", null, null).visitEnd();
+        MethodVisitor skInit = softKeyDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "(I)V", null, null);
+        skInit.visitCode();
+        skInit.visitVarInsn(Opcodes.ALOAD, 0);
+        skInit.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        skInit.visitVarInsn(Opcodes.ALOAD, 0);
+        skInit.visitTypeInsn(Opcodes.NEW, actionDef);
+        skInit.visitInsn(Opcodes.DUP);
+        skInit.visitTypeInsn(Opcodes.NEW, actionEntry);
+        skInit.visitInsn(Opcodes.DUP);
+        skInit.visitVarInsn(Opcodes.ILOAD, 1);
+        skInit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionEntry, "<init>", "(I)V", false);
+        skInit.visitMethodInsn(Opcodes.INVOKESPECIAL, actionDef, "<init>", "(Lqbc;)V", false);
+        skInit.visitFieldInsn(Opcodes.PUTFIELD, softKeyDef, "action", "L" + actionDef + ";");
+        skInit.visitInsn(Opcodes.RETURN);
+        skInit.visitMaxs(0, 0);
+        skInit.visitEnd();
+        MethodVisitor skG = softKeyDefWriter.visitMethod(Opcodes.ACC_PUBLIC, "g", "(Lqae;)L" + actionDef + ";", null, null);
+        skG.visitCode();
+        skG.visitVarInsn(Opcodes.ALOAD, 0);
+        skG.visitFieldInsn(Opcodes.GETFIELD, softKeyDef, "action", "L" + actionDef + ";");
+        skG.visitInsn(Opcodes.ARETURN);
+        skG.visitMaxs(0, 0);
+        skG.visitEnd();
+        MethodVisitor skFactory = softKeyDefWriter.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC,
+                "actionWithKeyCode", "(II)L" + softKeyDef + ";", null, null);
+        skFactory.visitCode();
+        skFactory.visitTypeInsn(Opcodes.NEW, softKeyDef);
+        skFactory.visitInsn(Opcodes.DUP);
+        skFactory.visitVarInsn(Opcodes.ILOAD, 1);
+        skFactory.visitMethodInsn(Opcodes.INVOKESPECIAL, softKeyDef, "<init>", "(I)V", false);
+        skFactory.visitInsn(Opcodes.ARETURN);
+        skFactory.visitMaxs(0, 0);
+        skFactory.visitEnd();
+        softKeyDefWriter.visitEnd();
+
+        ClassWriter softKeyViewWriter = new ClassWriter(ClassWriter.COMPUTE_FRAMES);
+        softKeyViewWriter.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL, softKeyView, null, "java/lang/Object", null);
+        softKeyViewWriter.visitField(Opcodes.ACC_PUBLIC, "e", "L" + softKeyDef + ";", null, null).visitEnd();
+        softKeyViewWriter.visitEnd();
+
+        Map<String, byte[]> classes = Map.of(
+                "qae", qaeWriter.toByteArray(),
+                "qbc", qbcWriter.toByteArray(),
+                "com.google.android.libraries.inputmethod.metadata.ActionDef", actionDefWriter.toByteArray(),
+                "com.google.android.libraries.inputmethod.metadata.SoftKeyDef", softKeyDefWriter.toByteArray(),
+                "com.google.android.libraries.inputmethod.widgets.SoftKeyView", softKeyViewWriter.toByteArray());
+        ClassLoader loader = new ClassLoader(GboardSpacebarLogoSourceContractTest.class.getClassLoader()) {
+            @Override
+            protected Class<?> findClass(String name) throws ClassNotFoundException {
+                byte[] bytes = classes.get(name);
+                if (bytes != null) {
+                    return defineClass(name, bytes, 0, bytes.length);
+                }
+                throw new ClassNotFoundException(name);
+            }
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (classes.containsKey(name)) {
+                    synchronized (this) {
+                        Class<?> loaded = findLoadedClass(name);
+                        if (loaded == null) loaded = findClass(name);
+                        if (resolve) resolveClass(loaded);
+                        return loaded;
+                    }
+                }
+                return super.loadClass(name, resolve);
+            }
+        };
+        try {
+            return loader.loadClass("com.google.android.libraries.inputmethod.metadata.SoftKeyDef");
+        } catch (ClassNotFoundException e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Test

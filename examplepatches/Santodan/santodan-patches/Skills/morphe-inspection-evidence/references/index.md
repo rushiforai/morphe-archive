@@ -16,6 +16,7 @@ are discovery hints. Recheck `E:\Morphe\OriginalApps` before choosing a target.
 | **`.inspect-monet-1.1.2`** | Latest Monet contracts and reusable port tools (type map, liveness, reaching definitions, alignment); start with `notes.md`. |
 | `.inspect-monet-1.1.1` | Monet 1.1.1 contracts and startup investigation. |
 | `.inspect-monet-1.1.0`, `.inspect-monet-1.0.97` | Historical Monet contracts, picker investigation, reports. |
+| **`.inspect-pillo-630`** | Pillo 0.6.30 (APKCube) base, root DEX and arm64/en/xxxhdpi splits; target of `verifyPillo630Bundle`. |
 | **`.inspect-pillo-627-play`** | Authoritative Pillo 0.6.27 Google Play base and DEX fixtures. |
 | `.inspect-pillo-627` | APKPure-era Pillo notes and comparison tools; dumps archived. |
 | `.inspect-pillo-620` | Historical Pillo fixtures used by existing Gradle tasks. |
@@ -39,6 +40,6 @@ are discovery hints. Recheck `E:\Morphe\OriginalApps` before choosing a target.
 | `inspect-carscanner242*.py`, `nuvio-111-initial-report.log` | Loose top-level helpers/report from the 2.2.42 and 1.1.1 ports. |
 
 App behavior and reviewed contracts live in `santodan-patches/docs` (for example
-`Nuvio111.md`, `NuvioLabelCustomization.md`, `Monet111.md`, `Pillo627.md`,
+`Nuvio111.md`, `NuvioLabelCustomization.md`, `Monet111.md`, `Pillo630.md`, `Pillo627.md`,
 `CarScanner252.md`, `Fylo29.md`, `FirstDescendantCompanion.md`). Originals remain
 in `E:\Morphe\OriginalApps`.

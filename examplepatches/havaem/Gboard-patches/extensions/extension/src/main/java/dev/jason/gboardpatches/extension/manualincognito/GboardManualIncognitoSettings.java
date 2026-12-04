@@ -3,7 +3,11 @@ package dev.jason.gboardpatches.extension.manualincognito;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 public final class GboardManualIncognitoSettings {
     public static final String PREF_FILE = "gboard_manual_incognito";
@@ -15,6 +19,12 @@ public final class GboardManualIncognitoSettings {
             "pref_incognito_allow_clipboard";
     public static final String PREF_ALLOW_VOICE_TYPING =
             "pref_incognito_allow_voice_typing";
+
+    /** Apps that always start in incognito: lines of {@code package TAB label}. */
+    public static final String PREF_AUTO_APPS = "pref_incognito_auto_apps";
+    /** Apps the keyboard was recently opened in, newest first, same format. */
+    public static final String PREF_RECENT_APPS = "pref_incognito_recent_apps";
+    static final int MAX_RECENT_APPS = 20;
 
     public static final boolean DEFAULT_FEATURE_ENABLED = false;
     public static final boolean DEFAULT_MANUAL_REQUESTED = false;
@@ -84,7 +94,74 @@ public final class GboardManualIncognitoSettings {
                 enabled && readBoolean(
                         values, PREF_MANUAL_REQUESTED, DEFAULT_MANUAL_REQUESTED),
                 readBoolean(values, PREF_ALLOW_CLIPBOARD, DEFAULT_ALLOW_CLIPBOARD),
-                readBoolean(values, PREF_ALLOW_VOICE_TYPING, DEFAULT_ALLOW_VOICE_TYPING));
+                readBoolean(values, PREF_ALLOW_VOICE_TYPING, DEFAULT_ALLOW_VOICE_TYPING),
+                decodeApps(values.get(PREF_AUTO_APPS)).keySet());
+    }
+
+    public static Map<String, String> autoApps(Context context) {
+        return decodeApps(preferences(context).getString(PREF_AUTO_APPS, null));
+    }
+
+    public static Map<String, String> recentApps(Context context) {
+        return decodeApps(preferences(context).getString(PREF_RECENT_APPS, null));
+    }
+
+    public static boolean writeAutoApps(Context context, Map<String, String> apps) {
+        SharedPreferences preferences = preferences(context);
+        synchronized (WRITE_LOCK) {
+            return preferences.edit().putString(PREF_AUTO_APPS, encodeApps(apps)).commit();
+        }
+    }
+
+    /** Called on each input session; writes only when the list actually changes. */
+    static void noteRecentApp(Context context, String packageName, String label) {
+        if (packageName == null || packageName.isEmpty()
+                || packageName.equals(context.getPackageName())) {
+            return;
+        }
+        SharedPreferences preferences = preferences(context);
+        synchronized (WRITE_LOCK) {
+            String stored = preferences.getString(PREF_RECENT_APPS, null);
+            String updated = encodeApps(withRecent(decodeApps(stored), packageName, label));
+            if (!updated.equals(stored)) {
+                preferences.edit().putString(PREF_RECENT_APPS, updated).apply();
+            }
+        }
+    }
+
+    static Map<String, String> withRecent(Map<String, String> recent, String packageName,
+            String label) {
+        Map<String, String> result = new LinkedHashMap<>();
+        result.put(packageName, label == null || label.isEmpty() ? packageName : label);
+        for (Map.Entry<String, String> entry : recent.entrySet()) {
+            if (result.size() >= MAX_RECENT_APPS) break;
+            result.putIfAbsent(entry.getKey(), entry.getValue());
+        }
+        return result;
+    }
+
+    static String encodeApps(Map<String, String> apps) {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<String, String> entry : apps.entrySet()) {
+            out.append(entry.getKey()).append('\t')
+                    .append(entry.getValue().replace('\t', ' ').replace('\n', ' '))
+                    .append('\n');
+        }
+        return out.toString();
+    }
+
+    /** Insertion-ordered package to label; a missing label falls back to the package. */
+    static Map<String, String> decodeApps(Object value) {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (!(value instanceof String text) || text.isEmpty()) return result;
+        for (String line : text.split("\n")) {
+            int tab = line.indexOf('\t');
+            String packageName = (tab < 0 ? line : line.substring(0, tab)).trim();
+            if (packageName.isEmpty()) continue;
+            String label = tab < 0 ? "" : line.substring(tab + 1).trim();
+            result.put(packageName, label.isEmpty() ? packageName : label);
+        }
+        return result;
     }
 
     public static ToggleResult toggleManualRequested(Context context) {
@@ -156,13 +233,28 @@ public final class GboardManualIncognitoSettings {
         public final boolean manualRequested;
         public final boolean allowClipboardRequested;
         public final boolean allowVoiceRequested;
+        /** Packages that start every input session in incognito. */
+        public final Set<String> autoApps;
 
         RequestedPolicy(boolean featureEnabled, boolean manualRequested,
                 boolean allowClipboardRequested, boolean allowVoiceRequested) {
+            this(featureEnabled, manualRequested, allowClipboardRequested, allowVoiceRequested,
+                    Collections.emptySet());
+        }
+
+        RequestedPolicy(boolean featureEnabled, boolean manualRequested,
+                boolean allowClipboardRequested, boolean allowVoiceRequested,
+                Set<String> autoApps) {
             this.featureEnabled = featureEnabled;
             this.manualRequested = manualRequested;
             this.allowClipboardRequested = allowClipboardRequested;
             this.allowVoiceRequested = allowVoiceRequested;
+            this.autoApps = Collections.unmodifiableSet(new LinkedHashSet<>(autoApps));
+        }
+
+        /** Incognito for this app: the toolbar toggle is on, or the app is on the list. */
+        boolean appliesTo(String packageName) {
+            return manualRequested || packageName != null && autoApps.contains(packageName);
         }
 
         static RequestedPolicy defaults() {
@@ -174,7 +266,8 @@ public final class GboardManualIncognitoSettings {
                     featureEnabled,
                     requested,
                     allowClipboardRequested,
-                    allowVoiceRequested);
+                    allowVoiceRequested,
+                    autoApps);
         }
     }
 

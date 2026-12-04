@@ -118,8 +118,17 @@ class ShippedLexiconTests(unittest.TestCase):
 
     def test_everyday_inflections_are_valid_words(self):
         for word in ('সন্ধ্যায়', 'রাস্তায়', 'ফোনটা', 'দামও', 'ঘরটা', 'শেষে',
-                     'বাড়িটা', 'মেসেজে', 'রান্নার', 'কলের'):
+                     'বাড়িটা', 'মেসেজে', 'রান্নার', 'কলের',
+                     'বলো', 'বসো', 'এগুলো', 'করছো', 'পরতে', 'মেঝে',
+                     'জরুরি', 'গাড়ি', 'কাহিনি', 'বসি'):
             self.assertIn(word, self.lexicon, word)
+
+    def test_deprecated_bangla_academy_spellings_purged(self):
+        for bad in ('জরুরী', 'সরকারী', 'গাড়ী', 'গাড়ীটা', 'কাহিনী', 'কাহিনীটা',
+                    'ষ্টেশন', 'ষ্টেশনে', 'জিনিষ', 'জিনিষটা', 'পুরষ্কার', 'দাদী',
+                    'দাদীর', 'উচিৎ', 'নিশ্চই', 'ব্যাক্তি', 'ব্যাবহার', 'ব্যাবসা',
+                    'ব্যাবস্থা', 'ব্যাথা'):
+            self.assertNotIn(bad, self.lexicon, bad)
 
     def test_expansion_stayed_well_under_the_doubling_guardrail(self):
         # The proven-safe root lexicon is 89,557 words. Productive inflection was

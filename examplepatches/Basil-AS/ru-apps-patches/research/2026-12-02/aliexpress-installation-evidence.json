@@ -1,0 +1,1494 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "scope": "Read-only direct DEX references and selected method control flow; no code changes or runtime execution",
+  "source_base_sha256": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376",
+  "beta2_sha256": "9849a1ebf0bdb7ec41256fc1545f73852e180c7515c171b46cce4e9183884afc",
+  "canonical_form": "ApkMethodDiff: flags/registers/resolved instructions/branch targets/try regions; excludes debug metadata and annotations",
+  "matched_methods": 51,
+  "all_matched_methods_unchanged": true,
+  "reference_counts": {
+    "native_load": 30,
+    "apk_or_native_path_field": 13,
+    "webview_init_or_package": 9,
+    "webview_cookie_init": 15,
+    "split_topology_field": 2
+  },
+  "no_direct_matches": [
+    "getSplitNames",
+    "createContextForSplit",
+    "splitPublicSourceDirs",
+    "exact reflection strings selected by ApkInstallationSites"
+  ],
+  "limits": [
+    "Presence does not prove execution",
+    "No native/reflection-assembled/dynamic-code coverage",
+    "No device cache, WebView-provider or filesystem-write result observed",
+    "No causal chain to user SIGSEGV established"
+  ],
+  "methods": [
+    {
+      "method": "Landroidx/datastore/core/c$a;->d()V",
+      "original_canonical_sha256": "f032488614f4b5dcf461a1819df477a77ca2ce3a937e75908212d0e02e35414c",
+      "beta2_canonical_sha256": "f032488614f4b5dcf461a1819df477a77ca2ce3a937e75908212d0e02e35414c",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Landroidx/profileinstaller/ProfileInstaller;->j(Landroid/content/Context;Ljava/util/concurrent/Executor;Landroidx/profileinstaller/ProfileInstaller$c;Z)V",
+      "original_canonical_sha256": "471dbb7c1d6041590dae7f9f1f9639e6ba1876fdda0ed0b9c3c03c025a202345",
+      "beta2_canonical_sha256": "471dbb7c1d6041590dae7f9f1f9639e6ba1876fdda0ed0b9c3c03c025a202345",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 9,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lo60;->a()Landroid/content/pm/PackageInfo;",
+      "original_canonical_sha256": "aacfa6e5eb4367b4c796ed8214c4c9a8fd0866e051afd12900b2841e46b74abd",
+      "beta2_canonical_sha256": "aacfa6e5eb4367b4c796ed8214c4c9a8fd0866e051afd12900b2841e46b74abd",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;->getCurrentWebViewPackage()Landroid/content/pm/PackageInfo;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/adjust/sdk/oaid/AdjustOaid;->readOaid(Landroid/content/Context;)V",
+      "original_canonical_sha256": "83e5c5714ea2cd3cb684584b92e64fbcc2162c9d5f36e6449c866388b7ef38cd",
+      "beta2_canonical_sha256": "83e5c5714ea2cd3cb684584b92e64fbcc2162c9d5f36e6449c866388b7ef38cd",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 4,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/adjust/sdk/sig/NativeLibHelper;-><clinit>()V",
+      "original_canonical_sha256": "92cd48a7e91ee29dfa7d64031321a9bf6f73ca0011b889d36b211c7b13250c16",
+      "beta2_canonical_sha256": "92cd48a7e91ee29dfa7d64031321a9bf6f73ca0011b889d36b211c7b13250c16",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/SGApmMonitorManager;->b(Landroid/content/Context;)Ljava/io/File;",
+      "original_canonical_sha256": "4ba4f83a2cfcc50ac0f34d0310c3f380aef3ad886399c35e60b5a1e3c3b6069f",
+      "beta2_canonical_sha256": "4ba4f83a2cfcc50ac0f34d0310c3f380aef3ad886399c35e60b5a1e3c3b6069f",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 5,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/aliexpress/aer/core/cookie/a;->b(Landroid/content/Context;)Landroid/webkit/CookieManager;",
+      "original_canonical_sha256": "56593f4986a2051b383348aa42bdef4e6f4045f5ff9ff8c17ba917418977dfef",
+      "beta2_canonical_sha256": "56593f4986a2051b383348aa42bdef4e6f4045f5ff9ff8c17ba917418977dfef",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 18,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/aliexpress/app/AEApp;->G()V",
+      "original_canonical_sha256": "f218b5ed6cec2a387a4a823f3457d2c91b086f40a463228fcf0b4e9a2fbd5b21",
+      "beta2_canonical_sha256": "f218b5ed6cec2a387a4a823f3457d2c91b086f40a463228fcf0b4e9a2fbd5b21",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 21,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alipay/alipaysecuritysdk/apdid/bridge/JNIBridge;-><clinit>()V",
+      "original_canonical_sha256": "0ce67ca75ccb87f0c8cc3529c6531d7175312d691f647bc4437fb9507a9329ca",
+      "beta2_canonical_sha256": "0ce67ca75ccb87f0c8cc3529c6531d7175312d691f647bc4437fb9507a9329ca",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 2,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Ls8e;->i(Landroid/content/Context;Z)V",
+      "original_canonical_sha256": "96af270dd87559eba24eae3aaff1be97a5c4699aff19baaaca037122e654ac0c",
+      "beta2_canonical_sha256": "96af270dd87559eba24eae3aaff1be97a5c4699aff19baaaca037122e654ac0c",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 19,
+          "category": "split_topology_field",
+          "reference": "Landroid/content/pm/PackageInfo;->splitNames:[Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/taobao/accs/antibrush/CookieMgr;->setup(Landroid/content/Context;)V",
+      "original_canonical_sha256": "9b7cc66dbfd20f4bb9313a893f1445608b7226188c7e21633f029b13e2ca97d4",
+      "beta2_canonical_sha256": "9b7cc66dbfd20f4bb9313a893f1445608b7226188c7e21633f029b13e2ca97d4",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 17,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Landroidx/camera/core/ImageProcessingUtil;-><clinit>()V",
+      "original_canonical_sha256": "f2b1aebffffc96aefce1578e9e1491717fa0fc69e126eb16492cab974a49063c",
+      "beta2_canonical_sha256": "f2b1aebffffc96aefce1578e9e1491717fa0fc69e126eb16492cab974a49063c",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lorg/android/spdy/SoInstallMgrSdk;->loadTnetSo()Z",
+      "original_canonical_sha256": "8488f3e1e65889ae4b58695f90f10c597e2070e31d32c679292ae0db2e131436",
+      "beta2_canonical_sha256": "8488f3e1e65889ae4b58695f90f10c597e2070e31d32c679292ae0db2e131436",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lera;-><clinit>()V",
+      "original_canonical_sha256": "846f7ea20da2feb4815a94fd661051dd5a0dc7b881cec0df6f00e79ec1d1e01e",
+      "beta2_canonical_sha256": "846f7ea20da2feb4815a94fd661051dd5a0dc7b881cec0df6f00e79ec1d1e01e",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 5,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Landroid/content/Context;)Ljava/io/File;",
+      "original_canonical_sha256": "7a2021f01db9a576c374d8f43b50a09e12c58fe5b5b3d2f0fc9ba648a5817c5f",
+      "beta2_canonical_sha256": "7a2021f01db9a576c374d8f43b50a09e12c58fe5b5b3d2f0fc9ba648a5817c5f",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 5,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/io/File;)Ljava/io/File;",
+      "original_canonical_sha256": "9abae456f18069cd7a1a50dd485aa0c79d0802dac6e8f29221d73c315b473bbb",
+      "beta2_canonical_sha256": "9abae456f18069cd7a1a50dd485aa0c79d0802dac6e8f29221d73c315b473bbb",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 4,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/ClassLoader;",
+      "original_canonical_sha256": "7b9c685f7af88c5c77a6d8374deed7eb11388416e4c2e2ce605607cd339b4238",
+      "beta2_canonical_sha256": "7b9c685f7af88c5c77a6d8374deed7eb11388416e4c2e2ce605607cd339b4238",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 12,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->nativeLibraryDir:Ljava/lang/String;"
+        },
+        {
+          "index": 38,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Z)Z",
+      "original_canonical_sha256": "f7a10c0719998d9d51044dae81f83f909e3a8baa17499705c548ca4cf53d564b",
+      "beta2_canonical_sha256": "f7a10c0719998d9d51044dae81f83f909e3a8baa17499705c548ca4cf53d564b",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 106,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        },
+        {
+          "index": 115,
+          "category": "split_topology_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->splitSourceDirs:[Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->c(Ljava/lang/String;)Ljava/io/File;",
+      "original_canonical_sha256": "fc6fbf5c4dd0a4e95d72c79f3156126d5d06a1f38654f967644b8858189ef08d",
+      "beta2_canonical_sha256": "fc6fbf5c4dd0a4e95d72c79f3156126d5d06a1f38654f967644b8858189ef08d",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 5,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->nativeLibraryDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->c()Ljava/util/HashMap;",
+      "original_canonical_sha256": "cbd7fe6a896cb4f6a12fc6086cae2184f3370ee6455046602e3d911d05430ef7",
+      "beta2_canonical_sha256": "cbd7fe6a896cb4f6a12fc6086cae2184f3370ee6455046602e3d911d05430ef7",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 6,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->nativeLibraryDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/open/middletier/fc/ui/BXWebview;-><init>(Landroid/content/Context;Ljava/lang/String;)V",
+      "original_canonical_sha256": "ab2eecb32064a90bdec4d0ee72894462c07231b89466d9a6a13a3e5acd25d2a5",
+      "beta2_canonical_sha256": "ab2eecb32064a90bdec4d0ee72894462c07231b89466d9a6a13a3e5acd25d2a5",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/aliexpress/aer/core/redirect/AdjustRedirectHandler$processViaWebView$2;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "original_canonical_sha256": "b4b4fda06cdf141d710a42501190baeb1182128f909164ebad80d2b8d5463bc4",
+      "beta2_canonical_sha256": "b4b4fda06cdf141d710a42501190baeb1182128f909164ebad80d2b8d5463bc4",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 25,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V"
+        }
+      ]
+    },
+    {
+      "method": "Ll83;->e(Landroid/content/Context;)V",
+      "original_canonical_sha256": "742ba1dd90dd7d3ff4a40fb933ff5cb5b91981c152755533c7a23b3322e1eab1",
+      "beta2_canonical_sha256": "742ba1dd90dd7d3ff4a40fb933ff5cb5b91981c152755533c7a23b3322e1eab1",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 10,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/aliexpress/aer/webview/domain/bridge/CaptchaResultEventHandler;->b(Lcom/aliexpress/aer/webview/domain/bridge/CaptchaResultEventHandler;Lcom/aliexpress/aer/webview/data/pojo/Event;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;",
+      "original_canonical_sha256": "1da10e4b39b585598f11936841e83768ea643ee92d77b5ddf4bf8d8aa8cd36c8",
+      "beta2_canonical_sha256": "1da10e4b39b585598f11936841e83768ea643ee92d77b5ddf4bf8d8aa8cd36c8",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 50,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/aliexpress/aer/webview/presentation/fragment/AerInAppBrowserFragment;->H5(Lcom/aliexpress/aer/webview/presentation/view/AerCustomWebView;)V",
+      "original_canonical_sha256": "f1217f5ba5b3dac8f4d1b2b11038d76b0ff26f16e42a2c4b6ebd60032d0eb246",
+      "beta2_canonical_sha256": "f1217f5ba5b3dac8f4d1b2b11038d76b0ff26f16e42a2c4b6ebd60032d0eb246",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 31,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        },
+        {
+          "index": 34,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/aliexpress/aer/webview/presentation/view/AerCustomWebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V",
+      "original_canonical_sha256": "d41d4677fac47af55b53920d291526865defc036d731c1454ef4013ddecfd532",
+      "beta2_canonical_sha256": "d41d4677fac47af55b53920d291526865defc036d731c1454ef4013ddecfd532",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 4,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/alipay/a/a/a/a/b;->o()Landroid/webkit/CookieManager;",
+      "original_canonical_sha256": "e7321752932b8d196ab7a43795693e0aa4c0aa2e01e59a82b325749ecaff2b09",
+      "beta2_canonical_sha256": "e7321752932b8d196ab7a43795693e0aa4c0aa2e01e59a82b325749ecaff2b09",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 3,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/google/android/libraries/vision/visionkit/pipeline/alt/NativePipelineImpl;-><init>(Ljava/lang/String;Laii;Lqii;Loii;Lqzi;)V",
+      "original_canonical_sha256": "62f3e214aba4f7de75f6db49cfe139bff443d3f4ae9cb560b17caf989d70f94e",
+      "beta2_canonical_sha256": "62f3e214aba4f7de75f6db49cfe139bff443d3f4ae9cb560b17caf989d70f94e",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 2,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/google/firebase/sessions/b$b$a;->h()Z",
+      "original_canonical_sha256": "c1521d4727cd348bc84f6fa8ecf16cab35ce1229444067cf21aaaeff6e54144f",
+      "beta2_canonical_sha256": "c1521d4727cd348bc84f6fa8ecf16cab35ce1229444067cf21aaaeff6e54144f",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/googlecode/leptonica/android/Pix;-><clinit>()V",
+      "original_canonical_sha256": "ee678c91dc72450eba1fdc166844eb9b43e8c3846e6fe4178c65aa056c1f2c2b",
+      "beta2_canonical_sha256": "ee678c91dc72450eba1fdc166844eb9b43e8c3846e6fe4178c65aa056c1f2c2b",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 5,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/googlecode/leptonica/android/ReadFile;-><clinit>()V",
+      "original_canonical_sha256": "946e757e74cc9186aba96777666e2b14b2fa9f768443dcde64e2eec56ebdb8e1",
+      "beta2_canonical_sha256": "946e757e74cc9186aba96777666e2b14b2fa9f768443dcde64e2eec56ebdb8e1",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 5,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/googlecode/tesseract/android/PageIterator;-><clinit>()V",
+      "original_canonical_sha256": "ee2e40f0a1d587253281f9461989a00c2982822dee05cd4d508e8240655e93b4",
+      "beta2_canonical_sha256": "ee2e40f0a1d587253281f9461989a00c2982822dee05cd4d508e8240655e93b4",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 5,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 7,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/googlecode/tesseract/android/ResultIterator;-><clinit>()V",
+      "original_canonical_sha256": "ee2e40f0a1d587253281f9461989a00c2982822dee05cd4d508e8240655e93b4",
+      "beta2_canonical_sha256": "ee2e40f0a1d587253281f9461989a00c2982822dee05cd4d508e8240655e93b4",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 5,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 7,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/googlecode/tesseract/android/TessBaseAPI;-><clinit>()V",
+      "original_canonical_sha256": "8c4ca2ad66de9c45e8c8bb843e110330c54aa96d634ccd6ec08c1707ecdc7e7a",
+      "beta2_canonical_sha256": "8c4ca2ad66de9c45e8c8bb843e110330c54aa96d634ccd6ec08c1707ecdc7e7a",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 5,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        },
+        {
+          "index": 7,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/huawei/hms/utils/ReadApkFileUtil;->getHmsPath(Landroid/content/Context;)Ljava/lang/String;",
+      "original_canonical_sha256": "1fcc4381aff0821888b5cbab1fbdc42874465986e5c5b4ac4c7f679cfca46917",
+      "beta2_canonical_sha256": "1fcc4381aff0821888b5cbab1fbdc42874465986e5c5b4ac4c7f679cfca46917",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 6,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/taobao/securityjni/SGJpgProcess;->unzipFinished([Ljava/lang/String;)Z",
+      "original_canonical_sha256": "7f00180da66937d8e288e8ccf4318647d6cdb361d0a4945c1adc42c354251354",
+      "beta2_canonical_sha256": "7f00180da66937d8e288e8ccf4318647d6cdb361d0a4945c1adc42c354251354",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 16,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/yandex/runtime/Runtime;->loadLibrary(Ljava/lang/String;)V",
+      "original_canonical_sha256": "48e57975b92af8bd5001f81ec90741c1738da8d459f30c1a95723f04b3c13f39",
+      "beta2_canonical_sha256": "48e57975b92af8bd5001f81ec90741c1738da8d459f30c1a95723f04b3c13f39",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Ljlh;-><init>(Landroid/content/Context;)V",
+      "original_canonical_sha256": "2cf58bae45c828377e1ea085adbedd18df9b1d8b967fe7b9cd314959ff7a17be",
+      "beta2_canonical_sha256": "2cf58bae45c828377e1ea085adbedd18df9b1d8b967fe7b9cd314959ff7a17be",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 23,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lt83;->b()V",
+      "original_canonical_sha256": "a18571fe6e25bc68ac7da3cb542e4c004199e9f7a15ad3f9c5d3b712aee3e3be",
+      "beta2_canonical_sha256": "a18571fe6e25bc68ac7da3cb542e4c004199e9f7a15ad3f9c5d3b712aee3e3be",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lv6i;->k()V",
+      "original_canonical_sha256": "b1e12159aeb9503f6a8401cee26d60a5c48b3121df88ceb9c840d3b97a63b3d6",
+      "beta2_canonical_sha256": "b1e12159aeb9503f6a8401cee26d60a5c48b3121df88ceb9c840d3b97a63b3d6",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 3,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/huawei/secure/android/common/webview/SafeWebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V",
+      "original_canonical_sha256": "2bc705cbb8abde18319bf361bacd286f57c40bc29f4d2a454912cdcdb661ed4b",
+      "beta2_canonical_sha256": "2bc705cbb8abde18319bf361bacd286f57c40bc29f4d2a454912cdcdb661ed4b",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;Landroid/util/AttributeSet;I)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/yandex/authsdk/internal/WebViewLoginActivity;->d()V",
+      "original_canonical_sha256": "dae713f5102e1515c7d9f76d386d20b2e1f8f70e71459aa6f75129b96df20959",
+      "beta2_canonical_sha256": "dae713f5102e1515c7d9f76d386d20b2e1f8f70e71459aa6f75129b96df20959",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        },
+        {
+          "index": 4,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/yandex/authsdk/internal/WebViewLoginActivity;->onCreate(Landroid/os/Bundle;)V",
+      "original_canonical_sha256": "397fc7ed371dfcbf6c61c892e7ab19e8c7d1053eb87924ab45ae188229f80b9c",
+      "beta2_canonical_sha256": "397fc7ed371dfcbf6c61c892e7ab19e8c7d1053eb87924ab45ae188229f80b9c",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 24,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lcom/vk/api/sdk/utils/VKUtils;->a()V",
+      "original_canonical_sha256": "865cd0e3e0181dddf9db609d5bf02024211a12902aca52da91fa3005cde90448",
+      "beta2_canonical_sha256": "865cd0e3e0181dddf9db609d5bf02024211a12902aca52da91fa3005cde90448",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lru/mail/libverify/h/f;->g(Landroid/content/pm/ResolveInfo;Landroid/content/pm/ResolveInfo;)I",
+      "original_canonical_sha256": "2aa934f24145ae9be2a754e884493e44028ddacef598418e0f5dde77d4e55275",
+      "beta2_canonical_sha256": "2aa934f24145ae9be2a754e884493e44028ddacef598418e0f5dde77d4e55275",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 3,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        },
+        {
+          "index": 10,
+          "category": "apk_or_native_path_field",
+          "reference": "Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;"
+        }
+      ]
+    },
+    {
+      "method": "Lru/mail/libverify/storage/m;-><clinit>()V",
+      "original_canonical_sha256": "ba2277a170017a3ba9e3951455a76e77034a2edd46fc2de54fbdd83880b47de8",
+      "beta2_canonical_sha256": "ba2277a170017a3ba9e3951455a76e77034a2edd46fc2de54fbdd83880b47de8",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "native_load",
+          "reference": "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lru/ok/android/sdk/a;->c()V",
+      "original_canonical_sha256": "865cd0e3e0181dddf9db609d5bf02024211a12902aca52da91fa3005cde90448",
+      "beta2_canonical_sha256": "865cd0e3e0181dddf9db609d5bf02024211a12902aca52da91fa3005cde90448",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 0,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lwb/paymentssdk/sdk/internal/feature/threeds/base/a$b;->onCreateWindow(Landroid/webkit/WebView;ZZLandroid/os/Message;)Z",
+      "original_canonical_sha256": "16c6c0233ce48c38e5f6e24e8e893753b71983ed01603d3a9fcd0b02100b77b4",
+      "beta2_canonical_sha256": "16c6c0233ce48c38e5f6e24e8e893753b71983ed01603d3a9fcd0b02100b77b4",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 6,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lwb/paymentssdk/sdk/internal/feature/threeds/base/a;-><init>(Lwb/paymentssdk/sdk/internal/feature/threeds/base/PaymentWebViewArgs;Lq1b;)V",
+      "original_canonical_sha256": "6c92e342ace57fd0997a487e76de8f09ff65bb8572de0161689ac1143d6ad9f5",
+      "beta2_canonical_sha256": "6c92e342ace57fd0997a487e76de8f09ff65bb8572de0161689ac1143d6ad9f5",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 5,
+          "category": "webview_cookie_init",
+          "reference": "Landroid/webkit/CookieManager;->getInstance()Landroid/webkit/CookieManager;"
+        }
+      ]
+    },
+    {
+      "method": "Lwb/paymentssdk/sdk/internal/feature/threeds/base/ui/WebViewContentKt;->F(Landroid/content/Context;Lwb/paymentssdk/sdk/internal/feature/threeds/base/a;)Landroid/webkit/WebView;",
+      "original_canonical_sha256": "45401b4f489b65f6311aa7d28ec4214106bba06a40c6c432608574710944dbf7",
+      "beta2_canonical_sha256": "45401b4f489b65f6311aa7d28ec4214106bba06a40c6c432608574710944dbf7",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V"
+        }
+      ]
+    },
+    {
+      "method": "Lyp8;-><init>(Landroid/content/Context;)V",
+      "original_canonical_sha256": "acc401aec56799db3f643bd9cd0447af167a69b5684951fe7a450f12f47481dc",
+      "beta2_canonical_sha256": "acc401aec56799db3f643bd9cd0447af167a69b5684951fe7a450f12f47481dc",
+      "unchanged": true,
+      "hits": [
+        {
+          "index": 1,
+          "category": "webview_init_or_package",
+          "reference": "Landroid/webkit/WebView;-><init>(Landroid/content/Context;)V"
+        }
+      ]
+    }
+  ],
+  "loader_context_fingerprints": [
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/utils/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)Z",
+      "original_canonical_sha256": "646c28167b76f00ae0ee73c413ae125e53d793876e392dc7fbb711812f53530e",
+      "beta2_canonical_sha256": "646c28167b76f00ae0ee73c413ae125e53d793876e392dc7fbb711812f53530e",
+      "unchanged": true,
+      "access_flags": 9,
+      "register_count": 12,
+      "instruction_count": 62,
+      "try_regions": [
+        "TRY:2:4|Ljava/io/IOException;:50|null:48",
+        "TRY:4:6|Ljava/io/IOException;:45|null:37",
+        "TRY:8:36|Ljava/io/IOException;:40|null:37",
+        "TRY:51:53|null:48",
+        "TRY:56:57|Ljava/io/IOException;:57",
+        "TRY:60:61|Ljava/io/IOException;:61"
+      ]
+    },
+    {
+      "method": "Ls8e;->j(Landroid/content/Context;Z)Z",
+      "original_canonical_sha256": "1ab636c4551b2219cd65eb9b297e8a70da7f90b5da8ce1808ce8fd25aeca7b39",
+      "beta2_canonical_sha256": "1ab636c4551b2219cd65eb9b297e8a70da7f90b5da8ce1808ce8fd25aeca7b39",
+      "unchanged": true,
+      "access_flags": 9,
+      "register_count": 13,
+      "instruction_count": 57,
+      "try_regions": [
+        "TRY:49:50|Ljava/lang/Exception;:51"
+      ]
+    },
+    {
+      "method": "Ls8e;->i(Landroid/content/Context;Z)V",
+      "original_canonical_sha256": "96af270dd87559eba24eae3aaff1be97a5c4699aff19baaaca037122e654ac0c",
+      "beta2_canonical_sha256": "96af270dd87559eba24eae3aaff1be97a5c4699aff19baaaca037122e654ac0c",
+      "unchanged": true,
+      "access_flags": 131089,
+      "register_count": 11,
+      "instruction_count": 257,
+      "try_regions": [
+        "TRY:2:14|null:5",
+        "TRY:14:28|Landroid/content/pm/PackageManager$NameNotFoundException;:24|null:5",
+        "TRY:28:163|null:5",
+        "TRY:163:167|Ljava/io/IOException;:196|null:5",
+        "TRY:167:171|Ljava/io/IOException;:194|null:5",
+        "TRY:172:193|null:5",
+        "TRY:199:200|Ljava/io/IOException;:201|null:5",
+        "TRY:202:212|Ljava/lang/Exception;:212|null:5",
+        "TRY:212:239|null:5",
+        "TRY:239:242|null:244",
+        "TRY:245:246|null:244",
+        "TRY:246:256|null:5"
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Lcom/alibaba/wireless/security/framework/e$j;Landroid/content/Context;Ljava/lang/String;)Lcom/alibaba/wireless/security/framework/d;",
+      "original_canonical_sha256": "638245ea0deff4afa0f80b91dc76acfa29a6abc4cc9436d738265c900569b2e5",
+      "beta2_canonical_sha256": "638245ea0deff4afa0f80b91dc76acfa29a6abc4cc9436d738265c900569b2e5",
+      "unchanged": true,
+      "access_flags": 2,
+      "register_count": 47,
+      "instruction_count": 967,
+      "try_regions": [
+        "TRY:44:46|null:957",
+        "TRY:60:63|null:109",
+        "TRY:64:70|Lorg/json/JSONException;:103|null:103",
+        "TRY:70:72|Lorg/json/JSONException;:99|null:99",
+        "TRY:73:75|Lorg/json/JSONException;:97|null:97",
+        "TRY:75:85|Lorg/json/JSONException;:106|null:106",
+        "TRY:85:87|Lorg/json/JSONException;:94|null:94",
+        "TRY:87:91|Lorg/json/JSONException;:95|null:95",
+        "TRY:120:123|null:162",
+        "TRY:124:152|null:157",
+        "TRY:169:241|null:180",
+        "TRY:245:269|null:180",
+        "TRY:274:284|null:180",
+        "TRY:288:332|null:180",
+        "TRY:333:334|Lcom/alibaba/wireless/security/open/SecException;:908|null:180",
+        "TRY:335:338|null:180",
+        "TRY:339:347|null:433",
+        "TRY:347:364|null:429",
+        "TRY:375:377|null:404",
+        "TRY:379:427|null:404",
+        "TRY:448:513|null:404",
+        "TRY:514:524|null:573",
+        "TRY:526:541|null:573",
+        "TRY:542:551|null:404",
+        "TRY:552:573|null:573",
+        "TRY:577:579|Ljava/lang/InstantiationException;:902|Ljava/lang/IllegalAccessException;:895|Lcom/alibaba/wireless/security/open/SecException;:755|null:751",
+        "TRY:579:582|Ljava/lang/InstantiationException;:769|Ljava/lang/IllegalAccessException;:765|Lcom/alibaba/wireless/security/open/SecException;:755|null:751",
+        "TRY:594:595|Ljava/lang/InstantiationException;:747|Ljava/lang/IllegalAccessException;:740|Lcom/alibaba/wireless/security/open/SecException;:736|null:732",
+        "TRY:599:607|Ljava/lang/InstantiationException;:629|Ljava/lang/IllegalAccessException;:626|Lcom/alibaba/wireless/security/open/SecException;:622|null:724",
+        "TRY:608:639|Ljava/lang/InstantiationException;:629|Ljava/lang/IllegalAccessException;:626|Lcom/alibaba/wireless/security/open/SecException;:622|null:618",
+        "TRY:641:648|null:649",
+        "TRY:650:663|Ljava/lang/InstantiationException;:629|Ljava/lang/IllegalAccessException;:626|Lcom/alibaba/wireless/security/open/SecException;:622|null:618",
+        "TRY:664:678|Ljava/lang/InstantiationException;:629|Ljava/lang/IllegalAccessException;:626|Lcom/alibaba/wireless/security/open/SecException;:680|null:618",
+        "TRY:683:705|Ljava/lang/InstantiationException;:629|Ljava/lang/IllegalAccessException;:626|Lcom/alibaba/wireless/security/open/SecException;:680|null:724",
+        "TRY:706:713|Ljava/lang/InstantiationException;:722|Ljava/lang/IllegalAccessException;:720|Lcom/alibaba/wireless/security/open/SecException;:718|null:714",
+        "TRY:773:785|null:714",
+        "TRY:788:805|null:714",
+        "TRY:807:836|null:820",
+        "TRY:839:840|null:856",
+        "TRY:840:851|null:845",
+        "TRY:851:859|null:856",
+        "TRY:864:905|null:856",
+        "TRY:918:957|null:856",
+        "TRY:962:964|null:964"
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Z)Z",
+      "original_canonical_sha256": "f7a10c0719998d9d51044dae81f83f909e3a8baa17499705c548ca4cf53d564b",
+      "beta2_canonical_sha256": "f7a10c0719998d9d51044dae81f83f909e3a8baa17499705c548ca4cf53d564b",
+      "unchanged": true,
+      "access_flags": 131074,
+      "register_count": 19,
+      "instruction_count": 190,
+      "try_regions": [
+        "TRY:4:7|null:54",
+        "TRY:11:12|null:54",
+        "TRY:16:32|null:54",
+        "TRY:35:53|null:54",
+        "TRY:58:66|null:54",
+        "TRY:67:69|null:144",
+        "TRY:69:71|null:96",
+        "TRY:73:75|null:54",
+        "TRY:77:84|null:96",
+        "TRY:85:86|null:54",
+        "TRY:86:95|null:96",
+        "TRY:99:101|null:54",
+        "TRY:103:109|null:96",
+        "TRY:111:113|null:54",
+        "TRY:115:134|null:96",
+        "TRY:136:138|null:54",
+        "TRY:146:157|null:159",
+        "TRY:161:162|null:54",
+        "TRY:164:168|null:159",
+        "TRY:171:172|null:54",
+        "TRY:176:179|null:159",
+        "TRY:180:182|null:54",
+        "TRY:185:189|null:54"
+      ]
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/utils/a;->a(Ljava/lang/String;)Z",
+      "original_canonical_sha256": "314dbdc02dc0e4ccb091d1ea4e0005d15aa63d77f3f016a9c3b139b366fb6cdf",
+      "beta2_canonical_sha256": "314dbdc02dc0e4ccb091d1ea4e0005d15aa63d77f3f016a9c3b139b366fb6cdf",
+      "unchanged": true,
+      "access_flags": 9,
+      "register_count": 2,
+      "instruction_count": 16,
+      "try_regions": []
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/utils/e;-><clinit>()V",
+      "original_canonical_sha256": "b5a961b262d08d59365874ac410211bf57bbe1d125f5034a2e564b3f776ec4aa",
+      "beta2_canonical_sha256": "b5a961b262d08d59365874ac410211bf57bbe1d125f5034a2e564b3f776ec4aa",
+      "unchanged": true,
+      "access_flags": 65544,
+      "register_count": 5,
+      "instruction_count": 9,
+      "try_regions": []
+    },
+    {
+      "method": "Lcom/alibaba/wireless/security/framework/utils/e;->a(Ljava/util/zip/ZipFile;Ljava/util/zip/ZipEntry;Ljava/io/File;)Z",
+      "original_canonical_sha256": "529e2d7c6f95d97eb5e65adce0b3c3a29fbad99c87b23c06a079edc49902d6e5",
+      "beta2_canonical_sha256": "529e2d7c6f95d97eb5e65adce0b3c3a29fbad99c87b23c06a079edc49902d6e5",
+      "unchanged": true,
+      "access_flags": 9,
+      "register_count": 12,
+      "instruction_count": 134,
+      "try_regions": [
+        "TRY:7:21|Ljava/lang/Exception;:108|null:99",
+        "TRY:21:23|Ljava/lang/Exception;:78|null:62",
+        "TRY:24:25|Ljava/lang/Exception;:78|null:26",
+        "TRY:29:31|Ljava/lang/Exception;:78|null:62",
+        "TRY:31:33|Ljava/lang/Exception;:90|null:94",
+        "TRY:34:49|Ljava/lang/Exception;:84|null:42",
+        "TRY:49:51|Ljava/lang/Exception;:83|null:80",
+        "TRY:51:77|Ljava/lang/Exception;:78|null:62",
+        "TRY:103:104|Ljava/lang/Exception;:104",
+        "TRY:105:106|Ljava/lang/Exception;:106",
+        "TRY:111:112|Ljava/lang/Exception;:112",
+        "TRY:113:114|Ljava/lang/Exception;:114"
+      ]
+    }
+  ],
+  "control_flow_evidence": {
+    "split_names_null_becomes_empty_list": {
+      "method": "Ls8e;->i(Landroid/content/Context;Z)V",
+      "instructions": [
+        {
+          "index": 17,
+          "canonical_instruction": "INVOKE_VIRTUAL|1,0,2,||Landroid/content/pm/PackageManager;->getPackageInfo(Ljava/lang/String;I)Landroid/content/pm/PackageInfo;|"
+        },
+        {
+          "index": 18,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|1|||"
+        },
+        {
+          "index": 19,
+          "canonical_instruction": "IGET_OBJECT|1,1||Landroid/content/pm/PackageInfo;->splitNames:[Ljava/lang/String;|"
+        },
+        {
+          "index": 20,
+          "canonical_instruction": "IF_NEZ|1|||26"
+        },
+        {
+          "index": 21,
+          "canonical_instruction": "NEW_INSTANCE|1||Ljava/util/ArrayList;|"
+        },
+        {
+          "index": 22,
+          "canonical_instruction": "INVOKE_DIRECT|1,||Ljava/util/ArrayList;-><init>()V|"
+        },
+        {
+          "index": 23,
+          "canonical_instruction": "GOTO||||28"
+        },
+        {
+          "index": 24,
+          "canonical_instruction": "MOVE_EXCEPTION|9|||"
+        },
+        {
+          "index": 25,
+          "canonical_instruction": "GOTO_16||||247"
+        },
+        {
+          "index": 26,
+          "canonical_instruction": "INVOKE_STATIC|1,||Ljava/util/Arrays;->asList([Ljava/lang/Object;)Ljava/util/List;|"
+        },
+        {
+          "index": 27,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|1|||"
+        }
+      ]
+    },
+    "split_compat_caller_catches_exception": {
+      "method": "Ls8e;->j(Landroid/content/Context;Z)Z",
+      "instructions": [
+        {
+          "index": 49,
+          "canonical_instruction": "INVOKE_VIRTUAL|2,6,12,||Ls8e;->i(Landroid/content/Context;Z)V|"
+        },
+        {
+          "index": 50,
+          "canonical_instruction": "RETURN|4|||"
+        },
+        {
+          "index": 51,
+          "canonical_instruction": "MOVE_EXCEPTION|0|||"
+        },
+        {
+          "index": 52,
+          "canonical_instruction": "MOVE_OBJECT|11,0|||"
+        },
+        {
+          "index": 53,
+          "canonical_instruction": "CONST_STRING|12||\"SplitCompat\"|"
+        },
+        {
+          "index": 54,
+          "canonical_instruction": "CONST_STRING|0||\"Error installing additional splits\"|"
+        },
+        {
+          "index": 55,
+          "canonical_instruction": "INVOKE_STATIC|12,0,11,||Landroid/util/Log;->e(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I|"
+        },
+        {
+          "index": 56,
+          "canonical_instruction": "RETURN|1|||"
+        }
+      ]
+    },
+    "base_apk_extraction_before_split_fallback": {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Z)Z",
+      "instructions": [
+        {
+          "index": 103,
+          "canonical_instruction": "IGET_OBJECT|0,13||Lcom/alibaba/wireless/security/framework/e;->c:Landroid/content/Context;|"
+        },
+        {
+          "index": 104,
+          "canonical_instruction": "INVOKE_VIRTUAL|0,||Landroid/content/Context;->getApplicationInfo()Landroid/content/pm/ApplicationInfo;|"
+        },
+        {
+          "index": 105,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|0|||"
+        },
+        {
+          "index": 106,
+          "canonical_instruction": "IGET_OBJECT|2,0||Landroid/content/pm/ApplicationInfo;->sourceDir:Ljava/lang/String;|"
+        },
+        {
+          "index": 107,
+          "canonical_instruction": "INVOKE_STATIC|2,7,12,||Lcom/alibaba/wireless/security/framework/utils/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)Z|"
+        },
+        {
+          "index": 108,
+          "canonical_instruction": "MOVE_RESULT|2|||"
+        },
+        {
+          "index": 109,
+          "canonical_instruction": "IF_EQZ|2|||115"
+        },
+        {
+          "index": 110,
+          "canonical_instruction": "IF_NEZ|18|||113"
+        },
+        {
+          "index": 111,
+          "canonical_instruction": "IGET_OBJECT|0,13||Lcom/alibaba/wireless/security/framework/e;->g:Lcom/alibaba/wireless/security/framework/utils/b;|"
+        },
+        {
+          "index": 112,
+          "canonical_instruction": "INVOKE_VIRTUAL|0,||Lcom/alibaba/wireless/security/framework/utils/b;->c()Z|"
+        },
+        {
+          "index": 113,
+          "canonical_instruction": "MONITOR_EXIT|13|||"
+        },
+        {
+          "index": 114,
+          "canonical_instruction": "RETURN|10|||"
+        },
+        {
+          "index": 115,
+          "canonical_instruction": "IGET_OBJECT|0,0||Landroid/content/pm/ApplicationInfo;->splitSourceDirs:[Ljava/lang/String;|"
+        },
+        {
+          "index": 116,
+          "canonical_instruction": "MOVE|2,11|||"
+        },
+        {
+          "index": 117,
+          "canonical_instruction": "ARRAY_LENGTH|3,0|||"
+        }
+      ]
+    },
+    "split_null_exception_handler": {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Z)Z",
+      "instructions": [
+        {
+          "index": 96,
+          "canonical_instruction": "MOVE_EXCEPTION|0|||"
+        },
+        {
+          "index": 97,
+          "canonical_instruction": "GOTO||||146"
+        },
+        {
+          "index": 146,
+          "canonical_instruction": "INVOKE_VIRTUAL|0,||Ljava/lang/Throwable;->toString()Ljava/lang/String;|"
+        },
+        {
+          "index": 147,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|4|||"
+        },
+        {
+          "index": 148,
+          "canonical_instruction": "INVOKE_DIRECT|13,||Lcom/alibaba/wireless/security/framework/e;->i()Ljava/lang/String;|"
+        },
+        {
+          "index": 176,
+          "canonical_instruction": "INVOKE_DIRECT_RANGE|1,2,3,4,5,6,7,8,||Lcom/alibaba/wireless/security/framework/e;->a(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V|"
+        },
+        {
+          "index": 177,
+          "canonical_instruction": "CONST_STRING|2||\"\"|"
+        },
+        {
+          "index": 178,
+          "canonical_instruction": "INVOKE_STATIC|2,0,||Lcom/alibaba/wireless/security/framework/utils/FLOG;->w(Ljava/lang/String;Ljava/lang/Throwable;)V|"
+        },
+        {
+          "index": 179,
+          "canonical_instruction": "IF_NEZ|18|||182"
+        },
+        {
+          "index": 180,
+          "canonical_instruction": "IGET_OBJECT|0,13||Lcom/alibaba/wireless/security/framework/e;->g:Lcom/alibaba/wireless/security/framework/utils/b;|"
+        },
+        {
+          "index": 181,
+          "canonical_instruction": "INVOKE_VIRTUAL|0,||Lcom/alibaba/wireless/security/framework/utils/b;->c()Z|"
+        },
+        {
+          "index": 182,
+          "canonical_instruction": "MONITOR_EXIT|13|||"
+        },
+        {
+          "index": 183,
+          "canonical_instruction": "RETURN|11|||"
+        }
+      ]
+    },
+    "false_result_raises_java_exception": {
+      "method": "Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Lcom/alibaba/wireless/security/framework/e$j;Landroid/content/Context;Ljava/lang/String;)Lcom/alibaba/wireless/security/framework/d;",
+      "instructions": [
+        {
+          "index": 375,
+          "canonical_instruction": "INVOKE_DIRECT_RANGE|1,2,3,4,5,6,||Lcom/alibaba/wireless/security/framework/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;Ljava/lang/String;Z)Z|"
+        },
+        {
+          "index": 376,
+          "canonical_instruction": "MOVE_RESULT|4|||"
+        },
+        {
+          "index": 377,
+          "canonical_instruction": "IF_NEZ|4|||427"
+        },
+        {
+          "index": 419,
+          "canonical_instruction": "CONST|2|100043||"
+        },
+        {
+          "index": 420,
+          "canonical_instruction": "CONST_16|3|107||"
+        },
+        {
+          "index": 421,
+          "canonical_instruction": "MOVE_OBJECT_FROM16|5,29|||"
+        },
+        {
+          "index": 422,
+          "canonical_instruction": "INVOKE_DIRECT_RANGE|1,2,3,4,5,6,7,8,||Lcom/alibaba/wireless/security/framework/e;->a(IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V|"
+        },
+        {
+          "index": 423,
+          "canonical_instruction": "NEW_INSTANCE|0||Lcom/alibaba/wireless/security/open/SecException;|"
+        },
+        {
+          "index": 424,
+          "canonical_instruction": "CONST_16|2|107||"
+        },
+        {
+          "index": 425,
+          "canonical_instruction": "INVOKE_DIRECT|0,2,||Lcom/alibaba/wireless/security/open/SecException;-><init>(I)V|"
+        },
+        {
+          "index": 426,
+          "canonical_instruction": "THROW|0|||"
+        },
+        {
+          "index": 962,
+          "canonical_instruction": "INVOKE_DIRECT|1,12,13,9,||Lcom/alibaba/wireless/security/framework/e;->a(Lcom/alibaba/wireless/security/framework/e$j;Ljava/lang/String;Ljava/lang/String;)V|"
+        },
+        {
+          "index": 963,
+          "canonical_instruction": "THROW|0|||"
+        }
+      ]
+    },
+    "zip_entry_path_is_lib_abi_filename": {
+      "method": "Lcom/alibaba/wireless/security/framework/utils/e;->a(Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)Z",
+      "instructions": [
+        {
+          "index": 4,
+          "canonical_instruction": "SGET_OBJECT|9||Lcom/alibaba/wireless/security/framework/utils/e;->a:[Ljava/lang/String;|"
+        },
+        {
+          "index": 5,
+          "canonical_instruction": "ARRAY_LENGTH|1,9|||"
+        },
+        {
+          "index": 6,
+          "canonical_instruction": "MOVE|3,0|||"
+        },
+        {
+          "index": 7,
+          "canonical_instruction": "IF_GE|0,1|||56"
+        },
+        {
+          "index": 8,
+          "canonical_instruction": "AGET_OBJECT|4,9,0|||"
+        },
+        {
+          "index": 9,
+          "canonical_instruction": "NEW_INSTANCE|5||Ljava/lang/StringBuilder;|"
+        },
+        {
+          "index": 10,
+          "canonical_instruction": "INVOKE_DIRECT|5,||Ljava/lang/StringBuilder;-><init>()V|"
+        },
+        {
+          "index": 11,
+          "canonical_instruction": "CONST_STRING|6||\"lib\"|"
+        },
+        {
+          "index": 12,
+          "canonical_instruction": "INVOKE_VIRTUAL|5,6,||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|"
+        },
+        {
+          "index": 13,
+          "canonical_instruction": "SGET_OBJECT|6||Ljava/io/File;->separator:Ljava/lang/String;|"
+        },
+        {
+          "index": 14,
+          "canonical_instruction": "INVOKE_VIRTUAL|5,6,||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|"
+        },
+        {
+          "index": 15,
+          "canonical_instruction": "INVOKE_VIRTUAL|5,4,||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|"
+        },
+        {
+          "index": 16,
+          "canonical_instruction": "INVOKE_VIRTUAL|5,6,||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|"
+        },
+        {
+          "index": 17,
+          "canonical_instruction": "INVOKE_VIRTUAL|5,10,||Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;|"
+        },
+        {
+          "index": 18,
+          "canonical_instruction": "INVOKE_VIRTUAL|5,||Ljava/lang/StringBuilder;->toString()Ljava/lang/String;|"
+        },
+        {
+          "index": 19,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|4|||"
+        },
+        {
+          "index": 20,
+          "canonical_instruction": "INVOKE_VIRTUAL|2,4,||Ljava/util/zip/ZipFile;->getEntry(Ljava/lang/String;)Ljava/util/zip/ZipEntry;|"
+        },
+        {
+          "index": 21,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|4|||"
+        },
+        {
+          "index": 22,
+          "canonical_instruction": "IF_EQZ|4|||43"
+        },
+        {
+          "index": 23,
+          "canonical_instruction": "INVOKE_VIRTUAL|4,||Ljava/util/zip/ZipEntry;->getSize()J|"
+        },
+        {
+          "index": 24,
+          "canonical_instruction": "MOVE_RESULT_WIDE|5|||"
+        },
+        {
+          "index": 25,
+          "canonical_instruction": "CONST_WIDE_16|7|0||"
+        },
+        {
+          "index": 26,
+          "canonical_instruction": "CMP_LONG|5,5,7|||"
+        },
+        {
+          "index": 27,
+          "canonical_instruction": "IF_EQZ|5|||43"
+        },
+        {
+          "index": 28,
+          "canonical_instruction": "INVOKE_VIRTUAL|4,||Ljava/util/zip/ZipEntry;->getName()Ljava/lang/String;|"
+        },
+        {
+          "index": 29,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|5|||"
+        },
+        {
+          "index": 30,
+          "canonical_instruction": "INVOKE_STATIC|5,||Lcom/alibaba/wireless/security/framework/utils/a;->a(Ljava/lang/String;)Z|"
+        },
+        {
+          "index": 31,
+          "canonical_instruction": "MOVE_RESULT|5|||"
+        },
+        {
+          "index": 32,
+          "canonical_instruction": "IF_NEZ|5|||34"
+        },
+        {
+          "index": 33,
+          "canonical_instruction": "GOTO||||43"
+        },
+        {
+          "index": 34,
+          "canonical_instruction": "INVOKE_STATIC|2,4,11,||Lcom/alibaba/wireless/security/framework/utils/e;->a(Ljava/util/zip/ZipFile;Ljava/util/zip/ZipEntry;Ljava/io/File;)Z|"
+        },
+        {
+          "index": 35,
+          "canonical_instruction": "MOVE_RESULT|3|||"
+        }
+      ]
+    },
+    "abi_search_list": {
+      "method": "Lcom/alibaba/wireless/security/framework/utils/e;-><clinit>()V",
+      "instructions": [
+        {
+          "index": 0,
+          "canonical_instruction": "CONST_STRING|0||\"arm64-v8a\"|"
+        },
+        {
+          "index": 1,
+          "canonical_instruction": "CONST_STRING|1||\"x86_64\"|"
+        },
+        {
+          "index": 2,
+          "canonical_instruction": "CONST_STRING|2||\"armeabi\"|"
+        },
+        {
+          "index": 3,
+          "canonical_instruction": "CONST_STRING|3||\"armeabi-v7a\"|"
+        },
+        {
+          "index": 4,
+          "canonical_instruction": "CONST_STRING|4||\"x86\"|"
+        },
+        {
+          "index": 5,
+          "canonical_instruction": "FILLED_NEW_ARRAY|2,3,4,0,1,||[Ljava/lang/String;|"
+        },
+        {
+          "index": 6,
+          "canonical_instruction": "MOVE_RESULT_OBJECT|0|||"
+        },
+        {
+          "index": 7,
+          "canonical_instruction": "SPUT_OBJECT|0||Lcom/alibaba/wireless/security/framework/utils/e;->a:[Ljava/lang/String;|"
+        }
+      ]
+    }
+  },
+  "securityguard_payload_identical_in_abi_split_merged_beta2": [
+    {
+      "apk": "ru.aliexpress.buyer-8.93.5.3726643-2.apk",
+      "entries": [
+        {
+          "path": "lib/arm64-v8a/libsgmain.so",
+          "size": 115083,
+          "sha256": "ec6c2c0fee98d6532d1e280f560e9a03204dd307ec4d4474ad3102296058b86d"
+        },
+        {
+          "path": "lib/arm64-v8a/libsgmainso-6.7.260105.so",
+          "size": 3027276,
+          "sha256": "c95458cc0043379efd042970132e65dd8092bbf069ce002bb7d18dfbfbea6abc"
+        },
+        {
+          "path": "lib/arm64-v8a/libsgmainso.version.so",
+          "size": 16,
+          "sha256": "2cf44583e442be3f2f27b6f5f966491532cda8e2f15553d0f991d2855722e622"
+        }
+      ]
+    },
+    {
+      "apk": "merged-false.apk",
+      "entries": [
+        {
+          "path": "lib/arm64-v8a/libsgmain.so",
+          "size": 115083,
+          "sha256": "ec6c2c0fee98d6532d1e280f560e9a03204dd307ec4d4474ad3102296058b86d"
+        },
+        {
+          "path": "lib/arm64-v8a/libsgmainso-6.7.260105.so",
+          "size": 3027276,
+          "sha256": "c95458cc0043379efd042970132e65dd8092bbf069ce002bb7d18dfbfbea6abc"
+        },
+        {
+          "path": "lib/arm64-v8a/libsgmainso.version.so",
+          "size": 16,
+          "sha256": "2cf44583e442be3f2f27b6f5f966491532cda8e2f15553d0f991d2855722e622"
+        }
+      ]
+    },
+    {
+      "apk": "ru.aliexpress.buyer-8.93.5.3726643-beta-vpn.apk",
+      "entries": [
+        {
+          "path": "lib/arm64-v8a/libsgmain.so",
+          "size": 115083,
+          "sha256": "ec6c2c0fee98d6532d1e280f560e9a03204dd307ec4d4474ad3102296058b86d"
+        },
+        {
+          "path": "lib/arm64-v8a/libsgmainso-6.7.260105.so",
+          "size": 3027276,
+          "sha256": "c95458cc0043379efd042970132e65dd8092bbf069ce002bb7d18dfbfbea6abc"
+        },
+        {
+          "path": "lib/arm64-v8a/libsgmainso.version.so",
+          "size": 16,
+          "sha256": "2cf44583e442be3f2f27b6f5f966491532cda8e2f15553d0f991d2855722e622"
+        }
+      ]
+    }
+  ],
+  "user_observation": {
+    "source": "user-provided crash-buffer fragment; not independently reproduced",
+    "timestamp_as_provided": "12-02 22:10:55.872",
+    "timezone_in_fragment": null,
+    "pid": 19665,
+    "tid": 19834,
+    "process_label_as_provided": "liexpress.buyer",
+    "thread_label_as_provided": "iexpress.ru/...",
+    "signal": 11,
+    "signal_name": "SIGSEGV",
+    "code": 1,
+    "code_name": "SEGV_MAPERR",
+    "fault_address": "0x0",
+    "backtrace_present": false,
+    "pc_or_faulting_library_present": false,
+    "subsequent_diagnostic_errors": [
+      "crash_dump64 waitpid/detaching: No child processes",
+      "crash_dump.cpp:404 failed to waitpid",
+      "tombstoned unexpected dump type kDebuggerdAnyIntercept",
+      "failed to get crash output",
+      "failed to read DumpRequest response: No message of desired type",
+      "failed to connect to tombstoned"
+    ]
+  },
+  "root_cause_confirmed": false
+}

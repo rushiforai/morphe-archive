@@ -14,7 +14,8 @@ import dev.abotmaker.ramblerenhancements.RamblerEnhancementsSettings;
 public final class GboardRamblerScriptFixSettings {
     public static final String PREF_KEY_CONVERTED_COUNT = "pref_rambler_script_fix_converted_count";
     public static final String PREF_KEY_ENABLED = "pref_rambler_script_fix_enabled";
-    public static final String PREF_KEY_DIAG_ARMED = "pref_rambler_diag_armed";
+    public static final String PREF_KEY_BANGLA_DIGITS = "pref_rambler_bangla_digits_enabled";
+    private static volatile Boolean jvmBanglaDigitsOverride;
 
     private GboardRamblerScriptFixSettings() {
     }
@@ -84,49 +85,57 @@ public final class GboardRamblerScriptFixSettings {
         }
     }
 
-    public static boolean isDiagArmed() {
+    public static void setBanglaDigitsOverrideForTesting(Boolean enabled) {
+        jvmBanglaDigitsOverride = enabled;
+    }
+
+    public static boolean isBanglaDigitsEnabled() {
+        Boolean override = jvmBanglaDigitsOverride;
+        if (override != null) {
+            return override;
+        }
         Context app = currentApplication();
         if (app == null) {
-            return false;
+            return true;
         }
-        return isDiagArmed(prefsOrNull(app));
+        return isBanglaDigitsEnabled(prefsOrNull(app));
     }
 
-    public static boolean isDiagArmed(Context context) {
-        return isDiagArmed(prefsOrNull(context));
+    public static boolean isBanglaDigitsEnabled(Context context) {
+        Boolean override = jvmBanglaDigitsOverride;
+        if (override != null) {
+            return override;
+        }
+        return isBanglaDigitsEnabled(prefsOrNull(context));
     }
 
-    public static boolean isDiagArmed(SharedPreferences sharedPreferences) {
+    public static boolean isBanglaDigitsEnabled(SharedPreferences sharedPreferences) {
+        Boolean override = jvmBanglaDigitsOverride;
+        if (override != null) {
+            return override;
+        }
         if (sharedPreferences == null) {
-            return false;
+            return true;
         }
         try {
-            return sharedPreferences.getBoolean(PREF_KEY_DIAG_ARMED, false);
+            return sharedPreferences.getBoolean(PREF_KEY_BANGLA_DIGITS, true);
         } catch (Throwable ignored) {
-            return false;
+            return true;
         }
     }
 
-    public static void setDiagArmed(Context context, boolean armed) {
-        setDiagArmed(prefsOrNull(context), armed);
+    public static void setBanglaDigitsEnabled(Context context, boolean enabled) {
+        setBanglaDigitsEnabled(prefsOrNull(context), enabled);
     }
 
-    public static void setDiagArmed(SharedPreferences sharedPreferences, boolean armed) {
+    public static void setBanglaDigitsEnabled(SharedPreferences sharedPreferences, boolean enabled) {
         if (sharedPreferences == null) {
             return;
         }
         try {
-            sharedPreferences.edit().putBoolean(PREF_KEY_DIAG_ARMED, armed).apply();
+            sharedPreferences.edit().putBoolean(PREF_KEY_BANGLA_DIGITS, enabled).apply();
         } catch (Throwable ignored) {
         }
-    }
-
-    public static void setDiagArmed(boolean armed) {
-        Context app = currentApplication();
-        if (app == null) {
-            return;
-        }
-        setDiagArmed(prefsOrNull(app), armed);
     }
 
     public static int getConvertedCount(Context context) {

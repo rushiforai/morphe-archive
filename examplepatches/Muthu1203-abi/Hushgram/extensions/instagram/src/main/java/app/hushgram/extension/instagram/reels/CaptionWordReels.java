@@ -4,6 +4,7 @@
  */
 package app.hushgram.extension.instagram.reels;
 
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,15 +34,18 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
  * its caption, the post's own words with their hashtags, holds one of them, whatever the case. An
  * {@code @name} in the list also takes out that account's own reels, the author read through the
  * post's user and its username (#807). A reel with no caption from an account not named stays.
- * With Also on Home on, Home's posts are matched against the same list
+ * With Blocked words as regular expressions on, each entry is matched as a pattern instead
+ * ({@link CaptionWordPatterns}, #883). With Also on Home on, Home's posts are matched against the same list
  * ({@link app.hushgram.extension.instagram.feed.FeedSuggestions#homeItem}), with Also in comments
  * on, so is each comment in a post's comments as its row is built ({@link #dropsComment}), and with
  * Also in search on, so are the posts in the Explore grid and under search results
  * ({@link CaptionWordSearch}).
  *
  * <p>A page where every reel would go keeps every item, so the viewer always has a reel to show,
- * and the report counts it. Off, paused, with an empty list, before the settings are read, or when
- * anything throws, the page comes back as it came, the same list.
+ * and the report counts it. The viewer's data source adds those pages and inserts reels on its own,
+ * so the same test runs there through {@link #added} and {@link #single}, keeping the reel the tab
+ * opens on ({@link ReelsAdds}). Off, paused, with an empty list, before the settings are read, or
+ * when anything throws, the list comes back as it came, the same list.
  */
 public final class CaptionWordReels {
     /** The diagnostic counter route: the pages seen, and the items taken out of them. */
@@ -56,8 +60,14 @@ public final class CaptionWordReels {
     /** The reason, and kind, of an item whose caption is in a language that isn't kept (#495). */
     static final String OTHER_LANGUAGE = "other language";
 
+    /** The counter route of the lists the viewer's data source adds. */
+    static final String ADDED_ROUTE = "Caption word reels added";
+
+    /** The counter route of the reels the viewer's adapter inserts one at a time. */
+    static final String INSERTED_ROUTE = "Caption word reels inserted";
+
     /** The kind counted for a page left whole because every reel in it matched. */
-    static final String PAGE_KEPT = "page kept whole";
+    static final String PAGE_KEPT = ReelsAdds.PAGE_KEPT;
 
     /** Reads what decides an item; the patch-filled stub and the caption bridges outside tests. */
     interface Reader {
@@ -93,15 +103,39 @@ public final class CaptionWordReels {
     };
 
     /** The last list read and the words it splits into, so a page doesn't split it again. */
-    private static volatile Parsed parsed;
+    private static volatile WordList parsed;
 
-    private static final class Parsed {
+    /**
+     * The words of one stored list, which also reads that list as patterns for Blocked words as
+     * regular expressions (#883), the first time they're asked for.
+     */
+    static final class WordList extends AbstractList<String> {
         final String stored;
-        final List<String> words;
+        private final List<String> words;
+        private volatile CaptionWordPatterns patterns;
 
-        Parsed(String stored, List<String> words) {
+        WordList(String stored, List<String> words) {
             this.stored = stored;
             this.words = words;
+        }
+
+        @Override
+        public String get(int index) {
+            return words.get(index);
+        }
+
+        @Override
+        public int size() {
+            return words.size();
+        }
+
+        CaptionWordPatterns patterns() {
+            CaptionWordPatterns known = patterns;
+            if (known == null) {
+                known = CaptionWordPatterns.of(stored);
+                patterns = known;
+            }
+            return known;
         }
     }
 
@@ -125,12 +159,57 @@ public final class CaptionWordReels {
 
     static List<?> page(List<?> items, String module, Reader reader, Supplier<List<String>> words,
                         Supplier<CaptionLanguage.Rule> language) {
+        return filtered(items, module, ReelsAdds.PAGE, reader, words, language, ROUTE, "reels page", false);
+    }
+
+    /**
+     * Injected first thing where the Reels viewer's data source adds a list, with its module name and
+     * [held], how many items it holds already. Answers the list without the reels {@link #page} would
+     * take out, keeping the first reel while the viewer holds nothing and a list that would lose every
+     * reel while it holds one ({@link ReelsAdds}). A later add that loses every reel has the viewer
+     * asked for its next page. Never throws.
+     */
+    public static List<?> added(List<?> items, String module, int held) {
+        return added(items, module, held, PATCHED, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
+    }
+
+    static List<?> added(List<?> items, String module, int held, Reader reader, Supplier<List<String>> words,
+                         Supplier<CaptionLanguage.Rule> language) {
+        return filtered(items, module, ReelsAdds.added(held), reader, words, language, ADDED_ROUTE,
+                "reels items added", true);
+    }
+
+    /**
+     * Injected first thing where the Reels viewer's adapter inserts one reel, with the data source's
+     * module name and [held]. Answers 1 when the reel goes, so the insert answers false as it does for
+     * a position it can't take, and 0 to let it in, the reel the viewer opens on included. Never throws.
+     */
+    public static int single(Object item, String module, int held) {
+        return single(item, module, held, PATCHED, CaptionWordReels::wordsWhenOn, CaptionLanguage::ruleWhenOn);
+    }
+
+    static int single(Object item, String module, int held, Reader reader, Supplier<List<String>> words,
+                      Supplier<CaptionLanguage.Rule> language) {
+        if (item == null) return 0;
+        List<?> kept = filtered(Collections.singletonList(item), module, ReelsAdds.added(held), reader, words, language,
+                INSERTED_ROUTE, "reels item inserted", false);
+        return kept != null && kept.isEmpty() ? 1 : 0;
+    }
+
+    /**
+     * [items] without the reels whose caption or author matches, counted under [route]; [where] names
+     * the hook when it throws. [held] is {@link ReelsAdds#PAGE} for a page, or how many items the
+     * viewer holds already, with [wholeBehindOpening] for a list add (see {@link ReelsAdds}).
+     */
+    private static List<?> filtered(List<?> items, String module, int held, Reader reader, Supplier<List<String>> words,
+                                    Supplier<CaptionLanguage.Rule> language, String route, String where,
+                                    boolean wholeBehindOpening) {
         if (items == null) return null;
         try {
             HookStatus.invoked(FamilyNames.CAPTION_WORD_REELS);
             if (!PaidPartnershipReels.pickedByInstagram(module)) return items;
             int size = items.size();
-            FeedFilterCounters.sawList(ROUTE, size);
+            FeedFilterCounters.sawList(route, size);
             if (size == 0) return items;
             List<String> blocked = words.get();
             CaptionLanguage.Rule other = language.get();
@@ -147,20 +226,25 @@ public final class CaptionWordReels {
             for (Object item : items) {
                 if (at >= size) return items;
                 Object media = item == null ? null : reader.media(item);
+                boolean firstReel = media != null && reels == 0;
                 if (media != null) reels++;
                 String caption = media == null ? null : reader.caption(media);
                 boolean hit = holdsAny(caption, blocked)
                         || accounts && media != null && postedByAny(reader.author(media), blocked);
                 boolean foreignHit = !hit && other != null && other.isOther(caption);
+                if ((hit || foreignHit) && ReelsAdds.keepsOpening(held, firstReel, route, "Caption word reels")) {
+                    hit = false;
+                    foreignHit = false;
+                }
                 if (hit) {
                     matched++;
                     blockedMedia[at] = media;
                     blockedCaption[at] = caption;
-                    FeedFilterCounters.sawKind(ROUTE, BLOCKED);
+                    FeedFilterCounters.sawKind(route, BLOCKED);
                 } else if (foreignHit) {
                     matched++;
                     foreign++;
-                    FeedFilterCounters.sawKind(ROUTE, OTHER_LANGUAGE);
+                    FeedFilterCounters.sawKind(route, OTHER_LANGUAGE);
                 }
                 goes[at++] = hit || foreignHit;
             }
@@ -168,9 +252,10 @@ public final class CaptionWordReels {
             if (at != size) return items;
             if (matched == 0) return items;
             if (matched == reels) {
-                FeedFilterCounters.sawKind(ROUTE, PAGE_KEPT);
-                Logger.printDebug(() -> "Caption word reels: kept a page of " + size + " where every reel matched");
-                return items;
+                if (ReelsAdds.keepsWhole(held, size, wholeBehindOpening, route, "Caption word reels")) return items;
+                if (ReelsAdds.emptied(held, wholeBehindOpening, module, route, FamilyNames.CAPTION_WORD_REELS, "Caption word reels")) {
+                    return items;
+                }
             }
 
             List<Object> kept = new ArrayList<>(size - matched);
@@ -183,8 +268,8 @@ public final class CaptionWordReels {
                     CaptionWordStats.hidden(accounts ? reader.author(blockedMedia[i]) : null, blockedCaption[i]);
                 }
             }
-            if (matched - foreign > 0) FeedFilterCounters.removed(ROUTE, matched - foreign, BLOCKED);
-            if (foreign > 0) FeedFilterCounters.removed(ROUTE, foreign, OTHER_LANGUAGE);
+            if (matched - foreign > 0) FeedFilterCounters.removed(route, matched - foreign, BLOCKED);
+            if (foreign > 0) FeedFilterCounters.removed(route, foreign, OTHER_LANGUAGE);
             int left = kept.size();
             int removed = matched;
             int languages = foreign;
@@ -192,14 +277,19 @@ public final class CaptionWordReels {
                     + languages + " in another language), " + left + " left");
             return kept;
         } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.CAPTION_WORD_REELS, "reels page", failure);
+            HookStatus.threw(FamilyNames.CAPTION_WORD_REELS, where, failure);
             return items;
         }
     }
 
-    /** Whether [caption] holds one of [words], which are already lower case. No caption holds nothing. */
+    /**
+     * Whether [caption] holds one of [words], which are already lower case. No caption holds nothing.
+     * With Blocked words as regular expressions on, the stored list's entries are matched as
+     * patterns instead (#883).
+     */
     public static boolean holdsAny(String caption, List<String> words) {
         if (caption == null || caption.isEmpty()) return false;
+        if (words instanceof WordList && patternsOn()) return ((WordList) words).patterns().holdsAny(caption);
         String text = caption.toLowerCase(Locale.ROOT);
         for (String word : words) {
             if (text.contains(word)) return true;
@@ -245,12 +335,25 @@ public final class CaptionWordReels {
     }
 
     /** The words of the stored list, split again only when the list changes. */
-    static List<String> cached(String stored) {
-        Parsed known = parsed;
-        if (known != null && Objects.equals(known.stored, stored)) return known.words;
-        List<String> words = words(stored);
-        parsed = new Parsed(stored, words);
+    static WordList cached(String stored) {
+        WordList known = parsed;
+        if (known != null && Objects.equals(known.stored, stored)) return known;
+        WordList words = new WordList(stored, words(stored));
+        parsed = words;
         return words;
+    }
+
+    /** Whether Blocked words as regular expressions is on (#883): off while paused and before the settings are read. */
+    static boolean patternsOn() {
+        return Utils.settingsReady() && Settings.CAPTION_WORDS_AS_PATTERNS.get();
+    }
+
+    /**
+     * The entries of [stored] that Blocked words as regular expressions matches as plain words, as
+     * typed: those that aren't a valid pattern or could keep the matcher busy (#883).
+     */
+    public static List<String> notPatterns(String stored) {
+        return cached(stored).patterns().notPatterns;
     }
 
     /** The blocked words while the switch is on, read only once the settings are; none while paused or off. */

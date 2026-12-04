@@ -4,12 +4,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.animation.Interpolator;
+import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.TextView;
 
 /**
- * Adds a visible, silky iOS-inspired spring wave animation (220ms, scale 0.86->1.0, 2dp micro-lift,
- * 24ms slot stagger) when suggestion words update in Gboard's top strip.
+ * Adds selectable Keys Cafe-inspired GPU micro-animations (Soft wave, Bounce, Shrink pop,
+ * Zoom pop, Wobble tilt, Slide wave) when suggestion words update in Gboard's top strip.
+ * Zero layout mutations and zero touch interception.
  */
 public final class GboardSmoothSuggestionsRuntime {
     static final long ANIMATION_DURATION_MS = 290L;
@@ -20,6 +22,8 @@ public final class GboardSmoothSuggestionsRuntime {
 
     private static final int TAG_LAST_CANDIDATE_TEXT = 0x7A4B1901;
     private static volatile Interpolator iosSpring;
+    private static final OvershootInterpolator SPRING_BOUNCE = new OvershootInterpolator(2.2f);
+    private static final OvershootInterpolator SPRING_POP = new OvershootInterpolator(2.4f);
 
     private GboardSmoothSuggestionsRuntime() {
     }
@@ -59,40 +63,126 @@ public final class GboardSmoothSuggestionsRuntime {
             if (!softKeyView.isAttachedToWindow() || softKeyView.getWidth() <= 0) {
                 return;
             }
-            long delayMs = resolveSlotStaggerMs(softKeyView);
-            float slidePx = SLIDE_DP * softKeyView.getResources().getDisplayMetrics().density;
+
+            int style = GboardToolbarRoundChipsSettings.getSmoothSuggestionsStyle(softKeyView.getContext());
+            int slotIdx = resolveSlotIndex(softKeyView);
+            long delayMs = Math.min(slotIdx, 3) * STAGGER_STEP_MS;
+            float density = softKeyView.getResources().getDisplayMetrics().density;
+
             softKeyView.animate().cancel();
             softKeyView.setPivotX(softKeyView.getWidth() * 0.5f);
-            softKeyView.setPivotY(softKeyView.getHeight() * 0.65f);
-            softKeyView.setAlpha(START_ALPHA);
-            softKeyView.setScaleX(START_SCALE);
-            softKeyView.setScaleY(START_SCALE);
-            softKeyView.setTranslationY(slidePx);
-            softKeyView.animate()
-                    .alpha(1f)
-                    .scaleX(1f)
-                    .scaleY(1f)
-                    .translationY(0f)
-                    .setStartDelay(delayMs)
-                    .setDuration(ANIMATION_DURATION_MS)
-                    .setInterpolator(iosSpring())
-                    .start();
+            softKeyView.setPivotY(softKeyView.getHeight() * 0.6f);
+            // Reset all transform channels cleanly before applying the chosen style
+            softKeyView.setAlpha(1f);
+            softKeyView.setScaleX(1f);
+            softKeyView.setScaleY(1f);
+            softKeyView.setTranslationX(0f);
+            softKeyView.setTranslationY(0f);
+            softKeyView.setRotation(0f);
+
+            switch (style) {
+                case GboardToolbarRoundChipsSettings.SUGGESTION_STYLE_BOUNCE:
+                    softKeyView.setAlpha(0.25f);
+                    softKeyView.setTranslationY(-8.5f * density);
+                    softKeyView.setScaleX(1.08f);
+                    softKeyView.setScaleY(1.08f);
+                    softKeyView.animate()
+                            .alpha(1f)
+                            .translationY(0f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setStartDelay(delayMs)
+                            .setDuration(300L)
+                            .setInterpolator(SPRING_BOUNCE)
+                            .start();
+                    break;
+                case GboardToolbarRoundChipsSettings.SUGGESTION_STYLE_SHRINK:
+                    softKeyView.setAlpha(0.20f);
+                    softKeyView.setScaleX(0.72f);
+                    softKeyView.setScaleY(0.72f);
+                    softKeyView.animate()
+                            .alpha(1f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setStartDelay(delayMs)
+                            .setDuration(290L)
+                            .setInterpolator(SPRING_POP)
+                            .start();
+                    break;
+                case GboardToolbarRoundChipsSettings.SUGGESTION_STYLE_GROW:
+                    softKeyView.setAlpha(0.20f);
+                    softKeyView.setScaleX(1.22f);
+                    softKeyView.setScaleY(1.22f);
+                    softKeyView.animate()
+                            .alpha(1f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setStartDelay(delayMs)
+                            .setDuration(290L)
+                            .setInterpolator(SPRING_BOUNCE)
+                            .start();
+                    break;
+                case GboardToolbarRoundChipsSettings.SUGGESTION_STYLE_TILT: {
+                    float angle = (slotIdx % 2 == 0) ? -9f : 9f;
+                    softKeyView.setAlpha(0.25f);
+                    softKeyView.setRotation(angle);
+                    softKeyView.setScaleX(0.88f);
+                    softKeyView.setScaleY(0.88f);
+                    softKeyView.animate()
+                            .alpha(1f)
+                            .rotation(0f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setStartDelay(delayMs)
+                            .setDuration(310L)
+                            .setInterpolator(SPRING_POP)
+                            .start();
+                    break;
+                }
+                case GboardToolbarRoundChipsSettings.SUGGESTION_STYLE_SLIDE:
+                    softKeyView.setAlpha(0f);
+                    softKeyView.setTranslationX(10f * density);
+                    softKeyView.animate()
+                            .alpha(1f)
+                            .translationX(0f)
+                            .setStartDelay(delayMs)
+                            .setDuration(290L)
+                            .setInterpolator(iosSpring())
+                            .start();
+                    break;
+                case GboardToolbarRoundChipsSettings.SUGGESTION_STYLE_SOFT_WAVE:
+                default:
+                    softKeyView.setAlpha(START_ALPHA);
+                    softKeyView.setScaleX(START_SCALE);
+                    softKeyView.setScaleY(START_SCALE);
+                    softKeyView.setTranslationY(SLIDE_DP * density);
+                    softKeyView.animate()
+                            .alpha(1f)
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .translationY(0f)
+                            .setStartDelay(delayMs)
+                            .setDuration(ANIMATION_DURATION_MS)
+                            .setInterpolator(iosSpring())
+                            .start();
+                    break;
+            }
         } catch (Throwable ignored) {
             // Never disrupt candidate binding or typing latency.
         }
     }
 
-    private static long resolveSlotStaggerMs(View view) {
+    private static int resolveSlotIndex(View view) {
         if (view.getParent() instanceof ViewGroup parent) {
             int idx = parent.indexOfChild(view);
             if (idx > 0) {
-                return Math.min(idx, 3) * STAGGER_STEP_MS;
+                return idx;
             }
         }
-        return 0L;
+        return 0;
     }
 
-    static boolean isCandidateView(View view) {
+    public static boolean isCandidateView(View view) {
         if (hasCandidateTag(view.getTag())) {
             return true;
         }
@@ -136,12 +226,16 @@ public final class GboardSmoothSuggestionsRuntime {
     }
 
     private static void resetState(View view) {
-        if (view.getAlpha() < 0.99f || view.getScaleX() < 0.99f || view.getTranslationY() != 0f) {
+        if (view.getAlpha() < 0.99f || view.getScaleX() < 0.99f
+                || view.getTranslationY() != 0f || view.getTranslationX() != 0f
+                || view.getRotation() != 0f) {
             view.animate().cancel();
             view.setAlpha(1f);
             view.setScaleX(1f);
             view.setScaleY(1f);
+            view.setTranslationX(0f);
             view.setTranslationY(0f);
+            view.setRotation(0f);
         }
     }
 }

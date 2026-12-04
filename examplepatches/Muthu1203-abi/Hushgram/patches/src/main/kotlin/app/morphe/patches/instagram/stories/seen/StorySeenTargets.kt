@@ -26,6 +26,7 @@ import app.morphe.util.entryReads
 import app.morphe.util.extendsClass
 import app.morphe.util.literalReads
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -256,7 +257,7 @@ internal fun BytecodePatchContext.findStorySeen(): StorySeenTargets {
  * shared strings, which Redex picks differently per build (451's 385713073 asks a pool for
  * [FORCE_SEEN_KEY]). The pools themselves aren't taken, though they hold the strings.
  */
-private fun BytecodePatchContext.methodLoading(what: String, vararg strings: String): MutableMethod {
+internal fun BytecodePatchContext.methodLoading(what: String, vararg strings: String): MutableMethod {
     val found = classesLoadingString(strings.first()).flatMap { owner ->
         owner.methods.filter { method -> !method.isStringPool() && strings.all { loadsString(method, it) } }
     }
@@ -670,7 +671,7 @@ private fun BytecodePatchContext.requireEveryRouteToTheRequest(
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT) || classDef.type !in calling) return@classDefForEach
         for (method in classDef.methods) {
-            method.implementation?.instructions?.forEachIndexed { index, instruction ->
+            method.readOnly().implementation?.instructions?.forEachIndexed { index, instruction ->
                 if (instruction.methodReference()?.sameAs(request) == true) callers += method to index
             }
         }
@@ -787,8 +788,9 @@ private fun BytecodePatchContext.constantAt(code: List<Instruction>, at: Int, re
 /**
  * The public getter of the account the store sends for, the instance method taking nothing that
  * answers a [USER_SESSION], declared on the store or the closest class it extends that has one.
+ * The story like store's is found the same way ([findStoryAnswers]).
  */
-private fun BytecodePatchContext.sessionGetter(storeClass: ClassDef): Method {
+internal fun BytecodePatchContext.sessionGetter(storeClass: ClassDef): Method {
     var type: String? = storeClass.type
     repeat(8) {
         val classDef = type?.takeIf { it != OBJECT }?.let { classDefByOrNull(it) } ?: return@repeat
@@ -988,7 +990,7 @@ internal fun StorySeenTargets.fillStubs() {
     )
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 

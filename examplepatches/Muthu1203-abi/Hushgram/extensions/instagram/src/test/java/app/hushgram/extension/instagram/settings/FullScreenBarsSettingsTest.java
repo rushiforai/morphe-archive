@@ -38,6 +38,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_REELS.resetToDefault();
         Settings.FILL_REEL_SCREEN.resetToDefault();
         Settings.FIT_REEL_SCREEN.resetToDefault();
+        Settings.HIDE_REEL_COVER.resetToDefault();
         Settings.FULL_SCREEN_HOME.resetToDefault();
         Settings.FULL_SCREEN_MESSAGES.resetToDefault();
         Settings.FULL_SCREEN_STORIES.resetToDefault();
@@ -45,6 +46,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FILL_STORY_SCREEN.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
@@ -57,6 +59,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_REELS.resetToDefault();
         Settings.FILL_REEL_SCREEN.resetToDefault();
         Settings.FIT_REEL_SCREEN.resetToDefault();
+        Settings.HIDE_REEL_COVER.resetToDefault();
         Settings.FULL_SCREEN_HOME.resetToDefault();
         Settings.FULL_SCREEN_MESSAGES.resetToDefault();
         Settings.FULL_SCREEN_STORIES.resetToDefault();
@@ -64,6 +67,7 @@ public class FullScreenBarsSettingsTest {
         Settings.FULL_SCREEN_PROFILE.resetToDefault();
         Settings.FILL_STORY_SCREEN.resetToDefault();
         Settings.FULL_SCREEN_HIDES.resetToDefault();
+        Settings.SEE_THROUGH_STATUS_BAR.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
@@ -114,6 +118,7 @@ public class FullScreenBarsSettingsTest {
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_STORIES.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_EXPLORE.key));
         assertNull(page.getPreferenceScreen().findPreference(Settings.FULL_SCREEN_PROFILE.key));
+        assertNull(page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FULL_SCREEN_HIDES.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FULL_SCREEN_EXPLORE.key));
         assertFalse(ConfigurationBackup.eligible().containsKey(Settings.FILL_STORY_SCREEN.key));
@@ -306,5 +311,64 @@ public class FullScreenBarsSettingsTest {
         PauseForTests.pause(HushgramPause.Reason.SWITCH);
         assertFalse(Settings.FIT_REEL_SCREEN.get());
         assertTrue(Settings.FIT_REEL_SCREEN.savedValue());
+    }
+
+    /**
+     * #740: Hide the cover before a reel plays sits right under Show the whole reel, comes with Full screen Reels and
+     * Home, starts off, needs no other switch and no restart, is backed up and answers off while paused.
+     */
+    @Test public void hideTheCoverSitsUnderShowTheWholeReelAndStandsAlone() throws Exception {
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        android.preference.Preference fit = page.getPreferenceScreen().findPreference(Settings.FIT_REEL_SCREEN.key);
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.HIDE_REEL_COVER.key);
+        assertNotNull(row);
+        PreferenceGroup group = (PreferenceGroup) fit.getParent();
+        assertSame(group, row.getParent());
+        int at = -1;
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            if (group.getPreference(i) == fit) at = i;
+        }
+        assertSame("right under Show the whole reel", row, group.getPreference(at + 1));
+        assertEquals("Hide the cover before a reel plays", row.getTitle().toString());
+        assertEquals("A reel stays black until its video starts, instead of showing its cover picture first. Works "
+                + "without Full screen Reels.", row.getSummary().toString());
+        assertTrue(PatchFamily.FULL_SCREEN_BARS.switches.contains(Settings.HIDE_REEL_COVER));
+        assertFalse(Settings.HIDE_REEL_COVER.defaultValue);
+        assertFalse("each bind reads the switch, so no restart prompt", Settings.HIDE_REEL_COVER.rebootApp);
+        assertFalse(Settings.FULL_SCREEN_REELS.get());
+        assertTrue("needs no other switch", Settings.HIDE_REEL_COVER.isAvailable());
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.HIDE_REEL_COVER.key));
+
+        Settings.HIDE_REEL_COVER.save(true);
+        assertTrue(Settings.HIDE_REEL_COVER.get());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.HIDE_REEL_COVER.get());
+        assertTrue(Settings.HIDE_REEL_COVER.savedValue());
+    }
+
+    /**
+     * #919: See-through status bar sits under Layout with only this patch in the build, starts off, needs no
+     * restart, is backed up, leaves Bars to hide asleep, since it hides no bar, and answers off while paused.
+     */
+    @Test public void seeThroughStatusBarIsUnderLayoutAndStartsOff() throws Exception {
+        open(EnumSet.of(PatchFamily.FULL_SCREEN_BARS));
+        android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.SEE_THROUGH_STATUS_BAR.key);
+        assertNotNull(row);
+        assertEquals("See-through status bar", row.getTitle().toString());
+        assertEquals("Home's posts scroll up behind the clock instead of stopping under a strip. "
+                + "Home's top bar stays below the clock, and other pages look as they always do.", row.getSummary().toString());
+        assertEquals("Layout", ((PreferenceGroup) row.getParent()).getTitle().toString());
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR.defaultValue);
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR.get());
+        assertFalse("read as the screen changes", Settings.SEE_THROUGH_STATUS_BAR.rebootApp);
+        assertTrue(ConfigurationBackup.eligible().containsKey(Settings.SEE_THROUGH_STATUS_BAR.key));
+
+        Settings.SEE_THROUGH_STATUS_BAR.save(true);
+        assertFalse("it hides no bar", Settings.FULL_SCREEN_HIDES.isAvailable());
+        BaseSettings.PAUSED.save(true);
+        PauseForTests.pause(HushgramPause.Reason.SWITCH);
+        assertFalse(Settings.SEE_THROUGH_STATUS_BAR.get());
+        assertTrue(Settings.SEE_THROUGH_STATUS_BAR.savedValue());
     }
 }

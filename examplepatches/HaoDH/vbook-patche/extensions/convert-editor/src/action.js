@@ -14,7 +14,8 @@ function execute() {
         reedit:{name:'Biên tập lại một chương',description:reedit,script:'reedit.js'},
         check_language:{name:'Kiểm tra điều kiện ngôn ngữ',description:'Không gọi API, không mất token. Kiểm tra ngôn ngữ sách và ngôn ngữ đích để biết vì sao chương chưa hiển thị bản biên tập.',script:'check-language.js'},
         export_memory:{name:'Xuất bộ nhớ dùng chung',description:'Chép tên nhân vật, địa điểm, thuật ngữ đã học của truyện này vào bộ nhớ dùng chung, để nhập sang truyện khác (vd truyện cùng bộ/cùng tác giả). Không gọi API.',script:'export-memory.js'},
-        import_memory:{name:'Nhập bộ nhớ dùng chung',description:'Thêm các mục trong bộ nhớ dùng chung vào truyện đang mở, không ghi đè mục đã có. Không gọi API.',script:'import-memory.js'}
+        import_memory:{name:'Nhập bộ nhớ dùng chung',description:'Thêm các mục trong bộ nhớ dùng chung vào truyện đang mở, không ghi đè mục đã có. Không gọi API.',script:'import-memory.js'},
+        import_names:{name:'Nhập danh sách tên',description:'Nhập các dòng tên convert=tên chuẩn đã dán trong cài đặt truyện (ghi đè tên đã học), và lấy thêm tên trong từ điển Names của vBook cho truyện này (không ghi đè). Không gọi API.',script:'import-names.js'}
     };
     if (ceNativeQueueControls()) delete actions.prepare_next;
     if (ceNativeMenuSupported()) delete actions.reedit;

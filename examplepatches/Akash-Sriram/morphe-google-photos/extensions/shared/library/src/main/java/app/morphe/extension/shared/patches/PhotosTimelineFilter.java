@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -16,6 +17,7 @@ import android.content.SharedPreferences;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,7 +43,7 @@ public final class PhotosTimelineFilter {
     public static final String PREF_KEY_CUSTOM_BUCKETS = "morphe_custom_timeline_buckets";
 
     // Known bucket ID for Camera folder: /storage/emulated/0/DCIM/Camera hash
-    public static final String DEFAULT_CAMERA_BUCKET_ID = "-1739773001";
+    public static final String DEFAULT_CAMERA_BUCKET_ID = TimelineSqlRewriter.DEFAULT_CAMERA_BUCKET_ID;
 
     private static volatile Boolean cachedHideCamera = null;
     private static volatile Set<String> cachedCustomBuckets = null;
@@ -58,33 +60,81 @@ public final class PhotosTimelineFilter {
             if (context == null) return;
             String[] dbs = context.databaseList();
             if (dbs == null) return;
+            String[] tables = new String[] {
+                    "main_grid_queried_date_headers",
+                    "main_grid_query_date_headers",
+                    "main_grid_date_headers",
+                    "main_grid_queried_count",
+                    "all_media_count",
+                    "all_media_count_nd_collapsed",
+                    "day_segmented_date_headers",
+                    "day_segmented_date_headers_nd_collapsed",
+                    "day_segmented_location_header_states",
+                    "day_segmented_location_headers",
+                    "month_date_headers",
+                    "year_date_headers",
+                    "header_map"
+            };
             for (String dbName : dbs) {
                 if (dbName != null && dbName.startsWith("gphotos") && dbName.endsWith(".db")) {
-                    try (android.database.sqlite.SQLiteDatabase db = context.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null)) {
-                        String[] tables = new String[] {
-                                "main_grid_queried_date_headers",
-                                "main_grid_date_headers",
-                                "main_grid_queried_count",
-                                "all_media_count",
-                                "all_media_count_nd_collapsed",
-                                "day_segmented_date_headers",
-                                "day_segmented_date_headers_nd_collapsed",
-                                "header_map"
-                        };
+                    SQLiteDatabase db = null;
+                    try {
+                        File dbFile = context.getDatabasePath(dbName);
+                        if (dbFile != null && dbFile.exists()) {
+                            db = SQLiteDatabase.openDatabase(
+                                    dbFile.getPath(),
+                                    null,
+                                    SQLiteDatabase.OPEN_READWRITE | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING
+                            );
+                        } else {
+                            db = context.openOrCreateDatabase(dbName, Context.MODE_PRIVATE, null);
+                        }
+                        try (Cursor c = db.rawQuery("PRAGMA busy_timeout = 3000", null)) {
+                            if (c != null) c.moveToFirst();
+                        } catch (Throwable ignored) {}
+                        int cleared = 0;
                         for (String t : tables) {
                             try {
                                 db.execSQL("DELETE FROM " + t + ";");
-                            } catch (Throwable ignored) {}
+                                cleared++;
+                            } catch (Throwable tErr) {
+                                String msg = tErr.getMessage();
+                                if (msg == null || !msg.contains("no such table")) {
+                                    SafeLog.e("PhotosTimelineFilter", "Failed deleting cache table " + t + " in " + dbName, tErr);
+                                }
+                            }
                         }
-                        SafeLog.i("PhotosTimelineFilter", "Cleared grid cache tables in " + dbName);
+                        try (Cursor c = db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null)) {
+                            if (c != null) c.moveToFirst();
+                        } catch (Throwable ignored) {}
+                        SafeLog.i("PhotosTimelineFilter", "Cleared " + cleared + " grid cache tables in " + dbName);
                     } catch (Throwable t) {
                         SafeLog.e("PhotosTimelineFilter", "Failed to clear cache in " + dbName, t);
+                    } finally {
+                        if (db != null) {
+                            try {
+                                db.close();
+                            } catch (Throwable ignored) {}
+                        }
                     }
                 }
             }
+            notifyTimelineChanged(context);
         } catch (Throwable t) {
             SafeLog.e("PhotosTimelineFilter", "Failed to clear grid cache", t);
         }
+    }
+
+    private static void notifyTimelineChanged(Context context) {
+        try {
+            ContentResolver cr = context.getContentResolver();
+            if (cr == null) return;
+            for (String path : new String[]{"all_photos", "all_media", "media"}) {
+                try {
+                    cr.notifyChange(Uri.parse("content://GPhotos/" + path), null);
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static void setHideCameraEnabled(Context ctx, boolean enabled) {
@@ -136,7 +186,7 @@ public final class PhotosTimelineFilter {
                         .edit()
                         .putStringSet(PREF_KEY_CUSTOM_BUCKETS, new HashSet<>(bucketIds))
                         .putBoolean(PREF_KEY_HIDE_CAMERA, cachedHideCamera)
-                        .apply();
+                        .commit();
                 clearGridCache(context);
             }
         } catch (Throwable t) {
@@ -155,36 +205,7 @@ public final class PhotosTimelineFilter {
      * - Memories carousel / stories: use memories.memory_key / FROM memories.
      */
     public static boolean isFolderQuery(String sql) {
-        if (sql == null || sql.isEmpty()) return false;
-        // Bucket-based folder queries (Collections -> Screenshots, Downloads, custom folders)
-        if (sql.contains("local_media.bucket_id IN (") ||
-            sql.contains("local_media.bucket_id =") ||
-            sql.contains("local_media.bucket_id=") ||
-            sql.contains("bucket_id IN (") ||
-            sql.contains("bucket_id =")) {
-            return true;
-        }
-        // Camera folder queries (Collections -> Camera full-screen & backup counts)
-        if (sql.contains("in_primary_storage IN") ||
-            sql.contains("+local_in_camera_folder = 1") ||
-            sql.contains("+local_in_camera_folder=1")) {
-            return true;
-        }
-        // Specific item queries & cover thumbnails (e.g. Collections -> Camera folder cover thumbnail via Qrt/Qhv)
-        if (sql.contains("media_store_id =") ||
-            sql.contains("media_store_id=") ||
-            sql.contains("media_store_id IN") ||
-            sql.contains("local_media_store_id =") ||
-            sql.contains("local_media_store_id=") ||
-            sql.contains("local_media_store_id IN")) {
-            return true;
-        }
-        // Memories queries (memories carousel at top of feed)
-        if (sql.contains("FROM memories") ||
-            sql.contains("memories.memory_key IN")) {
-            return true;
-        }
-        return false;
+        return TimelineSqlRewriter.isFolderQuery(sql);
     }
 
     /**
@@ -194,93 +215,12 @@ public final class PhotosTimelineFilter {
     public static String filterTimelineSqlQuery(String sql) {
         if (sql == null || sql.isEmpty()) return sql;
 
-        // Exempt folder-specific queries (e.g. Collections -> Camera or other device folders)
         if (isFolderQuery(sql)) {
             SafeLog.i("PhotosTimelineFilter", "Skipping timeline filter for folder-specific query");
             return sql;
         }
 
-        Set<String> selectedBuckets = getSelectedCustomBucketIds();
-        boolean hideCamera = !selectedBuckets.contains(DEFAULT_CAMERA_BUCKET_ID);
-
-        Set<String> customNonCamera = new HashSet<>();
-        for (String b : selectedBuckets) {
-            if (!DEFAULT_CAMERA_BUCKET_ID.equals(b) && !"-1739773001".equals(b)) {
-                customNonCamera.add(b);
-            }
-        }
-        boolean hasCustom = !customNonCamera.isEmpty();
-
-        String result = sql;
-
-        // 1. Always neutralize stock screenshot bypasses so device folders outside Camera
-        // (such as com.android.systemui Screenshots) only appear if explicitly selected in Custom Folders (#46).
-        if (result.contains("((owner_package_name IN")) {
-            result = result.replace("((owner_package_name IN", "(0=1 AND (owner_package_name IN");
-        } else if (result.contains(" (owner_package_name IN")) {
-            result = result.replace(" (owner_package_name IN", " (0=1 AND owner_package_name IN");
-        }
-        result = result.replace(" OR has_local = 1", "");
-        result = result.replace(" OR (has_local = 1 AND in_camera_folder = 0)", "");
-        result = result.replace(" OR (has_local = 1 AND media.in_camera_folder = 0)", "");
-
-        // 2. Hide Camera (#89):
-        if (hideCamera) {
-            // Neutralize local_media.in_camera_folder = 1
-            result = result.replace("local_media.in_camera_folder = 1", "local_media.in_camera_folder = -1");
-            result = result.replace("local_media.in_camera_folder=1", "local_media.in_camera_folder=-1");
-            result = result.replace("+local_in_camera_folder = 1", "+local_in_camera_folder = -1");
-            result = result.replace("+local_in_camera_folder=1", "+local_in_camera_folder=-1");
-
-            // Top-level enforcement: hide unbacked-up camera items, but preserve active backed-up cloud photos (#89):
-            // Cloud photos only bypass camera hiding if they are actively in the cloud (not trashed or deleted):
-            String activeCloudCondition = "(media.canonical_media_key IS NOT NULL " +
-                    "AND (media.trash_timestamp IS NULL OR media.trash_timestamp = 0) " +
-                    "AND media.is_deleted = 0 " +
-                    "AND media.dedup_key IN (SELECT dedup_key FROM remote_media WHERE state = 0))";
-            String cameraFilter = "(media.in_camera_folder = 0 OR " + activeCloudCondition + ")";
-            if (result.contains("burst_media.bucket_id IS NULL AND")) {
-                result = result.replace("burst_media.bucket_id IS NULL AND", "burst_media.bucket_id IS NULL AND " + cameraFilter + " AND");
-            } else if (result.contains("burst_media.bucket_id IS NULL")) {
-                result = result.replace("burst_media.bucket_id IS NULL", "burst_media.bucket_id IS NULL AND " + cameraFilter);
-            }
-        }
-
-        // 3. Custom Folders (#46):
-        if (hasCustom) {
-            StringBuilder bucketList = new StringBuilder();
-            boolean first = true;
-            for (String b : customNonCamera) {
-                if (!first) bucketList.append(",");
-                bucketList.append(b);
-                first = false;
-            }
-            String buckets = bucketList.toString();
-            String customMatch = "(media.dedup_key IN (SELECT dedup_key FROM local_media WHERE bucket_id IN (" + buckets + ") " +
-                    "AND (state = 0 OR state IS NULL) " +
-                    "AND (desired_state != 2 OR desired_state IS NULL) " +
-                    "AND (trash_timestamp IS NULL OR trash_timestamp = 0)) " +
-                    "AND (media.trash_timestamp IS NULL OR media.trash_timestamp = 0) " +
-                    "AND media.is_deleted = 0)";
-
-            // Allow custom buckets through the is_hidden filter in inner subqueries and header queries:
-            if (result.contains("+media.is_hidden = 0")) {
-                result = result.replace("+media.is_hidden = 0", "(+media.is_hidden = 0 OR " + customMatch + ")");
-            } else if (result.contains("media.is_hidden = 0")) {
-                result = result.replace("media.is_hidden = 0", "(media.is_hidden = 0 OR " + customMatch + ")");
-            } else if (result.contains("+is_hidden = 0")) {
-                result = result.replace("+is_hidden = 0", "(+is_hidden = 0 OR " + customMatch + ")");
-            } else if (result.contains("is_hidden = 0")) {
-                result = result.replace("is_hidden = 0", "(is_hidden = 0 OR " + customMatch + ")");
-            }
-
-            // Also handle queries where local_media is directly filtered by in_camera_folder:
-            if (result.contains("local_media.in_camera_folder = -1")) {
-                result = result.replace("local_media.in_camera_folder = -1", "local_media.bucket_id IN (" + buckets + ")");
-            } else if (result.contains("local_media.in_camera_folder = 1")) {
-                result = result.replace("local_media.in_camera_folder = 1", "(local_media.in_camera_folder = 1 OR local_media.bucket_id IN (" + buckets + "))");
-            }
-        }
+        String result = TimelineSqlRewriter.rewriteTimelineSqlQuery(sql, getSelectedCustomBucketIds());
 
         boolean changed = !result.equals(sql);
         SafeLog.i("PhotosTimelineFilter", "filterTimelineSqlQuery: modified=" + changed);
@@ -573,10 +513,13 @@ public final class PhotosTimelineFilter {
                 activity,
                 "Customize Timeline Folders",
                 root,
-                "Apply & Save",
+                "Apply & Restart",
                 () -> {
-                    setSelectedCustomBucketIds(activity, workingSet);
-                    Toast.makeText(activity, "Timeline folders updated! Pull down on Photos tab to refresh.", Toast.LENGTH_SHORT).show();
+                    if (!workingSet.equals(currentlySelected)) {
+                        setSelectedCustomBucketIds(activity, workingSet);
+                        Toast.makeText(activity, "Timeline folders updated! Restarting Photos...", Toast.LENGTH_SHORT).show();
+                        Utils.restartApp(activity);
+                    }
                 }
         ).show();
     }

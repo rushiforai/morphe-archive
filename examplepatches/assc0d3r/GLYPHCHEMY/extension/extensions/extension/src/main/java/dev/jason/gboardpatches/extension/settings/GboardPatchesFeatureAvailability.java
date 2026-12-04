@@ -15,10 +15,14 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.clipboard_enhancements";
     public static final String FEATURE_CLIPBOARD_CONTENT_LIMIT =
             "dev.jason.gboardpatches.feature.clipboard_content_limit";
+    public static final String FEATURE_CLIPBOARD_LINK_CLEANER =
+            "dev.jason.gboardpatches.feature.clipboard_link_cleaner";
     public static final String FEATURE_WEB_CLIPBOARD =
             "dev.jason.gboardpatches.feature.web_clipboard";
     public static final String FEATURE_LAN_FTP =
             "dev.jason.gboardpatches.feature.lan_ftp_server";
+    public static final String FEATURE_SAMSUNG_SPACEBAR_GESTURES =
+            "dev.jason.gboardpatches.feature.samsung_spacebar_gestures";
     public static final String FEATURE_DEVICE_INTELLIGENCE =
             "dev.jason.gboardpatches.feature.device_intelligence";
     public static final String FEATURE_GRAMMAR_CHECKER =
@@ -93,6 +97,8 @@ public final class GboardPatchesFeatureAvailability {
             "dev.jason.gboardpatches.feature.shift_forward_delete";
     public static final String FEATURE_SECOND_TOOLBAR =
             "dev.jason.gboardpatches.feature.second_toolbar";
+    public static final String FEATURE_HIDE_LONG_PRESS_ACCENTS =
+            "dev.jason.gboardpatches.feature.hide_long_press_accents";
 
     public static final String FEATURE_LANGUAGE_MODELS = "dev.jason.gboardpatches.feature.language_models";
 

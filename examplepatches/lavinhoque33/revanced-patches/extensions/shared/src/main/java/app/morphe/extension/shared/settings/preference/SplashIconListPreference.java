@@ -3,6 +3,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Written by lavinhoque33, 2026-12-01.
+ * Modified by lavinhoque33, 2026-12-03.
  */
 
 package app.morphe.extension.shared.settings.preference;
@@ -17,7 +18,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.AnimatedVectorDrawable;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -52,9 +52,6 @@ public class SplashIconListPreference extends IconListPreference {
 
     /** Alpha from which a pixel of an artwork counts as visible. */
     private static final int VISIBLE_ALPHA = 24;
-
-    private static final float OUTLINE_WIDTH_DP = 1f;
-    private static final int OUTLINE_ALPHA = 0x66;
 
     /** Previews by splash key and the theme colors they were drawn with, so reopening the dialog is cheap. */
     private final Map<String, Drawable> previews = new HashMap<>();
@@ -129,23 +126,11 @@ public class SplashIconListPreference extends IconListPreference {
      */
     @NonNull
     private static Drawable renderTile(Context context, @Nullable String splashKey) {
-        int background = BaseThemeUtils.getAppBackgroundColor();
-        int foreground = BaseThemeUtils.getAppForegroundColor();
-        int size = iconSizePx(context);
-        float cornerRadius = size * ICON_CORNER_RADIUS_FRACTION;
-        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-
-        Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        fill.setColor(background);
-        canvas.drawRoundRect(0, 0, size, size, cornerRadius, cornerRadius, fill);
-
-        if (splashKey != null && !drawSplash(canvas, context, splashKey, size)) {
-            Logger.printWarn(() -> "Splash preview has nothing to draw for: " + splashKey);
-        }
-
-        drawOutline(canvas, context, size, cornerRadius, foreground);
-        return new BitmapDrawable(context.getResources(), bitmap);
+        return renderPreviewTile(context, (canvas, tileSize) -> {
+            if (splashKey != null && !drawSplash(canvas, context, splashKey, tileSize)) {
+                Logger.printWarn(() -> "Splash preview has nothing to draw for: " + splashKey);
+            }
+        });
     }
 
     /**
@@ -285,19 +270,5 @@ public class SplashIconListPreference extends IconListPreference {
 
         iconBitmap.recycle();
         return true;
-    }
-
-    /** Outlines the tile, so it stays visible where the app background is the dialog background. */
-    private static void drawOutline(Canvas canvas, Context context, int size, float cornerRadius,
-                                    int foreground) {
-        float width = OUTLINE_WIDTH_DP * context.getResources().getDisplayMetrics().density;
-        float inset = width / 2f;
-
-        Paint outline = new Paint(Paint.ANTI_ALIAS_FLAG);
-        outline.setStyle(Paint.Style.STROKE);
-        outline.setStrokeWidth(width);
-        outline.setColor((foreground & 0x00FFFFFF) | (OUTLINE_ALPHA << 24));
-        canvas.drawRoundRect(inset, inset, size - inset, size - inset,
-                cornerRadius - inset, cornerRadius - inset, outline);
     }
 }

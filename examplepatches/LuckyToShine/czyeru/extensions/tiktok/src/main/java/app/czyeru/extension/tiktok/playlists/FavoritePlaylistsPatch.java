@@ -23,6 +23,7 @@ import android.widget.TextView;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -64,6 +65,7 @@ public final class FavoritePlaylistsPatch {
     private static final int PLAYLIST_VIEW_TYPE = 2;
 
     private static final Map<View, GridCell> gridCells = new WeakHashMap<>();
+    private static final Set<View> squareCards = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Map<View, EditText> searchBars = new WeakHashMap<>();
     private static final Map<Object, FilterState> filterStates = new WeakHashMap<>();
     private static final Map<Class<?>, Field[]> itemFields = new WeakHashMap<>();
@@ -153,6 +155,7 @@ public final class FavoritePlaylistsPatch {
             if (cell == null) {
                 cell = GridCell.create(itemView);
                 if (cell == null) {
+                    keepSquare(itemView);
                     return;
                 }
                 gridCells.put(itemView, cell);
@@ -178,6 +181,29 @@ public final class FavoritePlaylistsPatch {
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(widthMeasureSpec, widthMeasureSpec);
         }
+    }
+
+    /**
+     * 48.0.2's card (layout c71) keeps its name on the cover, and its ratio is 200:167 until an
+     * experiment makes it 1:1. A fixed height wins over the ratio.
+     */
+    private static void keepSquare(View itemView) {
+        FrameLayout card = CollectionCardCountPatch.findCard(itemView);
+        if (card == null || !squareCards.add(card)) {
+            return;
+        }
+        card.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int width = right - left;
+            if (width > 0 && bottom - top != width) {
+                view.post(() -> {
+                    ViewGroup.LayoutParams params = view.getLayoutParams();
+                    if (view.getWidth() > 0 && view.getHeight() != view.getWidth()) {
+                        params.height = view.getWidth();
+                        view.setLayoutParams(params);
+                    }
+                });
+            }
+        });
     }
 
     private static final class GridCell {
@@ -495,12 +521,12 @@ public final class FavoritePlaylistsPatch {
 
     // region Reflection helpers
 
-    private static View getItemView(Object holder) {
+    static View getItemView(Object holder) {
         Object view = readField(holder, "itemView");
         return view instanceof View ? (View) view : null;
     }
 
-    private static Object getItem(Object adapter, int position) {
+    static Object getItem(Object adapter, int position) {
         Object data = invoke(adapter, "getData");
         if (!(data instanceof List)) {
             return null;
@@ -509,7 +535,7 @@ public final class FavoritePlaylistsPatch {
         return position >= 0 && position < list.size() ? list.get(position) : null;
     }
 
-    private static Long getVideoCount(Object item) {
+    static Long getVideoCount(Object item) {
         Object detail = getCollectionDetail(item);
         Object statistic = detail == null ? null : readField(detail, "statistic");
         Object total = statistic == null ? null : readField(statistic, "total");
@@ -517,7 +543,7 @@ public final class FavoritePlaylistsPatch {
     }
 
     /** List items are X.0XhM: an int view type and a CollectionDetail. */
-    private static Object getCollectionDetail(Object item) {
+    static Object getCollectionDetail(Object item) {
         if (item == null) {
             return null;
         }
@@ -533,7 +559,7 @@ public final class FavoritePlaylistsPatch {
         return null;
     }
 
-    private static int getViewType(Object item) {
+    static int getViewType(Object item) {
         if (item == null) {
             return -1;
         }

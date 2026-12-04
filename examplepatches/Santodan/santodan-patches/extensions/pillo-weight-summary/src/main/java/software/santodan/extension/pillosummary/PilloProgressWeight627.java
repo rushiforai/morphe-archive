@@ -28,17 +28,18 @@ public final class PilloProgressWeight627 {
             if (!activityType.isInstance(activity)) throw new IllegalStateException("Progress has no ComponentActivity");
             vm = viewModel(activity);
             metric = Class.forName("xyz.rtrvr.pillo.models.tracker.chart.TrackerMetricType").getField("WEIGHT").get(null);
-            Object effect = observer(vm, activity, metric);
-            invoke("g3.q0", "c", vm, effect, composer);
+            Object effect = observer(vm, activity, metric, owner(composer, "g3.n0"));
+            invoke(owner(composer, "g3.q0"), "c", vm, effect, composer);
             Object selected = invoke(READING + "ViewTrackerReadingListViewModel",
                 "access$get_selectedUserProfile$p", vm);
-            Object selection = invoke("kotlin.comparisons.ComparisonsKt", "t", selected, composer, 0);
+            String collect = "kotlin.comparisons.ComparisonsKt";
+            Object selection = invoke(owner(composer, collect), member(composer, collect, "t"), selected, composer, 0);
             profileId = chartProfileId(call(selection, "getValue"));
             // Reading this snapshot state in composition keeps the appended lazy items current.
             state = Class.forName(READING + "ViewTrackerReadingListState").getConstructor(metric.getClass(),
                 java.util.List.class, Class.forName("xyz.rtrvr.pillo.models.entities.tracker.TrackerType")).newInstance(
                 metric, call(vm, "getReadingEntryGroups"), call(vm, "getLoggableTrackerType"));
-            chartHeight = Class.forName("g3.u1").getConstructor(int.class).newInstance(0);
+            chartHeight = Class.forName(owner(composer, "g3.u1")).getConstructor(int.class).newInstance(0);
         } finally {
             call(composer, "t");
         }
@@ -64,7 +65,7 @@ public final class PilloProgressWeight627 {
                 "ViewTrackerReadingListContent$lambda$4$0$1$0", state, chartHeight, chart, click, args[0]);
             return unit();
         });
-        invoke("z0.l", "c", modifier, listState, padding,
+        invoke(owner(composer, "z0.l"), member(composer, "z0.l", "c"), modifier, listState, padding,
             arrangement, alignment, fling, scroll, overscroll, body, composer, 0, defaults);
     }
 
@@ -89,10 +90,11 @@ public final class PilloProgressWeight627 {
         return id;
     }
 
-    static Object observer(Object model, Context host, Object weight) throws Exception {
+    /** {@code disposable} is the release's R8 DisposableEffectResult interface name. */
+    static Object observer(Object model, Context host, Object weight, String disposable) throws Exception {
         return function(1, args -> {
             Object job = call(model, "initialize", host, "", weight);
-            Class<?> result = Class.forName("g3.n0");
+            Class<?> result = Class.forName(disposable);
             java.util.concurrent.atomic.AtomicBoolean disposed = new java.util.concurrent.atomic.AtomicBoolean();
             return Proxy.newProxyInstance(result.getClassLoader(), new Class<?>[]{result}, (proxy, method, values) -> {
                 if (method.getName().equals("dispose")) {

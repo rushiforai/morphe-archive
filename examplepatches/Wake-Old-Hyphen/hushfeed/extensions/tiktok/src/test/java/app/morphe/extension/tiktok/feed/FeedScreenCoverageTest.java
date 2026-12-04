@@ -224,6 +224,9 @@ public class FeedScreenCoverageTest {
         put("region_as_flag", YES, YES, NONE);
         // The letters kept after that flag (#547), the same label again.
         put("region_flag_with_code", YES, YES, NONE);
+        // How many letters that code has, and the countries that keep two (#592), the same label again.
+        put("region_code_letters", YES, YES, NONE);
+        put("region_code_keep_two", YES, YES, NONE);
         // The same row's country and date, moved under the caption beside it (#410).
         put("country_date_under_caption", YES, YES, NONE);
         // How that line looks, so it reaches where the line does (#500).
@@ -341,6 +344,8 @@ public class FeedScreenCoverageTest {
         put("glass_video_blur", YES, NONE, NONE);
         // And of the bent edge of that blur (#231).
         put("glass_refraction", YES, NONE, NONE);
+        // And of that pill's lit rim (#573).
+        put("glass_edge_light", YES, NONE, NONE);
         // The pill's height, corners, opacity and blur strength, and the lens's slide and ticks.
         put("glass_bar_height", YES, NONE, NONE);
         put("glass_corners", YES, NONE, NONE);

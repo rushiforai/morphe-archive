@@ -15,10 +15,10 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 
@@ -61,6 +61,8 @@ final class ViewHider {
     private String[] anywhere = new String[0];
     /** Whether a hit inside the scope hides the scope's child holding it. See {@link #holders}. */
     private boolean holders;
+    /** Names hidden only while their own condition says so too. See {@link #only}. */
+    private final Map<String, BooleanSupplier> conditions = new HashMap<>();
     private final ResourceIdCache ids = new ResourceIdCache();
     private final WeakHashMap<Activity, Session> sessions = new WeakHashMap<>();
     private volatile boolean registered;
@@ -92,6 +94,22 @@ final class ViewHider {
     ViewHider holders() {
         this.holders = true;
         return this;
+    }
+
+    /**
+     * Hides views of [name] only while [when] says so as well as the hider's own switch, for a hider
+     * whose switch covers more than one name and a second switch that covers this one alone. A view
+     * hidden this way is let go, and stays as Instagram left it, once [when] says no.
+     */
+    ViewHider only(String name, BooleanSupplier when) {
+        conditions.put(name, when);
+        return this;
+    }
+
+    /** Whether views of [name] are hidden now, as far as its own condition goes. */
+    private boolean allowed(String name) {
+        BooleanSupplier when = conditions.get(name);
+        return when == null || when.getAsBoolean();
     }
 
     /** Called as the application starts. Does nothing in a build without the patch. */
@@ -187,11 +205,19 @@ final class ViewHider {
         final WeakReference<View> view;
         final int inner;
         final int before;
+        /** The condition of the name that was hit, or null when it has none. */
+        @Nullable
+        final BooleanSupplier when;
 
-        Held(View view, int inner) {
+        Held(View view, int inner, @Nullable BooleanSupplier when) {
             this.view = new WeakReference<>(view);
             this.inner = inner;
             this.before = view.getVisibility();
+            this.when = when;
+        }
+
+        boolean stillWanted() {
+            return when == null || when.getAsBoolean();
         }
 
         boolean holds(View at) {
@@ -248,7 +274,7 @@ final class ViewHider {
                 for (Iterator<Held> each = hidden.iterator(); each.hasNext(); ) {
                     Held held = each.next();
                     View view = held.view.get();
-                    if (view == null) {
+                    if (view == null || !held.stillWanted()) {
                         each.remove();
                     } else if (!held.holds(view)) {
                         each.remove();
@@ -269,56 +295,53 @@ final class ViewHider {
         }
 
         private boolean search(Activity owner) {
-            Set<Integer> wanted = new HashSet<>();
+            Search search = new Search(names.length, anywhere.length);
             for (String name : names) {
+                if (!allowed(name)) continue;
                 int id = id(owner, name);
                 if (id == 0) {
                     HookStatus.missingViewId(family, name);
                 } else {
                     HookStatus.recoveredViewId(family, name);
-                    wanted.add(id);
+                    search.want(id, conditions.get(name));
                 }
             }
-            Set<Integer> everywhere = new HashSet<>();
             for (String name : anywhere) {
                 int id = id(owner, name);
                 if (id == 0) {
                     HookStatus.missingViewId(family, name);
                 } else {
                     HookStatus.recoveredViewId(family, name);
-                    everywhere.add(id);
+                    search.everywhere[search.everywhereCount++] = id;
                 }
             }
-            int within = 0;
             if (scope != null) {
-                within = id(owner, scope);
-                if (within == 0) {
+                search.within = id(owner, scope);
+                if (search.within == 0) {
                     HookStatus.missingViewId(family, scope);
                     return false;
                 }
                 HookStatus.recoveredViewId(family, scope);
             }
-            if (wanted.isEmpty() && everywhere.isEmpty()) return false;
-            return walk(owner.getWindow().getDecorView(), scope == null, null, within, wanted, everywhere,
-                    new int[] {MAX_VIEWS});
+            if (search.wantedCount == 0 && search.everywhereCount == 0) return false;
+            return walk(owner.getWindow().getDecorView(), scope == null, null, search);
         }
 
         /** [top] is the scope's child [view] sits in, kept only with {@link #holders} on. */
-        private boolean walk(View view, boolean inside, @Nullable View top, int within, Set<Integer> wanted,
-                Set<Integer> everywhere, int[] budget) {
-            if (budget[0]-- <= 0) return false;
+        private boolean walk(View view, boolean inside, @Nullable View top, Search search) {
+            if (search.budget-- <= 0) return false;
             boolean found = false;
             int id = view.getId();
             boolean scopeView = false;
             if (id != View.NO_ID) {
-                if (id == within) {
+                if (id == search.within) {
                     inside = true;
                     scopeView = true;
                 }
-                if (((inside && wanted.contains(id)) || everywhere.contains(id)) && !(view instanceof ViewStub)) {
+                if (((inside && search.wants(id)) || search.anywhere(id)) && !(view instanceof ViewStub)) {
                     View target = top != null ? top : view;
                     if (target.getVisibility() != View.GONE) {
-                        hidden.add(new Held(target, target == view ? View.NO_ID : id));
+                        hidden.add(new Held(target, target == view ? View.NO_ID : id, search.condition(id)));
                         target.setVisibility(View.GONE);
                         HookStatus.counted(family, counted);
                         found = true;
@@ -329,10 +352,55 @@ final class ViewHider {
                 ViewGroup group = (ViewGroup) view;
                 for (int i = 0; i < group.getChildCount(); i++) {
                     View child = group.getChildAt(i);
-                    found |= walk(child, inside, holders && scopeView ? child : top, within, wanted, everywhere,
-                            budget);
+                    found |= walk(child, inside, holders && scopeView ? child : top, search);
                 }
             }
+            return found;
+        }
+    }
+
+    /**
+     * The ids one search looks for, in plain arrays. A search looks at every view in the window on
+     * each frame a list scrolls, and a set of boxed ids made an object for every view with one of
+     * Instagram's ids it was asked about (#911, #972). A hider names a handful, so a look down the
+     * array is as quick as a hash.
+     */
+    private static final class Search {
+        final int[] wanted;
+        final BooleanSupplier[] when;
+        int wantedCount;
+        final int[] everywhere;
+        int everywhereCount;
+        int within;
+        int budget = MAX_VIEWS;
+
+        Search(int names, int anywhere) {
+            wanted = new int[names];
+            when = new BooleanSupplier[names];
+            everywhere = new int[anywhere];
+        }
+
+        void want(int id, @Nullable BooleanSupplier condition) {
+            wanted[wantedCount] = id;
+            when[wantedCount] = condition;
+            wantedCount++;
+        }
+
+        boolean wants(int id) {
+            for (int i = 0; i < wantedCount; i++) if (wanted[i] == id) return true;
+            return false;
+        }
+
+        boolean anywhere(int id) {
+            for (int i = 0; i < everywhereCount; i++) if (everywhere[i] == id) return true;
+            return false;
+        }
+
+        /** The condition of the last name with [id] that has one, as the map this replaced kept it. */
+        @Nullable
+        BooleanSupplier condition(int id) {
+            BooleanSupplier found = null;
+            for (int i = 0; i < wantedCount; i++) if (wanted[i] == id && when[i] != null) found = when[i];
             return found;
         }
     }

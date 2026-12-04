@@ -45,6 +45,10 @@ tasks.named("syncExtension") {
             "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerSegmentLock;",
             "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerSentenceLang;",
             "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerLoanSpell;",
+            "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerBanglaLM;",
+            "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerBanglaLMData;",
+            "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerPhoneticDecoder;",
+            "Lcom/akshaykadam/pixelboard/extension/rambler/GboardRamblerEnglishG2P;",
         ).forEach { descriptor ->
             check(dexText.contains(descriptor)) {
                 "Morphe extension dex is missing required type: $descriptor"

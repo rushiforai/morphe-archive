@@ -102,7 +102,7 @@ The bottom tab bar hides as you scroll down and returns when you scroll up, for 
 # context: switch title under Appearance, after Hide the tab bar while scrolling; the bottom bar never slides off the screen
 Keep the tab bar on screen	Tab-Leiste eingeblendet lassen
 # context: description of that switch; it greys out while Hide the tab bar while scrolling is on
-The bottom tab bar stays put while you scroll, on accounts where Facebook slides it away. Restart Facebook to see the change.	Die untere Tab-Leiste bleibt beim Scrollen stehen, auch bei Konten, bei denen Facebook sie wegschiebt. Starte Facebook neu, um die Änderung zu sehen.
+The tab bar stays put while you scroll, on accounts where Facebook slides it away. With the tabs at the top, the top bar stays with them. Restart Facebook to see the change.	Die Tab-Leiste bleibt beim Scrollen stehen, auch bei Konten, bei denen Facebook sie wegschiebt. Sind die Tabs oben, bleibt die obere Leiste mit ihnen stehen. Starte Facebook neu, um die Änderung zu sehen.
 # context: switch title right after it; the bar at the top with search and Messenger never slides off the screen
 Keep the top bar on screen	Obere Leiste eingeblendet lassen
 # context: description of that switch
@@ -354,6 +354,10 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 Hold back camera roll processing	Verarbeitung der Aufnahmen zurückhalten
 # context: description of that switch; the report is a count of the photos and videos on the phone
 Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Stoppt die Verarbeitung deiner Aufnahmen für Teilen-Vorschläge, die deine Fotos und Videos durchgeht und Fotos samt Angaben dazu hochlädt, und die Meldung, wie viele du hast. Starte Facebook neu, um die Änderung zu sehen.
+# context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
+Hold back motion sensors	Bewegungssensoren zurückhalten
+# context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
+Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report and the phone movement details it collects, so phone gestures like a flashlight shake keep working. Shake to report stops. Restart Facebook to see the change.	Verhindert, dass Facebook den Bewegungssensor belegt, solange es offen ist, für Schütteln zum Melden und die Bewegungsdaten des Handys, die es sammelt, damit Handygesten wie Schütteln für die Taschenlampe weiter funktionieren. Schütteln zum Melden geht dann nicht mehr. Starte Facebook neu, um die Änderung zu sehen.
 # context: switch title under Privacy; link history is Facebook's own name for its list of links you opened in its built-in browser, so use Facebook's wording in your language if you know it
 Stop link history in Facebook's browser	Linkverlauf in Facebooks Browser stoppen
 # context: description of that switch; Facebook's own browser is the one built into the app
@@ -1973,6 +1977,12 @@ Hide the speaker button on reels	Lautsprecher-Schaltfläche bei Reels ausblenden
 Takes the speaker button off the bottom of the side of reels. A change shows from the next reel.	Entfernt die Lautsprecher-Schaltfläche unten seitlich an Reels. Eine Änderung gilt ab dem nächsten Reel.
 Move the speaker above the three dots	Lautsprecher über die drei Punkte setzen
 Puts the speaker button in the side column of reels, right above the three dots. A change shows from the next reel.	Setzt die Lautsprecher-Schaltfläche in die seitliche Spalte von Reels, direkt über die drei Punkte. Eine Änderung gilt ab dem nächsten Reel.
+Speaker above the play button	Lautsprecher über der Wiedergabetaste
+Puts the speaker button right above the play button, with the other buttons you get when you tap a reel. A change shows from the next reel.	Setzt die Lautsprecher-Schaltfläche direkt über die Wiedergabetaste, zu den anderen Schaltflächen, die beim Tippen auf ein Reel erscheinen. Eine Änderung gilt ab dem nächsten Reel.
+Hide the circles behind video buttons	Kreise hinter Video-Schaltflächen ausblenden
+Takes the gray circle off the play, skip and speaker buttons over a paused reel or video. A change shows from the next video.	Entfernt den grauen Kreis hinter den Wiedergabe-, Sprung- und Lautsprecher-Schaltflächen auf einem pausierten Reel oder Video. Die Änderung gilt ab dem nächsten Video.
+Hide the rewind and forward buttons	Tasten zum Zurück- und Vorspringen ausblenden
+Takes the rewind and forward buttons away from beside the play button. A double tap on either side still skips. A change shows from the next video.	Entfernt die Schaltflächen zum Zurück- und Vorspringen neben der Wiedergabetaste. Doppeltippen auf eine der beiden Seiten springt weiterhin. Die Änderung gilt ab dem nächsten Video.
 # context: switch title under News feed; the reaction preview is the stack of reaction icons and the line with the number of reactions under a post
 Hide the reaction preview on posts	Reaktionsvorschau bei Beiträgen ausblenden
 # context: summary of that switch; "reactions" are Facebook's Like, Love, Haha and other reactions
@@ -2774,12 +2784,16 @@ Show Posts in search	Beiträge in der Suche anzeigen
 Show Videos in search	Videos in der Suche anzeigen
 Puts Posts back in the row over search results, after Reels, so you can see only posts for what you searched.	Bringt „Beiträge“ zurück in die Leiste über den Suchergebnissen, nach Reels, damit du nur Beiträge zu deiner Suche sehen kannst.
 Puts Videos in the row over search results, next to Posts, so you can see only videos for what you searched.	Setzt „Videos“ in die Leiste über den Suchergebnissen, neben Beiträge, damit du nur Videos zu deiner Suche siehst.
+# context: switch title under Search, after Show Videos in search; the Meta AI chip in the row of tabs over search results; Meta AI is Meta's assistant and keeps its name
+Hide the Meta AI tab in search	Meta-AI-Tab in der Suche ausblenden
+# context: description of that switch; the row is the chips All, Reels, Posts and so on
+Takes Meta AI out of the row over search results.	Nimmt Meta AI aus der Leiste über den Suchergebnissen.
 Saved button in search	Gespeichert-Schaltfläche in der Suche
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	Setzt eine Schaltfläche für „Gespeichert“ ans Ende der Suchleiste, damit deine gespeicherten Beiträge und Videos nur einen Tipp entfernt sind. Starte Facebook neu, um die Änderung zu sehen.
 Restore feed sound after opened videos	Feed-Ton nach geöffneten Videos wiederherstellen
 A video you open plays with its sound as usual. Back in the feed, the sound is what it was before you opened it, even after a long watch.	Ein Video, das du öffnest, läuft wie gewohnt mit Ton. Zurück im Feed ist der Ton so wie vor dem Öffnen, auch wenn du lange zugeschaut hast.
 Hide the Join button on posts	Beitreten-Button bei Beiträgen ausblenden
-Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. A change shows on the posts drawn after it.	Blendet den Beitreten-Button neben dem Gruppennamen bei Beiträgen aus Gruppen aus, in denen du nicht Mitglied bist, und die Leiste „Gruppe beitreten“ unter deren Videos. Eine Änderung gilt für Beiträge, die danach geladen werden.
+Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. On a group's reel, the Join or Joined button next to its name goes too. A change shows on the posts drawn after it.	Blendet den Beitreten-Button neben dem Gruppennamen bei Beiträgen aus Gruppen aus, in denen du nicht Mitglied bist, und die Leiste „Gruppe beitreten“ unter deren Videos. Bei Reels einer Gruppe verschwindet auch der Button „Beitreten“ oder „Beigetreten“ neben ihrem Namen. Eine Änderung gilt für Beiträge, die danach geladen werden.
 Hide the X on posts	X bei Beiträgen ausblenden
 Takes the X off the top corner of posts in your feed. The three-dot menu next to it stays. A change shows on the posts drawn after it.	Entfernt das X oben in der Ecke von Beiträgen in deinem Feed. Das Drei-Punkte-Menü daneben bleibt. Eine Änderung gilt für Beiträge, die danach geladen werden.
 Hide friends' reactions on photos and videos	Reaktionen von Freunden auf Fotos und Videos ausblenden
@@ -2916,6 +2930,10 @@ Hide the Add friend pop-up on shared reels	Pop-up „Freund/in hinzufügen“ be
 Opening a reel from someone who isn't your friend yet no longer pops up a sheet asking you to add them. A change shows from the next shared reel.	Wenn du ein Reel von jemandem öffnest, mit dem du noch nicht befreundet bist, erscheint kein Fenster mehr, das dich bittet, die Person hinzuzufügen. Eine Änderung gilt ab dem nächsten geteilten Reel.
 Light bars on the Reels tab	Helle Leisten im Reels-Tab
 In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the other tabs, instead of turning them dark.	Im hellen Modus behält der Reels-Tab dieselbe helle Statusleiste, obere Leiste und Tab-Leiste wie die anderen Tabs, statt sie dunkel zu machen.
+# context: switch title on the Appearance page, under Screen and motion; in Facebook's dark mode the tab bar keeps the colours it has in light mode
+Light tab bar in dark mode	Helle Tab-Leiste im dunklen Modus
+# context: summary of that switch; See-through bars is the switch of that name, keep it as translated for that switch; frosted glass is a see-through, blurred look
+In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.	Im dunklen Modus behält die Tab-Leiste ihr Aussehen aus dem hellen Modus, mit dunklen Symbolen. Mit Durchsichtige Leisten wird sie zu hellem Milchglas. Der Reels-Tab behält seine dunkle Tab-Leiste.
 Bar opacity	Deckkraft der Leisten
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	Wie viel ihrer Farbe die durchsichtigen Leisten behalten, in Prozent, von %1$s bis %2$s. Weniger lässt mehr vom Feed und seiner Weichzeichnung durchscheinen. Leer lassen für %3$s, oder %4$s über der Weichzeichnung.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	Die Leisten behalten %1$s Prozent ihrer Farbe, oder %2$s Prozent über der Weichzeichnung. Gib eine Zahl ein, um das zu ändern.
@@ -3014,6 +3032,10 @@ Resume this reel	Dieses Reel fortsetzen
 Cancel this reel	Dieses Reel abbrechen
 Hide stories you scrolled past	Überscrollte Stories ausblenden
 A story you scrolled past in the Stories tray leaves it the next time you open Facebook, even if you didn't watch it. A new story brings that person back.	Eine Story, an der du in der Stories-Leiste vorbeigescrollt bist, verschwindet beim nächsten Öffnen von Facebook aus der Leiste, auch wenn du sie nicht angesehen hast. Eine neue Story bringt die Person zurück.
+# context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
+Gray out watched stories	Angesehene Stories ausgrauen
+# context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Stories, die du schon angesehen hast, erscheinen in der Stories-Leiste auf der Startseite blass und grau, damit neue auffallen. Funktioniert auch mit Stories anonym ansehen. Gilt, sobald die Startseite ihre Stories das nächste Mal lädt.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Hushfacebook-Logo verwenden
 # context: summary under Use the Hushfacebook logo
@@ -3278,6 +3300,9 @@ Reels in your feed show the whole picture at their own shape, instead of cut dow
 Remix this reel	Dieses Reel remixen
 Hold the profile tab for Activity log	Profil-Tab gedrückt halten für das Aktivitätenprotokoll
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Halte den Profil-Tab gedrückt, um dein Aktivitätenprotokoll zu öffnen, statt das Konto zu wechseln. Bei Konten, die an seiner Stelle einen Menü-Tab haben, macht das dieser Tab. Konten wechseln kannst du weiterhin über das Menü.
+# context: switch title; a long press on the Home tab opens the Hushfacebook settings
+Hold the Home tab for Hushfacebook settings	Startseiten-Tab gedrückt halten für die Hushfacebook-Einstellungen
+Press and hold the Home tab to open these settings. A tap on Home works as before. With this off, Facebook treats holding Home as a tap.	Halte den Startseiten-Tab gedrückt, um diese Einstellungen zu öffnen. Ein Tippen auf die Startseite funktioniert wie bisher. Ist das aus, behandelt Facebook das Gedrückthalten der Startseite wie ein Tippen.
 React to this comment?	Auf diesen Kommentar reagieren?
 Hide reactions on a held comment	Reaktionen bei gedrückt gehaltenem Kommentar ausblenden
 Hide Reply on a held comment	„Antworten“ bei gedrückt gehaltenem Kommentar ausblenden
@@ -3335,7 +3360,7 @@ The comment box loses its sticker and avatar buttons, and the panel its GIF butt
 Facebook was closed. Import the file again.	Facebook wurde geschlossen. Importiere die Datei noch einmal.
 Hide suggested groups in Discover	Gruppenvorschläge unter „Entdecken“ ausblenden
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Lässt die Seite „Entdecken“ im Gruppen-Tab leer, damit du keinen Gruppenvorschlag versehentlich antippst.
-No dot or count on this tab, or by the arrow next to your name at the top of Menu. Menu still shows what's new when you open it.	Kein Punkt und keine Zahl an diesem Tab und auch nicht am Pfeil neben deinem Namen oben im Menü. Das Menü zeigt Neues weiterhin, wenn du es öffnest.
+No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.	Kein Punkt und keine Zahl an diesem Tab und auch nicht am Pfeil neben deinem Namen oben im Menü und in deinem Profil. Das Menü zeigt Neues weiterhin, wenn du es öffnest.
 Hide Message on profiles	„Nachricht“ auf Profilen ausblenden
 Takes the Message button off the top of profiles and Pages, Send a message included. Applies the next time you open a profile.	Entfernt den Button „Nachricht“ oben auf Profilen und Seiten, „Nachricht senden“ eingeschlossen. Gilt ab dem nächsten Öffnen eines Profils.
 Hide Add friend on profiles	„Freund/in hinzufügen“ auf Profilen ausblenden
@@ -3359,6 +3384,9 @@ Pictures on reels show at Facebook's size.	Bilder bei Reels erscheinen in Facebo
 Pictures on reels show at %1$s dp.	Bilder bei Reels erscheinen mit %1$s dp.
 Hide profile pictures on reels	Profilbilder bei Reels ausblenden
 Takes the profile picture off the bottom of reels, so the author's name starts where the picture was. A change shows from the next reel.	Entfernt das Profilbild unten an Reels, sodass der Name des Autors dort beginnt, wo das Bild war. Eine Änderung gilt ab dem nächsten Reel.
+# context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
+Square profile pictures on reels	Eckige Profilbilder bei Reels
+Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Zeichnet das Profilbild unten an Reels als abgerundetes Quadrat, die Form, die Facebook dem Bild einer Seite gibt, und der Story- oder LIVE-Ring passt sich an. Eine Änderung gilt ab dem nächsten Reel.
 # context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
 Hide See translation on posts	„Übersetzung anzeigen“ bei Beiträgen ausblenden
 Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Entfernt Facebooks Link „Übersetzung anzeigen“ unter Beiträgen in einer anderen Sprache, damit du ihn nicht aus Versehen antippst. Ist auch „Automatische Übersetzung ausschalten“ an, erscheint jeder Beitrag so, wie er geschrieben wurde, ohne Link.
@@ -3382,3 +3410,27 @@ Marketplace opens without the feed of listings it picks for you, so you go strai
 # context: names of buttons along the share sheet, in Share sheet items to hide's list; Text sends the post by SMS, More opens Android's own share menu of other apps
 Text (SMS)	SMS
 More (Android share menu)	Mehr (Teilen-Menü von Android)
+# context: switch under News feed, right under Open the full post menu; a post's 3-dot menu sheet shows the feed behind it blurred under a see-through coat of the sheet's color; Bar opacity, Blur strength and See-through bars are row titles under Appearance
+Frosted post menu	Beitragsmenü aus Milchglas
+A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark mode and light. It uses the same Bar opacity and Blur strength as See-through bars.	Das Drei-Punkte-Menü eines Beitrags wird zu Milchglas, hinter dem der Feed weichgezeichnet durchscheint, im dunklen wie im hellen Modus. Es nutzt dieselbe Deckkraft der Leisten und Stärke der Weichzeichnung wie Durchsichtige Leisten.
+# context: switch under Comments and writing, right under Like only; a finger put down on the feed while it still scrolls stops it, or a finger drags the feed, and then the finger is held there; Like only and Hold a feed photo to react are switch titles
+Ignore holds that stop a scroll	Halten ignorieren, das das Scrollen stoppt
+A finger that stops the feed mid-scroll, or drags it, and then stays down doesn't open the reactions, on Like or with Hold a feed photo to react. Holding on a still feed works as before.	Ein Finger, der den Feed beim Scrollen anhält oder ihn zieht und dann liegen bleibt, öffnet keine Reaktionen, weder auf „Gefällt mir“ noch mit „Feed-Foto halten zum Reagieren“. Gedrückthalten auf einem ruhenden Feed funktioniert wie bisher.
+# context: settings row and dialog title, a text size for the Reels tab alone, beside the Text size row (#649)
+Text size on the Reels tab	Textgröße im Reels-Tab
+# context: Text size on the Reels tab choice: Reels text follows the Text size setting, like the rest of Facebook
+Same as Text size	Wie bei Textgröße
+Text on the Reels tab follows Text size, like the rest of Facebook.	Der Text im Reels-Tab folgt der Textgröße, wie im Rest von Facebook.
+Text on the Reels tab is %1$s of the size your phone's font size setting gives it, whatever Text size is set to. Restart Facebook to see the change.	Der Text im Reels-Tab ist %1$s so groß, wie die Schriftgrößeneinstellung deines Handys ihn macht, egal was bei Textgröße eingestellt ist. Starte Facebook neu, um die Änderung zu sehen.
+Text on the Reels tab will follow Text size.	Der Text im Reels-Tab folgt dann der Textgröße.
+Text on the Reels tab will be %1$s of the size your phone's font size setting gives it.	Der Text im Reels-Tab wird %1$s so groß, wie es die Schriftgrößeneinstellung deines Handys vorgibt.
+# context: switch title on the Video and audio page, under Tap to play; a reel keeps playing while its own three-dot More menu is open
+Keep reels playing under their menu	Reels laufen unter ihrem Menü weiter
+# context: summary of that switch; the three-dot menu is the reel's own More menu; Tap to play is the switch of that name, keep it as translated for that switch
+A reel keeps playing while you look through its three-dot menu, instead of pausing until you close it. Works with Tap to play on or off.	Ein Reel läuft weiter, während du sein Drei-Punkte-Menü durchsiehst, statt bis zum Schließen zu pausieren. Funktioniert mit „Zum Abspielen tippen“ an oder aus.
+# context: switch title on the tab bar page, under Hold the Home tab for Hushfacebook settings; a long press on the Home tab shows a short list of post ages, the choices of Hide posts older than
+Hold the Home tab to pick a post age	Startseiten-Tab gedrückt halten, um ein Beitragsalter zu wählen
+# context: summary of that switch; %1$s is the list row Hide posts older than, keep it as translated for that row; the list's last row opens the Hushfacebook settings when holding Home also opens them
+Press and hold the Home tab to choose %1$s from a short list over your feed, and Home loads again with it. If holding Home opens these settings too, they're the list's last row.	Halte den Startseiten-Tab gedrückt, um den Wert für %1$s aus einer kurzen Liste über deinem Feed zu wählen, und die Startseite lädt damit neu. Öffnet das Gedrückthalten der Startseite auch diese Einstellungen, sind sie die letzte Zeile der Liste.
+# context: toast after a pick from the post age list the Home tab's long press shows; %1$s is the picked choice of Hide posts older than (Off, 12 hours, 1 day, 3 days, 1 week); post age as in the switch Hold the Home tab to pick a post age; keep it short, two lines at most on a phone
+Post age: %1$s	Beitragsalter: %1$s

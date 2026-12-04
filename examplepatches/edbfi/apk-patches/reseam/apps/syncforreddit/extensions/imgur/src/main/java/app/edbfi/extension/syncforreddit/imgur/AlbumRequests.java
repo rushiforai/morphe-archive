@@ -2,6 +2,8 @@
 
 package app.edbfi.extension.syncforreddit.imgur;
 
+import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.reseam.runtime.Export;
 import java.io.IOException;
 import java.util.List;
@@ -14,15 +16,29 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
-import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 public final class AlbumRequests {
-    private static final Pattern ALBUM = Pattern.compile("/3/(?:gallery/)?album/([A-Za-z0-9]{1,32})");
+    private static final String API = "https://api.imgur.com/3/";
+    // Sync's developer's mirror of Imgur's API, which no longer exists: …/a/<hash>/<id> and …/image/<hash>/<id>.
+    private static final String MIRROR = "https://images.syncforreddit.com/";
+    private static final Pattern ALBUM = Pattern.compile("/3/album/([A-Za-z0-9]+)");
     private static final int MAX_IMAGE_METADATA = 2 * 1024 * 1024;
 
     private AlbumRequests() {}
+
+    /**
+     * Imgur's API URL for the app's mirror URL of an album or image. Any other URL, or one without an ID, is returned
+     * as it was.
+     */
+    @Export
+    public static String apiUrl(String mirrorUrl) {
+        if (mirrorUrl == null) return null;
+        String kind = mirrorUrl.startsWith(MIRROR + "a/") ? "album/"
+                : mirrorUrl.startsWith(MIRROR + "image/") ? "image/" : null;
+        String id = mirrorUrl.substring(mirrorUrl.lastIndexOf('/') + 1);
+        return kind != null && ImgurLinks.isId(id) ? API + kind + id : mirrorUrl;
+    }
 
     @Export
     public static OkHttpClient forMetadata(OkHttpClient client) {
@@ -41,17 +57,24 @@ public final class AlbumRequests {
         }
         Matcher album = ALBUM.matcher(url.encodedPath());
         if (response.code() == 404 && album.matches()) {
-            response.close();
+            // Without the image either, the app gets the album's answer, as it would have without this.
+            ResponseBody albumBody;
+            try {
+                albumBody = response.peekBody(MAX_IMAGE_METADATA);
+            } finally {
+                response.close();
+            }
             Request imageRequest = request.newBuilder()
                     .url(url.newBuilder().encodedPath("/3/image/" + album.group(1)).build())
                     .removeHeader("If-None-Match").removeHeader("If-Modified-Since").build();
             Response image = chain.proceed(imageRequest);
-            if (image.code() != 200) return image;
+            if (image.code() != 200) {
+                image.close();
+                return response.newBuilder().body(albumBody).build();
+            }
             try (image; ResponseBody body = image.peekBody(MAX_IMAGE_METADATA + 1L)) {
                 if (body.contentLength() > MAX_IMAGE_METADATA) throw new IOException("Imgur image metadata too large");
-                JSONObject item = new JSONObject(body.string()).getJSONObject("data");
-                JSONObject data = new JSONObject().put("images", new JSONArray().put(item));
-                String json = new JSONObject().put("data", data).toString();
+                byte[] json = ImgurAlbums.albumOf(body.bytes());
                 // The response is cached under the album URL. The image's validators apply to its own URL.
                 response = image.newBuilder().request(request).removeHeader("ETag").removeHeader("Last-Modified")
                         .removeHeader("Content-Length").removeHeader("Content-Encoding")

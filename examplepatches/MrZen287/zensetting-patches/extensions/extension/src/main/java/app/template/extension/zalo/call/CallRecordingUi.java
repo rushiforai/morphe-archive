@@ -22,6 +22,7 @@ public final class CallRecordingUi {
     public static void attach(View view) {
         if (!(view instanceof ImageView) || ATTACHED.put(view, true) != null) return;
         ImageView logo = (ImageView) view;
+        CallScreen.onAttach(app.template.extension.zalo.shared.ZaloEnv.activityOf(logo.getContext()));
         View parent = logo.getParent() instanceof View ? (View) logo.getParent() : logo;
         ManualButton manual = new ManualButton(logo);
         GradientDrawable glow = new GradientDrawable();
@@ -101,7 +102,7 @@ public final class CallRecordingUi {
                     update();
                 } else if (CallRecorder.startManually(v.getContext())) {
                     update();
-                    playWaves(v);
+                    playWaves(logo);
                 }
             });
         }
@@ -122,7 +123,7 @@ public final class CallRecordingUi {
             logo.getLocationInWindow(anchor);
             frame.getLocationInWindow(origin);
             float x = anchor[0] - origin[0] + (logo.getWidth() - size) / 2f;
-            float y = anchor[1] - origin[1] + logo.getHeight() + 6 * density;
+            float y = anchor[1] - origin[1] + (logo.getHeight() - size) / 2f;
             setTranslationX(Math.max(0, Math.min(frame.getWidth() - size, x)));
             setTranslationY(Math.max(0, Math.min(frame.getHeight() - size, y)));
             boolean active = CallRecorder.isRecording();
@@ -139,19 +140,7 @@ public final class CallRecordingUi {
 
         @Override public CharSequence getAccessibilityClassName() { return android.widget.Button.class.getName(); }
 
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float x = getWidth() / 2f, y = getHeight() / 2f;
-            paint.setColor(recording ? 0xFFF32548 : 0xC9213044);
-            canvas.drawCircle(x, y, 20 * density, paint);
-            paint.setColor(recording ? 0xFFFFFFFF : 0xFFFF4961);
-            if (recording) {
-                canvas.drawRoundRect(x - 5 * density, y - 5 * density, x + 5 * density, y + 5 * density,
-                    1.5f * density, 1.5f * density, paint);
-            } else {
-                canvas.drawCircle(x, y, 7 * density, paint);
-            }
-        }
+
     }
 
     private static void playWaves(View logo) {

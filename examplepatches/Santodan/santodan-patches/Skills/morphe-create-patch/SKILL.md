@@ -30,7 +30,8 @@ section (`rg -n '^##' AI_Guide.md`) and its newest doc in `docs/`.
 - Reuse existing helpers: `NuvioPlaybackButtonsPatch.fingerprint/reference`,
   `NuvioAiringSeriesPatch.instructions`, `NuvioAnchors.parameter`,
   `NuvioRemainingEpisodesPatch.parameterStart`, `NuvioIntroDbPatch.require`,
-  and for Pillo the `Pillo627Contracts` validate-then-mutate pattern.
+  and for Pillo the `Pillo627Contracts` validate-then-mutate pattern (0.6.27 descriptors,
+  translated for 0.6.30 by `Pillo627.t`).
 
 ## Rules
 

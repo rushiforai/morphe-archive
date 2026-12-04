@@ -67,17 +67,17 @@ cat > "$WORK_DIR/extensions/instagram/src/main/AndroidManifest.xml" <<'EOF'
 EOF
 
 if [[ "$INCLUDE_PRERELEASE" == "true" ]]; then
-  echo "==> Including pre-release patches from prerelease/"
-  if [[ -d "$ROOT_DIR/prerelease/extension" ]]; then
+  echo "==> Checking for optional pre-release patches in prerelease/"
+  if [[ -d "$ROOT_DIR/prerelease/extension" ]] && compgen -G "$ROOT_DIR/prerelease/extension/*" >/dev/null; then
     cp -r "$ROOT_DIR/prerelease/extension/." \
       "$WORK_DIR/extensions/music/src/main/java/app/morphe/extension/music/patches/miniplayer/"
   fi
-  if [[ -d "$ROOT_DIR/prerelease/patch" ]]; then
+  if [[ -d "$ROOT_DIR/prerelease/patch" ]] && compgen -G "$ROOT_DIR/prerelease/patch/*" >/dev/null; then
     cp -r "$ROOT_DIR/prerelease/patch/." \
       "$WORK_DIR/patches/src/main/kotlin/app/morphe/patches/music/layout/miniplayer/m3navigation/"
   fi
 else
-  echo "==> Building stable patches only (pre-release patches excluded)"
+  echo "==> Building stable patches only (optional pre-release patches excluded)"
 fi
 
 cp "$ROOT_DIR/build-config/extensions-music-build.gradle.kts" "$WORK_DIR/extensions/music/build.gradle.kts"
@@ -141,7 +141,6 @@ for cand in candidates:
     has_yt_patch_cls = any("YouTubeFullscreenPatch" in n and n.endswith(".class") for n in names)
     has_ig_patch_cls = any("InstagramSavedTabPatch" in n and n.endswith(".class") for n in names)
     has_tsb_cls = any("TransparentStatusBarPatch" in n and n.endswith(".class") for n in names)
-    tsb_ok = has_tsb_cls if include_prerelease else (not has_tsb_cls)
     print(
         f"Candidate: {cand.name} (size={cand.stat().st_size}, "
         f"root_classes_dex={has_root_dex}, m3_ext={has_ext}, yt_ext={has_yt_ext}, ig_ext={has_ig_ext}, "
@@ -149,7 +148,7 @@ for cand in candidates:
         f"tsb_patch_cls={has_tsb_cls}, prerelease={include_prerelease})",
         file=sys.stderr,
     )
-    if has_root_dex and has_ext and has_yt_ext and has_ig_ext and has_patch_cls and has_yt_patch_cls and has_ig_patch_cls and tsb_ok:
+    if has_root_dex and has_ext and has_yt_ext and has_ig_ext and has_patch_cls and has_yt_patch_cls and has_ig_patch_cls and has_tsb_cls:
         chosen = cand
         break
 

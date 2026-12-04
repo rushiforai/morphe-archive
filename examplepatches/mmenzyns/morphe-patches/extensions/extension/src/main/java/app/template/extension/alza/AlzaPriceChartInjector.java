@@ -45,6 +45,9 @@ public class AlzaPriceChartInjector {
     public static final String PREF_USE_FXALZA = "use_fxalza_links";
     public static final String PREF_CLEAN_SHARED_LINKS = "clean_shared_links";
     public static final String PREF_HIDE_ALZEE = "hide_alzee_button";
+    public static final String PREF_SKIP_CHRISTMAS_SPLASH = "skip_christmas_splash";
+    public static final String PREF_CHRISTMAS_MODE_ACTIVE = "christmas_mode_active";
+    public static final String PREF_ANIMATION_SPEED = "animation_speed_scale";
 
     private static final Pattern ALZA_URL_PATTERN =
             Pattern.compile("https?://(?:www\\.|m\\.)?alza\\.(cz|sk)/([^\\s\"'<>]+)");
@@ -94,6 +97,12 @@ public class AlzaPriceChartInjector {
 
     // Hide Alzee patch enabled flag
     private static volatile boolean sHideAlzeePatchEnabled = false;
+
+    // Startup & animation tweaks patch enabled flag
+    private static volatile boolean sUiTweaksPatchEnabled = false;
+
+    // Cached animation duration multiplier (NaN = not loaded yet)
+    private static volatile float sAnimationScale = Float.NaN;
 
     // Captured product info
     private static volatile String activeCommodityId = null;
@@ -554,6 +563,115 @@ public class AlzaPriceChartInjector {
         }
     }
 
+    public static void setUiTweaksPatchEnabled(boolean enabled) {
+        sUiTweaksPatchEnabled = enabled;
+    }
+
+    public static boolean isUiTweaksPatchEnabled() {
+        return sUiTweaksPatchEnabled;
+    }
+
+    // Set by the patch only when the seasonal splash hook was applied to this Alza version.
+    private static volatile boolean sChristmasSplashHookAvailable = false;
+
+    public static void setChristmasSplashHookAvailable(boolean available) {
+        sChristmasSplashHookAvailable = available;
+    }
+
+    public static boolean isChristmasSplashHookAvailable() {
+        return sChristmasSplashHookAvailable;
+    }
+
+    /** User setting: skip Alza's seasonal (Christmas) splash screen. Off by default. */
+    public static boolean isChristmasSplashSkipped() {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getBoolean(PREF_SKIP_CHRISTMAS_SPLASH, false);
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static void setChristmasSplashSkipped(boolean skipped) {
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_SKIP_CHRISTMAS_SPLASH, skipped)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Patch hook: result of the remote "isChristmasModeEnabled" check for the splash screen. */
+    public static boolean filterChristmasSplash(boolean enabled) {
+        // Remember Alza's own value so the setting is offered only while the seasonal splash is active.
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean(PREF_CHRISTMAS_MODE_ACTIVE, enabled)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+        return enabled && !isChristmasSplashSkipped();
+    }
+
+    /** Show the splash setting only if the hook applied and Alza's seasonal mode was on at last start. */
+    public static boolean isChristmasSplashSettingVisible() {
+        if (!sChristmasSplashHookAvailable) return false;
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                return ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getBoolean(PREF_CHRISTMAS_MODE_ACTIVE, false);
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    /** Animation duration multiplier: 1 = Alza default, 0.5 = 2x faster, 0 = no animations. */
+    public static float getAnimationScale() {
+        float cached = sAnimationScale;
+        if (!Float.isNaN(cached)) return cached;
+        float value = 1f;
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                value = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .getFloat(PREF_ANIMATION_SPEED, 1f);
+            } catch (Throwable ignored) {}
+            sAnimationScale = value;
+        }
+        return value;
+    }
+
+    public static void setAnimationScale(float scale) {
+        sAnimationScale = scale;
+        Context ctx = getApplicationContext();
+        if (ctx != null) {
+            try {
+                ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                        .edit()
+                        .putFloat(PREF_ANIMATION_SPEED, scale)
+                        .apply();
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    /** Patch hook: Compose MotionDurationScale.scaleFactor (system animator scale). */
+    public static float scaleAnimationDuration(float systemScale) {
+        try {
+            return systemScale * getAnimationScale();
+        } catch (Throwable t) {
+            return systemScale;
+        }
+    }
+
     public static void setHideAlzeePatchEnabled(boolean enabled) {
         sHideAlzeePatchEnabled = enabled;
     }
@@ -686,6 +804,83 @@ public class AlzaPriceChartInjector {
                         .apply();
             } catch (Throwable ignored) {}
         }
+    }
+
+    // Alza's own referral share settings store (holds "Příště se neptat"), captured by the patch.
+    private static volatile Object sReferralSettingsStore = null;
+
+    public static void registerReferralSettingsStore(Object store) {
+        sReferralSettingsStore = store;
+    }
+
+    public static boolean hasReferralSettingsStore() {
+        return sReferralSettingsStore != null;
+    }
+
+    private static Object readReferralSettings(Object store) throws Exception {
+        for (Method m : store.getClass().getDeclaredMethods()) {
+            if (m.getParameterTypes().length == 0 && !java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                Object result = m.invoke(store);
+                if (result != null && result.getClass().getName().endsWith("ProductDetailReferralSettings")) {
+                    return result;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether Alza shows the "Sdílet i svůj kód?" dialog, i.e. Alza's own
+     * "Příště se neptat" choice is not set. True when the store is unavailable.
+     */
+    public static boolean isReferralShareDialogShown() {
+        Object store = sReferralSettingsStore;
+        if (store == null) return true;
+        try {
+            Object settings = readReferralSettings(store);
+            if (settings == null) return true;
+            return !(Boolean) settings.getClass().getMethod("getDoNotAskAgain").invoke(settings);
+        } catch (Throwable t) {
+            Log.w(TAG, "Referral settings read failed", t);
+            return true;
+        }
+    }
+
+    /** Writes Alza's own "Příště se neptat" choice, keeping its "include code" choice. */
+    public static boolean setReferralShareDialogShown(boolean shown) {
+        Object store = sReferralSettingsStore;
+        if (store == null) return false;
+        try {
+            Object current = readReferralSettings(store);
+            if (current == null) return false;
+            Class<?> settingsClass = current.getClass();
+            boolean include = (Boolean) settingsClass.getMethod("getIncludeReferralCode").invoke(current);
+            Object updated = settingsClass.getConstructor(boolean.class, boolean.class).newInstance(include, !shown);
+            for (Method m : store.getClass().getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (p.length == 1 && p[0] == settingsClass && m.getReturnType() == void.class) {
+                    m.invoke(store, updated);
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Referral settings write failed", t);
+        }
+        return false;
+    }
+
+    /** Hook on ProductDetailReferralShareParams.getShareUrl(): preview and share use the fxalza link. */
+    public static String filterReferralShareUrl(String url) {
+        try {
+            return rewriteUrlToFxAlzaIfEnabled(url);
+        } catch (Throwable t) {
+            return url;
+        }
+    }
+
+    /** Hook on the referral dialog preview label "Odesláno z aplikace Alza:". */
+    public static String filterReferralPreviewLabel(String label) {
+        return isCleanSharedLinksEnabled() ? "" : label;
     }
 
     public static String rewriteUrlToFxAlzaIfEnabled(String text) {
@@ -1009,6 +1204,22 @@ public class AlzaPriceChartInjector {
         return originalAltPrice;
     }
 
+    /** Alza price types that present the price as a sale (see cz.alza...catalog...PriceType). */
+    private static boolean isDiscountPriceType(String priceType) {
+        if (priceType == null) return false;
+        switch (priceType) {
+            case "PriceBomb":
+            case "SuperPrice":
+            case "Discount":
+            case "BlackFriday":
+            case "DiscountCoupon":
+            case "AlzaPlusBlackFriday":
+                return true;
+            default:
+                return false;
+        }
+    }
+
     public static void extractPriceTagInfo(Object productPrices) {
         if (productPrices == null) return;
         try {
@@ -1071,185 +1282,32 @@ public class AlzaPriceChartInjector {
                 } catch (Throwable ignored) {}
             }
 
-            // 2. Detect discount box ("ZLEVŇENO", action badge, beforePrice, claimedDiscount, etc.)
-            boolean hasBox = false;
-            String pricesStr = productPrices.toString().toLowerCase(Locale.ROOT);
-            String priceObjStr = (priceObj != null) ? priceObj.toString().toLowerCase(Locale.ROOT) : "";
-
-            if (pricesStr.contains("zlevněno") || pricesStr.contains("zlevneno") || pricesStr.contains("zľavnené") || pricesStr.contains("zlavnene") ||
-                pricesStr.contains("action") || pricesStr.contains("discount") || pricesStr.contains("friday") || pricesStr.contains("sleva") ||
-                pricesStr.contains("novinka") || pricesStr.contains("nové") || pricesStr.contains("nove") ||
-                pricesStr.contains("benefit") || pricesStr.contains("cenový hit") || pricesStr.contains("cenovy hit") ||
-                pricesStr.contains("hit") || pricesStr.contains("výprodej") || pricesStr.contains("vyprodej") ||
-                pricesStr.contains("beforeprice") || pricesStr.contains("originalprice") ||
-                priceObjStr.contains("beforeprice") || priceObjStr.contains("originalprice") ||
-                priceObjStr.contains("discount") || priceObjStr.contains("action") || priceObjStr.contains("friday") ||
-                priceObjStr.contains("novinka") || priceObjStr.contains("benefit") ||
-                priceObjStr.contains("cenový hit") || priceObjStr.contains("cenovy hit") ||
-                priceObjStr.contains("hit") || priceObjStr.contains("výprodej") || priceObjStr.contains("vyprodej")) {
-                hasBox = true;
+            // 2. Does Alza present this price as a discount? Read the structured price type
+            // instead of guessing from toString(): the price data always contains field
+            // names like "actionLabel"/"originalPrice" and unrelated texts (instalment offers).
+            String headerText = null;
+            String priceType = null;
+            String comparePrice = null;
+            if (priceObj != null) {
+                try {
+                    // Struck-through price shown next to the current one
+                    Object c = priceObj.getClass().getMethod("getComparePrice").invoke(priceObj);
+                    if (c != null && !c.toString().trim().isEmpty()) comparePrice = c.toString().trim();
+                } catch (Throwable ignored) {}
+                try {
+                    Object h = priceObj.getClass().getMethod("getHeaderText").invoke(priceObj);
+                    if (h != null && !h.toString().trim().isEmpty()) headerText = h.toString().trim();
+                } catch (Throwable ignored) {}
+                try {
+                    Object t = priceObj.getClass().getMethod("getPriceType").invoke(priceObj);
+                    if (t instanceof Enum) priceType = ((Enum<?>) t).name();
+                } catch (Throwable ignored) {}
             }
-
-            // Expand candidate objects to inspect (1 level deep)
-            List<Object> scanObjects = new ArrayList<>();
-            scanObjects.add(productPrices);
-            if (priceObj != null) scanObjects.add(priceObj);
-
-            for (Object root : new Object[]{ productPrices, priceObj }) {
-                if (root == null) continue;
-                for (Method m : root.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0) {
-                        Class<?> ret = m.getReturnType();
-                        if (!ret.isPrimitive() && !ret.getName().startsWith("android.")
-                                && !ret.getName().startsWith("java.lang.String") && !ret.getName().startsWith("java.lang.Number")) {
-                            String mName = m.getName().toLowerCase(Locale.ROOT);
-                            if (mName.contains("badge") || mName.contains("action") || mName.contains("discount")
-                                    || mName.contains("label") || mName.contains("header") || mName.contains("promotion")
-                                    || mName.contains("tag") || mName.contains("campaign") || mName.contains("price")) {
-                                try {
-                                    Object sub = m.invoke(root);
-                                    if (sub != null && !scanObjects.contains(sub)) {
-                                        scanObjects.add(sub);
-                                    }
-                                } catch (Throwable ignored) {}
-                            }
-                        }
-                    }
-                }
-                for (Field f : root.getClass().getFields()) {
-                    Class<?> fType = f.getType();
-                    if (!fType.isPrimitive() && !fType.getName().startsWith("android.")
-                            && !fType.getName().startsWith("java.lang.String") && !fType.getName().startsWith("java.lang.Number")) {
-                        String fName = f.getName().toLowerCase(Locale.ROOT);
-                        if (fName.contains("badge") || fName.contains("action") || fName.contains("discount")
-                                || fName.contains("label") || fName.contains("header") || fName.contains("promotion")
-                                || fName.contains("tag") || fName.contains("campaign") || fName.contains("price")) {
-                            try {
-                                Object sub = f.get(root);
-                                if (sub != null && !scanObjects.contains(sub)) {
-                                    scanObjects.add(sub);
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    }
-                }
-            }
-
-            for (Object obj : scanObjects) {
-                if (obj == null) continue;
-                for (Method m : obj.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0) {
-                        String mname = m.getName().toLowerCase(Locale.ROOT);
-                        if (mname.contains("before") || mname.contains("original") || mname.contains("discount")
-                                || mname.contains("action") || mname.contains("badge") || mname.contains("claim")) {
-                            try {
-                                Object val = m.invoke(obj);
-                                if (val != null) {
-                                    if (val instanceof Number && ((Number) val).doubleValue() > 0) {
-                                        hasBox = true;
-                                    } else if (val instanceof String && !((String) val).isEmpty()) {
-                                        hasBox = true;
-                                    } else if (val instanceof Boolean && ((Boolean) val).booleanValue()) {
-                                        hasBox = true;
-                                    }
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    }
-                }
-            }
-
-            // 3. Extract longest header/badge/discount text (e.g. "BLACK FRIDAY -30 %", "ZLEVŇENO -8 %")
-            String longestHeader = null;
-            for (Object obj : scanObjects) {
-                if (obj == null) continue;
-                for (Method m : obj.getClass().getMethods()) {
-                    if (m.getParameterTypes().length == 0 && m.getReturnType().equals(String.class)) {
-                        String mname = m.getName().toLowerCase(Locale.ROOT);
-                        try {
-                            Object res = m.invoke(obj);
-                            if (res instanceof String) {
-                                String str = ((String) res).trim();
-                                if (!str.isEmpty() && !str.equals(sActivePrimaryPriceText)) {
-                                    String lower = str.toLowerCase(Locale.ROOT);
-                                    if (str.contains("%") || mname.contains("label") || mname.contains("header")
-                                            || mname.contains("title") || mname.contains("discount") || mname.contains("badge")
-                                            || mname.contains("action") || mname.contains("text")
-                                            || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                            || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                            || lower.contains("vyprodej")) {
-                                        if (str.contains("%") || lower.contains("zlevn") || lower.contains("friday")
-                                                || lower.contains("akce") || lower.contains("black") || lower.contains("sleva")
-                                                || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                                || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                                || lower.contains("vyprodej")) {
-                                            hasBox = true;
-                                        }
-                                        if (longestHeader == null || str.length() > longestHeader.length()) {
-                                            longestHeader = str;
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }
-                for (Field f : obj.getClass().getFields()) {
-                    if (f.getType().equals(String.class)) {
-                        String fname = f.getName().toLowerCase(Locale.ROOT);
-                        try {
-                            Object res = f.get(obj);
-                            if (res instanceof String) {
-                                String str = ((String) res).trim();
-                                if (!str.isEmpty() && !str.equals(sActivePrimaryPriceText)) {
-                                    String lower = str.toLowerCase(Locale.ROOT);
-                                    if (str.contains("%") || fname.contains("label") || fname.contains("header")
-                                            || fname.contains("title") || fname.contains("discount") || fname.contains("badge")
-                                            || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                            || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                            || lower.contains("vyprodej")) {
-                                        if (str.contains("%") || lower.contains("zlevn") || lower.contains("friday")
-                                                || lower.contains("akce") || lower.contains("black") || lower.contains("sleva")
-                                                || lower.contains("novin") || lower.contains("benefit") || lower.contains("cenový hit")
-                                                || lower.contains("cenovy hit") || lower.contains("hit") || lower.contains("výprodej")
-                                                || lower.contains("vyprodej")) {
-                                            hasBox = true;
-                                        }
-                                        if (longestHeader == null || str.length() > longestHeader.length()) {
-                                            longestHeader = str;
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            }
-
-            // Also scan productPrices.toString() with regex for patterns like "BLACK FRIDAY -30 %" or "-8 %"
-            try {
-                String fullStr = productPrices.toString();
-                java.util.regex.Pattern p = java.util.regex.Pattern.compile("(?i)([A-ZÁ-Ž0-9\\-\\s]{2,25}\\s*-[0-9]{1,2}\\s*%)");
-                java.util.regex.Matcher matcher = p.matcher(fullStr);
-                if (matcher.find()) {
-                    String found = matcher.group(1).trim();
-                    if (longestHeader == null || found.length() > longestHeader.length()) {
-                        longestHeader = found;
-                        hasBox = true;
-                    }
-                }
-                if (longestHeader == null) {
-                    java.util.regex.Pattern p2 = java.util.regex.Pattern.compile("(?i)\\b(NOVINKA|BENEFIT SLEVA[^,\"]*|CENOVÝ HIT|CENOVY HIT|VÝPRODEJ|VYPRODEJ|BLACK FRIDAY[^,\"]*)\\b");
-                    java.util.regex.Matcher matcher2 = p2.matcher(fullStr);
-                    if (matcher2.find()) {
-                        longestHeader = matcher2.group(1).trim();
-                        hasBox = true;
-                    }
-                }
-            } catch (Throwable ignored) {}
-            sActiveHeaderText = longestHeader;
+            boolean hasBox = isDiscountPriceType(priceType) || comparePrice != null;
+            sActiveHeaderText = headerText;
             sHasDiscountBox = hasBox;
-            Log.i(TAG, "extractPriceTagInfo: primaryPrice=" + sActivePrimaryPriceText + ", headerText=" + sActiveHeaderText + ", hasDiscountBox=" + sHasDiscountBox);
+            Log.i(TAG, "extractPriceTagInfo: primaryPrice=" + sActivePrimaryPriceText + ", headerText=" + sActiveHeaderText
+                    + ", priceType=" + priceType + ", comparePrice=" + comparePrice + ", hasDiscountBox=" + sHasDiscountBox);
         } catch (Throwable t) {
             Log.w(TAG, "extractPriceTagInfo error: " + t.getMessage());
         }

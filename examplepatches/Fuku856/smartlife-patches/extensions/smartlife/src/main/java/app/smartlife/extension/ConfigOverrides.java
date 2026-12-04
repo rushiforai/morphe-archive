@@ -55,7 +55,9 @@ public final class ConfigOverrides {
     private static Boolean lookup(String key) {
         if (key == null) return null;
         if (AI_KEYS.contains(key)) {
-            return SmartLifeSettings.hideAiAssistant() ? Boolean.FALSE : null;
+            return SmartLifeSettings.isPatchApplied(SmartLifeSettings.PATCH_HIDE_AI)
+                    && SmartLifeSettings.hideAiAssistant()
+                    ? Boolean.FALSE : null;
         }
         return FIXED.get(key);
     }

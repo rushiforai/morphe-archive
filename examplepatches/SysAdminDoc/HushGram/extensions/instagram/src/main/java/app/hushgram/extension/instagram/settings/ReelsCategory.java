@@ -512,6 +512,12 @@ final class ReelsCategory {
             reels.add(scrollBreakRow(context));
             reels.add(scrollBreakLengthRow(context));
         }
+        if (build.contains(PatchFamily.SAVED_REELS_SWIPE)) {
+            reels.add(toggle(context, Settings.SWIPE_SAVED_REELS, L10n.t("Swipe through saved reels"),
+                    L10n.t("A reel you open in Reels from your saved posts or a collection, with Watch more reels "
+                            + "or a tap, swipes through the reels you saved there instead of ones Instagram picks, "
+                            + "and stops at the last one.")));
+        }
         if (build.contains(PatchFamily.SWIPE_TO_PROFILE)) {
             reels.add(toggle(context, Settings.REEL_SWIPE_TO_PROFILE, L10n.t("Swipe left to open the profile"),
                     L10n.t("A left swipe on a reel opens the creator's profile, like Instagram used to. Tap "
@@ -587,8 +593,9 @@ final class ReelsCategory {
                             + "to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel "
                             + "set to Mute, a tap mutes instead.")));
             reels.add(toggle(context, Settings.REEL_LONG_PRESS_BUTTONS, L10n.t("Floating buttons on a long press"),
-                    L10n.t("A long press on a reel shows round buttons around your finger instead of Instagram's "
-                            + "menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with "
+                    L10n.t("A long press on a reel pauses it and shows round buttons around your finger instead of "
+                            + "Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. "
+                            + "When they close, the reel plays again, unless you'd paused it before. A menu with "
                             + "more than the buttons can show opens as before.")));
         }
         if (!reels.isEmpty()) {

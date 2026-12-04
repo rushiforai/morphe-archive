@@ -7,6 +7,8 @@
  *    collect and close a wheel opened with a free spin.
  *  - "Claim missions automatically": claim daily missions as soon as they are done.
  *  - "Fast startup on VPN": use the bundled asset config when its download fails.
+ *  - "Show win rates at the table": each player's win rate under their name.
+ *  - "Browse the tricks of the round": arrows under the Last trick panel.
  *
  * Position-independent code written at patch time over a never-called method (the
  * web-only StartupManagerFsmWeb::DefineFsm, "cave" in targets.txt). It reaches the game
@@ -14,6 +16,7 @@
  * resolve. Rebuild with `python3 build.py` after any change.
  */
 typedef unsigned char u8;
+typedef unsigned short u16;
 
 /* All symbols are local to the payload: PC-relative access, no GOT. */
 #pragma GCC visibility push(hidden)
@@ -41,6 +44,13 @@ void orig_mission_notification_a(u8 *self, void *value, void *mi);
 void orig_mission_notification_b(u8 *self, void *value, void *mi);
 void orig_mission_update_data(u8 *self, void *value, void *mi);
 u8 orig_asset_init_step(u8 *self, void *mi);
+void orig_seat_profile_updated(u8 *self, void *sender, void *args, void *mi);
+void orig_last_trick_set(u8 *self, u8 *trick, void *mi);
+
+/* Unity value types, passed and returned in float registers */
+struct v2 { float x, y; };
+struct v3 { float x, y, z; };
+struct rect { float x, y, w, h; };
 
 /* Game functions (IL2CPP methods take this, args..., MethodInfo*) */
 #define ActivityBonusManager_IsAvailable(...)   FN(ActivityBonusManager_IsAvailable, u8 (*)(void *, int, void *))(__VA_ARGS__)
@@ -54,6 +64,34 @@ u8 orig_asset_init_step(u8 *self, void *mi);
 #define VirtualCurrency_set_Amount(...)         FN(VirtualCurrency_set_Amount, void (*)(void *, long long, void *))(__VA_ARGS__)
 #define VirtualCurrency_AnimateAmount(...)      FN(VirtualCurrency_AnimateAmount, void (*)(void *, long long, float, void *, void *))(__VA_ARGS__)
 #define MissionManager_ClaimMission(...)        FN(MissionManager_ClaimMission, void (*)(void *, void *, void *))(__VA_ARGS__)
+#define LoadPlayerStatistics_Execute(...)       FN(LoadPlayerStatistics_Execute, void (*)(void *, void *, void *, void *, void *))(__VA_ARGS__)
+#define Component_get_transform(...)            FN(Component_get_transform, u8 *(*)(void *, void *))(__VA_ARGS__)
+#define Component_get_gameObject(...)           FN(Component_get_gameObject, u8 *(*)(void *, void *))(__VA_ARGS__)
+#define Component_GetComponent(...)             FN(Component_GetComponent, u8 *(*)(void *, void *, void *))(__VA_ARGS__)
+#define GameObject_SetActive(...)               FN(GameObject_SetActive, void (*)(void *, u8, void *))(__VA_ARGS__)
+#define Object_Instantiate(...)                 FN(Object_Instantiate, u8 *(*)(void *, void *, u8, void *))(__VA_ARGS__)
+#define Object_set_name(...)                    FN(Object_set_name, void (*)(void *, void *, void *))(__VA_ARGS__)
+#define Transform_get_parent(...)               FN(Transform_get_parent, u8 *(*)(void *, void *))(__VA_ARGS__)
+#define Transform_Find(...)                     FN(Transform_Find, u8 *(*)(void *, void *, void *))(__VA_ARGS__)
+#define Transform_GetSiblingIndex(...)          FN(Transform_GetSiblingIndex, int (*)(void *, void *))(__VA_ARGS__)
+#define Transform_SetSiblingIndex(...)          FN(Transform_SetSiblingIndex, void (*)(void *, int, void *))(__VA_ARGS__)
+#define Transform_get_localPosition(...)        FN(Transform_get_localPosition, struct v3 (*)(void *, void *))(__VA_ARGS__)
+#define Transform_set_localPosition(...)        FN(Transform_set_localPosition, void (*)(void *, struct v3, void *))(__VA_ARGS__)
+#define Transform_get_localScale(...)           FN(Transform_get_localScale, struct v3 (*)(void *, void *))(__VA_ARGS__)
+#define Transform_set_localScale(...)           FN(Transform_set_localScale, void (*)(void *, struct v3, void *))(__VA_ARGS__)
+#define RectTransform_get_rect(...)             FN(RectTransform_get_rect, struct rect (*)(void *, void *))(__VA_ARGS__)
+#define RectTransform_get_sizeDelta(...)        FN(RectTransform_get_sizeDelta, struct v2 (*)(void *, void *))(__VA_ARGS__)
+#define RectTransform_set_sizeDelta(...)        FN(RectTransform_set_sizeDelta, void (*)(void *, struct v2, void *))(__VA_ARGS__)
+#define GameObject_get_transform(...)           FN(GameObject_get_transform, u8 *(*)(void *, void *))(__VA_ARGS__)
+#define GameObject_AddComponent(...)            FN(GameObject_AddComponent, u8 *(*)(void *, void *, void *))(__VA_ARGS__)
+#define Graphic_set_raycastTarget(...)          FN(Graphic_set_raycastTarget, void (*)(void *, u8, void *))(__VA_ARGS__)
+#define Button_get_onClick(...)                 FN(Button_get_onClick, u8 *(*)(void *, void *))(__VA_ARGS__)
+#define UnityEvent_AddListener(...)             FN(UnityEvent_AddListener, void (*)(void *, void *, void *))(__VA_ARGS__)
+#define UnityAction_ctor(...)                   FN(UnityAction_ctor, void (*)(void *, void *, void *, void *))(__VA_ARGS__)
+#define UILastTrick_ShowTrick(...)              FN(UILastTrick_ShowTrick, void (*)(void *, void *, void *))(__VA_ARGS__)
+#define Object_DestroyImmediate(...)            FN(Object_DestroyImmediate, void (*)(void *, void *))(__VA_ARGS__)
+#define Text_set_text(...)                      FN(Text_set_text, void (*)(void *, void *, void *))(__VA_ARGS__)
+#define TMP_Text_set_text(...)                  FN(TMP_Text_set_text, void (*)(void *, void *, void *))(__VA_ARGS__)
 
 /* Public IL2CPP API (exported by libil2cpp.so) */
 #define il2cpp_get_corlib()                       FN(il2cpp_get_corlib, void *(*)(void))()
@@ -62,6 +100,18 @@ u8 orig_asset_init_step(u8 *self, void *mi);
 #define il2cpp_object_get_class(...)              FN(il2cpp_object_get_class, void *(*)(void *))(__VA_ARGS__)
 #define il2cpp_object_new(...)                    FN(il2cpp_object_new, void *(*)(void *))(__VA_ARGS__)
 #define il2cpp_string_new(...)                    FN(il2cpp_string_new, void *(*)(const char *))(__VA_ARGS__)
+#define il2cpp_string_new_utf16(...)              FN(il2cpp_string_new_utf16, void *(*)(const u16 *, int))(__VA_ARGS__)
+#define il2cpp_class_get_image(...)               FN(il2cpp_class_get_image, void *(*)(void *))(__VA_ARGS__)
+#define il2cpp_class_get_name(...)                FN(il2cpp_class_get_name, const char *(*)(void *))(__VA_ARGS__)
+#define il2cpp_class_get_type(...)                FN(il2cpp_class_get_type, void *(*)(void *))(__VA_ARGS__)
+#define il2cpp_type_get_object(...)               FN(il2cpp_type_get_object, void *(*)(void *))(__VA_ARGS__)
+#define il2cpp_domain_get()                       FN(il2cpp_domain_get, void *(*)(void))()
+#define il2cpp_domain_assembly_open(...)          FN(il2cpp_domain_assembly_open, void *(*)(void *, const char *))(__VA_ARGS__)
+#define il2cpp_assembly_get_image(...)            FN(il2cpp_assembly_get_image, void *(*)(void *))(__VA_ARGS__)
+#define il2cpp_class_get_field_from_name(...)     FN(il2cpp_class_get_field_from_name, void *(*)(void *, const char *))(__VA_ARGS__)
+#define il2cpp_field_static_get_value(...)        FN(il2cpp_field_static_get_value, void (*)(void *, void *))(__VA_ARGS__)
+#define il2cpp_field_static_set_value(...)        FN(il2cpp_field_static_set_value, void (*)(void *, void *))(__VA_ARGS__)
+#define il2cpp_array_new(...)                     FN(il2cpp_array_new, u8 *(*)(void *, unsigned long))(__VA_ARGS__)
 
 /* Writable zero-initialised byte left unused by the cave method (its lazy-init flag). */
 #define claim_state (*(volatile u8 *)addr_of(T_claim_state))
@@ -276,4 +326,430 @@ u8 hook_asset_init_step(u8 *self, void *mi) {
         return r;
     }
     return orig_asset_init_step(self, mi);
+}
+
+/*
+ * Win rate under each player's name at the table. UIPlayer.ProfileUpdated writes the
+ * player's username into the seat's name text (when a player sits down, or their profile
+ * changes). Right after it, for a real player (not a bot), send the same request as their
+ * profile's Statistics tab (LoadPlayerStatisticsProcess.Execute(GameDuellId, onSuccess,
+ * onError)) and, when the reply comes, show the win rate in a small box under the name.
+ *
+ * The request object is built like the game's injector would: a new LoadPlayerStatisticsProcess
+ * whose only field, graphQlService, comes from another GraphQL process the seat can reach
+ * (UIPlayer.leaguesManager.loadLeaguesDataProcess). The callbacks are System.Action objects
+ * whose invoke code and this are pointed at the functions below; the reply handler calls
+ * them as code(this, user, method) (DELEGATE_* in targets.txt), and the method slot carries
+ * the Player the request was for, so a reply for a player who left the seat is dropped.
+ */
+#define SEAT_NAME              FIELD(SEAT_NAME)
+#define SEAT_PLAYER            FIELD(SEAT_PLAYER)
+#define SEAT_LEAGUES           FIELD(SEAT_LEAGUES)
+#define PLAYER_PROFILE         FIELD(PLAYER_PROFILE)
+#define PLAYER_IS_ROBOT        FIELD(PLAYER_IS_ROBOT)
+#define PROFILE_ID             FIELD(PROFILE_ID)
+#define LEAGUES_DATA_PROCESS   FIELD(LEAGUES_DATA_PROCESS)
+#define LEAGUES_GRAPHQL        FIELD(LEAGUES_GRAPHQL)
+#define STATS_GRAPHQL          FIELD(STATS_GRAPHQL)
+#define STATS_USER_STATISTICS  FIELD(STATS_USER_STATISTICS)
+#define STAT_CATEGORY_NAME     FIELD(STAT_CATEGORY_NAME)
+#define STAT_CATEGORY_LIST     FIELD(STAT_CATEGORY_LIST)
+#define STAT_NAME              FIELD(STAT_NAME)
+#define STAT_VALUE             FIELD(STAT_VALUE)
+#define DELEGATE_INVOKE        FIELD(DELEGATE_INVOKE)
+#define DELEGATE_THIS          FIELD(DELEGATE_THIS)
+#define DELEGATE_METHOD        FIELD(DELEGATE_METHOD)
+/* IL2CPP runtime layouts */
+#define UNITY_CACHED_PTR  0x10  /* UnityEngine.Object.m_CachedPtr: 0 once destroyed */
+#define STRING_LENGTH     0x10
+#define STRING_CHARS      0x14
+#define LIST_ITEMS        0x10  /* List<T>._items (T[]) */
+#define LIST_SIZE         0x18
+
+static const char S_GRAPHQL_NS[] TEXT_STR = "Belote.Communication.GraphQl";
+static const char S_STATS_PROCESS[] TEXT_STR = "LoadPlayerStatisticsProcess";
+static const char S_ANY_METHOD[] TEXT_STR = "ResetMuteState"; /* a UIPlayer method without arguments */
+
+static int alive(u8 *unity_object) {
+    return unity_object && *(void **)(unity_object + UNITY_CACHED_PTR);
+}
+
+/* List<T> or T[]: element count and element pointer array. */
+static long long items_of(u8 *collection, u8 ***items) {
+    if (!collection) return 0;
+    const char *name = il2cpp_class_get_name(il2cpp_object_get_class(collection));
+    if (name && name[0] == 'L') { /* List`1 */
+        u8 *array = *(u8 **)(collection + LIST_ITEMS);
+        if (!array) return 0;
+        *items = (u8 **)(array + ARRAY_DATA);
+        return *(int *)(collection + LIST_SIZE);
+    }
+    *items = (u8 **)(collection + ARRAY_DATA);
+    return *(long long *)(collection + ARRAY_LENGTH);
+}
+
+/* UTF-16 text built on the stack */
+#define TEXT_MAX 16
+struct text { u16 c[TEXT_MAX]; int n; };
+
+/* Out of line: inlined with a constant string, clang builds it from a .rodata constant. */
+__attribute__((noinline)) static void put_ascii(struct text *t, const char *s) {
+    while (*s && t->n < TEXT_MAX) t->c[t->n++] = (u8)*s++;
+}
+
+static const char S_GENERIC[] TEXT_STR = "generic";
+static const char S_WIN_RATIO[] TEXT_STR = "winRatio";
+/*
+ * The rate goes in a copy of the seat's name plate (Portrait/PlayerNameBox, with its Timer bar
+ * and PlayerName text), made once per seat: smaller, narrower, centred above the name and
+ * resting on the top edge of the plate (announcements show below the name). It is drawn over
+ * the avatar but under the speech bubble. It is hidden while a new player's rate loads.
+ */
+static const char S_BOX[] TEXT_STR = "WinRateBox";
+static const char S_TIMER[] TEXT_STR = "Timer";
+static const char S_PLAYER_NAME[] TEXT_STR = "PlayerName";
+static const char S_TOURNAMENT_NAME[] TEXT_STR = "PlayerNameTournament";
+static const char S_SPEECH_BUBBLE[] TEXT_STR = "SpeechBubble";
+static const char S_PERCENT[] TEXT_STR = "%";
+#define BOX_SCALE   0.625f
+#define BOX_WIDTH   2.5f    /* in plate heights, before scaling */
+#define BOX_TUCK    0.3125f /* how far the box overlaps the plate (its sprite has a transparent margin), in plate heights */
+
+/* name text -> PlayerNameBox (its parent is the seat's Portrait) */
+static u8 *seat_plate(u8 *seat) {
+    u8 *name_text = *(u8 **)(seat + SEAT_NAME);
+    return alive(name_text) ? Transform_get_parent(Component_get_transform(name_text, 0), 0) : 0;
+}
+
+static u8 *find_box(u8 *plate) {
+    u8 *portrait = plate ? Transform_get_parent(plate, 0) : 0;
+    return portrait ? Transform_Find(portrait, il2cpp_string_new(S_BOX), 0) : 0;
+}
+
+static u8 *make_box(u8 *seat, u8 *plate) {
+    u8 *portrait = Transform_get_parent(plate, 0);
+    u8 *box = portrait ? Object_Instantiate(plate, portrait, 0, 0) : 0;
+    if (!box) return 0;
+    Object_set_name(box, il2cpp_string_new(S_BOX), 0);
+    u8 *bubble = Transform_Find(portrait, il2cpp_string_new(S_SPEECH_BUBBLE), 0);
+    if (bubble) Transform_SetSiblingIndex(box, Transform_GetSiblingIndex(bubble, 0), 0);
+    u8 *timer = Transform_Find(box, il2cpp_string_new(S_TIMER), 0);
+    if (timer) GameObject_SetActive(Component_get_gameObject(timer, 0), 0, 0);
+
+    struct rect r = RectTransform_get_rect(plate, 0);
+    struct v2 size = RectTransform_get_sizeDelta(plate, 0);
+    size.x -= r.w - r.h * BOX_WIDTH;
+    RectTransform_set_sizeDelta(box, size, 0);
+    struct v3 ps = Transform_get_localScale(plate, 0);
+    struct v3 scale = { ps.x * BOX_SCALE, ps.y * BOX_SCALE, ps.z };
+    Transform_set_localScale(box, scale, 0);
+
+    /* centred above the name text, bottom edge just inside the plate's top edge (Portrait space) */
+    u8 *name_tr = Component_get_transform(*(u8 **)(seat + SEAT_NAME), 0);
+    struct v3 p = Transform_get_localPosition(plate, 0);
+    struct v3 n = Transform_get_localPosition(name_tr, 0);
+    struct v3 ns = Transform_get_localScale(name_tr, 0);
+    struct rect nr = RectTransform_get_rect(name_tr, 0);
+    struct rect b = RectTransform_get_rect(box, 0);
+    struct v3 at = p;
+    at.x = p.x + (n.x + (nr.x + nr.w * 0.5f) * ns.x) * ps.x - (b.x + b.w * 0.5f) * scale.x;
+    at.y = p.y + (r.y + r.h - r.h * BOX_TUCK) * ps.y - b.y * scale.y;
+    Transform_set_localPosition(box, at, 0);
+    return box;
+}
+
+static void show_box(u8 *box, int visible) {
+    if (box) GameObject_SetActive(Component_get_gameObject(box, 0), (u8)visible, 0);
+}
+
+static int equals_ascii(u8 *s, const char *a) {
+    if (!s) return 0;
+    int len = *(int *)(s + STRING_LENGTH);
+    const u16 *c = (const u16 *)(s + STRING_CHARS);
+    int i = 0;
+    for (; i < len; i++)
+        if (!a[i] || c[i] != (u8)a[i]) return 0;
+    return !a[i];
+}
+
+/* generic/winRatio from the reply: the overall win rate the profile shows, as "62" or "62.5". */
+static u8 *find_win_ratio(u8 *user) {
+    u8 **categories;
+    long long count = items_of(*(u8 **)(user + STATS_USER_STATISTICS), &categories);
+    for (long long i = 0; i < count; i++) {
+        if (!categories[i] || !equals_ascii(*(u8 **)(categories[i] + STAT_CATEGORY_NAME), S_GENERIC)) continue;
+        u8 **stats;
+        long long n = items_of(*(u8 **)(categories[i] + STAT_CATEGORY_LIST), &stats);
+        for (long long j = 0; j < n; j++)
+            if (stats[j] && equals_ascii(*(u8 **)(stats[j] + STAT_NAME), S_WIN_RATIO))
+                return *(u8 **)(stats[j] + STAT_VALUE);
+    }
+    return 0;
+}
+
+static void win_rate_received(u8 *seat, u8 *user, void *player) {
+    if (!alive(seat) || !user || *(void **)(seat + SEAT_PLAYER) != player) return;
+    u8 *rate = find_win_ratio(user);
+    u8 *plate = seat_plate(seat);
+    if (!rate || !plate) return;
+    int digits = 0, len = *(int *)(rate + STRING_LENGTH);
+    const u16 *c = (const u16 *)(rate + STRING_CHARS);
+    while (digits < len && digits < 3 && c[digits] >= '0' && c[digits] <= '9') digits++;
+    if (!digits) return;
+
+    u8 *box = find_box(plate);
+    if (!box) box = make_box(seat, plate);
+    u8 *box_name = box ? Transform_Find(box, il2cpp_string_new(S_PLAYER_NAME), 0) : 0;
+    void *text_class = il2cpp_object_get_class(*(u8 **)(seat + SEAT_NAME));
+    void *text_type = il2cpp_type_get_object(il2cpp_class_get_type(text_class));
+    u8 *box_text = box_name && text_type ? Component_GetComponent(box_name, text_type, 0) : 0;
+    if (!box_text) return;
+    /* only the plain name text, whichever one the plate showed when it was copied */
+    GameObject_SetActive(Component_get_gameObject(box_name, 0), 1, 0);
+    u8 *tournament_name = Transform_Find(box, il2cpp_string_new(S_TOURNAMENT_NAME), 0);
+    if (tournament_name) GameObject_SetActive(Component_get_gameObject(tournament_name, 0), 0, 0);
+    struct text t;
+    t.n = 0;
+    for (int i = 0; i < digits; i++) t.c[t.n++] = c[i];
+    put_ascii(&t, S_PERCENT);
+    TMP_Text_set_text(box_text, il2cpp_string_new_utf16(t.c, t.n), 0);
+    show_box(box, 1);
+}
+
+static void win_rate_failed(void) {
+}
+
+/* new System.Action whose invocation calls code(seat, argument, player). */
+static void *seat_callback(u8 *seat, void *player, void *code) {
+    u8 *action = new_action(seat, S_ANY_METHOD);
+    if (!action) return 0;
+    *(void **)(action + DELEGATE_INVOKE) = code;
+    *(void **)(action + DELEGATE_THIS) = seat;
+    *(void **)(action + DELEGATE_METHOD) = player;
+    return action;
+}
+
+static void request_win_rate(u8 *seat) {
+    if (!alive(seat)) return;
+    show_box(find_box(seat_plate(seat)), 0); /* until this player's rate comes */
+    u8 *player = *(u8 **)(seat + SEAT_PLAYER);
+    if (!player || player[PLAYER_IS_ROBOT]) return;
+    u8 *profile = *(u8 **)(player + PLAYER_PROFILE);
+    u8 *id = profile ? *(u8 **)(profile + PROFILE_ID) : 0;
+    if (!id || *(int *)(id + STRING_LENGTH) <= 0) return;
+    u8 *leagues = *(u8 **)(seat + SEAT_LEAGUES);
+    u8 *leagues_process = leagues ? *(u8 **)(leagues + LEAGUES_DATA_PROCESS) : 0;
+    void *graphql = leagues_process ? *(void **)(leagues_process + LEAGUES_GRAPHQL) : 0;
+    if (!graphql) return;
+    void *image = il2cpp_class_get_image(il2cpp_object_get_class(leagues_process));
+    void *process_class = image ? il2cpp_class_from_name(image, S_GRAPHQL_NS, S_STATS_PROCESS) : 0;
+    u8 *process = process_class ? il2cpp_object_new(process_class) : 0;
+    if (!process) return;
+    *(void **)(process + STATS_GRAPHQL) = graphql;
+    void *on_success = seat_callback(seat, player, (void *)win_rate_received);
+    void *on_error = seat_callback(seat, player, (void *)win_rate_failed);
+    if (on_success && on_error)
+        LoadPlayerStatistics_Execute(process, id, on_success, on_error, 0);
+}
+
+void hook_seat_profile_updated(u8 *self, void *sender, void *args, void *mi) {
+    orig_seat_profile_updated(self, sender, args, mi);
+    request_win_rate(self);
+}
+
+/*
+ * Browse the tricks of the round. UILastTrick.set_LastTrick(trick) shows each finished trick
+ * (null when a round starts). Right after it, the trick is added to a history of the round, and
+ * three small labels under the panel (copies of its "Last trick" text) show "<", "n/count" and
+ * ">". Tapping an arrow redraws the panel with that trick through UILastTrick.ShowTrick, the
+ * same drawing as for the last trick. The next finished trick shows the latest again.
+ *
+ * The history is an object[] kept in a static field only the WebGL build uses
+ * (WebGLSupport.WebGLWindow.OnFocusEvent, read only from a browser callback), so the garbage
+ * collector keeps it: slots 0-7 the tricks in order, slot 8 the trick on display (null for the
+ * latest), slot 9 the panel it belongs to (a new table starts a new history).
+ */
+#define LAST_TRICK_LABEL  FIELD(LAST_TRICK_LABEL)
+#define TRICK_IS_FIRST    FIELD(TRICK_IS_FIRST)
+#define TRICKS_MAX        8
+#define H_SHOWN           8
+#define H_PANEL           9
+#define H_SIZE            10
+#define LABEL_SIZE        0.375f /* in panel heights */
+#define LABEL_DROP        0.125f /* label centre below the panel's bottom edge, in panel heights */
+
+static const char S_WEBGL_NS[] TEXT_STR = "WebGLSupport";
+static const char S_WEBGL_WINDOW[] TEXT_STR = "WebGLWindow";
+static const char S_STORE_FIELD[] TEXT_STR = "OnFocusEvent";
+static const char S_OBJECT[] TEXT_STR = "Object";
+static const char S_UI_ASSEMBLY[] TEXT_STR = "UnityEngine.UI";
+static const char S_UI_NS[] TEXT_STR = "UnityEngine.UI";
+static const char S_BUTTON[] TEXT_STR = "Button";
+static const char S_UI_TEXT[] TEXT_STR = "Text";
+static const char S_CORE_ASSEMBLY[] TEXT_STR = "UnityEngine.CoreModule";
+static const char S_EVENTS_NS[] TEXT_STR = "UnityEngine.Events";
+static const char S_UNITY_ACTION[] TEXT_STR = "UnityAction";
+static const char S_LOCA_NS[] TEXT_STR = "Belote.Localization";
+static const char S_LOCA_TEXT[] TEXT_STR = "LocaTextBase";
+static const char S_AWAKE[] TEXT_STR = "Awake"; /* a UILastTrick method without arguments */
+static const char S_PREV[] TEXT_STR = "TrickHistoryPrev";
+static const char S_NEXT[] TEXT_STR = "TrickHistoryNext";
+static const char S_COUNT[] TEXT_STR = "TrickHistoryCount";
+static const char S_LT[] TEXT_STR = "<";
+static const char S_GT[] TEXT_STR = ">";
+
+static void *class_in(const char *assembly, const char *ns, const char *name) {
+    void *a = il2cpp_domain_assembly_open(il2cpp_domain_get(), assembly);
+    void *image = a ? il2cpp_assembly_get_image(a) : 0;
+    return image ? il2cpp_class_from_name(image, ns, name) : 0;
+}
+
+static u8 *component(u8 *on, void *klass) {
+    return klass ? Component_GetComponent(on, il2cpp_type_get_object(il2cpp_class_get_type(klass)), 0) : 0;
+}
+
+/* The label's UnityEngine.UI.Text (the "Last trick" text is not a TextMeshPro one). */
+static u8 *label_text(u8 *tr) {
+    return component(tr, class_in(S_UI_ASSEMBLY, S_UI_NS, S_UI_TEXT));
+}
+
+static void *history_field(u8 *panel) {
+    void *image = il2cpp_class_get_image(il2cpp_object_get_class(panel));
+    void *window = image ? il2cpp_class_from_name(image, S_WEBGL_NS, S_WEBGL_WINDOW) : 0;
+    return window ? il2cpp_class_get_field_from_name(window, S_STORE_FIELD) : 0;
+}
+
+/* The history of this panel's round, created when missing. */
+static u8 **history(u8 *panel) {
+    void *field = history_field(panel);
+    if (!field) return 0;
+    u8 *array = 0;
+    il2cpp_field_static_get_value(field, &array);
+    u8 **h = array ? (u8 **)(array + ARRAY_DATA) : 0;
+    if (h && h[H_PANEL] == panel) return h;
+    array = il2cpp_array_new(il2cpp_class_from_name(il2cpp_get_corlib(), S_SYSTEM, S_OBJECT), H_SIZE);
+    if (!array) return 0;
+    il2cpp_field_static_set_value(field, array); /* reference types: the object itself, not its address */
+    h = (u8 **)(array + ARRAY_DATA);
+    h[H_PANEL] = panel;
+    return h;
+}
+
+static int trick_count(u8 **h) {
+    int n = 0;
+    while (n < TRICKS_MAX && h[n]) n++;
+    return n;
+}
+
+static int shown_index(u8 **h, int count) {
+    for (int i = 0; i < count; i++)
+        if (h[i] == h[H_SHOWN]) return i;
+    return count - 1;
+}
+
+static void put_number(struct text *t, int n) {
+    if (n >= 10 && t->n < TEXT_MAX) t->c[t->n++] = (u16)('0' + n / 10);
+    if (t->n < TEXT_MAX) t->c[t->n++] = (u16)('0' + n % 10);
+}
+
+static void history_show(u8 *panel, int delta);
+static void tap_prev(u8 *panel) { history_show(panel, -1); }
+static void tap_next(u8 *panel) { history_show(panel, 1); }
+
+/*
+ * A copy of the panel's "Last trick" text (slot 0, 1, 2 from left to right), without its
+ * localizer, which would put "Last trick" back. With code, tapping it calls code(panel): a
+ * Button whose UnityAction is built for UILastTrick.Awake, then pointed at code.
+ */
+static u8 *make_label(u8 *panel, const char *name, int slot, void *code) {
+    u8 *source = *(u8 **)(panel + LAST_TRICK_LABEL);
+    u8 *panel_tr = Component_get_transform(panel, 0);
+    if (!alive(source) || !panel_tr) return 0;
+    u8 *go = Object_Instantiate(source, panel_tr, 0, 0);
+    if (!go) return 0;
+    Object_set_name(go, il2cpp_string_new(name), 0);
+    u8 *tr = GameObject_get_transform(go, 0);
+    u8 *localizer = component(tr, il2cpp_class_from_name(il2cpp_class_get_image(il2cpp_object_get_class(panel)),
+                                                         S_LOCA_NS, S_LOCA_TEXT));
+    if (localizer) Object_DestroyImmediate(localizer, 0);
+
+    /* the copy stretches with the panel: shrink it by the difference, then place its centre */
+    struct rect r = RectTransform_get_rect(panel_tr, 0);
+    struct v2 size = RectTransform_get_sizeDelta(tr, 0);
+    struct rect own = RectTransform_get_rect(tr, 0);
+    size.x -= own.w - r.h * LABEL_SIZE * (slot == 1 ? 2.0f : 1.0f);
+    size.y -= own.h - r.h * LABEL_SIZE;
+    RectTransform_set_sizeDelta(tr, size, 0);
+    struct v3 at = { r.x + r.w * (0.25f * (float)(slot + 1)), r.y - r.h * LABEL_DROP, 0.0f };
+    Transform_set_localPosition(tr, at, 0);
+
+    u8 *text = label_text(tr);
+    if (!text || !code) return go;
+    Graphic_set_raycastTarget(text, 1, 0);
+    u8 *button = GameObject_AddComponent(go, il2cpp_type_get_object(il2cpp_class_get_type(
+                                             class_in(S_UI_ASSEMBLY, S_UI_NS, S_BUTTON))), 0);
+    void *action_class = class_in(S_CORE_ASSEMBLY, S_EVENTS_NS, S_UNITY_ACTION);
+    void *awake = il2cpp_class_get_method_from_name(il2cpp_object_get_class(panel), S_AWAKE, 0);
+    u8 *action = action_class && awake ? il2cpp_object_new(action_class) : 0;
+    if (!button || !action) return go;
+    UnityAction_ctor(action, panel, awake, 0);
+    *(void **)(action + DELEGATE_INVOKE) = code;
+    *(void **)(action + DELEGATE_THIS) = panel;
+    UnityEvent_AddListener(Button_get_onClick(button, 0), action, 0);
+    return go;
+}
+
+static u8 *label(u8 *panel, const char *name, int slot, void *code) {
+    u8 *panel_tr = Component_get_transform(panel, 0);
+    u8 *tr = panel_tr ? Transform_Find(panel_tr, il2cpp_string_new(name), 0) : 0;
+    return tr ? Component_get_gameObject(tr, 0) : make_label(panel, name, slot, code);
+}
+
+static void set_label(u8 *go, int visible, struct text *t) {
+    if (!go) return;
+    GameObject_SetActive(go, (u8)visible, 0);
+    u8 *text = visible ? label_text(GameObject_get_transform(go, 0)) : 0;
+    if (text) Text_set_text(text, il2cpp_string_new_utf16(t->c, t->n), 0);
+}
+
+static void update_labels(u8 *panel, u8 **h) {
+    int count = trick_count(h), shown = shown_index(h, count), visible = count >= 2;
+    struct text t;
+    t.n = 0;
+    put_ascii(&t, S_LT);
+    set_label(label(panel, S_PREV, 0, (void *)tap_prev), visible && shown > 0, &t);
+    t.n = 0;
+    put_number(&t, shown + 1);
+    t.c[t.n++] = '/';
+    put_number(&t, count);
+    set_label(label(panel, S_COUNT, 1, 0), visible, &t);
+    t.n = 0;
+    put_ascii(&t, S_GT);
+    set_label(label(panel, S_NEXT, 2, (void *)tap_next), visible && shown < count - 1, &t);
+}
+
+static void history_show(u8 *panel, int delta) {
+    if (!alive(panel)) return;
+    u8 **h = history(panel);
+    if (!h) return;
+    int count = trick_count(h), i = shown_index(h, count) + delta;
+    if (i < 0 || i >= count) return;
+    h[H_SHOWN] = i == count - 1 ? 0 : h[i];
+    UILastTrick_ShowTrick(panel, h[i], 0);
+    update_labels(panel, h);
+}
+
+void hook_last_trick_set(u8 *self, u8 *trick, void *mi) {
+    orig_last_trick_set(self, trick, mi);
+    if (!alive(self)) return;
+    u8 **h = history(self);
+    if (!h) return;
+    int count = trick_count(h);
+    if (!trick || trick[TRICK_IS_FIRST] || count == TRICKS_MAX) {
+        for (int i = 0; i < TRICKS_MAX; i++) h[i] = 0;
+        count = 0;
+    }
+    if (trick && (!count || h[count - 1] != trick)) h[count] = trick;
+    h[H_SHOWN] = 0;
+    update_labels(self, h);
 }

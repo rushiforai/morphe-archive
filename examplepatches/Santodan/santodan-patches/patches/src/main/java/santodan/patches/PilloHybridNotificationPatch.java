@@ -46,14 +46,14 @@ public final class PilloHybridNotificationPatch {
                     null,
                     null,
                     Arrays.asList(
-                        new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null),
+                        new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null),
+                        new AppTarget("0.6.20", null, false, null, null),
                         new AppTarget("0.6.19", null, false, null, null)
                     ),
                     app.morphe.patcher.patch.FormFactor.MOBILE, false
                 ));
                 builder.execute(context -> {
-                    if ("xyz.rtrvr.pillo".equals(context.getPackageMetadata().getPackageName())
-                        && "0.6.27".equals(context.getPackageMetadata().getVersionName())) {
+                    if (Pillo627.supports(context)) {
                         Pillo627.hybridNotification(context);
                         return Unit.INSTANCE;
                     }

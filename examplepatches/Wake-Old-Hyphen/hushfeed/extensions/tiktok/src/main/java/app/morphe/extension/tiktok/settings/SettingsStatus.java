@@ -6,6 +6,9 @@
 
 package app.morphe.extension.tiktok.settings;
 
+import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.tiktok.download.SavedStickerSaves;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -18,6 +21,10 @@ public class SettingsStatus {
     public static void enableNetworkProxy() { networkProxyEnabled = true; }
     public static boolean foldableSplitViewEnabled;
     public static void enableFoldableSplitView() { foldableSplitViewEnabled = true; }
+    public static boolean splitPanelSideEnabled;
+    public static void enableSplitPanelSide() { splitPanelSideEnabled = true; }
+    public static boolean splitPanelWidthEnabled;
+    public static void enableSplitPanelWidth() { splitPanelWidthEnabled = true; }
     public static boolean subtitleToolsEnabled;
     public static void enableSubtitleTools() { subtitleToolsEnabled = true; }
     public static boolean captionsAvailableEnabled;
@@ -103,6 +110,9 @@ public class SettingsStatus {
     public static boolean uiScaleEnabled = false;
     public static boolean turnOffHapticsEnabled = false;
     public static boolean amoledDarkModeEnabled = false;
+    public static boolean accentPickEnabled = false;
+    public static boolean lynxTextPickEnabled = false;
+    public static boolean reactionPickEnabled = false;
     public static boolean liteDarkModeEnabled = false;
     public static boolean screenTransitionsEnabled = false;
     public static boolean appIconPickerEnabled = false;
@@ -137,6 +147,7 @@ public class SettingsStatus {
     public static boolean pinMoreChatsEnabled = false;
     public static boolean messageTimesEnabled = false;
     public static boolean keepChatPlaceEnabled = false;
+    public static boolean activityLogEnabled = false;
     public static boolean videoFitEnabled = false;
     public static boolean refreshRateEnabled = false;
     public static boolean cameraBrightnessEnabled = false;
@@ -342,6 +353,14 @@ public class SettingsStatus {
         downloadEnabled = true;
     }
 
+    /** Downloads put in the saved stickers read and the hook on a sticker added to Saved (#597). */
+    public static boolean savedStickerSavesEnabled = false;
+
+    public static void enableSavedStickerSaves() {
+        savedStickerSavesEnabled = true;
+        HookStatus.bound(SavedStickerSaves.HOOK_FAMILY, "add to Saved hooked");
+    }
+
     /** Downloads found the Share to sheet TikTok opens after its own saves and hooked it. */
     public static boolean postDownloadShareSheetEnabled = false;
 
@@ -436,6 +455,13 @@ public class SettingsStatus {
 
     public static void enableHoldSpeedSlide() {
         holdSpeedSlideEnabled = true;
+    }
+
+    /** The pull-down lock prompt's show and fill go through the extension, so it can be see-through (#587). */
+    public static boolean seeThroughLockPromptEnabled = false;
+
+    public static void enableSeeThroughLockPrompt() {
+        seeThroughLockPromptEnabled = true;
     }
 
     /** TikTok's pull-down lock state takes the sideways slide too, so the slide can run up and down. */
@@ -572,6 +598,18 @@ public class SettingsStatus {
         amoledDarkModeEnabled = true;
     }
 
+    public static void enableAccentPick() {
+        accentPickEnabled = true;
+    }
+
+    public static void enableLynxTextPick() {
+        lynxTextPickEnabled = true;
+    }
+
+    public static void enableReactionPick() {
+        reactionPickEnabled = true;
+    }
+
     public static void enableLiteDarkMode() {
         liteDarkModeEnabled = true;
     }
@@ -593,6 +631,26 @@ public class SettingsStatus {
 
     public static void enablePublishDateGrids() {
         publishDateGridsEnabled = true;
+    }
+
+    /**
+     * Always show publish date hooked TikTok Lite's own profile grid cell (#588): its dates,
+     * lengths and hidden counts, without TikTok's corners, gaps and sorting.
+     */
+    public static boolean liteGridDatesEnabled = false;
+
+    public static void enableLiteGridDates() {
+        liteGridDatesEnabled = true;
+    }
+
+    /**
+     * Downloads hooked TikTok Lite's readers of a video's download permissions (#588). Lite saves
+     * with its own downloader, so of the Downloads page only Remove watermark reaches it.
+     */
+    public static boolean liteDownloadsEnabled = false;
+
+    public static void enableLiteDownloads() {
+        liteDownloadsEnabled = true;
     }
 
     /**
@@ -748,6 +806,11 @@ public class SettingsStatus {
     /** The chat list's move to its newest message was found and hooked (#503). */
     public static void enableKeepChatPlace() {
         keepChatPlaceEnabled = true;
+    }
+
+    /** TikTok's reads of a response of activity statuses were found and hooked (#594). */
+    public static void enableActivityLog() {
+        activityLogEnabled = true;
     }
 
     public static void enableCommentTools() {
@@ -1129,6 +1192,13 @@ public class SettingsStatus {
 
     public static void enableProfileBackground() {
         profileBackgroundEnabled = true;
+    }
+
+    /** Enable creator playlists put its switch in front of TikTok's playlist permission read. */
+    public static boolean creatorPlaylistsEnabled = false;
+
+    public static void enableCreatorPlaylists() {
+        creatorPlaylistsEnabled = true;
     }
 
     /** Show commenter handle and region hooked the comment cell's name, reply label and time. */

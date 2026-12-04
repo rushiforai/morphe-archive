@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -55,6 +56,17 @@ public final class RestartBar {
      * @return the bar, or null when the activity has no content view
      */
     public static View keep(Activity activity, int bottom, boolean dynamic) {
+        return keep(activity, bottom, dynamic
+                ? MaterialYou.wallpaper(true) ? (Integer) activity.getColor(android.R.color.system_accent1_200) : null
+                : null);
+    }
+
+    /**
+     * Like {@link #keep(Activity, int, boolean)}, with the Restart action in a color of the caller's choosing.
+     *
+     * @param action the color of the Restart action, or null for the default blue
+     */
+    public static View keep(Activity activity, int bottom, Integer action) {
         ViewGroup root = activity.findViewById(android.R.id.content);
         if (root == null) return null;
         View old = root.findViewWithTag(TAG);
@@ -65,8 +77,7 @@ public final class RestartBar {
         // highest surface container in the dark one, so the bar never lights up a dark screen.
         int surface = night ? 0xFF36343B : 0xFF322F35;
         int text = night ? 0xFFE6E0E9 : 0xFFF5EFF7;
-        // The inverse primary of a dark bar is the wallpaper's tone 80, in both themes.
-        int action = MaterialYou.wallpaper(dynamic) ? activity.getColor(android.R.color.system_accent1_200) : 0xFF8AB4F8;
+        int actionColor = action != null ? action : 0xFF8AB4F8;
 
         LinearLayout bar = new LinearLayout(activity);
         bar.setTag(TAG);
@@ -88,7 +99,7 @@ public final class RestartBar {
         restart.setText(I18n.tr("Restart"));
         restart.setTextSize(14);
         restart.setAllCaps(true);
-        restart.setTextColor(action);
+        restart.setTextColor(actionColor);
         restart.setPadding(Math.round(12 * density), Math.round(12 * density), Math.round(12 * density), Math.round(12 * density));
         restart.setOnClickListener(v -> AppRuntime.restart(activity));
         bar.addView(restart);
@@ -96,8 +107,27 @@ public final class RestartBar {
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
         int margin = Math.round(16 * density);
-        params.setMargins(margin, margin, margin, margin + bottom);
+        params.setMargins(margin, margin, margin, margin + Math.max(bottom, bottomInset(root)));
         root.addView(bar, params);
         return bar;
+    }
+
+    /**
+     * How far the navigation bar, its buttons or a taskbar reach over the bottom of a view that is drawn edge to edge;
+     * 0 for a view that ends above them.
+     *
+     * @param view a view attached to its window
+     * @return the overlap in pixels
+     */
+    public static int bottomInset(View view) {
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return 0;
+        int bars = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R
+                ? insets.getSystemWindowInsetBottom()
+                : Math.max(insets.getInsets(WindowInsets.Type.navigationBars()).bottom,
+                        insets.getInsets(WindowInsets.Type.tappableElement()).bottom);
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return Math.max(0, bars - (view.getRootView().getHeight() - at[1] - view.getHeight()));
     }
 }

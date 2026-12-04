@@ -30,9 +30,10 @@ import app.reseam.patch.types.MethodRef
 
 // Sync 23033's RedditLinkPreview constructor (wa.e) assigns 3 to its inherited media type.
 private const val PLAIN_LINK = 3
-// Sync 23033's post media parser (c8.b.a) stores type 4 when it builds the thumbs.gfycat.com poster.
+// Sync 23033's link type helper (c8.e.h) gives a Gfycat link type 4, a video link, which the post media parser
+// (c8.b.a) shows with a thumbs.gfycat.com poster, Reddit's preview or the link itself as its image.
 private const val VIDEO_LINK = 4
-// The stock PostPreviewHelper changes that type to 9 when it reads a Reddit preview.
+// The stock PostPreviewHelper changes a plain link's type to 9 when it reads a Reddit preview.
 private const val LINK_WITH_PREVIEW = 9
 private const val STRING_BUILDER = "Ljava/lang/StringBuilder;"
 private const val JSON_OBJECT = "Lorg/json/JSONObject;"
@@ -47,32 +48,13 @@ private val linkHost = method("Link host parser") {
     calls(MethodRef("Ljava/net/URI;", "getHost", "()Ljava/lang/String;"))
 }
 
+// Stock's own test for a Gfycat link, which sends it to the dead hosts: a host ending in gfycat.com, other than the
+// site's four homepage forms.
 private val isGfycatLink = method("Gfycat link classifier") {
     params(Type.String)
     returns(Type.Boolean)
     strings("gfycat.com", "http://gfycat.com/", "https://gfycat.com/")
     calls(linkHost)
-}
-
-private fun CodeScope.whenGfycatHost(url: ValueRef, block: CodeScope.() -> Unit) {
-    whenNotNull(url) {
-        // The stock parser returns a lowercase URI host, or null for invalid URLs.
-        val host = call(linkHost, url)
-        whenNotNull(host) {
-            whenTrue(host.callVirtual(
-                Type.String, "matches", "(Ljava/lang/String;)Z", string("""(?:.+\.)?gfycat\.com\.?"""),
-            ), block)
-        }
-    }
-}
-
-private fun CodeScope.whenGfycatMedia(url: ValueRef, block: CodeScope.() -> Unit) {
-    whenGfycatHost(url) {
-        // Keep the four homepage forms the stock classifier treats as ordinary links.
-        whenFalse(url.callVirtual(
-            Type.String, "matches", "(Ljava/lang/String;)Z", string("""https?://gfycat\.com/?"""),
-        ), block)
-    }
 }
 
 private val redditPreview = method("Reddit post preview selection") {
@@ -98,13 +80,6 @@ private val postListType = method("Vertical post adapter item type") {
 
 private fun CodeScope.isEmpty(value: ValueRef): ValueRef =
     callStatic("android.text.TextUtils", "isEmpty", "(Ljava/lang/CharSequence;)Z", value)
-
-private val redditThumbnail = method("Reddit post thumbnail parser") {
-    params(JSON_OBJECT)
-    returns(Type.String)
-    flags(AccessFlags.STATIC)
-    strings("url", "thumbnail", "thumbs.redditmedia.com")
-}
 
 private val commentLink = method("Comment link renderer") {
     strings("tenor.com", ".jpeg", "Is user link: ")
@@ -152,7 +127,6 @@ private fun postField(label: String, read: Opcode, type: String) = fieldTarget("
 
 private val rawUrl = postField("raw_url", Opcode.IGET_OBJECT, Type.String)
 private val syncType = postField("sync_type", Opcode.IGET, Type.Int)
-private val thumbnail = postField("thumbnail", Opcode.IGET_OBJECT, Type.String)
 private val previewUrl = postField("preview_url", Opcode.IGET_OBJECT, Type.String)
 
 private fun postGetter(label: String, read: Opcode, returnOpcode: Opcode, field: FieldTarget) =
@@ -171,7 +145,6 @@ private fun postGetter(label: String, read: Opcode, returnOpcode: Opcode, field:
     }
 
 private val postType = postGetter("sync_type", Opcode.IGET, Opcode.RETURN, syncType)
-private val postThumbnail = postGetter("thumbnail", Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT, thumbnail)
 private val postPreview = postGetter("preview_url", Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT, previewUrl)
 
 val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
@@ -192,36 +165,8 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
             .captureAs("showPreview", Type.Boolean)
 
         // Resolve all targets before editing.
-        redditThumbnail.method
         commentPreviewBranch.index
-        val selection = redditPreview.method
-        check(selection.parameterTypes.getOrNull(1) == Type.String) { "Missing Reddit preview destination" }
-        val previewClass = checkNotNull(bytecode.findClass(selection.returnType)) { "Missing Reddit preview model" }
-        val imageFields = previewClass.instanceFields.filter { it.ref.fieldType == Type.String }
-        check(imageFields.size == 1) {
-            "Gfycat previews: expected one String image URL field on ${selection.returnType}, found ${imageFields.size}"
-        }
-        val selectedImage = imageFields.single().ref
-        val parsedMedia = postMedia.method
-        val linkTypeWrite = postMedia.points("Plain link preview type write") {
-            calls(redditPreview)
-            then { resultOf(selection.returnType) }
-            then { opcode(Opcode.IPUT_OBJECT); field { owner(parsedMedia.returnType); type(selection.returnType) } }
-            then { opcode(Opcode.CONST_16); literal(LINK_WITH_PREVIEW.toLong()) }
-            then { opcode(Opcode.IPUT); field { owner(parsedMedia.returnType); type(Type.Int) } }
-        }.single()
-        val typeIndex = linkTypeWrite.index
-        val previewWrite = parsedMedia.instructions[typeIndex - 2]
-        val parsedPreview = checkNotNull(previewWrite.fieldRef)
-        val parsedType = linkTypeWrite.field("Parsed media type")
-        val mediaClass = checkNotNull(bytecode.findClass(parsedMedia.returnType)) { "Missing parsed media model" }
-        check(
-            mediaClass.instanceFields.any { it.ref == parsedType.ref } &&
-                mediaClass.instanceFields.any { it.ref == parsedPreview } &&
-                previewWrite.regA == parsedMedia.instructions[typeIndex - 3].regA &&
-                previewWrite.regB == linkTypeWrite.instruction.regB &&
-                parsedMedia.instructions[typeIndex - 1].regA == linkTypeWrite.instruction.regA,
-        ) { "Expected the plain link branch to store the chosen preview and its type on the same media model" }
+        postMedia.method
 
         val cursorTypeRead = postListType.points("Vertical post adapter cursor type read") {
             invokeInterface { owner(CURSOR); name("getColumnIndex"); params(Type.String); returns(Type.Int) }
@@ -252,52 +197,36 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
                 cursorTypeRead.instruction.invokeRegisters?.getOrNull(1) == adapter.instructions[readIndex - 1].regA,
         ) { "Expected the vertical post adapter to read sync_type from its current cursor" }
 
-        check(setOf(rawUrl.ref, syncType.ref, thumbnail.ref, previewUrl.ref).size == 4) {
+        check(setOf(rawUrl.ref, syncType.ref, previewUrl.ref).size == 3) {
             "Post model labels must refer to distinct fields"
         }
         postType.method
-        postThumbnail.method
         postPreview.method
 
-        val destination: CodeScope.() -> ValueRef = {
-            param(0).callVirtual(JSON_OBJECT, "optString", "(Ljava/lang/String;)Ljava/lang/String;", string("url"))
-        }
+        fun CodeScope.whenGfycat(url: ValueRef, block: CodeScope.() -> Unit) = whenTrue(call(isGfycatLink, url), block)
+
+        // Sync saved a Gfycat link post's preview as the link itself, or as its own thumbs.gfycat.com poster for a
+        // mixed-case link: both are Gfycat links, so neither is a preview. Reddit's own previews never are. A refresh
+        // keeps a saved row's type when the new one is 3 and its preview when there is no new one.
+        fun CodeScope.whenPreview(image: ValueRef, block: CodeScope.() -> Unit) =
+            whenFalse(isEmpty(image)) { whenFalse(call(isGfycatLink, image), block) }
+
         postMedia.before {
-            // Use Sync's regular link path so it can select an independent Reddit preview.
-            whenNotNull(param(0)) { whenGfycatMedia(destination()) { param(1).assign(int(PLAIN_LINK)) } }
-        }
-        postMedia.after {
-            whenNotNull(result) {
-                whenGfycatMedia(destination()) {
-                    whenEqual(result.field(parsedType), int(LINK_WITH_PREVIEW)) {
-                        // Sync assigns type 9 even when preview selection returns null.
-                        whenNull(result.field(parsedPreview)) { result.set(parsedType, int(PLAIN_LINK)) }
-                    }
-                }
-            }
-        }
-        redditPreview.after {
-            whenNotNull(result) {
-                whenGfycatMedia(param(1)) {
-                    val image = result.field(selectedImage)
-                    whenTrue(isEmpty(image)) { result.assign(nullObject) }
-                    whenGfycatHost(image) { result.assign(nullObject) }
-                }
-            }
-        }
-        redditThumbnail.after {
-            whenNotNull(result) {
-                whenGfycatMedia(destination()) { whenGfycatHost(result) { result.assign(nullObject) } }
+            // Sync's plain link path keeps an independent Reddit preview as type 9, or shows the bare link as type 3.
+            whenNotNull(param(0)) {
+                val destination =
+                    param(0).callVirtual(JSON_OBJECT, "optString", "(Ljava/lang/String;)Ljava/lang/String;", string("url"))
+                whenGfycat(destination) { param(1).assign(int(PLAIN_LINK)) }
             }
         }
         commentPreviewBranch.before {
-            whenGfycatMedia(capture("url")) {
+            whenGfycat(capture("url")) {
                 capture("showPreview").assign(bool(false))
             }
         }
 
         // The vertical adapter reads the persisted type instead of calling the model getter.
-        // Correct its choice of holder without rewriting cached posts.
+        // Correct its choice of holder for posts Sync saved before the patch without rewriting them.
         cursorTypeResult.after {
             val rowType = capture("rowType")
             val fixType: CodeScope.() -> Unit = {
@@ -310,15 +239,11 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
                 )
                 val destinationIndex = column("raw_url")
                 whenNotEqual(destinationIndex, int(-1)) {
-                    whenGfycatMedia(value(destinationIndex)) {
+                    whenGfycat(value(destinationIndex)) {
                         rowType.assign(int(PLAIN_LINK))
                         val previewIndex = column("preview_url")
                         whenNotEqual(previewIndex, int(-1)) {
-                            val image = value(previewIndex)
-                            whenFalse(isEmpty(image)) {
-                                rowType.assign(int(LINK_WITH_PREVIEW))
-                                whenGfycatHost(image) { rowType.assign(int(PLAIN_LINK)) }
-                            }
+                            whenPreview(value(previewIndex)) { rowType.assign(int(LINK_WITH_PREVIEW)) }
                         }
                     }
                 }
@@ -328,22 +253,16 @@ val hideGfycatLinkPreviews = patch(SyncPatchStrings.hideGfycatLinkPreviews) {
             }
         }
 
-        // Cached comment threads can supply a post model without going through the media parser.
+        // A post's model reads the same saved row: the card reads its type and preview from it, and cached comment
+        // threads can supply it without going through the media parser.
         postType.before {
-            whenGfycatMedia(thisObject.field(rawUrl)) {
-                val image = thisObject.call(postPreview)
-                whenFalse(isEmpty(image)) {
-                    returnValue(int(LINK_WITH_PREVIEW))
-                }
+            whenGfycat(thisObject.field(rawUrl)) {
+                whenPreview(thisObject.field(previewUrl)) { returnValue(int(LINK_WITH_PREVIEW)) }
                 returnValue(int(PLAIN_LINK))
             }
         }
-        for ((getter, field) in listOf(postThumbnail to thumbnail, postPreview to previewUrl)) {
-            getter.before {
-                whenGfycatMedia(thisObject.field(rawUrl)) {
-                    whenGfycatHost(thisObject.field(field)) { returnNull() }
-                }
-            }
+        postPreview.before {
+            whenGfycat(thisObject.field(rawUrl)) { whenGfycat(thisObject.field(previewUrl)) { returnNull() } }
         }
     }
 }

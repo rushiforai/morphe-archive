@@ -1,0 +1,9 @@
+{
+  "blocked": ["Country Name", "Region Name"],
+  "strict": true,
+  "strict_everywhere": true,
+  "bearer": "",
+  "auth_token": "",
+  "ct0": "",
+  "query_id": "TzOG2twZEfhr9KmClvVVqA"
+}

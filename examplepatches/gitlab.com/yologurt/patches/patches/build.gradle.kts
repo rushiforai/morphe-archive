@@ -15,7 +15,7 @@ group = "app.yologurt"
 patches {
     about {
         name = "yologurt patches"
-        description = "Morphe patches for Vivaldi Android because they refuse to make it not suck."
+        description = "Morphe patches for Android apps because their devs refuse to make them not suck."
         source = "https://gitlab.com/yologurt/patches"
         author = "yologurt"
         contact = "na"

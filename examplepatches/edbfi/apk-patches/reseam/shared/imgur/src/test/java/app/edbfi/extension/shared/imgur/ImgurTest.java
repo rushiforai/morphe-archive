@@ -3,62 +3,15 @@
 package app.edbfi.extension.shared.imgur;
 
 import java.util.Map;
+import org.json.JSONObject;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 public final class ImgurTest {
-    @Test
-    public void albumUsesCoverOrFirstValidImage() {
-        assertEquals("https://i.imgur.com/Cover1m.jpg",
-                Imgur.coverFromJson("{\"data\":{\"cover\":\"Cover1\",\"images\":[{\"id\":\"Image2\"}]}}"));
-        assertEquals("https://i.imgur.com/Image2m.jpg",
-                Imgur.coverFromJson("{\"data\":{\"images\":[{\"id\":\"bad/id\"},{\"id\":\"Image2\"}]}}"));
-        assertNull(Imgur.coverFromJson("{\"data\":{\"images\":[]}}"));
-    }
-
-    @Test
-    public void singleImageCoverUsesTheReturnedImageId() {
-        assertEquals("https://i.imgur.com/Real123m.jpg", Imgur.imageCoverFromJson("{\"data\":{\"id\":\"Real123\"}}"));
-        assertNull(Imgur.imageCoverFromJson("{\"data\":{\"id\":123}}"));
-        assertNull(Imgur.imageCoverFromJson("{\"data\":{\"id\":\"bad/id\"}}"));
-        assertNull(Imgur.imageCoverFromJson("{\"data\":{}}"));
-    }
-
-    @Test
-    public void mapsTitledAlbumsAndDirectImagesToApiRoutes() {
-        assertEquals("https://imgur.com/a/AbCd123", Imgur.normalizeAlbumLink("https://imgur.com/a/album-title-AbCd123"));
-        assertEquals("https://api.imgur.com/3/gallery/album/AbCd123",
-                Imgur.albumUrl("https://imgur.com/gallery/title-AbCd123"));
-        assertEquals("https://api.imgur.com/3/image/UvWx123", Imgur.imageUrl("https://i.imgur.com/UvWx123.png"));
-        assertEquals("", Imgur.id("https://imgur.com.invalid/a/AbCd123"));
-    }
-
-    @Test
-    public void titledCommentCoversUseTrailingIdsAndPreserveGalleryRouting() {
-        assertEquals("https://imgur.com/a/AbCd123", Imgur.titledCommentCoverModel(
-                "http://imgur.com/a/captioned-album-AbCd123", "https://imgur.com/a/captioned"));
-        assertEquals("https://imgur.com/gallery/XyZ4567", Imgur.titledCommentCoverModel(
-                "http://www.imgur.com/gallery/captioned-gallery-XyZ4567/?sort=top#first",
-                "https://imgur.com/a/captioned"));
-    }
-
-    @Test
-    public void olderCommentCoversKeepTheStockExtractedId() {
-        String stockModel = "https://imgur.com/a/AbCd123";
-        for (String url : new String[] {
-                "http://imgur.com/a/AbCd123",
-                "http://imgur.com/a/AbCd123/layout",
-                "http://imgur.com/a/AbCd123/HORIZONTAL/?sort=top#first",
-                "http://iob.imgur.com/AbCd123",
-                "http://iob.imgur.io/AbCd123",
-                "http://imgur.com/gallery/AbCd123",
-                "http://imgur.com/a/bad-title-null",
-                "http://imgur.com.invalid/a/similar-host-AbCd123",
-        }) {
-            assertEquals(url, stockModel, Imgur.titledCommentCoverModel(url, stockModel));
-        }
+    private static JSONObject post(String url, String thumbnail) throws Exception {
+        return new JSONObject().put("url", url).put("thumbnail", thumbnail);
     }
 
     @Test
@@ -75,5 +28,31 @@ public final class ImgurTest {
             assertEquals(invalid, unrelated, Imgur.headers(invalid, original, "FixtureOnly"));
         }
         assertEquals("obsolete", original.get("authorization"));
+    }
+
+    @Test
+    public void postCoversTakeTheAlbumIdOfThumbnaillessAlbumPosts() throws Exception {
+        assertEquals("https://imgur.com/a/AbCd123",
+                Imgur.postCoverModel(post("https://imgur.com/gallery/album-title-AbCd123", ""), null));
+        assertEquals("https://imgur.com/a/AbCd123",
+                Imgur.postCoverModel(post("https://m.imgur.com/t/cats/AbCd123#0", "default"), null));
+        // Not an album link, not Imgur's page, a title without an ID, or a post with its own thumbnail or cover.
+        assertNull(Imgur.postCoverModel(post("https://imgur.com/AbCd123", ""), null));
+        assertNull(Imgur.postCoverModel(post("https://imgur.com.invalid/a/AbCd123", ""), null));
+        assertNull(Imgur.postCoverModel(post("https://imgur.com/a/x-mobile", ""), null));
+        assertNull(Imgur.postCoverModel(post("https://imgur.com/a/AbCd123`", ""), null));
+        assertNull(Imgur.postCoverModel(post("https://imgur.com/a/AbCd123", "https://b.thumbs.redditmedia.com/x.jpg"), null));
+        assertEquals("kept", Imgur.postCoverModel(post("https://imgur.com/a/AbCd123", ""), "kept"));
+        assertNull(Imgur.postCoverModel(post("https://imgur.com/a/AbCd123", "").put("over_18", true), null));
+        assertNull(Imgur.postCoverModel(null, null));
+    }
+
+    @Test
+    public void coverModelsLeaveEverythingButImgurAlbumPagesAlone() {
+        for (String url : new String[] {"https://i.redd.it/x.jpg", "https://imgur.com/AbCd123",
+                "https://imgur.com/a/", "https://imgur.com.invalid/a/AbCd123", "https://imgur.com/a/AbCd123`", null}) {
+            assertEquals(url, Imgur.resolveCoverModel(url, "FixtureOnly"));
+        }
+        assertNull(Imgur.cover("https://imgur.com/AbCd123", "FixtureOnly", "l"));
     }
 }

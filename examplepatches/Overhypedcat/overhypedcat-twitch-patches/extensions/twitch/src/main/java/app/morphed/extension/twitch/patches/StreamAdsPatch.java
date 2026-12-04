@@ -237,7 +237,7 @@ public final class StreamAdsPatch {
     private static volatile boolean fakeAdUnavailable;
 
     private static AdBlocker createAdBlocker() {
-        DebugLog.resumeIfEnabled();
+        DebugLog.offAtStart();
         Logger logger = LOGGER;
         Http http = new LoggingHttp(new UrlConnectionHttp(), logger, System::currentTimeMillis);
         BackupStreamFinder backups = new BackupStreamFinder(

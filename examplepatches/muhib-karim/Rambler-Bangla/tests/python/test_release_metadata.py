@@ -219,6 +219,25 @@ class ReleaseMetadataTests(unittest.TestCase):
                     f"{fn} has unpinned action {target!r}",
                 )
 
+    def test_no_raw_text_diagnostics_capture_in_extensions(self):
+        forbidden = (
+            "PREF_KEY_DIAG_ARMED",
+            "dumpDiagToDownloads",
+            "onDiagToggled",
+            "diagBuffer",
+            "ramblerdiag",
+            "RamblerBangla-diag",
+        )
+        hits = []
+        for rel in _tracked_files():
+            if not rel.startswith("extensions/") or not rel.endswith(".java"):
+                continue
+            text = _read_text(rel)
+            for token in forbidden:
+                if token in text:
+                    hits.append(f"{rel}: {token}")
+        self.assertEqual(hits, [], f"Raw-text diagnostics must remain removed: {hits}")
+
 
 if __name__ == "__main__":
     unittest.main()

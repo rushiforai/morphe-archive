@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/4866
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics.ui;
@@ -26,6 +27,7 @@ import android.text.TextPaint;
 
 import androidx.annotation.Nullable;
 
+import java.text.BreakIterator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -508,6 +510,9 @@ public final class WordAnimationUtils {
 
     private static final Paint STATIC_MASK_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
+    /** Transparent margin around a static line mask, so antialiased glyph edges are not clipped. */
+    private static final int STATIC_MASK_PAD_PX = 2;
+
     public static final class RomanLineStatics {
         public final List<RomanizedWordCluster> clusters;
         public final float[] drawX;
@@ -581,9 +586,9 @@ public final class WordAnimationUtils {
             if (minX == Float.MAX_VALUE || maxH <= 0) {
                 return false;
             }
-            float originX = (float) Math.floor(minX) - 2f;
-            int bmpW = (int) Math.ceil(maxX - originX) + 2;
-            int bmpH = maxH + 2;
+            float originX = (float) Math.floor(minX) - STATIC_MASK_PAD_PX;
+            int bmpW = (int) Math.ceil(maxX - originX) + STATIC_MASK_PAD_PX;
+            int bmpH = maxH + 2 * STATIC_MASK_PAD_PX;
             if (bmpW <= 0 || bmpH <= 0 || bmpW > LyricsGlyphMaskCache.MAX_MASK_SIDE_PX || bmpH > LyricsGlyphMaskCache.MAX_MASK_SIDE_PX) {
                 return false;
             }
@@ -595,7 +600,7 @@ public final class WordAnimationUtils {
             for (int i = 0; i < n; i++) {
                 Layout sl = clusters.get(i).subLayout;
                 if (sl != null) {
-                    drawLayoutWithPaint(c, sl, drawX[i] - originX, 0f, Color.WHITE, null);
+                    drawLayoutWithPaint(c, sl, drawX[i] - originX, STATIC_MASK_PAD_PX, Color.WHITE, null);
                 }
             }
             staticMask = bmp;
@@ -1007,6 +1012,27 @@ public final class WordAnimationUtils {
         return builder.build();
     }
 
+    private static final String NON_JOINING_FONT_FEATURES = "\"liga\" 0, \"clig\" 0, \"dlig\" 0";
+
+    /** Extra width for a joining script run, whose shaped width can exceed its measured width. */
+    private static final int JOINING_RUN_SLACK_PX = 2;
+
+    /** Extra width when laying out a run again after it wrapped. */
+    private static final int WRAPPED_RUN_SLACK_PX = 4;
+
+    /**
+     * Aligns ligature/shaping features between full-line layout paints and split cluster sub-layouts
+     * so character-level advances stay consistent on non-joining scripts.
+     */
+    public static void applyClusterFontFeatures(TextPaint paint, boolean hasJoiningScript) {
+        if (hasJoiningScript) {
+            paint.setLetterSpacing(0f);
+            paint.setFontFeatureSettings(null);
+        } else {
+            paint.setFontFeatureSettings(NON_JOINING_FONT_FEATURES);
+        }
+    }
+
     /**
      * Returns a configured {@link TextPaint} for cluster measurement so callers building many runs
      * on one line avoid repeated {@link TextPaint} copies and HarfBuzz font-feature parsing.
@@ -1018,12 +1044,7 @@ public final class WordAnimationUtils {
         TextPaint runPaint = new TextPaint(basePaint);
         LyricsViewSupport.applyLyricsBoldPaint(runPaint);
         runPaint.setColor(color);
-        if (hasJoiningScript) {
-            runPaint.setLetterSpacing(0f);
-            runPaint.setFontFeatureSettings(null);
-        } else {
-            runPaint.setFontFeatureSettings("\"liga\" 0, \"clig\" 0, \"dlig\" 0");
-        }
+        applyClusterFontFeatures(runPaint, hasJoiningScript);
         return runPaint;
     }
 
@@ -1031,6 +1052,25 @@ public final class WordAnimationUtils {
             String text,
             TextPaint configuredPaint) {
         return Math.max(1f, (float) Math.ceil(Layout.getDesiredWidth(text, configuredPaint)));
+    }
+
+    /** Splits text into non-newline grapheme ranges so combining marks stay attached to their base glyph. */
+    public static List<int[]> graphemeRanges(String text) {
+        int len = text.length();
+        List<int[]> ranges = new ArrayList<>(len);
+        if (len == 0) {
+            return ranges;
+        }
+        BreakIterator it = BreakIterator.getCharacterInstance();
+        it.setText(text);
+        int start = it.first();
+        for (int end = it.next(); end != BreakIterator.DONE; start = end, end = it.next()) {
+            // A grapheme holding a newline is always only "\n" or "\r\n".
+            if (text.charAt(end - 1) != '\n') {
+                ranges.add(new int[]{start, end});
+            }
+        }
+        return ranges;
     }
 
     /** Measures a single cluster/word run using a pre-configured {@link TextPaint}. */
@@ -1047,7 +1087,19 @@ public final class WordAnimationUtils {
                 return BoringLayout.make(text, runPaint, bw, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0f, boring, false);
             }
         }
-        return createStaticLayout(text, runPaint, desiredW, Layout.Alignment.ALIGN_NORMAL, rtl);
+        int width = hasJoiningScript ? desiredW + JOINING_RUN_SLACK_PX : desiredW;
+        Layout layout = createStaticLayout(text, runPaint, width, Layout.Alignment.ALIGN_NORMAL, rtl);
+        if (text.indexOf('\n') < 0 && layout.getLineCount() > 1) {
+            // Shaped clusters (Indic conjuncts) can lay out wider than their desired width and wrap.
+            // Measure the unwrapped line and lay out again at that width. The wide layout itself is
+            // not kept, as masks are sized by layout width and RTL text sits at its right edge.
+            Layout wide = createStaticLayout(
+                    text, runPaint, LyricsGlyphMaskCache.MAX_MASK_SIDE_PX, Layout.Alignment.ALIGN_NORMAL, rtl);
+            int unwrappedW = (int) Math.ceil(wide.getLineWidth(0)) + WRAPPED_RUN_SLACK_PX;
+            layout = createStaticLayout(text, runPaint, Math.max(width + WRAPPED_RUN_SLACK_PX, unwrappedW),
+                    Layout.Alignment.ALIGN_NORMAL, rtl);
+        }
+        return layout;
     }
 
     public static TextPaint createRomanPaint(TextPaint lyricPaint, int color) {
@@ -1872,13 +1924,9 @@ public final class WordAnimationUtils {
         int effectiveLineIdx = isPartOfActiveSyl ? vc.lineIdx : activeLineIdx;
 
         float rawLocalX = curGX - lineStart;
-        float lineProg = (lineWidth > 0f)
-                ? Math.max(0f, Math.min(1f, rawLocalX / lineWidth))
-                : 0f;
-        float endBoost = (vc.lineIdx == effectiveLineIdx && isActiveSylLastOfLine)
+        float brushShift = (vc.lineIdx == effectiveLineIdx && isActiveSylLastOfLine)
                 ? (activeSylProgress * halfGradientWidth)
                 : 0f;
-        float brushShift = Math.max(lineProg * halfGradientWidth, endBoost);
 
         float localX;
         float hardLocalX;
@@ -2233,7 +2281,7 @@ public final class WordAnimationUtils {
             return base;
         }
         RomanLineStatics[] ruby = new RomanLineStatics[base.lines.length];
-        float rubyGap = Math.max(2f, fontSizePx * 0.08f);
+        float rubyGap = Math.max(2f, fontSizePx * 0.12f);
         for (int li = 0; li < base.lines.length; li++) {
             RomanLineStatics l = base.lines[li];
             if (l != null) {
@@ -2287,7 +2335,7 @@ public final class WordAnimationUtils {
                 canvas, romanStatics, isActiveLine, activeSylIdx, activeLineIdx, curGX,
                 isActiveSylLastOfLine, activeSylProgress, gradientWidth,
                 pastColor, unlitColor, litColor, lineColor, curSimpleState, expressiveAccent,
-                revealScaleProgress, slideOffsetY, alignment, viewWidth, true);
+                revealScaleProgress, slideOffsetY, alignment, viewWidth, true, null);
     }
 
     public static void drawRomanizedWordClusters(
@@ -2310,7 +2358,8 @@ public final class WordAnimationUtils {
             float slideOffsetY,
             Layout.Alignment alignment,
             float viewWidth,
-            boolean allowRasterizeMask) {
+            boolean allowRasterizeMask,
+            @Nullable float[][] lineClusterElevY) {
         RomanLineStatics[] lines = romanStatics.lines;
         if (lines.length == 0) return;
 
@@ -2328,6 +2377,9 @@ public final class WordAnimationUtils {
             List<RomanizedWordCluster> cs = line.clusters;
             int n = cs.size();
             float topY = line.y + pad;
+            float[] lineElevY = (lineClusterElevY != null && li < lineClusterElevY.length)
+                    ? lineClusterElevY[li]
+                    : null;
 
             boolean scalingReveal = Math.abs(revealScaleProgress - 1f) > 0.001f;
             if (scalingReveal) {
@@ -2347,15 +2399,20 @@ public final class WordAnimationUtils {
             }
 
             if (!isActiveLine) {
-                Bitmap existingMask = (allowRasterizeMask && line.ensureStaticMask())
-                        ? line.staticMask
-                        : line.getExistingStaticMask();
+                boolean anyLineElev = hasNonZeroElev(lineElevY);
+                Bitmap existingMask = !anyLineElev
+                        ? ((allowRasterizeMask && line.ensureStaticMask())
+                                ? line.staticMask : line.getExistingStaticMask())
+                        : null;
                 if (existingMask != null) {
                     STATIC_MASK_PAINT.setColor(inactiveColor);
-                    canvas.drawBitmap(existingMask, line.staticMaskOriginX + pad, topY, STATIC_MASK_PAINT);
+                    canvas.drawBitmap(existingMask, line.staticMaskOriginX + pad, topY - STATIC_MASK_PAD_PX,
+                            STATIC_MASK_PAINT);
                 } else {
                     for (int i = 0; i < n; i++) {
-                        drawLayoutWithPaint(canvas, cs.get(i).subLayout, line.drawX[i] + pad, topY, inactiveColor, null);
+                        float drawTopY = topY + clusterElevY(lineElevY, i);
+                        drawLayoutWithPaint(canvas, cs.get(i).subLayout, line.drawX[i] + pad, drawTopY,
+                                inactiveColor, null);
                     }
                 }
                 if (scalingReveal) {
@@ -2445,30 +2502,31 @@ public final class WordAnimationUtils {
             for (int i = 0; i < n; i++) {
                 RomanizedWordCluster rwc = cs.get(i);
                 float topLeftX = line.drawX[i] + pad;
+                float drawTopY = topY + clusterElevY(lineElevY, i);
                 float localStart = line.localStart[i];
                 float localEnd = line.localEnd[i];
 
                 if (!smoothSweep) {
                     if (curRomGX >= localEnd) {
-                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, pastColor, null);
+                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, pastColor, null);
                     } else if (curRomGX <= localStart) {
-                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, unlitColor, null);
+                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, unlitColor, null);
                     } else {
                         float clipW = Math.max(0f, Math.min(rwc.romanWidth, curRomGX - localStart));
-                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, unlitColor, null);
+                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, unlitColor, null);
                         int h = rwc.subLayout.getHeight();
                         canvas.save();
-                        canvas.clipRect(topLeftX, topY, topLeftX + clipW, topY + h);
-                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, litColor, null);
+                        canvas.clipRect(topLeftX, drawTopY, topLeftX + clipW, drawTopY + h);
+                        drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, litColor, null);
                         canvas.restore();
                     }
                     continue;
                 }
 
                 if (localX >= localEnd + halfGradientWidth) {
-                    drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, pastColor, null);
+                    drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, pastColor, null);
                 } else if (localX <= localStart - halfGradientWidth) {
-                    drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, unlitColor, null);
+                    drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, unlitColor, null);
                 } else {
                     float relWiperX = localX - localStart;
                     float bandStartRel;
@@ -2490,12 +2548,28 @@ public final class WordAnimationUtils {
                             new int[]{litColor, litColor, unlitColor, unlitColor},
                             GRADIENT_STOPS,
                             Shader.TileMode.CLAMP);
-                    drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, topY, Color.WHITE, shader);
+                    drawLayoutWithPaint(canvas, rwc.subLayout, topLeftX, drawTopY, Color.WHITE, shader);
                 }
             }
             if (scalingReveal) {
                 canvas.restore();
             }
         }
+    }
+
+    private static float clusterElevY(@Nullable float[] lineElevY, int clusterIdx) {
+        return (lineElevY != null && clusterIdx < lineElevY.length) ? lineElevY[clusterIdx] : 0f;
+    }
+
+    private static boolean hasNonZeroElev(@Nullable float[] lineElevY) {
+        if (lineElevY == null) {
+            return false;
+        }
+        for (float elevY : lineElevY) {
+            if (Math.abs(elevY) > 0.001f) {
+                return true;
+            }
+        }
+        return false;
     }
 }

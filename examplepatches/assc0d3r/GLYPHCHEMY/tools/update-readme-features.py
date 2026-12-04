@@ -35,7 +35,8 @@ GROUPS = [
         "Keypress Vibration Intensity Control", "Swipe Down to Dismiss Keyboard", "English QWERTY Flick Case",
         "Smart bar case swipe", "Spacebar double-tap tab/undo", "Swipe Left to Delete", "Punctuation spacing",
         "Custom Hold Popups", "MultiGlide", "Thicc Top Bar", "At-mention suggestions", "Spell Checker Chips",
-        "At-Mention & Email Strip Suggestions", "SwiftKey Mode",
+        "At-Mention & Email Strip Suggestions", "SwiftKey Mode", "Long-Press Editing Shortcuts",
+        "Samsung Spacebar Gestures", "Swipe Right to Undo",
     ]),
     ("🎙️ Voice typing & dictation", "Rambler integration, voice dictionaries, spoken editing, custom endpoints and microphone controls.", [
         "Rambler personal dictionary", "Rambler custom instructions", "Rambler cursor-aware editing", "Rambler app context",
@@ -52,24 +53,34 @@ GROUPS = [
         "Enter Key Tasker Event", "Web Clipboard", "Toolbar Editing Buttons", "Backup & Restore",
         "Clipboard Custom Character Limit", "FTP Server", "Floating Web Search", "Quick Insert", "Snippets & Scripts",
         "Second Toolbar Row", "Top Toolbar Item Count", "Clear Unpinned Clipboard Button", "Clipboard history",
-        "Clipboard Drag-to-Reorder", "Rambler Productivity Tools", "Rambler Toolbar & Revert Extras",
+        "Clipboard Drag-to-Reorder", "Clean clipboard links", "Simple Calculator", "Rambler Productivity Tools",
+        "Rambler Toolbar & Revert Extras",
     ]),
     ("🌐 Layouts, languages & emoji", "Keyboard layouts, accessibility, language-specific controls and emoji-panel arrangement.", [
         "Emojis, stickers & GIFs Tab Order", "Enable accessibility layout", "Enable split keyboard",
         "Zhuyin Bottom Row Key Sizes", "Zhuyin Quick Traditional/Simplified Toggle", "Zhuyin Slide Input",
         "Emoji Key On Right", "iOS QWERTY layout", "iOS flick layout", "Space bar row height",
+        "Hide Long-Press Accents",
     ]),
     ("🛡️ Settings, controls & privacy", "Package identity, branding, app profiles, settings access, system integration and permission controls.", [
         "Change package name", "Custom branding", "Access Points menu style", "Developer options",
         "Settings Homepage Override", "Block App Hijacking", "Disable Cloud Backup", "Disable Play Services",
         "Remove Extra Files", "Remove Permissions", "Remove Google components", "Key Mapper Watchdog", "Per-app profiles",
-        "Hidden Flags Override",
+        "Hidden Flags Override", "Crash reporter (debug)",
     ]),
 ]
 
+CJK_TEXT = re.compile(r"[\u3000-\u303f\u3400-\u9fff\u3040-\u30ff\uff00-\uffef]")
+
 def readable_description(value: object) -> str:
     text = str(value or "No description supplied.")
-    text = re.sub(r"[\u3400-\u9fff\u3040-\u30ff\uff00-\uffef]+", " ", text)
+    # Bilingual manifest descriptions carry the English text on its own line. Keep the
+    # non-CJK lines instead of stripping characters, which leaves Chinese word order behind.
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    english = [line for line in lines if not CJK_TEXT.search(line)]
+    if english:
+        text = " ".join(english)
+    text = re.sub(r"[\u3000-\u303f\u3400-\u9fff\u3040-\u30ff\uff00-\uffef]+", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     if not text:
         text = "No English description is supplied in the manifest."
@@ -85,7 +96,10 @@ def existing_descriptions(readme: str) -> dict[str, str]:
     for line in block.splitlines():
         match = pattern.match(line)
         if match:
-            result[match.group(1)] = match.group(2)
+            # Curated summaries are kept verbatim, except for CJK punctuation left behind
+            # when a bilingual manifest description was reduced to its English half.
+            text = re.sub(r"[\u3000-\u303f]+", " ", match.group(2))
+            result[match.group(1)] = re.sub(r"\s+", " ", text).strip()
     return result
 
 def render_block(manifest: dict, descriptions: dict[str, str] | None = None) -> str:

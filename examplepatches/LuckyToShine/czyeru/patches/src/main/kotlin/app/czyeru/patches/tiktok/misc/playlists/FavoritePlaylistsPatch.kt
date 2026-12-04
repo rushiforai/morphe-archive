@@ -46,8 +46,7 @@ private val favoritePlaylistsHooksPatch = bytecodePatch {
 @Suppress("unused")
 val favoritePlaylistGridPatch = bytecodePatch(
     name = "Favorite playlists grid",
-    description = "Adds an option to show favorite playlists in a 3-column 8pt grid " +
-        "with square covers and the title and video count below.",
+    description = "Adds an option to show favorite playlists in a 3-column 8pt grid with square covers.",
     default = true,
 ) {
     dependsOn(favoritePlaylistsHooksPatch)

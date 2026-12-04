@@ -37,8 +37,7 @@ private val removeInternetPermissionPatch = resourcePatch {
 @Suppress("unused")
 val unlockPlusPatch = bytecodePatch(
     name = "Unlock Plus",
-    description = "Unlocks Universal Copy Plus: removes ads, upgrade prompts and the Internet permission, " +
-        "and bypasses the PairIP license check so the patched app starts.",
+    description = "Unlocks Plus, removes ads and the Internet permission, and bypasses PairIP.",
     default = true
 ) {
     compatibleWith(UNIVERSAL_COPY_COMPATIBILITY)

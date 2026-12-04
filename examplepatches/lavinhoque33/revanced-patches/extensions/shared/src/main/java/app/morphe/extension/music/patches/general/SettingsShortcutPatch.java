@@ -3,6 +3,7 @@
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-11-16.
  * Modified by lavinhoque33, 2026-11-30.
+ * Modified by lavinhoque33, 2026-12-02.
  * Written by lavinhoque33, 2026-11-14.
  */
 
@@ -134,7 +135,13 @@ public final class SettingsShortcutPatch {
         }
     }
 
-    private static void openSettings(Context context, boolean rvx) {
+    /**
+     * Opens the YouTube Music settings, or the RVX settings. The buttons of the toolbar and of the navigation bar
+     * share this one way to open them.
+     *
+     * @param rvx If the RVX settings are opened, otherwise the YouTube Music settings.
+     */
+    public static void openSettings(Context context, boolean rvx) {
         Intent intent = new Intent().setClassName(context.getPackageName(), rvx
                 ? "com.google.android.gms.common.api.GoogleApiActivity"
                 : "com.google.android.apps.youtube.music.settings.SettingsCompatActivity");

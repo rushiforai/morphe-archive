@@ -51,7 +51,6 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 
@@ -75,11 +74,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Instagram Tab Bar & Reels Enhancements Extension:
  * <ul>
  *   <li><b>Saved tab on tab bar</b>: Non-destructively adds a Saved bookmark tab to Instagram's
- *       bottom tab bar ({@code tab_bar}) without ever mutating {@code tab_bar}'s child list.
- *       Calibrates native tab widths and shifts to HushGram's exact {@code GlassTabBar}
- *       {@code holder}/{@code circle} geometry so Liquid Glass split-Search stays dead-center in
- *       its floating circle, active capsule pills match exact slot width, and icon colors mirror
- *       {@code GlassTabBar.iconColorNow()} / {@code glassDrawn}.</li>
+ *       bottom tab bar ({@code tab_bar}) without ever mutating {@code tab_bar}'s child list or
+ *       child {@code LayoutParams}. Positions native tabs strictly via {@code translationX} using
+ *       HushGram's exact {@code GlassTabBar} {@code holder}/{@code circle} geometry so Liquid Glass
+ *       pill shape, size, active capsule, split-Search circle, and Reels layout stay 100% intact.</li>
  *   <li><b>Native persistent tab bar inside Saved (zero fake bar, zero bottom black bar)</b>:
  *       Pushes Instagram's native Tabbed Saved fragment directly onto the active tab inside
  *       {@code InstagramMainActivity} via Instagram's own {@code FragmentNavigator} and keeps
@@ -122,6 +120,7 @@ public final class InstagramSavedTabFilter {
     private static final String ID_CLIPS_ACTION_BAR = "clips_viewer_action_bar";
     private static final String ID_CLIPS_AUTHOR_ROW = "clips_author_info_component";
     private static final String ID_CLIPS_UFI_COLUMN = "clips_ufi_component";
+    private static final String ID_CLIPS_MEDIA = "clips_media_component";
 
     // Fallback Saved URL handler constants (used ONLY if native in-tab push is unavailable).
     private static final String SAVED_LINK = "instagram://saved";
@@ -144,8 +143,9 @@ public final class InstagramSavedTabFilter {
     private static final String HUSHGRAM_ACCENT_THEME =
             "app.hushgram.extension.instagram.misc.AccentTheme";
 
-    // Matches HushGram GlassTabBar.INNER_DP = 7.
+    // Matches HushGram GlassTabBar.INNER_DP = 7 and SEARCH_GAP_DP = 8.
     private static final float GLASS_INNER_DP = 7f;
+    private static final float GLASS_SEARCH_GAP_DP = 8f;
 
     public static final String POS_BEFORE_PROFILE = "before_profile";
     public static final String POS_AFTER_HOME = "after_home";
@@ -189,6 +189,8 @@ public final class InstagramSavedTabFilter {
     private static volatile WeakReference<Object> activeSavedHostRef;
     @Nullable
     private static volatile WeakReference<Object> activeSavedFragmentRef;
+    @Nullable
+    private static volatile WeakReference<View> activeSavedOriginTabRef;
 
     // Cached reflection lookups (avoid repeated reflection on draw/layout passes).
     private static volatile boolean accentMethodResolved;
@@ -196,11 +198,22 @@ public final class InstagramSavedTabFilter {
     private static volatile Method accentBarIconsMethod;
     private static volatile String cachedDiscoveredSavedHandler;
 
+    private static volatile Class<?> cachedFragmentViewClass;
+    @Nullable
+    private static volatile Method cachedFragmentGetViewMethod;
+    @Nullable
+    private static volatile Field cachedFragmentViewField;
+    private static volatile Class<?> cachedFragmentManagerPopClass;
+    @Nullable
+    private static volatile Method cachedFragmentManagerPopMethod;
+
     private static volatile Class<?> cachedPillDrawableClass;
     @Nullable
     private static volatile Field cachedPillOuterField;
     @Nullable
     private static volatile Field cachedPillGlassDrawnField;
+    @Nullable
+    private static volatile Field cachedPillRectField;
     @Nullable
     private static volatile Field cachedBarHolderField;
     @Nullable
@@ -209,6 +222,10 @@ public final class InstagramSavedTabFilter {
     private static volatile Field cachedBarCompactField;
     @Nullable
     private static volatile Field cachedBarBaseField;
+    @Nullable
+    private static volatile Field cachedBarLiquidField;
+    @Nullable
+    private static volatile Field cachedBarSearchInPillField;
     @Nullable
     private static volatile Method cachedBarLiquidNowMethod;
     @Nullable
@@ -219,6 +236,7 @@ public final class InstagramSavedTabFilter {
     private static volatile Field cachedLayerPaintField;
 
     private static final float[] MATRIX_VALUES = new float[9];
+    private static final Rect TMP_VIS_RECT = new Rect();
 
     private InstagramSavedTabFilter() {
     }
@@ -291,6 +309,14 @@ public final class InstagramSavedTabFilter {
     }
 
     /**
+     * Rewritten at patch time to return the child {@code FragmentManager} of an Instagram {@code TabHost}.
+     */
+    @Nullable
+    public static Object getTabHostFragmentManager(@Nullable Object host) {
+        return null;
+    }
+
+    /**
      * Hooked right after Instagram's tab-root check on both {@code TabHost} deciders.
      * Returns non-zero ({@code 1}) when our Saved fragment is at the top of {@code host} so
      * Instagram's REAL native {@code tab_bar} (and HushGram's REAL {@code GlassTabBar}) stay
@@ -310,8 +336,7 @@ public final class InstagramSavedTabFilter {
             }
             Object prevHost = activeSavedHostRef != null ? activeSavedHostRef.get() : null;
             if (prevHost == host) {
-                activeSavedHostRef = null;
-                activeSavedFragmentRef = null;
+                clearActiveSavedState();
             }
         } catch (Throwable ignored) {
         }
@@ -382,23 +407,134 @@ public final class InstagramSavedTabFilter {
         return grid != null && !grid.isEmpty() && grid.equals(className);
     }
 
+    private static void clearActiveSavedState() {
+        activeSavedHostRef = null;
+        activeSavedFragmentRef = null;
+        activeSavedOriginTabRef = null;
+    }
+
+    @Nullable
+    private static View getFragmentRootView(@Nullable Object fragment) {
+        if (fragment == null) return null;
+        try {
+            Class<?> cls = fragment.getClass();
+            if (cachedFragmentViewClass != cls) {
+                Method getViewMethod = null;
+                try {
+                    Method m = cls.getMethod("getView");
+                    if (m.getReturnType() == View.class) {
+                        getViewMethod = m;
+                    }
+                } catch (Throwable ignored) {
+                }
+
+                Field foundField = null;
+                if (getViewMethod == null) {
+                    // Walk to the highest superclass declaring a non-static View field (androidx Fragment.mView),
+                    // avoiding subclass-specific View fields like empty/header views.
+                    for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+                        Field named = null;
+                        Field first = null;
+                        for (Field f : c.getDeclaredFields()) {
+                            if (f.getType() == View.class && !Modifier.isStatic(f.getModifiers())) {
+                                if ("mView".equals(f.getName())) {
+                                    named = f;
+                                    break;
+                                }
+                                if (first == null) {
+                                    first = f;
+                                }
+                            }
+                        }
+                        Field picked = named != null ? named : first;
+                        if (picked != null) {
+                            picked.setAccessible(true);
+                            foundField = picked;
+                        }
+                    }
+                }
+
+                cachedFragmentGetViewMethod = getViewMethod;
+                cachedFragmentViewField = foundField;
+                cachedFragmentViewClass = cls;
+            }
+
+            Method gm = cachedFragmentGetViewMethod;
+            if (gm != null) {
+                Object val = gm.invoke(fragment);
+                return val instanceof View ? (View) val : null;
+            }
+            Field vf = cachedFragmentViewField;
+            if (vf != null) {
+                Object val = vf.get(fragment);
+                return val instanceof View ? (View) val : null;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static boolean isFragmentActuallyVisible(@Nullable Object fragment) {
+        View root = getFragmentRootView(fragment);
+        if (root == null || !root.isAttachedToWindow() || !root.isShown()) {
+            return false;
+        }
+        if (root.getWidth() <= 0 || root.getHeight() <= 0) {
+            return false;
+        }
+        if (!root.getGlobalVisibleRect(TMP_VIS_RECT)) {
+            return false;
+        }
+        int screenW = root.getResources().getDisplayMetrics().widthPixels;
+        return TMP_VIS_RECT.width() >= Math.max(1, screenW / 3) && TMP_VIS_RECT.height() > 0;
+    }
+
+    private static void tryPopSavedFromHost(@Nullable Object host) {
+        if (host == null) return;
+        try {
+            List<?> fragments = listTabHostFragments(host);
+            if (fragments == null || fragments.isEmpty()) return;
+            Object top = fragments.get(fragments.size() - 1);
+            if (top == null || !isSavedFragmentClassName(top.getClass().getName())) return;
+
+            Object fm = getTabHostFragmentManager(host);
+            if (fm == null) return;
+            Class<?> fmCls = fm.getClass();
+            if (cachedFragmentManagerPopClass != fmCls) {
+                Method pop = null;
+                try {
+                    pop = fmCls.getMethod("popBackStack");
+                } catch (Throwable ignored) {
+                }
+                cachedFragmentManagerPopMethod = pop;
+                cachedFragmentManagerPopClass = fmCls;
+            }
+            Method pop = cachedFragmentManagerPopMethod;
+            if (pop != null) {
+                pop.invoke(fm);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static boolean isSavedCurrentlyVisible() {
         Object host = activeSavedHostRef != null ? activeSavedHostRef.get() : null;
         if (host == null) return false;
         try {
             List<?> fragments = listTabHostFragments(host);
             if (fragments == null || fragments.isEmpty()) {
-                activeSavedHostRef = null;
-                activeSavedFragmentRef = null;
+                clearActiveSavedState();
                 return false;
             }
             Object top = fragments.get(fragments.size() - 1);
-            if (top != null && isSavedFragmentClassName(top.getClass().getName())) {
-                activeSavedFragmentRef = new WeakReference<>(top);
-                return true;
+            if (top == null || !isSavedFragmentClassName(top.getClass().getName())) {
+                clearActiveSavedState();
+                return false;
             }
-            activeSavedHostRef = null;
-            activeSavedFragmentRef = null;
+            activeSavedFragmentRef = new WeakReference<>(top);
+            // Verify the Saved fragment's own View is actually visible on screen right now
+            // (switching to another tab leaves the old TabHost's backstack intact off-screen).
+            return isFragmentActuallyVisible(top);
         } catch (Throwable ignored) {
         }
         return false;
@@ -904,10 +1040,18 @@ public final class InstagramSavedTabFilter {
 
     private static void scrollActivityContentToTop(@NonNull Activity activity) {
         try {
-            if (activity.getWindow() == null) return;
-            View content = activity.getWindow().getDecorView().findViewById(android.R.id.content);
-            if (!(content instanceof ViewGroup)) return;
-            View scrollView = findFirstVisibleRecycler((ViewGroup) content, 0);
+            View scrollView = null;
+            Object savedFrag = activeSavedFragmentRef != null ? activeSavedFragmentRef.get() : null;
+            View savedRoot = getFragmentRootView(savedFrag);
+            if (savedRoot instanceof ViewGroup && savedRoot.isShown()) {
+                scrollView = findFirstVisibleRecycler((ViewGroup) savedRoot, 0);
+            }
+            if (scrollView == null && activity.getWindow() != null) {
+                View content = activity.getWindow().getDecorView().findViewById(android.R.id.content);
+                if (content instanceof ViewGroup) {
+                    scrollView = findFirstVisibleRecycler((ViewGroup) content, 0);
+                }
+            }
             if (scrollView == null) return;
             try {
                 Method smooth = scrollView.getClass().getMethod("smoothScrollToPosition", int.class);
@@ -982,6 +1126,7 @@ public final class InstagramSavedTabFilter {
     private static final class GlassGeometry {
         boolean isGlassBar;
         boolean isLiquid;
+        boolean searchInPill;
         boolean hasSplitSearch;
         float compact;
         int iconColor;
@@ -989,6 +1134,7 @@ public final class InstagramSavedTabFilter {
         int glassDrawn;
         boolean hasBaseColor;
         int baseColor;
+        final RectF pillRect = new RectF();
         final RectF holder = new RectF();
         final RectF circle = new RectF();
     }
@@ -996,6 +1142,7 @@ public final class InstagramSavedTabFilter {
     private static void readGlassGeometry(@NonNull ViewGroup tabBar, @NonNull GlassGeometry out) {
         out.isGlassBar = false;
         out.isLiquid = false;
+        out.searchInPill = false;
         out.hasSplitSearch = false;
         out.compact = 0f;
         out.iconColor = 0;
@@ -1003,6 +1150,7 @@ public final class InstagramSavedTabFilter {
         out.glassDrawn = 0;
         out.hasBaseColor = false;
         out.baseColor = 0;
+        out.pillRect.setEmpty();
         out.holder.setEmpty();
         out.circle.setEmpty();
 
@@ -1027,6 +1175,14 @@ public final class InstagramSavedTabFilter {
                 }
             }
 
+            Field pillRectField = cachedPillRectField;
+            if (pillRectField != null) {
+                Object r = pillRectField.get(bg);
+                if (r instanceof RectF) {
+                    out.pillRect.set((RectF) r);
+                }
+            }
+
             Field outerField = cachedPillOuterField;
             if (outerField == null) return;
             Object barObj = outerField.get(bg);
@@ -1036,6 +1192,13 @@ public final class InstagramSavedTabFilter {
             if (liquidMethod != null) {
                 Object res = liquidMethod.invoke(barObj);
                 out.isLiquid = Boolean.TRUE.equals(res);
+            } else if (cachedBarLiquidField != null) {
+                out.isLiquid = cachedBarLiquidField.getBoolean(barObj);
+            }
+
+            Field searchInPillField = cachedBarSearchInPillField;
+            if (searchInPillField != null) {
+                out.searchInPill = searchInPillField.getBoolean(barObj);
             }
 
             Method iconColorMethod = cachedBarIconColorNowMethod;
@@ -1076,6 +1239,44 @@ public final class InstagramSavedTabFilter {
                 out.compact = compactField.getFloat(barObj);
             }
 
+            // Fallback: only on a very early frame where GlassTabBar hasn't run arrangeTabs() yet
+            // (BOTH holder and circle are still empty) AND search_tab is visible, mirror
+            // GlassTabBar.splitOffSearch() directly. If GlassTabBar already populated holder with
+            // an empty circle (e.g. Search hidden or kept in pill), trust GlassTabBar verbatim.
+            if (out.isLiquid && !out.searchInPill && out.holder.isEmpty() && out.circle.isEmpty()
+                    && !out.pillRect.isEmpty()) {
+                int searchId = resolveId(tabBar.getContext(), ID_SEARCH_TAB);
+                boolean hasVisibleSearch = false;
+                if (searchId != 0) {
+                    for (int i = 0; i < tabBar.getChildCount(); i++) {
+                        View c = tabBar.getChildAt(i);
+                        if (c.getId() == searchId && c.getVisibility() == View.VISIBLE) {
+                            hasVisibleSearch = true;
+                            break;
+                        }
+                    }
+                }
+                if (hasVisibleSearch) {
+                    float density = tabBar.getResources().getDisplayMetrics().density;
+                    float size = out.pillRect.height();
+                    float gap = GLASS_SEARCH_GAP_DP * density;
+                    if (size > 0f && out.pillRect.width() - size - gap >= 2f * size) {
+                        boolean rtl = tabBar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                        if (rtl) {
+                            out.circle.set(out.pillRect.left, out.pillRect.top,
+                                    out.pillRect.left + size, out.pillRect.bottom);
+                            out.holder.set(out.circle.right + gap, out.pillRect.top,
+                                    out.pillRect.right, out.pillRect.bottom);
+                        } else {
+                            out.circle.set(out.pillRect.right - size, out.pillRect.top,
+                                    out.pillRect.right, out.pillRect.bottom);
+                            out.holder.set(out.pillRect.left, out.pillRect.top,
+                                    out.circle.left - gap, out.pillRect.bottom);
+                        }
+                    }
+                }
+            }
+
             out.hasSplitSearch = out.isLiquid && !out.circle.isEmpty() && !out.holder.isEmpty();
         } catch (Throwable ignored) {
         }
@@ -1085,10 +1286,13 @@ public final class InstagramSavedTabFilter {
         cachedPillDrawableClass = pillCls;
         cachedPillOuterField = null;
         cachedPillGlassDrawnField = null;
+        cachedPillRectField = null;
         cachedBarHolderField = null;
         cachedBarCircleField = null;
         cachedBarCompactField = null;
         cachedBarBaseField = null;
+        cachedBarLiquidField = null;
+        cachedBarSearchInPillField = null;
         cachedBarLiquidNowMethod = null;
         cachedBarIconColorNowMethod = null;
 
@@ -1096,12 +1300,18 @@ public final class InstagramSavedTabFilter {
             Field outer = null;
             for (Field f : pillCls.getDeclaredFields()) {
                 String fname = f.getName();
-                if (outer == null && ("this$0".equals(fname) || f.getType().getName().contains("GlassTabBar"))) {
+                if ("this$0".equals(fname)) {
+                    f.setAccessible(true);
+                    outer = f;
+                } else if (outer == null && f.getType().getName().contains("GlassTabBar")) {
                     f.setAccessible(true);
                     outer = f;
                 } else if ("glassDrawn".equals(fname) && f.getType() == int.class) {
                     f.setAccessible(true);
                     cachedPillGlassDrawnField = f;
+                } else if ("rect".equals(fname) && f.getType() == RectF.class) {
+                    f.setAccessible(true);
+                    cachedPillRectField = f;
                 }
             }
             if (outer == null) return;
@@ -1122,6 +1332,12 @@ public final class InstagramSavedTabFilter {
                 } else if ("base".equals(name) && f.getType() == int.class) {
                     f.setAccessible(true);
                     cachedBarBaseField = f;
+                } else if ("liquid".equals(name) && f.getType() == boolean.class) {
+                    f.setAccessible(true);
+                    cachedBarLiquidField = f;
+                } else if ("searchInPill".equals(name) && f.getType() == boolean.class) {
+                    f.setAccessible(true);
+                    cachedBarSearchInPillField = f;
                 }
             }
             try {
@@ -1193,23 +1409,10 @@ public final class InstagramSavedTabFilter {
         }
     }
 
-    private static final class SavedTabWidthSpec {
-        final int origWidth;
-        final float origWeight;
-        final boolean isLinear;
-
-        SavedTabWidthSpec(int origWidth, float origWeight, boolean isLinear) {
-            this.origWidth = origWidth;
-            this.origWeight = origWeight;
-            this.isLinear = isLinear;
-        }
-    }
-
     private static final class TabBarAttachment {
         final WeakReference<Activity> activityRef;
         final WeakReference<ViewGroup> tabBarRef;
         final Map<View, Float> appliedShifts = new WeakHashMap<>();
-        final Map<View, SavedTabWidthSpec> savedTabWidths = new WeakHashMap<>();
         final Map<View, Float> hiddenAvatarAlphas = new WeakHashMap<>();
         final GlassGeometry glass = new GlassGeometry();
 
@@ -1228,6 +1431,7 @@ public final class InstagramSavedTabFilter {
         @Nullable
         Drawable lastObservedBarBg;
         boolean reorderedListener;
+        boolean pendingOverlayReorder;
 
         final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
             syncFrame();
@@ -1267,6 +1471,7 @@ public final class InstagramSavedTabFilter {
             if (tabBar == null) return;
             tabBar.post(this::movePreDrawListenerToEnd);
             tabBar.postDelayed(this::movePreDrawListenerToEnd, 120L);
+            tabBar.postDelayed(this::movePreDrawListenerToEnd, 400L);
         }
 
         void movePreDrawListenerToEnd() {
@@ -1314,16 +1519,30 @@ public final class InstagramSavedTabFilter {
                 // Collect visible native tabs (tabBar contains ONLY native Instagram children!).
                 List<View> visibleNative = new ArrayList<>();
                 List<View> allNative = new ArrayList<>();
+                View selectedNativeTab = null;
                 for (int i = 0; i < tabBar.getChildCount(); i++) {
                     View child = tabBar.getChildAt(i);
                     allNative.add(child);
                     if (child.getVisibility() == View.VISIBLE && child.getWidth() > 0) {
                         visibleNative.add(child);
+                        if (child.isSelected()) {
+                            selectedNativeTab = child;
+                        }
                     }
                 }
                 if (visibleNative.isEmpty()) {
                     hideOverlayButton();
                     return;
+                }
+
+                // If the user opened Saved on one tab (e.g. Home) and then tapped a DIFFERENT
+                // native tab (e.g. Reels or Profile), pop Saved from the previous tab's backstack
+                // and clear active Saved state immediately so Saved never gets stuck "selected".
+                View originTab = activeSavedOriginTabRef != null ? activeSavedOriginTabRef.get() : null;
+                if (originTab != null && selectedNativeTab != null && selectedNativeTab != originTab) {
+                    Object prevHost = activeSavedHostRef != null ? activeSavedHostRef.get() : null;
+                    clearActiveSavedState();
+                    tryPopSavedFromHost(prevHost);
                 }
 
                 // Sort by native layout X coordinate (matches GlassTabBar.arrangeTabs()).
@@ -1333,6 +1552,11 @@ public final class InstagramSavedTabFilter {
                 readGlassGeometry(tabBar, glass);
 
                 boolean savedVisible = isSavedCurrentlyVisible();
+                if (savedVisible && selectedNativeTab != null
+                        && (activeSavedOriginTabRef == null || activeSavedOriginTabRef.get() == null)) {
+                    activeSavedOriginTabRef = new WeakReference<>(selectedNativeTab);
+                }
+
                 int resolvedIconPx = computeTargetIconPx(activity, visibleNative);
                 int resolvedIconColor = resolveIconColor(activity, tabBar, glass);
                 Paint siblingLayerPaint = glass.iconColor != 0
@@ -1351,14 +1575,17 @@ public final class InstagramSavedTabFilter {
 
                 if (!isEnabled(activity)) {
                     restoreNativeShifts();
-                    restoreTabWidths();
                     removeOverlayButton();
                     return;
                 }
 
-                // If Liquid Glass is active but GlassTabBar hasn't populated holder yet on frame 1,
-                // wait one frame so we never shift search_tab out of its circle even briefly.
-                if (glass.isGlassBar && glass.isLiquid && glass.holder.isEmpty()) {
+                if (tabBar.getClipChildren()) {
+                    tabBar.setClipChildren(false);
+                }
+
+                // If Liquid Glass is active but GlassTabBar hasn't populated holder or pillRect yet
+                // on frame 1, wait one frame so we never misplace tabs even briefly.
+                if (glass.isGlassBar && glass.isLiquid && glass.holder.isEmpty() && glass.pillRect.isEmpty()) {
                     tabBar.postInvalidateOnAnimation();
                     return;
                 }
@@ -1379,15 +1606,9 @@ public final class InstagramSavedTabFilter {
                 }
 
                 boolean compacting = glass.compact > 0.01f || (unselectedCount > 0 && peerAlpha < 0.99f);
-                if (compacting) {
-                    float fade = glass.compact > 0.01f ? Math.max(0f, 1f - glass.compact) : peerAlpha;
-                    if (overlayButton != null) {
-                        overlayButton.setAlpha(fade * tabBar.getAlpha());
-                        overlayButton.setClickable(fade > 0.5f && tabBar.getAlpha() > 0.25f);
-                        overlayButton.setVisibility(fade <= 0.02f ? View.INVISIBLE : View.VISIBLE);
-                    }
-                    return;
-                }
+                float compactFade = compacting
+                        ? (glass.compact > 0.01f ? Math.max(0f, 1f - glass.compact) : peerAlpha)
+                        : 1f;
 
                 // Identify split Search tab cleanly from GlassTabBar's exact circle RectF.
                 int searchId = resolveId(activity, ID_SEARCH_TAB);
@@ -1401,7 +1622,7 @@ public final class InstagramSavedTabFilter {
                     }
                 }
                 if (splitSearch != null) {
-                    // GlassTabBar owns split Search's translationX inside its floating circle; NEVER shift it!
+                    // Never track splitSearch in appliedShifts (GlassTabBar owns it when Saved is off).
                     appliedShifts.remove(splitSearch);
                 }
 
@@ -1430,6 +1651,11 @@ public final class InstagramSavedTabFilter {
                     spanRight = glass.holder.right - innerPx;
                     slotTop = glass.holder.top;
                     slotH = glass.holder.height();
+                } else if (glass.isGlassBar && !glass.pillRect.isEmpty()) {
+                    spanLeft = glass.pillRect.left + innerPx;
+                    spanRight = glass.pillRect.right - innerPx;
+                    slotTop = glass.pillRect.top;
+                    slotH = glass.pillRect.height();
                 } else {
                     spanLeft = tabBar.getPaddingLeft();
                     spanRight = tabBar.getWidth() - tabBar.getPaddingRight();
@@ -1457,42 +1683,51 @@ public final class InstagramSavedTabFilter {
                 String position = getPosition(activity);
                 int targetSlot = computeTargetSlot(activity, pillTabs, position);
 
-                // Calibrate native tab widths to exact slot width so:
-                // 1) GlassTabBar's active highlight capsule (selected.getLeft()+tx-grow .. selected.getRight()+tx+grow)
-                //    matches the EXACT slot width instead of overflowing into neighboring icons!
-                // 2) Touch hitboxes never overlap between adjacent tabs.
-                // 3) Split Search fits cleanly inside its floating circle without squeezing pill tabs.
-                for (int k = 0; k < n; k++) {
-                    applyTabSlotWidth(pillTabs.get(k), slotWInt);
-                }
-                if (splitSearch != null && glass.circle.width() > 0f) {
-                    applyTabSlotWidth(splitSearch, Math.max(1, Math.round(glass.circle.width())));
-                }
-
-                // Shift ONLY native pillTabs via translationX (NEVER touch splitSearch or tabBar children!).
-                for (int k = 0; k < n; k++) {
-                    View tab = pillTabs.get(k);
-                    int slot = k < targetSlot ? k : k + 1;
-                    float desiredCenter = spanLeft + (slot + 0.5f) * slotW;
-                    float rawCenter = (tab.getLeft() + tab.getRight()) * 0.5f;
-                    float shift = Math.round(desiredCenter - rawCenter);
-                    if (Math.abs(tab.getTranslationX() - shift) > 0.5f) {
-                        tab.setTranslationX(shift);
+                // Position native tabs strictly via translationX ONLY (NEVER mutate child LayoutParams
+                // width/weight, which breaks GlassTabBar's pill shape/size and triggers requestLayout()
+                // across tabBar's parent container and Reels viewers — matching GlassTabBar.arrangeTabs()).
+                // During compacting, let HushGram's compact animation tuck native tabs undisturbed.
+                if (!compacting) {
+                    if (splitSearch != null && !glass.circle.isEmpty()) {
+                        float rawSearchCenter = (splitSearch.getLeft() + splitSearch.getRight()) * 0.5f;
+                        float searchShift = Math.round(glass.circle.centerX() - rawSearchCenter);
+                        if (Math.abs(splitSearch.getTranslationX() - searchShift) > 0.5f) {
+                            splitSearch.setTranslationX(searchShift);
+                        }
                     }
-                    appliedShifts.put(tab, shift);
+
+                    // Shift ONLY native pillTabs via translationX (ZERO tabBar layout mutations!).
+                    for (int k = 0; k < n; k++) {
+                        View tab = pillTabs.get(k);
+                        int slot = k < targetSlot ? k : k + 1;
+                        float desiredCenter = spanLeft + (slot + 0.5f) * slotW;
+                        float rawCenter = (tab.getLeft() + tab.getRight()) * 0.5f;
+                        float shift = Math.round(desiredCenter - rawCenter);
+                        if (Math.abs(tab.getTranslationX() - shift) > 0.5f) {
+                            tab.setTranslationX(shift);
+                        }
+                        appliedShifts.put(tab, shift);
+                    }
                 }
 
                 int btnW = slotWInt;
                 int btnH = Math.max(1, Math.round(slotH));
 
+                // Avoid creating a brand-new overlayButton while completely faded out in compact mode.
+                if (compacting && overlayButton == null && compactFade <= 0.02f) {
+                    return;
+                }
+
                 View button = ensureOverlayButton(activity, tabBar, btnW, btnH);
                 if (button == null) return;
 
-                ViewGroup.LayoutParams lp = button.getLayoutParams();
-                if (lp != null && (lp.width != btnW || lp.height != btnH)) {
-                    lp.width = btnW;
-                    lp.height = btnH;
-                    button.setLayoutParams(lp);
+                if (!compacting) {
+                    ViewGroup.LayoutParams lp = button.getLayoutParams();
+                    if (lp != null && (Math.abs(lp.width - btnW) > 2 || Math.abs(lp.height - btnH) > 2)) {
+                        lp.width = btnW;
+                        lp.height = btnH;
+                        button.setLayoutParams(lp);
+                    }
                 }
 
                 float localLeft = spanLeft + targetSlot * slotW;
@@ -1531,60 +1766,28 @@ public final class InstagramSavedTabFilter {
                 if (button.getScaleX() != scaleX) button.setScaleX(scaleX);
                 if (button.getScaleY() != scaleY) button.setScaleY(scaleY);
 
-                float alpha = tabBar.getAlpha();
-                if (button.getAlpha() != alpha) button.setAlpha(alpha);
-                if (button.getVisibility() != View.VISIBLE) button.setVisibility(View.VISIBLE);
-                button.setClickable(alpha > 0.25f);
-                button.setElevation(tabBar.getElevation());
-                button.setTranslationZ(tabBar.getTranslationZ() + 0.5f);
+                float barAlpha = tabBar.getAlpha();
+                float finalAlpha = barAlpha * compactFade;
+                boolean tabBarOffscreen = Math.abs(tabBar.getTranslationY()) > tabBar.getHeight() * 0.5f
+                        || Math.abs(tabBar.getTranslationX()) > tabBar.getWidth() * 0.5f;
+
+                if (button.getAlpha() != finalAlpha) button.setAlpha(finalAlpha);
+                int wantedVis = finalAlpha <= 0.02f ? View.INVISIBLE : View.VISIBLE;
+                if (button.getVisibility() != wantedVis) button.setVisibility(wantedVis);
+                button.setClickable(!tabBarOffscreen && !compacting && barAlpha > 0.25f && compactFade > 0.5f);
+
+                // Match tabBar's exact elevation and translationZ when sharing tabBar's parent so
+                // child index (barIdx + 1) keeps overlayButton ABOVE tabBar and BELOW bottom sheets!
+                float targetElev = tabBar.getElevation();
+                if (button.getElevation() != targetElev) button.setElevation(targetElev);
+                float targetZ = (buttonParent == tabBar.getParent())
+                        ? tabBar.getTranslationZ()
+                        : tabBar.getTranslationZ() + 0.5f;
+                if (button.getTranslationZ() != targetZ) button.setTranslationZ(targetZ);
 
                 syncOverlayIconStyle(resolvedIconPx, resolvedIconColor, siblingLayerPaint, savedVisible);
             } catch (Throwable ignored) {
             }
-        }
-
-        private void applyTabSlotWidth(@NonNull View tab, int targetW) {
-            ViewGroup.LayoutParams lp = tab.getLayoutParams();
-            if (lp == null) return;
-            if (!savedTabWidths.containsKey(tab)) {
-                if (lp instanceof LinearLayout.LayoutParams) {
-                    LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
-                    savedTabWidths.put(tab, new SavedTabWidthSpec(llp.width, llp.weight, true));
-                } else {
-                    savedTabWidths.put(tab, new SavedTabWidthSpec(lp.width, 0f, false));
-                }
-            }
-            if (lp instanceof LinearLayout.LayoutParams) {
-                LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
-                if (Math.abs(llp.width - targetW) > 1 || llp.weight != 0f) {
-                    llp.width = targetW;
-                    llp.weight = 0f;
-                    tab.setLayoutParams(llp);
-                }
-            } else if (Math.abs(lp.width - targetW) > 1) {
-                lp.width = targetW;
-                tab.setLayoutParams(lp);
-            }
-        }
-
-        void restoreTabWidths() {
-            for (Map.Entry<View, SavedTabWidthSpec> entry : new ArrayList<>(savedTabWidths.entrySet())) {
-                View tab = entry.getKey();
-                SavedTabWidthSpec spec = entry.getValue();
-                if (tab == null || spec == null) continue;
-                ViewGroup.LayoutParams lp = tab.getLayoutParams();
-                if (lp == null) continue;
-                if (spec.isLinear && lp instanceof LinearLayout.LayoutParams) {
-                    LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
-                    llp.width = spec.origWidth;
-                    llp.weight = spec.origWeight;
-                    tab.setLayoutParams(llp);
-                } else {
-                    lp.width = spec.origWidth;
-                    tab.setLayoutParams(lp);
-                }
-            }
-            savedTabWidths.clear();
         }
 
         private void syncProfileIconSwap(
@@ -1609,12 +1812,13 @@ public final class InstagramSavedTabFilter {
             }
 
             float density = activity.getResources().getDisplayMetrics().density;
-            int badgeMaxPx = Math.round(12f * density);
+            int badgeMaxPx = Math.round(14f * density);
 
             // Hide BOTH the profile photo AND its circular border ring inside profile_tab while
             // keeping tiny notification dots/badges visible.
             hideProfileAvatarChildren(profileTab, badgeMaxPx);
 
+            boolean overlayChanged = false;
             if (profileIconDrawable == null) {
                 profileIconDrawable = new ProfilePersonDrawable(density);
             }
@@ -1622,6 +1826,7 @@ public final class InstagramSavedTabFilter {
                 try {
                     profileTab.getOverlay().add(profileIconDrawable);
                     swappedProfileTabRef = new WeakReference<>(profileTab);
+                    overlayChanged = true;
                 } catch (Throwable ignored) {
                 }
             }
@@ -1636,12 +1841,22 @@ public final class InstagramSavedTabFilter {
                 if (bounds.left != cx - half || bounds.top != cy - half
                         || bounds.right != cx - half + iconPx || bounds.bottom != cy - half + iconPx) {
                     profileIconDrawable.setBounds(cx - half, cy - half, cx - half + iconPx, cy - half + iconPx);
+                    overlayChanged = true;
                 }
             }
-            profileIconDrawable.setColor(iconColor);
-            profileIconDrawable.setSelectedState(profileTab.isSelected() && !savedVisible);
+            if (profileIconDrawable.setColorAndCheck(iconColor)) {
+                overlayChanged = true;
+            }
+            if (profileIconDrawable.setSelectedStateAndCheck(profileTab.isSelected() && !savedVisible)) {
+                overlayChanged = true;
+            }
             ColorFilter cf = siblingLayerPaint != null ? siblingLayerPaint.getColorFilter() : null;
-            profileIconDrawable.setColorFilter(cf);
+            if (profileIconDrawable.setColorFilterAndCheck(cf)) {
+                overlayChanged = true;
+            }
+            if (overlayChanged) {
+                profileTab.invalidate();
+            }
         }
 
         private void hideProfileAvatarChildren(@NonNull View root, int badgeMaxPx) {
@@ -1679,18 +1894,32 @@ public final class InstagramSavedTabFilter {
 
         private boolean isLikelyBadgeView(@NonNull View view, int badgeMaxPx) {
             try {
+                int w = view.getWidth();
+                int h = view.getHeight();
+
+                // Never skip a non-tiny ViewGroup wrapper (e.g. a container wrapping BOTH avatar
+                // and notification dot whose ID happens to contain "badge" or "notification").
+                if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) {
+                    return w > 0 && h > 0 && w <= badgeMaxPx && h <= badgeMaxPx;
+                }
+
                 int id = view.getId();
                 if (id != View.NO_ID && id != 0) {
                     String name = view.getResources().getResourceEntryName(id);
                     if (name != null) {
                         String lower = name.toLowerCase();
-                        if (lower.contains("badge") || lower.contains("notification") || lower.contains("dot")) {
-                            return true;
+                        if (lower.contains("avatar") || lower.contains("profile")
+                                || lower.contains("ring") || lower.contains("border")
+                                || lower.contains("spinner") || lower.contains("icon")) {
+                            return false;
+                        }
+                        if (lower.equals("notification") || lower.equals("led_badge")
+                                || lower.contains("badge") || lower.contains("notification")
+                                || lower.contains("dot")) {
+                            return w <= badgeMaxPx * 2 && h <= badgeMaxPx * 2;
                         }
                     }
                 }
-                int w = view.getWidth();
-                int h = view.getHeight();
                 if (w > 0 && h > 0 && w <= badgeMaxPx && h <= badgeMaxPx) {
                     return true;
                 }
@@ -1704,6 +1933,7 @@ public final class InstagramSavedTabFilter {
             if (prev != null && profileIconDrawable != null) {
                 try {
                     prev.getOverlay().remove(profileIconDrawable);
+                    prev.invalidate();
                 } catch (Throwable ignored) {
                 }
             }
@@ -1759,14 +1989,25 @@ public final class InstagramSavedTabFilter {
             if (host == null) return null;
 
             if (overlayButton != null && overlayButton.getParent() == host) {
-                // Keep our overlay button right after tabBar (above tabBar, below bottom sheets,
-                // and excluded from GlassTabBar's backdrop blur recording).
-                if (host == tabBar.getParent()) {
+                // Only if overlayButton somehow fell BEHIND tabBar, schedule a post() reorder
+                // outside onPreDraw() so we never call host.requestLayout() mid-frame.
+                if (host == tabBar.getParent() && !pendingOverlayReorder) {
                     int barIdx = host.indexOfChild(tabBar);
                     int btnIdx = host.indexOfChild(overlayButton);
-                    if (barIdx >= 0 && btnIdx < barIdx) {
-                        host.removeView(overlayButton);
-                        host.addView(overlayButton, Math.min(barIdx + 1, host.getChildCount()));
+                    if (barIdx >= 0 && btnIdx >= 0 && btnIdx < barIdx) {
+                        pendingOverlayReorder = true;
+                        final View btnToMove = overlayButton;
+                        host.post(() -> {
+                            pendingOverlayReorder = false;
+                            if (btnToMove.getParent() != host || tabBar.getParent() != host) return;
+                            int bi = host.indexOfChild(tabBar);
+                            int oi = host.indexOfChild(btnToMove);
+                            if (bi >= 0 && oi >= 0 && oi < bi) {
+                                host.removeView(btnToMove);
+                                int nbi = host.indexOfChild(tabBar);
+                                host.addView(btnToMove, nbi >= 0 ? Math.min(nbi + 1, host.getChildCount()) : host.getChildCount());
+                            }
+                        });
                     }
                 }
                 return overlayButton;
@@ -1835,7 +2076,10 @@ public final class InstagramSavedTabFilter {
                     insertIdx = Math.min(barIdx + 1, host.getChildCount());
                 }
             }
-            host.addView(container, insertIdx, new ViewGroup.LayoutParams(btnW, btnH));
+            ViewGroup.LayoutParams addLp = host instanceof FrameLayout
+                    ? new FrameLayout.LayoutParams(btnW, btnH, Gravity.TOP | Gravity.START)
+                    : new ViewGroup.LayoutParams(btnW, btnH);
+            host.addView(container, insertIdx, addLp);
 
             overlayButton = container;
             iconView = iv;
@@ -1981,7 +2225,6 @@ public final class InstagramSavedTabFilter {
                 }
             }
             restoreNativeShifts();
-            restoreTabWidths();
             restoreProfileAvatar();
             removeOverlayButton();
         }
@@ -2020,13 +2263,12 @@ public final class InstagramSavedTabFilter {
         final WeakReference<Activity> activityRef;
         final Map<ViewGroup, ReelsTopHeaderProxyView> pageProxies = new WeakHashMap<>();
         final Map<View, Boolean> hiddenOriginals = new WeakHashMap<>();
+        final List<WeakReference<ViewGroup>> cachedPagers = new ArrayList<>();
         final int[] tmpLocA = new int[2];
         final int[] tmpLocB = new int[2];
         final int[] tmpLocC = new int[2];
 
-        @Nullable
-        WeakReference<View> cachedPagerRef;
-        long lastPagerSearchMs;
+        long lastPagerScanMs;
 
         final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
             syncFrame();
@@ -2063,83 +2305,266 @@ public final class InstagramSavedTabFilter {
                 View decor = act.getWindow().getDecorView();
                 if (decor == null || !decor.isShown()) return;
 
-                View pager = resolveReelsPager(act, decor);
-                if (!(pager instanceof ViewGroup) || !pager.isShown()) {
+                pruneDetachedEntries();
+
+                List<ViewGroup> pagers = collectVisibleReelsPagers(act, decor);
+                if (pagers.isEmpty()) {
                     return;
                 }
 
-                ViewGroup pagerGroup = (ViewGroup) pager;
                 int authorId = resolveId(act, ID_CLIPS_AUTHOR_ROW);
                 if (authorId == 0) return;
 
                 int ufiId = resolveId(act, ID_CLIPS_UFI_COLUMN);
+                int mediaId = resolveId(act, ID_CLIPS_MEDIA);
                 int actionBarId = resolveId(act, ID_CLIPS_ACTION_BAR);
-                View actionBar = actionBarId != 0 ? decor.findViewById(actionBarId) : null;
 
                 int safeTop = getTopSafeInset(decor);
                 float density = act.getResources().getDisplayMetrics().density;
 
-                int count = Math.min(pagerGroup.getChildCount(), 12);
-                for (int i = 0; i < count; i++) {
-                    View child = pagerGroup.getChildAt(i);
-                    if (!(child instanceof ViewGroup) || child.getVisibility() != View.VISIBLE
-                            || child.getWidth() <= 0 || child.getHeight() <= 0) {
+                for (ViewGroup pager : pagers) {
+                    if (!pager.isShown() || pager.getWidth() <= 0 || pager.getHeight() <= 0) {
                         continue;
                     }
-                    syncReelPage(act, (ViewGroup) child, authorId, ufiId, actionBar, safeTop, density);
+                    pager.getLocationInWindow(tmpLocA);
+                    int pagerLeftInWin = tmpLocA[0];
+                    int pagerTopInWin = tmpLocA[1];
+                    View actionBar = resolveActionBarForPager(pager, decor, actionBarId);
+
+                    // CRITICAL: clips_viewer_view_pager is a ViewPager2 whose single direct child
+                    // is an internal RecyclerView holding the actual Reel pages! Unwrap it via pagesOf().
+                    ViewGroup pages = pagesOf(pager);
+                    int count = Math.min(pages.getChildCount(), 12);
+                    for (int i = 0; i < count; i++) {
+                        View child = pages.getChildAt(i);
+                        if (!(child instanceof ViewGroup) || child.getVisibility() != View.VISIBLE
+                                || child.getWidth() <= 0 || child.getHeight() <= 0) {
+                            continue;
+                        }
+                        syncReelPage(
+                                act,
+                                (ViewGroup) child,
+                                pagerLeftInWin,
+                                pagerTopInWin,
+                                authorId,
+                                ufiId,
+                                mediaId,
+                                actionBar,
+                                safeTop,
+                                density
+                        );
+                    }
                 }
             } catch (Throwable ignored) {
             }
         }
 
-        @Nullable
-        private View resolveReelsPager(@NonNull Activity act, @NonNull View decor) {
-            View cached = cachedPagerRef != null ? cachedPagerRef.get() : null;
-            if (cached != null && cached.isAttachedToWindow()) {
-                return cached;
+        private void pruneDetachedEntries() {
+            if (!pageProxies.isEmpty()) {
+                for (Map.Entry<ViewGroup, ReelsTopHeaderProxyView> e : new ArrayList<>(pageProxies.entrySet())) {
+                    ViewGroup host = e.getKey();
+                    ReelsTopHeaderProxyView proxy = e.getValue();
+                    if (host == null || !host.isAttachedToWindow()) {
+                        if (proxy != null && proxy.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) proxy.getParent()).removeView(proxy);
+                        }
+                        pageProxies.remove(host);
+                    }
+                }
             }
+            if (!hiddenOriginals.isEmpty()) {
+                for (View orig : new ArrayList<>(hiddenOriginals.keySet())) {
+                    if (orig == null || !orig.isAttachedToWindow()) {
+                        hiddenOriginals.remove(orig);
+                    }
+                }
+            }
+        }
+
+        @NonNull
+        private static ViewGroup pagesOf(@NonNull ViewGroup pager) {
+            if (pager.getChildCount() == 1) {
+                View only = pager.getChildAt(0);
+                if (only instanceof ViewGroup) {
+                    return (ViewGroup) only;
+                }
+            }
+            return pager;
+        }
+
+        @NonNull
+        private List<ViewGroup> collectVisibleReelsPagers(@NonNull Activity act, @NonNull View decor) {
+            List<ViewGroup> active = new ArrayList<>(2);
+            for (int i = cachedPagers.size() - 1; i >= 0; i--) {
+                ViewGroup p = cachedPagers.get(i).get();
+                if (p == null || !p.isAttachedToWindow()) {
+                    cachedPagers.remove(i);
+                } else if (p.isShown() && p.getWidth() > 0 && p.getHeight() > 0) {
+                    active.add(p);
+                }
+            }
+
             long now = SystemClock.uptimeMillis();
-            if (now - lastPagerSearchMs < 250L) {
-                return null;
+            if (active.isEmpty() || now - lastPagerScanMs >= 350L) {
+                if (active.isEmpty() && now - lastPagerScanMs < 180L) {
+                    return active;
+                }
+                lastPagerScanMs = now;
+                int pagerId = resolveId(act, ID_CLIPS_PAGER);
+                if (pagerId == 0) return active;
+
+                List<ViewGroup> found = new ArrayList<>(4);
+                collectVisibleGroupsById(decor, pagerId, found, 4, 0);
+                cachedPagers.clear();
+                for (ViewGroup p : found) {
+                    cachedPagers.add(new WeakReference<>(p));
+                }
+                return found;
             }
-            lastPagerSearchMs = now;
-            int pagerId = resolveId(act, ID_CLIPS_PAGER);
-            if (pagerId == 0) return null;
-            View found = decor.findViewById(pagerId);
-            cachedPagerRef = found != null ? new WeakReference<>(found) : null;
-            return found;
+            return active;
+        }
+
+        private static void collectVisibleGroupsById(
+                @NonNull View v,
+                int targetId,
+                @NonNull List<ViewGroup> out,
+                int limit,
+                int depth
+        ) {
+            if (depth > 30 || out.size() >= limit) return;
+            if (v.getVisibility() != View.VISIBLE) return;
+            Object tag = v.getTag();
+            if (SAVED_TAB_TAG.equals(tag) || REELS_TOP_HANDLE_TAG.equals(tag)) return;
+
+            if (v.getId() == targetId && v instanceof ViewGroup) {
+                if (v.getWidth() > 0 && v.getHeight() > 0) {
+                    out.add((ViewGroup) v);
+                }
+                return;
+            }
+            if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    collectVisibleGroupsById(vg.getChildAt(i), targetId, out, limit, depth + 1);
+                    if (out.size() >= limit) return;
+                }
+            }
+        }
+
+        @Nullable
+        private static View resolveActionBarForPager(
+                @NonNull ViewGroup pager,
+                @NonNull View decor,
+                int actionBarId
+        ) {
+            if (actionBarId == 0) return null;
+            ViewParent p = pager.getParent();
+            int steps = 0;
+            while (p instanceof ViewGroup && steps++ < 6) {
+                View found = ((ViewGroup) p).findViewById(actionBarId);
+                if (found != null && found.isShown()) {
+                    return found;
+                }
+                p = p.getParent();
+            }
+            View fallback = decor.findViewById(actionBarId);
+            return fallback != null && fallback.isShown() ? fallback : null;
+        }
+
+        @Nullable
+        private static ViewGroup resolveProxyHost(@NonNull ViewGroup page, @NonNull View author) {
+            if (page instanceof FrameLayout) {
+                return page;
+            }
+            // Walk up from author toward page for the highest full-page FrameLayout (matching
+            // HushGram's ReelButtonRow, which only adds top-left stand-ins to a FrameLayout).
+            ViewGroup best = null;
+            ViewParent p = author.getParent();
+            int minW = Math.round(page.getWidth() * 0.7f);
+            int minH = Math.round(page.getHeight() * 0.7f);
+            int guard = 0;
+            while (p instanceof ViewGroup && p != page && guard++ < 20) {
+                ViewGroup vg = (ViewGroup) p;
+                if (vg instanceof FrameLayout && vg.getWidth() >= minW && vg.getHeight() >= minH) {
+                    best = vg;
+                }
+                p = vg.getParent();
+            }
+            if (best != null) return best;
+            if (page instanceof RelativeLayout) {
+                return page;
+            }
+            return null;
+        }
+
+        private static boolean placeIn(@NonNull View view, @NonNull ViewGroup container, @NonNull int[] out) {
+            float x = 0f;
+            float y = 0f;
+            View cur = view;
+            int guard = 0;
+            while (cur != null && cur != container && guard++ < 32) {
+                x += cur.getX();
+                y += cur.getY();
+                ViewParent p = cur.getParent();
+                if (p instanceof View) {
+                    x -= ((View) p).getScrollX();
+                    y -= ((View) p).getScrollY();
+                    cur = (View) p;
+                } else {
+                    return false;
+                }
+            }
+            if (cur != container) return false;
+            out[0] = Math.round(x);
+            out[1] = Math.round(y);
+            return true;
+        }
+
+        private static boolean hasDirtyDescendant(@NonNull View v, int depth) {
+            if (depth > 6) return false;
+            if (v.isDirty()) return true;
+            if (v instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) v;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    if (hasDirtyDescendant(vg.getChildAt(i), depth + 1)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         private void syncReelPage(
                 @NonNull Activity act,
                 @NonNull ViewGroup page,
+                int pagerLeftInWin,
+                int pagerTopInWin,
                 int authorId,
                 int ufiId,
+                int mediaId,
                 @Nullable View actionBar,
                 int safeTop,
                 float density
         ) {
-            if (!(page instanceof FrameLayout || page instanceof RelativeLayout)) {
-                return;
-            }
-
             View author = page.findViewById(authorId);
             if (author == null || author.getWidth() <= 0 || author.getHeight() <= 0) return;
             if (author.getVisibility() == View.GONE) return;
 
-            page.getLocationInWindow(tmpLocA);
-            author.getLocationInWindow(tmpLocB);
-            int authorRelTop = tmpLocB[1] - tmpLocA[1];
+            ViewGroup host = resolveProxyHost(page, author);
+            if (host == null || host.getWidth() <= 0 || host.getHeight() <= 0) return;
+
+            if (!placeIn(author, host, tmpLocB)) return;
+            int authorRelTop = tmpLocB[1];
             // Only move bottom-anchored Reels author rows (ignore already-top elements).
-            if (authorRelTop < page.getHeight() * 0.25f) {
+            if (authorRelTop < host.getHeight() * 0.25f) {
                 return;
             }
 
-            // Collect author row + same-line Follow / Subscribe buttons next to it!
-            List<View> headerViews = collectAuthorAndFollowViews(author, page, ufiId, density);
+            // Collect author row + same-line Follow / Subscribe buttons next to it in host coordinates.
+            List<View> headerViews = collectAuthorAndFollowViews(author, host, ufiId, mediaId, density);
             if (headerViews.isEmpty()) return;
 
-            // Compute union bounding box in window coordinates.
+            // Compute union bounding box in host-local coordinates (100% immune to pager scrolling!).
             int minX = Integer.MAX_VALUE;
             int minY = Integer.MAX_VALUE;
             int maxX = Integer.MIN_VALUE;
@@ -2148,7 +2573,7 @@ public final class InstagramSavedTabFilter {
             int[] viewTops = new int[headerViews.size()];
             for (int i = 0; i < headerViews.size(); i++) {
                 View v = headerViews.get(i);
-                v.getLocationInWindow(tmpLocC);
+                if (!placeIn(v, host, tmpLocC)) return;
                 int vx = tmpLocC[0];
                 int vy = tmpLocC[1];
                 viewLefts[i] = vx;
@@ -2164,7 +2589,7 @@ public final class InstagramSavedTabFilter {
             if (totalW <= 0 || totalH <= 0) return;
 
             // Respect Clear Mode & Burn-in Guard opacity along ancestors.
-            float effectiveAlpha = computeEffectiveAlpha(author, page);
+            float effectiveAlpha = computeEffectiveAlpha(author, host);
 
             // Hide all original bottom views cleanly via INVISIBLE (preserves Litho layout & blocks bottom taps).
             for (View v : headerViews) {
@@ -2174,65 +2599,80 @@ public final class InstagramSavedTabFilter {
                 }
             }
 
-            // Convert absolute positions into proxy-local offsets.
+            // Convert host-local positions into proxy-local offsets.
             int[] offsetXs = new int[headerViews.size()];
             int[] offsetYs = new int[headerViews.size()];
             boolean anyDirty = false;
             for (int i = 0; i < headerViews.size(); i++) {
                 offsetXs[i] = viewLefts[i] - minX;
                 offsetYs[i] = viewTops[i] - minY;
-                if (headerViews.get(i).isDirty()) {
+                if (!anyDirty && hasDirtyDescendant(headerViews.get(i), 0)) {
                     anyDirty = true;
                 }
             }
 
             boolean needsInvalidate = anyDirty;
-            ReelsTopHeaderProxyView proxy = pageProxies.get(page);
-            if (proxy == null || proxy.getParent() != page) {
+            ReelsTopHeaderProxyView proxy = pageProxies.get(host);
+            if (proxy == null || proxy.getParent() != host) {
                 if (proxy != null && proxy.getParent() instanceof ViewGroup) {
                     ((ViewGroup) proxy.getParent()).removeView(proxy);
                 }
                 proxy = new ReelsTopHeaderProxyView(act);
                 proxy.setTag(REELS_TOP_HANDLE_TAG);
-                proxy.setElevation(12f * density);
-                proxy.setTranslationZ(12f * density);
-                page.addView(proxy, new ViewGroup.LayoutParams(totalW, totalH));
-                pageProxies.put(page, proxy);
+                // Match HushGram ReelButtonRow: explicit TOP|START FrameLayout.LayoutParams,
+                // zero forced elevation/translationZ, and NEVER bringToFront() in onPreDraw()
+                // so we never trigger page/parent requestLayout() loops against GlassTabBar!
+                ViewGroup.LayoutParams addLp = host instanceof FrameLayout
+                        ? new FrameLayout.LayoutParams(totalW, totalH, Gravity.TOP | Gravity.START)
+                        : new ViewGroup.LayoutParams(totalW, totalH);
+                host.addView(proxy, addLp);
+                pageProxies.put(host, proxy);
                 needsInvalidate = true;
-            } else {
-                // Keep proxy on top of page children so video overlays never swallow touches.
-                int idx = page.indexOfChild(proxy);
-                if (idx >= 0 && idx < page.getChildCount() - 1) {
-                    proxy.bringToFront();
+            }
+
+            boolean targetsChanged = proxy.bindTargets(headerViews, offsetXs, offsetYs, page.getTop());
+            if (targetsChanged) {
+                needsInvalidate = true;
+                // Catch async avatar image loads and Follow state binds on freshly bound/recycled Reel pages.
+                final WeakReference<ReelsTopHeaderProxyView> proxyRef = new WeakReference<>(proxy);
+                long[] catchUpDelays = new long[]{150L, 450L, 1000L};
+                for (long delay : catchUpDelays) {
+                    proxy.postDelayed(() -> {
+                        ReelsTopHeaderProxyView p = proxyRef.get();
+                        if (p != null && p.isAttachedToWindow()) p.invalidate();
+                    }, delay);
                 }
             }
 
-            if (proxy.bindTargets(headerViews, offsetXs, offsetYs)) {
-                needsInvalidate = true;
-            }
-
             ViewGroup.LayoutParams lp = proxy.getLayoutParams();
-            if (lp != null && (lp.width != totalW || lp.height != totalH)) {
+            if (lp != null && (Math.abs(lp.width - totalW) > 2 || Math.abs(lp.height - totalH) > 2)) {
                 lp.width = totalW;
                 lp.height = totalH;
                 proxy.setLayoutParams(lp);
                 needsInvalidate = true;
             }
 
-            // Place ALL THE WAY AT THE TOP OF THE PAGE (never pushed down into the middle by scrims!).
+            int hostOffsetInPageX = 0;
+            int hostOffsetInPageY = 0;
+            if (host != page && placeIn(host, page, tmpLocC)) {
+                hostOffsetInPageX = tmpLocC[0];
+                hostOffsetInPageY = tmpLocC[1];
+            }
+
+            // Place ALL THE WAY AT THE TOP OF THE PAGE using the stationary pager's resting top
+            // coordinate (never the mid-swipe scrolling page Y, so handles glide smoothly with each Reel!).
             float minSide = Math.round(12f * density);
-            float leftX = Math.max(minSide, minX - tmpLocA[0]);
+            float leftX = Math.max(minSide, minX);
             float topInWindow = safeTop + Math.round(6f * density);
 
             // Only adjust around actual visible non-scrim leaf controls in clips_viewer_action_bar
-            // within the top 56dp (e.g. a left back arrow -> nudge X right; a top-left "Reels"
+            // within the top 58dp (e.g. a left back arrow -> nudge X right; a top-left "Reels"
             // title overlapping us -> place tightly below it, strictly capped at <= safeTop + 44dp).
             if (actionBar != null && actionBar.getVisibility() == View.VISIBLE && actionBar.getAlpha() > 0.05f) {
                 float[] adjusted = adjustTopForActionBarLeaves(
                         actionBar,
-                        page,
-                        tmpLocA[0],
-                        tmpLocA[1],
+                        host,
+                        pagerLeftInWin + hostOffsetInPageX,
                         safeTop,
                         leftX,
                         topInWindow,
@@ -2244,12 +2684,17 @@ public final class InstagramSavedTabFilter {
                 topInWindow = adjusted[1];
             }
 
-            float maxLeft = Math.max(minSide, page.getWidth() - totalW - minSide);
+            float maxLeft = Math.max(minSide, host.getWidth() - totalW - minSide);
             leftX = Math.max(minSide, Math.min(maxLeft, leftX));
-            float topY = Math.max(Math.round(4f * density), topInWindow - tmpLocA[1]);
+            float topY = Math.max(
+                    Math.round(4f * density),
+                    topInWindow - pagerTopInWin - hostOffsetInPageY
+            );
 
-            if (Math.abs(proxy.getX() - leftX) > 0.5f) proxy.setX(leftX);
-            if (Math.abs(proxy.getY() - topY) > 0.5f) proxy.setY(topY);
+            float moveX = leftX - proxy.getLeft();
+            float moveY = topY - proxy.getTop();
+            if (Math.abs(proxy.getTranslationX() - moveX) > 0.5f) proxy.setTranslationX(moveX);
+            if (Math.abs(proxy.getTranslationY() - moveY) > 0.5f) proxy.setTranslationY(moveY);
             if (proxy.getAlpha() != effectiveAlpha) proxy.setAlpha(effectiveAlpha);
             boolean visible = effectiveAlpha > 0.02f;
             int wantedVis = visible ? View.VISIBLE : View.INVISIBLE;
@@ -2265,29 +2710,39 @@ public final class InstagramSavedTabFilter {
 
         private List<View> collectAuthorAndFollowViews(
                 @NonNull View author,
-                @NonNull ViewGroup page,
+                @NonNull ViewGroup host,
                 int ufiId,
+                int mediaId,
                 float density
         ) {
             List<View> result = new ArrayList<>(4);
             result.add(author);
 
-            author.getLocationInWindow(tmpLocC);
+            if (!placeIn(author, host, tmpLocC)) return result;
             int authorLeft = tmpLocC[0];
             int authorTop = tmpLocC[1];
             int authorRight = authorLeft + author.getWidth();
             int authorBottom = authorTop + author.getHeight();
-            int maxRowH = Math.max(author.getHeight() + Math.round(24f * density), Math.round(68f * density));
+            int maxRowH = Math.min(
+                    Math.max(author.getHeight() + Math.round(20f * density), Math.round(64f * density)),
+                    Math.max(Math.round(48f * density), Math.round(author.getHeight() * 1.6f))
+            );
             int maxGapX = Math.round(96f * density);
+            int maxSibW = Math.round(host.getWidth() * 0.65f);
+            boolean rtl = host.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            int infoId = resolveId(host.getContext(), "clips_media_info_component");
+            int scrubberId = resolveId(host.getContext(), "scrubber");
 
             // Walk up to 2 ancestor levels (author.getParent() and its parent if tightly wrapping)
             // to pick up Follow / Subscribe buttons sitting right beside clips_author_info_component.
             View anchor = author;
             for (int level = 0; level < 2; level++) {
                 ViewParent vp = anchor.getParent();
-                if (!(vp instanceof ViewGroup) || vp == page) break;
+                if (!(vp instanceof ViewGroup) || vp == host) break;
                 ViewGroup container = (ViewGroup) vp;
                 if (ufiId != 0 && container.getId() == ufiId) break;
+                if (mediaId != 0 && container.getId() == mediaId) break;
+                if (infoId != 0 && container.getId() == infoId) break;
 
                 boolean foundSiblingOnRow = false;
                 for (int i = 0; i < container.getChildCount(); i++) {
@@ -2295,8 +2750,12 @@ public final class InstagramSavedTabFilter {
                     if (sib == anchor || sib == author) continue;
                     if (REELS_TOP_HANDLE_TAG.equals(sib.getTag())) continue;
                     if (ufiId != 0 && (sib.getId() == ufiId || sib.findViewById(ufiId) != null)) continue;
-                    // Never grab HushGram's ReelButtonRow stand-in buttons.
-                    if (sib.getClass().getName().contains("ReelButtonRow")) continue;
+                    if (mediaId != 0 && (sib.getId() == mediaId || sib.findViewById(mediaId) != null)) continue;
+                    if (infoId != 0 && (sib.getId() == infoId || sib.findViewById(infoId) != null)) continue;
+                    if (scrubberId != 0 && (sib.getId() == scrubberId || sib.findViewById(scrubberId) != null)) continue;
+                    // Never grab HushGram's ReelButtonRow stand-in buttons or video layouts.
+                    String sibCls = sib.getClass().getName();
+                    if (sibCls.contains("ReelButtonRow") || sibCls.contains("SimpleVideoLayout")) continue;
 
                     // Accept visible siblings OR siblings we already hid on an earlier frame!
                     if (sib.getVisibility() != View.VISIBLE && !hiddenOriginals.containsKey(sib)) {
@@ -2304,22 +2763,29 @@ public final class InstagramSavedTabFilter {
                     }
                     int sw = sib.getWidth();
                     int sh = sib.getHeight();
-                    if (sw <= 0 || sh <= 0 || sh > maxRowH) continue;
+                    if (sw <= 0 || sh <= 0 || sh > maxRowH || sw > maxSibW) continue;
 
-                    sib.getLocationInWindow(tmpLocC);
+                    if (!placeIn(sib, host, tmpLocC)) continue;
                     int sx = tmpLocC[0];
                     int sy = tmpLocC[1];
                     int sRight = sx + sw;
                     int sBottom = sy + sh;
 
-                    // Must vertically overlap the author row and sit to the right of author
+                    // Must vertically overlap the author row and sit beside author
                     // (within a reasonable horizontal gap so we never grab right-edge UFI icons).
                     boolean verticalOverlap = sy < authorBottom && sBottom > authorTop;
-                    boolean rightOfAuthor = sx >= authorRight - Math.round(4f * density)
-                            && sx <= authorRight + maxGapX;
-                    if (verticalOverlap && rightOfAuthor && !containsViewOrAncestor(result, sib)) {
+                    boolean besideAuthor = rtl
+                            ? (sRight <= authorLeft + Math.round(6f * density)
+                                && sRight >= authorLeft - maxGapX)
+                            : (sx >= authorRight - Math.round(6f * density)
+                                && sx <= authorRight + maxGapX);
+                    if (verticalOverlap && besideAuthor && !containsViewOrAncestor(result, sib)) {
                         result.add(sib);
-                        authorRight = Math.max(authorRight, sRight);
+                        if (rtl) {
+                            authorLeft = Math.min(authorLeft, sx);
+                        } else {
+                            authorRight = Math.max(authorRight, sRight);
+                        }
                         foundSiblingOnRow = true;
                     }
                 }
@@ -2349,9 +2815,8 @@ public final class InstagramSavedTabFilter {
 
         private float[] adjustTopForActionBarLeaves(
                 @NonNull View actionBar,
-                @NonNull ViewGroup page,
-                int pageLeftInWin,
-                int pageTopInWin,
+                @NonNull ViewGroup host,
+                int hostLeftInWin,
                 int safeTop,
                 float initialLeftX,
                 float initialTopInWin,
@@ -2363,7 +2828,7 @@ public final class InstagramSavedTabFilter {
             float topInWin = initialTopInWin;
             float maxTopInWin = safeTop + Math.round(44f * density);
             float topBandLimit = safeTop + Math.round(58f * density);
-            float maxLeafW = page.getWidth() * 0.65f;
+            float maxLeafW = host.getWidth() * 0.65f;
             float maxLeafH = Math.round(56f * density);
             float backArrowMaxRight = Math.round(62f * density);
 
@@ -2373,7 +2838,7 @@ public final class InstagramSavedTabFilter {
             int[] loc = new int[2];
             for (View leaf : leaves) {
                 leaf.getLocationInWindow(loc);
-                int lx = loc[0] - pageLeftInWin;
+                int lx = loc[0] - hostLeftInWin;
                 int ly = loc[1];
                 int lRight = lx + leaf.getWidth();
                 int lBottom = ly + leaf.getHeight();
@@ -2388,7 +2853,7 @@ public final class InstagramSavedTabFilter {
             // Re-check if any visible top-left title text ("Reels" / "Friends") still overlaps our box.
             for (View leaf : leaves) {
                 leaf.getLocationInWindow(loc);
-                int lx = loc[0] - pageLeftInWin;
+                int lx = loc[0] - hostLeftInWin;
                 int ly = loc[1];
                 int lRight = lx + leaf.getWidth();
                 int lBottom = ly + leaf.getHeight();
@@ -2459,6 +2924,7 @@ public final class InstagramSavedTabFilter {
                 }
             }
             pageProxies.clear();
+            cachedPagers.clear();
         }
 
         void cleanup() {
@@ -2482,13 +2948,16 @@ public final class InstagramSavedTabFilter {
      * Multi-view stand-in proxy that renders Instagram's native {@code clips_author_info_component}
      * TOGETHER with its same-row Follow / Subscribe button all the way at the top of each Reel,
      * and forwards every touch (avatar tap, @handle tap, Follow button tap) directly to the exact
-     * native view hit.
+     * native view hit without toggling visibility or blocking vertical Reel swipes.
      */
     private static final class ReelsTopHeaderProxyView extends View {
         private final List<WeakReference<View>> targetRefs = new ArrayList<>();
         private int[] offsetXs = new int[0];
         private int[] offsetYs = new int[0];
         private int activeTouchTargetIndex = -1;
+        private int lastPageTop = Integer.MIN_VALUE;
+        @Nullable
+        private CharSequence lastContentDesc;
 
         ReelsTopHeaderProxyView(@NonNull Context context) {
             super(context);
@@ -2497,9 +2966,14 @@ public final class InstagramSavedTabFilter {
         boolean bindTargets(
                 @NonNull List<View> views,
                 @NonNull int[] newOffsetXs,
-                @NonNull int[] newOffsetYs
+                @NonNull int[] newOffsetYs,
+                int pageTop
         ) {
-            boolean changed = views.size() != targetRefs.size()
+            CharSequence newDesc = views.isEmpty() ? null : views.get(0).getContentDescription();
+            boolean descChanged = (newDesc == null ? lastContentDesc != null : !newDesc.equals(lastContentDesc));
+            boolean pageMoved = pageTop != lastPageTop;
+            boolean changed = descChanged || pageMoved
+                    || views.size() != targetRefs.size()
                     || offsetXs.length != newOffsetXs.length
                     || offsetYs.length != newOffsetYs.length;
             if (!changed) {
@@ -2521,9 +2995,9 @@ public final class InstagramSavedTabFilter {
             offsetXs = newOffsetXs;
             offsetYs = newOffsetYs;
             activeTouchTargetIndex = -1;
-            if (!views.isEmpty()) {
-                setContentDescription(views.get(0).getContentDescription());
-            }
+            lastPageTop = pageTop;
+            lastContentDesc = newDesc;
+            setContentDescription(newDesc);
             return true;
         }
 
@@ -2556,7 +3030,28 @@ public final class InstagramSavedTabFilter {
                     return i;
                 }
             }
-            return n > 0 ? 0 : -1;
+            return -1;
+        }
+
+        private static void releaseAncestorInterceptBlock(@NonNull View from, @Nullable ViewParent stop) {
+            ViewParent p = from.getParent();
+            int guard = 0;
+            while (p != null && p != stop && guard++ < 20) {
+                p.requestDisallowInterceptTouchEvent(false);
+                p = p.getParent();
+            }
+        }
+
+        @Override
+        public boolean performClick() {
+            super.performClick();
+            if (!targetRefs.isEmpty()) {
+                View primary = targetRefs.get(0).get();
+                if (primary != null && primary.isAttachedToWindow()) {
+                    return primary.performClick();
+                }
+            }
+            return false;
         }
 
         @Override
@@ -2576,26 +3071,24 @@ public final class InstagramSavedTabFilter {
                 return false;
             }
 
-            int prevVis = target.getVisibility();
+            if (action == MotionEvent.ACTION_DOWN) {
+                releaseAncestorInterceptBlock(target, getParent());
+            }
+
             MotionEvent copy = MotionEvent.obtain(event);
             copy.offsetLocation(-offsetXs[idx], -offsetYs[idx]);
             try {
-                if (prevVis != VISIBLE) {
-                    target.setVisibility(VISIBLE);
-                }
                 boolean handled = target.dispatchTouchEvent(copy);
                 invalidate();
-                return handled || action == MotionEvent.ACTION_DOWN;
+                if (action == MotionEvent.ACTION_UP) {
+                    postDelayed(this::invalidate, 120L);
+                    postDelayed(this::invalidate, 350L);
+                }
+                return handled;
             } catch (Throwable ignored) {
                 return false;
             } finally {
                 copy.recycle();
-                if (prevVis != VISIBLE) {
-                    try {
-                        target.setVisibility(prevVis);
-                    } catch (Throwable ignored) {
-                    }
-                }
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                     activeTouchTargetIndex = -1;
                 }
@@ -2744,27 +3237,55 @@ public final class InstagramSavedTabFilter {
         //    REAL GlassTabBar stay persistent with zero fake bar and zero bottom black bar.
         try {
             Object session = findUserSessionObject(activity);
-            if (session != null && pushSavedOnTab(activity, session, null, null)) {
-                final WeakReference<Activity> actRef = new WeakReference<>(activity);
-                MAIN_HANDLER.postDelayed(() -> {
-                    Activity a = actRef.get();
-                    if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-                        ensureTabBarAttached(a);
-                    }
-                }, 40L);
-                MAIN_HANDLER.postDelayed(() -> {
-                    Activity a = actRef.get();
-                    if (a != null && !a.isFinishing() && !a.isDestroyed()) {
-                        ensureTabBarAttached(a);
-                    }
-                }, 180L);
-                return;
+            if (session != null) {
+                View originTab = findSelectedNativeTab(activity);
+                activeSavedOriginTabRef = originTab != null ? new WeakReference<>(originTab) : null;
+                if (pushSavedOnTab(activity, session, null, null)) {
+                    final WeakReference<Activity> actRef = new WeakReference<>(activity);
+                    MAIN_HANDLER.postDelayed(() -> {
+                        Activity a = actRef.get();
+                        if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                            ensureTabBarAttached(a);
+                        }
+                    }, 40L);
+                    MAIN_HANDLER.postDelayed(() -> {
+                        Activity a = actRef.get();
+                        if (a != null && !a.isFinishing() && !a.isDestroyed()) {
+                            ensureTabBarAttached(a);
+                        }
+                    }, 180L);
+                    return;
+                }
+                activeSavedOriginTabRef = null;
             }
         } catch (Throwable ignored) {
+            activeSavedOriginTabRef = null;
         }
 
         // 3. Fallback path (only if an unusual Instagram build lacks the in-tab navigation hooks).
         openSavedUrlHandlerFallback(activity);
+    }
+
+    @Nullable
+    private static View findSelectedNativeTab(@NonNull Activity activity) {
+        try {
+            if (activity.getWindow() == null) return null;
+            View decor = activity.getWindow().getDecorView();
+            if (decor == null) return null;
+            int tabBarId = resolveId(activity, ID_TAB_BAR);
+            if (tabBarId == 0) return null;
+            View bar = decor.findViewById(tabBarId);
+            if (!(bar instanceof ViewGroup)) return null;
+            ViewGroup vg = (ViewGroup) bar;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View child = vg.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE && child.isSelected()) {
+                    return child;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
     }
 
     private static void openSavedUrlHandlerFallback(@NonNull Activity activity) {
@@ -3324,6 +3845,8 @@ public final class InstagramSavedTabFilter {
         private final int intrinsicPx;
         private boolean selectedState;
         private int color = 0xFFF5F5F5;
+        @Nullable
+        private ColorFilter currentColorFilter;
 
         ProfilePersonDrawable(float density) {
             this.intrinsicPx = Math.max(1, Math.round(24f * density));
@@ -3335,20 +3858,32 @@ public final class InstagramSavedTabFilter {
             fillPaint.setColor(color);
         }
 
-        void setColor(int newColor) {
+        boolean setColorAndCheck(int newColor) {
             if (this.color != newColor) {
                 this.color = newColor;
                 strokePaint.setColor(newColor);
                 fillPaint.setColor(newColor);
                 invalidateSelf();
+                return true;
             }
+            return false;
         }
 
-        void setSelectedState(boolean selected) {
+        boolean setSelectedStateAndCheck(boolean selected) {
             if (this.selectedState != selected) {
                 this.selectedState = selected;
                 invalidateSelf();
+                return true;
             }
+            return false;
+        }
+
+        boolean setColorFilterAndCheck(@Nullable ColorFilter colorFilter) {
+            if (this.currentColorFilter != colorFilter) {
+                setColorFilter(colorFilter);
+                return true;
+            }
+            return false;
         }
 
         @Override
@@ -3459,6 +3994,7 @@ public final class InstagramSavedTabFilter {
 
         @Override
         public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            this.currentColorFilter = colorFilter;
             strokePaint.setColorFilter(colorFilter);
             fillPaint.setColorFilter(colorFilter);
             invalidateSelf();

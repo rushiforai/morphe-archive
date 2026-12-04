@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.smartlife.patches.smartlife.misc.fix.signature.spoofSignaturePatch
 import app.smartlife.patches.smartlife.shared.Constants.COMPATIBILITY_SMARTLIFE
+import app.smartlife.patches.smartlife.shared.settings.appliedPatchesPatch
 import app.smartlife.patches.smartlife.shared.uniqueMatch
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -21,8 +22,8 @@ val settingsEntryPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_SMARTLIFE)
 
-    // Provides the extension and the captured app context.
-    dependsOn(spoofSignaturePatch)
+    // Provides the extension, the captured app context, and the applied-patch list.
+    dependsOn(spoofSignaturePatch, appliedPatchesPatch)
 
     execute {
         // Entry 1: long-press the settings button in the profile tab.

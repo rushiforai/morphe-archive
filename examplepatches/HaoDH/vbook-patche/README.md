@@ -49,7 +49,7 @@ No APKs, user data, account tokens or signing keys are included. This is an inde
 ## Available patches
 
 <!-- PATCHES_START -->
-> **[v1.8.0](https://github.com/HaoDH/vbook-patche/releases/tag/v1.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
+> **[v1.9.0](https://github.com/HaoDH/vbook-patche/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;4 patches total
 <details open>
 <summary>📦 vBook&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>

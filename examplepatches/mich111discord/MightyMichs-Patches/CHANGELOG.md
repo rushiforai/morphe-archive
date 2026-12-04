@@ -1,3 +1,22 @@
+## [1.19.0](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.18.1...v1.19.0) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **callfilter:** expand premium gates for cloud blocklist refresh ([#55](https://github.com/mich111discord/MightyMichs-Patches/issues/55)) ([12460d8](https://github.com/mich111discord/MightyMichs-Patches/commit/12460d8e5c1e8b7f830ea15a4c9c2eb193656c37))
+* **lightroom:** soft premium unlock for 12.0.02 ([#70](https://github.com/mich111discord/MightyMichs-Patches/issues/70)) ([58eb2e6](https://github.com/mich111discord/MightyMichs-Patches/commit/58eb2e67aca59c4c2627550f3b8fdcab88941422))
+* **whatsapp:** expand software expired / OTP version bypass for 2.26.46+ ([#79](https://github.com/mich111discord/MightyMichs-Patches/issues/79)) ([9d3f6c1](https://github.com/mich111discord/MightyMichs-Patches/commit/9d3f6c1b2d705ad53b0abcefaaee0d3dbc0d0fa5))
+
+### ✨ New Features
+
+* compatibility targets Hongguo, WhatsApp 2.26.46/47, Callfilter, Lightroom 12, Photoshop Express ([55c3c74](https://github.com/mich111discord/MightyMichs-Patches/commit/55c3c74fbc5ea4bb2aa6e32944d9d8200cfb56a8))
+* Duolingo Unlock Premium + integrity + MightyMich options; Hongguo VIP unlock ([#78](https://github.com/mich111discord/MightyMichs-Patches/issues/78)) ([13e7160](https://github.com/mich111discord/MightyMichs-Patches/commit/13e7160b7764f6f33f806f290d4293e7160d7ed6))
+* **duolingo:** Disable login integrity soft-bypass ([e6e65e4](https://github.com/mich111discord/MightyMichs-Patches/commit/e6e65e45fc93ee72ade1a212cecd23cea68b9ebd))
+* **duolingo:** Unlock Premium options, integrity, MightyMich settings resources ([41acf47](https://github.com/mich111discord/MightyMichs-Patches/commit/41acf4760359a31ca9c9a45c0b6b555a6e8ef4a8))
+* **duolingo:** Unlock Premium Super/Max/energy options ([ef22ef7](https://github.com/mich111discord/MightyMichs-Patches/commit/ef22ef7db7331eb15649ac2b3a81ffcc1ea4995b))
+* **hongguo:** VIP unlock, ad-free, force Indonesian locale ([#78](https://github.com/mich111discord/MightyMichs-Patches/issues/78)) ([d0d3ce5](https://github.com/mich111discord/MightyMichs-Patches/commit/d0d3ce50197a738df032d00d04757633ffc1768b))
+* **lightroom:** Bypass force update soft gates ([#70](https://github.com/mich111discord/MightyMichs-Patches/issues/70)) ([f899e4c](https://github.com/mich111discord/MightyMichs-Patches/commit/f899e4c5483ed32c8e35470ac35db247d6abc859))
+* **photoshop-express:** unlock premium ([#48](https://github.com/mich111discord/MightyMichs-Patches/issues/48)) ([33b7f46](https://github.com/mich111discord/MightyMichs-Patches/commit/33b7f462492f83e21620a169f18992f289a5934e))
+
 ## [1.18.1](https://github.com/mich111discord/MightyMichs-Patches/compare/v1.18.0...v1.18.1) (2026-11-27)
 
 ### 🐛 Bug Fixes

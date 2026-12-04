@@ -10,7 +10,6 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -55,11 +54,13 @@ class MenuSectionsFixtureTest {
      * since 586 adds a one-argument label behind a MobileConfig flag between them. 587's
      * `getHeadContentDescription` (`LX/0HF4;` arm64) is 586's with every id 12 higher, so 0x7f140478.
      * 588's (`LX/0WDN;` arm64, `LX/0WDO;` 32-bit) is 587's with every id 17 higher, so 0x7f140489.
+     * 589's (`LX/0ZiH;` arm64) is 588's with every id 15 lower, so 0x7f14047a.
      */
     private val headerLabel = mapOf(
         "585.0.0.47.54" to 0x7f140466,
         "586.0.0.52.53" to 0x7f14046c,
         "588.0.0.42.55" to 0x7f140489,
+        "589.0.0.103.55" to 0x7f14047a,
     )
 
     private val testKeys = listOf(UPGRADES_TEST_KEY, ALSO_FROM_META_TEST_KEY)
@@ -175,7 +176,7 @@ class MenuSectionsFixtureTest {
 
     @Test
     fun `each declared build has one native and one server Menu group section, typed by the group enum`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             val label = headerLabel[version]

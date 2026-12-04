@@ -12,10 +12,12 @@ Add this repository as a patch source in Morphe Manager:
 https://morphe.software/add-source?github=Sylonin/xposed-newx-patches
 
 Then patch the NewX APKM from APKMirror, version 12.40.1-prod.01 or newer. The patch refuses
-older versions. 12.40.1-prod.01 and 12.41.0-prod.01 have been tested on their own and together
-with [piko-newx](https://github.com/crimera/piko-newx) 3.75.0; newer versions have not. The patch
-finds X's code by its structure, not by its obfuscated names, and stops with an error instead of
-producing a broken app if something doesn't match.
+older versions. 12.40.1-prod.01, 12.41.0-prod.01, 12.45.1-prod.01 and 12.46.1-prod.01 have been
+tested on their own. 12.45.1-prod.01 and 12.46.1-prod.01 have also been tested together with
+[piko](https://github.com/crimera/piko) 3.12.0-dev.7, which now contains the NewX patches of the
+archived piko-newx. Newer versions have not been tested. The patch finds X's code by its
+structure, not by its obfuscated names, and stops with an error instead of producing a broken
+app if something doesn't match.
 
 ## Features
 
@@ -108,7 +110,7 @@ image server. "Open in X" opens X's own composer and posts nothing by itself.
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.5.2](https://github.com/Sylonin/xposed-newx-patches/releases/tag/v4.5.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
+> **[v4.5.3](https://github.com/Sylonin/xposed-newx-patches/releases/tag/v4.5.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;1 patches total
 <details open>
 <summary>📦 NewX&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

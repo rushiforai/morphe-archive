@@ -22,6 +22,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
@@ -39,7 +40,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 
+import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +51,7 @@ import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 
 /**
@@ -76,8 +80,12 @@ public class ReactionHoldTest {
     private FrameLayout root;
     private View photo;
     private View likeButton;
-    /** How many reactions the tray Like's long press shows lists; 0 shows none. */
-    private int trayLists = 7;
+    /** What the tray Like's long press shows holds, place by place, as FeedbackReaction ids; null shows none. */
+    private int[] trayKeys = STOCK;
+    /** Whether its accessibility helper lists Facebook's label node after the reactions, as 587 and 588's do. */
+    private boolean trayLabel;
+    /** Whether a screen reader runs, so the tray's helper builds each reaction's node. */
+    private boolean screenReader;
     /** The last tray shown. */
     private Tray tray;
     /** Whether the tray shows in a popup window over Like, as Facebook shows it, rather than inside the screen. */
@@ -87,23 +95,29 @@ public class ReactionHoldTest {
     /** Where Facebook puts the popup's top: over Like, the tray's height above it. */
     private static final int TRAY_TOP = 628;
     private static final int TRAY_HEIGHT = 160;
+    /** Facebook's seven in the tray's own order, as FeedbackReaction ids: Like, Love, Care, Haha, Wow, Sad, Angry. */
+    private static final int[] STOCK = {1, 2, 16, 4, 3, 7, 8};
     /** What Facebook's touch interceptor got after the patch's question, as the action. */
     private final List<String> interceptor = new ArrayList<>();
     /** Where a lift on Like gives a reaction, as Facebook's tray does under the finger; -1 for nowhere. */
     private int pickAtX = -1;
     /** The player whose video the photo becomes in {@link #photoPlaysAVideo}, held here since the hold keeps players weakly. */
     private final Object player = new Object();
+    /** The feed list the post sits in. */
+    private RecyclerView list;
 
     @Before
     public void setUp() {
         PostLongPress.reset();
         FeedVideoHold.reset();
+        StoppedListHold.reset();
+        ReactionHold.keys = (dock, place) -> dock instanceof Tray ? ((Tray) dock).keyAt(place) : ReactionHold.PAST_THE_END;
         Settings.HOLD_PHOTO_TO_REACT.save(true);
         Settings.HOLD_VIDEO_TO_REACT.save(true);
         window = Robolectric.buildActivity(Activity.class).setup();
         activity = window.get();
         root = new FrameLayout(activity);
-        RecyclerView list = new RecyclerView(activity, true);
+        list = new RecyclerView(activity, true);
         place(root, list, 0, 100, 1080, 2100);
         post(list);
         activity.setContentView(root);
@@ -117,6 +131,10 @@ public class ReactionHoldTest {
         if (popup != null && popup.isShowing()) popup.dismiss();
         PostLongPress.reset();
         FeedVideoHold.reset();
+        StoppedListHold.reset();
+        ReactionHold.keys = ReactionHold::reactionKeyStub;
+        BaseSettings.DEBUG.resetToDefault();
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.resetToDefault();
         Settings.HOLD_PHOTO_TO_REACT.resetToDefault();
         Settings.HOLD_VIDEO_TO_REACT.resetToDefault();
         Settings.HOLD_FEED_VIDEO_FOR_2X.resetToDefault();
@@ -174,7 +192,7 @@ public class ReactionHoldTest {
         likeButton.setOnLongClickListener(v -> {
             like.add("long");
             skipped.add(CommentSheetOptions.skipReactionPicker());
-            if (trayLists > 0) showTray();
+            if (trayKeys != null) showTray();
             return true;
         });
         likeButton.setOnTouchListener((v, event) -> {
@@ -205,7 +223,7 @@ public class ReactionHoldTest {
 
     /** What Facebook does on Like's long press: makes the tray, which the patch hands over, and shows it. */
     private void showTray() {
-        tray = new Tray(activity, trayLists, picked);
+        tray = new Tray(activity, trayKeys, trayLabel, screenReader, picked);
         ReactionHold.dockMade(tray);
         if (trayInPopup) {
             // As 588's reaction picker does: a focusable popup the tray's size over Like, placed from the
@@ -247,22 +265,47 @@ public class ReactionHoldTest {
     }
 
     /**
-     * The reaction tray, listing [count] reactions to a screen reader and noting which one it clicks.
-     * As 588's does on a phone with no screen reader running, its accessibility helper builds no
-     * reaction's node (none has a label, and Facebook's ExploreByTouchHelper throws), and it draws the
-     * reactions on a pill that ends short of its popup's bottom.
+     * The reaction tray, holding [keys] place by place and noting which place it clicks. As 588's
+     * does on a phone with no screen reader running, its accessibility helper (LX/0iVu) lists one
+     * node per place, by the place's number, then with [label] the node -3, a label it never clicks:
+     * the tray's own class, one pixel at the pill's top left, described by a label string. Unless a
+     * [screenReader] runs it builds no reaction's node (none has a label, and Facebook's
+     * ExploreByTouchHelper throws), nor any node it doesn't list. It draws the reactions on a pill
+     * that ends short of its popup's bottom.
      */
     private static final class Tray extends View {
-        private final int count;
+        /** The id of the label node 587's and 588's helpers list after the reactions. */
+        static final int LABEL = -3;
+        static final String TRAY_CLASS = "com.facebook.feedback.sharedcomponents.reactions.dock.RopeStyleUFIDockView";
+        static final String NO_LABEL = "Callbacks must add text or a content description in populateNodeForVirtualViewId()";
+        private static final String[] NAMES = {"Like", "Love", "Care", "Haha", "Wow", "Sad", "Angry"};
+        private final int[] keys;
+        private final boolean label;
+        private final boolean screenReader;
         private final List<Integer> picked;
         /** The pill behind the reactions, in the tray's own coordinates. */
         final Drawable pill = new ColorDrawable(0xFFFFFFFF);
 
-        Tray(Context context, int count, List<Integer> picked) {
+        Tray(Context context, int[] keys, boolean label, boolean screenReader, List<Integer> picked) {
             super(context);
-            this.count = count;
+            this.keys = keys;
+            this.label = label;
+            this.screenReader = screenReader;
             this.picked = picked;
             pill.setBounds(10, 20, 880, 140);
+        }
+
+        /** Where on the screen the label node sits: one pixel at the pill's top left. */
+        Rect labelBounds() {
+            int[] at = new int[2];
+            getLocationOnScreen(at);
+            Rect pillBounds = pill.getBounds();
+            return new Rect(at[0] + pillBounds.left, at[1] + pillBounds.top, at[0] + pillBounds.left + 1, at[1] + pillBounds.top + 1);
+        }
+
+        /** What the patch's stub reads at [place]. */
+        int keyAt(int place) {
+            return place < 0 || place >= keys.length ? ReactionHold.PAST_THE_END : keys[place];
         }
 
         /** Where on the screen reaction [n] sits: in a row across the pill, 100 px each, 20 apart. */
@@ -278,17 +321,32 @@ public class ReactionHoldTest {
             return new AccessibilityNodeProvider() {
                 @Override
                 public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
-                    if (id != View.NO_ID) {
-                        throw new RuntimeException("Callbacks must add text or a content description in populateNodeForVirtualViewId()");
+                    if (label && id == LABEL) {
+                        AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(Tray.this, LABEL);
+                        info.setClassName(TRAY_CLASS);
+                        info.setBoundsInScreen(labelBounds());
+                        info.setVisibleToUser(true);
+                        info.setContentDescription("Reactions");
+                        return info;
                     }
+                    if (screenReader && id >= 0 && id < keys.length) {
+                        AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(Tray.this, id);
+                        info.setClassName("android.view.View");
+                        info.setBoundsInScreen(reaction(id));
+                        info.setVisibleToUser(true);
+                        info.setContentDescription(NAMES[id]);
+                        return info;
+                    }
+                    if (id != View.NO_ID) throw new RuntimeException(NO_LABEL);
                     AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(Tray.this);
-                    for (int i = 0; i < count; i++) info.addChild(Tray.this, i);
+                    for (int i = 0; i < keys.length; i++) info.addChild(Tray.this, i);
+                    if (label) info.addChild(Tray.this, LABEL);
                     return info;
                 }
 
                 @Override
                 public boolean performAction(int id, int action, Bundle arguments) {
-                    if (action != AccessibilityNodeInfo.ACTION_CLICK || id < 0 || id >= count) return false;
+                    if (action != AccessibilityNodeInfo.ACTION_CLICK || id < 0 || id >= keys.length) return false;
                     picked.add(id);
                     return true;
                 }
@@ -498,10 +556,130 @@ public class ReactionHoldTest {
         assertEquals(List.of(1, 6), picked);
     }
 
+    /** A hold with [choice] chosen, given time to click, then let go. */
+    private void holdFor(HoldReaction choice) {
+        Settings.HOLD_REACTION.save(choice);
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        waitFor(1000);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+    }
+
     @Test
-    public void aTrayThatDoesntListSevenReactionsIsLeftOpenToPickFrom() {
+    public void aRightToLeftTrayOfSevenGetsTheChosenReactionWhereverItSits() {
+        // 588's picker hands the tray its reactions the other way round in a right-to-left layout
+        // (LX/039O;->A0A reverses them when A03 says so), so Love is sixth.
+        trayKeys = new int[] {8, 7, 3, 4, 16, 2, 1};
+        holdFor(HoldReaction.LOVE);
+        assertEquals("Love, sixth in a right-to-left tray", List.of(5), picked);
+        assertTrue(statusLine(), statusLine().contains(ReactionHold.REACTED + " 1"));
+    }
+
+    @Test
+    public void aTrayOfEightWithFacebooksLabelNodeLastStillGetsTheChosenReaction() {
+        // #607: 587's and 588's helpers list a label node (-3) after the seven, so the tray lists 8.
+        trayKeys = STOCK;
+        trayLabel = true;
+        holdFor(HoldReaction.LOVE);
+        assertEquals("Love is second, the label after Angry", List.of(1), picked);
+        assertTrue(statusLine(), statusLine().contains(ReactionHold.REACTED + " 1"));
+    }
+
+    @Test
+    public void aTrayOfEightWithSomethingElseFirstStillGetsTheChosenReaction() {
+        trayKeys = new int[] {ReactionHold.NOT_A_REACTION, 1, 2, 16, 4, 3, 7, 8};
+        holdFor(HoldReaction.LOVE);
+        assertEquals("Love is third, after a place that isn't a reaction and Like", List.of(2), picked);
+        assertTrue(statusLine(), statusLine().contains(ReactionHold.REACTED + " 1"));
+    }
+
+    @Test
+    public void aTrayOfPlaceholdersIsNeverClicked() {
+        // While its reactions load, the tray holds placeholders (588's LX/0bJo), none of them one.
+        trayKeys = new int[7];
+        java.util.Arrays.fill(trayKeys, ReactionHold.NOT_A_REACTION);
+        holdFor(HoldReaction.WOW);
+        assertTrue(picked.toString(), picked.isEmpty());
+        assertTrue(statusLine(), statusLine().contains(ReactionHold.OTHER_TRAY + " 1"));
+    }
+
+    @Test
+    public void whatATrayThatDoesntListSevenHoldsIsLoggedOncePerProcess() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = STOCK;
+        trayLabel = true;
+        holdFor(HoldReaction.LOVE);
+        Rect label = tray.labelBounds();
+        root.removeView(tray);
+        holdFor(HoldReaction.HAHA);
+        assertEquals(List.of(1, 3), picked);
+        List<String> named = trayLines();
+        assertEquals(named.toString(), 1, named.size());
+        // #607: each place's node, and each node past the places, as the helper builds it or why it can't.
+        StringBuilder wanted = new StringBuilder("the tray lists 8 nodes and holds 7 reactions: ");
+        String[] files = {"like", "love", "care", "haha", "wow", "sad", "angry"};
+        for (int place = 0; place < files.length; place++) {
+            wanted.append(place).append(' ').append(files[place]).append(" (no node: ").append(Tray.NO_LABEL).append("), ");
+        }
+        wanted.append("and node -3 outside its reaction list (").append(Tray.TRAY_CLASS).append(' ')
+                .append(label.toShortString()).append(" shown, described \"Reactions\")");
+        assertTrue(named.get(0), named.get(0).endsWith(wanted.toString()));
+    }
+
+    @Test
+    public void withAScreenReaderEachReactionsNodeIsDescribed() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = STOCK;
+        trayLabel = true;
+        screenReader = true;
+        holdFor(HoldReaction.LOVE);
+        assertEquals(List.of(1), picked);
+        List<String> named = trayLines();
+        assertEquals(named.toString(), 1, named.size());
+        assertTrue(named.get(0), named.get(0).contains(
+                "1 love (android.view.View " + tray.reaction(1).toShortString() + " shown, described \"Love\"), 2 care ("));
+    }
+
+    @Test
+    public void aTrayOfSevenReactionsAndNothingElseIsNotLogged() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = STOCK;
+        holdFor(HoldReaction.SAD);
+        assertEquals(List.of(5), picked);
+        assertTrue(trayLines().toString(), trayLines().isEmpty());
+    }
+
+    @Test
+    public void aTrayListingSevenOfWhichOneIsNoReactionIsLogged() {
+        // Counted by what each place is: seven listed nodes with a placeholder among them hold six reactions.
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        trayKeys = new int[] {1, 2, ReactionHold.NOT_A_REACTION, 4, 3, 7, 8};
+        holdFor(HoldReaction.LOVE);
+        assertEquals(List.of(1), picked);
+        List<String> named = trayLines();
+        assertEquals(named.toString(), 1, named.size());
+        assertTrue(named.get(0), named.get(0).contains("the tray lists 7 nodes and holds 6 reactions: 0 like ("));
+        assertTrue(named.get(0), named.get(0).contains(", 2 not a reaction (no node: "));
+    }
+
+    /** The debug lines describing a tray. */
+    private static List<String> trayLines() {
+        List<String> named = new ArrayList<>();
+        for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+            if (line.msg != null && line.msg.contains("Feed post reactions: the tray lists")) named.add(line.msg);
+        }
+        return named;
+    }
+
+    @Test
+    public void aTrayWithoutTheChosenReactionIsLeftOpenToPickFrom() {
         Settings.HOLD_REACTION.save(HoldReaction.WOW);
-        trayLists = 6;
+        trayKeys = new int[] {1, 2, 16, 4, 7, 8};
         int[] at = middleOf(photo);
         send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
         holdLongEnough();
@@ -511,7 +689,7 @@ public class ReactionHoldTest {
         send(event(MotionEvent.ACTION_UP, at[0], at[1]));
         root.removeView(tray);
 
-        trayLists = 0;
+        trayKeys = null;
         send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
         holdLongEnough();
         waitFor(1000);
@@ -522,13 +700,13 @@ public class ReactionHoldTest {
     @Test
     public void aLaterHoldStopsTheEarlierOnesClick() {
         Settings.HOLD_REACTION.save(HoldReaction.SAD);
-        trayLists = 0;
+        trayKeys = null;
         int[] at = middleOf(photo);
         send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
         holdLongEnough();
         send(event(MotionEvent.ACTION_UP, at[0], at[1]));
         // A tray from somewhere else shows before the hold's wait runs out.
-        trayLists = 7;
+        trayKeys = STOCK;
         bothSwitchesOff();
         send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
         showTray();
@@ -661,5 +839,129 @@ public class ReactionHoldTest {
         holdLongEnough();
         assertEquals(List.of("long"), like);
         send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+    }
+
+    /**
+     * One frame of the feed moving up by [dy], as a RecyclerView moves it: its rows shift, and the
+     * window tells its scroll listeners as it draws.
+     */
+    private void feedMoves(int dy) throws Exception {
+        for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).offsetTopAndBottom(-dy);
+        Method dispatch = ViewTreeObserver.class.getDeclaredMethod("dispatchOnScrollChanged");
+        dispatch.setAccessible(true);
+        dispatch.invoke(activity.getWindow().getDecorView().getViewTreeObserver());
+    }
+
+    /** A fling: a finger drags the feed up and lets go, and it goes on moving for a few frames. */
+    private void fling() throws Exception {
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        waitFor(16);
+        send(event(MotionEvent.ACTION_MOVE, at[0], at[1] - 100));
+        feedMoves(20);
+        waitFor(16);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1] - 150));
+        for (int frame = 0; frame < 5; frame++) {
+            waitFor(16);
+            feedMoves(10);
+        }
+    }
+
+    /**
+     * Ignore holds that stop a scroll (#657): a finger that comes down while the feed still moves
+     * stops it, and holding it there opens no reactions, neither through Hold a feed photo to react
+     * nor through Facebook's own long press on Like. Off, the hold reacts as it always did.
+     */
+    @Test
+    public void aHoldThatStopsTheMovingFeedOpensNoReactions() throws Exception {
+        assertFalse("Ignore holds that stop a scroll doesn't start off", Settings.SKIP_HOLD_THAT_STOPS_SCROLL.get());
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(true);
+        fling();
+        // A frame after the feed last moved, the finger comes down on the photo and stays.
+        waitFor(16);
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        assertTrue("the hold that stopped the feed opened the reactions: " + like, like.isEmpty());
+        assertTrue(statusLine(), statusLine().contains(StoppedListHold.FEED_HOLD + " 1"));
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+
+        // Facebook's own long press on Like, from a finger that stopped the feed on it.
+        fling();
+        waitFor(16);
+        int[] onLike = middleOf(likeButton);
+        send(event(MotionEvent.ACTION_DOWN, onLike[0], onLike[1]));
+        waitFor(ViewConfiguration.getLongPressTimeout());
+        likeButton.performLongClick();
+        assertEquals("Like's long press that stopped the feed opened the reactions", List.of(true), skipped);
+        send(event(MotionEvent.ACTION_UP, onLike[0], onLike[1]));
+
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(false);
+        like.clear();
+        skipped.clear();
+        fling();
+        waitFor(16);
+        at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        assertEquals("with the switch off the hold reacts as before", List.of("long"), like);
+        assertEquals(List.of(false), skipped);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+    }
+
+    /**
+     * A finger that comes down on the still feed and moves it before it rests there opens no
+     * reactions either, on the photo or on Like.
+     */
+    @Test
+    public void aHoldThatDraggedTheFeedBeforeItRestedOpensNoReactions() throws Exception {
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(true);
+        int[] at = middleOf(photo);
+        // A tap first, which starts the listening, and the feed is still long after it.
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+        waitFor(1000);
+
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        waitFor(16);
+        feedMoves(6);
+        holdLongEnough();
+        assertTrue("the hold that dragged the feed opened the reactions: " + like, like.isEmpty());
+        assertTrue(statusLine(), statusLine().contains(StoppedListHold.FEED_HOLD + " 1"));
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+        waitFor(1000);
+
+        int[] onLike = middleOf(likeButton);
+        send(event(MotionEvent.ACTION_DOWN, onLike[0], onLike[1]));
+        waitFor(16);
+        feedMoves(6);
+        waitFor(ViewConfiguration.getLongPressTimeout());
+        likeButton.performLongClick();
+        assertEquals("Like's long press after a drag opened the reactions", List.of(true), skipped);
+        send(event(MotionEvent.ACTION_UP, onLike[0], onLike[1]));
+    }
+
+    /** With the switch on, a hold on a feed that came to rest by itself reacts as it always did. */
+    @Test
+    public void aHoldOnTheFeedAtRestStillOpensTheReactions() throws Exception {
+        Settings.SKIP_HOLD_THAT_STOPS_SCROLL.save(true);
+        fling();
+        waitFor(500);
+        int[] at = middleOf(photo);
+        send(event(MotionEvent.ACTION_DOWN, at[0], at[1]));
+        holdLongEnough();
+        assertEquals("a hold on the resting feed reacts", List.of("long"), like);
+        assertEquals(List.of(false), skipped);
+        send(event(MotionEvent.ACTION_UP, at[0], at[1]));
+        waitFor(1000);
+
+        skipped.clear();
+        int[] onLike = middleOf(likeButton);
+        send(event(MotionEvent.ACTION_DOWN, onLike[0], onLike[1]));
+        waitFor(ViewConfiguration.getLongPressTimeout());
+        likeButton.performLongClick();
+        assertEquals("Like's long press on the resting feed was kept closed", List.of(false), skipped);
+        send(event(MotionEvent.ACTION_UP, onLike[0], onLike[1]));
+        assertFalse(statusLine(), statusLine().contains(StoppedListHold.FEED_HOLD));
     }
 }

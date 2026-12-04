@@ -1,3 +1,36 @@
+## [2.0.47.2](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.47.2) (2026-12-03)
+
+- Gỡ bản vá Biểu tượng tìm kiếm lấp lánh.
+
+## [2.0.47.1](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.47.1) (2026-12-03)
+
+- Bug fix.
+
+## [2.0.47](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.47) (2026-12-03)
+
+Hỗ trợ Zalo 26.11.01.
+
+- **Danh sách ghi âm** có bộ lọc cuộc gọi đến/đi và tìm theo tên, kể cả khi gõ không dấu. Màn ngoài gom bản ghi theo hội thoại, chạm để xổ danh sách. Màn trong có hai cột để chọn hội thoại và xem các bản ghi.
+- **Zen Setting** có bố cục hai cột trên màn trong. Công tắc **Giao diện Zalo mặc định** khôi phục giao diện gốc và tắt các tính năng có công tắc. Các tính năng luôn bật vẫn hoạt động.
+- **Avatar và thanh tab** có công tắc riêng. Thanh tiêu đề chat hiển thị avatar và nhãn phân loại, dùng bộ hiển thị avatar gốc của Zalo cho nhóm.
+- **Dock Zen mập mờ** sáng nhẹ hơn ở giao diện sáng. Chỉ báo Tin nhắn lấy số chưa đọc từ tab Tất cả và dock loại bỏ chấm đỏ ở Khám phá.
+
+## [2.0.46](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.46) (2026-12-03)
+
+- Bug fix.
+
+## [2.0.45](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.45) (2026-12-03)
+
+Hỗ trợ Zalo 26.11.01.
+
+- Ghi cuộc gọi video 1–1 thành MP4 có hình và tiếng. Video mặc định ghi thủ công. Chạm logo Zalo để bắt đầu hoặc dừng ghi thủ công trên cả cuộc gọi thoại và video. Có công tắc tự ghi riêng cho hai loại cuộc gọi.
+- Lưu bản ghi theo hội thoại. Khi lưu MP4 thất bại, Zen thử lưu âm thanh và loại các đoạn đã tạm dừng.
+- Danh sách ghi âm hiển thị icon camera cạnh IN/OUT, có nền bo góc đồng màu. Mở MP4 bằng nút Phát và quay lại danh sách bằng Back. Căn giữa nút quay lại và Phát/Tạm dừng. Hộp xác nhận xóa có góc bo, viền mờ và màu theo giao diện.
+- Ba nút khôi phục phông chữ và âm thanh dùng cùng nền với hàng tương ứng trong Zen Setting.
+- Nhấn giữ avatar trong Tin nhắn để chọn GIF, chọn ảnh động có sẵn hoặc dùng lại avatar Zalo. Popup có icon, viền liền qua mũi tên và đổi hướng khi mở phía trên. Tên cạnh avatar dùng 22 sp và độ đậm 850 trên Android 9 trở lên.
+- Dock Liquid Glass đồng bộ thứ tự icon, kích thước và hiệu ứng chỉ báo với Blur nhẹ. Các lớp Liquid Glass dùng chung bảng chỉnh độ mờ, khúc xạ, độ phủ màu và ánh cầu vồng.
+- Tab phân loại có bảng 8 màu mới, áp dụng cho gạch chân và nhãn hội thoại của Zen.
+
 ## [2.0.43](https://github.com/MrZen287/zensetting-patches/releases/tag/v2.0.43) (2026-12-02)
 
 - Tách giao diện thanh tab và dock giữa Blur nhẹ và Liquid Glass. Dock hiển thị icon căn giữa.

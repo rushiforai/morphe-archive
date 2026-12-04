@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.shared.readsMobileConfig
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -37,15 +36,19 @@ import java.io.File
 class TrayPagingFixtureTest {
     /** The tile handler, its tile method and the placeholder tile's leaving method, per build and then by the bundle's ABI. */
     private val expected = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to listOf("LX/02uq;", "JTD", "LX/04jS;->KF3"),
             "armeabi-v7a" to listOf("LX/02uq;", "JTD", "LX/04jS;->KF3"),
             "arm64-v8a-minapi28-storeless" to listOf("LX/02vm;", "JU0", "LX/04oc;->KFe"),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to listOf("LX/02mg;", "JuN", "LX/04Jg;->KhI")),
     )
 
-    /** The placeholder-load flag the handler reads on 588, both ABIs (587's was 0x101029600042008, 586's 0x101029900041fab). */
-    private val flagKey = 0x101029200042059L
+    /** The placeholder-load flag the handler reads, per build (587's was 0x101029600042008, 586's 0x101029900041fab). */
+    private val flagKeys = mapOf(
+        "588.0.0.42.55" to 0x101029200042059L,
+        "589.0.0.103.55" to 0x101028d00042055L,
+    )
 
     private fun <T> Map<String, Map<String, T>>.pin(version: String, bundle: File): T =
         getValue(version)[bundle.name.substringAfter("-$version-").substringBefore(".apkm")]
@@ -68,7 +71,7 @@ class TrayPagingFixtureTest {
 
     @Test
     fun `each declared build's tray tile handler loads the next page for a placeholder on the extension's word`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertEquals("the declared builds", expected.keys, versions)
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -96,7 +99,7 @@ class TrayPagingFixtureTest {
                 val read = anchors.flagResult - 1
                 assertTrue("${bundle.name}: a MobileConfig boolean", readsMobileConfig(shown[read], "Z", helpers::get))
                 val key = shown.subList(0, read).mapNotNull(::literal).lastOrNull()
-                assertEquals("${bundle.name}: the placeholder-load flag", flagKey, key)
+                assertEquals("${bundle.name}: the placeholder-load flag", flagKeys.getValue(version), key)
                 val flagRegister = (shown[anchors.flagResult] as OneRegisterInstruction).registerA
                 val hiddenBody = body(anchors.hidden)
 

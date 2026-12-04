@@ -97,8 +97,21 @@ def clean_cmu(lo: str, bn: str) -> str:
         s = s[:-4] + "ওয়ান"
     if lo.endswith("ted") and s.endswith("টিড"):
         s = s[:-3] + "টেড"
+    elif lo.endswith("ted") and s.endswith("্টড"):
+        s = s[:-1] + "েড"
     elif lo.endswith("ded") and s.endswith("ডিড"):
         s = s[:-3] + "ডেড"
+    elif lo.endswith("ded") and s.endswith("্ডড"):
+        s = s[:-1] + "েড"
+    if (lo.endswith(("tion", "tions", "sion", "sions")) and "শান" in s):
+        s = s.replace("শান", "শন")
+    if lo.endswith("y") and s.endswith("ী") and lo in {
+        "february", "january", "dictionary", "company", "battery", "gallery",
+        "memory", "factory", "category", "history", "industry", "security",
+        "quality", "community", "university", "library", "diary", "story",
+        "energy", "technology", "policy", "country", "party", "copy", "referee",
+    }:
+        s = s[:-1] + "ি"
     if lo.endswith(("nce", "nse")) and s.endswith("নস"):
         s = s[:-2] + "ন্স"
     if lo.endswith(("ear", "eer")) and s.endswith("ির"):
@@ -112,9 +125,18 @@ def clean_cmu(lo: str, bn: str) -> str:
         s = s[:-2] + "জেস"
     elif s.endswith("সজ") and lo.endswith("ses"):
         s = s[:-2] + "সেস"
-    if (lo.endswith("s") and not lo.endswith(("ss", "se", "ze", "ge", "ays", "eys", "oys"))
+    if (lo.endswith("s") and not lo.endswith(("ss", "se", "ze", "ge", "ges", "ays", "eys", "oys"))
+            and s.endswith("র্জ") and len(s) >= 3):
+        s = s[:-1] + "স"
+    if (lo.endswith("s") and not lo.endswith(("ss", "se", "ze", "ge", "ges", "ays", "eys", "oys"))
             and s.endswith("জ") and len(s) >= 2 and s[-2] in "ডংনমলবগরভদটকপ"):
         s = s[:-1] + "স"
+    if lo.startswith("number") and "নামবার" in s:
+        s = s.replace("নামবার", "নাম্বার")
+    if lo.endswith("ped") and s.endswith("প্ট"):
+        s = s[:-1] + "ড"
+    elif lo.endswith("ked") and s.endswith("ক্ট"):
+        s = s[:-1] + "ড"
     return s
 
 
@@ -209,6 +231,10 @@ def main():
     def bn_init_group(s: str) -> str:
         if not s:
             return ""
+        if s.startswith(("\u09a1\u09bc", "\u09a2\u09bc")):
+            return "R"
+        if s.startswith("\u09af\u09bc"):
+            return "V"
         c = s[0]
         if c in "কখগঘ":
             return "K"
@@ -313,7 +339,7 @@ def main():
                 "mal", "pal", "sal", "tal", "hal", "lal", "chal", "dal", "bhat", "hat", "sat",
                 "mat", "pat", "bat", "kat", "gat", "nat", "tat", "rat", "kom", "dom", "jom",
                 "nom", "rom", "som", "tom", "bor", "cor", "dor", "gor", "hor", "jor", "kor",
-                "mor", "nor", "por", "sor", "tor", "age", "ore", "are", "ore", "hobe", "ache",
+                "mor", "nor", "por", "sor", "tor", "age", "ore", "hobe", "ache",
                 "chilo", "koro", "bolo", "cholo", "dekho", "shono", "khao", "jao", "dao", "nao"}
 
     loan_final = {}
@@ -342,21 +368,113 @@ def main():
         if chosen is not None:
             loan_final[w] = chosen
 
+    LOAN_OVERRIDES = {
+        "allah": "আল্লাহ",
+        "not": "নট",
+        "are": "আর",
+        "hundred": "হান্ড্রেড",
+        "thousand": "থাউজ্যান্ড",
+        "million": "মিলিয়ন",
+        "typed": "টাইপড",
+        "numbers": "নাম্বারস",
+        "number": "নাম্বার",
+        "accurately": "অ্যাকিউরেটলি",
+        "accurate": "অ্যাকিউরেট",
+        "fluency": "ফ্লুয়েন্সি",
+        "more": "মোর",
+        "four": "ফোর",
+        "even": "ইভেন",
+        "support": "সাপোর্ট",
+        "supports": "সাপোর্টস",
+        "supported": "সাপোর্টেড",
+        "onto": "অনটু",
+        "output": "আউটপুট",
+        "outputs": "আউটপুটস",
+        "use": "ইউজ",
+        "rambler": "রাম্বলার",
+        "ramblers": "রাম্বলারস",
+        "keyboard": "কিবোর্ড",
+        "keyboards": "কিবোর্ডস",
+        "profile": "প্রোফাইল",
+        "career": "ক্যারিয়ার",
+        "target": "টার্গেট",
+        "star": "স্টার",
+        "stars": "স্টারস",
+        "block": "ব্লক",
+        "mix": "মিক্স",
+        "pronunciation": "প্রোনাউন্সিয়েশন",
+        "interesting": "ইন্টারেস্টিং",
+        "interestingly": "ইন্টারেস্টিংলি",
+        "proper": "প্রপার",
+        "properly": "প্রপারলি",
+        "percent": "পার্সেন্ট",
+        "percentage": "পার্সেন্টেজ",
+        "solution": "সল্যুশন",
+        "solutions": "সল্যুশনস",
+        "appropriate": "অ্যাপ্রোপ্রিয়েট",
+        "excellent": "এক্সিলেন্ট",
+        "age": "এজ",
+    }
+    loan_final.update(LOAN_OVERRIDES)
+
     print(f"Loanword table built: total={len(loan_final)} (Aksharantar={ak_used}, CleanedCMU={cmu_used})", flush=True)
 
     # 2. Build 25,000+ Shift-Free Colloquial Banglish -> Bangla Academy Bengali Dictionary
-    # Strictly targets valid_bn words, excludes all top-15k English words and GboardRamblerEnglishWords!
+    # Strictly targets valid_bn words, excludes all top-18k English words and GboardRamblerEnglishWords!
+    ROM_INIT_GROUPS = {
+        "a": {"V"}, "e": {"V"}, "i": {"V"}, "o": {"V"}, "u": {"V"}, "y": {"V", "C"},
+        "k": {"K"}, "q": {"K"}, "g": {"K"},
+        "c": {"K", "C", "S"},
+        "j": {"C"}, "z": {"C"},
+        "t": {"T"}, "d": {"T"},
+        "p": {"P"}, "f": {"P"}, "b": {"P"}, "v": {"P"},
+        "m": {"M"}, "n": {"N"}, "r": {"R"}, "l": {"L"},
+        "s": {"S"}, "h": {"H"},
+        "w": {"V", "P", "H"},
+        "x": {"V", "K", "C", "S"},
+    }
+
     banglish_scored = []
     for rom, cnt in ak_raw.items():
         if len(rom) < 2 or rom in en_dict or (rom in en_rank and en_rank[rom] <= 18000):
             continue
+        expected_init = ROM_INIT_GROUPS.get(rom[0])
+        has_plain_r = "r" in rom and "rh" not in rom and "d" not in rom
         valid_cands = []
         for n, wt in cnt.items():
             if n not in valid_bn:
                 continue
+            if len(rom) >= 5 and len(n) < len(rom) * 0.45:
+                continue
+            if len(rom) <= 5 and len(n) > len(rom) + 3:
+                continue
+            if expected_init and bn_init_group(n) not in expected_init:
+                continue
+            # Morphological final-segment consistency guards (kills onek->অনেকের, ashepashe->আশেপাশের, ajk->আজকাল, etc.)
+            if n.endswith(("ের", "দের", "টার", "টির", "গুলোর", "গুলার")) and not rom.endswith("r"):
+                continue
+            if n.endswith("\u09a1\u09bc") and "r" not in rom and "d" not in rom:
+                continue
+            if n.endswith("র") and not rom.endswith(("r", "ro", "re", "ri", "ra", "ru")):
+                continue
+            if n.endswith(("টা", "টি")) and not rom.endswith(("ta", "ti", "t", "to", "te")):
+                continue
+            if n.endswith(("গুলো", "গুলা")) and not rom.endswith(("gulo", "gula", "lo", "la")):
+                continue
+            if n.endswith("কে") and not rom.endswith(("ke", "k", "ka", "ki", "ko")):
+                continue
+            if n.endswith("তে") and not rom.endswith(("te", "t", "ta", "ti", "to")):
+                continue
+            if n.endswith("কাল") and not rom.endswith(("kal", "kaal")):
+                continue
             r = bn_rank.get(n, 999999)
             sc = wt * 20 + (max(1, 50 - r // 1000) if r < 50000 else 0)
-            # Prefer colloquial/modern verb forms and avoid rare Sanskrit collisions when rank is similar
+            if len(rom) >= 4 and rom.endswith("a") and n.endswith(("া", "আ", "য়া")):
+                sc += 45
+            if rom.endswith("o") and n.endswith("\u09cb"):
+                sc += 35
+            if has_plain_r and "\u09a1\u09bc" not in n and "র" in n:
+                sc += 30
             valid_cands.append((n, sc, r))
         if not valid_cands:
             continue
@@ -368,6 +486,82 @@ def main():
     banglish_scored.sort()
     # Cap at top 25,000 most useful spoken Shift-free Banglish words so APK stays tiny & load is <20ms!
     banglish_final = {rom: nat for _, _, rom, nat in banglish_scored[:25000]}
+    BANGLISH_OVERRIDES = {
+        "pare": "পারে",
+        "paare": "পারে",
+        "lekha": "লেখা",
+        "lekhar": "লেখার",
+        "lekhe": "লেখে",
+        "sobsomoy": "সবসময়",
+        "sabsamoy": "সবসময়",
+        "sabsamai": "সবসময়",
+        "sabsamoi": "সবসময়",
+        "sabsomai": "সবসময়",
+        "shobsomoy": "সবসময়",
+        "sab": "সব",
+        "sob": "সব",
+        "shob": "সব",
+        "lokjon": "লোকজন",
+        "lokzon": "লোকজন",
+        "likhchilam": "লিখছিলাম",
+        "likhechilam": "লিখেছিলাম",
+        "likhtesi": "লিখতেছি",
+        "likhtechi": "লিখতেছি",
+        "likhchi": "লিখছি",
+        "likhsi": "লিখছি",
+        "likhlam": "লিখলাম",
+        "jono": "জন্য",
+        "jonno": "জন্য",
+        "jonne": "জন্যে",
+        "banan": "বানান",
+        "bananta": "বানানটা",
+        "paishi": "পাইছি",
+        "paisi": "পাইছি",
+        "peyechi": "পেয়েছি",
+        "asha": "আসা",
+        "ashbe": "আসবে",
+        "asbe": "আসবে",
+        "ante": "আনতে",
+        "mishaye": "মিশায়ে",
+        "mishay": "মিশায়",
+        "bujhos": "বুঝস",
+        "allahr": "আল্লাহর",
+        "ramlar": "রাম্বলার",
+        "ramlarer": "রাম্বলারের",
+        "chagol": "ছাগল",
+        "boroboro": "বড়বড়",
+        "armodhe": "এরমধ্যে",
+        "bollybud": "বলিউড",
+        "bollywood": "বলিউড",
+        "etate": "এটাতে",
+        "otate": "ওটাতে",
+        "setate": "সেটাতে",
+        "shetate": "সেটাতে",
+        "naam": "নাম",
+        "naame": "নামে",
+        "namey": "নামে",
+        "onek": "অনেক",
+        "ajk": "আজকে",
+        "koro": "করো",
+        "bolo": "বলো",
+        "boso": "বসো",
+        "acho": "আছো",
+        "eshecho": "এসেছো",
+        "korecho": "করেছো",
+        "bolecho": "বলেছো",
+        "gecho": "গেছো",
+        "pathaiyechi": "পাঠিয়েছি",
+        "pathaichi": "পাঠাইছি",
+        "shono": "শোনো",
+        "dekho": "দেখো",
+        "rakho": "রাখো",
+        "thako": "থাকো",
+        "jano": "জানো",
+        "cheno": "চেনো",
+        "ashepashe": "আশেপাশে",
+        "kholo": "খোলো",
+    }
+    banglish_final.update(BANGLISH_OVERRIDES)
     print(f"Banglish table built: total={len(banglish_final)} (from {len(banglish_scored)} valid candidates)", flush=True)
 
     # Emit compact Java data files

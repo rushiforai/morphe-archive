@@ -139,32 +139,37 @@ private fun BytecodePatchContext.modifierFactoriesFeeding(
     return found.distinctBy { it.descriptor }
 }
 
-private val MOVE_OBJECT = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+internal val MOVE_OBJECT = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 private val INVOKE_STATIC = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 
 /**
  * ComposeBridge.padding: `Modifier.padding(PaddingValues)`, as X pads its own notice in place
- * of an unavailable timeline row. [rowLayouts] take the row's PaddingValues.
+ * of an unavailable timeline row. [rowLayouts] take the row's PaddingValues, or from X 12.46
+ * on, some take the PaddingValues interface and others its implementation.
  */
 private fun BytecodePatchContext.writePadding(notice: Method, rowLayouts: List<Method>) {
     val paddingTypes = rowLayouts.map { layout -> layout.parameterTypes.map(CharSequence::toString).firstOrNull { it.startsWith(LAYOUT_PACKAGE) } }
-    val paddingValues = paddingTypes.distinct().singleOrNull()
-        ?: throw PatchException("Post layouts take different layout parameters: $paddingTypes")
+    val distinct = paddingTypes.distinct()
+    val paddingValues = distinct.singleOrNull { candidate ->
+        candidate != null && distinct.all { it == candidate || it != null && candidate in classDefBy(it).interfaces }
+    } ?: throw PatchException("Post layouts take different layout parameters: $paddingTypes")
     val accepted = classDefBy(paddingValues).interfaces + paddingValues
     val factories = mutableListOf<MethodReference>()
     classDefForEach { classDef ->
         classDef.methods.forEach { method ->
             val calls = method.implementation?.instructions?.any { it.methodRef?.descriptor == notice.descriptor } == true
-            if (calls) factories += modifierFactoriesFeeding(method, notice) { types -> types.size == 2 && types[0] == MODIFIER && types[1] in accepted }
+            if (calls) factories += modifierFactoriesFeeding(method, notice) { types -> types.size == 2 && MODIFIER in types && types.any { it in accepted } }
         }
     }
     val padding = factories.distinctBy { it.descriptor }.single("Modifier.padding(PaddingValues) before the notice")
+    // R8 moves the PaddingValues first in X 12.46.
+    val modifierFirst = padding.parameterTypes[0].toString() == MODIFIER
     replaceStub(
         BRIDGE_CLASS, "padding", 0,
         """
         check-cast p0, $MODIFIER
-        check-cast p1, ${padding.parameterTypes[1]}
-        invoke-static { p0, p1 }, ${padding.descriptor}
+        check-cast p1, ${padding.parameterTypes[if (modifierFirst) 1 else 0]}
+        invoke-static { ${if (modifierFirst) "p0, p1" else "p1, p0"} }, ${padding.descriptor}
         move-result-object p0
         return-object p0
         """,

@@ -1,0 +1,468 @@
+## [0.1.27](https://github.com/desumax/visual-settings-editor/compare/v0.1.26...v0.1.27) (2026-12-04)
+
+### ✨ New Features
+
+* cards open more cheaply on slower devices, following the automatic glass level ([12711cb](https://github.com/desumax/visual-settings-editor/commit/12711cb17fafdaa2212aaf78b541be270e6328a2))
+* Glass toggles, pills and buttons follow a pressed finger as the tabs do; a button's glass leans after the drag ([3bdec55](https://github.com/desumax/visual-settings-editor/commit/3bdec55f238a9ce50525c1e45c762b823f7688de))
+* the Glass level is chosen by the phone's graphics chip: budget phones start lighter, flagships keep Full Glass ([1f982d7](https://github.com/desumax/visual-settings-editor/commit/1f982d7fb9ca16abc2bea87071ef7f8dec94d677))
+
+### 🔧 Improvements
+
+* Glass presses use about half the work and a quarter of the drawing, and look the same ([16037d7](https://github.com/desumax/visual-settings-editor/commit/16037d745cffe97fbdbfc808815171b64f415ef6))
+
+### 🐛 Bug Fixes
+
+* a card whose description gets longer grows to its whole height in one motion, so App name's Custom opens without a hitch at the end ([058003e](https://github.com/desumax/visual-settings-editor/commit/058003e4a2925cbfa97ad7c3c0ec628e370155d8))
+* a card's screen gets its glass before it grows, never in the middle of the growth ([3f353ab](https://github.com/desumax/visual-settings-editor/commit/3f353ab46e960445faa8f6a9c61f9557f41ea2dc))
+* a card's tap lays out only the first page of its screen; the rest is drawn when the growth ends ([85261a2](https://github.com/desumax/visual-settings-editor/commit/85261a25fb2b2dfc54b641e97ab3ea172972eb4b))
+* a growing card's corners go square on time even after a slow frame ([8f4a729](https://github.com/desumax/visual-settings-editor/commit/8f4a729c14bc36ad4aa10faf459a66d79a1cee78))
+* a growing card's corners go square once it reaches the screen's width, so the preview's top corners no longer flash ([b8b52d7](https://github.com/desumax/visual-settings-editor/commit/b8b52d716a6bc5fdcce400582ce99b4e11911ac6))
+* a newly opened screen shows its open sub-options at once instead of unfolding them while the card grows ([20c52f1](https://github.com/desumax/visual-settings-editor/commit/20c52f10d17fad1eacb328d196d0dd9976dca487))
+* cards grow open with half the drawing work: the card's shape is cut by sliding clips, nothing is stretched ([45c6390](https://github.com/desumax/visual-settings-editor/commit/45c6390dc279ed2ef3bc8d47e37d40d66282dd20))
+* Morphe 2.5's new settings sections keep every setting where the editor shows it; catalogue from Morphe 2.5.0-dev.11 ([fd78c8f](https://github.com/desumax/visual-settings-editor/commit/fd78c8f012e9f53ccf2a60c0353b05d5f8823c92))
+* picking the list parts drawn after a card's growth no longer lays the page out again for each part ([75eb6ae](https://github.com/desumax/visual-settings-editor/commit/75eb6aec4a50be94853a2226ea0114d2dbc4db87))
+* settings that a missing patch does part of now say so (Movies section without Hide ads) ([a0c2ae5](https://github.com/desumax/visual-settings-editor/commit/a0c2ae5f041667223ae2b3dd61adac5fcd7a754b))
+* the glass press maps are made a few at a time while the page is idle, not in one long task ([fced845](https://github.com/desumax/visual-settings-editor/commit/fced845a23a127057de45712e280040da92c9a94))
+* the list below the first screen is drawn once a card's growth ends, not during it ([c95da11](https://github.com/desumax/visual-settings-editor/commit/c95da11ad32fc53269df4092be390f3cdf037df6))
+* the main menu is no longer drawn again after every card open when only its current card changed ([33120df](https://github.com/desumax/visual-settings-editor/commit/33120df31a53828dd741abbb01cdfad2a11550b9))
+* Time adjustment step's wheel no longer saves 0: a wheel's value Morphe refuses is refused with its message, as a typed one is ([25df209](https://github.com/desumax/visual-settings-editor/commit/25df209c295741ad56810a79b43a9932a96abf71))
+* values Morphe's own rows refuse are refused in the redesign too, with Morphe's message (Time adjustment step, SponsorBlock API URL and user ID, colours, font and thumb files) ([a429e0c](https://github.com/desumax/visual-settings-editor/commit/a429e0cccd543e5f39ba2f6ba8013584c760f482))
+
+## [0.1.26](https://github.com/desumax/visual-settings-editor/compare/v0.1.25...v0.1.26) (2026-12-02)
+
+### ✨ New Features
+
+* App icon, Notification icon, Ungroup notifications, Force animations and Search within playlist previews; App icon lists every icon for your YouTube version ([aa5146a](https://github.com/desumax/visual-settings-editor/commit/aa5146a500a3e8c95ac518800a692cee91128f66))
+* App refresh rate offers Default and the phone's refresh rates as choices in the preview, as on the phone ([b89ecaf](https://github.com/desumax/visual-settings-editor/commit/b89ecafd4b9648a8fd9c7a217b92d45ac39c5554))
+* car display settings are animated on a car screen and a monitor, and a setting unlocked by any of several settings sits below the last of them (Use on any external display) ([4fe29ea](https://github.com/desumax/visual-settings-editor/commit/4fe29eab3406c6d57f83820c20ca563a5eaa7b2a))
+* cards like App icon ask their warning only when you leave the card, not on every choice ([0bfe343](https://github.com/desumax/visual-settings-editor/commit/0bfe3437be398311b5e9bc5e1ed51f077784a610))
+* Continue watching on startup has its animation, and a new setting with an animation no longer says Preview unsupported yet ([23b9aa9](https://github.com/desumax/visual-settings-editor/commit/23b9aa92e870a9660561c04b33482820e7d77906))
+* Docked miniplayer has its animation, and the minimal bar miniplayer floats off the navigation bar and the sides when not docked ([66ab602](https://github.com/desumax/visual-settings-editor/commit/66ab602ba2abafe767cb267a400fb9602aa8d67e))
+* Glass in light mode has clearer contrast, and every toggle, pill and button in Glass carries a soft shading that moves with the picked one ([2be6419](https://github.com/desumax/visual-settings-editor/commit/2be6419feaa860fbc754a675bab16fae205499e4))
+* Glass sub-settings pills press like buttons, the value wheel splits red and blue while turning, dropdown pills swell 7.5 px ([783acc4](https://github.com/desumax/visual-settings-editor/commit/783acc4b29f15fd08c9d2ca3316d79ca386c6165))
+* Glass value wheel bends its numbers 10% more with a softer colour split ([1707526](https://github.com/desumax/visual-settings-editor/commit/17075265eba03eb5c7571e64e0a92b8f3f71ebd5))
+* Glass value wheel bends its numbers another 10% with a 30% softer colour split ([9a07fef](https://github.com/desumax/visual-settings-editor/commit/9a07fefa2763c2f253827d92363d8beb05687c19))
+* Glass value wheel pulls its numbers further into the pill's edges, also on a slow turn ([344a065](https://github.com/desumax/visual-settings-editor/commit/344a065d225cdd245aaa13006fd9c45e4c595791))
+* Glass value wheel warps its numbers more while turning ([8ef933f](https://github.com/desumax/visual-settings-editor/commit/8ef933f0bc1aa19438340de458c53879efecf8ce))
+* Glass value wheel's colour split another 30% softer ([860e008](https://github.com/desumax/visual-settings-editor/commit/860e0083c31949d945e30ff5b913a4933d24ed76))
+* Hide status bar in tabletop mode, Enable gradient loading screen and Fix status bar covering the top bars are animated, and Startup animation opens the app on both phones together ([718a708](https://github.com/desumax/visual-settings-editor/commit/718a708e72be9aa27ffcabcb99412b8a2b53e3f2))
+* Series Tracker's switches are animated from Morphe's code, Backup and restore and Mark episodes watched open Morphe's sheets and need Series tracking on as in Morphe ([e9bd10f](https://github.com/desumax/visual-settings-editor/commit/e9bd10ffd1506984088ba137143c8b3c9f59e032))
+* settings list follows Morphe 2.5.0-dev.9: Disable Home button feed refresh, Restore old playlist button, Hide disabled Comments button, Disable collapsing of replies, Disable miniplayer moving on scroll and Snap to nearest side ([3b4b3a4](https://github.com/desumax/visual-settings-editor/commit/3b4b3a4dfe64e9ed58afb029d69597af370c672e))
+* settings Morphe added that are not reviewed yet are pinned to the top of their screen under New settings ([382dfcc](https://github.com/desumax/visual-settings-editor/commit/382dfcc5bfc4656dd78e55a8e43e407997bec78f))
+* the Glass design's tabs, toggles, option pills, Original / Morphe, Settings design and top bar buttons answer a press with liquid glass that bends and colour-splits the words under it ([bd3c0b5](https://github.com/desumax/visual-settings-editor/commit/bd3c0b59a4a3ab23757c4e55dd06a2dbc92db2b3))
+* the speed swipe animation fills the bar as Morphe does, so Speed swipe sensitivity changes how far it fills ([f981eb3](https://github.com/desumax/visual-settings-editor/commit/f981eb30b3267ebcf8a65402a9170a90043ef4f2))
+* the top bar comes back with a swipe down on the live preview, not when scrolling up the settings list ([864a4fd](https://github.com/desumax/visual-settings-editor/commit/864a4fdd8bd224a7aadf50c6c5cf88733349e628))
+
+### 🐛 Bug Fixes
+
+* a choice marked New keeps its name centred in its pill, with the New tag under it ([f703b4a](https://github.com/desumax/visual-settings-editor/commit/f703b4a533dc9ef0ba3c0bc138f1b3580076e6a6))
+* a Glass switch's thumb lands without a one-pixel flick at the end of its glide ([f924fe5](https://github.com/desumax/visual-settings-editor/commit/f924fe54b92e9e5da010b2e7aae7dd8e55a5c721))
+* a part that flashes while it moves keeps moving, so App name's Custom story ends without a hitch ([fbec778](https://github.com/desumax/visual-settings-editor/commit/fbec778551baa62f4f6b1e35b455c03ffe4223ca))
+* a picked option's words keep their plain colour until the moving colour reaches them (all option pills) ([4b09784](https://github.com/desumax/visual-settings-editor/commit/4b09784dc3e476329c051eefcf5d089a159e8c71))
+* a tall colour picker that rises over the preview leaves the preview bright; checks follow round 14's changes ([4f7f80a](https://github.com/desumax/visual-settings-editor/commit/4f7f80aef91c30774129d7901e2c02cc1ace4384))
+* App name has a story (Custom types your own name in), App icon shows a bigger icon on the top of the home screen, and a list opens with the tap in the app ([305c30e](https://github.com/desumax/visual-settings-editor/commit/305c30edc900e80b35327bbf62f20e357adc9786))
+* App refresh rate in the preview offers Default and the refresh rate of the screen it runs on, not a fixed list ([5224d93](https://github.com/desumax/visual-settings-editor/commit/5224d93a90f8d43306996681be9e6bfe1ce2ae71))
+* area boxes hang on a tree line and their toggles keep the usual size ([add201c](https://github.com/desumax/visual-settings-editor/commit/add201cf03ec3765a18009fc67792ec64c9f46f2))
+* Change it here goes to the setting a card's own description says it needs (Glass miniplayer: Glass navigation bar) ([3b27e8b](https://github.com/desumax/visual-settings-editor/commit/3b27e8b14f06a7f8712e2934295b354fc1dcab98))
+* changing a swipe gesture no longer flashes the list or cuts its animation short when Morphe's answer arrives ([85f6804](https://github.com/desumax/visual-settings-editor/commit/85f6804b042bf116f4a4cfe8c464b950a07fad29))
+* every value wheel moves the preview while it turns, including the open-ended ones like Tap and hold playback speed ([0175880](https://github.com/desumax/visual-settings-editor/commit/01758806d504e169ba666664103d177082987658))
+* flying comment previews: Premiere badges are readable, Comments that would overlap shows the overlap, messages sit under landscape phone pairs, and portrait phones that show only their player are cut under it ([3e0bdcc](https://github.com/desumax/visual-settings-editor/commit/3e0bdcc172da5b747c4136d71379da2f6d608fa9))
+* Glass cards, descriptions and toggles stand out in long lists such as Miscellaneous ([461347a](https://github.com/desumax/visual-settings-editor/commit/461347a11313ca0a428589d11d5b4f5c14db1687))
+* Glass light cards stand out from the list; Docked miniplayer no longer starts over on every toggle; App name shows 3 columns and Custom says it needs a name given while patching; hidden parts leave sooner after the tap ([c55159b](https://github.com/desumax/visual-settings-editor/commit/c55159b49f2d7c27fbd44963160a6ee2599f09ce))
+* Glass miniplayer turns the minimal bars into Morphe's glass (with the glass navigation bar), and Auto captions visibility's Default no longer says Preview unsupported yet ([1a7b3fc](https://github.com/desumax/visual-settings-editor/commit/1a7b3fcc7bc0a7670355ca5b5b82175348518642))
+* Glass navigation bar edge and bottom margin sit with the other glass navigation bar settings instead of App look ([ab70673](https://github.com/desumax/visual-settings-editor/commit/ab70673a5ecfb63b390dfc4b576caa3dbfeec061))
+* Glass value wheel's bend eases into the resting number instead of snapping off ([238c953](https://github.com/desumax/visual-settings-editor/commit/238c953caeb9b6c2f5c3ce8d658d7dce7cef099d))
+* Glass wheels keep their numbers while they turn; Glass navigation bar edge and bottom margin show in the preview and change it live ([2a1e166](https://github.com/desumax/visual-settings-editor/commit/2a1e1661a8fe67d41124beac7170587bf6d85248))
+* in the Glass design a hold on the tabs slides the glass and scrolls the row at its ends instead of picking a tab up (no outline left behind), the dropdown pill swells evenly, and the unlock doors split red and blue like the liquid glass ([813aa81](https://github.com/desumax/visual-settings-editor/commit/813aa8127652fd9e3e05e40e2bfd379b89a1a5c8))
+* Keep player below display cutout's video moves as a style change, so both phones read as different ([e14c2bb](https://github.com/desumax/visual-settings-editor/commit/e14c2bb447d6f9ece8194ebe7aed4dc9ed73710f))
+* pressing a name under Comments carousel filter or Channel tab filter marks that page or tab in the preview ([cc95161](https://github.com/desumax/visual-settings-editor/commit/cc951615b553f1a4e3d2ebe952cc3b30f4fcf78f))
+* Search within channel: the hand sits a little lower and to the left, and the video list no longer pulses row by row as it comes in (any list that fades in row by row) ([7d05782](https://github.com/desumax/visual-settings-editor/commit/7d0578218f445fca13bfa6dad7ba37150cd787a3))
+* Settings menu filter lists the items Morphe found on YouTube's settings screen instead of asking you to open it first ([c318a2a](https://github.com/desumax/visual-settings-editor/commit/c318a2a7c907cd67006f5561bfc874814038b13e))
+* settings of Morphe's new sub-screens (Hold gesture, Casting, Ghost mode, Glass menus, Duration and View count filters, Return YouTube Username) sit with their Morphe screen instead of Miscellaneous ([e62c09c](https://github.com/desumax/visual-settings-editor/commit/e62c09ce8e091dd88794a9d5f8c1391623d13697))
+* six stories follow Max's review: Search comments, Select text of descriptions and posts, Copy video title, Don't remember loop video, Widen playlist drag handles, Enable navigation bar animations ([0431e3e](https://github.com/desumax/visual-settings-editor/commit/0431e3e1bf028e298a013835b013ee96930c0a64))
+* Speed swipe shows the speed as Morphe writes it, colour picker never squashes, text boxes open in one motion; status bar, tabletop and Series stories follow Morphe ([921fcb2](https://github.com/desumax/visual-settings-editor/commit/921fcb2d7da4e13f2d21c718cb6f5b1cfcc023fd))
+* speed swipes run up to 8x and fill the bar; hidden parts go at once in every story; Keep player below display cutout is animated; App names fit their column; "Take me" lands its target high and brings you back ([dd475b5](https://github.com/desumax/visual-settings-editor/commit/dd475b57863205a52f1bfd856f4ce09b89c20d93))
+* Swipe overlay text size is locked while the overlay style is the minimal circle, which shows no text ([c8fadc9](https://github.com/desumax/visual-settings-editor/commit/c8fadc94decc672c0dab1e152235febd13b76b72))
+* switching tabs is lighter, with the tab colour change worked out in one pass and the glass lens prepared in advance ([f41ad17](https://github.com/desumax/visual-settings-editor/commit/f41ad17cb265036e9a89a5f0875a095f69b504a3))
+* tab labels and icons no longer vanish for a moment when the glass lens starts ([cb7b3c2](https://github.com/desumax/visual-settings-editor/commit/cb7b3c2a3a270d4456e3b2ea9797450aa5586435))
+* tapping a setting on and off quickly no longer freezes the editor; the Glass design's liquid glass sets off from where it was, the tab glass is clearer, dropdown pills get the glass, Reset's glass plays whole and the colour split is 10% weaker ([06af550](https://github.com/desumax/visual-settings-editor/commit/06af550ae92e584866a4432e97913278c700d5b2))
+* text and buttons order dialogs move the preview while you edit them, and sit under the preview when the setting has a picture ([9b84e78](https://github.com/desumax/visual-settings-editor/commit/9b84e78abf0e2e6890b9df40376a89fe01d8eac9))
+* text boxes open the keyboard as their dialog opens, story phones keep light words in a light YouTube, Change foreground color opens the You page on both phones, and Spoof app version target opens on Morphe's 20.13.41 with a story of its own ([117e60e](https://github.com/desumax/visual-settings-editor/commit/117e60e2fda2e2d94a900a33749cde0675398aba))
+* the "Preview unsupported yet" toast goes away as soon as a choice or setting with a picture is picked ([46edd21](https://github.com/desumax/visual-settings-editor/commit/46edd21dde5b19ba141784fb9018b733755aca89))
+* the Glass design's liquid glass picks as the finger lifts, moves at a normal speed, keeps words sharp, lands on a toggle's sides and gives way when its control is covered ([5e493eb](https://github.com/desumax/visual-settings-editor/commit/5e493ebc0f45c5423e8798adadf89d939baade7d))
+* the preview's device pills sit in one even grid; a daily watcher opens a pull request when Morphe releases new settings ([4198ee0](https://github.com/desumax/visual-settings-editor/commit/4198ee0bb651d14de9a98a9eff75380ec9d54fd2))
+* the way back to an unlocked card after Take me can't be interrupted ([4a927b7](https://github.com/desumax/visual-settings-editor/commit/4a927b7e3efb578000497959820cf1388d75cddf))
+* the web preview lays out at the phone's width, so taps beside a button are no longer held for double-tap zoom ([c6e52df](https://github.com/desumax/visual-settings-editor/commit/c6e52dfe60ee722658f5c412c11b37eded77a975))
+* toggles and choices that unlock other settings keep their animation and glass effect on the phone (Custom playback speed menu, App refresh rate) ([7d90e4a](https://github.com/desumax/visual-settings-editor/commit/7d90e4a30952ca2817435292d4cea16bd7803050))
+
+## [0.1.25](https://github.com/desumax/visual-settings-editor/compare/v0.1.24...v0.1.25) (2026-12-02)
+
+### ✨ New Features
+
+* settings list follows Morphe 2.5.0-dev.8, new settings and choices carry a green New tag and say "Preview unsupported yet"; text boxes sit on the keyboard's top edge and go back down when it closes; Settings menu filter opens in the editor's design; fix choices that lost their glide on a busy phone; the Controls tray pill no longer lights up the whole preview; Custom font file names what it needs; Settings search history no longer wraps on the phone; colour pickers no longer open cut off ([1bb59a5](https://github.com/desumax/visual-settings-editor/commit/1bb59a5718825df30e68009ace19b4516edb4da1))
+
+### 🐛 Bug Fixes
+
+* cards open without the stutter, their round corners are drawn once and the menu waits until the screen has grown ([da863d9](https://github.com/desumax/visual-settings-editor/commit/da863d9a9f42d3916aa22beaa279dc8c1317a249))
+
+## [0.1.24](https://github.com/desumax/visual-settings-editor/compare/v0.1.23...v0.1.24) (2026-12-01)
+
+### ✨ New Features
+
+* channel whitelists take a pasted channel link or ID, and Fullscreen ads is outlined as a whole ad that fades away ([04a56a6](https://github.com/desumax/visual-settings-editor/commit/04a56a616097dac99224512aedadba9ac2eca5fd))
+* DeArrow's Time adjustment step has a story: the fine buttons move the picked frame by the step ([d80938b](https://github.com/desumax/visual-settings-editor/commit/d80938b5aae2f803acc14e377b20f6ebf8e0d9a9))
+* info rows such as Guidelines and Still video captures are plain notes between the cards, not setting cards ([ed9cc2c](https://github.com/desumax/visual-settings-editor/commit/ed9cc2c13df5f6683852426862cfb11d70a78d56))
+* Keyword filter works as on the phone and is animated: Keywords to hide unlocks with any keyword switch, Match whole words gets a toggle and a readable description, each switch has its story ([ded926b](https://github.com/desumax/visual-settings-editor/commit/ded926b1d1ba90d0a400eb81bd59dbc077b5faa9))
+* text settings such as API endpoint open their value in a popup grown from the box, and a dialog with a text field rides up under the top bar while typing ([671617a](https://github.com/desumax/visual-settings-editor/commit/671617af2e724f4cbc0a70b1d633d77769e1dd42))
+* the redesign follows YouTube's light or dark theme in every design, with its theme and accent colours ([c709721](https://github.com/desumax/visual-settings-editor/commit/c709721fc87d5234fba80f201e1d75fe15855951))
+* typing in a text box lifts its card above the keyboard, and Enter puts the keyboard away ([6c1e310](https://github.com/desumax/visual-settings-editor/commit/6c1e310628d2bd8ee0c75e7d13503edb812c72e0))
+
+### 🐛 Bug Fixes
+
+* a popup opened from a wide dropdown pill grows out of the pill instead of rising from the bottom ([0861518](https://github.com/desumax/visual-settings-editor/commit/0861518fc5b02dd9c370b5c5ab9d464de0534eda))
+* a setting that needs several others shows under the one that unlocks it last (DeepL API key under Translation provider) ([8241462](https://github.com/desumax/visual-settings-editor/commit/8241462183cdc3768cb0684a2205cb424aa3e513))
+* every home screen preview uses the one home screen drawn for Autoplay in background (Background play, Startup animation) ([0e5fe22](https://github.com/desumax/visual-settings-editor/commit/0e5fe22aa12ab2cfa3c5480f956559639dcef0df))
+* glass switches show a clear lens thumb that swells as it travels and settles back ([90d78e0](https://github.com/desumax/visual-settings-editor/commit/90d78e01f60a91ea9e945b708ef047a811037d0b))
+* in Glass, a setting unlocks behind a glass cover instead of a grey one ([df36f36](https://github.com/desumax/visual-settings-editor/commit/df36f361e17da66f1a70bb8f0cbd4bf89d96d1b8))
+* leaving a card, the top bar's old and new buttons take turns instead of fading over each other ([6e25a2f](https://github.com/desumax/visual-settings-editor/commit/6e25a2f88203901ae7b1058f480c1012814f5937))
+* main menu cards open smoothly, still growing out of the card's own outline ([40eadc5](https://github.com/desumax/visual-settings-editor/commit/40eadc5ef6d67df5452228ab34c75073cd96b313))
+* Open channel from live avatar presses the avatar itself; module and timer lists brought up to date ([8fe59cd](https://github.com/desumax/visual-settings-editor/commit/8fe59cdc7dca60983610a5c4a6115f0eedc2314b))
+* Playback in feeds changes its badges once the feed rests, and the Subscriptions keyword story keeps its avatars round ([679b7b4](https://github.com/desumax/visual-settings-editor/commit/679b7b450e39a45e283f0c3809ce49b294705817))
+* Playback in feeds moves to the feed's videos with a scrolling story, and Swap thumbnail queue actions gets its story ([31f0ed0](https://github.com/desumax/visual-settings-editor/commit/31f0ed04ef1389c385339fcf0f41bfb7231b19ce))
+* Search and Settings buttons keep their outline like Watch later, Reset buttons do nothing when there is nothing to reset, and the menu's Disable button works again ([576e0b2](https://github.com/desumax/visual-settings-editor/commit/576e0b2d8941fd95026291a110fe8e4f343c78a7))
+* search shows the titles and descriptions of the settings design in use ([6dd06a1](https://github.com/desumax/visual-settings-editor/commit/6dd06a15b3a655350fe1f801d4ad161ee95da8cc))
+* settings cards sit closer to the screen's sides, and sub-settings step in half as far ([9a701e3](https://github.com/desumax/visual-settings-editor/commit/9a701e3cce38c9451a907541a73c0cd5b1260a83))
+* smoother glass glides, selection fade, typo-tolerant search and clearer stories ([3d19132](https://github.com/desumax/visual-settings-editor/commit/3d191320cc6a38bb65549a7cbd110ab0a9e3904f))
+* Swap thumbnail queue actions shows what a tap on the queue button does on each side ([1786482](https://github.com/desumax/visual-settings-editor/commit/17864824c0a56901a8c6f283b38835fcd210f46b))
+* the item brought back on the Explore menu glows itself, picked hidden buttons pop in as before with an outline that keeps its shape, and round 6 fixes ([49eafe5](https://github.com/desumax/visual-settings-editor/commit/49eafe56c8d403e73039001f142b0d8884c22680))
+* the main menu's top bar keeps the search button on screen with large text; Disable redesign is now just Disable ([7d77247](https://github.com/desumax/visual-settings-editor/commit/7d77247ba2d6bcaf4cf660ae061d59d402aa69e6))
+* the Switches settings design has a glass version ([d3cddb4](https://github.com/desumax/visual-settings-editor/commit/d3cddb49e7783a02bbe0be162ad8277c7e23a8eb))
+* Translation style is animated, Comments that would overlap shows what Morphe does, comment sliders change live, Max refresh rate leaves the preview alone ([042b27a](https://github.com/desumax/visual-settings-editor/commit/042b27a682b7eceb1305fb61427a5c0e804ee498))
+
+## [0.1.23](https://github.com/desumax/visual-settings-editor/compare/v0.1.22...v0.1.23) (2026-12-01)
+
+### ✨ New Features
+
+* Deeper glass for tabs and pills, Default (160) in Volume steps, two-column toggles share room by name ([7da809b](https://github.com/desumax/visual-settings-editor/commit/7da809bc7007de9fdbaf360fe191eeb4405b58c8))
+* Disable redesign in the menu's top bar, Settings design row, card titles 20% larger ([4b20602](https://github.com/desumax/visual-settings-editor/commit/4b206027f7cd5e5ced4177c20b28d48d3bfe5c19))
+* list editor motion, Downloads among the You menu filter's toggles, Light blur as Morphe makes the light ([90683fb](https://github.com/desumax/visual-settings-editor/commit/90683fb8488770ec4bc9812175299913e367b0fe))
+* main menu fits every phone, Seekbar&Gestures, matching toggles, Morphe order when ungrouped ([defe4fc](https://github.com/desumax/visual-settings-editor/commit/defe4fc6de33885fdfc6bd369ce0e5789a426db8))
+* Reset under the switch's toggle; glass contained and stronger; story fixes ([5d269ce](https://github.com/desumax/visual-settings-editor/commit/5d269ce5a0775668f4d6dc35270a17b61fddb86a))
+* the editor's code runs as modules, with one owner for the App view's navigation and for each motion ([7dde56f](https://github.com/desumax/visual-settings-editor/commit/7dde56fc6bfa7a330d77c6cc8339d2d2dc368571)), closes [desumax/visual-settings-editor#1](https://github.com/desumax/visual-settings-editor/issues/1)
+
+### 🐛 Bug Fixes
+
+* preview brings in the tab label wrap, App card Back hitch and menu scroll flash fixes ([389bd72](https://github.com/desumax/visual-settings-editor/commit/389bd72e82349e3fddc0a51e954e46e94ef18c04))
+* the animation check skips switches drawn among a list's toggles ([57e6bf2](https://github.com/desumax/visual-settings-editor/commit/57e6bf28e91c1dbf7d9ddba9fa05211599093f40))
+* the bundle build can run gradlew again (it had lost its executable bit) ([c7e63b7](https://github.com/desumax/visual-settings-editor/commit/c7e63b78737f8eb2816c5de8e97ea0cd3a0c6656))
+
+# [0.1.22](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.21...v0.1.22) (2026-11-30)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** The main menu has no grey line under the top bar and no "Visual settings" title
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** Going back to the main menu (swipe, Back key or arrow): the top bar fades and search glides on the same clock as the slide, with no jumps
+* **YouTube - Visual settings editor:** Tabs: labels darken exactly where the fill is under them, with no white text or pop at the end
+* **YouTube - Visual settings editor:** Tabs: quick taps land on the last tab tapped without flipping between tabs
+* **YouTube - Visual settings editor:** Fullscreen to Player menu no longer draws the tab row over the preview
+* **YouTube - Visual settings editor:** Opening a card never shows a frame with parts of the screen missing (Browsing, App > Miscellaneous)
+* **YouTube - Visual settings editor:** A comparison after one with a cropped phone gets its own size
+
+
+# [0.1.21](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.20...v0.1.21) (2026-11-29)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** Colour settings open a colour picker in the editor's design, and the preview follows the colour live
+* **YouTube - Visual settings editor:** Library / You bottom menu filter and Feed flyout menu filter list their menus' items as toggles, each drawn where it sits in its menu
+* **YouTube - Visual settings editor:** Feed > Home is grouped under headings
+* **YouTube - Visual settings editor:** Editor text is 10% larger, with controls kept at their size
+* **YouTube - Visual settings editor:** Glass: toggles, option pills, tabs and the value wheel bend their words only while they move
+* **YouTube - Visual settings editor:** About 30 stories redrawn to match Morphe's code (Album cards, Loop count, Double-tap chapter skip, Autoplay in background and more)
+* **YouTube - Visual settings editor:** Locked rows name the setting that unlocks them; rows with the same title say which screen they belong to
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** No main menu flash when a card is opened right after Back (traced on the phone: the menu showed through for one frame)
+* **YouTube - Visual settings editor:** Pictures in flex rows keep their shape (Artist cards and others)
+* **YouTube - Visual settings editor:** Half phones fade over a shorter edge, and stories stay clear of the fade
+
+
+# [0.1.20](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.19...v0.1.20) (2026-11-29)
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** No main menu flash when a card is tapped quickly after Back: the sliding screen hands over straight to the growing one
+* **YouTube - Visual settings editor:** A quick tap after Back waits for the old screen to slide off and opens the card under your finger
+* **YouTube - Visual settings editor:** The top bar fades in with the growing screen
+* **YouTube - Visual settings editor:** The UI design toggle keeps its words after a Back swipe
+* **YouTube - Visual settings editor:** A screen's bottom chips no longer blank as a Back swipe starts
+* **YouTube - Visual settings editor:** A tap right after the Back key is no longer lost
+
+
+# [0.1.19](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.18...v0.1.19) (2026-11-28)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** Morphe's questions (Spoof video streams, Change form factor) and simple dialogs (such as Videos hidden) open in the editor's design instead of a white box
+* **YouTube - Visual settings editor:** Ambient mode and comments previews follow Morphe's code
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** A card opened right after going back grows from its card, and the main menu no longer flashes over it
+* **YouTube - Visual settings editor:** The locked sub-settings pill no longer blinks
+* **YouTube - Visual settings editor:** Toggle colour glides melt into the resting pill instead of snapping at the end
+
+
+# [0.1.18](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.17...v0.1.18) (2026-11-28)
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** A main menu card's screen grows from the card's own edges
+* **YouTube - Visual settings editor:** Drag and drop settles in a corner, as in Morphe; no Off tag on settings that only prevent something
+* **YouTube - Visual settings editor:** Morphe design uses Morphe Manager's colours
+* **YouTube - Visual settings editor:** Outlines follow each part's own shape
+* **YouTube - Visual settings editor:** Hiding a channel part locks the settings it contains
+* **YouTube - Visual settings editor:** Comparisons keep the same position on every loop
+* **YouTube - Visual settings editor:** Previews follow Morphe's code for Light strength, player overlay, slider ranges and Material You indicators
+* **YouTube - Visual settings editor:** Wheels overshoot a little on flings and no longer flash after each change; they keep the full card height
+* **YouTube - Visual settings editor:** Story messages step off dialogs and sheets instead of sitting on their edge
+* **YouTube - Visual settings editor:** Remove viewer discretion dialog shows more of its phones, with its messages lower, under the dialog
+
+
+# [0.1.17](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.16...v0.1.17) (2026-11-26)
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** Menu cards open without a pop or flash at the end (every card)
+* **YouTube - Visual settings editor:** The top bar follows only your finger, so scrolling no longer hides and shows it by itself
+* **YouTube - Visual settings editor:** Steadier scrolling: hiding or showing the top bar no longer restyles the whole page
+* **YouTube - Visual settings editor:** No stray green glass block in SponsorBlock
+* **YouTube - Visual settings editor:** A slow swipe start no longer pops the hold line or a hidden preview part into view
+
+
+# [0.1.16](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.15...v0.1.16) (2026-11-26)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** Entering the redesign plays the leave motion backwards, and leaving is 15% faster
+* **YouTube - Visual settings editor:** Navigation bar style is its own card above Glass navigation bar
+* **YouTube - Visual settings editor:** Search within channel shows Morphe's icon and results sheet; the Off side goes to YouTube's results page
+* **YouTube - Visual settings editor:** Open Shorts with: the Short grows from its tile into the chosen player
+* **YouTube - Visual settings editor:** Dim while scrolling scrolls the page for real; Navigation bar animations plays four times with its tap
+* **YouTube - Visual settings editor:** Subscribed channels bar shows four channels; Custom font file asks for TTF or OTF
+* **YouTube - Visual settings editor:** New stories for the theme colours and Startup animation
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** With Opaque navigation bar style, Glass navigation bar (locked) and Narrow navigation buttons stay visible
+* **YouTube - Visual settings editor:** Long press to reorder playlist videos: the finger stays on the dragged row
+* **YouTube - Visual settings editor:** Extra sentences removed from several stories
+
+
+# [0.1.15](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.14...v0.1.15) (2026-11-25)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** Menu cards grow into their screen, and the menu from the back arrow settles with half the bounce
+* **YouTube - Visual settings editor:** Value wheel stands upright beside the title, keeps the row height and turns at a speed set by its range
+* **YouTube - Visual settings editor:** Disable new design pill is tighter and a softer red
+* **YouTube - Visual settings editor:** Player controls background sits right after the three area boxes, Player menu toggles are grouped, and Shorts menu follows the preview order
+* **YouTube - Visual settings editor:** Show messages in YouTube snackbar plays three times, faster
+* **YouTube - Visual settings editor:** Copy timestamp by default: each side keeps its link, and the time sits above the seekbar
+* **YouTube - Visual settings editor:** Hands in every story are sized from their phone, so none is too big on a small phone
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** Back swipe from Navigation shows the card menu once, with no second pop-in, ghost or text resize
+* **YouTube - Visual settings editor:** Leaving the redesign for YouTube's settings fades out instead of flashing white
+* **YouTube - Visual settings editor:** Miscellaneous: the top bar follows only your finger
+* **YouTube - Visual settings editor:** Edit video effects and other code values open in Morphe instead of showing garbled chips
+* **YouTube - Visual settings editor:** Show messages in YouTube snackbar no longer clips its right side
+* **YouTube - Visual settings editor:** Menu cards fit their longest line in the web view too
+* **YouTube - Visual settings editor:** Video action bar layout: the finger stays on the action bar while the page scrolls back to its top
+
+
+# [0.1.14](https://github.com/desumax/morphe-patcher-visual/compare/v0.1.13...v0.1.14) (2026-11-25)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** Number settings turn on a 3D wheel; tap the middle or double tap to type the value in a pill above the keyboard
+* **YouTube - Visual settings editor:** Settings are grouped in location boxes (Top, Middle, Bottom area and more) for Player controls, Shorts, Comments, Player menu, Description, Channel and Seekbar
+* **YouTube - Visual settings editor:** The Glass navigation bar preview is drawn like the real bar, and Navigation buttons without labels has its preview
+* **YouTube - Visual settings editor:** Shorts icon style shows the chosen icon set
+* **YouTube - Visual settings editor:** Popups, dropdowns and Import / export grow from the button you tap
+* **YouTube - Visual settings editor:** Flying comments stories follow your Display area, font size and duration; slider comparisons follow the slider live
+* **YouTube - Visual settings editor:** Return YouTube Dislike feed likes, estimated likes and connection alerts show what they do
+* **YouTube - Visual settings editor:** Show messages in YouTube snackbar redrawn from Morphe's code
+* **YouTube - Visual settings editor:** Action bar buttons sit two to a line; Comments carousel filter names are toggles
+* **YouTube - Visual settings editor:** Glass is switched off for good on weak devices after a longer check
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** The green outline of a part is never cut at the top or bottom
+* **YouTube - Visual settings editor:** In landscape the screen menu keeps its card size and popups fit
+* **YouTube - Visual settings editor:** The Shorts menu no longer restarts its opening animation; Download in Shorts menu is in that same menu
+* **YouTube - Visual settings editor:** About is no longer listed under Shorts
+* **YouTube - Visual settings editor:** The 'Pull up for precise seeking' pill no longer stays on screen in other seekbar settings
+* **YouTube - Visual settings editor:** Menu cards show their longest line in full ('Seekbar & gestures', 'Flying comments')
+* **YouTube - Visual settings editor:** The tour button steps through the tour in order
+* **YouTube - Visual settings editor:** The text caret no longer shows over the preview
+* **YouTube - Visual settings editor:** Copy timestamp by default, Resuming on startup and Spoof app version drop their extra sentences
+
+# [0.1.13](https://github.com/desumax/visual-settings-editor/releases/tag/v0.1.13) (2026-11-25)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** The web view's screen menu matches the app: Reset order in the top bar, grouped cards fill the menu without scrolling, no card marked before one is opened, closing a search started on the menu goes back to it
+* **YouTube - Visual settings editor:** Disable choices sit last in every SponsorBlock section and turn grey when picked
+* **YouTube - Visual settings editor:** New previews for Quick actions top margin, Select text of descriptions and posts, Search comments and Comments carousel filter
+* **YouTube - Visual settings editor:** Ten Flying comments settings get their own preview; the rest no longer flash the whole preview
+* **YouTube - Visual settings editor:** Display area, Comment font size and Travel duration in portrait appear below Separate settings for portrait, which now has a lock
+* **YouTube - Visual settings editor:** Morphe settings show only the Visual settings editor switch above About (the Open visual editor row did nothing)
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** Return YouTube Dislike off shows the dislike count as a hidden part with its red outline (it left a small green square)
+* **YouTube - Visual settings editor:** Video action bar layout and Like and Subscribe glow scroll the preview to the action bar when you're scrolled down
+* **YouTube - Visual settings editor:** A hidden part pulses on its own instead of its whole row ('Create a Short' button)
+* **YouTube - Visual settings editor:** Minimal comments button, Sanitize highlighted search links and Search comments drop their extra white sentences
+
+
+# [0.1.12](https://github.com/desumax/morphe-patcher-visual/compare/visual-editor-test-11...visual-editor-test-12) (2026-11-24)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** The grouped card menu fits the screen without scrolling
+* **YouTube - Visual settings editor:** Reset order sits in the top bar beside the title
+* **YouTube - Visual settings editor:** Closing search opened from the menu goes back to the menu
+* **YouTube - Visual settings editor:** No card is marked as selected on first open
+* **YouTube - Visual settings editor:** Hidden parts fade out with their red outline, no leftover red line
+* **YouTube - Visual settings editor:** Comparisons open in their final shape, with labels already in place
+* **YouTube - Visual settings editor:** Scrolling is 20% less sensitive, with the phone's own fling feel
+* **YouTube - Visual settings editor:** The glass is 30% softer everywhere
+* **YouTube - Visual settings editor:** The screen menu is 15% darker
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** Morphe Manager shows each release's changes (it showed the same one-line text every time)
+
+
+# [0.1.11](https://github.com/desumax/morphe-patcher-visual/compare/visual-editor-test-10...visual-editor-test-11) (2026-11-24)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** The two phones of a comparison stay level whatever their labels (Play next in queue type moved up and down between options)
+* **YouTube - Visual settings editor:** The top bar always comes back at the top of the list (it could stay hidden after Show on Mute button until a small scroll down and up)
+* **YouTube - Visual settings editor:** The list stretches half as far past its ends
+* **YouTube - Visual settings editor:** Opening a screen from the card menu shows only that screen (the last one's preview frame flashed first)
+* **YouTube - Visual settings editor:** With screens not grouped, each menu card is one compact row in Morphe's order
+* **YouTube - Visual settings editor:** Comparison labels fit from the first moment of each round (six comparisons stuck out briefly)
+* **YouTube - Visual settings editor:** A glide's travelling colour keeps the glass edge of the part it lands on, and the part's own fill takes over in the same frame (no grey fade or label flash at the end)
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** A back swipe that is started and then let go no longer flashes the screen or leaves a see-through menu fading over it
+* **YouTube - Visual settings editor:** The regular Morphe list no longer shows for a moment before the visual editor opens
+* **YouTube - Visual settings editor:** Only delay with Bluetooth audio pills no longer overlap on small phones
+
+
+### Performance Improvements
+
+* **YouTube - Visual settings editor:** Popups open and close 1.5x as fast
+
+
+# [0.1.10](https://github.com/desumax/morphe-patcher-visual/compare/visual-editor-test-9...visual-editor-test-10) (2026-11-24)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** iOS-like feel in every design: springy presses and glides, popups grow out of the tapped button, lists stretch at their ends, the back swipe follows your finger, light system haptics
+* **YouTube - Visual settings editor:** Smoother entry: Morphe settings stay visible while the editor loads, then it rises in as one motion
+* **YouTube - Visual settings editor:** Import / Export works like Morphe's own dialog, and values refresh after it
+* **YouTube - Visual settings editor:** Settings Morphe edits with its own picker (button order, file and folder pickers) open Morphe's editor instead of a text field
+* **YouTube - Visual settings editor:** Search understands the words people type (hyphens, word endings, swipe / pull / slide / drag)
+* **YouTube - Visual settings editor:** A search result for a Morphe screen opens that screen's tab
+* **YouTube - Visual settings editor:** Morphe design uses the Glass card list
+* **YouTube - Visual settings editor:** Comparisons start at once; 104 of them show only the part of the screen they are about, drawn larger
+* **YouTube - Visual settings editor:** New and redrawn stories: Post buttons layout, Narrow navigation buttons, pinch-to-zoom, Shorts, feeds, Like and Subscribe glow, Downloads and more
+* **YouTube - Visual settings editor:** The redesign needs WebView (Chromium) 138 or newer; older WebViews get the regular Morphe list
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** Importing settings no longer switches the redesign off or brings up Morphe's own restart dialog
+* **YouTube - Visual settings editor:** An import no longer overwrites Morphe's internal state (an old player script hash stopped every video)
+* **YouTube - Visual settings editor:** Tab and toggle glides end without a pop, and glass pills keep their rim
+* **YouTube - Visual settings editor:** Many animation fixes: seekbar thumb, overlapping previews, jumping parts, clipped and shifting stories
+
+
+### Performance Improvements
+
+* **YouTube - Visual settings editor:** Tabs and options glide smoothly on the phone even while a new screen is drawn
+* **YouTube - Visual settings editor:** Popups grow from the tapped button on the compositor; quicker comparisons and stories
+
+
+# [0.1.9](https://github.com/desumax/morphe-patcher-visual/compare/visual-editor-test-1...visual-editor-test-9) (2026-11-24)
+
+
+### Features
+
+* **YouTube - Visual settings editor:** The editor is the designed live preview, running inside Morphe settings on a full-screen card menu with predictive back
+* **YouTube - Visual settings editor:** Values, titles, list choices, defaults and availability come live from your Morphe build; only settings with a row in your Morphe list are shown
+* **YouTube - Visual settings editor:** Morphe's action rows work in the editor (import / export, export logs, links)
+* **YouTube - Visual settings editor:** Save for later: changes that need a restart are kept, and the next visit offers Apply and restart, Reset or Continue
+* **YouTube - Visual settings editor:** Three UI designs (Original, Morphe, Liquid Glass) with automatic device tiers
+* **YouTube - Visual settings editor:** Redesigned group cards, locked settings with an unlock animation, gliding option pills and toggles
+* **YouTube - Visual settings editor:** Side-by-side comparisons and animations for most settings, reorganised by where they act
+* **YouTube - Visual settings editor:** Renamed Morphe settings keep their preview; new list values show plainly
+* **YouTube - Visual settings editor:** Disable new design button in the screen menu; "Redesign unsupported on this device" when the WebView can't run it
+
+
+### Bug Fixes
+
+* **YouTube - Visual settings editor:** The patch never makes patching fail; it only logs a warning when Morphe settings are missing
+* **YouTube - Visual settings editor:** Changes are no longer undone by Morphe's forced restart when settings close
+* **YouTube - Visual settings editor:** A greyed-out setting can't be changed, and a failed read opens the regular Morphe list instead
+* **YouTube - Visual settings editor:** Settings without a row (deprecated, internal) stay out of the editor
+* **YouTube - Visual settings editor:** Setting titles no longer carry Morphe's invisible new-setting marker
+* **YouTube - Visual settings editor:** Many animation fixes: autoplay, loop count, quality priority, toolbar tabs, menus, fullscreen, captions
+
+
+### Performance Improvements
+
+* **YouTube - Visual settings editor:** Lighter scrolling and redraws, cheaper glass rendering, faster unlock and glides
+
+<!--
+About this file: Changes of each release, newest first, as Morphe Manager shows them. New entries are written by
+the release workflow (semantic-release) from the commit messages: `feat:` lines become Features,
+`fix:` lines Bug Fixes, `perf:` lines Improvements.
+
+0.1.13 is the first release from this repository. Tests 1 to 12 and 0.1.14 to 0.1.22 were built in the earlier
+repository (desumax/morphe-patcher-visual), and their entries link there.
+The release workflow adds each new entry at the very top, so nothing else goes above the entries.
+-->

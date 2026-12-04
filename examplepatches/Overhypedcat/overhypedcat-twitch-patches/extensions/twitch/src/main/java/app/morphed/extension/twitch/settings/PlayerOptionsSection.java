@@ -382,9 +382,17 @@ public final class PlayerOptionsSection {
             // a countdown: shown again at its next number
             section.removeCallbacks(tick[0]);
             if (on && lines.nextTick >= 0 && section.isAttachedToWindow()) section.postDelayed(tick[0], lines.nextTick);
-            // Retry: only when there's a song to forget or a problem to try past
-            boolean retryable = on && Included.songRemoval() && (s.filtering || s.problem != null);
+            // Retry: whenever song removal runs (a song to forget, a wait for the next clip to cut short) or a
+            // problem is there to try past; steady through its steps, so the sheet doesn't jump every few seconds
+            boolean running = !StatusWords.WAITING.equals(s.step);
+            boolean retryable = on && Included.songRemoval() && (s.filtering || s.problem != null || running);
             retryLine.setVisibility(retryable ? View.VISIBLE : View.GONE);
+            // Loading a copy: kept in place but not pressable (the press would wait out the load, then throw
+            // away the copy that may just have lined up)
+            boolean loading = StatusWords.FINDING.equals(s.step) || StatusWords.DOWNLOADING.equals(s.step)
+                    || StatusWords.DECODING.equals(s.step) || StatusWords.LINING_UP.equals(s.step);
+            retry.setEnabled(!loading);
+            retry.setAlpha(loading ? 0.4f : 1f);
             // (removing a song: the button forgets it and starts over; after a problem: it tries again)
             retry.setText(s.problem == null && s.filtering ? "Restart" : "Retry");
             if (!ticking[0]) relayout(section);

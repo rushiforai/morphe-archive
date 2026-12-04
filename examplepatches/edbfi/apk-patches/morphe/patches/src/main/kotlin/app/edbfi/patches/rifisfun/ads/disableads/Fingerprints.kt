@@ -8,7 +8,7 @@ import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// R8 kept the names of the app's ads package, classes and methods both. The manifest names the SDKs' init providers.
+// R8 kept the names of the app's ads package, classes and methods both.
 private const val ADS = "Lcom/andrewshu/android/reddit/ads"
 internal const val NATIVE_AD_THING = "Lcom/andrewshu/android/reddit/things/objects/NativeAdThreadThing;"
 private const val MAIN_ACTIVITY = "Lcom/andrewshu/android/reddit/MainActivity;"
@@ -78,23 +78,4 @@ internal object BannerCheckFingerprint : Fingerprint(
             owner.staticFields.any { it.type == "$ADS/IBannerAdViewHelper;" } &&
             method.implementation?.instructions?.none { it.getReference<MethodReference>()?.definingClass == method.definingClass } == true
     },
-)
-
-/** AppLovin's manifest provider sets the SDK up at process start, before the app runs any code of its own. */
-internal object AppLovinInitProviderFingerprint : Fingerprint(
-    definingClass = "Lcom/applovin/sdk/AppLovinInitProvider;",
-    name = "onCreate",
-    returnType = "Z",
-    parameters = listOf(),
-)
-
-/**
- * The Google Mobile Ads SDK's manifest provider starts that SDK at process start. Its attachInfo does nothing but that;
- * it never calls the ContentProvider's own.
- */
-internal object MobileAdsInitProviderFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/gms/ads/MobileAdsInitProvider;",
-    name = "attachInfo",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;", "Landroid/content/pm/ProviderInfo;"),
 )

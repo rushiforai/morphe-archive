@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -72,8 +73,29 @@ class ReleaseRecoveryTests(unittest.TestCase):
             first = source_timestamp(Path("."), "a" * 40)
             second = source_timestamp(Path("."), "a" * 40)
         self.assertEqual(first, second)
-        self.assertEqual("2026-12-02T12:00:00Z", first)
+        self.assertEqual("2026-12-02T12:00:00", first)
         self.assertIn("a" * 40, git.call_args.args[0])
+
+    def test_created_at_matches_morphe_java_local_datetime_parser(self):
+        # Offline fixture from the real beta.2 feed. Morphe ReleaseAsset's
+        # LocalDateTime serializer rejects its former trailing-Z timestamp.
+        # Use the actual Java parser, not Python's more permissive ISO parser.
+        with mock.patch.dict(os.environ, {"SOURCE_DATE_EPOCH": "1796234034"}, clear=True):
+            generated = source_timestamp(Path("."), "a" * 40)
+        fixture = Path(__file__).with_name("fixtures") / "MorpheTimestampContract.java"
+        for value, accepted in ((generated, True), ("2026-12-02T17:53:54Z", False)):
+            with self.subTest(value=value):
+                result = subprocess.run(
+                    ["java", "-Duser.timezone=Pacific/Honolulu", str(fixture), value],
+                    text=True, capture_output=True, timeout=45,
+                )
+                if accepted:
+                    self.assertEqual(0, result.returncode, result.stderr)
+                    epochs = [line for line in result.stdout.splitlines() if line.isdigit()]
+                    self.assertEqual(["1796234034000"], epochs)
+                else:
+                    self.assertNotEqual(0, result.returncode)
+                    self.assertIn("java.time.format.DateTimeParseException", result.stderr)
 
     def test_annotated_tag_is_peeled_to_real_commit(self):
         with mock.patch("publish_beta_release.api", side_effect=[

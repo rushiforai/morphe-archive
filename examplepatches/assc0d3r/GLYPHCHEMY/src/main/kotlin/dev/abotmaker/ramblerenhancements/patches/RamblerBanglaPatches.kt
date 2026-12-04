@@ -53,7 +53,7 @@ val ramblerBanglaLiteScriptPatch = bytecodePatch(
         "while preserving explicit bn-Latn Romanization. Verified on Gboard 18.5.4.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,
@@ -78,7 +78,7 @@ val ramblerBanglaPhoneticEnginePatch = bytecodePatch(
         "Verified on Gboard 18.5.4.",
     default = false,
 ) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(FORK_COMPATIBILITY_GBOARD)
     dependsOn(
         ramblerSharedExtensionPatch,
         ramblerSharedSettingsResourcePatch,

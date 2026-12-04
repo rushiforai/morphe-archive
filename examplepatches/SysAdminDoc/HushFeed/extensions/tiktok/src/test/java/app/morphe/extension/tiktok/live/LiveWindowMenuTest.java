@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.Dialog;
 import android.app.PendingIntent;
 import android.app.RemoteAction;
 import android.content.ClipboardManager;
@@ -155,11 +156,13 @@ public class LiveWindowMenuTest {
         player = new Player();
         player.current = "hd";
         LiveWindowMenu.playerForTests = player;
+        LiveWindowMenu.resetForTests();
         ShadowToast.reset();
     }
 
     @After public void tearDown() {
         LiveWindowMenu.playerForTests = null;
+        LiveWindowMenu.resetForTests();
         LiveRecordChip.holdForTests(null, false);
         ReflectionHelpers.setStaticField(LiveRecordChip.class, "host", new WeakReference<>(null));
         ReflectionHelpers.setStaticField(LivePipRecord.class, "theirs", Collections.emptyList());
@@ -428,7 +431,8 @@ public class LiveWindowMenuTest {
 
     /**
      * #413: with the player on auto, the emulator's menu marked no stream quality at all. Auto is
-     * marked, first, and a tap on it closes the menu and switches nothing.
+     * marked, first, and a tap on it closes the menu and switches nothing. #554: once another
+     * quality was picked, Auto was gone from the list for good; it stays, unmarked.
      */
     @Test public void aStreamOnAutoShowsAutoMarked() {
         List<LiveWindowMenu.Row> rows = LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, "auto");
@@ -437,9 +441,46 @@ public class LiveWindowMenuTest {
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(5));
         assertEquals(List.of(), player.switched);
         assertNull(ShadowToast.getTextOfLatestToast());
-        assertEquals("one the player names is marked as before",
-                List.of("# Stream quality", "Original", "720p *", "360p"),
-                names(LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, "hd")).subList(0, 4));
+        assertEquals("one the player names is marked, and Auto stays a choice",
+                List.of("# Stream quality", "Auto", "Original", "720p *", "360p"),
+                names(LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, "hd")).subList(0, 5));
+    }
+
+    /**
+     * #554: after picking a quality there was no way back to Auto. A tap on Auto switches the
+     * player back to it, says so, and keeps Auto as the pick, so the next room starts at TikTok's
+     * own choice.
+     */
+    @Test public void aTapOnAutoAfterAPickGoesBackToAuto() {
+        Settings.OFFER_LIVE_QUALITY.save(true);
+        Settings.REMEMBER_LIVE_QUALITY.save(true);
+        LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, "auto");
+        Context app = RuntimeEnvironment.getApplication();
+        LiveWindowMenu.act(app, room, row(LiveWindowMenu.QUALITY, "ld"));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("ld", Settings.REMEMBERED_LIVE_QUALITY.get());
+
+        List<LiveWindowMenu.Row> rows = LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, LiveWindowMenu.playing(player));
+        assertEquals(List.of("# Stream quality", "Auto", "Original", "720p", "360p *"), names(rows).subList(0, 5));
+        LiveWindowMenu.act(app, room, rows.get(1));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(List.of("ld", "auto"), player.switched);
+        assertEquals("Switched to Auto", ShadowToast.getTextOfLatestToast());
+        assertEquals("auto", LiveControls.lastQualityPick());
+        assertEquals("auto", Settings.REMEMBERED_LIVE_QUALITY.get());
+        assertEquals(List.of("# Stream quality", "Auto *", "Original", "720p", "360p"),
+                names(LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, LiveWindowMenu.playing(player))).subList(0, 5));
+    }
+
+    /** #554: a room whose list offers Auto shows it under TikTok's name before anything was picked. */
+    @Test public void aListThatOffersAutoShowsItBeforeAnyPick() {
+        room.streamUrl.liveCoreSDKData.pullData.options.qualityList.add(0, new Quality("auto", "Automatic"));
+        assertEquals(List.of("# Stream quality", "Automatic", "Original", "720p *", "360p"),
+                names(LiveWindowMenu.rows(room, LivePipRecord.HIDDEN, true, "hd")).subList(0, 5));
+        Room other = new QualityRoom();
+        other.idStr = "7400000000000000002";
+        assertFalse("never seen on Auto and not listed", names(LiveWindowMenu.rows(other, LivePipRecord.HIDDEN,
+                true, "hd")).contains("Auto"));
     }
 
     /**
@@ -651,8 +692,31 @@ public class LiveWindowMenuTest {
         Intent sheet = Shadows.shadowOf((Application) RuntimeEnvironment.getApplication()).getNextStartedActivity();
         assertEquals(Intent.ACTION_CHOOSER, sheet.getAction());
         assertTrue((sheet.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) != 0);
+        assertTrue("the sheet coming up isn't leaving the room, so no small window (#554)",
+                (sheet.getFlags() & Intent.FLAG_ACTIVITY_NO_USER_ACTION) != 0);
         Intent send = sheet.getParcelableExtra(Intent.EXTRA_INTENT);
         assertEquals("https://www.tiktok.com/@some.host/live", send.getStringExtra(Intent.EXTRA_TEXT));
+    }
+
+    /**
+     * #554: Share in the full-screen room's menu put the room in the small window behind the
+     * phone's share sheet. Its sheet goes out the same way, so the room stays as it was.
+     */
+    @Test public void aFullScreenMenusShareKeepsTheRoomFullScreen() {
+        try {
+            assertTrue(LiveMenuSheet.showOver(activity, room));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            tagged(LiveMenuSheet.shownForTests().getWindow().getDecorView(), LiveWindowMenu.SHARE).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Intent sheet = Shadows.shadowOf((Application) RuntimeEnvironment.getApplication()).getNextStartedActivity();
+            assertNotNull("Share opened nothing", sheet);
+            assertEquals(Intent.ACTION_CHOOSER, sheet.getAction());
+            assertTrue((sheet.getFlags() & Intent.FLAG_ACTIVITY_NO_USER_ACTION) != 0);
+            Intent send = sheet.getParcelableExtra(Intent.EXTRA_INTENT);
+            assertEquals("https://www.tiktok.com/@some.host/live", send.getStringExtra(Intent.EXTRA_TEXT));
+        } finally {
+            LiveMenuSheet.dismiss();
+        }
     }
 
     @Test public void theMenuShowsTheWindowsRoomAndATapActsAndCloses() {
@@ -673,6 +737,57 @@ public class LiveWindowMenuTest {
         LiveWindowMenuActivity quality = Robolectric.buildActivity(LiveWindowMenuActivity.class).setup().get();
         tagged(quality.getWindow().getDecorView(), LiveWindowMenu.QUALITY).performClick();
         assertEquals("the first quality row switches the player to it", List.of("origin"), player.switched);
+    }
+
+    /**
+     * #554: a full-screen LIVE Ghost mode watches unseen opens the same menu over the room, in a
+     * dialog of the room's own window. No screen of its own starts, so the room never pauses (a
+     * pause stops its recording), Previous LIVE stays the small window's, and a row acts and closes it.
+     */
+    @Test public void aFullScreenRoomsMenuOpensOverItInItsOwnWindowAndActs() {
+        ReflectionHelpers.setStaticField(LivePipRecord.class, "previousInMenu", true);
+        try {
+            assertTrue(LivePipRecord.menuHasPrevious());
+            assertTrue(LiveMenuSheet.showOver(activity, room));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Dialog dialog = LiveMenuSheet.shownForTests();
+            assertNotNull(dialog);
+            assertTrue(dialog.isShowing());
+            assertNull("no screen over the room", Shadows.shadowOf(activity).getNextStartedActivity());
+            assertNull(Shadows.shadowOf((Application) RuntimeEnvironment.getApplication()).getNextStartedActivity());
+            View decor = dialog.getWindow().getDecorView();
+            assertNull("Previous LIVE is the small window's", tagged(decor, LiveWindowMenu.LIVE_PREVIOUS));
+            assertEquals(List.of("# Stream quality", "Original", "720p *", "360p", "Record",
+                            "Copy username @some.host", "Share"),
+                    names(LiveWindowMenu.screenRows(room, LivePipRecord.RECORD, true, "hd")).subList(0, 7));
+
+            tagged(decor, LiveWindowMenu.COPY).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse("a row closes the menu", dialog.isShowing());
+            ClipboardManager clipboard = (ClipboardManager) RuntimeEnvironment.getApplication()
+                    .getSystemService(Context.CLIPBOARD_SERVICE);
+            assertEquals("some.host", clipboard.getPrimaryClip().getItemAt(0).getText().toString());
+
+            assertTrue(LiveMenuSheet.showOver(activity, room));
+            tagged(LiveMenuSheet.shownForTests().getWindow().getDecorView(), LiveWindowMenu.QUALITY).performClick();
+            assertEquals("the first quality row switches the player to it", List.of("origin"), player.switched);
+
+            // The room leaving the screen closes it.
+            assertTrue(LiveMenuSheet.showOver(activity, room));
+            Dialog again = LiveMenuSheet.shownForTests();
+            LiveMenuSheet.dismiss();
+            assertFalse(again.isShowing());
+            assertNull(LiveMenuSheet.shownForTests());
+        } finally {
+            ReflectionHelpers.setStaticField(LivePipRecord.class, "previousInMenu", false);
+            LiveMenuSheet.dismiss();
+        }
+    }
+
+    @Test public void aFullScreenMenuWithNoRoomSaysToReopenTheLive() {
+        assertFalse(LiveMenuSheet.showOver(activity, null));
+        assertNull(LiveMenuSheet.shownForTests());
+        assertEquals("No LIVE found. Reopen the LIVE.", ShadowToast.getTextOfLatestToast());
     }
 
     @Test public void theMenuWithNoLiveInTheWindowClosesAtOnce() {

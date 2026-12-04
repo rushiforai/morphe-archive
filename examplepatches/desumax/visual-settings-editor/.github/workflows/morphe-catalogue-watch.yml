@@ -1,0 +1,115 @@
+name: Morphe release watcher
+
+# Once a day: is there a Morphe patches release newer than the settings catalogue the editor reads
+# (editor/web/catalogue.json)? If so, the catalogue is extracted again from that release and a pull
+# request opens with the changes. Settings and list choices that are new since the last review are
+# tagged "New" in the editor (extract_catalogue.py, third argument). It only reads Morphe's public
+# releases and source: nobody at Morphe is notified. A pull request opened by this workflow does
+# not start the editor checks by itself (GitHub's rule for its own token): run them from the PR's
+# branch with "Run workflow" on Editor checks, or push to the branch.
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # 05:17 UTC, every day
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: morphe-catalogue-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: MorpheApp/morphe-patches
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the catalogue's history: the last reviewed version is the baseline
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # the newest release of any kind: Morphe's work lands on its dev branch, and every change there is published at
+      # once as a dev pre-release (v2.5.0-dev.9 and so on), which this list includes; main's releases come later
+      - name: Latest Morphe release (dev pre-releases included)
+        id: rel
+        run: |
+          tag=$(gh api "repos/$UPSTREAM/releases?per_page=1" --jq '.[0].tag_name')
+          [ -n "$tag" ] && [ "$tag" != "null" ] || { echo "no release found"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "branch=auto/morphe-catalogue-$tag" >> "$GITHUB_OUTPUT"
+          echo "Latest release: $tag"
+
+      - name: Check out the release
+        run: |
+          git clone --quiet --filter=blob:none "https://github.com/$UPSTREAM.git" "$RUNNER_TEMP/morphe"
+          git -C "$RUNNER_TEMP/morphe" checkout --quiet "refs/tags/${{ steps.rel.outputs.tag }}"
+
+      - name: Is the catalogue behind it?
+        id: need
+        run: |
+          src=$(python3 -c "import json; print(json.load(open('editor/web/catalogue.json'))['source'])")
+          sha=$(echo "$src" | sed -n 's/.*@\([0-9a-f]\{7,40\}\).*/\1/p')
+          rel=$(git -C "$RUNNER_TEMP/morphe" rev-parse HEAD)
+          echo "Catalogue: $src; release ${{ steps.rel.outputs.tag }} at ${rel:0:7}"
+          # up to date: the release is the catalogue's commit or older than it
+          if [ -n "$sha" ] && git -C "$RUNNER_TEMP/morphe" merge-base --is-ancestor "$rel" "$sha" 2>/dev/null; then
+            echo "The catalogue already covers this release."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # one pull request a release. Its branch alone doesn't count: on Dec 3 the branch was pushed, then GitHub
+          # refused to open the pull request (repository setting), and every later run skipped the release
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=all&head=${GITHUB_REPOSITORY_OWNER}:${{ steps.rel.outputs.branch }}" --jq 'length')
+          if [ "${open:-0}" != "0" ]; then
+            echo "A pull request for this release was opened already."; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Extract the catalogue
+        if: steps.need.outputs.run == 'true'
+        working-directory: editor
+        run: |
+          python3 tools/catalogue_baseline.py web/catalogue.json "$RUNNER_TEMP/baseline.json"
+          python3 tools/extract_catalogue.py "$RUNNER_TEMP/morphe" web/catalogue.json "$RUNNER_TEMP/baseline.json"
+          # what the editor's previews name that this release renamed or removed (a report, never a failure)
+          python3 tools/check_drift.py web/catalogue.json > "$RUNNER_TEMP/drift.txt" 2>&1 || true
+
+      - name: Open the pull request
+        if: steps.need.outputs.run == 'true'
+        run: |
+          tag="${{ steps.rel.outputs.tag }}"; branch="${{ steps.rel.outputs.branch }}"
+          if git diff --quiet -- editor/web/catalogue.json; then echo "The release changes no setting."; exit 0; fi
+          new=$(python3 -c "import json; n=json.load(open('editor/web/catalogue.json')).get('newSince') or {}; print(len(n.get('keys', [])), sum(len(v) for v in (n.get('values') or {}).values()))")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add editor/web/catalogue.json
+          git commit -q -m "chore: settings catalogue from Morphe $tag"
+          git push -q --force origin "$branch" # a branch left by a run whose pull request was refused is made again
+          {
+            echo "The daily watcher found Morphe patches **$tag**, newer than the catalogue the editor reads, and extracted the settings again (\`editor/tools/extract_catalogue.py\`)."
+            echo
+            echo "- Settings and list choices tagged **New** in the editor (not reviewed yet): $(echo $new | cut -d' ' -f1) settings, $(echo $new | cut -d' ' -f2) choices."
+            echo "- The editor checks don't start by themselves on a pull request opened by this workflow: run **Editor checks** on branch \`$branch\` from the Actions tab."
+            echo
+            echo "<details><summary>Preview hints this release renamed or removed (check_drift.py)</summary>"
+            echo
+            echo '```'
+            head -c 60000 "$RUNNER_TEMP/drift.txt"
+            echo '```'
+            echo "</details>"
+          } > "$RUNNER_TEMP/body.md"
+          base=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Settings catalogue from Morphe $tag" -f head="$branch" -f base="$base" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url || {
+            echo "::error::GitHub refused to open the pull request. Repository Settings > Actions > General > Workflow permissions: tick \"Allow GitHub Actions to create and approve pull requests\". The branch $branch holds the catalogue; the next run opens the pull request."
+            exit 1
+          }

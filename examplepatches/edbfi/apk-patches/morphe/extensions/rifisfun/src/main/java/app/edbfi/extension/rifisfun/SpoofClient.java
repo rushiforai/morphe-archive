@@ -3,20 +3,13 @@ package app.edbfi.extension.rifisfun;
 
 import android.content.SharedPreferences;
 import android.net.Uri;
+import app.edbfi.behaviour.reddit.api.AppToken;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
 
 /** The parts of "Spoof client" that run in the app. */
 public final class SpoofClient {
-    private static final String TOKEN_PATH = "/api/v1/access_token";
-    /** Reddit hosts that serve no API, as the app itself lists them. */
-    private static final Set<String> NOT_API =
-            new HashSet<>(Arrays.asList("about.reddit.com", "blog.reddit.com", "code.reddit.com",
-                    "static.reddit.com", "thumbs.reddit.com"));
     private static final String APP_TOKEN_KEY = "app_token_client";
 
     private SpoofClient() {}
@@ -36,23 +29,9 @@ public final class SpoofClient {
         return "";
     }
 
-    /**
-     * Replaces the app's check of whether a request takes the app-only token when no account is logged in. The app
-     * gave it only to oauth.reddit.com/api/v1/ and sent everything else to www.reddit.com without a token, which
-     * Reddit now refuses (403). With this, every Reddit API request goes to oauth.reddit.com with the token, as it does
-     * for a logged-in account. The token request itself never does: it would ask for a token to get a token.
-     */
+    /** Replaces the app's check of whether a request takes the app-only token when no account is logged in. */
     public static boolean usesAppToken(Uri uri) {
-        return uri != null && usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath());
-    }
-
-    static boolean usesAppToken(String scheme, String host, String path) {
-        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return false;
-        if (host == null) return false;
-        String name = host.toLowerCase(Locale.ROOT);
-        if (!name.equals("reddit.com") && !name.endsWith(".reddit.com")) return false;
-        if (NOT_API.contains(name)) return false;
-        return path == null || !path.startsWith(TOKEN_PATH);
+        return uri != null && AppToken.usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath());
     }
 
     /**

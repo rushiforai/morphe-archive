@@ -58,7 +58,8 @@ internal fun BytecodePatchContext.requireFocalPost(composable: Method, appealPiv
  * ComposeBridge.timelineHost and ModelBridge.isListTimeline. X's timeline screen provides its
  * timeline component to the posts through a CompositionLocal holding a small wrapper. A
  * curated List's component is the one class built from ListsTimelineArgs. Found through X's
- * own reader of that CompositionLocal.
+ * own reader of that CompositionLocal. From X 12.46 on, the CompositionLocal holds an
+ * interface that more than one wrapper implements.
  */
 internal fun BytecodePatchContext.writeListTimeline() {
     val args = ListsTimelineArgsToStringFingerprint.matchSingle().originalClassDef.type
@@ -71,8 +72,10 @@ internal fun BytecodePatchContext.writeListTimeline() {
     }
     val component = components.single("List timeline component built from $args")
 
-    // The wrapper: one field of a timeline interface the List component implements.
+    // The wrappers: one field of a timeline interface the List component implements. Each type a
+    // reader may cast to maps to the wrappers it covers: the wrapper itself and its interfaces.
     val hosts = mutableMapOf<String, FieldReference>()
+    val castable = mutableMapOf<String, MutableList<String>>()
     classDefForEach { classDef ->
         val fields = classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
         val constructors = classDef.methods.filter { it.name == "<init>" }
@@ -80,16 +83,17 @@ internal fun BytecodePatchContext.writeListTimeline() {
             constructors[0].types == listOf(fields[0].type)
         ) {
             hosts[classDef.type] = fields[0]
+            (classDef.interfaces + classDef.type).forEach { castable.getOrPut(it) { mutableListOf() } += classDef.type }
         }
     }
 
-    // Reader: local = sget-object; Composer.consume(local); check-cast to a wrapper.
-    data class Reader(val local: FieldReference, val consume: MethodReference, val host: String)
+    // Reader: local = sget-object; Composer.consume(local); check-cast to a wrapper or its interface.
+    data class Reader(val local: FieldReference, val consume: MethodReference, val type: String)
     val readers = mutableSetOf<Reader>()
     classDefForEach { classDef ->
         classDef.methods.forEach methods@{ method ->
             val instructions = method.implementation?.instructions?.toList() ?: return@methods
-            val casts = instructions.indices.filter { instructions[it].opcode == Opcode.CHECK_CAST && instructions[it].typeRef in hosts }
+            val casts = instructions.indices.filter { instructions[it].opcode == Opcode.CHECK_CAST && instructions[it].typeRef in castable }
             if (casts.isEmpty()) return@methods
             val flow by lazy { RegisterFlow(method) }
             casts.forEach { cast ->
@@ -112,8 +116,8 @@ internal fun BytecodePatchContext.writeListTimeline() {
         }
     }
     val reader = readers.single("reader of the timeline CompositionLocal")
-    val hostField = hosts.getValue(reader.host)
-    requirePublic(component.type, reader.host, hostField, reader.local, reader.consume)
+    val readerHosts = castable.getValue(reader.type).associateWith { hosts.getValue(it) }
+    requirePublic(component.type, reader.type, reader.local, reader.consume, *readerHosts.keys.toTypedArray(), *readerHosts.values.toTypedArray())
 
     replaceStub(
         BRIDGE_CLASS, "timelineHost", 1,
@@ -127,16 +131,20 @@ internal fun BytecodePatchContext.writeListTimeline() {
     )
     replaceStub(
         MODEL_BRIDGE_CLASS, "isListTimeline", 1,
-        """
-        instance-of v0, p0, ${reader.host}
-        if-eqz v0, :no
-        check-cast p0, ${reader.host}
-        iget-object v0, p0, ${hostField.descriptor}
-        instance-of v0, v0, ${component.type}
-        return v0
-        :no
-        const/4 v0, 0x0
-        return v0
-        """,
+        readerHosts.entries.withIndex().joinToString("\n") { (i, entry) ->
+            """
+            instance-of v0, p0, ${entry.key}
+            if-eqz v0, :not_host_$i
+            check-cast p0, ${entry.key}
+            iget-object v0, p0, ${entry.value.descriptor}
+            instance-of v0, v0, ${component.type}
+            return v0
+            :not_host_$i
+            """
+        } +
+            """
+            const/4 v0, 0x0
+            return v0
+            """,
     )
 }

@@ -85,10 +85,10 @@ public final class VerifyPillo627Runtime {
                 }
             }) {
                 Class<?> progress = loader.loadClass("software.santodan.extension.pillosummary.PilloProgressWeight627");
-                Method observer = progress.getDeclaredMethod("observer", Object.class, android.content.Context.class, Object.class);
+                Method observer = progress.getDeclaredMethod("observer", Object.class, android.content.Context.class, Object.class, String.class);
                 observer.setAccessible(true);
                 Model model = new Model();
-                Object effect = observer.invoke(null, model, null, new Object());
+                Object effect = observer.invoke(null, model, null, new Object(), "g3.n0");
                 Object disposable = Class.forName("kotlin.jvm.functions.Function1").getMethod("invoke", Object.class).invoke(effect, new Object());
                 check(model.starts == 1, "Observer did not initialize native reading model");
                 Method dispose = loader.loadClass("g3.n0").getMethod("dispose");
@@ -103,6 +103,7 @@ public final class VerifyPillo627Runtime {
                 try { profile.invoke(null, new Profile("")); throw new AssertionError("Accepted empty profile sentinel"); }
                 catch (InvocationTargetException expected) { }
                 System.out.println("PASS: native observer initialization/failure, one-time cancellation, selected-profile contract");
+                verifyRenamedNames(summary(loader));
 
                 Class<?> summary = loader.loadClass("software.santodan.extension.pillosummary.PilloWeightSummary627");
                 Field rendering = summary.getDeclaredField("rendering"); rendering.setAccessible(true);
@@ -141,6 +142,27 @@ public final class VerifyPillo627Runtime {
                 System.out.println("PASS: 0.6.27 firstOnIO/suspend ABI, asynchronous writes, duplicates, profiles, partial retry and write rejection");
             }
         } finally { LocalArchive.delete(root.toFile()); }
+    }
+    private static Class<?> summary(ClassLoader loader) throws Exception {
+        return loader.loadClass("software.santodan.extension.pillosummary.PilloWeightSummary627");
+    }
+    /** The release is identified by the native ComposerImpl name; unknown runtimes fail closed. */
+    private static void verifyRenamedNames(Class<?> summary) throws Exception {
+        Method owner = summary.getDeclaredMethod("owner", Object.class, String.class); owner.setAccessible(true);
+        Method member = summary.getDeclaredMethod("member", Object.class, String.class, String.class); member.setAccessible(true);
+        Object old = new g3.v(), latest = new e3.v();
+        String[][] owners = {{"g3.q0", "e3.p0"}, {"g3.u1", "e3.t1"}, {"g3.n0", "e3.m0"}, {"s3.p", "q3.p"},
+            {"z0.l", "k0.h"}, {"kotlin.comparisons.ComparisonsKt", "l8.d"}};
+        for (String[] pair : owners) {
+            check(owner.invoke(null, old, pair[0]).equals(pair[0]), "0.6.27 owner changed: " + pair[0]);
+            check(owner.invoke(null, latest, pair[0]).equals(pair[1]), "0.6.30 owner not renamed: " + pair[0]);
+        }
+        check(member.invoke(null, old, "z0.l", "c").equals("c") && member.invoke(null, latest, "z0.l", "c").equals("b"), "LazyColumn name");
+        check(member.invoke(null, old, "kotlin.comparisons.ComparisonsKt", "t").equals("t")
+            && member.invoke(null, latest, "kotlin.comparisons.ComparisonsKt", "t").equals("v"), "collectAsState name");
+        try { owner.invoke(null, new Object(), "g3.q0"); throw new AssertionError("Accepted an unknown Compose runtime"); }
+        catch (InvocationTargetException expected) { check(expected.getCause() instanceof IllegalStateException, "Unknown runtime error type"); }
+        System.out.println("PASS: 0.6.27 names unchanged, 0.6.30 R8 renames selected by ComposerImpl, unknown runtime rejected");
     }
     private static void verifyWeightFooter(ClassLoader loader, Class<?> importer) throws Exception {
         Method footer = importer.getMethod("footer", Object.class, Object.class, Object.class,

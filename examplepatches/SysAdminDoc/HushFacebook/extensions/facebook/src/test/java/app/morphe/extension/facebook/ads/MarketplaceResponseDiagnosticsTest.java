@@ -143,6 +143,33 @@ public class MarketplaceResponseDiagnosticsTest {
         }
     }
 
+    /**
+     * #643 on the S22: six listings stood over an empty Today's picks while the highlights' and the
+     * themed row's answers were never captured, and the home's own capture named none of its keys.
+     * Those answers are read now and name their schema keys, never a value.
+     */
+    @Test
+    public void theHomesHighlightsAndThemedRowNameTheirKeys() {
+        String response = "{\"data\":{\"viewer\":{\"marketplace_surface_highlights\":{\"__typename\":\"MarketplaceSurfaceHighlights\","
+                + "\"highlight_items\":[{\"__typename\":\"GroupCommerceProductItem\",\"id\":\"987654321012345\","
+                + "\"marketplace_listing_title\":\"SensitiveListingText\"}]}}}}";
+        String[] queries = {"MarketplaceSurfaceHighlightsSurfaceQuery", "MarketplaceSurfaceHighlightsRefetchQuery",
+                "MarketplaceHomeFeedOrganicThemedQuery", "MarketplacePlainHomeAppQuery", "MarketplacePlainHomeAppCsbRefetchQuery",
+                // Round 3 (#643): the feed's own answer and the cache check sent only with the switch on.
+                "MarketplaceHomeFeedQueryRendererQuery", "MarketplaceClientCacheInvalidationQuery"};
+        for (String query : queries) {
+            assertSame(response, MarketplaceAdFilterForTests.responseWhole(query, response));
+        }
+        String report = LogBufferManager.buildExportText();
+        for (String query : queries) {
+            assertTrue(report, report.contains(SHAPE + query
+                    + " response.data.viewer.marketplace_surface_highlights.highlight_items[] model=GroupCommerceProductItem"));
+        }
+        for (String privateText : new String[] {"Sensitive", "987654321012345"}) {
+            assertFalse(privateText + " reached the diagnostic report", report.contains(privateText));
+        }
+    }
+
     @Test
     public void webListingNamesAreCandidatesAndTheirValuesStayPrivate() {
         String response = "{\"data\":{\"edges\":[{\"node\":{\"__typename\":\"MarketplaceFeedGeneralListingObject\","

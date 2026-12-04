@@ -23,6 +23,7 @@ import app.morphe.extension.tiktok.settings.preference.ForgetSavedVideosPreferen
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.LikesExportPreference;
 import app.morphe.extension.tiktok.settings.preference.NumberInputPreference;
+import app.morphe.extension.tiktok.settings.preference.SaveSavedStickersPreference;
 import app.morphe.extension.tiktok.settings.preference.SavesNowPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
@@ -53,7 +54,8 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
     public static boolean isAvailable() {
         return SettingsStatus.downloadEnabled || SettingsStatus.advancedDownloadsEnabled
                 || SettingsStatus.customOfflineVideosEnabled
-                || SettingsStatus.subtitleToolsEnabled;
+                || SettingsStatus.subtitleToolsEnabled
+                || SettingsStatus.liteDownloadsEnabled;
     }
 
     @Override
@@ -63,6 +65,18 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
 
     @Override
     public void addPreferences(Context context) {
+        // TikTok Lite (#588) saves with its own downloader, which keeps its own folders and names,
+        // so the watermark is the one choice of this page that reaches it. The setting is read as
+        // Lite loads each video's permissions. TikTok's rows below carry the same switch.
+        if (SettingsStatus.liteDownloadsEnabled && !SettingsStatus.downloadEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Remove watermark",
+                    "Videos you save in TikTok Lite come without the watermark. A change applies to "
+                            + "videos Lite loads after it.",
+                    Settings.REMOVE_DOWNLOAD_WATERMARK
+            ));
+        }
         // The downloader is what reads the destinations and names. With only the offline
         // videos limit selected they were rows on a reachable page that changed nothing.
         if (SettingsStatus.downloadEnabled || SettingsStatus.advancedDownloadsEnabled) {
@@ -306,6 +320,12 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
                     "Tapping a sticker someone sent you in a chat opens a box with Save media. "
                             + "Holding one of TikTok's own stickers in a chat puts Save media in its menu too. Turn "
                             + "this off to skip both.", Settings.DM_STICKER_SAVE_BOX));
+            if (SettingsStatus.savedStickerSavesEnabled) {
+                addPreference(new SaveSavedStickersPreference(context));
+                addPreference(new TogglePreference(context, "Save stickers as you save them",
+                        "A sticker you add to Saved stickers is saved to the sticker folder too, "
+                                + "like Save media does.", Settings.SAVE_NEW_SAVED_STICKERS));
+            }
         }
         if (SettingsStatus.advancedDownloadsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Long press"));

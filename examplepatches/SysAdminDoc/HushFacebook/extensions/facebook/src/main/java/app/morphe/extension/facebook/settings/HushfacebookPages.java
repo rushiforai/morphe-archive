@@ -124,6 +124,18 @@ final class HushfacebookPages {
                     L10n.t("Press and hold the profile tab to open your Activity log instead of switching accounts. "
                             + "On accounts with a Menu tab in its place, that tab does it. You can still switch "
                             + "accounts from the Menu.")));
+            // Asked on each long press, so a change shows on the next one.
+            tabs.addPreference(toggle(context, Settings.HOME_TAB_SETTINGS,
+                    L10n.t("Press and hold the Home tab to open these settings. A tap on Home works as before. "
+                            + "With this off, Facebook treats holding Home as a tap.")));
+            // Hide posts older than is Hide posts by words' list, so this one comes with it. Asked
+            // on each long press, so a change shows on the next one.
+            if (build.contains(PatchFamily.POST_WORDS)) {
+                tabs.addPreference(toggle(context, Settings.HOME_TAB_POST_AGE,
+                        L10n.f("Press and hold the Home tab to choose %1$s from a short list over your feed, and "
+                                + "Home loads again with it. If holding Home opens these settings too, they're the "
+                                + "list's last row.", L10n.isolate(L10n.t("Hide posts older than")))));
+            }
             subheading(tabs, L10n.t("Top bar"));
             // Asked each time Facebook moves the top bar, so it takes effect on the next scroll.
             tabs.addPreference(toggle(context, Settings.KEEP_TOP_BAR,
@@ -172,8 +184,8 @@ final class HushfacebookPages {
                         ? L10n.t("No dot or count on Feeds, Gaming, Events and the other tabs not listed here. "
                                 + "The Reels tab has its own switch.")
                         : tab == TabBadges.Tab.MENU
-                        ? L10n.t("No dot or count on this tab, or by the arrow next to your name at the top of Menu. "
-                                + "Menu still shows what's new when you open it.")
+                        ? L10n.t("No dot or count on this tab, or by the arrow next to your name at the top of Menu "
+                                + "and your profile. Menu still shows what's new when you open it.")
                         : L10n.t("No dot or count on this tab. Its page still shows what's new when you open it.")));
             }
             tabs.addPreference(toggle(context, Settings.HIDE_APP_ICON_COUNT,
@@ -302,6 +314,10 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.LIGHT_REELS_TAB_BARS,
                     L10n.t("In light mode, the Reels tab keeps the same light status bar, top bar and tab bar as the "
                             + "other tabs, instead of turning them dark.")));
+            // Asked each time Facebook picks the tab bar's colours (#641).
+            appearance.addPreference(toggle(context, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
+                    L10n.t("In dark mode, the tab bar keeps its light mode look, with dark icons. With See-through bars "
+                            + "on, it turns into light frosted glass. The Reels tab keeps its dark tab bar.")));
         }
         if (build.contains(PatchFamily.CARRIER_BANNERS)) {
             // Asked each time Facebook shows its carrier banner, which it does as screens open and the mode changes.

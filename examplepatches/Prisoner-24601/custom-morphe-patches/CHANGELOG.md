@@ -1,3 +1,9 @@
+## [1.16.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.15.0...v1.16.0) (2026-12-03)
+
+### ✨ New Features
+
+* Go to channel menu item for videos in feeds and lists, and remove the Remove from watch history menu item ([3fd4e13](https://github.com/Prisoner-24601/custom-morphe-patches/commit/3fd4e13d0c018a27977fcba6ac7c29a3ff00ca49))
+
 ## [1.15.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.14.1...v1.15.0) (2026-11-21)
 
 ### ✨ New Features

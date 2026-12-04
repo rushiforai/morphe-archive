@@ -1,43 +1,20 @@
 # Attested real Bengali words used by the evaluation corpus that the shipped
 # valid-lexicon does not contain.
 #
-# This file started at 106 entries: the shipped lexicon carried roots but not
-# everyday inflections (-টা, -ের, -ায়, -ও, -রা ...). scripts/build_bangla_lexicon.py
-# now generates productive inflected forms from stems the spoken corpus proves are
-# nominal, which resolved 81 of them, so 25 remain:
-#   * verb forms (ঘুমাই, ঘুরলে, বলো, পরতে ...) - not nominal inflections;
-#   * nomina whose stem has no nominal-inflection evidence in the spoken corpus
-#     (রিকশা, ডেস্কটপ, দই ...), so the generator deliberately leaves them alone;
-#   * animate plural -রা (আত্মীয়রা), which needs an animacy test the generator
-#     does not have, and compounds / one-offs (দুর্গাপুজো, সবজিওয়ালা, ধরনি ...).
+# This file started at 106 entries: scripts/build_bangla_lexicon.py first
+# resolved 81 via productive nominal inflections (25 left), and v35.0.0
+# resolved another 20 via modern -ো verb admission and spoken forms, so 5 remain:
+#   * single-character এ (pronoun/demonstrative; LM-allowed, lexicon keeps len >= 2);
+#   * everyday compound/future/month-locative inflections without corpus stems
+#     (কতটায়, জমাব, জানুয়ারিতে, পৌঁছাব).
 #
 # The corpus test fails if a token here is missing from the corpus, or if a
 # token here TURNS UP in the lexicon: adding words through
 # scripts/build_bangla_lexicon.py must shrink this file, never grow it.
 #
 # token	lexicon-stem-or-dash	corpus-ids
-আত্মীয়রা	আত্মীয়	bn-110
 এ	-	mx-01,mx-07,mx-09,mx-16,mx-17,mx-18,mx-20,mx-21,mx-26,mx-27,mx-28,mx-36,mx-37,mx-39,mx-43,mx-46,mx-60,mx-62,mx-64,mx-67,mx-71,mx-73,mx-76,mx-77
-এগোবে	-	bn-209
 কতটায়	কতটা	mx-24
-ঘুমাই	ঘুমা	bn-18
-ঘুমাব	-	bn-89
-ঘুরলে	-	bn-159
-ঘুরলেই	-	bn-134
 জমাব	-	mx-23
 জানুয়ারিতে	জানুয়ারি	mx-31
-ডেস্কটপে	ডেস্কটপ	bn-223
-দইটা	দই	bn-190
-দুর্গাপুজো	-	bn-113
-ধরনি	-	bn-250
-নানু	-	bn-104
-পরতে	পর	bn-55,bn-81
-পুজোয়	পুজো	bn-128
 পৌঁছাব	-	mx-24
-প্ল্যাটফর্মে	প্ল্যাটফর্ম	bn-158
-বলো	-	bn-171,bn-242,bn-243,bn-245,bn-249,bn-267,bn-270,bn-272,bn-87,bn-88
-বিয়েতে	বিয়ে	bn-105,bn-123
-রিকশায়	রিকশা	bn-142
-শুকাতে	-	bn-54,bn-60
-সবজিওয়ালা	-	bn-187
-হেঁটেই	হেঁটে	bn-215

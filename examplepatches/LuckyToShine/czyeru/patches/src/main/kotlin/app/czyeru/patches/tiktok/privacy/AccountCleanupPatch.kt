@@ -47,6 +47,36 @@ internal const val LIST_COLLECTION_PATH = "/aweme/v1/aweme/listcollection/"
 /** What the Favorites page's "unavailable" notice sends to clear saved videos deleted since. */
 internal const val REMOVE_UNAVAILABLE_PATH = "/aweme/v1/aweme/collect/removeinvalid"
 
+/** Fills the Favorites service bridge, which several patches read with. */
+internal val favoritesServicePatch = bytecodePatch(
+    description = "Gives the extension TikTok's Favorites request service.",
+) {
+    dependsOn(settingsPatch, sharedExtensionPatch)
+    execute {
+        val favorites = mutableSetOf<String>()
+        classDefForEach { classDef ->
+            if (isFavoritesService(classDef)) favorites += classDef.type
+        }
+        val service = favorites.singleOrPatchException("Account cleanup: Favorites service")
+        fillServiceBridge("favoritesService", service, serviceRecipe(service, "Favorites"))
+    }
+}
+
+/** Fills the bridge to the service that clears saved videos deleted since. */
+internal val unavailableFavoritesServicePatch = bytecodePatch(
+    description = "Gives the extension TikTok's unavailable Favorites request service.",
+) {
+    dependsOn(settingsPatch, sharedExtensionPatch)
+    execute {
+        val unavailable = mutableSetOf<String>()
+        classDefForEach { classDef ->
+            if (isUnavailableFavoritesService(classDef)) unavailable += classDef.type
+        }
+        val service = unavailable.singleOrPatchException("Account cleanup: unavailable Favorites service")
+        fillServiceBridge("unavailableFavoritesService", service, serviceRecipe(service, "unavailable Favorites"))
+    }
+}
+
 @Suppress("unused")
 val accountCleanupPatch = bytecodePatch(
     name = "Account cleanup",
@@ -57,27 +87,18 @@ val accountCleanupPatch = bytecodePatch(
         "one tap remove a video from your own Liked videos, Favorites or Reposts.",
 ) {
     category("Privacy")
-    dependsOn(settingsPatch, sharedExtensionPatch)
+    dependsOn(settingsPatch, sharedExtensionPatch, favoritesServicePatch, unavailableFavoritesServicePatch)
     compatibleWith(*AppCompatibilities.tiktok48())
     execute {
         val liked = mutableSetOf<String>()
-        val favorites = mutableSetOf<String>()
-        val unavailable = mutableSetOf<String>()
         classDefForEach { classDef ->
             if (isLikedListService(classDef)) liked += classDef.type
-            if (isFavoritesService(classDef)) favorites += classDef.type
-            if (isUnavailableFavoritesService(classDef)) unavailable += classDef.type
         }
         // The repost and like services keep their names and the extension reaches them itself.
-        // These three are renamed in every build, so their bridges make them the way TikTok does.
+        // These are renamed in every build, so their bridges make them the way TikTok does.
         val likedService = liked.singleOrPatchException("Account cleanup: liked videos list service")
         val apiHost = serviceRecipe(likedService, "liked videos list")
         fillServiceBridge("likedListService", likedService, apiHost)
-        val favoritesService = favorites.singleOrPatchException("Account cleanup: Favorites service")
-        fillServiceBridge("favoritesService", favoritesService, serviceRecipe(favoritesService, "Favorites"))
-        val unavailableService = unavailable.singleOrPatchException("Account cleanup: unavailable Favorites service")
-        fillServiceBridge("unavailableFavoritesService", unavailableService,
-            serviceRecipe(unavailableService, "unavailable Favorites"))
         // No named service lists or deletes your comments (#442). TikTok's general request
         // service asks any path, and made on the liked list's client it asks the same API host.
         if (classDefByOrNull(NETWORK_API)?.let(::isNetworkApi) != true) {

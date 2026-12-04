@@ -43,7 +43,7 @@ public class ReelTapAndVolumeSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
     }
     @After public void close() throws Exception {
         if (controller != null) controller.close();
@@ -54,7 +54,7 @@ public class ReelTapAndVolumeSettingsTest {
         Settings.REEL_LONG_PRESS_BUTTONS.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
     }
     private void open(EnumSet<PatchFamily> build) throws Exception {
         PatchFamily.inBuildForTests = build;
@@ -172,7 +172,7 @@ public class ReelTapAndVolumeSettingsTest {
         android.preference.Preference row = page.getPreferenceScreen().findPreference(Settings.REEL_LONG_PRESS_BUTTONS.key);
         assertNotNull(row);
         assertEquals("Floating buttons on a long press", row.getTitle().toString());
-        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel shows round buttons"));
+        assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("A long press on a reel pauses it and shows round buttons"));
         PreferenceGroup reels = row.getParent();
         assertEquals("Reels", reels.getTitle().toString());
         String[] keys = new String[reels.getPreferenceCount()];

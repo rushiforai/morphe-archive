@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.11.1...v1.12.0) (2026-12-03)
+
+### ✨ New Features
+
+* **galaxyraw:** unlock 200 MP via Expert RAW feature XML ([a215df3](https://github.com/FoxxoOwO/foxxo-patches/commit/a215df3c77086de992d91686048d0b3edfabe7da))
+
 ## [1.11.1](https://github.com/FoxxoOwO/foxxo-patches/compare/v1.11.0...v1.11.1) (2026-12-02)
 
 ### 🐛 Bug Fixes

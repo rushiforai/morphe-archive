@@ -19,7 +19,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	Igualar la velocidad de fotogramas del video
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	Mientras se reproduce un video, le dice a Android su velocidad de fotogramas y pide una tasa de refresco que sea múltiplo de ella, como 60 Hz para un reel de 30 fps. Si Usar la mayor tasa de refresco está activado, pide la más rápida que encaje.
 Back	Atrás
-Before you sign in	Antes de iniciar sesión
 Cancel	Cancelar
 Chat saved in Downloads/HushGram.	Chat guardado en Descargas/HushGram.
 Chat saved in the app's Download folder.	Chat guardado en la carpeta Download de la app.
@@ -112,7 +111,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	Uniendo la imagen y el sonido
 Licenses	Licencias
 Link expired. Reopen the item and try again.	El enlace expiró. Vuelve a abrir el contenido e inténtalo de nuevo.
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	Nadie fuera de Meta sabe qué hace que una cuenta sea suspendida. Un Instagram parcheado no puede pasar la comprobación de Google de que viene de Play Store, y ningún parche cambia eso. Si prefieres no arriesgar tu cuenta, prueba primero con una de repuesto. Instalar actualizaciones encima con la misma clave de firma conserva los datos de Instagram y tu sesión. En un teléfono con root, una instalación Root Mount conserva la sesión que ya tienes.
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	Ninguna app puede abrir este enlace.
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -148,8 +146,6 @@ Hide Instagram Plus prompts	Ocultar avisos de Instagram Plus
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	Quita de los chats, las historias y los menús las ofertas de Instagram para probar Plus. No se activa nada de lo que incluye Plus.
 Stays in while paused	Se mantiene durante la pausa
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	Quita las etiquetas de seguimiento de los enlaces que copias o compartes y abre los enlaces de la biografía sin el rastreador de clics de Instagram. El enlace sigue abriendo la misma publicación, reel o perfil.
-Tap to hide this.	Toca para ocultar esto.
-Couldn't hide this notice. Try again.	No se pudo ocultar este aviso. Inténtalo de nuevo.
 Tap to turn it back on.	Toca para volver a activarlo.
 The report isn't saved yet. Try again in a moment.	El informe aún no se guardó. Reinténtalo en un momento.
 Couldn't save the diagnostic report. Try again.	No se guardó el informe de diagnóstico. Reinténtalo.
@@ -819,7 +815,7 @@ Tap a category to show or hide its settings on this page.	Toca una categoría pa
 Categories on their own page	Categorías en su propia página
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	Con Categorías desplegables activado, al tocar una categoría se abre en su propia página. Atrás te lleva de vuelta a la lista.
 Descriptions behind an info button	Descripciones tras un botón de información
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	Muestra cada interruptor solo con su nombre. Toca la i junto a un nombre para leer qué hace.
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Muestra cada interruptor solo con su nombre. Toca el ? junto a un nombre para leer qué hace.
 Expanded	Expandida
 Collapsed	Contraída
 Hide the HushGram row in Instagram's menu	Ocultar la fila de HushGram en el menú de Instagram
@@ -1530,7 +1526,7 @@ Turn it back on in HushGram settings.	Vuelve a activarlo en Configuración de Hu
 Download failed. Check your connection and try again.	No se pudo descargar. Revisa tu conexión e inténtalo de nuevo.
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	La descarga no terminó. Revisa tu conexión y el espacio libre, y vuelve a intentarlo.
-Some changes apply when Instagram restarts. Tap to restart it now.	Algunos cambios se aplican cuando Instagram se reinicia. Toca para reiniciarlo ahora.
+Tap to apply changes	Toca para aplicar los cambios
 Still saving or exporting. Restart once it's done.	Aún se guarda o exporta. Reinicia cuando termine.
 Couldn't restart Instagram. Close it and open it again.	No se reinició Instagram. Ciérralo y ábrelo.
 Already saved. Download again within 30 seconds for a copy.	Ya está guardado. Descárgalo de nuevo en 30 segundos para una copia.
@@ -2873,7 +2869,7 @@ A tap on a playing reel shows a pause button and the reel keeps playing. Tap the
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	Botones flotantes al mantener pulsado
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	Mantener pulsado un reel muestra botones redondos alrededor de tu dedo en lugar del menú de Instagram. Toca uno para usarlo. Toca en cualquier otro sitio o pulsa Atrás para cerrarlos. Un menú con más de lo que caben en los botones se abre como antes.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	Mantener pulsado un reel lo pausa y muestra botones redondos alrededor de tu dedo en lugar del menú de Instagram. Toca uno para usarlo. Toca en cualquier otro sitio o pulsa Atrás para cerrarlos. Al cerrarse, el reel vuelve a reproducirse, salvo que ya lo hubieras pausado antes. Un menú con más de lo que caben en los botones se abre como antes.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	Reportar
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3506,9 +3502,8 @@ Turn on Move story controls off the story to use this choice.	Activa «Mover los
 Vibrate when you tap Download	Vibrar al tocar Descargar
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	Una vibración corta al tocar uno de los iconos de descarga de HushGram, junto a una publicación o un reel, en una historia o en la página de una canción. El ajuste de respuesta táctil de tu teléfono sigue decidiendo si la notas.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	El archivo de emojis no está en este teléfono, así que se ven los emojis de tu teléfono. Las copias de seguridad de los ajustes no lo incluyen, así que vuelve a elegirlo aquí.
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	Ninguna app del sistema de este teléfono le da a Instagram su fuente de emojis, así que el texto mantiene los emojis de tu teléfono. En la mayoría de los teléfonos esa app es Servicios de Google Play.
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	Eso no es una imagen ni un video.
 Android can't play that video.	Android no puede reproducir ese video.
@@ -3587,3 +3582,57 @@ Leaves the wide, horizontal videos out of the Explore grid, and the rest of the 
 Only at the sides	Solo en los lados
 # context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
 Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	Mantener pulsado el tercio izquierdo o derecho reproduce a 2x. Mantener pulsado el centro pausa la historia, como hace Instagram.
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	Desliza por los reels guardados
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	Un reel que abres en Reels desde tus publicaciones guardadas o una colección, con Ver más reels o con un toque, pasa por los reels que guardaste ahí en lugar de los que elige Instagram, y se detiene en el último.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
+Open Saved with a tab long press	Abrir Guardado al mantener pulsada una pestaña
+# context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
+Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir tus publicaciones y reels guardados en su lugar.
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	Mantén pulsado %1$s para abrir tus publicaciones y reels guardados en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre HushGram, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados o Favoritos, eso va primero.
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
+Shortcut chat set	Chat de acceso rápido listo
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
+Shortcut chat removed	Chat de acceso rápido quitado
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	No se pudo abrir el chat.
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	Abrir el chat de acceso rápido al mantener pulsada una pestaña
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	Mantener pulsadas las pestañas conserva la acción de Instagram. Elige una para abrir tu chat de acceso rápido en su lugar.
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	Mantén pulsado %1$s para abrir tu chat de acceso rápido en lugar de la acción habitual de esa pestaña. Los toques normales y las demás pestañas no cambian. Si la misma pestaña abre HushGram, elige la calidad de reproducción, cambia el modo fantasma o abre Perfiles guardados, Favoritos o Guardado, eso va primero.
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	Atajo
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ Atajo
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	Primero elige un chat. Mantenlo pulsado en la bandeja y toca Atajo.
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	Ninguna app del sistema de este teléfono le da a Instagram su fuente de emojis, así que parte del texto mantiene los emojis de tu teléfono. En la mayoría de los teléfonos esa app es Servicios de Google Play.
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	Podrían bloquear tu cuenta
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram no permite versiones modificadas de su app como esta y puede suspender o bloquear las cuentas que las usan, a veces para siempre. Los interruptores con un ! rojo cambian lo que la app le envía a Meta, la empresa detrás de Instagram, así que Meta puede ver cuándo están activados. Déjalos desactivados si te preocupa. Si tu cuenta te importa de verdad, prueba HushGram primero con una cuenta secundaria.
+If your account gets suspended	Si suspenden tu cuenta
+What to do and how to appeal	Qué hacer y cómo apelar
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	Abre Instagram o instagram.com en un navegador, inicia sesión y sigue los pasos de la pantalla de suspensión. El aviso indica cuánto tiempo tienes para apelar, normalmente 180 días.
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	Puede pedirte un video selfie o una foto de tu documento de identidad. Es la comprobación habitual de Meta.
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	No crees una cuenta nueva mientras esperas e ignora a cualquiera que te ofrezca recuperar tu cuenta a cambio de dinero.
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Cuando vuelvas a entrar, desactiva los interruptores marcados con un ! rojo si prefieres no volver a arriesgarte.
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	Para bajar el riesgo desde el principio, prueba primero con una cuenta de repuesto. Instalar actualizaciones encima con la misma clave de firma conserva los datos de Instagram y tu sesión, y en un teléfono con root una instalación Root Mount conserva la sesión que ya tienes.
+Open Instagram's help page	Abrir la página de ayuda de Instagram
+Meta can see this. Using it can get your account suspended.	Meta puede ver esto. Usarlo puede hacer que suspendan tu cuenta.
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	Entendido
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	Restablecer valores predeterminados
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	Deshacer
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	Esta página volvió a sus valores predeterminados.
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	Esta página ya tiene sus valores predeterminados.
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	Restaurado. Tus cambios más recientes se mantienen.

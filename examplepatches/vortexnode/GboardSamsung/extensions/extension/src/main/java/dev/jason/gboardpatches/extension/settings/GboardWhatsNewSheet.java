@@ -15,7 +15,14 @@ import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.ImageDecoder;
+import android.graphics.Outline;
+import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.view.ViewOutlineProvider;
+import android.widget.ImageView;
+import java.io.InputStream;
 import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -32,21 +39,132 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import dev.jason.gboardpatches.extension.R;
 
 /**
- * Displays a One UI-styled floating "What's New" dialog with full background blur, matching
- * SBrowserX's release sheet.
+ * Displays a One UI-styled floating "What's New" dialog matching SBrowserX's signature design:
+ * 4 tinted semi-transparent cards with matching colored borders + a 5th amber-gold collapsible
+ * version history accordion (auto-expanded when the user skipped earlier releases).
  */
 final class GboardWhatsNewSheet {
-    static final String CURRENT_PATCHES_VERSION = "4.19.0";
+    static final String CURRENT_PATCHES_VERSION = "4.20.0";
+
+    static final class ReleaseEntry {
+        final String version;
+        final int[] itemResIds;
+        final boolean hasV419Previews;
+
+        ReleaseEntry(String version, int[] itemResIds, boolean hasV419Previews) {
+            this.version = version;
+            this.itemResIds = itemResIds;
+            this.hasV419Previews = hasV419Previews;
+        }
+    }
+
+    private static final List<ReleaseEntry> RELEASES = Collections.unmodifiableList(Arrays.asList(
+            new ReleaseEntry(
+                    "4.20.0",
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v420_item_1,
+                            R.string.gboard_patches_whats_new_v420_item_2,
+                            R.string.gboard_patches_whats_new_v420_item_3,
+                            R.string.gboard_patches_whats_new_v420_item_4
+                    },
+                    false),
+            new ReleaseEntry(
+                    "4.19.0",
+                    new int[] {
+                            R.string.gboard_patches_whats_new_item_1,
+                            R.string.gboard_patches_whats_new_item_2,
+                            R.string.gboard_patches_whats_new_item_3,
+                            R.string.gboard_patches_whats_new_item_4,
+                            R.string.gboard_patches_whats_new_item_5
+                    },
+                    true),
+            new ReleaseEntry(
+                    "4.18.0",
+                    new int[] {
+                            R.string.gboard_patches_whats_new_v418_item_1,
+                            R.string.gboard_patches_whats_new_v418_item_2,
+                            R.string.gboard_patches_whats_new_v418_item_3
+                    },
+                    false)
+    ));
+
+    // SBrowserX signature 4-card palette (dark / light) + 5th amber-gold accordion
+    private static final int[] CARD_ACCENTS_DARK = {
+            0xFFF87171, // Coral-red (main)
+            0xFF34D399, // Emerald green (new features)
+            0xFF60A5FA, // One UI blue (sounds & UI)
+            0xFFC084FC  // Soft purple (fixes & polish)
+    };
+    private static final int[] CARD_ACCENTS_LIGHT = {
+            0xFFDC2626,
+            0xFF059669,
+            0xFF0381FE,
+            0xFF7C3AED
+    };
 
     private GboardWhatsNewSheet() {
     }
 
     static boolean shouldShowForVersion(String lastSeenVersion) {
         return !CURRENT_PATCHES_VERSION.equals(lastSeenVersion);
+    }
+
+    static int compareVersions(String a, String b) {
+        int[] pa = parseSemver(a);
+        int[] pb = parseSemver(b);
+        for (int i = 0; i < 3; i++) {
+            if (pa[i] != pb[i]) {
+                return Integer.compare(pa[i], pb[i]);
+            }
+        }
+        return 0;
+    }
+
+    private static int[] parseSemver(String raw) {
+        int[] out = new int[] {0, 0, 0};
+        if (raw == null || raw.trim().isEmpty()) {
+            return out;
+        }
+        String clean = raw.trim();
+        if (clean.startsWith("v") || clean.startsWith("V")) {
+            clean = clean.substring(1);
+        }
+        int dash = clean.indexOf('-');
+        if (dash >= 0) {
+            clean = clean.substring(0, dash);
+        }
+        String[] parts = clean.split("\\.");
+        for (int i = 0; i < Math.min(3, parts.length); i++) {
+            try {
+                out[i] = Integer.parseInt(parts[i]);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return out;
+    }
+
+    static List<ReleaseEntry> resolveReleasesToDisplay(String lastSeenVersion) {
+        if (lastSeenVersion == null || lastSeenVersion.trim().isEmpty()) {
+            return Collections.singletonList(RELEASES.get(0));
+        }
+        List<ReleaseEntry> missed = new ArrayList<>();
+        for (ReleaseEntry entry : RELEASES) {
+            if (compareVersions(entry.version, lastSeenVersion) > 0) {
+                missed.add(entry);
+            }
+        }
+        if (missed.isEmpty()) {
+            return Collections.singletonList(RELEASES.get(0));
+        }
+        return missed;
     }
 
     static void maybeShow(Activity activity, boolean nightMode) {
@@ -61,35 +179,33 @@ final class GboardWhatsNewSheet {
             return;
         }
         GboardPatchesSettings.setLastSeenWhatsNewVersion(activity, CURRENT_PATCHES_VERSION);
-        showDialog(activity, nightMode);
+        showDialog(activity, nightMode, lastSeen);
     }
 
-    private static void showDialog(Activity activity, boolean nightMode) {
+    private static void showDialog(Activity activity, boolean nightMode, String lastSeenVersion) {
         try {
             Dialog dialog = new Dialog(activity);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             dialog.setCanceledOnTouchOutside(true);
 
-            int outerSurface = nightMode ? 0xFF1B1E24 : 0xFFF8F9FC;
+            int outerSurface = nightMode ? 0xFF171A21 : 0xFFF8F9FC;
             int outerStroke = nightMode ? 0x26FFFFFF : 0x1A000000;
-            int innerCardSurface = nightMode ? 0xFF232730 : 0xFFFFFFFF;
-            int innerCardStroke = nightMode ? 0x1FFFFFFF : 0x14000000;
             int textPrimary = nightMode ? 0xFFF1F3F4 : 0xFF191C20;
             int textBody = nightMode ? 0xFFDADCE0 : 0xFF2C2F36;
-            int addedTitleColor = nightMode ? 0xFF34C77B : 0xFF1E8E4E;
-            int badgeBgColor = 0xFF1A73E8;
-            int activeBtnColor = nightMode ? 0xFF4B8BF5 : 0xFF1A73E8;
+            int badgeBgColor = 0xFF0381FE;
+            int activeBtnColor = nightMode ? 0xFF4B8BF5 : 0xFF0381FE;
             int disabledBtnColor = nightMode ? 0xFF2A2E37 : 0xFFE2E6ED;
             int disabledBtnText = nightMode ? 0xFF80868B : 0xFF747775;
+            int amberAccent = nightMode ? 0xFFFBBF24 : 0xFFD97706;
 
             FrameLayout root = new FrameLayout(activity);
-            int outerMarginH = dp(activity, 18);
-            int outerMarginV = dp(activity, 24);
+            int outerMarginH = dp(activity, 16);
+            int outerMarginV = dp(activity, 22);
             root.setPadding(outerMarginH, outerMarginV, outerMarginH, outerMarginV);
 
             LinearLayout card = new LinearLayout(activity);
             card.setOrientation(LinearLayout.VERTICAL);
-            int cardPad = dp(activity, 20);
+            int cardPad = dp(activity, 18);
             card.setPadding(cardPad, cardPad, cardPad, cardPad);
             GradientDrawable cardBg = new GradientDrawable();
             cardBg.setColor(outerSurface);
@@ -97,13 +213,13 @@ final class GboardWhatsNewSheet {
             cardBg.setStroke(dp(activity, 1), outerStroke);
             card.setBackground(cardBg);
 
-            // Header row: Title + v4.18.0 pill badge
+            // Header row: Title + version pill
             LinearLayout header = new LinearLayout(activity);
             header.setOrientation(LinearLayout.HORIZONTAL);
             header.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            headerLp.bottomMargin = dp(activity, 16);
+            headerLp.bottomMargin = dp(activity, 14);
 
             TextView titleView = new TextView(activity);
             titleView.setText(GboardSettingsText.get(activity, R.string.gboard_patches_whats_new_title));
@@ -128,111 +244,133 @@ final class GboardWhatsNewSheet {
             header.addView(badge);
             card.addView(header, headerLp);
 
-            // Scrollable inner card
+            // Scrollable cards list
             ScrollView scroll = new ScrollView(activity);
             scroll.setVerticalScrollBarEnabled(false);
 
-            LinearLayout innerCard = new LinearLayout(activity);
-            innerCard.setOrientation(LinearLayout.VERTICAL);
-            int innerPad = dp(activity, 16);
-            innerCard.setPadding(innerPad, innerPad, innerPad, dp(activity, 12));
-            GradientDrawable innerBg = new GradientDrawable();
-            innerBg.setColor(innerCardSurface);
-            innerBg.setCornerRadius(dp(activity, 18));
-            innerBg.setStroke(dp(activity, 1), innerCardStroke);
-            innerCard.setBackground(innerBg);
+            LinearLayout cardsColumn = new LinearLayout(activity);
+            cardsColumn.setOrientation(LinearLayout.VERTICAL);
 
-            TextView sectionLabel = new TextView(activity);
-            sectionLabel.setText(GboardSettingsText.get(
-                    activity, R.string.gboard_patches_whats_new_section_added));
-            sectionLabel.setTextColor(addedTitleColor);
-            sectionLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-            sectionLabel.setTypeface(Typeface.DEFAULT_BOLD);
-            LinearLayout.LayoutParams secLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            secLp.bottomMargin = dp(activity, 10);
-            innerCard.addView(sectionLabel, secLp);
-
-            int[] itemResIds = new int[] {
-                    R.string.gboard_patches_whats_new_item_1,
-                    R.string.gboard_patches_whats_new_item_2,
-                    R.string.gboard_patches_whats_new_item_3,
-                    R.string.gboard_patches_whats_new_item_4,
-                    R.string.gboard_patches_whats_new_item_5
-            };
-            int blockBgColor = nightMode ? 0xFF2B303B : 0xFFF2F5FA;
-            int blockStrokeColor = nightMode ? 0x26FFFFFF : 0x18000000;
-            for (int i = 0; i < itemResIds.length; i++) {
-                LinearLayout block = new LinearLayout(activity);
-                block.setOrientation(LinearLayout.VERTICAL);
-                int bPad = dp(activity, 14);
-                block.setPadding(bPad, dp(activity, 12), bPad, dp(activity, 12));
-                GradientDrawable blockBg = new GradientDrawable();
-                blockBg.setColor(blockBgColor);
-                blockBg.setCornerRadius(dp(activity, 16));
-                blockBg.setStroke(dp(activity, 1), blockStrokeColor);
-                block.setBackground(blockBg);
-
-                String raw = GboardSettingsText.get(activity, itemResIds[i]);
-                int sep = raw.indexOf(':');
-                int fullwidthSep = raw.indexOf('：');
-                if (fullwidthSep > 0 && (sep < 0 || fullwidthSep < sep)) {
-                    sep = fullwidthSep;
-                }
-                if (sep > 0 && sep + 1 < raw.length()) {
-                    TextView blockTitle = new TextView(activity);
-                    blockTitle.setText(raw.substring(0, sep).trim());
-                    blockTitle.setTextColor(textPrimary);
-                    blockTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-                    blockTitle.setTypeface(Typeface.DEFAULT_BOLD);
-                    LinearLayout.LayoutParams btLp = new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    btLp.bottomMargin = dp(activity, 5);
-                    block.addView(blockTitle, btLp);
-
-                    TextView blockBody = new TextView(activity);
-                    blockBody.setText(raw.substring(sep + 1).trim());
-                    blockBody.setTextColor(textBody);
-                    blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-                    blockBody.setLineSpacing(dp(activity, 3), 1.0f);
-                    block.addView(blockBody);
-                } else {
-                    TextView blockBody = new TextView(activity);
-                    blockBody.setText(raw);
-                    blockBody.setTextColor(textBody);
-                    blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-                    blockBody.setLineSpacing(dp(activity, 3), 1.0f);
-                    block.addView(blockBody);
-                }
-
+            // 1. Current release: 4 tinted colored cards (SBrowserX style)
+            ReleaseEntry latest = RELEASES.get(0);
+            int[] accents = nightMode ? CARD_ACCENTS_DARK : CARD_ACCENTS_LIGHT;
+            String uiLang = GboardSettingsText.languageTag(activity);
+            boolean useRuMedia = uiLang != null && (uiLang.startsWith("ru") || uiLang.startsWith("uk"));
+            for (int i = 0; i < latest.itemResIds.length; i++) {
+                int accent = accents[i % accents.length];
+                LinearLayout tintedCard = buildTintedCard(
+                        activity,
+                        GboardSettingsText.get(activity, latest.itemResIds[i]),
+                        accent,
+                        nightMode,
+                        textBody);
                 if (i == 0) {
-                    addPreviewAsset(activity, block,
-                            nightMode ? "settings-previews/whatsnew/shortcuts_dark.jpg"
-                                    : "settings-previews/whatsnew/shortcuts_light.jpg");
-                    addPreviewAsset(activity, block,
-                            nightMode ? "settings-previews/whatsnew/toolbar_dark.jpg"
-                                    : "settings-previews/whatsnew/toolbar_light.jpg");
-                } else if (i == 4) {
-                    addPreviewAsset(activity, block,
-                            nightMode ? "settings-previews/whatsnew/clipboard_dark.jpg"
-                                    : "settings-previews/whatsnew/clipboard_light.jpg");
+                    addAnimatedPreview(activity, tintedCard,
+                            useRuMedia
+                                    ? "settings-previews/whatsnew/key_effects_ru.webp"
+                                    : "settings-previews/whatsnew/key_effects_en.webp");
+                    addSideBySidePreviews(activity, tintedCard,
+                            "settings-previews/whatsnew/key_effects_studio_keyboard.jpg",
+                            "settings-previews/whatsnew/key_effects_studio_keycolor.jpg");
+                } else if (i == 1) {
+                    addStaticPreview(activity, tintedCard,
+                            "settings-previews/whatsnew/custom_sounds_settings.jpg", 260);
+                } else if (i == 3) {
+                    addStaticPreview(activity, tintedCard,
+                            "settings-previews/whatsnew/smooth_suggestions_studio.jpg", 260);
                 }
-
-                LinearLayout.LayoutParams blockLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                blockLp.bottomMargin = (i == itemResIds.length - 1) ? 0 : dp(activity, 10);
-                innerCard.addView(block, blockLp);
+                lp.bottomMargin = dp(activity, 10);
+                cardsColumn.addView(tintedCard, lp);
             }
-            scroll.addView(innerCard);
+
+            // 2. 5th card: Amber-Gold collapsible Version History accordion (auto-expanded if versions were skipped!)
+            List<ReleaseEntry> missed = resolveReleasesToDisplay(lastSeenVersion);
+            boolean autoExpandHistory = missed.size() > 1;
+
+            LinearLayout historyCard = new LinearLayout(activity);
+            historyCard.setOrientation(LinearLayout.VERTICAL);
+            int hPad = dp(activity, 14);
+            historyCard.setPadding(hPad, dp(activity, 12), hPad, dp(activity, 12));
+            GradientDrawable historyBg = new GradientDrawable();
+            historyBg.setColor(withAlpha(amberAccent, nightMode ? 32 : 22));
+            historyBg.setCornerRadius(dp(activity, 18));
+            historyBg.setStroke(dp(activity, 1), withAlpha(amberAccent, nightMode ? 95 : 85));
+            historyCard.setBackground(historyBg);
+
+            LinearLayout historyHeader = new LinearLayout(activity);
+            historyHeader.setOrientation(LinearLayout.HORIZONTAL);
+            historyHeader.setGravity(Gravity.CENTER_VERTICAL);
+
+            TextView historyTitle = new TextView(activity);
+            historyTitle.setText(GboardSettingsText.get(
+                    activity, R.string.gboard_patches_whats_new_earlier_releases));
+            historyTitle.setTextColor(amberAccent);
+            historyTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            historyTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            LinearLayout.LayoutParams htLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            historyHeader.addView(historyTitle, htLp);
+
+            TextView chevron = new TextView(activity);
+            chevron.setText(autoExpandHistory ? "\u25B4" : "\u25BE");
+            chevron.setTextColor(amberAccent);
+            chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+            historyHeader.addView(chevron);
+            historyCard.addView(historyHeader);
+
+            LinearLayout historyBody = new LinearLayout(activity);
+            historyBody.setOrientation(LinearLayout.VERTICAL);
+            historyBody.setVisibility(autoExpandHistory ? View.VISIBLE : View.GONE);
+            LinearLayout.LayoutParams hbLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            hbLp.topMargin = dp(activity, 10);
+
+            for (int r = 1; r < RELEASES.size(); r++) {
+                ReleaseEntry old = RELEASES.get(r);
+                TextView verTitle = new TextView(activity);
+                verTitle.setText("v" + old.version);
+                verTitle.setTextColor(amberAccent);
+                verTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                verTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                LinearLayout.LayoutParams vtLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                vtLp.topMargin = (r == 1) ? 0 : dp(activity, 10);
+                vtLp.bottomMargin = dp(activity, 4);
+                historyBody.addView(verTitle, vtLp);
+
+                for (int itemRes : old.itemResIds) {
+                    TextView row = new TextView(activity);
+                    row.setText("\u2022 " + GboardSettingsText.get(activity, itemRes));
+                    row.setTextColor(textBody);
+                    row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.2f);
+                    row.setLineSpacing(dp(activity, 2), 1.0f);
+                    LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rLp.bottomMargin = dp(activity, 4);
+                    historyBody.addView(row, rLp);
+                }
+            }
+
+            historyHeader.setOnClickListener(v -> {
+                boolean open = historyBody.getVisibility() == View.VISIBLE;
+                historyBody.setVisibility(open ? View.GONE : View.VISIBLE);
+                chevron.setText(open ? "\u25BE" : "\u25B4");
+            });
+
+            historyCard.addView(historyBody, hbLp);
+            cardsColumn.addView(historyCard);
+            scroll.addView(cardsColumn);
 
             DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-            int maxCardHeight = Math.round(dm.heightPixels * 0.72f);
+            int maxCardHeight = Math.round(dm.heightPixels * 0.74f);
             LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             scrollLp.bottomMargin = dp(activity, 14);
             card.addView(scroll, scrollLp);
 
-            // Confirmation checkbox row ("Спасибо, всё понятно" / "Thanks, got it")
+            // Confirmation checkbox row
             final boolean[] confirmed = new boolean[] { false };
             LinearLayout confirmRow = new LinearLayout(activity);
             confirmRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -290,10 +428,9 @@ final class GboardWhatsNewSheet {
                     Gravity.CENTER);
             root.addView(card, cardLp);
 
-            // Cap scroll height if screen is compact
             scroll.post(() -> {
                 int usedHeight = card.getHeight() - scroll.getHeight();
-                int allowedScroll = Math.max(dp(activity, 160), maxCardHeight - usedHeight);
+                int allowedScroll = Math.max(dp(activity, 180), maxCardHeight - usedHeight);
                 if (scroll.getHeight() > allowedScroll) {
                     ViewGroup.LayoutParams lp = scroll.getLayoutParams();
                     lp.height = allowedScroll;
@@ -328,39 +465,153 @@ final class GboardWhatsNewSheet {
             }
             dialog.show();
         } catch (Throwable ignored) {
-            // Never disrupt SettingsActivity startup.
         }
     }
 
+    private static LinearLayout buildTintedCard(
+            Activity activity, String raw, int accentColor, boolean nightMode, int textBody) {
+        LinearLayout block = new LinearLayout(activity);
+        block.setOrientation(LinearLayout.VERTICAL);
+        int bPad = dp(activity, 14);
+        block.setPadding(bPad, dp(activity, 12), bPad, dp(activity, 12));
+        GradientDrawable blockBg = new GradientDrawable();
+        blockBg.setColor(withAlpha(accentColor, nightMode ? 34 : 22));
+        blockBg.setCornerRadius(dp(activity, 18));
+        blockBg.setStroke(dp(activity, 1), withAlpha(accentColor, nightMode ? 95 : 80));
+        block.setBackground(blockBg);
 
-    private static void addPreviewAsset(Activity activity, LinearLayout parent, String assetPath) {
-        try (InputStream stream = activity.getAssets().open(assetPath)) {
-            Bitmap bitmap = BitmapFactory.decodeStream(stream);
-            if (bitmap == null) {
-                return;
+        int sep = raw.indexOf(':');
+        int fullwidthSep = raw.indexOf('：');
+        if (fullwidthSep > 0 && (sep < 0 || fullwidthSep < sep)) {
+            sep = fullwidthSep;
+        }
+        if (sep > 0 && sep + 1 < raw.length()) {
+            TextView blockTitle = new TextView(activity);
+            blockTitle.setText(raw.substring(0, sep).trim());
+            blockTitle.setTextColor(accentColor);
+            blockTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+            blockTitle.setTypeface(Typeface.DEFAULT_BOLD);
+            LinearLayout.LayoutParams btLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            btLp.bottomMargin = dp(activity, 5);
+            block.addView(blockTitle, btLp);
+
+            TextView blockBody = new TextView(activity);
+            blockBody.setText(raw.substring(sep + 1).trim());
+            blockBody.setTextColor(textBody);
+            blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            blockBody.setLineSpacing(dp(activity, 3), 1.0f);
+            block.addView(blockBody);
+        } else {
+            TextView blockBody = new TextView(activity);
+            blockBody.setText(raw);
+            blockBody.setTextColor(textBody);
+            blockBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+            blockBody.setLineSpacing(dp(activity, 3), 1.0f);
+            block.addView(blockBody);
+        }
+        return block;
+    }
+
+
+    private static void addAnimatedPreview(Activity activity, LinearLayout parent, String assetPath) {
+        try {
+            ImageView iv = createRoundedPreviewView(activity);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ImageDecoder.Source src = ImageDecoder.createSource(activity.getAssets(), assetPath);
+                Drawable drawable = ImageDecoder.decodeDrawable(src);
+                iv.setImageDrawable(drawable);
+                if (drawable instanceof AnimatedImageDrawable anim) {
+                    anim.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
+                    anim.start();
+                }
+            } else {
+                try (InputStream is = activity.getAssets().open(assetPath)) {
+                    Bitmap bmp = BitmapFactory.decodeStream(is);
+                    if (bmp == null) return;
+                    iv.setImageBitmap(bmp);
+                }
             }
-            ImageView preview = new ImageView(activity);
-            preview.setImageBitmap(bitmap);
-            preview.setAdjustViewBounds(true);
-            preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            GradientDrawable mask = new GradientDrawable();
-            mask.setCornerRadius(dp(activity, 14));
-            mask.setColor(Color.TRANSPARENT);
-            preview.setBackground(mask);
-            preview.setClipToOutline(true);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.topMargin = dp(activity, 8);
-            lp.bottomMargin = dp(activity, 2);
-            parent.addView(preview, lp);
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(activity, 10);
+            parent.addView(iv, lp);
         } catch (Throwable ignored) {
-            // Never disrupt What's New dialog if preview asset fails to decode.
         }
     }
 
-    private static int dp(Context context, int dp) {
-        return Math.round(dp * context.getResources().getDisplayMetrics().density);
+    private static void addStaticPreview(Activity activity, LinearLayout parent, String assetPath, int maxHeightDp) {
+        try (InputStream is = activity.getAssets().open(assetPath)) {
+            Bitmap bmp = BitmapFactory.decodeStream(is);
+            if (bmp == null) return;
+            ImageView iv = createRoundedPreviewView(activity);
+            iv.setMaxHeight(dp(activity, maxHeightDp));
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setImageBitmap(bmp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dp(activity, 10);
+            parent.addView(iv, lp);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void addSideBySidePreviews(
+            Activity activity, LinearLayout parent, String leftAsset, String rightAsset) {
+        try {
+            Bitmap leftBmp;
+            Bitmap rightBmp;
+            try (InputStream is = activity.getAssets().open(leftAsset)) {
+                leftBmp = BitmapFactory.decodeStream(is);
+            }
+            try (InputStream is = activity.getAssets().open(rightAsset)) {
+                rightBmp = BitmapFactory.decodeStream(is);
+            }
+            if (leftBmp == null || rightBmp == null) return;
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            ImageView leftIv = createRoundedPreviewView(activity);
+            leftIv.setImageBitmap(leftBmp);
+            ImageView rightIv = createRoundedPreviewView(activity);
+            rightIv.setImageBitmap(rightBmp);
+            LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lLp.rightMargin = dp(activity, 4);
+            LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            rLp.leftMargin = dp(activity, 4);
+            row.addView(leftIv, lLp);
+            row.addView(rightIv, rLp);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.topMargin = dp(activity, 8);
+            parent.addView(row, rowLp);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static ImageView createRoundedPreviewView(Activity activity) {
+        ImageView iv = new ImageView(activity);
+        iv.setAdjustViewBounds(true);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        final float radius = dp(activity, 12);
+        iv.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        iv.setClipToOutline(true);
+        return iv;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (color & 0x00FFFFFF) | ((Math.max(0, Math.min(255, alpha))) << 24);
+    }
+
+    private static int dp(Context context, float value) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, value, context.getResources().getDisplayMetrics()));
     }
 
     private static final class CheckCircleDrawable extends Drawable {
@@ -380,42 +631,32 @@ final class GboardWhatsNewSheet {
 
         @Override
         public void draw(Canvas canvas) {
-            float cx = getBounds().exactCenterX();
-            float cy = getBounds().exactCenterY();
-            float r = Math.min(getBounds().width(), getBounds().height()) * 0.45f;
+            int w = getBounds().width();
+            int h = getBounds().height();
+            float cx = w * 0.5f;
+            float cy = h * 0.5f;
+            float r = Math.min(w, h) * 0.44f;
             if (checked) {
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(activeColor);
                 canvas.drawCircle(cx, cy, r, paint);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setColor(Color.WHITE);
-                paint.setStrokeWidth(Math.max(2f, r * 0.22f));
+                paint.setStrokeWidth(Math.max(2f, r * 0.24f));
                 paint.setStrokeCap(Paint.Cap.ROUND);
                 paint.setStrokeJoin(Paint.Join.ROUND);
-                canvas.drawLine(cx - r * 0.36f, cy + r * 0.02f, cx - r * 0.08f, cy + r * 0.32f, paint);
-                canvas.drawLine(cx - r * 0.08f, cy + r * 0.32f, cx + r * 0.40f, cy - r * 0.26f, paint);
+                canvas.drawLine(cx - r * 0.42f, cy + r * 0.02f, cx - r * 0.1f, cy + r * 0.34f, paint);
+                canvas.drawLine(cx - r * 0.1f, cy + r * 0.34f, cx + r * 0.46f, cy - r * 0.30f, paint);
             } else {
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setColor(inactiveStrokeColor);
-                paint.setStrokeWidth(Math.max(1.5f, r * 0.16f));
+                paint.setStrokeWidth(Math.max(2f, r * 0.18f));
                 canvas.drawCircle(cx, cy, r, paint);
             }
         }
 
-        @Override
-        public void setAlpha(int alpha) {
-            paint.setAlpha(alpha);
-        }
-
-        @Override
-        public void setColorFilter(ColorFilter colorFilter) {
-            paint.setColorFilter(colorFilter);
-        }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

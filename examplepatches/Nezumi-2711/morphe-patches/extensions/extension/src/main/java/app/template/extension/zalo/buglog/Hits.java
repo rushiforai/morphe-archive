@@ -54,6 +54,10 @@ public final class Hits {
         NezumiLog.hit(Patch.CUSTOM_SOUNDS);
     }
 
+    public static void customizeNavigationTabs() {
+        NezumiLog.hit(Patch.CUSTOMIZE_NAVIGATION_TABS);
+    }
+
     public static void fixVideoCallVolume() {
         NezumiLog.hit(Patch.FIX_VIDEO_CALL_VOLUME);
     }
@@ -64,10 +68,6 @@ public final class Hits {
 
     public static void hideBusinessBoxInMessages() {
         NezumiLog.hit(Patch.HIDE_BUSINESS_BOX_IN_MESSAGES);
-    }
-
-    public static void hideDiscoveryTab() {
-        NezumiLog.hit(Patch.HIDE_DISCOVERY_TAB);
     }
 
     public static void hideMediaBoxInMessages() {

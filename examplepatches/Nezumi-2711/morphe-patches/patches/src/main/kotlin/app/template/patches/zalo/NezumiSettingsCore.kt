@@ -48,7 +48,8 @@ internal fun attachNezumiSettings(methodName: String) {
 
 /**
  * Once per patching run (the injected call doubles as the marker): bakes the bundle version into
- * `NezumiBuildInfo.version()` and starts the update checker from `MainApplication.attachBaseContext`.
+ * `NezumiBuildInfo.version()`, starts the update checker from `MainApplication.attachBaseContext` and
+ * adds the browser `<queries>` the page's links need.
  */
 private fun installNezumiCore() {
     val attach = mainApplicationAttachBaseContext()
@@ -57,6 +58,9 @@ private fun installNezumiCore() {
     }) return
 
     bakeStringStub(NEZUMI_BUILD_INFO, "version", nezumiBundleVersion())
+    // The page's GitHub/report links and the update dialog open pages through Browser.open.
+    // Done here rather than as a dependsOn of every settings-row patch; idempotent like browserQueriesPatch.
+    addBrowserQueries()
 
     // Right after the super call; after the bug log's install when that is already there, so
     // anything the checker logs at startup goes straight to the log file.

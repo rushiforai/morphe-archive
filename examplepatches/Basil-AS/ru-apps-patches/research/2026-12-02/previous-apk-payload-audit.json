@@ -1,0 +1,1526 @@
+{
+  "schema_version": 1,
+  "auditor_sha256": "1de9a4ae45ad5368e09db2e5c1530da314ca42fbc9596a594a208c8d8c3f6abc",
+  "scope": "Every non-directory ZIP payload entry except exact exclusions; streaming SHA-256 comparison of source union to signed output",
+  "payload_index_encoding": "Sorted path order; UTF-8 compact JSON [path,size_bytes,sha256] plus newline per entry",
+  "status": "pass",
+  "counts": {
+    "pass": 10,
+    "failed": 0,
+    "not_ready": 0,
+    "error": 0
+  },
+  "assembly_validation": {
+    "expected_set_count": 10,
+    "private_input_manifest_sha256": "f995f75dd620a8fa2530f67973067606eaf144671fc4e1638a201d25807843c8",
+    "current_receipt_sha256_checked": true,
+    "current_selected_patch_profiles_match": true,
+    "current_output_sha256_rechecked": true,
+    "outdated_yandex_pay_result_replaced": true
+  },
+  "applications": [
+    {
+      "id": "com.avito.android-3653",
+      "package": "com.avito.android",
+      "version_name": "238.5",
+      "version_code": 3653,
+      "inputs": [
+        {
+          "file": "com.avito.android-238.5.apk",
+          "sha256": "2efae517a7a911736751dc0f121233c5ca86164758f2cc31ca443a34b62b14c3",
+          "size_bytes": 378758186
+        }
+      ],
+      "output": {
+        "file": "com.avito.android-238.5-beta3.apk",
+        "sha256": "4d693afd2276cb93150043769840990a9cb59da5733eb3f1703aa82aa14fa2bb",
+        "size_bytes": 270520493
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "6f663f954503f90d262d325b9a90f80a1a0b17a5922e253af0356d98e4adcefe",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 21993,
+      "output_payload_entries": 21994,
+      "byte_identical_entries": 21991,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "ad213ea47b6b935379d409f6c99f672b4522451524f1c8386a4d1ace6eda0887",
+      "output_payload_index_sha256": "d3608b17ec1157588140d030c43fd4e7c869fad24346fd2362944407dc079d3c",
+      "preserved_payload_index_sha256": "eb683bdea8ebed74a509dff301ea2acbac081b20f02e8945963994808f370770",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 2433,
+        "output_entries": 2433,
+        "byte_identical_entries": 2433,
+        "source_index_sha256": "71c67cca77afa0c8e2d2c174edcc095d59285bf404b26edc60c2d182e829748c",
+        "output_index_sha256": "71c67cca77afa0c8e2d2c174edcc095d59285bf404b26edc60c2d182e829748c",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "4546765b874ad75cb26273639af34bc3509e768248f8c6bb7125d6143befb863",
+            "size_bytes": 164304,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "c86cc3a10a9eff832261f34e918e81e175009b9f4d5378354219ffd3987a8d4a",
+            "size_bytes": 193098,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "d3874bbe54cc3f110193053172c7cf0fb39880eb7aeabab06457a80f6e7fbbd7",
+            "size_bytes": 167979,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "6b5ab3df00d8e450ec60cee478fa5639999c2a79231f421ebabf16b4a394b60f",
+            "size_bytes": 32550,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "80db8f9cac7e991e1a150301a5363e50c42494ab77b18803d5b51eeb27c53643",
+            "size_bytes": 28301,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.avito.android-238.5.apk": {
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "classes16.dex": "root_dex_outside_payload_audit",
+          "classes17.dex": "root_dex_outside_payload_audit",
+          "classes18.dex": "root_dex_outside_payload_audit",
+          "classes19.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes20.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/AVITO.SF": "exact_jar_signature_entry",
+          "META-INF/AVITO.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.avito.android-238.5-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "classes16.dex": "root_dex_outside_payload_audit",
+          "classes17.dex": "root_dex_outside_payload_audit",
+          "classes18.dex": "root_dex_outside_payload_audit",
+          "classes19.dex": "root_dex_outside_payload_audit",
+          "classes20.dex": "root_dex_outside_payload_audit",
+          "classes21.dex": "root_dex_outside_payload_audit",
+          "classes22.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ]
+    },
+    {
+      "id": "com.idamob.tinkoff.android-13463",
+      "package": "com.idamob.tinkoff.android",
+      "version_name": "8.7.1",
+      "version_code": 13463,
+      "inputs": [
+        {
+          "file": "com.idamob.tinkoff.android-8.7.1.apk",
+          "sha256": "2d80d33b9cd07fa9913da45b14f1d336a4696d91c5b800d2634906d1736fc0da",
+          "size_bytes": 268186475
+        }
+      ],
+      "output": {
+        "file": "com.idamob.tinkoff.android-8.7.1-beta3.apk",
+        "sha256": "ccdd01c19af993899bd9ff52438c1b25d3c3096eb1f855f8393753b959c2962e",
+        "size_bytes": 274216182
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "a37071b7e8cba366efcd447c1c86b0a011b07f47bf0f784ff85c74444671a221",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 23125,
+      "output_payload_entries": 23126,
+      "byte_identical_entries": 23123,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "01d45fe0b98f8728b1da59817b1dfdfcc64d3d685f4639265c0479f182aa9cc7",
+      "output_payload_index_sha256": "6c179bffff089158ae5208820aac4cfc6b020aa8ab711817347c24fc5007656b",
+      "preserved_payload_index_sha256": "199e7b9d89d808f20fc24b2f95f098b84d2b945133d0ad440197536b3d843a56",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 1114,
+        "output_entries": 1114,
+        "byte_identical_entries": 1114,
+        "source_index_sha256": "f73a46087aefb638439d501d2be7c07538dce1994fe6075850dc41887e15bc08",
+        "output_index_sha256": "f73a46087aefb638439d501d2be7c07538dce1994fe6075850dc41887e15bc08",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "9352e69d3c99dce4a4452ca6ee3c08098a08c5e09579b4b265b518d9088a680e",
+            "size_bytes": 91947,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "feee3a67bec0dcf81ed7f47ea31684eb5d6e8ff5e9e5960cea1f9b6101488971",
+            "size_bytes": 114898,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "f6d07bccc68ceb6061cec76ec5ed6fb97165d8f206b2bd17670a20aeeaaba847",
+            "size_bytes": 93849,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "0a14ffa78069c7d1fba57f2a76ee93263a2085568bc67967405f7c206879d83d",
+            "size_bytes": 3558,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "e841ef0ef245c9bdb70255bba657bfbdcd2754255bd121afa8a6a014706250ab",
+            "size_bytes": 2995,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.idamob.tinkoff.android-8.7.1.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "classes16.dex": "root_dex_outside_payload_audit",
+          "classes17.dex": "root_dex_outside_payload_audit",
+          "classes18.dex": "root_dex_outside_payload_audit",
+          "classes19.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes20.dex": "root_dex_outside_payload_audit",
+          "classes21.dex": "root_dex_outside_payload_audit",
+          "classes22.dex": "root_dex_outside_payload_audit",
+          "classes23.dex": "root_dex_outside_payload_audit",
+          "classes24.dex": "root_dex_outside_payload_audit",
+          "classes25.dex": "root_dex_outside_payload_audit",
+          "classes26.dex": "root_dex_outside_payload_audit",
+          "classes27.dex": "root_dex_outside_payload_audit",
+          "classes28.dex": "root_dex_outside_payload_audit",
+          "classes29.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes30.dex": "root_dex_outside_payload_audit",
+          "classes31.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "com.idamob.tinkoff.android-8.7.1-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "classes16.dex": "root_dex_outside_payload_audit",
+          "classes17.dex": "root_dex_outside_payload_audit",
+          "classes18.dex": "root_dex_outside_payload_audit",
+          "classes19.dex": "root_dex_outside_payload_audit",
+          "classes20.dex": "root_dex_outside_payload_audit",
+          "classes21.dex": "root_dex_outside_payload_audit",
+          "classes22.dex": "root_dex_outside_payload_audit",
+          "classes23.dex": "root_dex_outside_payload_audit",
+          "classes24.dex": "root_dex_outside_payload_audit",
+          "classes25.dex": "root_dex_outside_payload_audit",
+          "classes26.dex": "root_dex_outside_payload_audit",
+          "classes27.dex": "root_dex_outside_payload_audit",
+          "classes28.dex": "root_dex_outside_payload_audit",
+          "classes29.dex": "root_dex_outside_payload_audit",
+          "classes30.dex": "root_dex_outside_payload_audit",
+          "classes31.dex": "root_dex_outside_payload_audit",
+          "classes32.dex": "root_dex_outside_payload_audit",
+          "classes33.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ]
+    },
+    {
+      "id": "com.punicapp.whoosh-428360",
+      "package": "com.punicapp.whoosh",
+      "version_name": "4.3.0",
+      "version_code": 428360,
+      "inputs": [
+        {
+          "file": "com.punicapp.whoosh-4.3.0-2.apk",
+          "sha256": "d1e15447dcc195a81a1c597330dce1e5583923b4699790eaa7bbec340cd922a5",
+          "size_bytes": 22209528
+        },
+        {
+          "file": "com.punicapp.whoosh-4.3.0-3.apk",
+          "sha256": "39f5767c07c9c6792cd2d29ca41ecdf9c09e22b7159b787d8cd96a211412ee10",
+          "size_bytes": 3312006
+        },
+        {
+          "file": "com.punicapp.whoosh-4.3.0-4.apk",
+          "sha256": "2a409df018b9bb64cc161e8aff3bdc4eb2b72941568a804dc6d0b6937d4c7e1f",
+          "size_bytes": 155994
+        },
+        {
+          "file": "com.punicapp.whoosh-4.3.0.apk",
+          "sha256": "961d0202dfb82ab5cf39ce7672eb807290d973ef4541032e3c32e1d02e3495fd",
+          "size_bytes": 55285564
+        }
+      ],
+      "output": {
+        "file": "com.punicapp.whoosh-4.3.0-beta3.apk",
+        "sha256": "33fcedbbfdfe1b40cf5d2e4cb0ec75b7a1041218a8b11dc9f910f8cc5cf8b630",
+        "size_bytes": 56353674
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "ee5bd84328da3f02497e7c8066df181e380a621df1f0291ae8803080ffbba503",
+      "build_validator_sha256": "e67a39f4eabc33550d31615b480d9907049964d8abf235be67914447639fddc6",
+      "source_payload_entries": 4210,
+      "output_payload_entries": 4210,
+      "byte_identical_entries": 4207,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "4bfa3b84eff35eed6d52797c53c90c547d1b065b570482de26e94a9d9dde6e43",
+      "output_payload_index_sha256": "25f2dea5c21373bfda24b2ac17688bec3062896325a9a141a2371323ccece4ef",
+      "preserved_payload_index_sha256": "c9e46369259833c221a604491a2e67f554861635f2f01a1f260b0227e5dac30f",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 728,
+        "output_entries": 728,
+        "byte_identical_entries": 728,
+        "source_index_sha256": "96c43811974ab055786336cd2275dd86815a2dfa979484cece423ec151b4e558",
+        "output_index_sha256": "96c43811974ab055786336cd2275dd86815a2dfa979484cece423ec151b4e558",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "res/xml/splits0.xml",
+          "kind": "missing",
+          "before": {
+            "sha256": "8b2bb5a24ddaf7cf170373d3cb54c2209e4bf28fc73cbca5ce4b209246c16697",
+            "size_bytes": 1088
+          },
+          "after": null,
+          "reason": "Removed split index with manifest-bound ARSC proof",
+          "arsc_report_sha256": "92cb0714678e1f5c0fa4ca40a510f45d5d4b5ee5231786ab6eed3eb74c94daf0"
+        },
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "4f4ac8dcb6fe1c70f5214a5855e49adcd5315deddb9eb707128123849356d78c",
+            "size_bytes": 8118,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "431d92c871c40a628b30de03dc588361441486e4a478940f81fa8a70e356ab37",
+            "size_bytes": 10063,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "9157c9ab41e21585fa37410e2a359343d632b202f6cc47493e7bc305f79783bc",
+            "size_bytes": 8010,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "81b284a1d4795d5525b235005e73a341400fcb5e977299594304102cf1420cf4",
+            "size_bytes": 1331,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "3c82ec1911b10cc129542a437c208e9ea24dd6dea31f690ecc25a8028972b06b",
+            "size_bytes": 1072,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.punicapp.whoosh-4.3.0-2.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.punicapp.whoosh-4.3.0-3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.punicapp.whoosh-4.3.0-4.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.punicapp.whoosh-4.3.0.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "com.punicapp.whoosh-4.3.0-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ]
+    },
+    {
+      "id": "com.vk.vkvideo-57450",
+      "package": "com.vk.vkvideo",
+      "version_name": "2.0",
+      "version_code": 57450,
+      "inputs": [
+        {
+          "file": "com.vk.vkvideo-2.0-2.apk",
+          "sha256": "ddd6f9acebfc44550b8825f9f904301f0230279776c0bdc7ff77f499f8ebaa26",
+          "size_bytes": 34680128
+        },
+        {
+          "file": "com.vk.vkvideo-2.0-3.apk",
+          "sha256": "d5545a4dd8e4bc71469f5bf56ab53066b7b2f856ca5100f565c29e2b957bc49e",
+          "size_bytes": 5777829
+        },
+        {
+          "file": "com.vk.vkvideo-2.0-4.apk",
+          "sha256": "b54b2e2b74ec845b3c6f69a13c3bc7be983e552fd13fc4db6987876f3996c1c7",
+          "size_bytes": 1130842
+        },
+        {
+          "file": "com.vk.vkvideo-2.0.apk",
+          "sha256": "d0a68d1c24c0fe523e4d6ff0bc7454cbeae9385586c6374847cb03118f48a985",
+          "size_bytes": 160359377
+        }
+      ],
+      "output": {
+        "file": "com.vk.vkvideo-2.0-beta3.apk",
+        "sha256": "8a45794efe7e39c6512cbb73738d0d71e8b1fb1d549c9d297d4cc8ec21fe9382",
+        "size_bytes": 129509768
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "faced1bcffac8b2526b2b9211860b31752b57caa975a8e5d56b16b0a8684274c",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 12361,
+      "output_payload_entries": 12361,
+      "byte_identical_entries": 12358,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "0bcbea0de3af14e69f309a7a77a709dca0dd73e233cc5eaa5d641b9a1b470027",
+      "output_payload_index_sha256": "5e6ad648a6a19b9d336b2b612e72833704de34980bcac23a11a79665ee8bedb0",
+      "preserved_payload_index_sha256": "6d3a8e454f0b36aeb059d3f668b73e6daf0b0e8a2ca03638bd6a0404bc391b10",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 78,
+        "output_entries": 78,
+        "byte_identical_entries": 78,
+        "source_index_sha256": "cbd6c43eb4fb6de94844a476845e5168903f2e9f586fc1cc938c89bce9e82e41",
+        "output_index_sha256": "cbd6c43eb4fb6de94844a476845e5168903f2e9f586fc1cc938c89bce9e82e41",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "res/xml/splits0.xml",
+          "kind": "missing",
+          "before": {
+            "sha256": "0a90c4da1c684111aee024f07d0e809e75bd6bdb3059ceb54546f9611536c492",
+            "size_bytes": 1712
+          },
+          "after": null,
+          "reason": "Removed split index with manifest-bound ARSC proof",
+          "arsc_report_sha256": "798f15c6826294091bab4c622827d7d502b2ff4404cc2ce3f96636d618e502ff"
+        },
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "19bfbb6e5f00378d9b9b05aef40a6e2773d187bdd694ca925c76e978647d72fa",
+            "size_bytes": 99267,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "0b04b7a553afea5a392fc6a4a69dc50cd854d8e40c778ee1254c3c56c6801626",
+            "size_bytes": 125836,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "c50a85ea09cbabebad15a86e3e61c642e7183a7af3a9bf582c2e481dd91d39ec",
+            "size_bytes": 99570,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "462874da901e4a64b3f92a73d4282a34b9ece4fceb6002ba84819b75eaf9e1d1",
+            "size_bytes": 1886,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "e95cd02bc95f08a6a93f5c309038d2a617419c7369557c9cb2ca1b12f0d0b7b1",
+            "size_bytes": 1526,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.vk.vkvideo-2.0-2.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.vk.vkvideo-2.0-3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.vk.vkvideo-2.0-4.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.vk.vkvideo-2.0.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "com.vk.vkvideo-2.0-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ]
+    },
+    {
+      "id": "com.wildberries.ru-61101",
+      "package": "com.wildberries.ru",
+      "version_name": "7.9.1000-rustore",
+      "version_code": 61101,
+      "inputs": [
+        {
+          "file": "com.wildberries.ru-7.9.1000-rustore.apk",
+          "sha256": "d71eb22b122a60badef7faa188a63ed33fd667e40bf344b681af838160199948",
+          "size_bytes": 387948704
+        }
+      ],
+      "output": {
+        "file": "com.wildberries.ru-7.9.1000-rustore-beta3.apk",
+        "sha256": "9834848e53cf839b13f2cc9ebcacef26173aa8b47458a840bb902a399409e701",
+        "size_bytes": 391671479
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "b5a6829779c63caa95385eb23d66abcac51dd88c9201e0535a2a7a894bc5b765",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 9300,
+      "output_payload_entries": 9301,
+      "byte_identical_entries": 9298,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "c3c9d8daebb620e6960f88d7f699f12511d262b6f645107f9a8615932b6c9f63",
+      "output_payload_index_sha256": "29f08cbe2775b4c66cb1f79a6151919ce241b278c55646f991c531a81abefc06",
+      "preserved_payload_index_sha256": "1e8756108df9c05db78a193970344ae41c02246aa6c8e6a293ea787c0d4be212",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 282,
+        "output_entries": 282,
+        "byte_identical_entries": 282,
+        "source_index_sha256": "c9f90d61b62d9c7f6cbf3cc2d104f05d967d7b316ec3426e83f3561974cbb408",
+        "output_index_sha256": "c9f90d61b62d9c7f6cbf3cc2d104f05d967d7b316ec3426e83f3561974cbb408",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "1065713ef44b7440917dab924c2d8e3a773653ff026680e773f5f9b4f2fa446e",
+            "size_bytes": 12407,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "ab13255a678c96ec51efbf2a6c98b345db56a4b53e1774cadf031089e2c19ba5",
+            "size_bytes": 15756,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "cf500630791ccf3f1e176841a7bd0aa6f62bb4fdb0bcd9cecc463e03a5a7e0d5",
+            "size_bytes": 11967,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "c8caa4171f399084368193754458be41c2a0d3efac0d4ef4744b4d8f40df6dde",
+            "size_bytes": 2084,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "9a84c7d8722e1eefca433f02d991dc3c9270f9d280a0b26000a256e16bece1ae",
+            "size_bytes": 1852,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.wildberries.ru-7.9.1000-rustore.apk": {
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "classes16.dex": "root_dex_outside_payload_audit",
+          "classes17.dex": "root_dex_outside_payload_audit",
+          "classes18.dex": "root_dex_outside_payload_audit",
+          "classes19.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes20.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "com.wildberries.ru-7.9.1000-rustore-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "classes16.dex": "root_dex_outside_payload_audit",
+          "classes17.dex": "root_dex_outside_payload_audit",
+          "classes18.dex": "root_dex_outside_payload_audit",
+          "classes19.dex": "root_dex_outside_payload_audit",
+          "classes20.dex": "root_dex_outside_payload_audit",
+          "classes21.dex": "root_dex_outside_payload_audit",
+          "classes22.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ]
+    },
+    {
+      "id": "com.yandex.bank-12255",
+      "package": "com.yandex.bank",
+      "version_name": "0.248.2",
+      "version_code": 12255,
+      "inputs": [
+        {
+          "file": "com.yandex.bank-0.248.2.apk",
+          "sha256": "1460afd22fd1f6a0f161590e2b76770119ff38ae6ef72e18b1cb0e1623c9c548",
+          "size_bytes": 78055387
+        }
+      ],
+      "output": {
+        "file": "com.yandex.bank-0.248.2-beta3.apk",
+        "sha256": "d82ff8fc42a241c66adc99d2ab4ed6605e6f8d1f3d55e5bb484a0a851abfdcdf",
+        "size_bytes": 79939518
+      },
+      "source_commit": "6716f477c2aac74c5f8e69c225647f600ebc4e21",
+      "bundle_sha256": "6e229d78fb4d5d835ae09693bdeb869611c91854468d47e952ecc93fdf0e963c",
+      "build_receipt_sha256": "e2cb8ad13ebe59ebdc8dd41dddc21db3048b655e878c1db59801a88d54be9af3",
+      "build_validator_sha256": "e67a39f4eabc33550d31615b480d9907049964d8abf235be67914447639fddc6",
+      "source_payload_entries": 5001,
+      "output_payload_entries": 4999,
+      "byte_identical_entries": 4999,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "dca49ab79f68e87276295f51c265dba2de203b4ea7290b72ad98bc57f45129d8",
+      "output_payload_index_sha256": "63c3b897e124bd5ec03fc5dfe6f2872ea9130c99ed5772d3d1a9d123d0987b8d",
+      "preserved_payload_index_sha256": "63c3b897e124bd5ec03fc5dfe6f2872ea9130c99ed5772d3d1a9d123d0987b8d",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 1046,
+        "output_entries": 1046,
+        "byte_identical_entries": 1046,
+        "source_index_sha256": "035797ee92ada97bb70af88f1cfec93f56736353e5ba23d3d32291422d951423",
+        "output_index_sha256": "035797ee92ada97bb70af88f1cfec93f56736353e5ba23d3d32291422d951423",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "missing",
+          "before": {
+            "sha256": "cc84bfb98ab6333e0d1d6db379845ded90f1fce5525cfab3c9d7a70fd714e213",
+            "size_bytes": 22518,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": null,
+          "reason": "Morphe explicitly omitted an empty post-patch ART optimization profile",
+          "tool_warning": "WARN: Leaving out the baseline profile, which has nothing left for the patched DEX files",
+          "patch_log_sha256": "10199010335dd5867c97667bb110dafb76c9258b58dd104a47728d8a1d7bfa4d"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "missing",
+          "before": {
+            "sha256": "e8900173efbdfabfbfaa7a3dd63b115dced69f6d2ff76c9ca95af49a2a1803fd",
+            "size_bytes": 2420,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": null,
+          "reason": "Morphe explicitly omitted an empty post-patch ART optimization profile",
+          "tool_warning": "WARN: Leaving out the baseline profile, which has nothing left for the patched DEX files",
+          "patch_log_sha256": "10199010335dd5867c97667bb110dafb76c9258b58dd104a47728d8a1d7bfa4d"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.yandex.bank-0.248.2.apk": {
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "META-INF/PRIVATE_.SF": "exact_jar_signature_entry",
+          "META-INF/PRIVATE_.DSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "com.yandex.bank-0.248.2-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Fix Yandex credential permission conflict"
+      ]
+    },
+    {
+      "id": "com.zvooq.openplay-512100181",
+      "package": "com.zvooq.openplay",
+      "version_name": "4.121.0rs",
+      "version_code": 512100181,
+      "inputs": [
+        {
+          "file": "com.zvooq.openplay-4.121.0rs.apk",
+          "sha256": "d3866fd6f044084c28d47b08b6b0a1daa2af3cd6ded05fff6e483275e5b347db",
+          "size_bytes": 66384427
+        }
+      ],
+      "output": {
+        "file": "com.zvooq.openplay-4.121.0rs-beta3.apk",
+        "sha256": "1d7e96ec98ca2dc3b021a39a0d9a1e08e27ac2d61f97d43a2325d66d7c0e50ea",
+        "size_bytes": 68484492
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "9884f1fce44963ce3528cbd4fa71e675e7c1b99bc64670650856afcb665f1670",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 6337,
+      "output_payload_entries": 6338,
+      "byte_identical_entries": 6335,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "9440bc3ce75eee866917ccc6863f3679c172ae5f9c5536ec7441e3049c1648da",
+      "output_payload_index_sha256": "73704e2c37a198e538b5b126b2dc909edf0a9522b3996508f143121207f8d1be",
+      "preserved_payload_index_sha256": "28291bc12337998297668337b1e6952d90eff8c3086e14167a8d5e40d62b6a16",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 506,
+        "output_entries": 506,
+        "byte_identical_entries": 506,
+        "source_index_sha256": "d85a2e0bbc1a282c2cd2de0d1ec2901e1a81a65baffdad0f027a78e13492f643",
+        "output_index_sha256": "d85a2e0bbc1a282c2cd2de0d1ec2901e1a81a65baffdad0f027a78e13492f643",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "f1056fa0fa1554386554f48905da64edcf2998864d5cffcca33f0591c54048ef",
+            "size_bytes": 77687,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "424c256061978b3b3953e56813e42052e81620b6196de43921d98c5c93721efc",
+            "size_bytes": 96486,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "6f4f0a077fa0872d66f975dce1853a34358da4071592a7f585c046058c0f9b6b",
+            "size_bytes": 79235,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "d87001a0a9dfa26c6f2f39474397479154e94371d5653176216d6d165bc1b4b5",
+            "size_bytes": 12129,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "369f241ad95f6ac12435f8d28f759173d2391dc27040bf9add3b6ece3bbf81f6",
+            "size_bytes": 10155,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "com.zvooq.openplay-4.121.0rs.apk": {
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "com.zvooq.openplay-4.121.0rs-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ]
+    },
+    {
+      "id": "ru.alfabank.mobile.android-2042633700",
+      "package": "ru.alfabank.mobile.android",
+      "version_name": "12.63.37",
+      "version_code": 2042633700,
+      "inputs": [
+        {
+          "file": "ru.alfabank.mobile.android-12.63.37.apk",
+          "sha256": "934e53b927b3d7268041fc74465f8b357a3f8022ead8f2c35dcb7f48d9567ea7",
+          "size_bytes": 162898640
+        }
+      ],
+      "output": {
+        "file": "ru.alfabank.mobile.android-12.63.37-beta3.apk",
+        "sha256": "d73ee262c71a17d39299f16ddbc3f617d1dd4709204731b01931c7f03abfde00",
+        "size_bytes": 165416141
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "a82d4e5077d3e5f9d1d2c581d549eda03266b1c49d60263c5648e55f021cb54a",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 13225,
+      "output_payload_entries": 13226,
+      "byte_identical_entries": 13223,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "69ddc81ce7528b4b1839c93f525ac4bbf651c212f80a8e07b94a27db46530f67",
+      "output_payload_index_sha256": "c6bd6bf0eac2ccc89a4f5e038a025c813ce5f26c43dddb7c196dd94d9009e697",
+      "preserved_payload_index_sha256": "93d14a82db4e7989c93a227eec27bd36cc3495ccdbbd5dfe61d362ddc4192ff4",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 889,
+        "output_entries": 889,
+        "byte_identical_entries": 889,
+        "source_index_sha256": "75808f0a988fb0a4fda4010de5fea7c0f19874e3732830d3039bcc04ef5f2b9e",
+        "output_index_sha256": "75808f0a988fb0a4fda4010de5fea7c0f19874e3732830d3039bcc04ef5f2b9e",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "da794538f5a49cc08e3ee45ee3d10b8b12ead198caa0f67a68d1ae419c9693fd",
+            "size_bytes": 43424,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "a2248d99a9310dd7c840f3498abb07ae9764c13ba5b6b196161b410bd8cd29da",
+            "size_bytes": 51524,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "f34a1139fe4d5850d448900319b20ddf2cb20044164e1a975dfcc4e50ff480a7",
+            "size_bytes": 43617,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "5282097e0ec5ba539fa8259530c304ed3317fc806ab76b91e80ca4f929d1b709",
+            "size_bytes": 2846,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "434f4544766715d8616b0aca06db258e11996a8697d27139ba53fe2391b53153",
+            "size_bytes": 2554,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "ru.alfabank.mobile.android-12.63.37.apk": {
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "ru.alfabank.mobile.android-12.63.37-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ]
+    },
+    {
+      "id": "ru.aliexpress.buyer-855",
+      "package": "ru.aliexpress.buyer",
+      "version_name": "8.93.5.3726643",
+      "version_code": 855,
+      "inputs": [
+        {
+          "file": "ru.aliexpress.buyer-8.93.5.3726643-2.apk",
+          "sha256": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+          "size_bytes": 22099615
+        },
+        {
+          "file": "ru.aliexpress.buyer-8.93.5.3726643-3.apk",
+          "sha256": "9c4c3f9dba96275ddd6268d5c6c0ac802d433fdd2da5eb48cdada80dff771275",
+          "size_bytes": 14583313
+        },
+        {
+          "file": "ru.aliexpress.buyer-8.93.5.3726643.apk",
+          "sha256": "7274bca7ca485dc68ca5301904764d083e8b6f0c9f706548f5fb4502984d2376",
+          "size_bytes": 60153847
+        }
+      ],
+      "output": {
+        "file": "ru.aliexpress.buyer-8.93.5.3726643-beta3.apk",
+        "sha256": "e674a4748472d7ff1c1d2c3afcc65afbce909239667cf167b40b74fe18d5d20e",
+        "size_bytes": 69606263
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "37b5fcc0b9419fa0890efda8abf40af610f68d137141efadea24b1c3f466c385",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 4685,
+      "output_payload_entries": 4685,
+      "byte_identical_entries": 4682,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "fb5541beb02f65b40609b981ed3da7af18cd75b232a366a5d7f2a42a520343bc",
+      "output_payload_index_sha256": "f416169315e9e8eabb3ed5bd69a8ca3962c1a172740bd952852dc4053c808ec5",
+      "preserved_payload_index_sha256": "ddea94af537d9c5aa37dac2fe3de57b9aa25eb46260b72586a6725efce0a883f",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 242,
+        "output_entries": 242,
+        "byte_identical_entries": 242,
+        "source_index_sha256": "6633b7e3d025f2a4195ddaea5a29ae0c63be0b6524492f795a77aacab91a5f34",
+        "output_index_sha256": "6633b7e3d025f2a4195ddaea5a29ae0c63be0b6524492f795a77aacab91a5f34",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "res/xml/splits0.xml",
+          "kind": "missing",
+          "before": {
+            "sha256": "ab379948d1b308a3320cebd5c17a88a54da51c7803c3556266f41e0b7e7fbee8",
+            "size_bytes": 664
+          },
+          "after": null,
+          "reason": "Removed split index with manifest-bound ARSC proof",
+          "arsc_report_sha256": "c197ecc8096606b3f9cedd7da78f606b0d4d239c10a028c7852c1660115befe2"
+        },
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "3941f24bf80372208d78a133c20f705a57aef6403d7a55890fecd9ce2af17558",
+            "size_bytes": 48713,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "a52a7caecc36a93f868b0eb3480042ecd4cf70be23d0611f419bdfeb469c7e37",
+            "size_bytes": 61222,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "99b5356fe344d4bc81cc52c01cc01681ffed6721d02cdaf69f596707fa7cfc4c",
+            "size_bytes": 49153,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "3075ceed5bb43699d6ad75bcc709d8acc364de929430a897998d17bbf355d198",
+            "size_bytes": 2905,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "473a3ee44590e493b6be10e8dcd2c28c72bba4bb07bdfe26fc2f83d2ca8487b7",
+            "size_bytes": 2336,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "ru.aliexpress.buyer-8.93.5.3726643-2.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "ru.aliexpress.buyer-8.93.5.3726643-3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "ru.aliexpress.buyer-8.93.5.3726643.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "ru.aliexpress.buyer-8.93.5.3726643-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ]
+    },
+    {
+      "id": "ru.beeline.services-4419",
+      "package": "ru.beeline.services",
+      "version_name": "5.52.5",
+      "version_code": 4419,
+      "inputs": [
+        {
+          "file": "ru.beeline.services-5.52.5-2.apk",
+          "sha256": "5a040e1dce48647b8cee292431179c6fdede12beb3f0d1a7160a509aba14a7a9",
+          "size_bytes": 21226653
+        },
+        {
+          "file": "ru.beeline.services-5.52.5-3.apk",
+          "sha256": "1dd8c7f1c54e482548783bac696eb26410916d89915ec416d65054fd440c4541",
+          "size_bytes": 20759791
+        },
+        {
+          "file": "ru.beeline.services-5.52.5.apk",
+          "sha256": "be22e7d1dbe35da95f2a4a9cce8ec87fae48cfbae6d66b7cfdb2073aa7d23909",
+          "size_bytes": 203615217
+        }
+      ],
+      "output": {
+        "file": "ru.beeline.services-5.52.5-beta3.apk",
+        "sha256": "3fe8e6981837d39355295ddb174ef3b66c9196ed38787403f2e8d890faf6fad7",
+        "size_bytes": 158565455
+      },
+      "source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+      "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+      "build_receipt_sha256": "ffd474ca0ea21c550b12dfd06234b5ad7750444c807dca85eee2fe9e846fa347",
+      "build_validator_sha256": "0197f03de19f020edbc8a737cc98cf37c45f068849854f9d4898fde6eb38d041",
+      "source_payload_entries": 6263,
+      "output_payload_entries": 6263,
+      "byte_identical_entries": 6260,
+      "source_conflicts": [],
+      "source_payload_index_sha256": "111700f06a0a4a9bf87d236e3c5a7ea7288cafd49b159c796f006491129c134f",
+      "output_payload_index_sha256": "5ad1a17468644f3a1e41e322e80eb8efaacef490576dc760fbec2a3140dae2c0",
+      "preserved_payload_index_sha256": "0d187851585b60ff8323a715f45a9c5e8745012741a616abb4c7619a9c1d0561",
+      "previously_unchecked_sdk_payload": {
+        "source_entries": 658,
+        "output_entries": 658,
+        "byte_identical_entries": 658,
+        "source_index_sha256": "4536f1573ad7b937b1929cc43aaf300eb311cddb35e01ebd76f1ed4c0eb2e6fe",
+        "output_index_sha256": "4536f1573ad7b937b1929cc43aaf300eb311cddb35e01ebd76f1ed4c0eb2e6fe",
+        "all_preserved": true
+      },
+      "known_changes": [
+        {
+          "path": "res/xml/splits0.xml",
+          "kind": "missing",
+          "before": {
+            "sha256": "3438f6c8b4df3e70887d7c01b359524587fc4f1079d436d6351020f7734aa5c5",
+            "size_bytes": 2192
+          },
+          "after": null,
+          "reason": "Removed split index with manifest-bound ARSC proof",
+          "arsc_report_sha256": "17fd46c2d0576d92dfa0e69a7bd9680c45d12bcd098b2169968b1abbbdf1cc35"
+        },
+        {
+          "path": "assets/art-profile/baseline.prof",
+          "kind": "added",
+          "before": null,
+          "after": {
+            "sha256": "aa0580ad79675dfb9350328aae4412093a4274ba36265c193b53cf57ea30b57f",
+            "size_bytes": 17713,
+            "profile_header_hex": "70726f0030313500"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.prof",
+          "kind": "changed",
+          "before": {
+            "sha256": "4bf124fbd037ef46b619de56e629f430874f32dd00d3dcf2b6e5a2608ca59b16",
+            "size_bytes": 22120,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "after": {
+            "sha256": "60bd2e95ea4fe4b24adb9a9411bbf6d94144519c635a2174fd78dc887fb11874",
+            "size_bytes": 17531,
+            "profile_header_hex": "70726f0030313000"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        },
+        {
+          "path": "assets/dexopt/baseline.profm",
+          "kind": "changed",
+          "before": {
+            "sha256": "bb3a167be656ef5a718757fca912a6a611a6670bf60cf37f1f4d8ec62517cc0f",
+            "size_bytes": 2568,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "after": {
+            "sha256": "e131efab65781da1566ea05cd4f05546a15bb825031858428ca4d079437ef554",
+            "size_bytes": 2155,
+            "profile_header_hex": "70726d0030303200"
+          },
+          "reason": "Exact ART optimization profile path and validated profile magic"
+        }
+      ],
+      "unexpected_changes": {
+        "missing": [],
+        "added": [],
+        "changed": []
+      },
+      "excluded_entries": {
+        "ru.beeline.services-5.52.5-2.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "ru.beeline.services-5.52.5-3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "META-INF/BNDLTOOL.SF": "exact_jar_signature_entry",
+          "META-INF/BNDLTOOL.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        },
+        "ru.beeline.services-5.52.5.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit"
+        },
+        "ru.beeline.services-5.52.5-beta3.apk": {
+          "AndroidManifest.xml": "binary_manifest_outside_payload_audit",
+          "resources.arsc": "resource_table_outside_payload_audit",
+          "classes.dex": "root_dex_outside_payload_audit",
+          "classes2.dex": "root_dex_outside_payload_audit",
+          "classes3.dex": "root_dex_outside_payload_audit",
+          "classes4.dex": "root_dex_outside_payload_audit",
+          "classes5.dex": "root_dex_outside_payload_audit",
+          "classes6.dex": "root_dex_outside_payload_audit",
+          "classes7.dex": "root_dex_outside_payload_audit",
+          "classes8.dex": "root_dex_outside_payload_audit",
+          "classes9.dex": "root_dex_outside_payload_audit",
+          "classes10.dex": "root_dex_outside_payload_audit",
+          "classes11.dex": "root_dex_outside_payload_audit",
+          "classes12.dex": "root_dex_outside_payload_audit",
+          "classes13.dex": "root_dex_outside_payload_audit",
+          "classes14.dex": "root_dex_outside_payload_audit",
+          "classes15.dex": "root_dex_outside_payload_audit",
+          "META-INF/RU-APPS-.SF": "exact_jar_signature_entry",
+          "META-INF/RU-APPS-.RSA": "exact_jar_signature_entry",
+          "META-INF/MANIFEST.MF": "exact_jar_signature_entry"
+        }
+      },
+      "status": "pass",
+      "runtime_tested_by_this_audit": false,
+      "build_selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ]
+    }
+  ]
+}

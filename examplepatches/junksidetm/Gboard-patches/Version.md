@@ -2281,3 +2281,75 @@
 - **Files Modified**:
   - `Version.md` (Appended), `README.md`, `patches-list.json`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, and updated `patches/`, `extensions/` source, resource, and test files (deleted 51 Zhuyin/non-English translation files).
 - **Status**: Implemented & Verified Locally; Remote CI Verification Pending
+
+## [2026-12-03 14:25:00 IST] - Fix Failing CI Tests, Tag Expressive Keyboard (Beta), Polish Expressive Rendering & Release v4.6.1
+- **Action**: Resolved all post-Zhuyin-removal CI test failures, marked Expressive Keyboard as Beta across patch metadata and settings UI, fixed Expressive Keyboard rendering defects, and bumped release metadata to `v4.6.1`.
+- **Changes Applied**:
+  - **CI Test Alignment (`patches/` & `extensions/`)**:
+    - Reconciled `GboardLongPressQuickActionsPolicyTest`, `GboardSettingsGroupingTest`, `GboardTopRowSwipeRuntimeTest`, `GboardGlobeDragAdapterTest`, `GboardSpacebarLogoSourceContractTest`, `GboardTopRowSwipePageReconciliationTest`, `GboardTopRowSwipePatchShapeTest`, and `GboardEnglishQwertyPatchRegistrySourceTest` with English-only patch/extension code.
+  - **Beta Tagging**:
+    - Marked `gboardExpressiveKeyboardPatch` as `"Expressive Keyboard (Beta)"` in `GboardPatchRegistry.kt`, updated `gboard-port-product-catalog.json` & `.sha256` (`316838b92b78bdef5fb39fab9198fe1d2b6041bfb57707bbe5955edca6f79379`), and `GboardExpressiveKeyboardPatchShapeTest.kt`.
+    - Added `getEntryBadge()` / `RowDecoration.badge(...)` in `GboardPatchesSettingsContract.java`, inline `BETA` pill rendering in `GboardPatchesSettingsActivity.java`, and `"BETA"` badge on `GboardExpressiveKeyboardFeature.java`.
+  - **Expressive Keyboard Rendering Polish**:
+    - `ExpressiveKeyboardRuntime.java`: Skipped transparent/invisible keycap placeholders, separated `InsetDrawable` outer gap from inner content padding, added `.keyboard-header-area` / `.candidates-area` text/icon contrast styling and clean restoration.
+    - `ExpressiveKeyDrawable.java`: Preserved content padding via `getPadding(Rect)`, replaced blurry `setShadowLayer` on solid keys with crisp 1dp tactile rims, and reset paint alpha cleanly per draw pass.
+    - `ExpressiveConfig.java`: Refined default `DesignStyle.EXPRESSIVE` to `SQUIRCLE`, `12f` dp corners, and `500` medium weight.
+    - `GboardExpressiveKeyboardTest.java`: Added assertions for `BETA` badge, header contrast, and transparent placeholder skipping.
+  - **Version Bump**:
+    - Updated `gradle.properties` (`4.6.0` -> `4.6.1`) and `patches-bundle.json` (`v4.6.1` download URL).
+- **Verification**:
+  - `powershell -ExecutionPolicy Bypass -File scripts/verify-invariants.ps1`: passed (`ALL INVARIANTS PASSED SUCCESSFULLY!`).
+  - Remote GitHub Actions verification (`ci-tests.yml` & `release.yml`) triggered via push & tag `v4.6.1`.
+- **Files Modified**:
+  - `gradle.properties`, `patches-bundle.json`, `Version.md` (Appended), `GboardPatchRegistry.kt`, `gboard-port-product-catalog.json`, `gboard-port-product-catalog.sha256`, `GboardExpressiveKeyboardPatchShapeTest.kt`, `ExpressiveConfig.java`, `ExpressiveKeyDrawable.java`, `ExpressiveKeyboardRuntime.java`, `GboardExpressiveKeyboardFeature.java`, `GboardPatchesSettingsContract.java`, `GboardPatchesSettingsActivity.java`, `GboardExpressiveKeyboardTest.java`, and reconciled test suites.
+- **Status**: Implemented & Invariants Verified; Remote CI & Release Triggered
+
+## [2026-12-03 14:36:00 IST] - Fix GboardPatchesSettingsActivity Badge Decoration Accessors
+- **Action**: Replaced three `decoration` variable references in `createToggleRow`, `createSelectorRow`, and `createCommandRow` with `rowModel.getDecoration()` after CI (`47071045228`, `47071045317`) flagged `cannot find symbol` in `compileDebugJavaWithJavac`.
+- **Verification**: Re-running `powershell -ExecutionPolicy Bypass -File scripts/verify-invariants.ps1` and triggering GitHub Actions CI & `v4.6.1` release.
+- **Files Modified**:
+  - `extensions/extension/src/main/java/dev/jason/gboardpatches/extension/settings/GboardPatchesSettingsActivity.java`
+  - `Version.md` (Appended)
+- **Status**: Fixed & Pushed; Awaiting Remote CI Verification
+
+## [2026-12-03 14:44:00 IST] - Reconcile Remaining 7 Extension Tests for English-Only & Backup Module Count
+- **Action**: Updated the remaining 7 failing extension unit tests in `Unit Tests & Invariants` (`47072794425`) to align with the English-only settings copy and 14-module backup catalog after Zhuyin removal.
+- **Files Modified**:
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/accesspointcount/GboardAccessPointCountSettingsFeatureTest.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/advancedvoice/GboardAdvancedVoiceSettingsSourceTest.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/backuprestore/GboardPatchesBackupManagerTest.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/backuprestore/flagstore/GboardFlagStoreSettingsFeatureTest.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/settings/GboardPatchesRestartSourceTest.java`
+  - `extensions/extension/src/test/java/dev/jason/gboardpatches/extension/symbolfooter/GboardSymbolFooterOrderSettingsFeatureTest.java`
+  - `Version.md` (Appended)
+- **Status**: Fixed & Pushed; Awaiting Remote CI Green Confirmation
+
+
+## [2026-12-03 17:02:00 IST] - Confirmed v4.6.1 Remote CI Green & Synchronized Mirrors (GitLab & Codeberg)
+- **Action**: Verified both `Unit Tests & Invariants` (Run `47074026494`) and `Release Gboard Patches` (Run `47074026577`) passed on commit `857c3b8`, verified live `v4.6.1` release asset `patches-4.6.1.mpp`, and synchronized `main` and tags across `origin` (GitHub), `gitlab`, and `codeberg` mirrors.
+- **Verification**:
+  - Local `scripts/verify-invariants.ps1`: All 5 fork invariants passed.
+  - Remote `Unit Tests & Invariants`: `success` (`47074026494`).
+  - Remote `Release Gboard Patches`: `success` (`47074026577`), `v4.6.1` live with `Expressive Keyboard (Beta)` tagging and rendering fixes.
+- **Files Modified**:
+  - `Version.md` (Appended)
+- **Status**: 100% (Verified & Synced Across Mirrors)
+
+
+## [2026-12-03 18:20:00 IST] - Fix Morphe Patcher 2.8.0 Trailing Label Crash in Clipboard & Add Symbols Patches (`v4.6.2`)
+- **Action**: Fixed `IndexOutOfBoundsException: Index 0 out of bounds for length 0` in `app.morphe.patcher.extensions.InstructionExtensions.addCompiledInstructions` when applying `Clipboard Enhancements` (`GboardClipboardLoaderPatch` on `Lfpn;->call()Ljava/lang/Object;`) on Gboard `18.5.4.993608717-release-arm64-v8a` with Morphe Patcher `2.8.0`, and bumped release version to `4.6.2`.
+- **Root Cause**: Trailing `:jasondev_continue` branch labels at the end of smali delegate blocks without a subsequent instruction caused Morphe Patcher `2.8.0`'s `addCompiledInstructions` to index into an empty instruction slice (`Index 0 out of bounds for length 0`).
+- **Remediation**:
+  - Appended `nop` after `:jasondev_continue` in `GboardClipboardLoaderPatch.kt`, `GboardClipboardPrunePatch.kt`, `GboardZhuyinCustomSymbolsEmoticonStatePatch.kt`, and `GboardZhuyinCustomSymbolsRecyclerPatch.kt`.
+  - Added regression test `clipboard loader and prune delegates terminate labels with nop for Morphe Patcher 2_8` in `GboardClipboardTargetSourceContractTest.kt`.
+  - Bumped `gradle.properties` and `patches-bundle.json` to `4.6.2`.
+- **Files Modified**:
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardLoaderPatch.kt`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardPrunePatch.kt`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/addsymbols/GboardZhuyinCustomSymbolsEmoticonStatePatch.kt`
+  - `patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/addsymbols/GboardZhuyinCustomSymbolsRecyclerPatch.kt`
+  - `patches/src/test/kotlin/dev/jason/gboardpatches/patches/gboard/features/clipboard/GboardClipboardTargetSourceContractTest.kt`
+  - `gradle.properties`
+  - `patches-bundle.json`
+  - `Version.md` (Appended)
+- **Status**: Fixed & Bumped to `v4.6.2`; Verifying Invariants & Remote CI

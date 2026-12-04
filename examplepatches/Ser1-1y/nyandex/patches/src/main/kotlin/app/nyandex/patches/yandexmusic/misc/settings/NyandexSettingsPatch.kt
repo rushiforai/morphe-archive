@@ -8,6 +8,7 @@
 package app.nyandex.patches.yandexmusic.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
@@ -42,7 +43,17 @@ private val logger = Logger.getLogger("YandexMusicNyandexSettings")
 private const val SETTINGS_EXTENSION = "extensions/settings.mpe"
 private const val NYANDEX_SETTINGS_CLASS = "Lapp/nyandex/extension/yandexmusic/settings/NyandexSettings;"
 private const val SETTINGS_ENTRY_CLASS = "Lapp/nyandex/extension/yandexmusic/settings/SettingsEntry;"
-private const val SETTINGS_ACTIVITY = "app.nyandex.extension.yandexmusic.settings.NyandexSettingsActivity"
+private const val SETTINGS_ACTIVITY_CLASS = "Lapp/nyandex/extension/yandexmusic/settings/NyandexSettingsActivity;"
+private const val ACTIVITY_CLASS = "Landroid/app/Activity;"
+
+/**
+ * The activity that shows the settings page: an empty debug activity the stock app already
+ * declares. A root install mounts the patched APK over the stock one, so the system keeps the
+ * stock manifest and never sees an activity a patch adds; this one it knows.
+ * Keep in sync with `NyandexSettings.HOST_ACTIVITY`.
+ */
+private const val HOST_ACTIVITY = "ru.yandex.music.debug.DebugSettingsActivity"
+private const val HOST_ACTIVITY_CLASS = "Lru/yandex/music/debug/DebugSettingsActivity;"
 private const val SETTINGS_ROW_METHOD = "nyandexSettingsRow"
 
 /** Makes `NyandexSettings.<name>()` return true, so the settings page shows that patch's section. */
@@ -74,18 +85,40 @@ val nyandexSettingsPatch = patch(
     extendWith(SETTINGS_EXTENSION)
 
     execute {
+        hostSettingsPage()
         resourceXml("AndroidManifest.xml").use { manifest ->
-            manifest.elements("application").first().appendChild("activity") {
-                setAttribute("android:name", SETTINGS_ACTIVITY)
-                setAttribute("android:exported", "false")
-                setAttribute("android:label", "Nyandex")
-                // The app opts out of predictive back; the settings page opts in for itself.
-                setAttribute("android:enableOnBackInvokedCallback", "true")
-            }
+            val host = manifest.elements("activity").firstOrNull { it.attribute("android:name") == HOST_ACTIVITY }
+                ?: throw PatchException("$HOST_ACTIVITY is not declared in the manifest")
+            // Without a root install the manifest applies too: the app opts out of predictive
+            // back, the settings page opts in for itself.
+            host.setAttribute("android:label", "Nyandex")
+            host.setAttribute("android:enableOnBackInvokedCallback", "true")
         }
 
         addSettingsRow()
         addVersion()
+    }
+}
+
+/**
+ * Turns the host activity into the settings page: the empty activity now extends
+ * `NyandexSettingsActivity`, and its constructor calls that class's constructor.
+ */
+private fun hostSettingsPage() {
+    val host = mutableClassDefBy(HOST_ACTIVITY_CLASS)
+    if (host.superclass != ACTIVITY_CLASS || host.methods.any { it.name != "<init>" }) {
+        throw PatchException("$HOST_ACTIVITY is no longer an empty activity")
+    }
+    host.setSuperClass(SETTINGS_ACTIVITY_CLASS)
+    host.methods.filter { it.name == "<init>" }.forEach { constructor ->
+        val index = constructor.instructionsList().indexOfFirst {
+            it.opcode == Opcode.INVOKE_DIRECT && it.methodReference()?.let { ref ->
+                ref.definingClass == ACTIVITY_CLASS && ref.name == "<init>"
+            } == true
+        }
+        if (index < 0) throw PatchException("$HOST_ACTIVITY constructor does not call Activity()")
+        val register = (constructor.instructionsList()[index] as FiveRegisterInstruction).registerC
+        constructor.replaceInstruction(index, "invoke-direct {v$register}, $SETTINGS_ACTIVITY_CLASS-><init>()V")
     }
 }
 

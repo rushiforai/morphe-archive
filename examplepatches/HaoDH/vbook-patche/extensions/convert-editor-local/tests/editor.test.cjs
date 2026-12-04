@@ -13,7 +13,7 @@ function host(settings={}) {
     Response:{success:data=>({code:0,data}),error:data=>({code:1,data})},
     localConfig:{getItem:k=>state.settings[k]??null},
     localBook:{getInfo:()=>({id:state.book,lastReadChapterIndex:0}),getTableOfContent:()=>state.toc,
-      getChapterContent:p=>state.chapters[p]===undefined?null:{content:{raw:state.chapters[p]}}},
+      getChapterContent:p=>state.chapters[p]===undefined?null:{content:{raw:state.chapters[p]}},getNames:()=>state.names||{}},
     localDatabase:{get:(b,t,k)=>state.rows.get(b+'|'+t+'|'+k)??null,
       count:(b,t)=>[...state.rows.keys()].filter(key=>key.startsWith(b+'|'+t+'|')).length,
       list:(b,t)=>[...state.rows.entries()].filter(([key])=>key.startsWith(b+'|'+t+'|')).map(([key,value])=>({key:key.slice((b+'|'+t+'|').length),value})),
@@ -226,7 +226,7 @@ test('local cache rows are compact and clear-cache drops only saved edits',()=>{
 // ---- 1.4.0: features synced from the cloud editor 1.10.0 ----
 const run=(h,text)=>h.run('translate.js',text,'vi','qaa','chapterContent');
 test('listening mode cleans text for TTS on display only',()=>{
-  const h=host();h.respond=()=>'Hắn hét！！！ Tăng 50% lực...... Đạt tầng IX 😀.';
+  const h=host({tts_friendly:'true'});h.respond=()=>'Hắn hét！！！ Tăng 50% lực...... Đạt tầng IX 😀.';
   assert.equal(run(h,'Nội dung gốc.').data,'Hắn hét! Tăng 50 phần trăm lực… Đạt tầng 9.');
   h.settings.tts_friendly='false';assert.match(run(h,'Nội dung gốc.').data,/！！！/);assert.equal(h.calls.length,1);
 });
@@ -255,4 +255,21 @@ test('address memory works in the Local build too',()=>{
   run(h,'Lâm động nói với Tiêu Viêm.');assert.equal(h.rows.get('book-1|ce_address|Lâm Động|Tiêu Viêm'),'ta – ngươi');
   h.rawContent=undefined;h.respond=input=>input;run(h,'Tiêu Viêm nhìn Lâm Động.');
   assert.match(h.calls[1].body.messages[0].content,/Lâm Động nói với Tiêu Viêm: ta – ngươi/);
+});
+
+test('listening mode is off by default: the edited text is shown exactly as the AI wrote it',()=>{
+  const h=host();h.respond=()=>'Tăng 50% sức mạnh, tầng IX！！！';
+  assert.equal(h.run('translate.js','Nội dung.','vi','qaa','chapterContent').data,'Tăng 50% sức mạnh, tầng IX！！！');
+});
+
+test('Local: name list import, gender/role memory, style sample, chapter titles and TOC names',()=>{
+  const h=host({'name_list_book-1':'lâm động=Lâm Động'});h.names={'Ngô hạo':'Ngô Hạo'};
+  assert.ok(h.run('action.js').data.import_names);assert.match(h.run('import-names.js').data,/thêm 1 tên, lấy 1 tên/);
+  assert.equal(h.rows.get('book-1|ce_characters|lâm động'),'Lâm Động');
+  assert.equal(h.run('translate.js','Chương 3: lâm động','vi','qaa','tableOfContent').data,'Chương 3: Lâm Động');assert.equal(h.calls.length,0);
+  h.rawContent='Lâm Thanh cười.\n@@TERMS@@\n[["person","Lâm Thanh","nữ","sư tỷ"]]';run(h,'Lâm Thanh cười.');
+  assert.equal(h.rows.get('book-1|ce_people|Lâm Thanh'),'nữ, sư tỷ');
+  h.rawContent=undefined;h.respond=input=>input;h.settings['style_sample_book-1']='Gió lạnh lùa qua khe cửa.';run(h,'Lâm Thanh rút kiếm.');
+  assert.match(h.calls[1].body.messages[0].content,/VĂN MẪU CỦA TRUYỆN/);assert.match(h.calls[1].body.messages[0].content,/Lâm Thanh: nữ, sư tỷ/);
+  const t=host({edit_titles:'true'});t.respond=()=>'Chương 2: Tên mới\n\nNội dung.';assert.equal(run(t,'Chương 2: tên cũ\nNội dung.').data,'Chương 2: Tên mới\n\nNội dung.');
 });

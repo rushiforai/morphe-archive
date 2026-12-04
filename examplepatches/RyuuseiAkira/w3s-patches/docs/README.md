@@ -15,7 +15,7 @@ All compatibility metadata lives in [`Constants.kt`](../patches/src/main/kotlin/
 |---|---|
 | Package name | `com.w3schools.app.prod` |
 | Bundle format | Split APK (`APKS`) |
-| Tested version | `1.0.8` (+ unpinned `isExperimental = true` target) |
+| Supported version | `1.0.11` (also verified on `1.0.8`) |
 | Original cert SHA-256 | `bc4474ff6fc461207f02a711092d7eb0d3f92adfb08775394b4fb615b0263ad4` |
 | Original cert SHA-1 | `30e99cb56f09534acd558f3427bbd15e57dc0db1` |
 
@@ -35,7 +35,7 @@ All compatibility metadata lives in [`Constants.kt`](../patches/src/main/kotlin/
 ## Guides
 
 - **[Unlimited energy](unlimited-energy.md)** — `user-energy` JS stubs plus unlimited infinity UI across `/energy`, top bar, curriculum header, and profile.
-- **[Unlock curriculum map](unlock-curriculum-map.md)** — `resolveCurriculumAvailability` unlock and removal of `/course-overview` unlock upsells.
+- **[Unlock curriculum map](unlock-curriculum-map.md)** — `resolveCurriculumAvailability` unlock for lessons, chapter exercises, checkpoints, and milestones, plus removal of `/course-overview` unlock upsells.
 - **[Bypass forced updates](bypass-forced-updates.md)** — Neutralizes remote `minimumClientBuild` blocking in `W3SAppUpdateProvider` and Play in-app review prompts.
 - **[Disable tracking and analytics](disable-telemetry.md)** — Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer collection, and RevenueCat diagnostic/event uploads.
 - **[Hide upgrade prompts](hide-upgrade-prompts.md)** — Removes remaining free-user upsell banners on `/streak` and `/duel`.

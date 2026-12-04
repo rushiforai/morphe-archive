@@ -3,6 +3,8 @@ package app.bin0culars.extension.reddit;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.os.Handler;
+import android.os.Looper;
 import app.bin0culars.extension.reddit.settings.BinocularsMods;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
@@ -27,6 +29,8 @@ public final class GlassNavPatch {
     private static volatile Boolean cachedIsDark;
     private static volatile int railTabCount;
     static volatile boolean railInUse;
+    static volatile float railWidthPx;
+    static volatile float railCapsuleWidthPx;
     static volatile long lastPageColor;
     private static volatile Object navState;
     private static volatile Method navStateGetValue;
@@ -149,6 +153,7 @@ public final class GlassNavPatch {
     public static void railTabs(Object tabs) {
         try {
             railInUse = true;
+            GlassSearch.setHooksApplied();
             if (tabs instanceof List) {
                 railTabCount = ((List<?>) tabs).size();
             } else {
@@ -671,6 +676,12 @@ public final class GlassNavPatch {
 
         float left = RAIL_GAP_DP * density;
         float capsuleWidth = width - (2f * RAIL_GAP_DP * density);
+        float prevRailWidth = railWidthPx;
+        railWidthPx = width;
+        railCapsuleWidthPx = capsuleWidth;
+        if (width != prevRailWidth) {
+            new Handler(Looper.getMainLooper()).post(GlassSearch::onConfigurationChanged);
+        }
         float top;
         float capsuleHeight;
 

@@ -19,6 +19,7 @@ import app.morphe.patches.tiktok.misc.settings.configurableBytecodePatch as byte
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
+import app.morphe.patches.tiktok.misc.inbox.MainActivityOnCreateFingerprint
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.shared.callThroughLocals
@@ -158,6 +159,33 @@ private object LynxParameterFingerprint : Fingerprint(
             .mapTo(HashSet()) { "${it.returnType}${it.parameterTypes}" }
         statics.containsAll(LYNX_PARAMETER_SHAPES)
     },
+)
+
+private const val POPULAR_LIVE_EXTENSION = "Lapp/morphe/extension/tiktok/search/SearchPopularLive;"
+
+/**
+ * The search page's own address (#610). The page before you type is one Lynx card, and its
+ * address comes from the `search_intermediate_schema` setting, with TikTok's built-in one as the
+ * default. Its `ab_params` name the switches the downloaded template asks for, one per section,
+ * and Popular LIVE is drawn by that template, so they are the handle the app has on it. The
+ * reader is `LX/0DqQ;->LIZ` on 48.0.4: the one static, argument-free method that returns a String
+ * and reads that key. Its lazy twin reads the same key from an instance `invoke` returning Object.
+ */
+internal const val MIDDLE_PAGE_SCHEMA_KEY = "search_intermediate_schema"
+
+internal fun isMiddlePageSchemaReader(method: Method): Boolean =
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
+        method.returnType == "Ljava/lang/String;" &&
+        method.implementation?.instructions?.any {
+            it.getReference<StringReference>()?.string == MIDDLE_PAGE_SCHEMA_KEY
+        } == true
+
+private object MiddlePageSchemaFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    parameters = emptyList(),
+    returnType = "Ljava/lang/String;",
+    strings = listOf(MIDDLE_PAGE_SCHEMA_KEY),
+    custom = { method, _ -> isMiddlePageSchemaReader(method) },
 )
 
 /**
@@ -302,6 +330,56 @@ internal fun MutableMethod.hookDiscoverPage() {
     addInstruction(0, "invoke-static/range {p1 .. p1}, $DISCOVER_EXTENSION->onViewCreated(Landroid/view/View;)V")
 }
 
+internal const val SEARCH_REWARDS_CENSUS = "Lapp/morphe/extension/tiktok/search/SearchRewardsCensus;"
+internal const val SHOP_SEARCH_COIN =
+    "Lcom/ss/android/ugc/aweme/ecommerce/search/pendant/coin/ui/EcSearchCoinAssem;"
+
+/**
+ * The coin pendant over Shop's search results (#522). TikTok's shopping module builds it from
+ * its own config, so none of the search rewards services above is asked first. A real name on a
+ * real class, and its view comes in as onViewCreated's only parameter.
+ */
+internal object ShopSearchCoinViewCreatedFingerprint : Fingerprint(
+    definingClass = SHOP_SEARCH_COIN,
+    name = "onViewCreated",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;"),
+)
+
+/** Hands the pendant's view to the extension before TikTok fills it, which hides it with the switch on. */
+internal fun MutableMethod.hookShopSearchCoin() {
+    addInstruction(0, "invoke-static/range {p1 .. p1}, $SEARCH_REWARDS_CENSUS->hideShopSearchCoin(Landroid/view/View;)V")
+}
+
+/**
+ * From the main window's onCreate, so the search windows opened after it can be recorded for the
+ * export while `Hide search rewards` and `Log diagnostics` are on (#522).
+ */
+internal fun MutableMethod.installSearchRewardsCensus() {
+    addInstruction(0, "invoke-static/range {p0 .. p0}, $SEARCH_REWARDS_CENSUS->install(Landroid/app/Activity;)V")
+}
+
+/**
+ * TikTok's own search page (#522): the search box, what shows under it before you type and, as
+ * its child, the results. On 48.0.4 it is a fragment inside the main window rather than a window
+ * of its own, so the window census never walked it. A real name on a real class, and the page's
+ * view comes in as onViewCreated's first parameter.
+ */
+internal object SearchPageViewCreatedFingerprint : Fingerprint(
+    definingClass = SEARCH_FRAGMENT,
+    name = "onViewCreated",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+)
+
+/** Hands the page and its view to the census before the page's own work, which nothing branches around. */
+internal fun MutableMethod.watchSearchPage() {
+    addInstruction(
+        0,
+        "invoke-static/range {p0 .. p1}, $SEARCH_REWARDS_CENSUS->watchSearchPage(Ljava/lang/Object;Landroid/view/View;)V",
+    )
+}
+
 /**
  * Stops the search page filling itself with things to search for. TikTok asks for suggested
  * words before you have typed anything and shows them as "You might be interested in" and
@@ -312,8 +390,8 @@ internal fun MutableMethod.hookDiscoverPage() {
 val hideSearchSuggestionsPatch = bytecodePatch(
     name = "Hide search suggestions",
     description = "Hides the searches TikTok suggests before you type, and can hide the " +
-        "search rewards banner. Your own search history stays. Starts off. Turn it on in Hushfeed " +
-        "settings > App.",
+        "Popular LIVE list and the search rewards banner. Your own search history stays. Starts " +
+        "off. Turn it on in Hushfeed settings > App.",
 ) {
     category("Search")
     dependsOn(settingsPatch, sharedExtensionPatch)
@@ -330,6 +408,10 @@ val hideSearchSuggestionsPatch = bytecodePatch(
         val hintApplier = SearchHintApplierFingerprint.method
         val defaultHint = DefaultSearchHintFingerprint.method
         val discoverPage = DiscoverViewCreatedFingerprint.method
+        val shopSearchCoin = ShopSearchCoinViewCreatedFingerprint.method
+        val mainWindow = MainActivityOnCreateFingerprint.method
+        val searchPage = SearchPageViewCreatedFingerprint.method
+        val middlePageSchema = MiddlePageSchemaFingerprint.method
         val hintModel = hintApplier.parameterTypes.single().toString()
         if (classDefBy(hintModel).methods.none {
                 it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
@@ -354,6 +436,9 @@ val hideSearchSuggestionsPatch = bytecodePatch(
         // services come straight from their getters, so those take the not-downloaded branch.
         rewardsGetters.forEach { (method, getter) -> method.askBeforeLoadingSearchRewards(getter) }
         coinHotWord.forEach { it.answerLikeTheSwitchedOffHotWordService() }
+        shopSearchCoin.hookShopSearchCoin()
+        mainWindow.installSearchRewardsCensus()
+        searchPage.watchSearchPage()
 
         IntermediatePreloadEnableFingerprint.method.guard("const/4 v0, 0x0\n                    return v0")
         nativeGuess.guard("const/4 v0, 0x0\n                    return v0")
@@ -364,6 +449,7 @@ val hideSearchSuggestionsPatch = bytecodePatch(
         hintApplier.keepDefaultSearchHint(defaultHint)
         LynxFirstScreenCacheFingerprint.method.hookFirstScreenCache()
         LynxParameterFingerprint.method.hookInitialLynxParameter()
+        middlePageSchema.hookMiddlePageSchema()
         SearchReentryFingerprint.method.hookReentryVisibility()
         discoverPage.hookDiscoverPage()
     }
@@ -397,6 +483,26 @@ internal fun MutableMethod.hookInitialLynxParameter() {
             )
             addInstructionsAtControlFlowLabel(index, "$call\nmove-result-object v$register")
         }
+}
+
+/**
+ * Hands each address the reader returns to the extension and returns its answer, which is the
+ * same address: the extension keeps the switches it names, so the LIVE ones can be answered off
+ * when the template asks the parameter reader above for them (#610).
+ */
+internal fun MutableMethod.hookMiddlePageSchema() {
+    val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
+        .map { it.index }
+    if (returns.isEmpty()) throw PatchException("Hide search suggestions: the search page address reader never returns.")
+    returns.asReversed().forEach { index ->
+        val register = getInstruction<OneRegisterInstruction>(index).registerA
+        addInstructionsAtControlFlowLabel(
+            index,
+            "invoke-static/range {v$register .. v$register}, " +
+                "$POPULAR_LIVE_EXTENSION->noteMiddlePageSchema(Ljava/lang/String;)Ljava/lang/String;\n" +
+                "move-result-object v$register",
+        )
+    }
 }
 
 internal fun MutableMethod.hookReentryVisibility() {

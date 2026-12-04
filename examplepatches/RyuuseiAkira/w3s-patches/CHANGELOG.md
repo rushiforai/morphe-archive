@@ -1,3 +1,15 @@
+## [1.2.2](https://github.com/RyuuseiAkira/w3s-patches/compare/v1.2.1...v1.2.2) (2026-12-03)
+
+### 🚀 Updated App Support
+
+* support W3Schools 1.0.11 and fix Bypass forced updates chunk matching ([a172a15](https://github.com/RyuuseiAkira/w3s-patches/commit/a172a15dd60a9ca028147de600bcad8a24f27d6b))
+
+## [1.2.2-dev.1](https://github.com/RyuuseiAkira/w3s-patches/compare/v1.2.1...v1.2.2-dev.1) (2026-12-02)
+
+### 🚀 Updated App Support
+
+* support W3Schools 1.0.11 and fix Bypass forced updates chunk matching ([a172a15](https://github.com/RyuuseiAkira/w3s-patches/commit/a172a15dd60a9ca028147de600bcad8a24f27d6b))
+
 ## [1.2.1](https://github.com/RyuuseiAkira/w3s-patches/compare/v1.2.0...v1.2.1) (2026-11-26)
 
 ### 🐛 Bug Fixes

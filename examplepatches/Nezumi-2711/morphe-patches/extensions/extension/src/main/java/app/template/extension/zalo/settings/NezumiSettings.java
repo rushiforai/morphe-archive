@@ -69,8 +69,8 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_ONLINE_STATUS);
     }
 
-    public static void attachDiscovery(View root, View anchor) {
-        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_DISCOVERY);
+    public static void attachNavigationTabs(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_NAVIGATION_TABS);
     }
 
     public static void attachLiquidGlassNav(View root, View anchor) {

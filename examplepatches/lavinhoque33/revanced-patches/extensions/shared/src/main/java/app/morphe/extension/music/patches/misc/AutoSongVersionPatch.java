@@ -13,10 +13,12 @@ import static app.morphe.extension.music.patches.misc.AlbumSongMatcher.MAX_LENGT
 import static app.morphe.extension.music.patches.misc.AlbumSongMatcher.comparableTitle;
 import static app.morphe.extension.music.patches.misc.AlbumSongMatcher.parseLength;
 import static app.morphe.extension.music.patches.misc.AlbumSongMatcher.variantWords;
+import static app.morphe.extension.music.patches.misc.SongVideoCounterpart.SONGS_FILTER;
 
 import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.AUDIO_TYPE;
 import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.INNERTUBE_KEY_QUERY;
 import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.INNERTUBE_URL;
+import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.NEXT_URL;
 import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.SEARCH_URL;
 import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.SONG_VERSIONS_TO_REMEMBER;
 import static app.morphe.extension.music.patches.misc.EnableAudioVideoSwitchPatch.VIDEO_TYPE;
@@ -88,15 +90,12 @@ public final class AutoSongVersionPatch {
     private record LateInsert(String songId, String playingVideoId) {
     }
 
-    private static final String NEXT_URL = INNERTUBE_URL + "next" + INNERTUBE_KEY_QUERY;
     private static final String PLAYER_URL = INNERTUBE_URL + "player" + INNERTUBE_KEY_QUERY;
     private static final String WEB_CLIENT_VERSION = "1.20260914.01.00";
     private static final long DAY_MILLISECONDS = 86_400_000L;
     private static final int CONNECT_TIMEOUT_MILLISECONDS = 5_000;
     private static final int READ_TIMEOUT_MILLISECONDS = 8_000;
 
-    /** Limits a search to the Songs tab. */
-    private static final String SONGS_FILTER = "EgWKAQIIAWoKEAkQBRAKEAMQBA==";
     private static final String NO_SONG_VERSION = "";
 
     private static final int RECENT_ALBUMS_TO_SEARCH = 5;
@@ -658,7 +657,7 @@ public final class AutoSongVersionPatch {
         return "1." + format.format(new Date(System.currentTimeMillis() - DAY_MILLISECONDS)) + ".01.00";
     }
 
-    private static JSONObject requestWebRemix(String url, JSONObject body) throws Exception {
+    static JSONObject requestWebRemix(String url, JSONObject body) throws Exception {
         String country = Requester.getAppLocale().getCountry();
         int status = 0;
         // Fixed version is for devices with a wrong date, those get rejected.

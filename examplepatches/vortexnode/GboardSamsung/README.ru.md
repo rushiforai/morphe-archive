@@ -10,7 +10,7 @@
 
 **Лучшее от Google. Эргономика и комфорт Samsung One UI.**
 
-*Сфокусированный набор Morphe-патчей для Gboard без root-прав — объединяет движок ввода и подсказки Google с жестами в стиле Samsung, чистым AMOLED-чёрным фоном, цельным буфером обмена и доработками, которых нет в стоковом Gboard.*
+*Сфокусированный набор Morphe-патчей для Gboard без root-прав — объединяет движок ввода и подсказки Google с визуальными эффектами и кастомными звуками в стиле Samsung Keys Cafe, жестами Samsung, чистым AMOLED-чёрным фоном, цельным буфером обмена, текстовыми ярлыками и доработками, которых нет в стоковом Gboard.*
 
 [English](README.md) · [Русский](README.ru.md)
 
@@ -19,13 +19,13 @@
 [![Последний релиз](https://img.shields.io/github/v/release/vortexnode/GboardSamsung?style=flat-square&label=release&color=00ACC1)](https://github.com/vortexnode/GboardSamsung/releases/latest)
 [![Скачивания](https://img.shields.io/github/downloads/vortexnode/GboardSamsung/total?style=flat-square&label=downloads&color=brightgreen)](https://github.com/vortexnode/GboardSamsung/releases)
 [![CI](https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml/badge.svg)](https://github.com/vortexnode/GboardSamsung/actions/workflows/ci.yml)
-![Патчи](https://img.shields.io/badge/patches-37-blue?style=flat-square)
+![Патчи](https://img.shields.io/badge/patches-42-blue?style=flat-square)
 ![Целевой Gboard](https://img.shields.io/badge/Gboard-18.5.4%20APKM-informational?style=flat-square)
 [![Лицензия: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-green?style=flat-square)](LICENSE)
 
 <br/>
 
-[✨ Эксклюзивы](#-эксклюзивы-gboardsamsung) · [📸 Внешний вид](#-внешний-вид) · [⚖️ Сравнение](#%EF%B8%8F-gboardsamsung-vs-стоковый-gboard) · [⚡ Установка](#-быстрая-установка-через-morphe-manager) · [🧩 Каталог патчей](#-каталог-активных-патчей-37)
+[✨ Эксклюзивы](#-эксклюзивы-gboardsamsung) · [📸 Внешний вид](#-внешний-вид) · [⚖️ Сравнение](#%EF%B8%8F-gboardsamsung-vs-стоковый-gboard) · [⚡ Установка](#-быстрая-установка-через-morphe-manager) · [🧩 Каталог патчей](#-каталог-активных-патчей-42)
 
 </div>
 
@@ -33,17 +33,47 @@
 
 ## ✨ Эксклюзивы GboardSamsung
 
-Создан на базе [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches), очищен от 13 лишних/тайваньских патчей и дополнен **11 собственными эксклюзивными возможностями**, продуманными для ежедневного комфорта на One UI и современном Android:
+Создан на базе [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches), очищен от 13 лишних/тайваньских патчей и дополнен **16 собственными эксклюзивными возможностями**, продуманными для ежедневного комфорта на One UI и современном Android:
 
 <table>
   <tr>
     <td valign="top" width="50%">
-      <h4>🌍 Локализация на топ-20 мировых языков <code>NEW</code></h4>
-      Раздел <b>Патчи</b> автоматически открывается на системном языке устройства среди <b>20 мировых языков</b> (с откатом на английский, если языка нет в списке), использует ленивую загрузку без лишней RAM и поддерживает ручной выбор.
+      <h4>✨ Визуальные эффекты в стиле Samsung Keys Cafe <code>NEW</code></h4>
+      Максимально точный перенос 2-слойного движка на Gboard: <b>8 эффектов подложки</b> под сеткой клавиш и строкой подсказок + <b>6 эффектов цвета клавиши</b> под чёткой буквой, с раздельными палитрами на 4 цвета, визуальным HSV-пикером и живой анимированной студией.
     </td>
     <td valign="top" width="50%">
-      <h4>⌫ Кнопка Backspace в буфере обмена <code>NEW</code></h4>
-      Адаптивная светлая/тёмная плавающая кнопка удаления в стиле Samsung в правом нижнем углу буфера обмена с удержанием (включена по умолчанию, отключается в <b>Буфер обмена → Основные</b>).
+      <h4>🔊 Кастомные звуки клавиш + Бэкап <code>NEW</code></h4>
+      Вдохновлено Samsung Keys Cafe: импорт <code>.zip</code>-паков (раздельные звуки для обычных клавиш, Backspace и функциональных клавиш), свой ползунок громкости, автоотключение штатного звука Gboard и сохранение импортированных звуков в бэкап.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%">
+      <h4>🎞️ 6 стилей анимации подсказок <code>NEW</code></h4>
+      Выбирай из <b>6 анимаций в духе Keys Cafe</b> (Мягкая волна, Прыжок, Сжатие, Увеличение, Покачивание, Сдвиг) с живым визуальным превью прямо внутри <b>Плавной анимации подсказок</b>.
+    </td>
+    <td valign="top" width="50%">
+      <h4>🎯 Вуаль «Управление курсором» для 2D-курсора <code>NEW</code></h4>
+      Встроена в патч свайпа по пробелу: при удержании пробела затемняет клавиатуру с минималистичной иконкой One UI и надписью на <b>языке текущей активной раскладки</b> (20 языков).
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%">
+      <h4>⚡ Текстовые ярлыки с учётом регистра</h4>
+      Ярлыки в стиле клавиатуры Samsung: кликабельная пилюля-подсказка в верхней полосе, опция автозамены по пробелу с отменой по Backspace, плитка быстрого доступа и полный бэкап.
+    </td>
+    <td valign="top" width="50%">
+      <h4>💬 Клавиша Enter в WhatsApp</h4>
+      Показывает клавишу переноса строки (<b>Enter</b>) вместо кнопки отправки в чатах WhatsApp, не затрагивая поиск и другие мессенджеры.
+    </td>
+  </tr>
+  <tr>
+    <td valign="top" width="50%">
+      <h4>🌍 Локализация на топ-20 мировых языков</h4>
+      Раздел <b>Патчи</b> автоматически открывается на системном языке устройства среди <b>20 мировых языков</b> (с откатом на английский, если языка нет в списке), использует ленивую загрузку и ручной выбор.
+    </td>
+    <td valign="top" width="50%">
+      <h4>⌫ Кнопка Backspace в буфере обмена</h4>
+      Адаптивная светлая/тёмная плавающая кнопка удаления в стиле Samsung в правом нижнем углу буфера обмена с удержанием (отключается в <b>Буфер обмена → Основные</b>).
     </td>
   </tr>
   <tr>
@@ -59,7 +89,7 @@
   <tr>
     <td valign="top" width="50%">
       <h4>🗑️ Очистка буфера обмена в 1 тап</h4>
-      Аккуратная кнопка корзины прямо в шапке буфера обмена: удаляет все <b>незакреплённые</b> записи одним нажатием, бережно сохраняя все закреплённые.
+      Аккуратная кнопка корзины в шапке буфера обмена (синхронизирована с подложками верхнего тулбара): удаляет все <b>незакреплённые</b> записи одним нажатием, бережно сохраняя все закреплённые.
     </td>
     <td valign="top" width="50%">
       <h4>🚫 Блокировка удержания Enter → одной рукой</h4>
@@ -78,22 +108,12 @@
   </tr>
   <tr>
     <td valign="top" width="50%">
-      <h4>📋 Буфер обмена Samsung (цельный блок)</h4>
-      Сохраняет скопированный текст единой карточкой, как в клавиатуре Samsung — без раздражающей разбивки на отдельные блоки для ссылок, телефонов, дат и адресов.
+      <h4>📋 Буфер обмена Samsung (цельным блоком)</h4>
+      Сохраняет скопированный текст одним аккуратным блоком как в клавиатуре Samsung — не даёт Gboard дробить одну запись на отдельные карточки для ссылок, телефонов, дат и адресов.
     </td>
     <td valign="top" width="50%">
-      <h4>🔵 Подсветка новых настроек и окно «Что нового?» <code>NEW</code></h4>
-      Бирюзовая точка (<code>•</code>) в стиле Morphe теперь светится и на главной вкладке <b>Патчи</b> в настройках Gboard, пока есть непросмотренные новинки, а после обновлений показывается One UI-окно <b>Что нового?</b> с размытием фона.
-    </td>
-  </tr>
-  <tr>
-    <td valign="top" width="50%">
-      <h4>🛡️ Приоритет APKM и защита от Play Store</h4>
-      Автоматически выбирает <b>APKM Bundle</b> <code>18.5.4</code> для работы <b>Расширенного голосового ввода</b> (<code>libdictation_jni.so</code>) из коробки, плюс опциональный патч <b>Disable Play Store updates</b> и отдельный пакет <b>Package Rename</b>.
-    </td>
-    <td valign="top" width="50%">
-      <h4>🌐 Полная локализация RU / EN и иконка One UI</h4>
-      Русский и английский интерфейс всех разделов «Патчи», скрытых параметров разработчика, встроенного поиска и релизов в Morphe Manager + адаптивная светлая/тёмная иконка под One UI.
+      <h4>🔵 Подсветка новых настроек и «Что нового»</h4>
+      Бирюзовая точка (<code>•</code>) на главном пункте <b>Патчи</b> пока есть непрочитанные функции + обновлённое окно <b>«Что нового»</b> с живыми анимированными превью, скриншотами и сворачиваемой историей версий.
     </td>
   </tr>
 </table>
@@ -102,40 +122,98 @@
 
 ## 📸 Внешний вид
 
+### ✨ v4.20.0 — Эффекты Keys Cafe, кастомные звуки и студия анимаций подсказок
+
+<p align="center">
+  <img src="docs/assets/preview-key-effects-ru.gif" alt="Визуальные эффекты нажатия клавиш в стиле Keys Cafe" width="380"/>
+</p>
+
 <table>
   <tr>
-    <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-amoled-black.jpg" alt="AMOLED-чёрная тема" width="420"/><br/>
-      <sub><b>AMOLED-чёрная тема</b> — чистый фон <code>#000000</code>, при включении распространяется также на нижнюю панель навигации + графитовые клавиши и акценты Material You</sub>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/assets/preview-key-effects-studio-keyboard.jpg" alt="Студия эффектов — Клавиатура" width="210"/><br/>
+      <sub><b>Студия · Клавиатура</b> — 8 живых эффектов подложки + своя палитра</sub>
     </td>
-    <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-clipboard-clear-all.jpg" alt="Кнопка очистки буфера обмена" width="420"/><br/>
-      <sub><b>Кнопка очистки буфера обмена</b> — иконка корзины в шапке удаляет все незакреплённые записи в 1 тап, сохраняя закреплённые</sub>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/assets/preview-key-effects-studio-keycolor.jpg" alt="Студия эффектов — Цвет клавиши" width="210"/><br/>
+      <sub><b>Студия · Цвет клавиши</b> — 6 эффектов клавиши под буквой + своя палитра</sub>
     </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-material-you-dark.jpg" alt="Динамическая тёмная" width="420"/><br/>
-      <sub><b>Динамическая тёмная</b> — цветные круги тулбара + фиксированные ⊞ и микрофон</sub>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/assets/preview-custom-sounds.jpg" alt="Кастомные звуки клавиш" width="210"/><br/>
+      <sub><b>Кастомные звуки</b> — импорт .zip-паков, громкость и автоотключение штатного звука</sub>
     </td>
-    <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-material-you-light.jpg" alt="Динамическая светлая" width="420"/><br/>
-      <sub><b>Динамическая светлая</b> — пастельные круги + белые ⊞ и микрофон</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-system-dark.jpg" alt="Системная тёмная" width="420"/><br/>
-      <sub><b>Системная тёмная</b> — нейтральные тёмные подложки в стиль микрофона</sub>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-system-light.jpg" alt="Системная светлая" width="420"/><br/>
-      <sub><b>Системная светлая</b> — чистые белые подложки в стиль микрофона</sub>
+    <td align="center" valign="top" width="25%">
+      <img src="docs/assets/preview-smooth-suggestions-studio.jpg" alt="Студия анимации подсказок" width="210"/><br/>
+      <sub><b>Анимации подсказок</b> — 6 стилей в духе Keys Cafe с живым превью</sub>
     </td>
   </tr>
 </table>
 
-### Буфер обмена Samsung vs. стандартный Gboard
+### ⚡ Текстовые ярлыки, Backspace в буфере и полный бэкап (Тёмная / Светлая)
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-text-shortcuts-dark.jpg" alt="Текстовые ярлыки — тёмная" width="205"/>
+      <img src="docs/assets/preview-text-shortcuts-light.jpg" alt="Текстовые ярлыки — светлая" width="205"/><br/>
+      <sub><b>Текстовые ярлыки</b> — список ярлыков в стиле Samsung (тёмная и светлая темы)</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-text-shortcuts-add-dark.jpg" alt="Добавление ярлыка — тёмная" width="205"/>
+      <img src="docs/assets/preview-text-shortcuts-add-light.jpg" alt="Добавление ярлыка — светлая" width="205"/><br/>
+      <sub><b>Добавление ярлыка</b> — быстрое создание с учётом регистра (тёмная и светлая темы)</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-clipboard-backspace-dark.jpg" alt="Backspace в буфере — тёмная" width="205"/>
+      <img src="docs/assets/preview-clipboard-backspace-light.jpg" alt="Backspace в буфере — светлая" width="205"/><br/>
+      <sub><b>Backspace в буфере обмена</b> — адаптивная плавающая кнопка удаления с удержанием</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-backup-result-dark.jpg" alt="Результат бэкапа — тёмная" width="205"/>
+      <img src="docs/assets/preview-backup-result-light.jpg" alt="Результат бэкапа — светлая" width="205"/><br/>
+      <sub><b>Полный бэкап и восстановление</b> — настройки патчей, звуковые паки, ярлыки, словарь и буфер</sub>
+    </td>
+  </tr>
+</table>
+
+### 🖤 AMOLED-чёрная тема, очистка буфера и круглые подложки тулбара
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-amoled-black.jpg" alt="AMOLED-чёрная тема" width="420"/><br/>
+      <sub><b>AMOLED-чёрная тема</b> — чистый <code>#000000</code> до самого низа панели навигации + графитовые клавиши и акценты Material You</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-clipboard-clear-all.jpg" alt="Очистка буфера в 1 тап" width="420"/><br/>
+      <sub><b>Очистка буфера обмена</b> — кнопка корзины в шапке удаляет все незакреплённые записи одним нажатием, сохраняя закреплённые</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-material-you-dark.jpg" alt="Material You Тёмная" width="420"/><br/>
+      <sub><b>Material You Тёмная</b> — динамические подложки + ⊞ и микрофон</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-material-you-light.jpg" alt="Material You Светлая" width="420"/><br/>
+      <sub><b>Material You Светлая</b> — динамические пастельные подложки + ⊞ и микрофон</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-system-dark.jpg" alt="Системная Тёмная" width="420"/><br/>
+      <sub><b>Системная Тёмная</b> — нейтральные тёмные круги в тон микрофону</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="docs/assets/preview-system-light.jpg" alt="Системная Светлая" width="420"/><br/>
+      <sub><b>Системная Светлая</b> — чистые белые круги в тон микрофону</sub>
+    </td>
+  </tr>
+</table>
+
+### 📋 Буфер обмена Samsung vs. Стоковый Gboard
 
 <table>
   <tr>
@@ -144,126 +222,133 @@
       <sub><b>Буфер обмена Samsung</b> — сохраняет скопированный текст одним цельным блоком</sub>
     </td>
     <td align="center" valign="top" width="50%">
-      <img src="docs/assets/preview-clipboard-google.jpg" alt="Стандартный буфер Gboard" width="420"/><br/>
-      <sub><b>Стандартный Gboard</b> — дробит тот же текст на 4 отдельные карточки (текст, дата, число, место)</sub>
+      <img src="docs/assets/preview-clipboard-google.jpg" alt="Стоковый Gboard" width="420"/><br/>
+      <sub><b>Стоковый Gboard</b> — дробит один скопированный текст на 4 отдельные карточки</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## ⚖️ GboardSamsung vs. стоковый Gboard
+## ⚖️ GboardSamsung vs. Стоковый Gboard
 
 | Возможность | **GboardSamsung** | Стоковый Gboard |
 | :--- | :---: | :---: |
-| **Жесты пробела Samsung (3 режима) + 2D-курсор** | ✅ | ❌ |
-| **AMOLED-чёрная тема `#000000` (включая панель навигации и акценты Material You)** | ✅ | ❌ |
-| **Отключение звука микрофона Rambler (сигнал старта/стопа)** | ✅ | ❌ |
-| **Кнопка очистки незакреплённых записей в буфере обмена** | ✅ | ❌ |
-| **Отключение режима одной руки по удержанию Enter** | ✅ | ❌ |
-| **Буфер обмена Samsung (цельным блоком)** | ✅ | ❌ |
+| **Визуальные эффекты в стиле Keys Cafe (8 подложки + 6 цвета клавиши + HSV)** | ✅ | ❌ |
+| **Кастомные звуки клавиш (.zip паки, громкость, авто-мут, бэкап)** | ✅ | ❌ |
+| **6 стилей анимации строки подсказок с живой студией** | ✅ | ❌ |
+| **Свайп пробела Samsung (3 режима) + 2D-курсор + Вуаль курсора** | ✅ | ❌ |
+| **Текстовые ярлыки с учётом регистра (пилюля-подсказка + пробел)** | ✅ | ❌ |
+| **Клавиша Enter в WhatsApp (перенос строки вместо отправки)** | ✅ | ❌ |
+| **AMOLED-чёрная тема `#000000` (включая навбар и акценты Material You)** | ✅ | ❌ |
+| **Буфер обмена Samsung (цельный блок + корзина + плавающий Backspace)** | ✅ | ❌ |
+| **Отключение сигнала микрофона Rambler** | ✅ | ❌ |
+| **Блокировка удержания Enter → режим одной руки** | ✅ | ❌ |
 | **Адаптивные круглые подложки тулбара + круг `⊞`** | ✅ | ❌ |
-| **Подсветка новых настроек в стиле Morphe** | ✅ | ❌ |
-| **Патч блокировки обновлений Google Play Store** | ✅ | ❌ |
-| **Локализация на топ-20 мировых языков (авто + выбор)** | ✅ | ❌ |
-| **Приоритет APKM для Расширенного голосового ввода** | ✅ | ⚠️ |
-| **Отобранные мощные фичи (ИИ, матовое стекло, калькулятор, темы и др.)** | ✅ *(33 патча)* | ❌ |
+| **Топ-20 мировых языков + живое окно «Что нового»** | ✅ | ❌ |
+| **Отключение обновлений Play Store и автовыбор APKM** | ✅ | ❌ |
+| **Проверенные патчи сообщества (AI, Матовое стекло, Калькулятор, Темы и др.)** | ✅ *(33 патча)* | ❌ |
 
 ---
 
 ## ⚡ Быстрая установка через Morphe Manager
 
-1. **[Нажмите здесь, чтобы добавить GboardSamsung в Morphe в 1 тап](https://morphe.software/add-source?github=vortexnode/GboardSamsung)** — или откройте [Morphe Manager](https://github.com/MorpheApp/morphe-manager) → **Источники** → **Добавить источник** и вставьте ссылку:
+1. **[Нажми сюда, чтобы добавить GboardSamsung в Morphe в 1 тап](https://morphe.software/add-source?github=vortexnode/GboardSamsung)** — или открой [Morphe Manager](https://github.com/MorpheApp/morphe-manager) → **Источники** → **Добавить источник** и вставь:
    ```text
    https://github.com/vortexnode/GboardSamsung
    ```
-2. Выберите рекомендуемый оригинальный **APKM Bundle Gboard `18.5.4`** (`arm64-v8a` — Morphe Manager и Helper ищут бандл автоматически, чтобы сразу работал **Расширенный голосовой ввод** с `libdictation_jni.so`; обычный `.apk` тоже поддерживается).
-3. Отметьте нужные патчи (оставьте **Package Rename**, если хотите сохранить стоковый Gboard параллельно) и нажмите **Патчить**.
-4. Установите собранный APK и включите **GboardSamsung** в настройках Android (**Система → Клавиатура**).
+2. Выбери рекомендуемый стоковый **Gboard `18.5.4` APKM Bundle** (`arm64-v8a` — выбирается автоматически для работы расширенного голосового ввода `libdictation_jni.so`; обычный `.apk` тоже поддерживается).
+3. Отметь нужные патчи (оставь **Package Rename**, чтобы ставить рядом со стоковым Gboard) и нажми **Патчить**.
+4. Установи пропатченный APK и включи **GboardSamsung** в **Настройки → Система → Клавиатура**.
 
 > [!TIP]
-> **Обновляетесь на новую версию?** Устанавливайте пересобранный APK **обновлением поверх**, не удаляя приложение — ваш словарь обучения, сленг и все настройки полностью сохранятся.
+> **Обновляешься на новый релиз?** Ставь новый APK **поверх уже установленного** без удаления — личный словарь, звуковые паки, ярлыки и все настройки останутся на месте.
 
 > [!NOTE]
-> **Совместимость:** Проверено на **Gboard `18.5.4` APKM Bundle (`arm64-v8a`)** на Samsung Galaxy S22 / Android 16 / One UI 8. **Root-права не требуются.** Каждый релиз автоматически собирает `.mpp` и обновляет `patches-bundle.json` для Morphe Manager.
+> **Совместимость:** Протестировано на **Gboard `18.5.4` APKM Bundle (`arm64-v8a`)** на Samsung Galaxy S22 / Android 16 / One UI 8. **Root не требуется.**
 
 ---
 
-## 🧩 Каталог активных патчей (40)
+## 🧩 Каталог активных патчей (42)
 
-**4 собственных патча GboardSamsung** + **33 отобранных патча из upstream** (дополненных нашими эксклюзивными настройками). Нажмите на категорию, чтобы раскрыть список:
+**9 эксклюзивных патчей GboardSamsung** + **33 отобранных патча сообщества** (дополненных нашими функциями). Раскрой любую категорию:
 
 <details>
-<summary><b>✨ Фишки Samsung One UI (6 собственных патчей)</b></summary>
+<summary><b>✨ Опыт Samsung One UI и Keys Cafe (9 эксклюзивных патчей)</b></summary>
 
-- **Custom App Icon** — адаптивная светлая и тёмная иконка GboardSamsung с точной посадкой под маску One UI.
-- **Samsung Spacebar Gestures** — свайп по пробелу в 3 режимах (Samsung One UI, Gboard, Свободное переключение), долгое нажатие для **2D-курсора** (влево/вправо/вверх/вниз) и отключаемые шевроны `< Русский >`.
-- **Toolbar Round Chips** — адаптивные круглые подложки под 3–8 кнопками тулбара (Material You + стандартные темы) и отдельный тумблер для кнопки меню `⊞`.
+- **Key Press Visual Effects** *(NEW в v4.20.0)* — Вдохновлено Samsung Keys Cafe: 8 эффектов подложки под сеткой клавиш и строкой подсказок + 6 эффектов цвета клавиши под чёткой буквой, с раздельными палитрами на 4 цвета, визуальным HSV-пикером и живой студией.
+- **Custom Key Press Sounds** *(NEW в v4.20.0)* — Вдохновлено Samsung Keys Cafe: импорт `.zip`-паков (раздельные звуки для клавиш, Backspace и функциональных клавиш), свой ползунок громкости, автоотключение штатного звука Gboard и сохранение в бэкап.
+- **Smooth Suggestion Animations** *(Обновлено в v4.20.0)* — 6 стилей анимации слов в строке прогнозирования в духе Keys Cafe (Мягкая волна, Прыжок, Сжатие, Увеличение, Покачивание, Сдвиг) с живым превью.
+- **Samsung Spacebar Gestures** *(Обновлено в v4.20.0)* — Свайп по пробелу в 3 режимах, долгое нажатие для **2D-курсора** с новой **вуалью «Управление курсором»** на языке активной раскладки (20 языков) и отключаемые шевроны `< Русский >`.
+- **Text Shortcuts** — Текстовые ярлыки в стиле Samsung с учётом регистра, подсказкой в верхней полосе, автозаменой по пробелу и плиткой в тулбаре.
+- **WhatsApp Enter Key** — Клавиша переноса строки (Enter) вместо кнопки отправки в чатах WhatsApp без влияния на поиск в других приложениях.
+- **Toolbar Round Chips** — Адаптивные круглые подложки под 3–8 иконками тулбара + отдельный тумблер для кнопки `⊞` (синхронизировано с корзиной буфера обмена).
+- **Custom App Icon** — Адаптивная светлая/тёмная иконка GboardSamsung под сквиркл One UI.
+- **Disable Play Store updates** — Опциональный патч (`по умолчанию: выкл.`), выставляющий `versionCode 2147483647` для блокировки автообновлений из Play Store.
 
 </details>
 
 <details>
-<summary><b>🎨 Темы, внешний вид и раскладка (12 патчей)</b></summary>
+<summary><b>🎨 Темы, внешний вид и макет (12 патчей)</b></summary>
 
-- **Access Points menu style** — переключение между новым и классическим стилем меню панели инструментов.
-- **Change emoji size** — настройка размера эмодзи.
-- **Custom Theme** — импорт собственных ZIP-тем и тем из репозитория Rboard.
-- **Emojis, stickers &amp; GIFs Tab Order** — изменение порядка нижних вкладок перетаскиванием.
-- **Enable split keyboard** — включение разделённой раскладки.
-- **Frosted Glass** — живое размытие фона, прозрачность тем, бесшовная панель навигации и **AMOLED-чёрная тема** (`#000000` фон, распространяющийся на нижнюю панель навигации + `#141414` клавиши с акцентами Material You в тёмной теме).
-- **Key Shape Selection** — выбор формы клавиш (включая прямоугольные со скруглением) в параметрах темы.
-- **Keypress Vibration Intensity Control** — настройка силы вибрации вместо длительности.
-- **Rounded Keyboard Panel** — скругление углов панели клавиатуры и настройка радиуса.
-- **Settings Homepage Override** — переключение между новым и старым экраном настроек Gboard.
-- **Top Toolbar Item Count** — настройка количества значков в верхнем тулбаре (от 3 до 8).
-- **Swipe Down to Dismiss Keyboard** — свайп вниз от подсказок или тулбара для скрытия клавиатуры.
+- **Access Points menu style** — Переключение нового и классического стиля меню инструментов.
+- **Change emoji size** — Настройка размера эмодзи на клавиатуре.
+- **Custom Theme** — Импорт своих ZIP-тем и тем из репозитория Rboard.
+- **Emojis, stickers &amp; GIFs Tab Order** — Перестановка нижних вкладок перетаскиванием.
+- **Enable split keyboard** — Включение разделённой клавиатуры.
+- **Frosted Glass** — Живое размытие фона, прозрачность клавиш, бесшовный навбар и **AMOLED-чёрная тема** (`#000000` до самого низа + графитовые клавиши `#141414` с сохранением акцентов Material You).
+- **Key Shape Selection** — Выбор формы клавиш (включая скруглённые/прямоугольные) в настройках темы.
+- **Keypress Vibration Intensity Control** — Управление силой вибрации вместо длительности.
+- **Rounded Keyboard Panel** — Настройка радиусов скругления панели клавиатуры.
+- **Settings Homepage Override** — Переключение нового и старого вида главной настроек Gboard.
+- **Top Toolbar Item Count** — Количество иконок на верхней панели (от 3 до 8).
+- **Swipe Down to Dismiss Keyboard** — Свайп вниз по подсказкам или тулбару для скрытия клавиатуры.
 
 </details>
 
 <details>
-<summary><b>⌨️ Ввод, редактирование и инструменты (9 патчей)</b></summary>
+<summary><b>⌨️ Ввод, правка и инструменты клавиатуры (9 патчей)</b></summary>
 
-- **Clipboard Custom Character Limit** — настройка максимальной длины записей буфера обмена.
-- **Clipboard Enhancements** — включает **«Буфер обмена Samsung»** (цельным блоком без разбивки), **кнопку очистки незакреплённых записей** в шапке буфера обмена, а также увеличенное время хранения, лимит записей, строки предпросмотра и отметки времени.
-- **Close Proactive Suggestions** — кнопка закрытия проактивных подсказок.
-- **Custom Symbols** — отдельная вкладка пользовательских символов по долгому нажатию запятой.
-- **Floating Web Search** — плавающее окно веб-поиска прямо из клавиатуры.
-- **Long-Press Editing Shortcuts** — быстрые действия (Выбрать всё, Отменить, Копировать, Вырезать, Вставить, Повторить) по долгому нажатию, а также **отключение режима одной руки по удержанию Enter**.
-- **Quick Insert** — панель быстрой вставки и её кнопка на тулбаре.
-- **Simple Calculator** — вычисление математических выражений прямо в строке подсказок.
-- **Toolbar Editing Buttons** — кнопки «Выбрать всё», «Копировать», «Вырезать» и «Вставить» в меню тулбара.
+- **Clipboard Custom Character Limit** — Настройка максимальной длины записи в буфере обмена.
+- **Clipboard Enhancements** — **Буфер обмена Samsung** (цельным блоком без дробления), **кнопка очистки незакреплённых** (синхронизирована с тулбаром), **плавающий Backspace в буфере**, расширенный срок хранения, лимит записей, строки превью и время создания.
+- **Close Proactive Suggestions** — Кнопка закрытия на проактивных подсказках.
+- **Custom Symbols** — Своя вкладка символов по долгому нажатию запятой.
+- **Floating Web Search** — Плавающий веб-поиск прямо поверх клавиатуры.
+- **Long-Press Editing Shortcuts** — Быстрые действия по долгому нажатию (Выбрать всё, Отменить, Копировать, Вырезать, Вставить, Повторить) + **блокировка режима одной руки по удержанию Enter**.
+- **Quick Insert** — Панель быстрой вставки и иконка в тулбаре.
+- **Simple Calculator** — Вычисление математических выражений прямо в строке подсказок.
+- **Toolbar Editing Buttons** — Кнопки правки текста в меню тулбара.
 
 </details>
 
 <details>
 <summary><b>🎙️ Языки, ИИ, подсказки и голос (7 патчей)</b></summary>
 
-- **AI Writing Tools** — ИИ-инструменты редактирования текста с поддержкой всех языков.
-- **Advanced Voice Typing** — расширенный голосовой ввод с автопунктуацией и **отключением звука микрофона Rambler** (полностью убирает сигнал старта/стопа независимо от громкости).
-- **Dictionaries &amp; Predictions** — выбор версий словарей (включая более свежие каталоги Pixel Delight) и просмотр загруженных моделей.
-- **Enable Inline Autofill Suggestions** — встроенные подсказки автозаполнения.
-- **Grammar Checker** — раздел «Исправление текста → Проверка грамматики».
-- **Inline Suggestions** — «Умный ввод» (Smart Compose).
-- **Use Bluetooth Microphone** — опция использования Bluetooth-микрофона для голосового ввода.
+- **AI Writing Tools** — Инструменты письма ИИ для всех языков.
+- **Advanced Voice Typing** — Расширенный голосовой ввод с автопунктуацией + **отключение писка микрофона Rambler**.
+- **Dictionaries &amp; Predictions** — Выбор версий словарей/моделей (включая каталоги Pixel Delight).
+- **Enable Inline Autofill Suggestions** — Встроенные подсказки автозаполнения.
+- **Grammar Checker** — Проверка грамматики в исправлении текста.
+- **Inline Suggestions** — Умный ввод (Smart Compose).
+- **`Use Bluetooth Microphone`** — Использование Bluetooth-микрофона при голосовом вводе.
 
 </details>
 
 <details>
-<summary><b>🛡️ Сборка, безопасность и утилиты (6 патчей)</b></summary>
+<summary><b>🛡️ Упаковка, безопасность и утилиты (5 патчей)</b></summary>
 
-- **Add Gboard Signature Bypass** — обход проверки подписи Gboard.
-- **Backup &amp; Restore** — резервное копирование и восстановление настроек патчей и данных Gboard.
-- **Developer options** — разблокировка русифицированных параметров разработчика и Flag Editor.
-- **Disable Play Store updates** — опциональный патч (по умолчанию выключен), задающий максимальный `versionCode` (`2147483647`) для блокировки обновлений из Google Play Store.
-- **Incognito Mode Toggle** — переключатель режима инкогнито на тулбаре с контролем буфера обмена.
-- **Package Rename** — смена имени пакета (по умолчанию `gboardsamsung.com.google.android.inputmethod.latin`).
+- **Add Gboard Signature Bypass** — Обход проверки подписи Gboard.
+- **Backup &amp; Restore** — Полный бэкап и восстановление настроек патчей, импортированных звуковых паков, текстовых ярлыков, личного словаря, закреплённого буфера и настроек Gboard.
+- **Developer options** — Локализованные настройки разработчика и редактор флагов.
+- **Incognito Mode Toggle** — Кнопка режима инкогнито в тулбаре с контролем буфера обмена.
+- **Package Rename** — Своё имя пакета Android (по умолчанию `gboardsamsung.com.google.android.inputmethod.latin`).
 
 </details>
 
 <details>
-<summary><b>🧹 Что вырезано из upstream (13 патчей)</b></summary>
+<summary><b>🧹 Исключённые патчи сообщества (13 убрано)</b></summary>
 
-Чтобы проект оставался чистым, предсказуемым и без конфликтующих жестов или лишних зависимостей, следующие 13 патчей из `jasonwu1994/Gboard-patches` намеренно **не включены**:
+Чтобы проект оставался чистым и без конфликтующих жестов, следующие 13 патчей из `jasonwu1994/Gboard-patches` намеренно **не включены**:
 
 1. `Enable OCR / Scan Text`
 2. `Enable accessibility layout`
@@ -275,9 +360,9 @@
 8. `Shift + Backspace Forward Delete`
 9. `Swipeable Custom Top Row`
 10. `Web Clipboard`
-11. `Zhuyin Bottom Row Key Sizes` *(тайваньский ввод)*
-12. `Zhuyin Quick Traditional/Simplified Toggle` *(тайваньский ввод)*
-13. `Zhuyin Slide Input` *(тайваньский ввод)*
+11. `Zhuyin Bottom Row Key Sizes` *(только для Тайваня)*
+12. `Zhuyin Quick Traditional/Simplified Toggle` *(только для Тайваня)*
+13. `Zhuyin Slide Input` *(только для Тайваня)*
 
 </details>
 
@@ -285,7 +370,7 @@
 
 ## ☕ Поддержать проект
 
-Если **GboardSamsung** делает вашу клавиатуру удобнее, вы можете поддержать развитие проекта (реквизиты также всегда доступны внизу раздела **Патчи → Угостить меня чашечкой кофе**):
+Если **GboardSamsung** делает набор текста удобнее, ты можешь поддержать разработку (также доступно внизу раздела **Патчи → Угостить кофе**):
 
 - **Boosty (Карта / СБП):** [boosty.to/vortexnode/donate](https://boosty.to/vortexnode/donate)
 - **USDT (TRC20):** `TL1dvN9DLJMgo1zoKQ682BoUNr2wVYB6rW`
@@ -300,6 +385,6 @@
 
 ## 📜 Происхождение и лицензия
 
-- **Upstream:** основано на [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches) (автор — Jason Wu / `jasonwu1994`).
-- **Адаптация и развитие:** [vortexnode](https://github.com/vortexnode).
+- **Основа:** форк [jasonwu1994/Gboard-patches](https://github.com/jasonwu1994/Gboard-patches) (Jason Wu).
+- **Автор форка:** [vortexnode](https://github.com/vortexnode).
 - **Лицензия:** [GNU General Public License v3.0](LICENSE) (см. также [NOTICE](NOTICE)).

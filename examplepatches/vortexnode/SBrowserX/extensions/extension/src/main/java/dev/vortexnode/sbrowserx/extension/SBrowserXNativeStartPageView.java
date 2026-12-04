@@ -64,7 +64,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private final LinearLayout mTopSearchBar;
     private final TextView mTopSearchHint;
     private final LinearLayout mWeatherCard;
-    private final TextView mWxIcon;
+    private final LinearLayout mWxHeaderRow;
+    private final ImageView mWxIconView;
     private final TextView mWxTemp;
     private final LinearLayout mWxLeft;
     private final TextView mWxCity;
@@ -72,6 +73,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     private final TextView mWxSub;
     private final LinearLayout mWxForecastBox;
     private String mLastWeatherJson;
+    private int mLastWeatherCode = 0;
+    private boolean mLastWeatherIsDay = true;
     private final LinearLayout mContentWrap;
     private final LinearLayout mWxRight;
     private final LinearLayout mGridContainer;
@@ -122,7 +125,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         contentWrap.setGravity(Gravity.CENTER_HORIZONTAL);
         contentWrap.setLayoutParams(new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        contentWrap.setPadding(dp(18), statusBarH + dp(56), dp(18), dp(128));
+        contentWrap.setPadding(dp(14), statusBarH + dp(24), dp(14), dp(128));
         scrollView.addView(contentWrap);
         addView(scrollView);
 
@@ -137,12 +140,19 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mWeatherCard.setBackground(wxBg);
         mWeatherCard.setPadding(dp(20), dp(14), dp(20), dp(14));
         LinearLayout.LayoutParams wxLp = new LinearLayout.LayoutParams(
-                Math.min(getScreenWidthPx(context) - dp(36), dp(340)),
+                LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
         wxLp.bottomMargin = dp(24);
         mWeatherCard.setLayoutParams(wxLp);
         mWeatherCard.setVisibility(View.GONE);
         mWeatherCard.setOnClickListener(v -> refreshWeatherManually());
+
+        mWeatherCard.setOrientation(LinearLayout.VERTICAL);
+        mWxHeaderRow = new LinearLayout(context);
+        mWxHeaderRow.setOrientation(LinearLayout.HORIZONTAL);
+        mWxHeaderRow.setGravity(Gravity.CENTER_VERTICAL);
+        mWxHeaderRow.setLayoutParams(new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         mWxLeft = new LinearLayout(context);
         LinearLayout wxLeft = mWxLeft;
@@ -150,18 +160,20 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         wxLeft.setGravity(Gravity.CENTER_VERTICAL);
         wxLeft.setLayoutParams(new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
-        mWxIcon = new TextView(context);
-        mWxIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f);
-        mWxIcon.setTextColor(Color.WHITE);
-        mWxIcon.setPadding(0, 0, dp(10), 0);
-        wxLeft.addView(mWxIcon);
+        mWxIconView = new ImageView(context);
+        mWxIconView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(30), dp(30));
+        iconLp.rightMargin = dp(10);
+        mWxIconView.setLayoutParams(iconLp);
+        wxLeft.addView(mWxIconView);
 
         mWxTemp = new TextView(context);
         mWxTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f);
-        mWxTemp.setTypeface(Typeface.DEFAULT_BOLD);
+        mWxTemp.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         mWxTemp.setTextColor(Color.WHITE);
+        mWxTemp.setSingleLine(true);
         wxLeft.addView(mWxTemp);
-        mWeatherCard.addView(wxLeft);
+        mWxHeaderRow.addView(wxLeft);
 
         mWxRight = new LinearLayout(context);
         LinearLayout wxRight = mWxRight;
@@ -172,26 +184,27 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
         mWxCity = new TextView(context);
         mWxCity.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        mWxCity.setTypeface(Typeface.DEFAULT_BOLD);
+        mWxCity.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         mWxCity.setTextColor(Color.WHITE);
         mWxCity.setGravity(Gravity.END);
         wxRight.addView(mWxCity);
 
         mWxDesc = new TextView(context);
-        mWxDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        mWxDesc.setTextColor(0xDCFFFFFF);
-        mWxDesc.setGravity(Gravity.CENTER_HORIZONTAL);
-        mWxDesc.setPadding(0, dp(2), 0, 0);
+        mWxDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        mWxDesc.setTextColor(0xE6FFFFFF);
+        mWxDesc.setGravity(Gravity.END);
+        mWxDesc.setPadding(0, dp(1), 0, 0);
         mWxDesc.setVisibility(View.GONE);
         wxRight.addView(mWxDesc);
 
         mWxSub = new TextView(context);
-        mWxSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        mWxSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         mWxSub.setTextColor(0xB8FFFFFF);
         mWxSub.setGravity(Gravity.END);
         mWxSub.setPadding(0, dp(2), 0, 0);
         wxRight.addView(mWxSub);
-        mWeatherCard.addView(wxRight);
+        mWxHeaderRow.addView(wxRight);
+        mWeatherCard.addView(mWxHeaderRow);
 
         mWxForecastBox = new LinearLayout(context);
         mWxForecastBox.setOrientation(LinearLayout.VERTICAL);
@@ -213,7 +226,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mTopSearchBar.setBackground(sbBg);
         mTopSearchBar.setPadding(dp(18), dp(13), dp(18), dp(13));
         LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
-                Math.min(getScreenWidthPx(context) - dp(36), dp(420)),
+                LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
         sbLp.bottomMargin = dp(20);
         mTopSearchBar.setLayoutParams(sbLp);
@@ -244,7 +257,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mGridContainer = new LinearLayout(context);
         mGridContainer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams gridLp = new LinearLayout.LayoutParams(
-                Math.min(getScreenWidthPx(context) - dp(24), dp(460)),
+                LayoutParams.MATCH_PARENT,
                 LayoutParams.WRAP_CONTENT);
         gridLp.topMargin = dp(8);
         mGridContainer.setLayoutParams(gridLp);
@@ -277,14 +290,20 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         if (w > 0 && w != oldw) {
+            int targetW = (w - dp(28) > dp(480)) ? dp(480) : LayoutParams.MATCH_PARENT;
             ViewGroup.LayoutParams wxLp = mWeatherCard.getLayoutParams();
             if (wxLp != null && !"compact".equals(SBrowserXPrefs.getStartPageWeatherStyle(getContext()))) {
-                wxLp.width = Math.min(w - dp(36), dp(340));
+                wxLp.width = targetW;
                 mWeatherCard.setLayoutParams(wxLp);
+            }
+            ViewGroup.LayoutParams sbLp = mTopSearchBar != null ? mTopSearchBar.getLayoutParams() : null;
+            if (sbLp != null) {
+                sbLp.width = targetW;
+                mTopSearchBar.setLayoutParams(sbLp);
             }
             ViewGroup.LayoutParams gridLp = mGridContainer.getLayoutParams();
             if (gridLp != null) {
-                gridLp.width = Math.min(w - dp(24), dp(460));
+                gridLp.width = targetW;
                 mGridContainer.setLayoutParams(gridLp);
             }
         }
@@ -556,10 +575,11 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         int glassOpacity = SBrowserXPrefs.getStartPageGlassOpacity(ctx);
         String wxStyle = SBrowserXPrefs.getStartPageWeatherStyle(ctx);
         String wxForecast = SBrowserXPrefs.getStartPageWeatherForecast(ctx);
+        boolean wxDynBg = SBrowserXPrefs.isStartPageWeatherDynamicBg(ctx);
         boolean hideFabs = SBrowserXPrefs.isStartPageHideFabs(ctx);
 
         boolean stdTopBar = isStandardTopBarLayout(ctx);
-        String visualSig = topOffset + "|" + glassOpacity + "|" + wxStyle + "|" + wxForecast + "|" + hideFabs + "|" + stdTopBar;
+        String visualSig = topOffset + "|" + glassOpacity + "|" + wxStyle + "|" + wxForecast + "|" + wxDynBg + "|" + hideFabs + "|" + stdTopBar;
         if (force || !visualSig.equals(mLastVisualSig)) {
             mLastVisualSig = visualSig;
             applyVisualStyle(ctx, topOffset, glassOpacity, wxStyle, hideFabs);
@@ -612,27 +632,33 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         Context ctx = getContext();
 
         int rows = (count + cols - 1) / cols;
+        int tileSlotW = dp(tileSize) + dp(8);
         for (int r = 0; r < rows; r++) {
             LinearLayout row = new LinearLayout(ctx);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setWeightSum(cols);
+            row.setGravity(Gravity.TOP);
             LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             if (r > 0) rowLp.topMargin = dp(16);
             row.setLayoutParams(rowLp);
 
             for (int c = 0; c < cols; c++) {
+                if (c > 0) {
+                    View gap = new View(ctx);
+                    gap.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
+                    row.addView(gap);
+                }
                 int idx = r * cols + c;
                 if (idx < count) {
                     JSONObject item = mShortcuts.optJSONObject(idx);
                     View tile = createShortcutTile(ctx, item, idx, tileFill, hideLabels, tileSize, glassOpacity);
-                    LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+                    LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(tileSlotW, LayoutParams.WRAP_CONTENT);
                     tile.setLayoutParams(cellLp);
                     row.addView(tile);
                 } else {
-                    View spacer = new View(ctx);
-                    spacer.setLayoutParams(new LinearLayout.LayoutParams(0, dp(1), 1f));
-                    row.addView(spacer);
+                    View emptySlot = new View(ctx);
+                    emptySlot.setLayoutParams(new LinearLayout.LayoutParams(tileSlotW, dp(1)));
+                    row.addView(emptySlot);
                 }
             }
             mGridContainer.addView(row);
@@ -925,7 +951,9 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             boolean isDay = w.optBoolean("isDay", true);
             String unit = w.optString("unit", "°C");
 
-            mWxIcon.setText(weatherEmoji(code, isDay));
+            mLastWeatherCode = code;
+            mLastWeatherIsDay = isDay;
+            mWxIconView.setImageDrawable(createOneUiWeatherDrawable(code, isDay));
             mWxTemp.setText(w.optLong("temp", 0) + unit);
             mWxCity.setText(w.optString("city", ""));
             mWxDesc.setText(weatherDescription(code, ru));
@@ -936,6 +964,11 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             }
             mWxSub.setText(sub.toString());
             mLastWeatherJson = json;
+            Context ctx = getContext();
+            if (ctx != null) {
+                String st = SBrowserXPrefs.getStartPageWeatherStyle(ctx);
+                applyWeatherCardBackground(ctx, SBrowserXPrefs.getStartPageGlassOpacity(ctx), "compact".equals(st), "hero".equals(st));
+            }
             renderWeatherForecast(w);
             mWeatherCard.setVisibility(View.VISIBLE);
         } catch (Throwable ignored) {}
@@ -970,10 +1003,10 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
         mWxForecastBox.removeAllViews();
         View topDiv = new View(ctx);
         LinearLayout.LayoutParams tdLp = new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
-        tdLp.topMargin = dp(12);
-        tdLp.bottomMargin = dp(10);
+        tdLp.topMargin = dp(10);
+        tdLp.bottomMargin = dp(8);
         topDiv.setLayoutParams(tdLp);
-        topDiv.setBackgroundColor(0x24FFFFFF);
+        topDiv.setBackgroundColor(0x28FFFFFF);
         mWxForecastBox.addView(topDiv);
 
         if (hasH) {
@@ -991,21 +1024,23 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
                 TextView tvTime = new TextView(ctx);
                 tvTime.setText(it.optString("t", ""));
-                tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-                tvTime.setTextColor(0xB3FFFFFF);
+                tvTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                tvTime.setTextColor(0xCCFFFFFF);
                 tvTime.setGravity(Gravity.CENTER);
                 col.addView(tvTime);
 
-                TextView tvEmoji = new TextView(ctx);
-                tvEmoji.setText(weatherEmoji(it.optInt("code", 0), it.optBoolean("isDay", true)));
-                tvEmoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-                tvEmoji.setGravity(Gravity.CENTER);
-                tvEmoji.setPadding(0, dp(3), 0, dp(3));
-                col.addView(tvEmoji);
+                ImageView ivMini = new ImageView(ctx);
+                ivMini.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                ivMini.setImageDrawable(createOneUiWeatherDrawable(it.optInt("code", 0), it.optBoolean("isDay", true)));
+                LinearLayout.LayoutParams imLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+                imLp.topMargin = dp(3);
+                imLp.bottomMargin = dp(3);
+                ivMini.setLayoutParams(imLp);
+                col.addView(ivMini);
 
                 TextView tvTemp = new TextView(ctx);
                 tvTemp.setText(it.optLong("temp", 0) + "°");
-                tvTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                tvTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                 tvTemp.setTypeface(Typeface.DEFAULT_BOLD);
                 tvTemp.setTextColor(0xFFFFFFFF);
                 tvTemp.setGravity(Gravity.CENTER);
@@ -1041,21 +1076,23 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
                 TextView tvDay = new TextView(ctx);
                 tvDay.setText(formatShortWeekday(it.optString("d", ""), i));
-                tvDay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-                tvDay.setTextColor(0xB3FFFFFF);
+                tvDay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                tvDay.setTextColor(0xCCFFFFFF);
                 tvDay.setGravity(Gravity.CENTER);
                 col.addView(tvDay);
 
-                TextView tvEmoji = new TextView(ctx);
-                tvEmoji.setText(weatherEmoji(it.optInt("code", 0), true));
-                tvEmoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-                tvEmoji.setGravity(Gravity.CENTER);
-                tvEmoji.setPadding(0, dp(3), 0, dp(3));
-                col.addView(tvEmoji);
+                ImageView ivMini = new ImageView(ctx);
+                ivMini.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                ivMini.setImageDrawable(createOneUiWeatherDrawable(it.optInt("code", 0), true));
+                LinearLayout.LayoutParams imLp = new LinearLayout.LayoutParams(dp(24), dp(24));
+                imLp.topMargin = dp(3);
+                imLp.bottomMargin = dp(3);
+                ivMini.setLayoutParams(imLp);
+                col.addView(ivMini);
 
                 TextView tvHi = new TextView(ctx);
                 tvHi.setText(it.optLong("hi", 0) + "°");
-                tvHi.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                tvHi.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
                 tvHi.setTypeface(Typeface.DEFAULT_BOLD);
                 tvHi.setTextColor(0xFFFFFFFF);
                 tvHi.setGravity(Gravity.CENTER);
@@ -1063,8 +1100,8 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
                 TextView tvLo = new TextView(ctx);
                 tvLo.setText(it.optLong("lo", 0) + "°");
-                tvLo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-                tvLo.setTextColor(0x99FFFFFF);
+                tvLo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                tvLo.setTextColor(0xB8FFFFFF);
                 tvLo.setGravity(Gravity.CENTER);
                 col.addView(tvLo);
 
@@ -1091,6 +1128,160 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
             }
         } catch (Throwable ignored) {}
         return "+" + dayIndex + "d";
+    }
+
+    private void applyWeatherCardBackground(Context ctx, int glassOpacity, boolean isCompact, boolean isHero) {
+        int bgAlpha = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.55f)));
+        int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(60, Math.max(22, Math.round(glassOpacity * 0.65f)));
+        boolean dynBg = SBrowserXPrefs.isStartPageWeatherDynamicBg(ctx);
+        GradientDrawable wxBg;
+        if (dynBg) {
+            int[] baseCols = resolveWeatherGradientColors(mLastWeatherCode, mLastWeatherIsDay);
+            int dynAlpha = Math.max(150, Math.min(238, Math.round(glassOpacity * 2.4f + 58)));
+            int cTop = Color.argb(dynAlpha, Color.red(baseCols[0]), Color.green(baseCols[0]), Color.blue(baseCols[0]));
+            int cBot = Color.argb(dynAlpha, Color.red(baseCols[1]), Color.green(baseCols[1]), Color.blue(baseCols[1]));
+            wxBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] { cTop, cBot });
+            wxBg.setStroke(dp(1), Color.argb(Math.max(42, strokeAlpha), 0xFF, 0xFF, 0xFF));
+        } else {
+            wxBg = new GradientDrawable();
+            wxBg.setColor(Color.argb(bgAlpha, 0x12, 0x14, 0x1C));
+            if (strokeAlpha > 0) wxBg.setStroke(dp(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF));
+        }
+        wxBg.setCornerRadius(isCompact ? dp(999) : (isHero ? dp(26) : dp(24)));
+        mWeatherCard.setBackground(wxBg);
+    }
+
+    private static int[] resolveWeatherGradientColors(int code, boolean isDay) {
+        if (code == 0) {
+            return isDay ? new int[] { 0xFF1A84E6, 0xFF47A9F5 } : new int[] { 0xFF0E1D42, 0xFF213C73 };
+        }
+        if (code <= 2) {
+            return isDay ? new int[] { 0xFF2182DB, 0xFF53A8EA } : new int[] { 0xFF182A4D, 0xFF2E4775 };
+        }
+        if (code == 3 || code <= 48) {
+            return isDay ? new int[] { 0xFF4A627C, 0xFF6B849E } : new int[] { 0xFF233042, 0xFF394A60 };
+        }
+        if (code <= 67 || (code >= 80 && code <= 82)) {
+            return isDay ? new int[] { 0xFF2A5485, 0xFF4C79A6 } : new int[] { 0xFF182C47, 0xFF2D4669 };
+        }
+        if (code <= 77) {
+            return isDay ? new int[] { 0xFF588DBB, 0xFF8AB8DC } : new int[] { 0xFF283E59, 0xFF446182 };
+        }
+        return new int[] { 0xFF25244A, 0xFF443E73 };
+    }
+
+    /**
+     * Crisp One UI 8.5 / 9 flat-layered vector weather icon drawn directly on Canvas
+     * (replaces chunky Android system emojis).
+     */
+    private static android.graphics.drawable.Drawable createOneUiWeatherDrawable(final int code, final boolean isDay) {
+        return new android.graphics.drawable.Drawable() {
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+            private void drawSun(android.graphics.Canvas c, float cx, float cy, float r) {
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0xFFFFCA28);
+                c.drawCircle(cx, cy, r, p);
+                p.setColor(0xFFFFD54F);
+                c.drawCircle(cx - r * 0.12f, cy - r * 0.12f, r * 0.72f, p);
+            }
+
+            private void drawMoon(android.graphics.Canvas c, float cx, float cy, float r) {
+                int save = c.saveLayer(cx - r * 1.4f, cy - r * 1.4f, cx + r * 1.4f, cy + r * 1.4f, null);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0xFFFFE082);
+                c.drawCircle(cx, cy, r, p);
+                p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+                c.drawCircle(cx + r * 0.42f, cy - r * 0.28f, r * 0.85f, p);
+                p.setXfermode(null);
+                c.restoreToCount(save);
+            }
+
+            private void drawCloud(android.graphics.Canvas c, float left, float top, float w, float h, int color) {
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(color);
+                float baseH = h * 0.48f;
+                float baseTop = top + h - baseH;
+                c.drawRoundRect(new android.graphics.RectF(left, baseTop, left + w, top + h),
+                        baseH * 0.5f, baseH * 0.5f, p);
+                c.drawCircle(left + w * 0.36f, baseTop + baseH * 0.08f, h * 0.36f, p);
+                c.drawCircle(left + w * 0.66f, baseTop + baseH * 0.20f, h * 0.28f, p);
+            }
+
+            @Override
+            public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect b = getBounds();
+                float s = Math.min(b.width(), b.height());
+                if (s <= 0) return;
+                float ox = b.left + (b.width() - s) * 0.5f;
+                float oy = b.top + (b.height() - s) * 0.5f;
+
+                if (code == 0) {
+                    if (isDay) drawSun(c, ox + s * 0.50f, oy + s * 0.50f, s * 0.34f);
+                    else drawMoon(c, ox + s * 0.50f, oy + s * 0.50f, s * 0.33f);
+                    return;
+                }
+                if (code <= 2) {
+                    if (isDay) drawSun(c, ox + s * 0.64f, oy + s * 0.36f, s * 0.22f);
+                    else drawMoon(c, ox + s * 0.65f, oy + s * 0.34f, s * 0.21f);
+                    drawCloud(c, ox + s * 0.14f, oy + s * 0.34f, s * 0.68f, s * 0.44f, 0xFFF5F8FC);
+                    return;
+                }
+                if (code == 3) {
+                    drawCloud(c, ox + s * 0.24f, oy + s * 0.22f, s * 0.60f, s * 0.38f, 0xFFD0DCE8);
+                    drawCloud(c, ox + s * 0.12f, oy + s * 0.36f, s * 0.72f, s * 0.44f, 0xFFF5F8FC);
+                    return;
+                }
+                if (code <= 48) {
+                    drawCloud(c, ox + s * 0.16f, oy + s * 0.18f, s * 0.68f, s * 0.40f, 0xFFE6EEF6);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    p.setStrokeWidth(s * 0.065f);
+                    p.setColor(0xCCF0F4F8);
+                    c.drawLine(ox + s * 0.18f, oy + s * 0.70f, ox + s * 0.82f, oy + s * 0.70f, p);
+                    c.drawLine(ox + s * 0.26f, oy + s * 0.84f, ox + s * 0.74f, oy + s * 0.84f, p);
+                    return;
+                }
+                if (code <= 67 || (code >= 80 && code <= 82)) {
+                    drawCloud(c, ox + s * 0.14f, oy + s * 0.14f, s * 0.72f, s * 0.44f, 0xFFF0F6FC);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    p.setStrokeWidth(s * 0.065f);
+                    p.setColor(0xFF90CAF9);
+                    c.drawLine(ox + s * 0.34f, oy + s * 0.68f, ox + s * 0.26f, oy + s * 0.84f, p);
+                    c.drawLine(ox + s * 0.54f, oy + s * 0.68f, ox + s * 0.46f, oy + s * 0.84f, p);
+                    c.drawLine(ox + s * 0.74f, oy + s * 0.68f, ox + s * 0.66f, oy + s * 0.84f, p);
+                    return;
+                }
+                if (code <= 77) {
+                    drawCloud(c, ox + s * 0.14f, oy + s * 0.14f, s * 0.72f, s * 0.44f, 0xFFF5F8FC);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    p.setColor(0xFFE1F5FE);
+                    float dr = s * 0.055f;
+                    c.drawCircle(ox + s * 0.32f, oy + s * 0.72f, dr, p);
+                    c.drawCircle(ox + s * 0.50f, oy + s * 0.80f, dr, p);
+                    c.drawCircle(ox + s * 0.68f, oy + s * 0.72f, dr, p);
+                    return;
+                }
+                // Thunderstorm
+                drawCloud(c, ox + s * 0.14f, oy + s * 0.12f, s * 0.72f, s * 0.44f, 0xFFE2E8F0);
+                android.graphics.Path bolt = new android.graphics.Path();
+                bolt.moveTo(ox + s * 0.52f, oy + s * 0.54f);
+                bolt.lineTo(ox + s * 0.38f, oy + s * 0.73f);
+                bolt.lineTo(ox + s * 0.50f, oy + s * 0.73f);
+                bolt.lineTo(ox + s * 0.43f, oy + s * 0.90f);
+                bolt.lineTo(ox + s * 0.64f, oy + s * 0.68f);
+                bolt.lineTo(ox + s * 0.52f, oy + s * 0.68f);
+                bolt.close();
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(0xFFFFD54F);
+                c.drawPath(bolt, p);
+            }
+
+            @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
     }
 
     private static String weatherEmoji(int code, boolean isDay) {
@@ -1151,69 +1342,80 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
 
     private void applyVisualStyle(Context ctx, int topOffset, int glassOpacity, String wxStyle, boolean hideFabs) {
         int statusBarH = getStatusBarHeightPx(ctx);
-        mContentWrap.setPadding(dp(18), statusBarH + dp(topOffset), dp(18), dp(128));
+        mContentWrap.setPadding(dp(14), statusBarH + dp(topOffset), dp(14), dp(128));
 
         int bgAlpha = Math.max(0, Math.min(230, Math.round(glassOpacity * 2.55f)));
         int strokeAlpha = glassOpacity <= 5 ? 0 : Math.min(54, Math.max(20, Math.round(glassOpacity * 0.6f)));
         boolean isCompact = "compact".equals(wxStyle);
         boolean isHero = "hero".equals(wxStyle);
 
-        // Weather card glass + 3 styles (standard / compact / hero)
-        GradientDrawable wxBg = new GradientDrawable();
-        wxBg.setColor(Color.argb(bgAlpha, 0x12, 0x14, 0x1C));
-        wxBg.setCornerRadius(isCompact ? dp(999) : (isHero ? dp(28) : dp(24)));
-        if (strokeAlpha > 0) wxBg.setStroke(dp(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF));
-        mWeatherCard.setBackground(wxBg);
+        // Weather card glass or One UI dynamic weather gradient + 3 styles (standard / compact / hero)
+        applyWeatherCardBackground(ctx, glassOpacity, isCompact, isHero);
 
         int viewW = getWidth() > 0 ? getWidth() : getScreenWidthPx(ctx);
         LinearLayout.LayoutParams wxLp;
+        mWeatherCard.setOrientation(LinearLayout.VERTICAL);
         if (isCompact) {
-            mWeatherCard.setOrientation(LinearLayout.HORIZONTAL);
-            mWeatherCard.setGravity(Gravity.CENTER_VERTICAL);
+            mWeatherCard.setGravity(Gravity.CENTER);
             mWeatherCard.setPadding(dp(16), dp(9), dp(18), dp(9));
             wxLp = new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            mWxHeaderRow.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             mWxLeft.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             mWxLeft.setGravity(Gravity.CENTER_VERTICAL);
             mWxRight.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             mWxRight.setGravity(Gravity.END);
             mWxRight.setPadding(dp(12), 0, 0, 0);
-            mWxIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(22), dp(22));
+            ilp.rightMargin = dp(8);
+            mWxIconView.setLayoutParams(ilp);
             mWxTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
             mWxCity.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             mWxCity.setGravity(Gravity.END);
             mWxDesc.setVisibility(View.GONE);
             mWxSub.setVisibility(View.GONE);
         } else if (isHero) {
-            mWeatherCard.setOrientation(LinearLayout.VERTICAL);
+            // One UI 8.5 / 9 sleek wide horizontal header + full-width bottom forecast rows
             mWeatherCard.setGravity(Gravity.CENTER_HORIZONTAL);
-            mWeatherCard.setPadding(dp(24), dp(20), dp(24), dp(20));
+            mWeatherCard.setPadding(dp(18), dp(14), dp(18), dp(14));
             wxLp = new LinearLayout.LayoutParams(
-                    Math.min(viewW - dp(36), dp(340)), LayoutParams.WRAP_CONTENT);
+                    LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            mWxHeaderRow.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             mWxLeft.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-            mWxLeft.setGravity(Gravity.CENTER);
-            mWxRight.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-            mWxRight.setGravity(Gravity.CENTER_HORIZONTAL);
-            mWxRight.setPadding(0, dp(6), 0, 0);
-            mWxIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 40f);
-            mWxTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 46f);
-            mWxCity.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-            mWxCity.setGravity(Gravity.CENTER_HORIZONTAL);
+            mWxLeft.setGravity(Gravity.CENTER_VERTICAL);
+            mWxRight.setLayoutParams(new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+            mWxRight.setGravity(Gravity.END);
+            mWxRight.setPadding(dp(8), 0, 0, 0);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(40), dp(40));
+            ilp.rightMargin = dp(8);
+            mWxIconView.setLayoutParams(ilp);
+            mWxTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 36f);
+            mWxCity.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
+            mWxCity.setTextColor(0xFFFFFFFF);
+            mWxCity.setGravity(Gravity.END);
+            mWxDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            mWxDesc.setTextColor(0xF2FFFFFF);
+            mWxDesc.setPadding(0, dp(1), 0, 0);
+            mWxDesc.setGravity(Gravity.END);
             mWxDesc.setVisibility(View.VISIBLE);
-            mWxSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-            mWxSub.setGravity(Gravity.CENTER_HORIZONTAL);
+            mWxSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            mWxSub.setTextColor(0xE0FFFFFF);
+            mWxSub.setPadding(0, dp(2), 0, 0);
+            mWxSub.setGravity(Gravity.END);
             mWxSub.setVisibility(View.VISIBLE);
         } else {
-            mWeatherCard.setOrientation(LinearLayout.HORIZONTAL);
             mWeatherCard.setGravity(Gravity.CENTER_VERTICAL);
-            mWeatherCard.setPadding(dp(20), dp(14), dp(20), dp(14));
+            mWeatherCard.setPadding(dp(18), dp(13), dp(18), dp(13));
             wxLp = new LinearLayout.LayoutParams(
-                    Math.min(viewW - dp(36), dp(340)), LayoutParams.WRAP_CONTENT);
+                    LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+            mWxHeaderRow.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
             mWxLeft.setLayoutParams(new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
             mWxLeft.setGravity(Gravity.CENTER_VERTICAL);
             mWxRight.setLayoutParams(new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
             mWxRight.setGravity(Gravity.END);
-            mWxRight.setPadding(0, 0, 0, 0);
-            mWxIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f);
+            mWxRight.setPadding(dp(8), 0, 0, 0);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(30), dp(30));
+            ilp.rightMargin = dp(10);
+            mWxIconView.setLayoutParams(ilp);
             mWxTemp.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f);
             mWxCity.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
             mWxCity.setGravity(Gravity.END);
@@ -1253,7 +1455,7 @@ public final class SBrowserXNativeStartPageView extends FrameLayout {
                 if (strokeAlpha > 0) sbBg.setStroke(dp(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF));
                 mTopSearchBar.setBackground(sbBg);
                 LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
-                        Math.min(viewW - dp(36), dp(420)), LayoutParams.WRAP_CONTENT);
+                        LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
                 sbLp.bottomMargin = dp(18);
                 mTopSearchBar.setLayoutParams(sbLp);
                 if (mTopSearchHint != null) {

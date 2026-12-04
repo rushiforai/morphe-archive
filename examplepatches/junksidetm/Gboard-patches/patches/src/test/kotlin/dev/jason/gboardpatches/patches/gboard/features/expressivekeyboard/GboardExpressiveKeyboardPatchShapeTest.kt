@@ -11,7 +11,7 @@ class GboardExpressiveKeyboardPatchShapeTest {
     @Test
     fun `public expressive keyboard patch is enabled by default`() {
         assertTrue(gboardExpressiveKeyboardPatch.default)
-        assertEquals("Expressive Keyboard", gboardExpressiveKeyboardPatch.name)
+        assertEquals("Expressive Keyboard (Beta)", gboardExpressiveKeyboardPatch.name)
     }
 
     @Test

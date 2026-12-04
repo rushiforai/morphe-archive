@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2269
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-12-02.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -105,6 +107,10 @@ public final class LyricsManager {
     private static final long VIDEO_TIME_CORRECTION_MS = 220;
     /** While playing, a playback state sample this far ahead is jumped towards instead of caught up with. */
     private static final long PLAYBACK_STATE_CORRECTION_MS = 180;
+    /** A video time this far ahead of the media session position is the more recent of the two. */
+    private static final long MEDIA_SESSION_LAG_MS = 300;
+    /** A media session position further behind the clock than this is a seek, not a lagging sample. */
+    private static final long MEDIA_SESSION_MAX_LAG_MS = 3000;
     /** Drift within this is left alone. */
     private static final long DRIFT_DEADBAND_MS = 15;
     private static final float MIN_DRIFT_SPEED_FACTOR = 0.88f;
@@ -481,12 +487,17 @@ public final class LyricsManager {
         advanceSmoothPosition(now);
 
         if (videoTime >= 0 && videoTime != lastVideoTimeSample) {
+            final boolean videoTimeDecreased = lastVideoTimeSample >= 0 && videoTime < lastVideoTimeSample;
             lastVideoTimeSample = videoTime;
 
             final long drift = videoTime - smoothPosition();
             final boolean isInitial = lastPlaybackSampleUptimeMs == 0 || smoothPositionMs == 0;
+            // Only snaps backward at once when videoTime itself moved backward or the drift is
+            // huge; a slight overrun of the smooth clock while videoTime keeps advancing eases
+            // away through driftSpeedFactor.
             final boolean isBackwardSeek = playing && smoothPositionMs > 0
-                    && drift < -BACKWARD_SEEK_THRESHOLD_MS;
+                    && ((videoTimeDecreased && drift < -BACKWARD_SEEK_THRESHOLD_MS)
+                    || drift < -SEEK_THRESHOLD_MS);
             final boolean isForwardSeek = drift > SEEK_THRESHOLD_MS;
             final boolean isStaleDrift = playing && Math.abs(drift) > SEEK_THRESHOLD_MS
                     && now - lastPlaybackSampleUptimeMs > PLAYBACK_STALE_MS;
@@ -879,36 +890,51 @@ public final class LyricsManager {
         if (newPosition >= 0 && !isStaleZero) {
             final long smoothMs = smoothPosition();
             final long delta = newPosition - smoothMs;
-            final boolean isGenuineTransitionSeek = !nowPlaying
-                    ? (delta > PLAYBACK_STATE_SEEK_THRESHOLD_MS
-                            || delta < -(PLAYBACK_STATE_SEEK_THRESHOLD_MS + PAUSE_COARSE_LAG_TOLERANCE_MS))
-                    : Math.abs(delta) > PLAYBACK_STATE_SEEK_THRESHOLD_MS + PAUSE_COARSE_LAG_TOLERANCE_MS;
-            if (lastSampledPlaybackPosMs < 0
-                    || (!transitioned && Math.abs(delta) > PLAYBACK_STATE_SEEK_THRESHOLD_MS)
-                    || (transitioned && isGenuineTransitionSeek)) {
-                smoothPositionMs = newPosition;
-            } else if (transitioned) {
-                // The sample sent with a pause or a resume is coarse, and taking it would
-                // make the highlight step back on pause or lag behind on resume.
-                if (!nowPlaying && videoTime >= 0 && Math.abs(videoTime - smoothMs)
-                        <= PLAYBACK_STATE_SEEK_THRESHOLD_MS + PAUSE_COARSE_LAG_TOLERANCE_MS) {
-                    // Consume the matching lagging VideoInformation timestamp so the next
-                    // computeExpectedPositionMs() tick does not re-trigger isPausedSeek.
-                    lastVideoTimeSample = videoTime;
+            // A sample that repeats an old position, or lags a video time that is in step with
+            // the clock, must not pull the estimate back. Its speed still applies below.
+            final boolean isRepeatedStaleSample = !transitioned
+                    && nowPlaying
+                    && lastSampledPlaybackPosMs >= 0
+                    && newPosition == lastSampledPlaybackPosMs
+                    && newPosition < smoothMs;
+            final boolean videoTimeAheadOfMediaSession = !transitioned
+                    && nowPlaying
+                    && videoTime >= 0
+                    && videoTime > newPosition + MEDIA_SESSION_LAG_MS
+                    && delta >= -MEDIA_SESSION_MAX_LAG_MS
+                    && Math.abs(videoTime - smoothMs) <= PLAYBACK_STATE_SEEK_THRESHOLD_MS;
+            if (!isRepeatedStaleSample && !videoTimeAheadOfMediaSession) {
+                final boolean isGenuineTransitionSeek = !nowPlaying
+                        ? (delta > PLAYBACK_STATE_SEEK_THRESHOLD_MS
+                                || delta < -(PLAYBACK_STATE_SEEK_THRESHOLD_MS + PAUSE_COARSE_LAG_TOLERANCE_MS))
+                        : Math.abs(delta) > PLAYBACK_STATE_SEEK_THRESHOLD_MS + PAUSE_COARSE_LAG_TOLERANCE_MS;
+                if (lastSampledPlaybackPosMs < 0
+                        || (!transitioned && Math.abs(delta) > PLAYBACK_STATE_SEEK_THRESHOLD_MS)
+                        || (transitioned && isGenuineTransitionSeek)) {
+                    smoothPositionMs = newPosition;
+                } else if (transitioned) {
+                    // The sample sent with a pause or a resume is coarse, and taking it would
+                    // make the highlight step back on pause or lag behind on resume.
+                    if (!nowPlaying && videoTime >= 0 && Math.abs(videoTime - smoothMs)
+                            <= PLAYBACK_STATE_SEEK_THRESHOLD_MS + PAUSE_COARSE_LAG_TOLERANCE_MS) {
+                        // Consume the matching lagging VideoInformation timestamp so the next
+                        // computeExpectedPositionMs() tick does not re-trigger isPausedSeek.
+                        lastVideoTimeSample = videoTime;
+                    }
+                } else if (!nowPlaying && Math.abs(delta) > PAUSED_RESYNC_THRESHOLD_MS) {
+                    smoothPositionMs = newPosition;
+                } else if (nowPlaying && newPosition != lastSampledPlaybackPosMs) {
+                    // While playing, a coarse sample may only pull the estimate forward, unless it
+                    // is the only source of the position.
+                    if (videoTime < 0 || delta > PLAYBACK_STATE_CORRECTION_MS) {
+                        smoothPositionMs = correctSmoothEstimate(smoothMs, newPosition);
+                    } else {
+                        driftSpeedFactor = calculateDriftSpeedFactor(delta);
+                    }
                 }
-            } else if (!nowPlaying && Math.abs(delta) > PAUSED_RESYNC_THRESHOLD_MS) {
-                smoothPositionMs = newPosition;
-            } else if (nowPlaying && newPosition != lastSampledPlaybackPosMs) {
-                // While playing, a coarse sample may only pull the estimate forward, unless it
-                // is the only source of the position.
-                if (videoTime < 0 || delta > PLAYBACK_STATE_CORRECTION_MS) {
-                    smoothPositionMs = correctSmoothEstimate(smoothMs, newPosition);
-                } else {
-                    driftSpeedFactor = calculateDriftSpeedFactor(delta);
-                }
+                lastSampledPlaybackPosMs = newPosition;
+                lastPlaybackSampleUptimeMs = now;
             }
-            lastSampledPlaybackPosMs = newPosition;
-            lastPlaybackSampleUptimeMs = now;
         }
 
         // A paused state reports speed zero, which would freeze the extrapolation even
@@ -1480,7 +1506,7 @@ public final class LyricsManager {
             }
         }
 
-        LyricsPanelInstaller.enableLyricsButton();
+        LyricsPanelInstaller.enableLyricsTab();
         Utils.runOnMainThreadDelayed(LyricsPanelInstaller::onLyricsPanelDetected, 300);
         rememberPreference(display);
     }
@@ -2382,7 +2408,7 @@ public final class LyricsManager {
             }
             shownFingerprints.add(LyricsMatch.fingerprint(prepared));
             setState(State.LOADED, prepared);
-            LyricsPanelInstaller.enableLyricsButton();
+            LyricsPanelInstaller.enableLyricsTab();
             Utils.runOnMainThreadDelayed(LyricsPanelInstaller::onLyricsPanelDetected, 300);
             rememberPreference(prepared);
         }
@@ -2608,7 +2634,7 @@ public final class LyricsManager {
             // The app never builds its own lyrics into the panel for a music video, so an
             // open one is covered from here instead.
             LyricsPanelInstaller.onLyricsPanelDetected();
-            LyricsPanelInstaller.enableLyricsButton();
+            LyricsPanelInstaller.enableLyricsTab();
             detectSections(lyrics);
         }
     }
@@ -2620,7 +2646,7 @@ public final class LyricsManager {
      */
     @SuppressWarnings({"UnnecessaryLocalVariable", "ConstantValue"})
     private void detectSections(@Nullable Lyrics lyrics) {
-        if (!Settings.LYRICS_USE_AI_SECTION.get()) {
+        if (!SectionDetector.isEnabled()) {
             return;
         }
         if (!SectionDetector.needsDetection(lyrics)) {
@@ -2661,7 +2687,7 @@ public final class LyricsManager {
     }
 
     public void requestSectionDetection() {
-        if (!Settings.LYRICS_USE_AI_SECTION.get()) {
+        if (!SectionDetector.isEnabled()) {
             return;
         }
         Lyrics lyrics = currentLyrics;
@@ -2740,6 +2766,24 @@ public final class LyricsManager {
         final long durationMs = track == null ? 0 : track.durationSeconds() * 1000L;
         return LyricsPresentation.miniLine(lyrics, durationMs, getPositionMs(),
                 currentRawTitle, currentRawArtist);
+    }
+
+    /**
+     * The frame of the full-player strip for the current position. See {@link LyricsPresentation#stripFrame}.
+     *
+     * @return Null unless synced lyrics of the current track are loaded. A track change waiting to
+     * be committed counts as not loaded, since the lyrics on hand still belong to the previous track.
+     */
+    @Nullable
+    public LyricsPresentation.StripFrame getStripFrame() {
+        Lyrics lyrics = currentLyrics;
+        if (state != State.LOADED || pendingTrack != null
+                || lyrics == null || !lyrics.synced() || lyrics.isEmpty()) {
+            return null;
+        }
+        TrackInfo track = currentTrack;
+        final long durationMs = track == null ? 0 : track.durationSeconds() * 1000L;
+        return LyricsPresentation.stripFrame(lyrics, durationMs, getPositionMs());
     }
 
     public enum State {

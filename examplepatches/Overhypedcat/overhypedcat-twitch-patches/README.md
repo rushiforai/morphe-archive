@@ -11,7 +11,7 @@ lock and a few player options.
   stream comes from an ad-free source, "Ad blocked" when an ad the app plays itself is stopped).
 - **Song removal.** Switched on per channel, it takes recorded songs out of the stream's sound while the
   streamer's voice and the game stay. A pill beside the viewer count shows what it is doing ("Listening",
-  "Removing song", "Resting 52 s") or what went wrong. Songs heard before are recognised again without a new
+  "Removing song", "Retrying 6 s") or what went wrong. Songs heard before are recognised again without a new
   download.
 - **Quality unlock.** Plays streams in the higher qualities (such as 1440p) that Twitch offers only in some
   countries, through your own WireGuard VPN server. Only the streams that gain a quality go through it.
@@ -24,10 +24,12 @@ lock and a few player options.
   the VPN servers and Debug mode.
 - **Debug mode.** Shows what the patches do in a movable, foldable window and writes everything, including the
   video player's connections, the video's state and the phone's load, to
-  `Downloads/TwitchMorphed-log-<date>.txt` for problem reports. Access tokens are removed from the log.
+  `Downloads/TwitchMorphed-log-<date>.txt` for problem reports. Access tokens are removed from the log. It stays on
+  while the app runs, in the background too, and is off again once the app has been closed or stopped by Android,
+  which the app says when it next starts.
 
 <!-- PATCHES_START EXPANDED -->
-> **[v4.4.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.4.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
+> **[v4.5.0](https://github.com/Overhypedcat/overhypedcat-twitch-patches/releases/tag/v4.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;8 patches total
 <details open>
 <summary>Twitch&nbsp;&nbsp;•&nbsp;&nbsp;8 patches</summary>
 <br>
@@ -66,7 +68,8 @@ video player is Amazon IVS, whose classes the extension compiles against through
   Playlists without ads are handed on as Twitch sent them. Ad and tracking servers are refused in the app's DNS
   lookup, and the app's own ad eligibility check is made to answer as for a Turbo viewer.
 - **Song removal.** The audio renderer is hooked. Shazam identifies the song, a clean copy is downloaded from
-  YouTube and decoded, aligned with the stream by cross-correlation of reduced spectra, and subtracted live by an
+  YouTube and decoded (Opus in the app with Concentus, a Java port of libopus, in up to four parts at once; AAC
+  with Android's decoder), aligned with the stream by cross-correlation of reduced spectra, and subtracted live by an
   adaptive per-frequency filter (2048-point FFT frames). The sound is delayed a fraction of a second for the
   filter, and the picture is kept in step.
 - **Quality unlock.** A user-space WireGuard client (Curve25519, ChaCha20-Poly1305, BLAKE2s) with its own TCP/IP

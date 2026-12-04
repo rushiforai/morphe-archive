@@ -196,6 +196,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Disable dislike redirection` | Adds an option to disable redirection to the next track when clicking the Dislike button. | 9.40.51 ~ 8.12.54 |
 | `Disable forced auto captions` | Adds an option to disable captions from being automatically enabled. | 9.40.51 ~ 8.12.54 |
 | `Disable music video in album` | Adds option to redirect music videos from albums for non-premium users. | 9.40.51 ~ 8.12.54 |
+| `Discord Rich Presence` | Adds an option to show the playing track on your Discord profile. | 9.40.51 ~ 8.12.54 |
 | `Downloads` | Adds support to download songs and playlists for offline playback in YouTube Music's own device files library and player. | 9.40.51 ~ 8.12.54 |
 | `Enable audio/video switch` | Adds an option to switch between the audio and the video version of a track by redirecting videoId. | 9.40.51 ~ 8.12.54 |
 | `Enable debug logging` | Adds an option for debugging. | 9.40.51 ~ 8.12.54 |

@@ -333,6 +333,16 @@ public final class GlassTabBar {
         return Math.max(0, Math.min(slot, room - height)) / 2;
     }
 
+    /**
+     * Whether a reel shorter than its viewer is lifted to where the slot would put it ({@link #reelsMediaMargin}):
+     * only while a Reels auto-hide ([hide]) is what runs the reel behind the pill. With Run Reels behind the tab bar
+     * on ([runBehind]) the reel stays centred on the whole screen, as low as the switch says (#843): with Show the
+     * whole reel on a tall phone, the lift left a band as tall as the pill's slot between the reel and the pill.
+     */
+    static boolean reelsMediaLifted(boolean runBehind, @Nullable GlassReelsHide hide) {
+        return !runBehind && reelsRunBehind(false, hide);
+    }
+
     /** The class of a reel's video view, which Instagram's reel binder sizes and centres along with its cover. */
     static final String REEL_VIDEO_LAYOUT = "com.instagram.ui.simplevideolayout.SimpleVideoLayout";
 
@@ -1691,6 +1701,12 @@ public final class GlassTabBar {
     static final int TALL_EXTRA_DP = 8;
     /** A tall bar is never made taller than this, so the screens above it keep their room. */
     static final int MAX_BAR_DP = 72;
+    /** Slim (#875): this much in from each side, down to {@link #MIN_SLIM_PILL_DP}, just room for an icon and its capsule. */
+    static final int SLIM_INSET_DP = 8;
+    static final int MIN_SLIM_PILL_DP = 34;
+    /** Extra tall (#875): twice Tall's extra height, up to {@link #MAX_EXTRA_TALL_BAR_DP}. */
+    static final int EXTRA_TALL_DP = 16;
+    static final int MAX_EXTRA_TALL_BAR_DP = 80;
 
     /**
      * How far the pill is drawn in from the top and the bottom of the bar, beyond the gap: 0 unless the
@@ -1698,9 +1714,10 @@ public final class GlassTabBar {
      * {@link #MIN_PILL_DP}. The bar and its tabs keep their size, so every touch target still fills the bar.
      */
     static int pillInsetPx(GlassHeight height, int barHeightPx, int gapPx, float density) {
-        if (height != GlassHeight.COMPACT) return 0;
-        int room = (barHeightPx - 2 * gapPx - Math.round(MIN_PILL_DP * density)) / 2;
-        return Math.max(0, Math.min(Math.round(COMPACT_INSET_DP * density), room));
+        if (height != GlassHeight.COMPACT && height != GlassHeight.SLIM) return 0;
+        boolean slim = height == GlassHeight.SLIM;
+        int room = (barHeightPx - 2 * gapPx - Math.round((slim ? MIN_SLIM_PILL_DP : MIN_PILL_DP) * density)) / 2;
+        return Math.max(0, Math.min(Math.round((slim ? SLIM_INSET_DP : COMPACT_INSET_DP) * density), room));
     }
 
     /**
@@ -1709,9 +1726,10 @@ public final class GlassTabBar {
      * a taller bar only gives them more to tap.
      */
     static int barHeightPx(GlassHeight height, int originalPx, float density) {
-        if (height != GlassHeight.TALL) return originalPx;
-        int limit = Math.max(originalPx, Math.round(MAX_BAR_DP * density));
-        return Math.min(originalPx + Math.round(TALL_EXTRA_DP * density), limit);
+        if (height != GlassHeight.TALL && height != GlassHeight.EXTRA_TALL) return originalPx;
+        boolean extra = height == GlassHeight.EXTRA_TALL;
+        int limit = Math.max(originalPx, Math.round((extra ? MAX_EXTRA_TALL_BAR_DP : MAX_BAR_DP) * density));
+        return Math.min(originalPx + Math.round((extra ? EXTRA_TALL_DP : TALL_EXTRA_DP) * density), limit);
     }
 
     /**
@@ -1777,6 +1795,47 @@ public final class GlassTabBar {
         return dark ? 0x22ffffff : 0x40ffffff;
     }
 
+    /**
+     * {@link #sheenTop(boolean)} at [scale] of its strength, Tint intensity's share (#875). The sheen is a white
+     * wash from the top down, so with the tint taken to 0 it was all that was left on dark glass, which then read
+     * lighter at the top than at the bottom. It thins with the tint and is gone at 0, so the glass is even.
+     */
+    public static int sheenTop(boolean dark, float scale) {
+        int top = sheenTop(dark);
+        return (top & 0x00ffffff) | (scaledAlpha(Color.alpha(top), Math.min(1f, scale)) << 24);
+    }
+
+    /** Whether the pill's outline is drawn: yes unless Hide the pill's outline is on (#875). */
+    public static boolean outlined() {
+        return !(Settings.GLASS_TAB_BAR_HIDE_OUTLINE.isAvailable() && Settings.GLASS_TAB_BAR_HIDE_OUTLINE.get());
+    }
+
+    /** How much the blur behind the pill boosts the colors, from Color saturation's percent (#875). 1.5 as it always was. */
+    static float saturation(int percent) {
+        return Math.max(0, Math.min(300, percent)) / 100f;
+    }
+
+    /** At most this share of the way between two tabs the bubble's leading edge runs ahead while it stretches (#912). */
+    static final float STRETCH_SHARE = 0.22f;
+    /** How much of its height the bubble loses at its longest stretch, the way a drawn-out drop thins (#912). */
+    static final float STRETCH_THIN = 0.12f;
+
+    /**
+     * Stretch between tabs (#912): how far ahead of the bubble's middle its leading edge runs, and how far its
+     * trailing edge lags, as a share of the way from one tab to the other, [progress] of the way there. Nothing at
+     * the start and at the end, most halfway, so the bubble draws out like a drop of liquid and pulls back together
+     * as it lands. Past the tab, on the spring's way back, it stays whole.
+     */
+    static float stretchShare(float progress) {
+        if (!(progress > 0f) || progress >= 1f) return 0f;
+        return STRETCH_SHARE * (float) Math.sin(Math.PI * progress);
+    }
+
+    /** Whether Stretch between tabs is on (#912). Read as the bubble draws. */
+    static boolean stretches() {
+        return Settings.GLASS_TAB_BAR_STRETCH.isAvailable() && Settings.GLASS_TAB_BAR_STRETCH.get();
+    }
+
     /** Whether the glass tab bar is switched on and HushGram isn't paused. Home's see-through top bar takes its sheen then (#513). */
     public static boolean onNow() {
         return Utils.settingsReady() && Settings.GLASS_TAB_BAR.get() && !HushgramPause.isPaused();
@@ -1836,6 +1895,64 @@ public final class GlassTabBar {
         int byShare = Math.round(widthPx * SIDE_SHARE);
         int byWidth = Math.round((widthPx - MAX_PILL_DP * density) / 2f);
         return Math.max(minimum, Math.max(byShare, byWidth));
+    }
+
+    /**
+     * {@link #outerPx(int, float)} at [percent] of itself, from Side margin (#875): 0 runs the pill to the screen's
+     * edges and 100 is the margin it has always had. It never leaves the pill narrower than a quarter of the width.
+     */
+    static int outerPx(int widthPx, float density, int percent) {
+        int margin = Math.round(outerPx(widthPx, density) * Math.max(0, percent) / 100f);
+        return Math.max(0, Math.min(margin, Math.round(widthPx * 0.375f)));
+    }
+
+    /**
+     * The glass pill's line in the [SCREEN] report (#987), numbers only, so a report settles how big the pill
+     * came out on a phone: its width and height in pixels and dp, the height Instagram gave the bar, the bar's
+     * height now and the room kept under the pill, the navigation bar at the window's foot and its kind, the
+     * density and the font scale. Null when [bar] doesn't wear the glass or its pill has no size yet. Main thread.
+     */
+    @Nullable
+    static String sizeLine(@Nullable View bar) {
+        WeakReference<Glass> held = bar == null ? null : applied.get(bar);
+        Glass glass = held == null ? null : held.get();
+        return glass == null ? null : glass.sizeNow();
+    }
+
+    /**
+     * The navigation bar's kind for {@link #sizeLine(View)}: none with no bar at the window's foot, buttons when
+     * the bar can be tapped, gesture when it can't, and unknown where the phone can't say ([known] false, before
+     * Android 10).
+     */
+    static String navKind(int navPx, int tappablePx, boolean known) {
+        if (navPx <= 0) return "none";
+        if (!known) return "unknown";
+        return tappablePx > 0 ? "buttons" : "gesture";
+    }
+
+    /**
+     * {@link #sizeLine(View)} from its numbers: [pill] in the bar's pixels, [instagramPx] the height Instagram
+     * gave the bar (0 or less when it gave none), [barPx] the bar's height now, [roomPx] the room under the pill,
+     * and [navPx] the navigation bar's height, of [navKind].
+     */
+    static String sizeText(RectF pill, int instagramPx, int barPx, int roomPx, int navPx, String navKind,
+                           float density, float fontScale) {
+        StringBuilder line = new StringBuilder("glass pill: ")
+                .append(Math.round(pill.width())).append('x').append(Math.round(pill.height())).append(" px (")
+                .append(asDp(pill.width(), density)).append('x').append(asDp(pill.height(), density)).append(" dp)")
+                .append(", Instagram's bar ");
+        if (instagramPx > 0) line.append(instagramPx).append(" px (").append(asDp(instagramPx, density)).append(" dp)");
+        else line.append("not fixed");
+        return line.append(", bar ").append(barPx).append(" px, room under ").append(roomPx).append(" px")
+                .append(", navigation bar ").append(navPx).append(" px (").append(asDp(navPx, density)).append(" dp, ")
+                .append(navKind).append(')')
+                .append(", density ").append(ScreenReport.number(density))
+                .append(", font scale ").append(ScreenReport.number(fontScale))
+                .toString();
+    }
+
+    private static int asDp(float px, float density) {
+        return density > 0f ? Math.round(px / density) : 0;
     }
 
     /** Brings back every bar a scroll has hidden: the screen is going to the background. */
@@ -1979,6 +2096,8 @@ public final class GlassTabBar {
         private long sheetLookedAt = -SHEET_LOOK_MS;
         /** The bottom margin {@link #liftSheets} gave the sheet holder and each of its neighbours. */
         private final WeakHashMap<View, Integer> sheetLifts = new WeakHashMap<>();
+        /** The strip in a lifted sheet's color under it, down to the window's foot (#906). */
+        final SheetFoot sheetFoot = new SheetFoot();
         /** Instagram's story viewer (#224) and open chat (#632) in the bar's window, as last found. */
         private final ShownOnTop story = new ShownOnTop(STORY_ROOT);
         private final ShownOnTop chat = new ShownOnTop(CHAT_ROOT);
@@ -2169,6 +2288,27 @@ public final class GlassTabBar {
 
         private int dp(int value) {
             return Math.round(value * density);
+        }
+
+        /** {@link GlassTabBar#sizeLine(View)} for this bar, or null before its pill has a size. */
+        @Nullable
+        String sizeNow() {
+            RectF bounds = new RectF();
+            if (!pill.pillBounds(bounds)) return null;
+            WindowInsets insets = bar.getRootWindowInsets();
+            int nav = 0;
+            int tappable = 0;
+            boolean known = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+            if (insets != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+                tappable = insets.getInsetsIgnoringVisibility(WindowInsets.Type.tappableElement()).bottom;
+            } else if (insets != null) {
+                nav = insets.getStableInsetBottom();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tappable = insets.getTappableElementInsets().bottom;
+            }
+            String kind = insets == null ? "unknown" : navKind(nav, tappable, known);
+            return sizeText(bounds, originalBarHeight, bar.getHeight(), room, nav, kind, density,
+                    bar.getResources().getConfiguration().fontScale);
         }
 
         void watchScrolling(Window window) {
@@ -2504,16 +2644,25 @@ public final class GlassTabBar {
          * bar (#209). Giving Instagram the real height while a sheet showed moved every screen under it,
          * and the Reels viewer's video stopped on its cover (#222), so the room goes on the sheet holder
          * and its neighbours, such as a sheet's footer, as a bottom margin. The dimmed backdrop still
-         * covers the window. Set ahead of the next sheet, since the holder stays once Instagram adds it.
+         * covers the window, and {@link SheetFoot} paints the room under a sheet in the sheet's color
+         * (#906). Set ahead of the next sheet, since the holder stays once Instagram adds it.
          * Returns whether anything moved.
          */
         private boolean liftSheets() {
-            if (!floating && sheetLifts.isEmpty()) return false;
+            if (!floating && sheetLifts.isEmpty()) {
+                sheetFoot.hide();
+                return false;
+            }
             View holder = sheetHolder();
-            if (holder == null || !(holder.getParent() instanceof ViewGroup)) return false;
+            if (holder == null || !(holder.getParent() instanceof ViewGroup)) {
+                sheetFoot.hide();
+                return false;
+            }
             int wanted = HushgramPause.isPaused() ? 0 : sheetRoom(floating);
             int dimmer = id(holder.getContext(), SHEET_DIMMER);
             int moved = sheetsAboveTheNavigationBar((ViewGroup) holder.getParent(), dimmer, wanted, sheetLifts);
+            Integer given = sheetLifts.get(holder);
+            sheetFoot.follow(holder, given == null ? 0 : given);
             if (moved == 0) return false;
             HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_SHEETS_LIFTED);
             movedForReels("lifted the sheets", moved, wanted);
@@ -2686,7 +2835,7 @@ public final class GlassTabBar {
             View parent = bar.getParent() instanceof View ? (View) bar.getParent() : null;
             int width = parent != null && parent.getWidth() > 0 ? parent.getWidth()
                     : bar.getResources().getDisplayMetrics().widthPixels;
-            outer = outerPx(width, density);
+            outer = outerPx(width, density, Settings.GLASS_TAB_BAR_SIDE_MARGIN.get());
             room = lift + navRoom(floating);
 
             // Height: the bar's own, which is what Instagram keeps every screen's own controls above, and
@@ -2820,8 +2969,11 @@ public final class GlassTabBar {
             for (View viewer : viewers) {
                 if (viewer != null && viewer.isAttachedToWindow()) reelMedia(viewer, media, 0);
             }
+            // Run Reels behind the tab bar keeps a short reel centred on the whole screen; only an auto-hide lifts it (#843).
+            boolean lifts = behind && reelsMediaLifted(Settings.GLASS_TAB_BAR_REELS_BEHIND.get(),
+                    Settings.GLASS_TAB_BAR_REELS_HIDE.get());
             for (View view : media) {
-                if (placeReelMedia(view, keep, behind, slot, mediaMargins)) {
+                if (placeReelMedia(view, keep, lifts, slot, mediaMargins)) {
                     reelsMoved = true;
                     HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_REEL_MEDIA_PLACED);
                 }
@@ -3191,6 +3343,7 @@ public final class GlassTabBar {
         @Override public void onViewDetachedFromWindow(@NonNull View view) {
             if (scrollHide != null) scrollHide.restoreNow();
             showAgain();
+            sheetFoot.hide();
             bar.getViewTreeObserver().removeOnPreDrawListener(this);
             // A catch-up waiting in the queue would hold this bar after it's gone; the next frame
             // after it comes back arranges another.
@@ -3209,6 +3362,7 @@ public final class GlassTabBar {
             if (shrinking != null) shrinking.cancel();
             if (!liquid) scaleTo(1f);
             putIconsBack();
+            sheetFoot.hide();
             pill.discard();
         }
 
@@ -3234,10 +3388,13 @@ public final class GlassTabBar {
             private int nodeHeight = -1;
             /** The blur slider's dp the node's effect was made for (#391). */
             private int nodeBlurDp = -1;
+            /** Color saturation's percent the node's effect was made for (#875). */
+            private int nodeSaturation = -1;
             private boolean drawingBackdrop;
             private float sheenTop = Float.NaN;
             private float sheenBottom = Float.NaN;
             private boolean sheenDark;
+            private float sheenScale = Float.NaN;
             /** Where the capsule is sliding from and to, and when the slide started, on the frame clock. */
             private float fromLeft = Float.NaN, fromRight, toLeft, toRight, nowLeft, nowRight;
             private long slideStart;
@@ -3248,6 +3405,8 @@ public final class GlassTabBar {
              * a finger holds it, and when that last changed on the frame clock and from what amount.
              */
             private float holdNow;
+            /** How far the bubble is grown into the lens this frame, 0 to 1: the held finger's, or a tap's slide (#912). */
+            private float lensNow;
             private boolean held;
             private long heldSince;
             private float heldFrom;
@@ -3348,6 +3507,7 @@ public final class GlassTabBar {
 
                 drawCapsule(canvas, rect, cornerPx(corners, true, rect.height() - 2 * dp(HIGHLIGHT_INSET_DP), density), 1f);
 
+                if (!outlined()) return;
                 stroke.setStrokeWidth(Math.max(1f, density));
                 stroke.setColor(edge(glassDrawn));
                 rect.inset(density / 2f, density / 2f);
@@ -3394,6 +3554,7 @@ public final class GlassTabBar {
                 RectF within = apart && selected != null && selected == search ? circle : shrunk;
                 drawCapsule(canvas, within, Math.max(0f, within.height() / 2f - dp(HIGHLIGHT_INSET_DP)), 1f - compact);
 
+                if (!outlined()) return;
                 stroke.setStrokeWidth(Math.max(1f, density));
                 stroke.setColor(edge(glassDrawn));
                 float half = density / 2f;
@@ -3460,14 +3621,16 @@ public final class GlassTabBar {
                 }
             }
 
-            /** Makes the sheen's gradient again when the pill's height or the glass's shade changed. */
+            /** Makes the sheen's gradient again when the pill's height, the glass's shade or Tint intensity changed (#875). */
             private void keepSheen(boolean dark) {
-                if (sheenTop != rect.top || sheenBottom != rect.bottom || sheenDark != dark) {
+                float scale = opacityScale();
+                if (sheenTop != rect.top || sheenBottom != rect.bottom || sheenDark != dark || sheenScale != scale) {
                     sheenTop = rect.top;
                     sheenBottom = rect.bottom;
                     sheenDark = dark;
+                    sheenScale = scale;
                     sheen.setShader(new LinearGradient(0, rect.top, 0, rect.bottom,
-                            sheenTop(dark), 0x00ffffff, Shader.TileMode.CLAMP));
+                            sheenTop(dark, scale), 0x00ffffff, Shader.TileMode.CLAMP));
                 }
             }
 
@@ -3517,6 +3680,13 @@ public final class GlassTabBar {
                 else if (!bubble) bubbleNow = bubbleFrom = 1f;
                 nowLeft = fromLeft + (toLeft - fromLeft) * progress;
                 nowRight = fromRight + (toRight - fromRight) * progress;
+                // Stretch between tabs (#912): the edge on the way leads and the other lags, so the bubble draws out.
+                float stretch = bubble && Float.isNaN(dragX) && stretches() ? stretchShare(progress) : 0f;
+                if (stretch > 0f) {
+                    boolean rightward = toLeft > fromLeft;
+                    nowLeft += (toLeft - fromLeft) * (rightward ? -stretch : stretch);
+                    nowRight += (toRight - fromRight) * (rightward ? stretch : -stretch);
+                }
                 if (progress > 1f) {
                     // Past the tab, on the spring's way back: the bubble squashes against the pill's end rather than leave it.
                     capsule.set(Math.max(nowLeft, within.left + inset), within.top + inset,
@@ -3524,21 +3694,24 @@ public final class GlassTabBar {
                 } else {
                     capsule.set(nowLeft, within.top + inset, nowRight, within.bottom - inset);
                 }
+                if (stretch > 0f) capsule.inset(0f, capsule.height() * STRETCH_THIN * (stretch / STRETCH_SHARE) / 2f);
                 tick((nowLeft + nowRight) / 2f);
                 // A finger held on the bubble, or sliding it, grows it into a stronger lens (#705).
                 boolean underFinger = bubble && !Float.isNaN(holdX)
                         && (!Float.isNaN(dragX) || (holdX >= nowLeft && holdX <= nowRight));
                 holdNow = holdAt(now, underFinger);
+                // A tap's slide to another tab grows it into the same lens on the way and eases it back as it lands (#912).
+                lensNow = holdLens && bubble && Float.isNaN(dragX) ? Math.max(holdNow, tapLens(elapsed)) : holdNow;
                 int color = material ? materialPair(isDark(base))[1] : highlight(glassDrawn);
                 if (share < 1f) color = (color & 0x00ffffff) | (scaledAlpha(Color.alpha(color), Math.max(0f, share)) << 24);
                 fill.setColor(color);
-                float size = bubbleNow * holdScale(holdNow);
+                float size = bubbleNow * holdScale(lensNow);
                 if (bubble && size != 1f) {
                     float swell = (size - 1f) / 2f;
                     capsule.inset(-capsule.width() * swell, -capsule.height() * swell);
                     corner *= size;
                 }
-                if (bubble) paintLens(canvas, corner, holdNow);
+                if (bubble) paintLens(canvas, corner, lensNow);
                 fill.setColor(color);
                 if (share > 0f) canvas.drawRoundRect(capsule, corner, corner, fill);
                 if (bubble) paintBubble(canvas, corner, share);
@@ -3631,6 +3804,8 @@ public final class GlassTabBar {
                 bubbleSheen.setAlpha(alpha);
                 bubbleRim.setAlpha(alpha);
                 canvas.drawRoundRect(capsule, corner, corner, bubbleSheen);
+                // Hide the pill's outline takes the bubble's rim off with the pill's (#875).
+                if (!outlined()) return;
                 float stroke = Math.max(1f, density * 1.25f);
                 bubbleRim.setStrokeWidth(stroke);
                 float half = stroke / 2f;
@@ -3904,11 +4079,13 @@ public final class GlassTabBar {
                         node = backdrop;
                         nodeBlurDp = -1;
                     }
-                    boolean newBlur = blurDp != nodeBlurDp;
+                    int saturationPercent = Settings.GLASS_TAB_BAR_SATURATION.get();
+                    boolean newBlur = blurDp != nodeBlurDp || saturationPercent != nodeSaturation;
                     if (newBlur) {
                         float blur = GlassBlur.effectRadius(blurDp, density, scale);
                         ColorMatrix saturate = new ColorMatrix();
-                        saturate.setSaturation(1.5f);
+                        saturate.setSaturation(saturation(saturationPercent));
+                        nodeSaturation = saturationPercent;
                         ColorFilter colour = new ColorMatrixColorFilter(saturate);
                         backdrop.setRenderEffect(RenderEffect.createChainEffect(
                                 RenderEffect.createColorFilterEffect(colour),
@@ -4093,6 +4270,16 @@ public final class GlassTabBar {
         float eased = 1f - (1f - t) * (1f - t);
         float target = on ? 1f : 0f;
         return start + (target - start) * eased;
+    }
+
+    /**
+     * How far a slide to another tab grows the bubble into the lens [elapsed] ms in, with Glass lens under your
+     * finger (#912): 0 to 1 and back over {@link #SLIDE_MS}, the way a finger's hold grows it, so a tap's move
+     * reads as glass passing over the tabs. 0 once the slide is over, and before it starts.
+     */
+    static float tapLens(long elapsed) {
+        if (elapsed <= 0 || elapsed >= SLIDE_MS) return 0f;
+        return (float) Math.sin(Math.PI * elapsed / (double) SLIDE_MS);
     }
 
     /** The bubble's size for [hold], how far it has grown under a finger: 1 at rest, 1 plus {@link #HOLD_SWELL} fully grown. */

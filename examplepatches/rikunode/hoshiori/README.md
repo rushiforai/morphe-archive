@@ -2,7 +2,7 @@
 
 Hoshioriは、はてなブックマークのAndroidアプリで気になる表示や記事閲覧時の動作を調整する、個人制作の非公式パッチ集です。はてな公式とは無関係です。
 
-**公開版：v0.7.6。対応アプリはHatena Bookmark 5.80（versionCode 58000）のみです。** 5.84など、ほかのバージョンには対応していません。パッチの利用にはMorphe Managerと対応する5.80のAPKが必要です。APK本体はこのリポジトリでは配布していません。
+**公開版：v0.7.8。対応アプリはHatena Bookmark 5.80（versionCode 58000）のみです。** 5.84など、ほかのバージョンには対応していません。パッチの利用にはMorphe Managerと対応する5.80のAPKが必要です。APK本体はこのリポジトリでは配布していません。
 
 [**Morphe Managerにパッチソースを追加する**](https://morphe.software/add-source?github=rikunode/hoshiori)
 
@@ -14,7 +14,7 @@ https://github.com/rikunode/hoshiori
 
 ## できること
 
-主な機能は次の8つです。Morphe Manager上には、設定画面の入口・Activity登録・ドロワー制御を含む計10件のパッチが表示されます。
+主な機能は次の9つです。Morphe Manager上には、設定画面の入口・Activity登録・ドロワー制御を含む計10件のパッチが表示されます。
 
 1. **PR記事の非表示**：記事一覧に混ざるPR記事を一覧データの処理段階で除外します。通常記事と、利用者が設定したミュート機能の処理は維持します。
 2. **「今週のブクマ数ランキング」のお知らせ非表示**：「ブクマ数ランキング」を含むお知らせだけを対象にします。ほかのお知らせは原則そのままです。設定キーは `hideWeeklyRanking`（既定ON）。
@@ -26,13 +26,17 @@ https://github.com/rikunode/hoshiori
 7. **PR記事専用タブ**：通常の記事一覧で取得したPR記事だけをホームのPRタブに集約します。初期設定はOFFです。
 8. **Xのアプリ誘導を非表示**：Xのポストページのアプリ誘導モーダルと下部バナーを非表示にします。初期設定はOFFです。ログイン導線は残します。
 
+9. **記事のスマホ表示**：幅600dp未満ではモバイルUAと端末幅のビューポートを使用します。既定ON、幅600dp以上は元の挙動です。記事内広告ブロックパッチに同梱し、アプリ内設定で独立に切り替えられます。次に記事ブラウザを開いたときから反映します。
+
+Ad-Shield採用サイトでは記事を読めることを優先して既知の9ローダードメインを許可するため、広告が再挿入される場合があります。
+
 10件のパッチはManager上で既定で有効です。Xのアプリ誘導非表示は広告ブロックパッチに含まれ、アプリ内では既定OFFです。Manager側でパッチを組み込むかを決め、組み込み済みの機能はアプリ内のHoshiori設定でも切り替えられます。Managerで無効にした機能をアプリ内設定から有効にすることはできません。
 
 ## 導入方法
 
 1. [Morphe公式サイト](https://morphe.software/)からMorphe Managerを導入します。
 2. Managerの「Sources（パッチソース）」を開き、上記のリポジトリURLを追加してソースを更新します。上の「パッチソースを追加する」リンクから登録しても構いません。
-3. **v0.7.6のパッチが10件表示されること**を確認します。0件、エラー、対応外の表示が出た場合は、そのまま適用せずソースとバージョンを確認してください。
+3. **v0.7.8のパッチが10件表示されること**を確認します。0件、エラー、対応外の表示が出た場合は、そのまま適用せずソースとバージョンを確認してください。
 4. パッチ適用画面で、**Hatena Bookmark 5.80（versionCode 58000）** のAPKを選びます。5.84などを選ばないでください。
 5. 利用したいパッチとオプションを選択し、Managerでパッチを適用します。生成されたAPKを確認してからインストールしてください。
 6. まず記事一覧とアプリ内ブラウザが正常に開けるか確認し、必要に応じて各機能を試してください。クローン化を使う場合は、元アプリをアンインストールする必要はありません。
@@ -103,6 +107,10 @@ PRタブがONの間は通常タブからPR記事を除外し、読み込んだ�
 
 - **v0.7.6**：通常構成でもアプリとランチャーの表示名をHoshioriに変更。共有文字列リソースは維持。
 
+- **v0.7.7**：記事WebViewのスマホ表示を既定ONで追加。幅600dp以上は通常表示。
+
+- **v0.7.8**：Ad-Shieldローダー9ドメインを保護対象に拡張し、エラー報告先へのメインフレーム遷移を抑止。
+
 開発者向けのビルド確認手順：
 
 ```bash
@@ -111,14 +119,14 @@ python scripts/validate_morphe_release.py
 python -m unittest discover -s tests -v
 ```
 
-ビルド成果物は `patches/build/libs/patches-0.7.6.mpp` です。ソース情報は `patches-bundle.json` とビルドで生成される `patches-list.json` に含まれます。実APKはリポジトリに含まれないため、GitHub Actions上の検証と実APKでの確認には範囲の違いがあります。
+ビルド成果物は `patches/build/libs/patches-0.7.8.mpp` です。ソース情報は `patches-bundle.json` とビルドで生成される `patches-list.json` に含まれます。実APKはリポジトリに含まれないため、GitHub Actions上の検証と実APKでの確認には範囲の違いがあります。
 
 ### アプリ表示名の確認（5.80実APK、端末不要）
 
 ビルド後、Morphe Desktop CLIで同じ5.80 APKに対し、クローンパッチを有効にした既定構成と、そのパッチのみ無効にした通常構成を別々に適用します。以下の例では `$jar`、`$src`、`$aapt` をそれぞれCLIのJAR、元APK、Android SDKのaaptへのパスに設定します。
 
 ```powershell
-$bundle = "patches/build/libs/patches-0.7.6.mpp"
+$bundle = "patches/build/libs/patches-0.7.8.mpp"
 java -jar $jar patch "--patches=$bundle" --out=clone.apk --result-file=clone.json $src
 java -jar $jar patch "--patches=$bundle" "--disable=Clone Hatena Bookmark for safe side-by-side testing" --out=normal.apk --result-file=normal.json $src
 & $aapt dump badging clone.apk

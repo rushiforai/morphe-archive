@@ -91,6 +91,21 @@ verified against the real input by applying the bundle and re-reading the patche
 DEX (both gates matched uniquely and return true, `h()` unchanged, already-patched
 re-apply fails safe). Device behavior remains unverified.
 
+The **Simple Weight Tracker - Import weights from JSON** patch (see
+[WeightTrackerImport.md](docs/WeightTrackerImport.md)) adds the import the app
+otherwise lacks. It merges the `swt-weight-import` extension and injects
+`invoke-static {this}, WeightTrackerImport.attach(Activity)` at the entry of
+`RecordsActivity.onCreate`; `attach` overlays an **Import weights** button and a SAF
+picker. It reads the interchange JSON `{"weights":[{"date":<epoch ms>,"weight":<kg>}]}`
+(the same format the Pillo importer consumes) and writes native `Weight` records
+through the app's own Realm facade `Lio/realm/f;` by reflection, reusing the exact
+descriptors from the native save-weight handler `Le1/D;->e` (`q0`/`i`/`j0`/`e`/`a`,
+and `K0`+`e(String,Long)`+`b` for the exact-timestamp duplicate check), in one
+main-thread transaction. The patch validates every descriptor before injecting, is
+pinned to 4.0.0/XAPK, and fails safe if already installed. Built and statically
+verified (compile, descriptor validation, bundle apply, merged classes, injected
+hook, signed APK); the button/picker/Realm-write paths still need device testing.
+
 ## NuvioTV badge labels
 
 Read [NuvioLabelCustomization.md](docs/NuvioLabelCustomization.md). The optional
@@ -659,6 +674,21 @@ verification, APK signature verification, and inspection of all resulting manife
 authorities. No resulting authority or app-owned permission may equal one from the
 official installation. Device testing is still required for server-side behavior.
 
+## Pillo 0.6.30
+
+All seven Pillo patches support `xyz.rtrvr.pillo` **0.6.30** (version code 483) and
+0.6.27 through the shared `Pillo627*` contracts. Read [Pillo630.md](docs/Pillo630.md).
+App-named hooks are unchanged except `ProgressScreen$lambda$5` -> `$lambda$6`. R8 renamed
+the obfuscated Compose/coroutine/Room library classes, so keep 0.6.27 descriptors in code
+and translate them with `Pillo627.t`/`Pillo627.name`. Each patch execution selects the
+version through `Pillo627.supports(context)`; verifiers use `Pillo627.use(version)`. The
+runtime picks names from the native ComposerImpl class (`g3.v`/`e3.v`) or the installed
+`versionName` (local backup). The database is now schema 60 (identity
+`402ac8fb48b652baa358133379b9940e`). Restore on 0.6.30 upgrades 0.6.27 (53) and 0.6.20
+(51) archives with the native 51..60 migrations on the staged copy. Run
+`verifyPillo630Bundle` (all seven patches, including export) with `verifyPillo627Bundle`
+and `verifyPillo627Runtime`. Device testing on 0.6.30 is pending.
+
 ## Pillo 0.6.27
 
 The weight import footer must use the text-only `ButtonM-jB83MbM` overload.
@@ -678,7 +708,33 @@ in `verifyPillo627Bundle` cover repeated billing results and mutation scope.
 See the notification-reset evidence in `docs/Pillo627.md`; device confirmation
 of this fix is pending.
 
-All six Pillo patches support `xyz.rtrvr.pillo` **0.6.27**, version code **472**.
+The **Pillo - Export weight history to JSON** patch (see
+[PilloWeightExport.md](docs/PilloWeightExport.md)) is the counterpart to the weight
+importer. It merges the `pillo-weight-export` extension (package
+`software.santodan.extension.weightexport`, named off the `pillo` prefix so the
+import patch's installed-hook check does not reject it) and hooks the weight
+reading-list screen two ways: it injects `invoke-static {this},
+WeightExport627.attach(Activity)` at the start of
+`ViewTrackerReadingListActivity.onCreate` (to store the host and add the SAF picker
+fragment), and it redirects the native "Log weight" FAB call
+`Ls;->a(...)` in `ViewTrakcerReadingListScreenKt.ViewTrackerReadingListContent$lambda$4`
+to `WeightExport627.logButton`, which re-invokes that **same** component twice inside
+the app's `SpacedColumn` — an identical **Export** button above the original. Reusing
+the native component keeps the styling identical (including its baked-in "+" glyph,
+which is not a parameter); the modifier must stay non-null (the component forwards it to
+`bouncyClickable`), so the native FAB modifier is reused. The button is added only for
+the WEIGHT tracker (checked via `getVm().getLoggableTrackerType()`); other trackers and
+any error fall back to rendering the original button alone. It reads the selected
+profile's records by reflection through the importer's proven read path
+(`AppDatabaseManager` → repository → `findTrackedEventsByUserProfileIdAndTrackerType` →
+`firstOnIO`; per event `getRecordedAtEpochSec` and `getWeightRecord().getWeightLbs()`),
+asks kg/lb, converts epoch seconds/pounds accordingly, and writes
+`{"weights":[{"date":<epoch ms>,"weight":<kg|lb>}]}`. Device-verified: the Export button
+renders identical to Log weight, stacked above it without overlap or crash; the full
+export→file→SWT-import round trip still needs a device run (the SWT import side is
+device-confirmed).
+
+The Pillo patches support `xyz.rtrvr.pillo` **0.6.27**, version code **472**.
 The optional **Pillo - Premium and ad-free** replaces the external **Unlock
 Premium** patch whose old provider path/Job fingerprint fails on 0.6.27. Deselect
 that external patch when using this replacement. It changes the two native

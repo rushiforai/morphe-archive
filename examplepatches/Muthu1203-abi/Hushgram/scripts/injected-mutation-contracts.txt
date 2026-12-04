@@ -221,6 +221,14 @@ once-call Lapp/hushgram/extension/instagram/direct/ThreadSeen;->keepUnread(Ljava
 # out, a reply never lets the held receipt go; twice or elsewhere, it isn't the hook the patch wrote.
 # NativeReplySeenTest checks on every 453 fixture where it lands.
 once-call Lapp/hushgram/extension/instagram/direct/ThreadSeen;->replied(Ljava/lang/Object;Ljava/lang/Object;I)V in instance (Landroid/text/Editable;Ljava/lang/Long;Ljava/lang/String;)Z pooled holding direct_composer_send_text direct_schedule_message
+# Everything else you send counts as a reply too (#922): ThreadSeen.sent(Object, Object, I) gets the
+# account, the queued task and whether the queue took it, right before the mutation queue's dispatch
+# answers (05hy.A0H on 386314341), the instance method taking one task and answering Z that traces
+# MutationManager.dispatch. GIFs, stickers, photos and videos, voice messages, the heart and shared
+# reels are all tasks it takes. Left out, only typed text lets the held receipt go; twice or
+# elsewhere, it isn't the hook the patch wrote. NativeReplySeenTest checks on every 457 fixture where
+# it lands.
+once-call Lapp/hushgram/extension/instagram/direct/ThreadSeen;->sent(Ljava/lang/Object;Ljava/lang/Object;I)V in instance (L*;)Z pooled holding MutationManager.dispatch
 # Mark a chat seen when you react (#772) hands ThreadSeen.reacted(Object, Object, Object, String, I)
 # the account, the chat key, the message, its id and whether the reaction is added, right after the
 # reaction sender looks the message up by the key and the id (05Fg.A0b on 386214575), the one
@@ -631,8 +639,15 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideLikeCount(
 # On 455 the button's constructor takes more between its ColorFilter and the session.
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b57
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentButton()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling instance LX/*;-><init>(Landroid/graphics/ColorFilter;*Lcom/instagram/common/session/UserSession;*)V class-holding const:0x7f0b3b57
-start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; holding ufi_count
-once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; holding ufi_count
+start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static LX/*;->*(LX/*;Ljava/lang/Object;I)Ljava/lang/String; holding ufi_count
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hideCommentCount()Z in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static LX/*;->*(LX/*;Ljava/lang/Object;I)Ljava/lang/String; holding ufi_count
+# Show view counts on reels (#936) adds a copy of the comment count's builder to the clips UFI. The copy
+# asks state(Object) for the count's state, label(String) for its text and description(Object) for what
+# a screen reader says, once each, where the stock builder reads the model's comment count and describes
+# it with the static call the comment count's two rules above tell the stock builder by.
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; holding ufi_count
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->label(Ljava/lang/String;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
+once-call Lapp/hushgram/extension/instagram/reels/ReelViewCount;->description(Ljava/lang/Object;)Ljava/lang/String; in instance (L*;Lkotlin/jvm/functions/Function0;JJ)L*; calling static Lapp/hushgram/extension/instagram/reels/ReelViewCount;->state(Ljava/lang/Object;)Ljava/lang/Object; holding ufi_count
 # The count-only switches (#719) ask the same hooks, and two more: hideRepostCount() first thing in the
 # repost count's builder, the one of the Save builders' shape loading the count's text name (the save
 # count's loads its own), and shareCount(Object) once in the column's render, right before it adds the
@@ -655,6 +670,10 @@ start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseIcon
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseIcon()Z in instance (*)L*; pooled holding clips_pause_state_paused_icon_component
 start-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseSoundButton()Z in instance (*)L*; pooled holding clips_pause_state_audio_control_button_component
 once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->hidePauseSoundButton()Z in instance (*)L*; pooled holding clips_pause_state_audio_control_button_component
+# Hide the author's photo on reels (#927) hands leaveOutAuthorPhoto(Object, Object) the author row's list
+# and the photo right after the author-info component's render adds the photo to it, the one call there
+# and anywhere.
+once-call Lapp/hushgram/extension/instagram/reels/ReelDeclutter;->leaveOutAuthorPhoto(Ljava/lang/Object;Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding clips_author_info_component
 # Hide the Friends tab on Reels hands friendsTab(View) the Friends tab's view right after the method
 # that builds the Reels top tabs gives the tab its icon and reads the tab's view back (#300). That
 # method is the one taking the TabLayout first that loads the Friends tab icon and takes the tabs'
@@ -1012,6 +1031,31 @@ shared-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->bound(Ljava/l
 # (float) setter. On 453.0.0.57.79 that's ReelViewerFragment.GZ0, with a single return-void that
 # branches land on, so the call takes the branch label. Left out, no story gets the button.
 once-call Lapp/hushgram/extension/instagram/stories/StorySpeed;->playing(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;L*;ZZ)V pooled holding STORY_SOUND_ON audio\sstate\sdid\snot\smatch
+# Hold a video story for 2x (#967) goes in the story item delegate's hold handler, the one instance
+# (float, float) method pausing the viewer for long_pressed and checking its scrubber (067p.Fsx on
+# 457): StoryHoldSpeed.story() and speeds() right before the handler's viewer check that can skip
+# the pause (ReelViewerFragment.A1Y on 457, its pager page against its controller's, which two
+# branches land on, so the calls take its label), a yes skipping that check and the pause behind
+# it, and scrubber() on the story kind the handler reads next (its scrubber is a live story's). In
+# front of the pause alone they never ran: A1Y answered no on every S22 hold. A story is a video by
+# its own MediaType (ReelItem.A0J on 457), which the reader's filled stub asks; the kind compared
+# before the scrubber reads every posted video as not one. The handler hands its first float,
+# the finger's place across the screen, to touched() first thing, for Only at the sides. The
+# delegate's finger-up (067p.Ge9, its (View, float, float, boolean) method holding tap_up) calls
+# released() first. Left out, a hold pauses as it does in Instagram, a held story stays at 2x after
+# the finger lifts, or a hold on a story's middle plays at 2x with Only at the sides on.
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->touched(F)V in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->story(Ljava/lang/Object;)V in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->speeds(Ljava/lang/Object;)Z in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->scrubber(Ljava/lang/Object;)Ljava/lang/Object; in instance (FF)V pooled holding long_pressed reelScrubberController
+once-call Lapp/hushgram/extension/instagram/stories/StoryHoldSpeed;->released()V in instance (Landroid/view/View;FFZ)V pooled holding tap_up reelScrubberController
+# Hide suggested stories asks StoriesTray.nextReel() where the story viewer's next-page step gives
+# up on the next reel (#991): the one instance (boolean) method logging
+# next_reel_suggested_user_forward (ReelViewerFragment.F6Z on 457), at the close both of its checks
+# of that reel jump to, a missing reel or a suggested account's with no stories, so the call takes
+# the close's label. An index back goes on through the step's own code to that reel. Left out, the
+# viewer drops back to Home halfway through the tray with stories still left in it.
+once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->nextReel(Ljava/lang/Object;I)I in instance (Z)V pooled holding next_reel_suggested_user_forward
 # Show a post's exact time puts PostTime.time() in place of Instagram's relative formatter call,
 # on the same registers, wherever a post's or a comment's time is written. On 453.0.0.57.79's arm64
 # build: twice in the feed post footer's builder (08lL.A03), which took in the label below the
@@ -1183,6 +1227,33 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->open(Ljava/lang/O
 # the share link's first path segment against "reel" and "reels". Left out, a reel shared in a chat
 # opens with the switch on; twice or elsewhere, some other media in a chat stays shut.
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->mayOpen(Ljava/lang/Object;)Z in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
+# Only received reels (#979) has the same opener (0gk6.A01 on 457's 386314341) ask ChatReels.rebuilt
+# about its read of whether the chat's chain was already built, right before it tests it. On 457 the
+# opener reads it only on its way in from a notification, where it has Instagram build the chain again
+# for a reel you sent. Left out, such an open can land on the chain's first reel; twice or elsewhere,
+# chains get rebuilt at opens that don't need it.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->rebuilt(I)I in static (*Lcom/instagram/model/direct/DirectThreadKey;Lcom/instagram/model/direct/messageid/MessageIdentifier;*)V holding reel reels Landroid/net/Uri;->getPathSegments()Ljava/util/List;
+# Only received reels (#979) also has the chain's own filter of a chat's messages (07Go.A07 on 457's
+# 386314341, static, handed the message, the chain, whose reels to show, the media's product type name
+# and whether to test it) ask ChatReels.inChain first, with the message and the chain. The chain's lookup
+# of its reels, the opener's search for the tapped message and its list of the chain's keys all ask that
+# filter, so a reel you sent stays out of each of them but the one just tapped, which opens in its place
+# among the chat's received reels. Left out, the reels you sent play in the chain; twice or elsewhere,
+# some other list of a chat's messages loses the reels you sent.
+start-call Lapp/hushgram/extension/instagram/direct/ChatReels;->inChain(Ljava/lang/Object;Ljava/lang/Object;)I in static (LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String; Ljava/lang/Number;->intValue()I
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->inChain(Ljava/lang/Object;Ljava/lang/Object;)I in static (LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z holding Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String; Ljava/lang/Number;->intValue()I
+# The chain's lookup of its reels (07Go.A0E), the one asking that filter, hands each answer and the
+# chain's list of the chat's messages to ChatReels.chainLooked right before it returns, for the debug
+# log's line on what the chain held and where the tapped reel sat in it. Left out, the log says nothing
+# of the chain; twice or elsewhere, the line counts some other list.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->chainLooked(Ljava/util/List;Ljava/util/List;)V in instance (Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList; sites returns holding Lcom/google/common/collect/ImmutableList;->copyOf(Ljava/util/Collection;)Lcom/google/common/collect/ImmutableList; LX/*;->*(LX/*;LX/*;Ljava/lang/Integer;Ljava/lang/String;Z)Z
+# The Reels viewer's two asks for a chat's chain (0BhP.A00 by the chat's place, asking 07Go.A0E, and
+# 0BhP.A01 by its thread id, asking 07Go.A0F), the ones its sync with the tapped reel makes, each hand
+# their answer to ChatReels.viewerAsked right before they return, for the debug log's line on whether
+# the viewer asked for the chain at all, which it doesn't in a chat with disappearing messages on (#979).
+# Left out, the log says a viewer that asked didn't; twice or elsewhere, it counts asks that weren't.
+shared-call Lapp/hushgram/extension/instagram/direct/ChatReels;->viewerAsked(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList; sites returns holding LX/*;->*(Ljava/lang/Integer;Z)Lcom/google/common/collect/ImmutableList;
+shared-call Lapp/hushgram/extension/instagram/direct/ChatReels;->viewerAsked(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;Ljava/lang/String;Z)Lcom/google/common/collect/ImmutableList; sites returns holding LX/*;->*(Ljava/lang/String;Z)LX/*;
 # Swipe through a chat's photos and posts (#350) asks ChatMediaWalk first thing in the media viewer's opener,
 # which hands the viewer the chat's pages, the tapped slot and the album mode, and hands the pager to it right
 # after the opener readies it. Left out, a photo opens on its own. Twice or elsewhere, a walk's list is replaced
@@ -1201,9 +1272,11 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatMediaWalk;->tap(Ljava/lan
 # Only received reels (#460) also asks ChatReels.received first in the method that registers one of a chat's
 # messages for the chain (02YM.A01 on 453's 385914557, handed the message wrapper 01RZ; one per chat,
 # which hands itself along, #658), which reads the
-# Boolean function fields, hands the message's media on and calls a Function3 with it. A message the viewer
-# sent returns before anything of it is registered; twice or elsewhere, some other message goes missing
-# from the chain. The adapter's add (044l.A0a) also hands what it's given to ChatReels.leaveOutSent, right
+# Boolean function fields, hands the message's media on and calls a Function3 with it. It notes the message
+# for Messages after a reel and remembers a reel the viewer sent for leaveOutSent, then lets every message
+# on into the chain's list, a sent one included, since the chain's own filter leaves those out but the one
+# just tapped (#979). Left out, the chat's server pages keep the reels you sent; twice or elsewhere, some
+# other message is taken for one of the chat's. The adapter's add (044l.A0a) also hands what it's given to ChatReels.leaveOutSent, right
 # after the placeholder guard, so the chat's own server pages lose the sent reels too; left out, they come
 # back as the viewer pages on. The adapter's update (044l.A0b, updateClipsItems) and its insert at a
 # position (044l.A0Y) merge pages without the add, so each hands its reels to leaveOutSent first too.
@@ -1215,6 +1288,14 @@ once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->received(Ljava/la
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;Z)V holding ClipsViewerAdapter.addClipsItems
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;Z)V calling instance LX/*;->*(Ljava/util/List;Z)V class-holding ClipsViewerAdapter.addClipsItems
 once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List; in instance (Ljava/util/List;I)V holding insertItems()
+# The adapter's two inserts of one reel at a position (0Bz0.A0b, insertItem, and A0c, insertItemGranular, on
+# 457's 386314286) put a reel straight into its reels past the add, update and insert, so each hands its reel
+# and the viewer's config to ChatReels.insertsReel first too and answers false for one it leaves out (#804).
+# Hide lives in Reels hooks the same two first thing, so neither hook is held first. Left out, a suggested
+# reel put in that way plays after a chat's last one with Stop after the chat's reels on; twice or
+# elsewhere, some other reel goes missing.
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/direct/ChatReels;->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
 # Swipe through a chat's reels (#488) also hands ChatReels.collected each reply info the same collector
 # builds (0W3G), with the message's wrapper and the collector, one per chat (#658), right after its
 # constructor. The reply bar's hint update
@@ -1294,6 +1375,21 @@ once-call Lapp/hushgram/extension/instagram/misc/InstagramSignature;->originalSi
 # tries. Left out, a re-signed build hands its Facebook login to a Facebook app that turns it away;
 # twice or elsewhere, it isn't the call the patch wrote.
 sole-call Lapp/hushgram/extension/instagram/misc/FacebookAppLogin;->resolveActivity(Landroid/content/pm/PackageManager;Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo; replacing Landroid/content/pm/PackageManager;->resolveActivity(Landroid/content/Intent;I)Landroid/content/pm/ResolveInfo; in instance (Lcom/facebook/login/LoginClient$Request;)V holding com.facebook.wakizashi
+# It also hands the same-key answer of Meta's external app launcher filter to the extension, right
+# after the filter reads it (#941). The filter is the instance method taking a Context, the Intent and
+# the apps that answered it, loading both scope names (0JkT.A00 on 386314341, 0JkR.A00 on
+# 386314286). Left out, a link in a chat that an app patched with your key can open goes to the
+# browser; twice or elsewhere, it isn't the call the patch wrote.
+once-call Lapp/hushgram/extension/instagram/misc/InstagramSignature;->externalLaunchSameKey(Landroid/content/Context;Landroid/content/pm/ApplicationInfo;I)Z in instance (Landroid/content/Context;Landroid/content/Intent;Ljava/util/List;)Landroid/content/Intent; pooled holding ExternalIntentScope DifferentKeyIntentScope
+# It also asks PlayFeatureDownloads in place of the one PackageManager.getApplicationInfo call in
+# Play Core's split install service builder (#876), the provider method holding Play Core's unsigned
+# Play Store message (06zk.I7P on 386314341, 07AM.IAp on 386314340). Left out, a re-signed build
+# connects to Play's feature download service and Play shows its Download features dialog; twice
+# or elsewhere, it isn't the call the patch wrote. Play Core's two other service builders ask the
+# string pool for the same message with the same shape (076b.ALS and 0riM.I7P on 386314341); they
+# build their service connection inline, and the split install builder alone calls the
+# connection's constructor taking the Context and the bind Intent, so calling tells it apart.
+sole-call Lapp/hushgram/extension/instagram/misc/PlayFeatureDownloads;->applicationInfo(Landroid/content/pm/PackageManager;Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo; replacing Landroid/content/pm/PackageManager;->getApplicationInfo(Ljava/lang/String;I)Landroid/content/pm/ApplicationInfo; in instance ()Ljava/lang/Object; calling instance LX/*;-><init>(Landroid/content/Context;Landroid/content/Intent;L*;L*;)V pooled holding Phonesky\spackage\sis\snot\ssigned\s--\spossibly\sself-built\spackage.\sCould\snot\sverify.
 # Run without Play services (#767) asks FirebaseRpc in place of the one PendingIntent.getBroadcast
 # call in Firebase Instance ID's token request sender, the static method taking the request's
 # Bundle and the sender, answering a Bundle and naming the placeholder package its identity intent
@@ -1365,6 +1461,10 @@ once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->filter(Ljava/lang/Ob
 # post with a type switch on.
 shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homeItem(Ljava/lang/Object;)Ljava/lang/Object; in instance (L*;)Ljava/lang/Object; holding feed_items pull_to_refresh_window_ms
 shared-call Lapp/hushgram/extension/instagram/feed/FeedSuggestions;->homeItem(Ljava/lang/Object;)Ljava/lang/Object; in instance ([B)LX/*; sites 2 class-holding MIXED_UNCONNECTED EXPLORE_STORY
+# homeItem and the feed item filter above read a post's marks of a suggestion (#989) through
+# inventorySource and suggestedFlag, two stubs the patch fills with Media's inventory_source and
+# is_ayf_media getters. They're the extension's own methods and add no call to Instagram's code, so
+# they get no rule; HomeSuggestionMarksHookTest checks them on every fixture.
 # With them it marks each page of Home's feed response: homePageStarts first thing in the parser and
 # homePageParsed right before each of its two returns, so the items homeItem reads in between are that
 # page's. A page of Home's own that the suggestion switches emptied ends Home, while Home's store and
@@ -1496,12 +1596,21 @@ shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->aboutThisReel(Ljav
 shared-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->aboutThisReel(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroid/view/View;L*;L*;Lcom/instagram/feed/media/Media;L*;ZZZ)V holding ClipsOrganicMediaItemViewMoreOptionsController
 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->askMetaAiBox(Landroid/view/ViewGroup;Landroid/view/View;)V in instance ()V holding overflow_open defer_eligibility_enabled
 # The share sheet's target builder, the one static method holding these four target names (450
-# 0nuj.A00), passes the answer of its "hatch" case's name check through shareTarget(), once, between
-# the move-result and the if-eqz. A no there skips the name as an unknown one, so the bottom row has
-# no Meta AI target. Left out, the target stays with Hide Meta AI in the share sheet on.
+# 0nuj.A00), passes the answer of its "hatch" case's name check, and of its "meta_ai" case's on 457,
+# through shareTarget(), once each, between the move-result and the if-eqz (sites 2). A no there
+# skips the name as an unknown one, so the bottom row has no Meta AI target. Left out, the target
+# stays with Hide Meta AI in the share sheet on.
 # 385611400 and 439 ask a string pool for some of these names there, so pool asks count (pooled).
 # 457's builder (0PvV.A03 on 386314341) is an instance method taking only the object.
-once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->shareTarget(I)Z in instance (Ljava/lang/Object;)Ljava/util/ArrayList; pooled holding hatch whatsapp_status add_to_audio_note screenshot_preview
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->shareTarget(I)Z in instance (Ljava/lang/Object;)Ljava/util/ArrayList; sites 2 pooled holding hatch whatsapp_status add_to_audio_note screenshot_preview
+# The share sheet's grid of people holds Meta AI (Muse on some accounts) as Meta AI's share action,
+# not as a person or a chat (#879). The grid adapter, the class loading its New group button's view
+# name, takes the action through one static (adapter, action, callback, boolean) setter (0ZxB.A0D on
+# 386314341), which asks museRecipient() first with the action it was handed, before testing it. It
+# holds no string, so the rules pick it by its class's. Left out, Muse stays in the grid and its
+# search with Hide Meta AI in the share sheet on.
+start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->museRecipient(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;Lkotlin/jvm/functions/Function1;Z)V pooled class-holding direct_share_sheet_new_group_pog_view
+once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->museRecipient(Ljava/lang/Object;)Ljava/lang/Object; in static (LX/*;LX/*;Lkotlin/jvm/functions/Function1;Z)V pooled class-holding direct_share_sheet_new_group_pog_view
 # The message composer's Meta AI buttons (discover, invocation and voice) all go through one
 # visibility dispatcher, the instance (holder, button, boolean) void method of 02Pe on 450, which
 # asks MetaAi.composerButton first. It holds no string, so the rules pick it by the session field
@@ -1548,9 +1657,18 @@ once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->blendButton()Z in st
 # story's header shows a line of that kind (03U8.A0H on 386314341), switching on the kind's
 # ordinal. A yes answers false, only for Meta AI's tool credit (Restyled with Meta AI and its Try it
 # link). Left out, the credit stays with the switch on; twice or elsewhere, it isn't the guard the
-# patch wrote. It holds no string, so the rules name its ordinal call.
+# patch wrote. It holds no string, so the rules name its ordinal call. Patches run in name order, so
+# Hide Follow on stories has put its own ask in at the start already, and this one goes in ahead of it.
 start-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->storyCredit(Ljava/lang/Object;)Z in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelHeaderAttributionType;Lcom/instagram/model/reels/ReelItem;LX/*;LX/*;)Z holding Ljava/lang/Enum;->ordinal()I
 once-call Lapp/hushgram/extension/instagram/metaai/MetaAi;->storyCredit(Ljava/lang/Object;)Z in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelHeaderAttributionType;Lcom/instagram/model/reels/ReelItem;LX/*;LX/*;)Z holding Ljava/lang/Enum;->ordinal()I
+# Hide Follow on stories' header line switches (#866) ask StoryHeaderLines.hide(kind) at the start
+# of the same check, right behind Meta AI's ask when Hide Meta AI is in, since that patch runs later
+# and puts its ask in at the start too. A yes answers false, only for the camera credit
+# (EFFECT_ATTRIBUTION, Layout among its capture types), the app credit (APP_ATTRIBUTION, Made with
+# Edits, #570) and See translation (TRANSLATION_ATTRIBUTION), each with its switch on. Left out,
+# those lines stay with the switches on; twice or elsewhere, it
+# isn't the guard the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/StoryHeaderLines;->hide(Ljava/lang/Object;)Z in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;Lcom/instagram/model/reels/ReelHeaderAttributionType;Lcom/instagram/model/reels/ReelItem;LX/*;LX/*;)Z pooled holding Ljava/lang/Enum;->ordinal()I
 # The same switch on reels asks MetaAi.restyleByline(name) first in the instance gate a reel's byline
 # asks, with the name EDITS_AI_RESTYLE, whether to leave Meta AI's restyle credit out (0JqL.A00 on
 # 386314341), and a yes answers true, the way Instagram's own flag holds the credit back. Its class's
@@ -1636,6 +1754,20 @@ once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->unit
 start-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->lastPage(Ljava/lang/Object;)Z in instance ()Z class-holding LX/*;->A04:LX/*; LX/*;->A06:Z LX/*;->A0E:Z LX/*;->A07:Ljava/lang/String; LX/*;->A08:Ljava/lang/String; LX/*;->A0A:Ljava/util/List; LX/*;->A0B:Ljava/util/List; LX/*;->A0D:Z LX/*;->*()Ljava/util/ArrayList;
 once-call Lapp/hushgram/extension/instagram/explore/SearchRecommendations;->lastPage(Ljava/lang/Object;)Z in instance ()Z class-holding LX/*;->A04:LX/*; LX/*;->A06:Z LX/*;->A0E:Z LX/*;->A07:Ljava/lang/String; LX/*;->A08:Ljava/lang/String; LX/*;->A0A:Ljava/util/List; LX/*;->A0B:Ljava/util/List; LX/*;->A0D:Z LX/*;->*()Ljava/util/ArrayList;
 #
+# Its fifth switch, Filter search results by date (#898), hands SearchDates.keep(List) the list the
+# results grid builder copied a grid unit's posts into, right before the builder walks it for the
+# tiles: the one instance method answering a list that takes the session first and a SearchContext
+# and loads end_of_serp_recommendation (457's LX/0I6R;->A02 on 386314341). Left out, the switch does
+# nothing. SearchDatesHookTest checks the declared builds.
+once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keep(Ljava/util/List;)V in instance (Lcom/instagram/common/session/UserSession;*Lcom/instagram/search/common/analytics/SearchContext;*)Ljava/util/List; pooled holding end_of_serp_recommendation
+# A keyword search's For you tab gets its items from the search repository instead, built into
+# sections (a row of the grid, of accounts, of audio, of tags) by one static of its view model, so
+# the switch also hands SearchDates.keepSections(List) the sections right before that builder
+# answers them and answers what it keeps: the static taking a section, the view model and three
+# lists that loads top_serp and search_longform_hero (457's LX/0I0w;->A0F on 386314286). The grid
+# and its cells are both read off that answer. Left out, the For you tab shows every date.
+once-call Lapp/hushgram/extension/instagram/explore/SearchDates;->keepSections(Ljava/util/List;)Ljava/util/List; in static (LX/*;LX/*;Ljava/util/List;Ljava/util/List;Ljava/util/List;Z)Ljava/util/List; pooled holding top_serp search_longform_hero
+#
 # Explore without personalization (#311) asks ExploreMenu first in the ten-minute timer, the one
 # instance ()Z method loading explore_dsa_experience_expired (some builds may pool it), and nowhere
 # else. Explore's onResume asks unpersonalize once and counts the reload once, both in the hook in
@@ -1648,6 +1780,14 @@ start-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->keepUnpersona
 once-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->keepUnpersonalized()Z in instance ()Z pooled holding explore_dsa_experience_expired
 single-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->unpersonalize()Z in onResume|A05
 single-call Lapp/hushgram/extension/instagram/explore/ExploreMenu;->reloaded()V in onResume|A05
+#
+# Map button on Search (#953) hands the Search tab's top bar, the fragment, the activity and the
+# session to SearchMapButton.bind first thing in the bar's bind, the one instance method of the bar
+# loading its trace name, and nowhere else. Left out, the button never shows; twice or elsewhere,
+# it isn't the hook the patch wrote. The map stub is the extension's own and calls Instagram's map
+# launcher, so no rule. SearchMapButtonHookTest checks the bind and the stub on every fixture.
+start-call Lapp/hushgram/extension/instagram/explore/SearchMapButton;->bind(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V pooled holding ExploreActionBar.bind
+once-call Lapp/hushgram/extension/instagram/explore/SearchMapButton;->bind(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroidx/fragment/app/Fragment;Landroidx/fragment/app/FragmentActivity;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;Z)V pooled holding ExploreActionBar.bind
 #
 # Hide the Join bar on channel posts (#625) runs the bar binder's parameters through
 # ChannelJoinBar.details first thing (0fkf.A01 on 454's 386014758), so a no takes the binder's own
@@ -1791,12 +1931,21 @@ once-call Lapp/hushgram/extension/instagram/feed/FullResolution;->photo(Ljava/la
 # filter() once, in the one unsafeParseFromJson holding "tray", "story_ranking_token" and
 # "remaining_reel_ids_to_fetch", and the ids of the reels that parser reads under
 # "remaining_reel_ids_to_fetch" through remaining() once, so Stop loading stories and highlights empties both.
+# Each live broadcast the same parser reads under "broadcasts" goes through live() once, for Hide
+# lives in the Stories tray (#886).
 start-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->hideTray()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding MainFeedStoryTrayBinderGroup.buildRowViewTypes
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->hideTray()Z in instance (L*;Ljava/lang/Object;Ljava/lang/Object;)V holding MainFeedStoryTrayBinderGroup.buildRowViewTypes
 start-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfOverlay()Z in instance (Landroid/view/View;Landroid/view/View;Ljava/lang/String;I)V pooled holding floating_tray_overlay_container show_tray_fail_reason
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->keepTrayOutOfOverlay()Z in instance (Landroid/view/View;Landroid/view/View;Ljava/lang/String;I)V pooled holding floating_tray_overlay_container show_tray_fail_reason
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->filter(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
 once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->remaining(Ljava/util/ArrayList;)Ljava/util/ArrayList; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch
+once-call Lapp/hushgram/extension/instagram/stories/StoriesTray;->live(Ljava/lang/Object;)Ljava/lang/Object; in instance (*)Ljava/lang/Object; holding tray story_ranking_token remaining_reel_ids_to_fetch broadcasts
+# Hide stories you've watched (#940) hands each list the stories tray controller pushes to its adapter
+# through hide() first thing, in the controller's one static (controller, List) push, and each of the
+# story viewer's two reads of the tray in its reload right after the read.
+start-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Ljava/util/List;)V pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Ljava/util/List;)V pooled class-holding MainFeedReelTrayController.refreshStoriesTrayAdapter
+once-call Lapp/hushgram/extension/instagram/stories/WatchedStories;->hide(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List; in static (L*;Linstagram/features/stories/fragment/ReelViewerFragment;Z)V sites 2 pooled holding argSelectedReelIds
 # It also asks midcard(String) right after the type of a midcard reel is turned into its id, in each
 # static method that builds a reel with the (Object, Integer, List, List) constructor and takes the
 # viewer's list: nine on 452, told apart by their shape and one call each (Redex's class names are
@@ -2313,6 +2462,14 @@ once-call Lapp/hushgram/extension/instagram/media/ReelsPipStills;->skip(Landroid
 # pause stub the patch fills is the extension's own, so it gets no rule.
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->pausing(Ljava/lang/Object;Ljava/lang/String;)Z in static (Linstagram/features/stories/fragment/ReelViewerFragment;Ljava/lang/String;)V pooled holding pause_story
 once-call Lapp/hushgram/extension/instagram/media/StoriesPip;->resumed(Ljava/lang/Object;)V in instance (Ljava/lang/String;Z)V pooled holding resume_story_request_skipped
+# After either window (#909) the constructor of each account's holder of the feed's caption
+# builders (LX/02oK on 386314341), the instance (Context, UserSession, three) one making LruCaches
+# and a WeakHashMap and calling the builders' static (Context, builders, int) maker, hands itself to
+# captionsMade right after it stores the builders. Left out, a screen back from the window has its
+# captions laid out at the window's width, a few letters to a line; twice or elsewhere, it isn't
+# the hook the patch wrote. The remakeCaptions and forget stubs the patch fills are the extension's
+# own, so they get no rule; PipWindowWidthsTest checks them and that this rule picks the one method.
+once-call Lapp/hushgram/extension/instagram/media/PipWindowWidths;->captionsMade(Ljava/lang/Object;)V in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;LX/*;LX/*;)V holding Landroid/util/LruCache;-><init>(I)V Ljava/util/WeakHashMap;-><init>()V LX/*;->*(Landroid/content/Context;LX/*;I)V
 #
 # Default playback quality tells firstChoice() about the DASH format evaluator right after its
 # choice of a track first keeps its tracks, so the call isn't first. The choice is the one method
@@ -2378,6 +2535,97 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryDownloadButton;->bind(L
 # nux_story take a view or two ints. Left out, every story you watch greys and moves to the end of
 # the tray; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/stories/StorySeenRings;->seen(Ljava/lang/Object;Ljava/lang/Object;JLjava/lang/Object;)V in instance (Lcom/instagram/model/reels/ReelItem;LX/*;)V holding LX/*;->*(LX/*;LX/*;I)V
+# Mark a story seen when you like or reply (#876) puts three more hooks in. StoryAnswerSeen.answered
+# goes first in the static send a typed story reply and a quick reaction from the reply bar both go
+# through (02yd.A15 on 386314341, taking the account, the story, its target and a flag, and holding
+# reel), with the account and the story. StoryAnswerSeen.liked goes in the story like store's builder
+# of a like's request (02ps.A0S on 386314341, the one method loading both request names, pooled on
+# some builds) right before it loads send_story_like, with the store and the story's id. And
+# StoryAnswerSeen.viewerOpened goes right before the return of the constructor of the story viewer's
+# flush by count (06W8 on 386314341, the one method holding its setting's name), with the flusher it's
+# made with. Left out, a like or reply on a story whose view is held back goes from someone Instagram
+# never saw watch it; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/stories/StoryAnswerSeen;->answered(Ljava/lang/Object;Ljava/lang/Object;)V in static (Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;Lcom/instagram/model/direct/DirectShareTarget;Ljava/lang/Boolean;*)V pooled holding reel
+once-call Lapp/hushgram/extension/instagram/stories/StoryAnswerSeen;->answered(Ljava/lang/Object;Ljava/lang/Object;)V in static (Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;Lcom/instagram/model/direct/DirectShareTarget;Ljava/lang/Boolean;*)V pooled holding reel
+once-call Lapp/hushgram/extension/instagram/stories/StoryAnswerSeen;->liked(Ljava/lang/Object;Ljava/lang/String;)V in instance (L*;L*;Ljava/lang/Integer;Ljava/lang/String;*)L*; pooled holding send_story_like unsend_story_like
+once-call Lapp/hushgram/extension/instagram/stories/StoryAnswerSeen;->viewerOpened(Ljava/lang/Object;)V in instance (Lcom/instagram/common/session/UserSession;L*;)V pooled holding STORIES_SEEN_STATE_FLUSH
+# Block likes, replies and posts in Ghost mode (#876) asks GhostActions.like first thing where a like
+# starts, before the heart turns red: in the step a post's Like button, its double tap and the
+# feed's other like paths share (0Sm8.A02 on 386314341, taking an Activity and the post, holding
+# the double tap hint's name), in the newer story viewer's heart (027v.A0T, the one ()V method
+# holding the like flow's name and the unlike tap's) and in the like step it calls (027t.A0P, the
+# one method of that shape loading the MobileConfig number its heart reads, which a super like
+# goes through too). In the classic story viewer's merged click listener it goes in the like case
+# right after its trace starts, so once anywhere there. GhostActions.reply goes first in the quick
+# reaction (069D.A00, holding its name) and in the typed reply (020U.A06, static on its own class),
+# both upstream of the story reply send StoryAnswerSeen.answered starts. Left out, a like or reply
+# goes out in Ghost mode; twice or elsewhere, it isn't the hook the patch wrote. A reel's Like
+# button and a comment's heart keep the one guard Ask before a like puts there (LikeConfirm.holdReel
+# and holdComment below), which asks GhostActions.like first, so they get no rule of their own here.
+# A reel's double tap keeps the one read Turn off double tap to like hands to DoubleTapLike.likeAction
+# (its once-call below), which asks GhostActions.like after its own switch, so it gets none either.
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (Landroid/app/Activity;*Lcom/instagram/feed/media/Media;*)V pooled holding used_double_tap_hint_impressions
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (Landroid/app/Activity;*Lcom/instagram/feed/media/Media;*)V pooled holding used_double_tap_hint_impressions
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance ()V pooled holding story_viewer_like_button story_unlike_button_tapped
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance ()V pooled holding story_viewer_like_button story_unlike_button_tapped
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (L*;Lcom/instagram/feed/media/Media;L*;L*;Ljava/lang/Integer;I)V holding const:0x3cb5dc8
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (L*;Lcom/instagram/feed/media/Media;L*;L*;Ljava/lang/Integer;I)V holding const:0x3cb5dc8
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->like()Z in instance (Landroid/view/View;)V pooled holding story_viewer_like_button story_like_button_tapped
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in (Landroid/content/Context;Landroid/view/View;L*;Lcom/instagram/model/reels/ReelItem;Ljava/lang/String;Ljava/lang/String;)V pooled holding reply_with_quick_reaction
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in (Landroid/content/Context;Landroid/view/View;L*;Lcom/instagram/model/reels/ReelItem;Ljava/lang/String;Ljava/lang/String;)V pooled holding reply_with_quick_reaction
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in static (L*;)V pooled holding reply_with_text_message
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->reply()Z in static (L*;)V pooled holding reply_with_text_message
+# The same switch asks GhostActions.share first thing in each Copy link step (0O0e.A00, A01, A04
+# and A05 and 0O0j.A00 on 386314341, the methods taking a LoaderManager that load copy_link, for a
+# profile, a story, a link by id and a post) and in each static method of the class they hand
+# their link to (0O0F, whose A00 to A05 make every link the share sheet copies or sends out, each
+# scheduling the link request through the loader call written below), and GhostActions.comment
+# first thing in the comment sheet's posts (CommentListViewModel's post, GIF post and delayed post,
+# which start MediaCommentListRepository's postComment or postDelayedComment job). Left out, a share
+# link or a comment goes out in Ghost mode; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroid/view/View;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding copy_link
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroid/view/View;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Ljava/lang/Long;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding copy_link
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroid/view/View;L*;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding copy_link
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroid/view/View;L*;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding copy_link
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding copy_link
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding copy_link
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in instance (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;L*;L*;Ljava/lang/String;)V pooled holding copy_link
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in instance (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;L*;L*;Ljava/lang/String;)V pooled holding copy_link
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroid/view/View;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V pooled holding copy_link
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroid/view/View;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V pooled holding copy_link
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;L*;Lcom/instagram/common/session/UserSession;Ljava/lang/Long;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;L*;Lcom/instagram/common/session/UserSession;Ljava/lang/Long;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;L*;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;L*;Lcom/instagram/common/session/UserSession;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;L*;L*;L*;L*;Ljava/lang/Long;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;L*;L*;L*;L*;Ljava/lang/Long;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;L*;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;L*;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;L*;Landroidx/loader/app/LoaderManager;L*;Lcom/instagram/common/session/UserSession;L*;Lcom/instagram/model/reels/ReelItem;L*;Ljava/lang/Runnable;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZZ)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->share()Z in static (Landroid/app/Activity;Landroidx/loader/app/LoaderManager;Lcom/instagram/common/session/UserSession;L*;L*;L*;L*;)V holding LX/*;->*(Landroid/content/Context;Landroidx/loader/app/LoaderManager;LX/*;)I
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;Ljava/lang/Boolean;)V pooled class-holding comment_create
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;Ljava/lang/Boolean;)V pooled class-holding comment_create
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;Lcom/instagram/api/schemas/CommentGiphyMediaInfoIntf;)V pooled class-holding comment_create
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;Lcom/instagram/api/schemas/CommentGiphyMediaInfoIntf;)V pooled class-holding comment_create
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;JZ)V pooled class-holding comment_create
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->comment()Z in instance (Landroid/app/Activity;L*;JZ)V pooled class-holding comment_create
+# It asks GhostActions.post first thing in the story composer's buttons, each logging sink and
+# where the story goes before any step runs: Your story (0Al5.GqT on 386314341, the one of them
+# calling the story funnel 0AkR.A04 written below), Close friends (0AkR.A0C) and the camera's own
+# share (0AkH.A03, the one holding its no-media toast's key), and first thing in the post and
+# reel composer's share flow its Share button starts (0HR9.A0X, ClipsPublishScreenFragment's, the
+# one holding its missing draft's message). Left out, a story or post goes out in Ghost mode; twice
+# or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in instance ()V pooled holding sink story LX/*;->*(Lcom/instagram/pendingmedia/model/PendingHighlightsInfo;Lcom/instagram/pendingmedia/model/UserStoryTarget;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;)V
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in instance ()V pooled holding sink story LX/*;->*(Lcom/instagram/pendingmedia/model/PendingHighlightsInfo;Lcom/instagram/pendingmedia/model/UserStoryTarget;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;)V
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in instance ()V pooled holding sink close_friend
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in instance ()V pooled holding sink close_friend
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in instance ()V pooled holding sink story no_active_captured_media
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in instance ()V pooled holding sink story no_active_captured_media
+start-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in static (L*;Ljava/lang/String;)V pooled holding Draft\sunavailable\sin\sstartShareFlow
+once-call Lapp/hushgram/extension/instagram/settings/GhostActions;->post()Z in static (L*;Ljava/lang/String;)V pooled holding Draft\sunavailable\sin\sstartShareFlow
 # And it hands StoryTrayOrder the reel store's lists right before they return, so watched stories go
 # behind unwatched ones while their rings stay new (#241): the one for the feed's stories unit
 # (03sa.A0a on 452.1, the synchronized (list) list method calling the store's static (session, list)
@@ -2523,13 +2771,22 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->linkedReelIn(Ljava
 # lands on every declared build.
 once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->sharedCommentOpened(Ljava/lang/String;)V in instance (*)V pooled holding comment_id media_type clips glimmer
 #
+# Hide who shared a link (#935): the same patch asks the extension right before Instagram sends its
+# lookup of who shared the link a reel was opened from, in the one method building that request with
+# the link's igshid and the media's id, and skips the send on a yes. 386314341 builds it in a static
+# method of its own and 386314340 in one case of a merged lambda's invoke, so the rule names no shape.
+# Left out, the sharer's card comes back; twice or elsewhere, it isn't the hook the patch wrote.
+# OpenReelLinksHookTest checks where it lands on every declared build.
+once-call Lapp/hushgram/extension/instagram/reels/ReelLinks;->hidesLinkSharer()Z pooled holding discover/external_link_sharing_user_info/ igshid media_id
+#
 # Control the reel above comments (#665) tells the extension which manager's comments sheet is moving
 # first thing in the watch-and-comment manager's onBottomSheetHeightChanged, the one instance (I)V
 # method of the class whose tap answer logs a tap on the audio button (067K.FNO on 456's 386214574).
 # Left out, a tap on the reel above open comments closes them as before; twice or elsewhere, it isn't
-# the hook the patch wrote.
-start-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetMoved(Ljava/lang/Object;)V in instance (I)V pooled class-holding partial_modal_sheet_audio_control_button_tapped
-once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetMoved(Ljava/lang/Object;)V in instance (I)V pooled class-holding partial_modal_sheet_audio_control_button_tapped
+# the hook the patch wrote. It takes the sheet's top too, which Move comments up to the reel (#928)
+# measures the sheet against.
+start-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetMoved(Ljava/lang/Object;I)V in instance (I)V pooled class-holding partial_modal_sheet_audio_control_button_tapped
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetMoved(Ljava/lang/Object;I)V in instance (I)V pooled class-holding partial_modal_sheet_audio_control_button_tapped
 # Each answer of the manager's onBottomSheetSingleTapConfirmed (067K.FNb), the one method logging that
 # tap, goes through ReelAboveComments.tapped right before it's returned, at both of its returns. Left
 # out at one, a tap there closes the comments as before. ReelAboveCommentsHookTest checks every return
@@ -2539,6 +2796,43 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->tapped(ILj
 # TapClock, where a hold on the reel above the comments is read. Left out, a hold on that reel does
 # nothing.
 once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
+# Put the sound button on the reel (#928) hands the extension the manager right before the return of
+# its layout of the reel above the sheet, the one static method of the class taking the manager and
+# the sheet's height (0Cwz.A0T on 457), after Instagram has scaled the reel and put its sound button.
+# Left out, the button stays on top of the comments; anywhere but last, Instagram puts it back. Move
+# comments up to the reel waits there for the sheet to settle.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->laidOut(Ljava/lang/Object;)V in static (LX/*;I)V sites returns pooled class-holding partial_modal_sheet_audio_control_button_tapped
+# Move comments up to the reel (#928) hands the extension the comments' bottom sheet first thing in
+# the manager's one static read of where a bottom sheet sits in the window (0Cwz.A0G on 457), which
+# its sheet callbacks call while the sheet opens. Left out, the comments stay where Instagram opens
+# them; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetSeen(Ljava/lang/Object;)V in static (LX/*;)Ljava/lang/Integer; calling instance Landroid/view/View;->getLocationInWindow([I)V pooled class-holding partial_modal_sheet_audio_control_button_tapped
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveComments;->sheetSeen(Ljava/lang/Object;)V in static (LX/*;)Ljava/lang/Integer; calling instance Landroid/view/View;->getLocationInWindow([I)V pooled class-holding partial_modal_sheet_audio_control_button_tapped
+# Keep the reel above other sheets (#939) hands the extension the clips viewer's buttons right before
+# the viewer's sheet presenter hides them (0Bdx.A00 on one 457 build), the one instance method of its
+# shape, which loads the 0.68 of its sheets' height, and the built sheet, the activity and the
+# fragment right before it shows the sheet. Left out, Likes and plays opens full height as before;
+# twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->chromeHiding(Ljava/lang/Object;)V in instance (Landroid/view/View;Landroidx/fragment/app/Fragment;Ljava/lang/CharSequence;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;Z)V holding const:0x3f2e147b
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->likesOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/view/View;Landroidx/fragment/app/Fragment;Ljava/lang/CharSequence;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function0;Z)V holding const:0x3f2e147b
+# The clips viewer's More helper (0Cly on 386314286), the one class loading the long press menu's tag,
+# hands the extension the menu, the context and itself right before its one static method answering a
+# menu (0Cly.A03 there) shows the menu. The reel's "..." button, its long press and its reduced menu all
+# go through there. Left out, the More menu opens full height as before.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreOpening(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V in static (LX/*;LX/*;LX/*;)LX/*; calling instance LX/*;->*(Landroid/content/Context;)V pooled class-holding ClipsLongPressOverflowBottomSheet
+# The More menu's sheet listener (0Qcp on 386314286, its code merged into 0HUH.G7m) hands the
+# extension the helper and the sheet's top right before its one static check (0Rej.A00 there), which
+# pauses the reel while the top is in the top fifth of the screen, and the check takes the answer.
+# Left out, a More menu reaching that high pauses the reel as before.
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->moreSheetTop(Ljava/lang/Object;I)I in instance (II)V calling static LX/*;->*(Landroid/content/Context;LX/*;LX/*;I)V pooled class-holding itas-android clipsItemState
+# The Reels share opener (0Cni.A01 on 386314286), the one method loading the media-pinned Share sheet's
+# argument, hands the extension itself first, has the answer of its check choosing the bottom sheet
+# route go through ReelAboveSheets.shareRoute before its branch, and hands the extension the built sheet
+# and the activity right before that route's show. Left out, Share opens as Instagram has it.
+start-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareStarting(Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareStarting(Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareRoute(I)I in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
+once-call Lapp/hushgram/extension/instagram/reels/ReelAboveSheets;->shareOpening(Ljava/lang/Object;Ljava/lang/Object;)V in static (Landroid/view/View;LX/*;LX/*;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V pooled holding DirectShareSheetConstants.sync_carousel_index_with_media_state
 #
 # Open links in external browser asks the extension right after the in-app browser's own super
 # call, in onCreate and in onNewIntent. Both call the one redirect, so each rule is shared-call:
@@ -2589,6 +2883,22 @@ sole-call Lapp/hushgram/extension/instagram/share/QuickSend;->inflate(Landroid/v
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->addSlots(Landroid/widget/PopupWindow;I)I in instance (Landroid/app/Activity;Landroid/graphics/Rect;Landroid/view/ViewParent;LX/*;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;Ljava/lang/Integer;IJ)V pooled class-holding spring Landroid/widget/PopupWindow;-><init>()V Landroid/view/ViewGroup$LayoutParams;->width:I
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->avatarId(I)I in instance (LX/*;I)V pooled holding rank\shigher\sthan\sMAX_AVATAR_COUNT
 once-call Lapp/hushgram/extension/instagram/share/QuickSend;->labelId(I)I in instance (LX/*;I)V pooled holding rank\shigher\sthan\sMAX_AVATAR_COUNT
+# A hold on Share builds a new row when the last one never opened (#889): the same (*)V method loading
+# add_content_note hands the row it kept from last time to QuickSend.keptRow right after it reads it,
+# and keeps what comes back in its place, so a row that never reached the screen is dropped and built
+# again. Left out, a hold after a row that never opened shows nothing; twice or elsewhere, it isn't
+# the call the patch wrote. QuickSendKeptHookTest checks where it lands on the 457 fixture.
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->keptRow(Landroid/widget/PopupWindow;)Landroid/widget/PopupWindow; in instance (*)V pooled holding add_content_note
+# Diagnostics says how far a hold on Share got (#889): the long press on a post's Share button, the
+# (Rect, ViewParent, Media, int)V method loading the row test's id, hands its answer about Instagram's
+# update prompt to QuickSend.updateDialog and the feed's flag to QuickSend.pageAway, and the same
+# builder as above hands the server test that picks where the row's people come from to
+# QuickSend.fetched. Each passes its answer on unchanged; left out, a report can't say what stopped a
+# hold, and twice or elsewhere, it isn't the call the patch wrote. QuickSendTraceHookTest checks where
+# each lands on every declared build.
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->updateDialog(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Lcom/instagram/feed/media/Media;I)V holding const:0x2081039400000e7e
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->pageAway(I)I in instance (Landroid/graphics/Rect;Landroid/view/ViewParent;Lcom/instagram/feed/media/Media;I)V holding const:0x2081039400000e7e
+once-call Lapp/hushgram/extension/instagram/share/QuickSend;->fetched(I)Z in instance (*)V pooled holding add_content_note
 # Story ring size passes the stories row's item size through StoryRing.size right after each of the
 # three places a method settles it, in the row's dimensions and in two static helpers on 449. It gets
 # no rule: none of the three loads a string or reads a field of its own the others don't, and every
@@ -2722,6 +3032,12 @@ shared-call Lapp/hushgram/extension/instagram/share/RepostButton;->eligible(Ljav
 # hands every row it returns through FeedSaveRow.likesRow and returns the answer, cast back. No rule:
 # the answer's move-result and cast sit between the call and each return, which a returns rule
 # doesn't take. LikesRowHookTest checks on every build that each return goes through the hook.
+# Hide the Like button (D#877), under Save in the post menu: the builder of a feed post's row of
+# buttons (04JN.A0p on 457's 386314341, the one method naming both lambdas below) hands the Like
+# button it wraps with the LIKE_LINK click area through FeedSaveRow.likeButton once, right before
+# its own null check, so a null answer leaves the heart out and the comment button takes its place.
+# LikeButtonHookTest checks on every build that the call, answer and cast sit right before that check.
+once-call Lapp/hushgram/extension/instagram/feed/FeedSaveRow;->likeButton(Ljava/lang/Object;)Ljava/lang/Object; in instance (LX/*;)LX/*; pooled holding getCommentComponent getShareComponent
 # Hide Reply on comments (#619), under Hide comments: the composable drawing the line under a
 # comment (0IEk.A04 on 454, the static one of the two methods holding the Reply button's tag below)
 # asks CommentReply.hidden in front of the Reply button and in front of the reply icon newer
@@ -2741,6 +3057,28 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentReply;->hidden()Z in (LX
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (Ljava/lang/Integer;)LX/*; pooled class-holding row_comment_textview_reply_button
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; pooled holding row_comment_container
 once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in (LX/*;)LX/*; holding itas-android const:0xd312d3b0
+# 457 can draw the row with Compose (#850), where the heart, its count and the dislike button are one
+# static composable, the only method loading the dislike tag below (0EOL.A05 on 386314341, 0En8.A05
+# on 386314340). It asks first thing and returns on a yes, before opening its group.
+start-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in static (*)V pooled holding row_comment_textview_like_count row_comment_dislike_button_right_aligned
+once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in static (*)V pooled holding row_comment_textview_like_count row_comment_dislike_button_right_aligned
+# The Compose sheet's row of buttons under a comment (#850), a message button and then the heart, is
+# one static composable loading both tags below (0EQp.A00 on 386314341 and 386314297, 0Ebg.A00 on
+# 386314286, 0Eo7.A00 on 386314340). It asks once, right before its own branch on the heart's flag,
+# and a yes goes where a false flag goes. Left out, that row keeps its heart with the switch on;
+# more often or elsewhere, it isn't the check the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/CommentLikes;->hidden()Z in static (*)V pooled holding row_comment_message_button row_comment_like_button
+# Hide the comment box on 457's Compose comment sheet (#850), under Hide comments. The sheet places
+# its box from one of two hosts, the only composables loading comment_composer_page that are handed
+# the comment list's view model. The one also handed the screen's Fragment (0NRz.A00 on 386314341
+# and 386314297, 0NYz.A00 on 386314286, 0NNn.A00 on 386314340) hands its test of the box's state
+# to composerShown right before its own branch on it. The other hands the state to a composable
+# whose one call taking it draws the box (0DhW.A00 on 386314341 and 386314297, 0Dk4.A00 on
+# 386314286, 0Dzd.A00 on 386314340), which asks composerLeftOut first thing. Left out, a Compose
+# sheet keeps its box with the switch on; more often or elsewhere, it isn't the check the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/CommentBox;->composerShown(I)Z in static (LX/*;Landroidx/fragment/app/Fragment;LX/*;Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;I)V pooled holding comment_composer_page
+start-call Lapp/hushgram/extension/instagram/feed/CommentBox;->composerLeftOut()Z in instance (Landroid/view/View;*Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;*)V pooled holding itas-android seen_comment_share_on_threads_nux_count
+once-call Lapp/hushgram/extension/instagram/feed/CommentBox;->composerLeftOut()Z in instance (Landroid/view/View;*Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;*)V pooled holding itas-android seen_comment_share_on_threads_nux_count
 # Hide AI labels on comments (#787), under Hide comments: the component building a comment's name
 # line (04G4.A0p on 456, the one method holding both the name's and the time's test tags) hands its
 # AI label flag to CommentAiLabel.shown right after reading it, and its own test of the flag skips
@@ -2758,6 +3096,11 @@ once-call Lapp/hushgram/extension/instagram/feed/CommentAboutButton;->disclosure
 # 457) hands the list and the row to CommentAboutButton.aboutRow in place of its add of the row.
 # Left out, the row stays; more often or elsewhere, it isn't the add the patch replaced.
 once-call Lapp/hushgram/extension/instagram/feed/CommentAboutButton;->aboutRow(Ljava/lang/Object;Ljava/lang/Object;)V in static (*Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;*)LX/*; pooled holding xar_info_row
+# The row opening a post's comments from Facebook ("18 comments from Facebook", the class whose
+# constructor loads ccp_information_row, #869), under Hide comments from Facebook: the same list
+# builder hands the list and the row to CommentFacebookRow.add in place of each of its three adds of
+# it on 457. Left out, the row stays; another count or elsewhere, it isn't the adds the patch replaced.
+once-call Lapp/hushgram/extension/instagram/feed/CommentFacebookRow;->add(Ljava/lang/Object;Ljava/lang/Object;)V in static (*Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;*)LX/*; sites 3 pooled holding xar_info_row
 # The download button on feed posts (#97) calls FeedDownloadButton.bind first thing in the Feed
 # view binder Hide the Repost button's view hide is in (0Bfq.A07 on 450's 385611438). No rule, for
 # the reason above: the binder is picked by resource IDs. DownloadVideoHookTest checks on every
@@ -2857,6 +3200,16 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentColor;->value(ILandroid/u
 # wrapper the tab bar inflates its buttons in off the main thread. Left out, the tab bar's dots and
 # counts stay red with Badges in the accent color on (#315). The util has one return.
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->apply(Landroid/content/Context;)V in static (Landroid/content/Context;)V holding Failed\sto\sapply\stheme\sto\sActivity\sbecause\stheme\sprovider\snot\sinitialized
+# Instagram's dark Compose color scheme is built once in a static initializer (05Pz on 386314286)
+# from the palettes' grays, a flag picking BasePrismColorsV2's or BasePrismColors' for each slot, so
+# Accent color hands each of its 50 reads of a dark gray to AccentTheme.darkSchemeSurface right after
+# the read. Left out, a live switch to dark after a light start leaves the Messages rows black under
+# the accent's page until the next start (#683). ComposeSurfacesTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->darkSchemeSurface(J)J in static ()V sites 50 holding Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_9:J Lcom/instagram/compose/core/theme/BasePrismColors;->BLACK:J Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_10:J Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_1300:J Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_1500:J
+# The light scheme's set-up (034y on 386314286) hands its 13 reads of the white page and the search
+# fields' gray to AccentTheme.lightSchemeSurface the same way. Left out, a live switch to light after a
+# dark start leaves the Messages rows white on the accent's light page until the next start (#683).
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->lightSchemeSurface(J)J in static ()V sites 13 holding Lcom/instagram/compose/core/theme/BasePrismColorsV2;->GRAY_0300:J Lcom/instagram/compose/core/theme/BasePrismColors;->GRAY_1:J Lcom/instagram/compose/core/theme/BasePrismColors;->WHITE:J Lcom/instagram/compose/core/theme/BasePrismColors;->WHITE_95_TRANSPARENT:J Lcom/instagram/compose/core/theme/BasePrismColors;->WHITE_70_TRANSPARENT:J
 # Home's newer header (MergedFeedsActionBar) reads the color it tints its heart and Create buttons
 # with through Context.getColor in its constructor, so Accent color hands that color to
 # AccentTheme.headerIcons right before the constructor keeps it, once. The header loads no strings
@@ -2917,6 +3270,14 @@ once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->reelButtons(Landr
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in static (Landroid/content/Context;LX/*;)I holding const:0x7f06038d
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;LX/*;)I holding const:0x7f06038b
 shared-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->secondaryButtonFill(Landroid/content/Context;I)I in instance (Landroid/content/Context;)Landroid/content/res/ColorStateList; holding const:0x7f06038b
+# Bloks screens (the profile's dashboard card among them) get each color from Instagram's server as a
+# hex color for a light screen under '$' and one for a dark screen under '#', and read it through one
+# static resolver (04W1.A00 on 386314286) that parses the one its theme asks for and logs "Error parsing
+# themed color" when the parse throws. Accent color hands the color parsed under '$' (0x24) to
+# AccentTheme.bloksLight and the one under '#' (0x23) to bloksDark right before each is returned. Left
+# out, the dashboard card keeps Instagram's gray text and blue (#8). BloksColorsTest checks every build.
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->bloksLight(I)I in static (LX/*;LX/*;I)I pooled holding Error\sparsing\sthemed\scolor const:0x24
+once-call Lapp/hushgram/extension/instagram/misc/AccentTheme;->bloksDark(I)I in static (LX/*;LX/*;I)I pooled holding Error\sparsing\sthemed\scolor const:0x23
 # Saved's filters along the top (All, Collections, Reels and the rest) are tabs made from
 # fixed_tabbar_button (0x7f0e0612 on 457) in one private ()V method (0LXK.A01 on 386314341), which
 # loads each tab's background (saved_tab_background) by id and gives it to the tab through a static
@@ -3134,6 +3495,61 @@ once-call Lapp/hushgram/extension/instagram/comment/CommentGifReply;->selecting(
 # still; twice or elsewhere, it isn't the hook the patch wrote. CommentPhotoHookTest checks where it
 # lands on the 454 fixture.
 once-call Lapp/hushgram/extension/instagram/comment/CommentGifPick;->picked(Ljava/lang/String;Ljava/lang/Object;)I in instance (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding comment_image_
+
+# Back closes the comment photo (#916): the photo viewer a comment's picture opens (0TRo.A01 on 457)
+# hands CommentPhotoBack itself and its activity's bottom sheet controller right before it asks for
+# the back dispatcher, and the controller's Back (04hD.A0t on 457, which IgFragmentActivity's
+# onBackPressed asks before the dispatcher) asks CommentPhotoBack first. Left out, Back closes the
+# comments under the photo again; twice or elsewhere, it isn't the hook the patch wrote.
+# CommentPhotoBackPatchTest checks where both land on each 457 build.
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->opened(Ljava/lang/Object;Ljava/lang/Object;)V in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0730 const:0x7f0b19b5
+start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoBack;->photoOver(Ljava/lang/Object;)Ljava/lang/Object; in instance ()Z holding LX/*;->onBackPressed()Z LX/*;->*(Landroidx/fragment/app/Fragment;LX/*;LX/*;)V LX/*;->*(LX/*;DJ)V
+
+# Zoom comment photos (#932) asks CommentPhotoZoom first in the same photo viewer's open method
+# (0Txp.A01 on 457's 386314286), with its activity and the photo's ImageUrl, and returns when the
+# photo opened in HushGram's viewer. Left out, a comment's photo opens in Instagram's overlay with
+# no zoom; twice, elsewhere or later in the method, it isn't the hook the patch wrote.
+# CommentPhotoZoomPatchTest checks where it lands on each 457 build.
+start-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0730 const:0x7f0b19b5
+once-call Lapp/hushgram/extension/instagram/comment/CommentPhotoZoom;->opening(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/app/Activity;*Lcom/instagram/common/typedurl/ImageUrl;*)V holding const:0x7f0e0730 const:0x7f0b19b5
+
+# Open comment GIFs full screen (#918) and Don't reply on comment tap (#917) go in both comment rows'
+# single taps (0EcE and 0Ecb on 457's 386314341), which share their strings and shape and are told
+# apart by the row fields they read (A0B on one row, A0O on the other, on every 457 build). The GIF
+# hook goes first in each, the reply hook once in each, right before the tap reads TAP_TO_REPLY. Left
+# out, a tap on a comment opens a reply with the switches on; twice or elsewhere, it isn't the hook
+# the patch wrote. CommentTapPatchesTest checks where both land on each 457 build.
+start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
+start-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentGifFullScreen;->tapped(Ljava/lang/Object;Ljava/lang/Object;Landroid/view/MotionEvent;)I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0B:Z
+once-call Lapp/hushgram/extension/instagram/comment/CommentTapReply;->skipReply()I in instance (Landroid/view/MotionEvent;)Z holding fb_comment_single_tap LX/*;->A0O:Z
+
+# Translate comments automatically (#920) hands the comment row to AutoTranslate first in the row's
+# render, the one instance method taking one object and answering one that asks whether to show See
+# translation and picks the comment's text by its translation state (0EC9.A0p on 386314341, 0EGz.A0p
+# on 385714286, 0EhK.A0p on 386314340). It loads the row's reply button name. Left out, nothing is
+# translated with the switch on; twice or elsewhere, it isn't the hook the patch wrote.
+# AutoTranslateCommentsPatchTest checks where it lands on each 457 build.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding row_comment_textview_reply_button
+# The same hook goes first in the render of each of the two headers that show a post's caption at
+# the top of its comments, the method that asks whether to show the caption's See translation
+# (0EBw.A0p and 0Mu2.A0p on 386314341, 0EFp.A0p and 0MwX.A0p on 385714286, 0Ega.A0p and 0MsW.A0p
+# on 386314340). The first loads the caption divider's name; the second holds a constant no other
+# method does. Left out, the caption isn't translated with the switch on.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding caption_divider
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; pooled holding caption_divider
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (LX/*;)LX/*; holding const:0x3d226120
+# The See translation link under a feed post's caption (06Es on 386314341, 06Ek on 386314286, 06Pw
+# on 386314340) gets an updateDrawState of its own that hands the link to the same hook first, then
+# draws it as its superclass does. The link's class loads its font's name and builds the event its
+# tap posts. Left out, a feed caption isn't translated with the switch on.
+start-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(Lcom/instagram/feed/media/Media;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
+once-call Lapp/hushgram/extension/instagram/comment/AutoTranslate;->shown(Ljava/lang/Object;)V in instance (Landroid/text/TextPaint;)V pooled class-holding sans-serif-medium LX/*;-><init>(Lcom/instagram/feed/media/Media;LX/*;LX/*;Ljava/lang/String;Ljava/lang/String;Z)V
 
 # Hide suggested people on profiles hands the action row's show flag for its inline row of
 # suggestions to ProfileSuggestions right after the read, and the person-plus button to it right
@@ -3457,12 +3873,45 @@ once-call Lapp/hushgram/extension/instagram/reels/SeenReels;->page(Ljava/util/Li
 shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
 shared-call Lapp/hushgram/extension/instagram/reels/SeenReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
 
+# Every reel filter keeps to the Reels tab's viewers by their module name, which a chat's viewer opened
+# as its Blend's shares (#982), so the viewer's analytics module hands ViewerChat.moduleBuilt the name
+# it built and its config right before keeping it, once, in the getModuleName that builds "clips_viewer_"
+# names and For you's homecoming one. ChatViewerModulesTest checks the hook.
+once-call Lapp/hushgram/extension/instagram/direct/ViewerChat;->moduleBuilt(Ljava/lang/String;Ljava/lang/Object;)V in instance ()Ljava/lang/String; pooled holding clips_viewer_ clips_viewer_homecoming_fyp
+
+# Hide AI-labeled reels, Hide reels by caption words and Hide reels by sound (#921) hand what the
+# data source takes in later to AiLabeledReels.added, CaptionWordReels.added and HiddenSounds.added,
+# in both methods, once each, as the filters above do. Left out, the matching reels of the tab's
+# first add and every later one stay. HideLiveReelsHookTest checks they hook the same add and insert.
+shared-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
+shared-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
+shared-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
+shared-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
+shared-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (Ljava/util/List;)V calling instance LX/*;->*(Lcom/instagram/common/session/UserSession;)Z class-holding ClipsStandaloneAdapterDataSource:insertItemsGranular addItemInternal()
+shared-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List; in instance (ILjava/util/List;)Z holding ClipsStandaloneAdapterDataSource:insertItemsGranular
+
 # Hide lives in Reels also asks about each item the Reels adapter inserts on its own (#566): its
 # insertItem and insertItemGranular (item, int)Z each hand the item to LiveReels.single first thing,
 # once, with the module name and size of the data source their field holds, and answer false for a
 # live. One rule per method, so a retarget that drops the hook from either fails here.
 once-call Lapp/hushgram/extension/instagram/reels/LiveReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
 once-call Lapp/hushgram/extension/instagram/reels/LiveReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+
+# Hide reels with few views asks about the same single inserts (#921), through LowViewReels.single,
+# once in each, ahead of the live hook when both are on. Left out, an old or little-liked reel the
+# adapter inserts on its own stays in the Reels tab.
+once-call Lapp/hushgram/extension/instagram/reels/LowViewReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/LowViewReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+
+# The AI label, caption word and sound filters ask about the same single inserts (#921), through
+# AiLabeledReels.single, CaptionWordReels.single and HiddenSounds.single, once each in each method.
+# Left out, a matching reel the adapter inserts on its own stays in the Reels tab.
+once-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/AiLabeledReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+once-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/CaptionWordReels;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
+once-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItem
+once-call Lapp/hushgram/extension/instagram/reels/HiddenSounds;->single(Ljava/lang/Object;Ljava/lang/String;I)I in instance (L*;I)Z holding ClipsStandaloneAdapterDataSource:insertItemGranular
 
 # Show a reel's exact time hands the Reels title and the list of its column's parts to
 # ReelPostTime.line just before the title makes that column (the one method loading the title's
@@ -3761,6 +4210,11 @@ once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in in
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in instance (Lcom/instagram/feed/media/Media;LX/*;Ljava/lang/String;Lkotlin/jvm/functions/Function0;I)V holding like_from_ufi ufi_like_clicked
 # On 455 the decider throws a plain RuntimeException where 454 built a NoWhenBranchMatchedException.
 once-call Lapp/hushgram/extension/instagram/feed/LikeAnimation;->allow(I)Z in static (Lcom/instagram/common/session/UserSession;LX/*;Ljava/lang/Integer;)Z sites 2 holding Ljava/lang/RuntimeException;-><init>()V LX/*;->*(Lcom/instagram/common/session/UserSession;)Z
+# A picture of yours in the heart's place (#937): the like factory (02j5.A00 on 457, the static method taking a
+# context and the animation that builds the heart and sizes it with setBounds) hands each heart it builds to
+# LikePicture.made right before each of its returns, so the picture covers those hearts and no other drawable of
+# their kind. Left out at one return, a heart built there keeps Instagram's own drawing.
+once-call Lapp/hushgram/extension/instagram/feed/LikePicture;->made(Ljava/lang/Object;)V in static (Landroid/content/Context;LX/*;)LX/*; sites returns holding Landroid/graphics/drawable/Drawable;->setBounds(IIII)V Landroid/util/TypedValue;->applyDimension(IFLandroid/util/DisplayMetrics;)F LX/*;->*(Landroid/content/Context;I)LX/*;
 # Show hidden like counts hands HiddenLikeCounts.hidden the poster's id and the post's hidden-count flag
 # first thing in the method every caller asks whether to hide a post's count (04fX.A06 on 452, asked by
 # the like rows below and by at least eight other callers, among them the Reels item config), the one
@@ -3981,6 +4435,11 @@ once-call Lapp/hushgram/extension/instagram/download/ProfilePictureHold;->flippe
 # ProfileRingTapHookTest checks the read and its register on every fixture. The flag was
 # 0x81172b00007a9f on 456.1.
 once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->storyFirst(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x81170500007b6a
+# The same tap then looks the account's story up in that store and asks it whether it has nothing
+# loaded (04ol.A0S, then 04ot.A1d, on 457's 386314341), and a yes shows the picture. For an account you
+# don't follow that's all the store holds, so the answer goes through ProfileRingTap.nothingLoaded,
+# right after the ask. Left out, those profiles' rings still open the picture with the switch on.
+once-call Lapp/hushgram/extension/instagram/download/ProfileRingTap;->nothingLoaded(I)Z in instance (Landroid/content/Context;Landroid/graphics/RectF;Landroid/view/View;LX/*;LX/*;LX/*;Lkotlin/jvm/functions/Function0;)V pooled holding tap_profile_pic user_profile_header const:0x81170500007b6a
 # Profile extras button (#234) hands ProfileExtras.bound the profile bar and its right row first thing
 # in the bar's bind (ProfileActionBar.A00 on 452, the same one method Hide the Threads button reads the
 # list in). The bar empties both rows on every bind, so the extension puts its button in again behind
@@ -4065,6 +4524,22 @@ once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipBackgroundFetch
 # nothing, so the rule names the framework's method alone. StopHeartbeatFixtureTest checks the call
 # comes first, on each declared build.
 single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->answerAccountFeatures()Landroid/os/Bundle; in hasFeatures
+# And it asks first thing in the photo scan scheduler (02vS.A04 on 457's arm64 build, 03dB.A04 on 340), the
+# instance method with no inputs Instagram runs each time you leave it, which queues MediaScannerJobService
+# ten minutes on and holds both its log messages, and in that job's onStartJob (#341). The job service's
+# onStartJob and onStopJob share a shape, so the job's rule names the framework's method alone.
+# StopHeartbeatFixtureTest checks both calls come first, on each declared build.
+start-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopGalleryScan()Z in instance ()V pooled holding Start\sscheduling\smedia\sscan max\sscans\sper\ssession\sreached:\s
+once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopGalleryScan()Z in instance ()V pooled holding Start\sscheduling\smedia\sscan max\sscans\sper\ssession\sreached:\s
+single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipGalleryScan()Z in onStartJob
+# And it asks first thing in the feed download scheduler (02vP.A00 on 457's arm64 build, 03cX.A00 on 340),
+# the static method handed its own class and the delay that Instagram runs each time you leave it, which
+# queues BackgroundPrefetchJobService and logs the delay, the job class and the standby bucket as it does,
+# and in that job's onStartJob (#341). StopHeartbeatFixtureTest checks both calls come first, on each
+# declared build.
+start-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopLeavePrefetch()Z in static (L*;J)V pooled holding scheduled_latency_ms job_class standby_bucket
+once-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->stopLeavePrefetch()Z in static (L*;J)V pooled holding scheduled_latency_ms job_class standby_bucket
+single-call Lapp/hushgram/extension/instagram/misc/Heartbeat;->skipLeavePrefetch()Z in onStartJob
 
 # Ghost mode from the inbox: GhostModeEntry.longPress() goes into the inbox header's static builder
 # (07OJ.A01 on 450's 385611438), right after the New message button's tap listener is stored in its
@@ -4132,6 +4607,25 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->keepPlaying
 # TapClock, so Keep playing can tell a tap on the play icon over a reel, which then pauses it (#554). Left out, that tap
 # keeps the reel playing like any other; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelTapAndVolume;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)V in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
+# The long press sheet's show (the (Context)V that asks for the reel's fragment host, reads the sheet's speed and
+# auto scroll values and stamps when it opened) asks LongPressButtons.show first and returns when the buttons took
+# over (#943). Left out, Instagram's sheet opens every time; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
+once-call Lapp/hushgram/extension/instagram/reels/LongPressButtons;->show(Ljava/lang/Object;Landroid/content/Context;)Z in instance (Landroid/content/Context;)V calling instance LX/*;->*(Landroid/content/Context;Landroidx/fragment/app/Fragment;)LX/*; holding LX/*;->*:Ljava/lang/Float; LX/*;->*:Ljava/lang/Integer; LX/*;->*:Ljava/lang/Long;
+# The reel touch listener's onLongPress (the GestureDetector listener whose touch loads end_scene_dismissal, 0Ijz on
+# 386314341) and each subclass's own (0Ikq's, which opens the sheet through its handlers before it calls the
+# listener's, and 01K8's and 01K9's, which call it and do more) ask ReelLongPress.stale first and return when the
+# gesture's finger already lifted or moved away (#992). Left out, a long press that lost its gesture's end opens the
+# sheet with no finger down; twice or elsewhere, it isn't the hook the patch wrote. ReelLongPressHookTest checks
+# where it lands on every 457 build.
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V calling instance LX/*;->*(Landroid/view/View;LX/*;LX/*;*)V class-holding end_scene_dismissal
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V calling instance LX/*;->*(Landroid/view/View;LX/*;LX/*;*)V class-holding end_scene_dismissal
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Ljava/util/Iterator;->next()Ljava/lang/Object; LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Ljava/util/Iterator;->next()Ljava/lang/Object; LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(LX/*;)V LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V holding Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(LX/*;)V LX/*;->onLongPress(Landroid/view/MotionEvent;)V
+start-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V lacking Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(*)V holding LX/*;->onLongPress(Landroid/view/MotionEvent;)V LX/*;->*()V
+once-call Lapp/hushgram/extension/instagram/reels/ReelLongPress;->stale(Ljava/lang/Object;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)V lacking Lcom/instagram/common/ui/widget/reboundviewpager/ReboundViewPager;->setScrollMode(*)V holding LX/*;->onLongPress(Landroid/view/MotionEvent;)V LX/*;->*()V
 # The volume half asks ReelTapAndVolume.keepMuted in the Reels controller's volume runnable (the run()V that traces
 # ClipsVideoPlayerController_onVolumeAdjustedByUser), right after the marker call and past the stream adjustment, so
 # the key still does its work. Left out, the switch does nothing; twice or elsewhere, it isn't the hook the patch wrote.
@@ -4181,6 +4675,21 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryReplyBox;->viewCreated(
 # over the story at a large font; twice or elsewhere, it isn't the call the patch wrote.
 # StoryButtonsRoomHookTest checks on the fixtures that the call sits right after the super call.
 once-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->resumed(Ljava/lang/Object;)V in instance ()V holding ReelViewerFragment.onResume
+# Move story controls off the story (#902) shows a story's header above its card. Instagram's rounded
+# card (RoundedCornerFrameLayout, whose dispatchDraw is final) draws its children into a node clipped
+# to its rounded box, so first thing in that dispatchDraw StoryButtonsRoom.drawStart answers whether
+# the card's header is up. For such a card the children draw once more into the strip above it,
+# stripDrawn clips the canvas to the card's box, the card draws itself again and cardDrawn puts the
+# canvas back. Left out, a header moved up off the card never shows; twice or elsewhere, it isn't the
+# call the patch wrote. StoryButtonsRoomHookTest checks the order on every build.
+single-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->drawStart(Ljava/lang/Object;Ljava/lang/Object;)I in dispatchDraw
+single-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->stripDrawn(Ljava/lang/Object;Ljava/lang/Object;I)I in dispatchDraw
+single-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->cardDrawn(Ljava/lang/Object;I)V in dispatchDraw
+# The story viewer never hands a touch above the card to the header, so every touch is offered to
+# StoryButtonsRoom.touch in IgFragmentActivity.dispatchTouchEvent, first or right after Tap to play's
+# TapClock. Left out, a tap on the name up above the card skips the story instead of opening the
+# profile.
+once-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->touch(Landroid/app/Activity;Landroid/view/MotionEvent;)Z in instance (Landroid/view/MotionEvent;)Z holding dispatchTouchEvent
 # Download any story tells StoryListHold the story viewer came back, once, right after
 # ReelViewerFragment's onResume hands on to its superclass's (#745). Left out, no viewer is known, so
 # the story runs on under the Download button's lists; twice or elsewhere, it isn't the call the patch
@@ -4188,12 +4697,13 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryButtonsRoom;->resumed(L
 once-call Lapp/hushgram/extension/instagram/stories/StoryListHold;->viewerShown(Ljava/lang/Object;)V in instance ()V holding ReelViewerFragment.onResume
 # Start reels with sound asks ReelSound.wanted() once, right after the Reels viewer's onCreate
 # (the one holding ClipsViewerFragment.onCreate) calls its super, and on a yes hands the viewer's
-# source to ReelSound.startWithSound() and tells ReelSound.opened() whether the sound was on, in
-# the same onCreate. The viewer's onPause asks ReelSound.pausing() first and ReelSound.paused()
-# once, and its onResume asks ReelSound.resuming() first, so a reel opened from Home puts the
-# sound back before the feed resumes (#342). Left out, reels open as Instagram's sound says.
+# source and config to ReelSound.startWithSound() (the config tells a chat's viewer, #986) and
+# tells ReelSound.opened() whether the sound was on, in the same onCreate. The viewer's onPause asks
+# ReelSound.pausing() first and ReelSound.paused() once, and its onResume asks ReelSound.resuming()
+# first, so a reel opened from Home puts the sound back before the feed resumes (#342). Left out,
+# reels open as Instagram's sound says.
 once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->wanted()I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
-once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->startWithSound(Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
+once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->startWithSound(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
 once-call Lapp/hushgram/extension/instagram/reels/ReelSound;->opened(Ljava/lang/Object;I)I in instance (Landroid/os/Bundle;)V holding ClipsViewerFragment.onCreate
 # 456 drops the PiP marker; the viewer's onPause also loads fragment_paused (06ZV.onPause on 386214574).
 start-call Lapp/hushgram/extension/instagram/reels/ReelSound;->pausing(Ljava/lang/Object;)I in instance ()V holding onOfflineViewerPaused\sfailed fragment_paused
@@ -4276,6 +4786,17 @@ once-call Lapp/hushgram/extension/instagram/ads/PlusUpsell;->hide()Z in static (
 start-call Lapp/hushgram/extension/instagram/stories/StorySwipeReply;->keepsSwipe()Z in instance ()Z calling instance Landroid/view/View;->requestFocus()Z class-holding fragment_paused ig4a-instagram-schema LX/*;->*:Landroid/widget/EditText;
 once-call Lapp/hushgram/extension/instagram/stories/StorySwipeReply;->keepsSwipe()Z in instance ()Z calling instance Landroid/view/View;->requestFocus()Z class-holding fragment_paused ig4a-instagram-schema LX/*;->*:Landroid/widget/EditText;
 once-call Lapp/hushgram/extension/instagram/stories/StorySwipeReply;->keepsSwipe()Z in instance (Landroid/view/MotionEvent;Landroid/view/MotionEvent;Ljava/lang/Object;FFZ)Z holding reelViewerListenerManager camera_entry_point
+# The story tap switches of Stop swipe up to reply (#887) ask StoryTaps.keepsForwardTap and keepsBackTap,
+# with the viewer and the tap's x and y, first thing in the story viewer's tap forward and tap back handlers,
+# its two instance (Float, Float)V methods loading tap_forward and tap_back (ReelViewerFragment.GYF and GY8
+# on 386314286), and a no returns before the tap is logged or moves anything. Left out, a tap on either side
+# moves to the story before or after whatever the switches say, and a tap in the middle never pauses; twice
+# or elsewhere, it isn't the guard the patch wrote. StoryTapsReader's two stubs, which the patch fills to call
+# the handlers, get no rule. StorySideTapsHookTest checks on the fixtures that each rule picks that one method.
+start-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsForwardTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_forward
+once-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsForwardTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_forward
+start-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_back
+once-call Lapp/hushgram/extension/instagram/stories/StoryTaps;->keepsBackTap(Ljava/lang/Object;Ljava/lang/Float;Ljava/lang/Float;)Z in instance (Ljava/lang/Float;Ljava/lang/Float;)V pooled holding tap_back
 # Start feed videos with sound asks FeedSound.startWithSound() once, in the feed video controller's video
 # start, the one instance (Media, x, y, z, int, int, int, boolean, boolean, boolean) void method of the class
 # that loads the volume key handler's crash string. On a yes the same hook turns the account's audio state on
@@ -4554,6 +5075,12 @@ once-call Lapp/hushgram/extension/instagram/reels/ReelFill;->wide(F)Z in instanc
 # a 9:16 reel at the top and the bottom; twice or elsewhere, it isn't the code the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelFill;->fitVideo()Z in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding SimpleVideoLayoutClipsComponent.onBind
 once-call Lapp/hushgram/extension/instagram/reels/ReelFill;->fitBox([Landroid/view/View;Ljava/lang/Integer;Ljava/lang/Integer;I)V in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding SimpleVideoLayoutClipsComponent.onBind
+# Hide the cover before a reel plays (#740): the same binder, right after it calls its holder's
+# setCoverPrioritized with whether the cover goes on top of the video, fetches the cover with the holder's
+# getImagePlaceHolder and hands it with that answer to ReelCover.bound, which hides a cover under its video.
+# Left out, the cover still shows until the video's first frame; twice or elsewhere, it isn't the code the
+# patch wrote.
+once-call Lapp/hushgram/extension/instagram/reels/ReelCover;->bound(Landroid/view/View;I)V in instance (Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; pooled holding SimpleVideoLayoutClipsComponent.onBind
 
 # Tap a feed video to pause it (#137) asks FeedTapPause.tapped first thing in the feed's tap handler,
 # the one instance (View, Media, five objects, int, boolean) void method that loads the handler's
@@ -4570,6 +5097,10 @@ start-call Lapp/hushgram/extension/instagram/feed/FeedTapPause;->tapped(Ljava/la
 once-call Lapp/hushgram/extension/instagram/feed/FeedTapPause;->tapped(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z in instance (Landroid/view/View;Lcom/instagram/feed/media/Media;L*;L*;L*;L*;L*;IZ)V holding FeedMediaTapHandlerV2-softError
 first-call Lapp/hushgram/extension/instagram/feed/FeedPlayerReader;->pause(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
 first-call Lapp/hushgram/extension/instagram/feed/FeedPlayerReader;->start(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
+# The reader's cover, which the patch fills with the playing item's holder's cover image (06v5.A0A's
+# 09ue.CNH on 457's 386314286), is how the paused icon finds the video's frame (#926). Left unfilled,
+# a tap still pauses but shows no icon.
+first-call Lapp/hushgram/extension/instagram/feed/FeedPlayerReader;->coverOf(Ljava/lang/Object;)Ljava/lang/Object; outside Lapp/hushgram/extension/
 # A press held past Instagram's hold delay skips that handler for its class's press entry, the one
 # instance (View, Media, two objects) void method there (00G1.A06 on 451's 385713073; on 453 it takes
 # the post's holder too, 01Bc.A05 on 385914283), which opens Reels. It asks FeedTapPause.pressed
@@ -4626,6 +5157,12 @@ once-call Lapp/hushgram/extension/instagram/feed/FeedHoldSpeed;->speedReset(Ljav
 once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->feed(Ljava/lang/Object;)V in instance (*)V pooled holding MainFeedAdapter:init
 start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)Lcom/instagram/user/model/User; holding LX/*;->*(LX/*;Lcom/instagram/user/model/User;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;Lcom/instagram/user/model/User;)V
 once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->blocked(Ljava/lang/Object;)V in instance (Ljava/lang/Object;)V calling static LX/*;->*(LX/*;LX/*;Z)Lcom/instagram/user/model/User; holding LX/*;->*(LX/*;Lcom/instagram/user/model/User;Ljava/lang/String;)V LX/*;->*(Lcom/instagram/common/session/UserSession;Lcom/instagram/user/model/User;)V
+# Skip the message after you block someone (#888): the message Instagram shows once a block is sent
+# asks BlockedPosts.skipsMessage first thing, with its kind, in the one static (Context, listener,
+# List, int) method that loads its icon, builds its text from the accounts and the kind, and loads a
+# string. Left out, the message always shows; twice or elsewhere, it isn't the hook the patch wrote.
+start-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->skipsMessage(I)Z in static (Landroid/content/Context;LX/*;Ljava/util/List;I)V calling static LX/*;->*(Landroid/content/Context;Ljava/util/List;I)Ljava/lang/String; holding Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable; Landroid/content/Context;->getString(I)Ljava/lang/String;
+once-call Lapp/hushgram/extension/instagram/feed/BlockedPosts;->skipsMessage(I)Z in static (Landroid/content/Context;LX/*;Ljava/util/List;I)V calling static LX/*;->*(Landroid/content/Context;Ljava/util/List;I)Ljava/lang/String; holding Landroid/content/Context;->getDrawable(I)Landroid/graphics/drawable/Drawable; Landroid/content/Context;->getString(I)Ljava/lang/String;
 # On 451 a tap can reach Reels without the handler (the video's overlays, a server-sent tap), and
 # every way in ends in the feed's one Reels launcher, the instance (View, entry point, two objects,
 # Media, state, List, boolean, boolean) void method holding the contextual feed's profile argument
@@ -4656,6 +5193,12 @@ first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->view(Ljava/la
 first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->sheet(Ljava/lang/Object;)Ljava/util/Map; outside Lapp/hushgram/extension/
 first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->scrubberSheet(Ljava/lang/Object;)Ljava/util/Map; outside Lapp/hushgram/extension/
 first-call Lapp/hushgram/extension/instagram/feed/FeedSeekReader;->seekTo(Ljava/lang/Object;IZ)Z outside Lapp/hushgram/extension/
+# Hide Instagram's countdown (#788) passes the boolean of MediaActionsView.setShouldShowCountdownTimer,
+# the overlay's one instance (boolean) setter that keeps a feed video's countdown_timer gone unless
+# it's true, through FeedSeekBar.countdown first thing, which can turn a show into a hide. Left out,
+# the switch leaves Instagram's countdown under the bar's time; twice or elsewhere, it isn't the call
+# the patch wrote. FeedCountdownHookTest checks it lands first on the 457 fixture.
+single-call Lapp/hushgram/extension/instagram/feed/FeedSeekBar;->countdown(I)Z in setShouldShowCountdownTimer
 # Auto scroll in Home (#660): the feed video player (07jT on 454's 386014758, the class holding its
 # persistent cover report) hands itself and the count to FeedAutoScroll.looped first thing in Foo,
 # its one instance (int) void method, which IgVideoPlayerImpl calls on its listener when a video
@@ -4715,6 +5258,11 @@ single-call Lapp/hushgram/extension/instagram/feed/FeedDoubleTapSkip;->doubleTap
 # patch wrote. HideCommentEmojiRowPatchTest checks the call, its register and the branch on all
 # the three 452 builds.
 once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z holding replying_to_bar group_mention_banner
+# 457 can draw the same strip with Compose (#850): the composable handed that List checks isEmpty
+# and calls the strip only when it isn't, and the hook answers that check too. It is the one method
+# loading the two group keys below on all four 457 builds (0Dgg.A00 on 386314341, 0Dj5.A00 on
+# 386314286, 0Dxv.A00 on 386314340); left out, a Compose sheet keeps the strip.
+once-call Lapp/hushgram/extension/instagram/feed/CommentEmojiRow;->hidesRow(I)Z in static (*IIIZZZ)V holding const:0xbce8260f const:0x4b900793
 # Hide GIFs in comments (#511) asks CommentGifs before the comment row builder does anything, the one
 # method loading both keys below (LX/0JCn.A00 on 454's 386014758): hiding, then dropsComment with the
 # raw comment's GIF, its media's GIF and its words, answering null for no row. keptGif takes the GIF the
@@ -4770,6 +5318,22 @@ once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/l
 # One sticker style below it (0Su2.A06 on 452, 0RVs.A06 on 57.79) measures its placeholder and its
 # last line the same way, so that measure gets the hook too and the line keeps the width it's drawn at.
 once-call Lapp/hushgram/extension/instagram/stories/StoryEmoji;->drawing(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; in instance (Landroid/text/Spannable;Lkotlin/jvm/functions/Function1;)L*; holding Landroid/text/StaticLayout$Builder;->obtain(Ljava/lang/CharSequence;IILandroid/text/TextPaint;I)Landroid/text/StaticLayout$Builder; Landroid/text/StaticLayout$Builder;->setAlignment(Landroid/text/Layout$Alignment;)Landroid/text/StaticLayout$Builder; LX/*;->*(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; LX/*;->*(Landroid/text/StaticLayout;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)LX/*;
+# iOS look for shared posts (#968). The story composer's sizing method (0TYA.A01 on 457's 386314341,
+# the static one holding its Media width error) loads 0.8, a feed post card's share of the story's
+# width, and hands it to SharedPostLook.cardWidth right after, so the card is drawn as wide as iOS
+# draws it. Left out, the card keeps Instagram's width; twice or elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cardWidth(F)F in static (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Lcom/instagram/common/session/UserSession;Lcom/instagram/feed/media/Media;*)LX/*; pooled holding Media\swidth\smust\sbe\sgreater\sthan\szero const:0x3f4ccccd
+# The shared post's sticker (0H7a on 386314341), the drawable whose constructor takes the post's
+# ImageUrl and ellipsizes its name, hands its card's corner radius to SharedPostLook.cornerRadius
+# before keeping it, and the name's TextPaint to SharedPostLook.namePaint right after making it fake
+# bold. Left out, the corners and the name stay Instagram's.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cornerRadius(F)F in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->namePaint(Landroid/graphics/Paint;)V in instance (Landroid/content/Context;Landroid/graphics/drawable/Drawable;Landroid/graphics/drawable/Drawable;Landroid/text/Layout;Lcom/instagram/common/session/UserSession;Lcom/instagram/common/typedurl/ImageUrl;*)V holding Landroid/text/TextUtils;->ellipsize(Ljava/lang/CharSequence;Landroid/text/TextPaint;FLandroid/text/TextUtils$TruncateAt;)Ljava/lang/CharSequence;
+# Its draw, the (Canvas) void method holding profilePicBitmap that asks the picture's paint for its
+# shader (its private sibling 0H7a.A04 holds the string too but asks no paint for a shader), hands
+# SharedPostLook.cardShadow the canvas, card and picture right before each of the four styles that
+# draw the card flat draws it. The style with Instagram's own shadow draws the card once more, unhooked.
+once-call Lapp/hushgram/extension/instagram/stories/SharedPostLook;->cardShadow(Landroid/graphics/Canvas;Landroid/graphics/Path;Landroid/graphics/Paint;)V in instance (Landroid/graphics/Canvas;)V calling instance Landroid/graphics/Paint;->getShader()Landroid/graphics/Shader; sites 4 pooled holding profilePicBitmap
 
 # Feed Subscribe has a native eligibility branch inside the header, without a Subscribe view id.
 once-call Lapp/hushgram/extension/instagram/feed/FeedFollowButton;->showSubscribe(I)Z holding null\scannot\sbe\scast\sto\snon-null\stype\sinstagram.features.feed.ui.rows.mediaheader.domain.uicontract.MediaHeaderUiState
@@ -4835,6 +5399,11 @@ start-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption
 once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption()Z in instance (L*;)L*; holding is_reels_caption_expanded Landroid/text/TextUtils;->concat([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
 start-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption()Z in instance (L*;)L*; holding is_reels_caption_expanded :
 once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->hideReelCaption()Z in instance (L*;)L*; holding is_reels_caption_expanded :
+# Caption at the top of reel comments (#893): the one parser of a comments sheet's arguments, the static
+# method taking a Bundle that reads is_reels_viewer and show_caption_as_comment, hands those arguments to
+# HideCaptions.captionAsComment right after its read of the caption key, and its answer replaces
+# Instagram's. Left out, a reel's comments never start with the caption; elsewhere, it isn't the hook the patch wrote.
+once-call Lapp/hushgram/extension/instagram/feed/HideCaptions;->captionAsComment(Landroid/os/BaseBundle;)I in static (Landroid/os/Bundle;)L*; pooled holding show_caption_as_comment is_reels_viewer
 # Expand captions asks CaptionLength.maxLines for the line count right before the feed caption's
 # builder cuts the caption with ExpandingTextView's trim helper (#771). The builder is the static
 # method taking a Context, the caption's props and a SearchContext and answering a
@@ -4867,6 +5436,14 @@ once-call Lapp/hushgram/extension/instagram/feed/CaptionLength;->reelCaptionOpen
 # paused reel keeps the screen on; twice or elsewhere, it isn't the hook the patch wrote.
 once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->keepAwake(Landroid/view/Window;I)V in instance (Z)V holding const:0x80 Landroid/app/Activity;->getWindow()Landroid/view/Window; Landroid/view/Window;->clearFlags(I)V
 once-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->started(Ljava/lang/Object;)V in static (L*;Ljava/lang/String;ZZ)V holding IgVideoPlayerImpl.playInternal\splayAfterSeek:\s
+# The player's own wake locks (#973) are made by ReelScreenSleep.newWakeLock in place of
+# PowerManager.newWakeLock, on the same registers: in IgVideoPlayerImpl's constructor and the
+# runnable of its that makes the lock again (each loading its lock tag), and in the (boolean) method
+# of the wake lock manager its Groot player makes (ExoPlayer's WakeLockManager). Left out, a paused
+# reel's screen lock keeps the screen on; left beside the call, the lock is made twice.
+sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance (Landroid/content/Context;Lcom/instagram/common/session/UserSession;LX/*;LX/*;Ljava/lang/String;)V holding VideoPlayerImpl:IgVideoPlayerlockTag
+sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance ()V holding VideoPlayerImpl:IgVideoPlayerlockTag
+sole-call Lapp/hushgram/extension/instagram/reels/ReelScreenSleep;->newWakeLock(Landroid/os/PowerManager;ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; replacing Landroid/os/PowerManager;->newWakeLock(ILjava/lang/String;)Landroid/os/PowerManager$WakeLock; in instance (Z)V holding WakeLockManager PowerManager\sis\snull,\stherefore\snot\screating\sthe\sWakeLock.
 #
 # Copy links from chat buttons (#852): the maker of a held message's menu model (09YM.invoke on
 # 386215122, the one method reading card buttons around xma_long_press_action) hands its card row list and the message
@@ -4894,3 +5471,11 @@ start-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Lan
 once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;)Z in instance ()Ljava/lang/Object; calling instance LX/*;->*(Landroid/app/Activity;Landroid/view/View;*)V pooled holding more_action_sheet
 start-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;)Z in instance (Landroid/view/View;)V calling instance LX/*;->*(Landroid/app/Activity;Landroid/view/View;*)V pooled holding more_action_sheet
 once-call Lapp/hushgram/extension/instagram/direct/ChatButtonLinks;->picked(Landroid/app/Activity;Ljava/lang/Object;Ljava/lang/String;)Z in instance (Landroid/view/View;)V calling instance LX/*;->*(Landroid/app/Activity;Landroid/view/View;*)V pooled holding more_action_sheet
+# Swipe through saved reels hands SavedReels.opening() the fragment first in the factory every feed
+# post's Reels viewer is built by, and has SavedReels.opened() answer right before each of its
+# returns, where a viewer opened from the saved feed comes back as the Saved reels tab's (#983).
+# Not first, the fragment's register is already written over; left out at a return, a reel from
+# All posts or a collection still swipes into reels Instagram picks.
+start-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
+once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opening(Ljava/lang/Object;)V in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; pooled holding homecoming_all homecoming_friends
+once-call Lapp/hushgram/extension/instagram/reels/SavedReels;->opened(Ljava/lang/Object;)Ljava/lang/Object; in static (Landroidx/fragment/app/Fragment;*Lcom/instagram/clips/intf/ClipsViewerSource;*)LX/*; sites returns pooled holding homecoming_all homecoming_friends

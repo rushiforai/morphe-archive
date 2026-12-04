@@ -13,8 +13,13 @@ final class GlassTopTabs {
 
     private static final float TABS_WEIGHT = 1000f;
     private static final float HEADER_TABS_HEIGHT_DP = 8f;
+    // Tablets show the tabs inside the app bar row, so no header space or top padding is needed.
+    private static final float TABLET_HEADER_TABS_HEIGHT_DP = 0f;
+    // Reddit's tablet tab bar leaves the label 12dp; 8dp more fits the glass label.
+    private static final float TABLET_TAB_BAR_EXTRA_DP = 8f;
     private static final float CAPSULE_GAP_DP = 8f;
     private static final float CAPSULE_INNER_PADDING_DP = 4f;
+    private static final float TABLET_TABS_MAX_WIDTH_DP = 420f;
 
     private static final Map<Object, WeakReference<BelowWrapper>> BELOW_WRAPPERS =
             Collections.synchronizedMap(new WeakHashMap<>());
@@ -68,9 +73,7 @@ final class GlassTopTabs {
     }
 
     static boolean isTabsActive() {
-        return GlassSearch.isSettingEnabled()
-                && hooksApplied
-                && !GlassSearch.isTablet(GlassSearch.getActivity());
+        return GlassSearch.isSettingEnabled() && hooksApplied;
     }
 
     static boolean isCapsuleActive() {
@@ -158,7 +161,16 @@ final class GlassTopTabs {
                 weightModifier = weight;
             }
             int widthPercent = BinocularsMods.getInt("glass_top_tabs_width");
-            float extraDp = widthPercent >= 100 ? 0f : tabsAreaDp() * (100 - widthPercent) / 200f;
+            float extraDp;
+            if (onTablet()) {
+                float density = GlassNavPatch.getDensity();
+                float railDp = GlassNavPatch.railWidthPx > 0f ? GlassNavPatch.railWidthPx / density : 96f;
+                float areaDp = Resources.getSystem().getDisplayMetrics().widthPixels / density - railDp;
+                float targetDp = TABLET_TABS_MAX_WIDTH_DP * Math.min(widthPercent, 100) / 100f;
+                extraDp = Math.max(0f, (areaDp - targetDp) / 2f);
+            } else {
+                extraDp = widthPercent >= 100 ? 0f : tabsAreaDp() * (100 - widthPercent) / 200f;
+            }
             float gap = (GlassSearch.CIRCLE_EXTRA_DP / 2f) + CAPSULE_GAP_DP + extraDp;
             Object outerPadded = GlassNavPatch.padding(weight, gap, 0f, gap, 0f, 0);
             Object withCapsule = GlassBlur.drawWithContent(outerPadded, TABS_DRAW);
@@ -178,7 +190,18 @@ final class GlassTopTabs {
 
     static float headerTabsHeight(float original) {
         try {
-            return isTabsActive() ? HEADER_TABS_HEIGHT_DP : original;
+            if (!isTabsActive()) {
+                return original;
+            }
+            return onTablet() ? TABLET_HEADER_TABS_HEIGHT_DP : HEADER_TABS_HEIGHT_DP;
+        } catch (Throwable ignored) {
+            return original;
+        }
+    }
+
+    static float tabBarHeight(float original) {
+        try {
+            return isTabsActive() && onTablet() ? original + TABLET_TAB_BAR_EXTRA_DP : original;
         } catch (Throwable ignored) {
             return original;
         }
@@ -227,6 +250,10 @@ final class GlassTopTabs {
         float top = (height - rectHeight) / 2f;
         float radius = rectHeight / 2f;
         GlassSearch.drawGlassCapsule(scope, 0f, top, width, rectHeight, radius);
+    }
+
+    private static boolean onTablet() {
+        return GlassSearch.isTablet(GlassSearch.getActivity());
     }
 
     private static float tabsAreaDp() {

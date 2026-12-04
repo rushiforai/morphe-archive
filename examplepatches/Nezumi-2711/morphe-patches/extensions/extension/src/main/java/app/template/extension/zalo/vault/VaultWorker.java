@@ -13,7 +13,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -108,13 +110,13 @@ final class VaultWorker {
     private static void drainIncoming() {
         Context context = VaultServices.context();
         if (context == null) return;
-        Set<String> excluded = VaultConfig.excluded(context);
+        Map<String, VaultConfig.Override> overrides = VaultConfig.overrides(context);
         int groupLimit = VaultConfig.groupLimit(context);
         long now = System.currentTimeMillis();
         ZVault.Media media;
         while ((media = INCOMING.poll()) != null) {
             try {
-                if (!eligible(context, media.owner, excluded, groupLimit)) continue;
+                if (!eligible(context, media.owner, overrides, groupLimit)) continue;
                 VaultStore.Item item = new VaultStore.Item();
                 item.owner = media.owner;
                 item.gid = media.gid;
@@ -130,21 +132,55 @@ final class VaultWorker {
         }
     }
 
-    /** Not excluded, not an Official Account, not a group above the member limit. */
-    static boolean eligible(Context context, String owner, Set<String> excluded, int groupLimit) {
-        if (VaultConfig.isExcluded(excluded, owner)) return false;
+    /**
+     * Whether media of {@code owner} is backed up: an {@link VaultConfig#EXCLUDE} override never is, an
+     * {@link VaultConfig#INCLUDE} override always is (also above the group limit), otherwise
+     * {@link #backedUpByDefault}. Official Accounts are always skipped, overrides included.
+     */
+    static boolean eligible(Context context, String owner, Map<String, VaultConfig.Override> overrides, int groupLimit) {
+        String mode = VaultConfig.overrideMode(overrides, owner);
+        if (VaultConfig.EXCLUDE.equals(mode)) return false;
+        if (!owner.startsWith("group_") && OfficialAccounts.isOfficialAccount(context, owner)) return false;
+        if (VaultConfig.INCLUDE.equals(mode)) return true;
+        return backedUpByDefault(context, owner, groupLimit);
+    }
+
+    /** Without an override: every conversation except OA and groups above the member limit. */
+    static boolean backedUpByDefault(Context context, String owner, int groupLimit) {
         if (owner.startsWith("group_")) {
-            int members;
-            try {
-                members = ZVaultBridge.groupMemberCount(owner);
-            } catch (RuntimeException | LinkageError failure) {
-                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "group size unavailable", failure);
-                members = -1;
-            }
+            int members = groupMembers(owner);
             // Unknown size (group not cached yet) is backed up rather than silently dropped.
             return members < 0 || members <= groupLimit;
         }
         return !OfficialAccounts.isOfficialAccount(context, owner);
+    }
+
+    /** Member count of a group conversation, -1 when unknown. May hit SQLite. */
+    static int groupMembers(String owner) {
+        try {
+            return ZVaultBridge.groupMemberCount(owner);
+        } catch (RuntimeException | LinkageError failure) {
+            NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "group size unavailable", failure);
+            return -1;
+        }
+    }
+
+    /**
+     * After a per-conversation change: when the conversation is no longer backed up, drops its waiting
+     * queue items right away (anything already uploaded stays in the vault). Worker thread.
+     */
+    static void purgeIfIneligible(String owner) {
+        VaultServices.WORKER.execute(() -> {
+            try {
+                Context context = VaultServices.context();
+                if (context == null || owner == null) return;
+                if (eligible(context, owner, VaultConfig.overrides(context), VaultConfig.groupLimit(context))) return;
+                int dropped = VaultServices.store().deleteUnfinished(owner);
+                if (dropped > 0) NezumiLog.i(Patch.CHAT_FILE_KEEPER, TAG, "dropped " + dropped + " queued item(s) of an excluded conversation");
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.swallowedOnce(Patch.CHAT_FILE_KEEPER, TAG, "queue purge failed", failure);
+            }
+        });
     }
 
     /** From Zalo's download tracker: the queued item's file is now on disk. */
@@ -196,8 +232,21 @@ final class VaultWorker {
         }
         boolean wifi = VaultServices.onWifi(context);
         boolean wifiOnly = VaultConfig.wifiOnly(context);
+        Map<String, VaultConfig.Override> overrides = VaultConfig.overrides(context);
+        int groupLimit = VaultConfig.groupLimit(context);
+        Map<String, Boolean> eligibleOwners = new HashMap<>();
         for (VaultStore.Item item : store.due(now, 50)) {
             if (IN_FLIGHT.contains(item.key())) continue;
+            // Settings may have changed since it was queued (override, group limit, group size).
+            Boolean allowed = eligibleOwners.get(item.owner);
+            if (allowed == null) {
+                allowed = eligible(context, item.owner, overrides, groupLimit);
+                eligibleOwners.put(item.owner, allowed);
+            }
+            if (!allowed) {
+                store.delete(item);
+                continue;
+            }
             if (!wifi && wifiOnly && !escalated(item, now)) continue;
             try {
                 process(context, store, item, now);

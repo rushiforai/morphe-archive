@@ -141,44 +141,48 @@ fun main(args: Array<String>) {
     }
     check(abiErrors.isEmpty()) { abiErrors.joinToString("\n") }
     // Quest Completer: Discord's User-Agent interceptor lets a Windows desktop agent through, and only that.
-    val interceptors = dex.dexEntryNames.flatMap { name ->
-        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Ldd/b;" }
+    if ("--some" !in args.drop(1)) {
+        val interceptors = dex.dexEntryNames.flatMap { name ->
+            dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Ldd/b;" }
+        }
+        check(interceptors.size == 1) { "Expected one User-Agent interceptor" }
+        val intercept = interceptors.single().methods.single { it.name == "a" && it.returnType == "Lb80/n0;" }.implementation!!
+        val interceptCode = intercept.instructions.toList()
+        val agentStrings = interceptCode.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        check("User-Agent" in agentStrings &&
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/" in agentStrings) { "Desktop agent guard missing" }
+        check(interceptCode[18].opcode == Opcode.RETURN_OBJECT && interceptCode[19].opcode == Opcode.NOP)
+        // Discord's own code after the guard still forces Discord-Android on every other request.
+        check(interceptCode.drop(20).any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+            ref.definingClass == "Lim/c;" && (ref.name == "q" || ref.name == "l") } == true })
     }
-    check(interceptors.size == 1) { "Expected one User-Agent interceptor" }
-    val intercept = interceptors.single().methods.single { it.name == "a" && it.returnType == "Lb80/n0;" }.implementation!!
-    val interceptCode = intercept.instructions.toList()
-    val agentStrings = interceptCode.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-    check("User-Agent" in agentStrings &&
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) discord/" in agentStrings) { "Desktop agent guard missing" }
-    check(interceptCode[18].opcode == Opcode.RETURN_OBJECT && interceptCode[19].opcode == Opcode.NOP)
-    // Discord's own code after the guard still forces Discord-Android on every other request.
-    check(interceptCode.drop(20).any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-        ref.definingClass == "Lim/c;" && (ref.name == "q" || ref.name == "l") } == true })
     val fileModules = dex.dexEntryNames.flatMap { name ->
         dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lcom/discord/file_manager/FileModule;" }
     }
     check(fileModules.size == 1) { "Expected one FileModule definition" }
     val bridge = fileModules.single().methods.single { it.name == "getSize" }
     val bridgeRefs = bridge.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference }
-    val bridgeInstructions = bridge.implementation!!.instructions.toList()
-    val prefixGuard = bridgeInstructions.indexOfFirst {
-        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
-            ref.definingClass == "Ljava/lang/String;" && ref.name == "startsWith"
-        } == true
+    if ("--some" !in args.drop(1)) {
+        val bridgeInstructions = bridge.implementation!!.instructions.toList()
+        val prefixGuard = bridgeInstructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                ref.definingClass == "Ljava/lang/String;" && ref.name == "startsWith"
+            } == true
+        }
+        val dispatchCall = bridgeInstructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == "Lapp/bettercord/extension/VoiceProcessor;"
+        }
+        check(prefixGuard >= 0 && prefixGuard < dispatchCall) { "Ordinary getSize calls must bypass extension linkage" }
+        check(bridgeInstructions.subList(prefixGuard + 1, dispatchCall).any { it.opcode == Opcode.IF_EQZ })
+        check(bridgeRefs.filterIsInstance<MethodReference>().any {
+            it.definingClass == "Lapp/bettercord/extension/VoiceProcessor;" && it.name == "dispatch"
+        }) { "Native conversion dispatch missing from getSize" }
+        val processors = dex.dexEntryNames.flatMap { name ->
+            dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lapp/bettercord/extension/VoiceProcessor;" }
+        }
+        check(processors.size == 1) { "Expected one native conversion extension" }
+        check(processors.single().methods.any { it.name == "dispatch" })
     }
-    val dispatchCall = bridgeInstructions.indexOfFirst {
-        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == "Lapp/bettercord/extension/VoiceProcessor;"
-    }
-    check(prefixGuard >= 0 && prefixGuard < dispatchCall) { "Ordinary getSize calls must bypass extension linkage" }
-    check(bridgeInstructions.subList(prefixGuard + 1, dispatchCall).any { it.opcode == Opcode.IF_EQZ })
-    check(bridgeRefs.filterIsInstance<MethodReference>().any {
-        it.definingClass == "Lapp/bettercord/extension/VoiceProcessor;" && it.name == "dispatch"
-    }) { "Native conversion dispatch missing from getSize" }
-    val processors = dex.dexEntryNames.flatMap { name ->
-        dex.getEntry(name)!!.dexFile.classes.filter { it.type == "Lapp/bettercord/extension/VoiceProcessor;" }
-    }
-    check(processors.size == 1) { "Expected one native conversion extension" }
-    check(processors.single().methods.any { it.name == "dispatch" })
     val promises = dex.dexEntryNames.sumOf { name ->
         dex.getEntry(name)!!.dexFile.classes.count { it.type == "Lcom/facebook/react/bridge/Promise;" }
     }
@@ -213,7 +217,8 @@ fun main(args: Array<String>) {
     ZipFile(apk).use { zip -> checkPackaging(zip, some) }
     checkManifest(apk)
     // Every Bettercord extension the .mpp carries made it into the APK's DEX.
-    for (pkg in listOf("audio", "chat", "diag", "emoji", "extension", "font", "i18n", "media", "monet"))
+    val requiredPkgs = if (some) listOf("diag", "i18n") else listOf("audio", "chat", "diag", "emoji", "extension", "font", "i18n", "media", "monet")
+    for (pkg in requiredPkgs)
         check(allClasses.keys.any { it.startsWith("Lapp/bettercord/$pkg/") }) { "No app.bettercord.$pkg classes in the APK" }
     if ("signed" in args.drop(1)) {
         val verification = ApkVerifier.Builder(apk).setMinCheckedPlatformVersion(26).build().verify()

@@ -456,7 +456,7 @@
   },
   "PageCache": {
     "owner": "snapshot",
-    "java_sha256": "8b5330f7cee472d05fe62e1b219eda4f227966e16c367765166c6ab946c62292",
+    "java_sha256": "7c4e36ceb41dbf2c350988c7448285ee489dda30a680f33b6912cf1d42e8774c",
     "smali_sha256": "95ea89532f780b3c78150ab92aa23ff92f68558bc55c7751e649134c6667738c"
   },
   "PageRules": {

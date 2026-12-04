@@ -1,0 +1,433 @@
+{
+  "schema_version": 1,
+  "analysis_date": "2026-12-02",
+  "kind": "read_only_consumer_audit",
+  "package": "ru.yandex.weatherplugin",
+  "version_name": "26.11.32",
+  "version_code": 260110032,
+  "original_apk_sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+  "audited_final_apk_sha256": "9614ec413a1bd0d40822333cb8a237835b1cfceeeb7b55b408215f710a4521e2",
+  "static_validation_status": "static_pass_unchanged",
+  "runtime_release_status": "blocked_pending_differential_diagnosis",
+  "cause_established": false,
+  "runtime_observation": {
+    "workflow_run_id": 46959818238,
+    "comparison": {
+      "original_classification": "process_survived_60_seconds",
+      "patched_classification": "process_survived_60_seconds",
+      "same_launch_classification": true,
+      "both_processes_survived_60_seconds": true,
+      "same_foreground_components": false,
+      "original_foreground_components": [
+        "ru.yandex.weatherplugin/.newui.container.ContainerActivity"
+      ],
+      "patched_foreground_components": [
+        "ru.yandex.weatherplugin/.ui.common.activity.SplashActivity"
+      ],
+      "original_ui": {
+        "classification": "captured",
+        "node_count": 16,
+        "label_count": 9,
+        "label_categories": [
+          "accept_or_agree",
+          "continue_or_start",
+          "location_permission",
+          "permission_choice",
+          "privacy_or_terms"
+        ],
+        "weather_nodes_present": true,
+        "system_permission_nodes_present": false,
+        "arbitrary_text_exported": false
+      },
+      "patched_ui": {
+        "classification": "dump_unreadable",
+        "timeout": false
+      },
+      "functional_readiness_established": false,
+      "scope": "Original and patched launch observations in the same emulator; UI categories are hints, not proof of working forecast screens or ad suppression."
+    },
+    "original_apk_sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+    "patched_apk_sha256": "a9538d820742c6c4b6586f0fb7b9d429a5cb55f7eed90f3649a665c2ee1e9f90",
+    "selected_patches": [
+      "Disable AppsFlyer",
+      "Disable analytics libraries",
+      "Spoof VPN status",
+      "Spoof VPN telemetry field",
+      "Disable Yandex Weather ads",
+      "Fix Yandex credential permission conflict"
+    ],
+    "preparation_source_commit": "0abbcd2bbfcdd1c7f0beee019f7158c335d4185c",
+    "bundle_source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+    "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+    "scope": "Existing workflow observation only; no new APK launch, rebuild or re-signing performed for this audit. Runtime variant uses an ephemeral CI signer, distinct from the private static build."
+  },
+  "serialized_method_validation": {
+    "kind": "serialized_beta3_DexBacked_method_comparison",
+    "date": "2026-12-02",
+    "result": "pass",
+    "android_runtime": false,
+    "methods": [
+      {
+        "descriptor": "Ltq;->isEnabled()Z",
+        "instruction_count": 29,
+        "expected_canonical_sha256": "e676bac9cee6c6687910e722a5e8da14685a9dd5cc6c15ccac268d69610cc1ce",
+        "actual_canonical_sha256": "e676bac9cee6c6687910e722a5e8da14685a9dd5cc6c15ccac268d69610cc1ce",
+        "exact_canonical_match": true
+      },
+      {
+        "descriptor": "Lsq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+        "instruction_count": 32,
+        "expected_canonical_sha256": "b0789ae221c1cd08284c9e272a661a8d01be498d9fc445cc537d7f9cf92bd1df",
+        "actual_canonical_sha256": "b0789ae221c1cd08284c9e272a661a8d01be498d9fc445cc537d7f9cf92bd1df",
+        "exact_canonical_match": true
+      },
+      {
+        "descriptor": "Lcd8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+        "instruction_count": 20,
+        "expected_canonical_sha256": "d4fc21e0c74df4229af195b69d2c512a43fa4d1d0b8ff42b405665e6f4170657",
+        "actual_canonical_sha256": "d4fc21e0c74df4229af195b69d2c512a43fa4d1d0b8ff42b405665e6f4170657",
+        "exact_canonical_match": true
+      }
+    ],
+    "patched_apk_sha256": "9614ec413a1bd0d40822333cb8a237835b1cfceeeb7b55b408215f710a4521e2",
+    "patched_apk_file": "ru.yandex.weatherplugin-26.11.32-beta3.apk",
+    "toolchain": {
+      "kotlin": "2.4.10",
+      "morphe_patcher": "1.15.1",
+      "smali": "d92701d947"
+    }
+  },
+  "findings": [
+    {
+      "id": "config_getter_preserved",
+      "verdict": "excluded_for_changed_instructions",
+      "claim": "Both native mutations preserve the call to Ltq.c and its null-config path; they do not bypass configuration initialization or convert a null native config to an enabled config.",
+      "evidence": [
+        "native_sync_gate",
+        "native_async_gate",
+        "native_config_getter"
+      ]
+    },
+    {
+      "id": "skipped_session_getter_side_effects",
+      "verdict": "excluded_for_concrete_session_value_path",
+      "claim": "The skipped session chain ends in an already constructed Lmll state holder. Its getValue performs AtomicReferenceFieldUpdater.get and null-sentinel conversion only; it has no initialization, mutation, callback, flow emission or suspension.",
+      "evidence": [
+        "native_sync_gate",
+        "native_async_gate",
+        "session_constructor",
+        "session_readonly_wrapper",
+        "session_readonly_constructor",
+        "state_factory",
+        "state_value_getter"
+      ]
+    },
+    {
+      "id": "gate_returns_unfinished_coroutine",
+      "verdict": "excluded_for_three_mutated_methods",
+      "claim": "Native sync returns Boolean false; the suspend lambda returns boxed Boolean false through its existing terminal return. Web mapper returns the existing AdsDisabled singleton. None substitutes a coroutine-suspended marker or removes a callback registration/resumption.",
+      "evidence": [
+        "native_sync_gate",
+        "native_async_gate",
+        "webmap_mapper",
+        "webmap_disabled_initializer"
+      ]
+    },
+    {
+      "id": "false_native_result_has_no_completion",
+      "verdict": "excluded_for_traced_ad_load_consumers",
+      "claim": "AdManager h/i false branches return existing Kotlin Result.failure wrappers. Their callers propagate/catch the failure normally; AdsState sets its state to Lxv$b and returns. There is no ad request or retry-delay call on those false branches.",
+      "evidence": [
+        "ad_load_primary",
+        "ad_load_fallback",
+        "ad_load_combined",
+        "ad_load_public",
+        "ad_load_coroutine",
+        "ad_state_coroutine"
+      ]
+    },
+    {
+      "id": "false_gate_skips_ad_view_unlock",
+      "verdict": "excluded_for_traced_view_lifecycle",
+      "claim": "Lwv also calls the async predicate before the view mutex: false makes AdsState publish Lxv$b and then wait for the view. However Luv.a composes AndroidView with the Lqv factory without branching on that state; Lqv creates Lxr and unlocks the mutex. Lrv update and the layout handle Lxv$b on an already created view. The later AdManager async gate runs after the view mutex has been acquired/released. The sole direct DEX consumer of the sync gate stored in Ldw.d calls it only in Lxv$c state. Thus the changed Boolean does not itself remove the factory/unlock operation in the traced Compose path.",
+      "evidence": [
+        "placeholder_gate",
+        "ad_state_coroutine",
+        "ad_view_composition",
+        "ad_view_factory",
+        "ad_view_update",
+        "ad_view_layout_gate_consumer",
+        "ad_gate_boolean_combination"
+      ]
+    },
+    {
+      "id": "null_web_config_blocks_subscription",
+      "verdict": "excluded_for_traced_typed_config_path",
+      "claim": "The null-to-AdsDisabled change preserves the synchronous initial conversion, state construction and launched source-flow subscription in Lkf8.C0. Mapping and emission remain in Lnd8/Lmd8$a. The only direct typed reader found is Lkbf, which reads the current value and inserts hide_ads=1; it does not await a nonnull value or an ad-loaded callback. Constant mapped values may suppress redundant StateFlow emissions, but no such wait was found on this typed path.",
+      "evidence": [
+        "webmap_mapper",
+        "webmap_disabled_initializer",
+        "webmap_config_getter",
+        "config_flow_factory",
+        "config_flow_subscription",
+        "config_flow_mapping_emit",
+        "config_flow_state_emit",
+        "webmap_consumer"
+      ]
+    },
+    {
+      "id": "startup_latch_identified",
+      "verdict": "barrier_identified_not_runtime_stack_proven",
+      "claim": "Splash navigation waits for the application startup StateFlow in Lwgl$a before startActivity. A ready marker Lr7m in Lp7m calls Lroe.a/Lak1.a to set it true after earlier task groups. This is a separate state holder from AdsState. The observed 60-second Splash screen does not by itself prove which suspend point or task is pending.",
+      "evidence": [
+        "splash_navigation",
+        "splash_startup_wait",
+        "splash_start_activity",
+        "startup_latch_setter",
+        "startup_latch_wrapper",
+        "startup_task_iterator",
+        "application_startup_task_registration",
+        "startup_first_group",
+        "startup_second_group"
+      ]
+    }
+  ],
+  "resource_name_check": {
+    "resource_id": "0x7f1306bc",
+    "original_name": "space_design_fav_сancel",
+    "rebuilt_name": "string_0x7f1306bc",
+    "source_dex_files": 4,
+    "exact_name_utf8_occurrences": 0,
+    "ascii_spelling_utf8_occurrences": 0,
+    "space_design_fav_prefix_utf8_occurrences": 0,
+    "name_instruction_references": 0,
+    "Resources_getIdentifier_callers": 35,
+    "conclusion": "No literal name reference or direct literal-to-getIdentifier lookup was found. A computed or externally supplied name is not excluded. No causal link to Splash is established."
+  },
+  "limits": [
+    "Static reasoning excludes the enumerated mechanisms in the inspected bytecode; it does not certify the advertising patch or the six-patch combination at runtime.",
+    "No device coroutine dump, pending-task trace or differential APK launch was produced by this audit. Root cause remains unestablished.",
+    "The complete DI/provider graph, reflection, native code and externally supplied resource names are not proven unreachable.",
+    "Lov may evaluate its fallback lazy after the primary gate becomes false. The fallback factory constructs another Ltq or null; the constructor only validates/stores dependencies. This audit does not claim the entire dependency-provider graph is free of side effects.",
+    "The runtime package was prepared from bundle source31284 and reused by the later workflow; its SHA and provenance above distinguish it from the independently serialized private final APK."
+  ],
+  "scanner": {
+    "name": "WeatherMethods",
+    "canonical_format": "method descriptor, access/register/instruction count, instruction indices/opcodes/registers/literals/references/targets, try/handler instruction boundaries",
+    "source_sha256": "b059d80aa40376d8c550f3d523a8419f376e2a998cfd7596b773c37abf36a99e"
+  },
+  "method_evidence": {
+    "native_sync_gate": {
+      "method": "Ltq;->isEnabled()Z",
+      "dex": "classes3.dex",
+      "canonical_sha256": "934015fc7320ecbd9e9dde7b2bf9f1c8c4a75e2f91109d703ed5bdb7700bdde8"
+    },
+    "native_async_gate": {
+      "method": "Lsq;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "65bfddc781fadb845cc38b3f3af6af15c5f6e750782d6dce1f2bb2babcd508f1"
+    },
+    "native_config_getter": {
+      "method": "Ltq;->c()Lew;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "649926b6bc9785d6099ad60f577553b3f5e3d665f5cedd71de3cce04e67224eb"
+    },
+    "native_constructor": {
+      "method": "Ltq;-><init>(Lp5d;Lvr;Lpa8;Lgv;)V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "e73820cc7bfeca89a58412f9ad82d0f9f17fe32a43f4e6cf570de7912c132850"
+    },
+    "session_constructor": {
+      "method": "Lsaj;-><init>()V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "73eb3123600eaeb8e4b921c19039185d7a02a04388ffee912c756b7939a83959"
+    },
+    "session_readonly_wrapper": {
+      "method": "Lh07;->b(Ltoe;)Lsnh;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "f181487d80ee06ffcffef64632d664b4bfe5dcc0829d31c7021abcb0e40f0028"
+    },
+    "session_readonly_constructor": {
+      "method": "Lsnh;-><init>(Ltoe;Lejl;)V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "78e349968cf459574095b8315318c635158ba87c4d0501a1d11049bf12e277b2"
+    },
+    "state_factory": {
+      "method": "Lnll;->a(Ljava/lang/Object;)Lmll;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "96b013d4ad0157457094b4ba6a016e12d5a2af9963a83cf94e3e7deefd293430"
+    },
+    "state_value_getter": {
+      "method": "Lmll;->getValue()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "77466abf0b497fd1c207db0c299fdcdfd231179f81792fee54e95de0e1dba76e"
+    },
+    "ad_load_primary": {
+      "method": "Lmr;->h(Lxr;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "35c6f3b77e2f3c3ab849efeecb3fc6d3698cfbf3601f6380d9fde28635860958"
+    },
+    "ad_load_fallback": {
+      "method": "Lmr;->i(Lxr;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "28ff0cf3414d1f9d33acb655f509c9ec38a4e4196a16ce97d15903581bbd4243"
+    },
+    "ad_load_combined": {
+      "method": "Lmr;->a(Lmr;Lxr;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "f5529417a37a8ededd34207cee163b810cc9252e4cd71fd88e496850be40e915"
+    },
+    "ad_load_public": {
+      "method": "Lmr;->e(Lxr;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "07c36c446a33a1eb59e7ea468121fbcdb9be8c4387f38bbf4d731a7fffeb7d83"
+    },
+    "ad_load_coroutine": {
+      "method": "Lfr$a;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "31471727fecae5dabee98df57d6d8cfc6c1275caa8b994eca09c00e8d9761cc6"
+    },
+    "ad_state_coroutine": {
+      "method": "Ldw$a;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "2716d4d63930a6c13f33f81d23aba4ccf0e3c657502c40ffe8bc2a70b5dee19f"
+    },
+    "ad_state_constructor": {
+      "method": "Ldw;-><init>(Lvv;Ldzn;Lwv;Lov;)V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "79a09847c364e450870a85be702ae802840643666251a89064396c89caf02d47"
+    },
+    "placeholder_gate": {
+      "method": "Lwv;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "5b3bec6853e1c8555b652a9728a03eaaf9027f491d06c6d679d2ba3f53db33ea"
+    },
+    "ad_view_composition": {
+      "method": "Luv;->a(Landroidx/compose/ui/d;Landroidx/compose/ui/d;Ldw;Lc79;Lc79;Lr79;Landroidx/compose/runtime/a;II)V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "234f931c30066077d35dd43c4f30451bb16f13abca80e862fd40de553b6f885e"
+    },
+    "ad_view_update": {
+      "method": "Lrv;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "00c14f63422ee08b882109346b311cb55c6d0aa3d81f6bef2b4d8d4dabf96a4b"
+    },
+    "ad_view_factory": {
+      "method": "Lqv;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "a2ed5faa9bc036a209641e8cc80383143079d9fc0dbcd0dec3eb19d7fec77430"
+    },
+    "ad_view_layout_gate_consumer": {
+      "method": "Luv$a;->c(Lnod;Ljava/util/List;J)Llod;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "73b73df2d5d28f4609613919a79fd8a087f3c27066b8a0d3ceab2c2a0d075d43"
+    },
+    "ad_gate_boolean_combination": {
+      "method": "Lov;->invoke()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "5350e5c4e80bd8641c8c906ddaf34d38f96d3cc9d7a0a649674bdbf17cfbb930"
+    },
+    "ad_gate_fallback_lazy": {
+      "method": "Lmv;->invoke()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "0eaf6b4bf4d7ce5956e46e5cb15c1ec7d5499d1a4a18f0ed64bebe447d1ac147"
+    },
+    "ad_gate_primary_lazy": {
+      "method": "Llv;->invoke()Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "0cd8d35edb981bb35e2306be26bd68a8345b0b47954a98084221309752a4a813"
+    },
+    "webmap_mapper": {
+      "method": "Lcd8;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "d339ef344e68bc4f67f4d03e446dc20239c4ed7ddb7a7c72dc807479c5b0232b"
+    },
+    "webmap_disabled_initializer": {
+      "method": "Lyv$a;-><clinit>()V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "dfa43b4e5e72a474823e06d9634ca15da006a8bb559e8435e2fa14fedca08718"
+    },
+    "webmap_enabled_initializer": {
+      "method": "Lyv$b;-><init>(I)V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "db3281088c03bf4632a577b584cb8f127b4f1255c3f513cbd80c3f76e9a58042"
+    },
+    "webmap_config_getter": {
+      "method": "Lkf8;->l()Lsnh;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "5fe9f336e842ae616330e8f9f5777b9103038db1ca332767851e13d24a9e28e8"
+    },
+    "config_flow_factory": {
+      "method": "Lkf8;->C0(Lzg;Ln79;)Lsnh;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "abcd424b9349dcebb1cc07430d0dff93f17dcc9b566e36bbd32f372f5f6a55a9"
+    },
+    "config_flow_subscription": {
+      "method": "Lmd8;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "73815081b2be7207c285fac3412abf71335d633b584de357f8f87eaeed1cfd9f"
+    },
+    "config_flow_mapping_emit": {
+      "method": "Lnd8;->emit(Ljava/lang/Object;Lww4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "d417db3162a133148fba2371e0a570ee677cea5b29b970d21b6beafe52edffbf"
+    },
+    "config_flow_state_emit": {
+      "method": "Lmd8$a;->emit(Ljava/lang/Object;Lww4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "5dd81ee871c6d302ea2e98f68e1fce6e3a850c49e5e734ccf64c69addfac68df"
+    },
+    "webmap_consumer": {
+      "method": "Lkbf;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "eea853bbcc305d71ed46c24f5cb47eceb5dbd98e3a43db48f3faf18d5b239bf4"
+    },
+    "splash_navigation": {
+      "method": "Lru/yandex/weatherplugin/ui/common/activity/SplashActivity$a;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "canonical_sha256": "a702936994e8bf1c60e25b6e95f8daa5d6d2fbd0762337239fedfb7512eb2aac"
+    },
+    "splash_startup_wait": {
+      "method": "Lwgl$a;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "canonical_sha256": "722899f31a5c470dfc78a123501e8934d1e7a1a2a69f6553c1f8aa9683cb872b"
+    },
+    "splash_start_activity": {
+      "method": "Lwgl$a$a;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes4.dex",
+      "canonical_sha256": "780b04d6d2600f02034f1ba5315218ddde170936b44b61248cc3191d22893441"
+    },
+    "startup_latch_setter": {
+      "method": "Lak1;->a()V",
+      "dex": "classes.dex",
+      "canonical_sha256": "ebdec54b9da66a26b0bd05d7a82f9214ff3418d248f7f0e6242e7668adf2d24b"
+    },
+    "startup_latch_wrapper": {
+      "method": "Lroe;->a()V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "7e9f264e019d2e00cfa4912d1a47184cdc7f70431e38f986911506f9a6433929"
+    },
+    "startup_task_iterator": {
+      "method": "Lp7m;->a(Lp7m;Ll7m;Lzw4;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "6f0eec11b2ec0e9c89a833e31b7c0b3b70c5daf540ab8e1080c0caed568f2bc2"
+    },
+    "application_startup_task_registration": {
+      "method": "Lru/yandex/weatherplugin/WeatherApplication;->onCreate()V",
+      "dex": "classes3.dex",
+      "canonical_sha256": "0965dd46776cc201f7f869ba2e49e6770940974afbfebbc29ace2d330dcf8627"
+    },
+    "startup_first_group": {
+      "method": "Lsaf;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "37f38ea06ad3c815951f6e5399e3e46fb181bb52ebe4c87e0a16dc88232be49a"
+    },
+    "startup_second_group": {
+      "method": "Lrzn;->invoke(Ljava/lang/Object;)Ljava/lang/Object;",
+      "dex": "classes3.dex",
+      "canonical_sha256": "6bb54e70eaa6c93aa5ea2f8a47592b319eb197bf316821a21719a2c75efee302"
+    }
+  },
+  "full_private_report_sha256": "6c74630f3a743decb6a9756d621627d309dbde34f1b12588cac63c3d1f86c42d",
+  "public_scope": "Compact report: exact method identities and canonical hashes; canonical disassembly and private workspace paths omitted."
+}

@@ -68,7 +68,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -198,7 +199,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -496,7 +498,7 @@
     },
     {
       "name": "Gboard Default (Gradient) Listening Bar",
-      "description": "Paints Gboard's own Rambler listening bar with the GLIF colour wheel instead of the flat theme accent: blue, purple, pink, red, orange, yellow, green, teal and blue, faded at both ends. The bar keeps Gboard's own geometry, fade and visibility. Owns the bar exclusively: turn off Rambler Waveform Animation first.",
+      "description": "Paints Gboard's own Rambler listening bar with the GLIF colour wheel instead of the flat theme accent: blue, purple, pink, red, orange, yellow, green, teal and blue, faded at both ends. The bar keeps Gboard's own geometry, fade and visibility. Falls back to the GLIF gradient whenever Rambler Waveform Animation is not drawing, including when both are selected.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -573,7 +575,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -719,7 +722,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -731,7 +735,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -743,7 +748,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -769,7 +775,8 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -781,19 +788,21 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
     },
     {
       "name": "Rambler Waveform Animation",
-      "description": "Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Owns the bar exclusively: turn off Gboard Default (Gradient) Listening Bar first. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. Takes precedence over Gboard Default (Gradient) Listening Bar: when both are selected the Hex animation paints the bar, and the GLIF gradient draws whenever the animation is not drawing. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": false,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a"
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.1.1022711984-beta-arm64-v8a"
         ]
       },
       "options": []
@@ -1256,6 +1265,78 @@
       "name": "iOS flick layout",
       "description": "Changes the Japanese 12-key keyboard to the layout of iOS with \"flick only\" enabled: 123, ABC and あいう keys and the globe key on the left, and backspace, space and a two-row enter key on the right.",
       "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Clean clipboard links",
+      "description": "Remove common tracking parameters from links when copied, including YouTube's si value and website utm_ tags. Turn it off in Gboard Patches → Clipboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Hide Long-Press Accents",
+      "description": "隱藏拉丁字母長按彈窗中的重音變體，同時保留符號、編輯快捷鍵與非拉丁鍵盤\nHide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Long-Press Editing Shortcuts",
+      "description": "在英文 QWERTY 與注音鍵盤加入全選、復原、複製、剪下、貼上與重做長按快捷鍵\nAdd Select all, Undo, Copy, Cut, Paste, and Redo long-press shortcuts to English QWERTY and Zhuyin.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Samsung Spacebar Gestures",
+      "description": "在空白鍵手勢中加入 Samsung 風格操作：左右滑動切換語言、長按移動游標，並可隱藏語言切換鍵。\nEnable Samsung-style spacebar gestures: swipe left/right to switch languages, long-press to move the cursor, and optionally hide the language switch key.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Simple Calculator",
+      "description": "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-beta-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Swipe Right to Undo",
+      "description": "向右滑動以還原上一次滑動刪除的文字。\nSwipe right after deleting to put the words back, using Gboard's own undo.",
+      "use": true,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [

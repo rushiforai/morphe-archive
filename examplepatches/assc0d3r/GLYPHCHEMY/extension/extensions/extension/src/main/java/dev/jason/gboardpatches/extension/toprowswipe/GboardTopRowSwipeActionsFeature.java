@@ -34,8 +34,8 @@ import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotAction
 import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeSlotActions.ShowSlotEditorAction;
 
 /**
- * Dedicated second-level settings screen for managing Custom Top Row groups and actions.
- * Keeps the main Custom Top Row settings screen compact while letting users filter actions
+ * Dedicated second-level settings screen for managing Snippets & Scripts groups and actions.
+ * Keeps the main Snippets & Scripts settings screen compact while letting users filter actions
  * by group, add/edit/delete actions inside a group, and reorder groups or per-group actions.
  */
 public final class GboardTopRowSwipeActionsFeature

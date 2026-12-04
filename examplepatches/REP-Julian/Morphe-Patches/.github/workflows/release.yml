@@ -117,38 +117,111 @@ jobs:
           test -f "$MPP"
           unzip -l "$MPP" | grep -q "classes.dex"
 
-      - name: Update patches-bundle.json
+      - name: Update patches-bundle.json & CHANGELOG.md
         if: steps.meta.outputs.should_release == 'true' && steps.meta.outputs.is_tag_push == 'false'
         env:
           NEW_VER: ${{ steps.meta.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
           python3 - << 'PY'
-          import json, os
+          import json, os, re, subprocess
           from datetime import datetime, timezone
 
           ver = os.environ["NEW_VER"]
           repo = os.environ["REPO"]
-          with open("patches-list.json", "r", encoding="utf-8") as f:
-              plist = json.load(f)
+          now = datetime.now(timezone.utc)
+          date_str = now.strftime("%Y-%m-%d")
 
-          apps = []
-          for p in plist.get("patches", []):
-              for cp in p.get("compatiblePackages", []):
-                  name = cp.get("name") or cp.get("packageName")
-                  if name and name not in apps:
-                      apps.append(name)
+          tags = subprocess.check_output(["git", "tag", "--sort=-v:refname"], text=True).splitlines()
+          prev_tag = next((t for t in tags if re.match(r"^v\d+\.\d+\.\d+$", t) and t != f"v{ver}"), "")
+          rev_range = f"{prev_tag}..HEAD" if prev_tag else "HEAD~1..HEAD"
+
+          raw = subprocess.check_output(
+              ["git", "log", rev_range, "--no-merges", "--pretty=format:%H|%h|%s"],
+              text=True,
+          ).splitlines()
+
+          feats, fixes, perfs, others = [], [], [], []
+          pat = re.compile(r"^(feat|fix|perf|refactor|bump|chore|docs|ci)(?:\(([^)]+)\))?:\s*(.+)$", re.I)
+
+          for line in raw:
+              if not line.strip():
+                  continue
+              full_h, short_h, subj = line.split("|", 2)
+              if "[skip ci]" in subj or subj.startswith("chore(release)"):
+                  continue
+              link = f"([{short_h}](https://github.com/{repo}/commit/{full_h}))"
+              m = pat.match(subj)
+              if m:
+                  ctype, scope, desc = m.group(1).lower(), m.group(2), m.group(3)
+                  if not scope:
+                      files = subprocess.check_output(
+                          ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", full_h],
+                          text=True,
+                      ).lower()
+                      for key, label in [
+                          ("minimilitia", "mini-militia"),
+                          ("theyarecoming", "they-are-coming"),
+                          ("undeadslayer", "undead-slayer"),
+                          ("xphero", "xp-hero"),
+                          ("lastextract", "last-extract"),
+                          ("punchhero", "punch-hero"),
+                      ]:
+                          if key in files:
+                              scope = label
+                              break
+                      if not scope:
+                          fm = re.search(r"patches/src/main/kotlin/app/(?:morphe|lopikss)/patches/([^/]+)/", files)
+                          if fm and fm.group(1) != "shared":
+                              scope = fm.group(1)
+                  bullet = f"* **{scope}:** {desc} {link}" if scope else f"* {desc} {link}"
+                  if ctype == "feat":
+                      feats.append(bullet)
+                  elif ctype == "fix":
+                      fixes.append(bullet)
+                  elif ctype in ("perf", "refactor", "bump"):
+                      perfs.append(bullet)
+                  else:
+                      others.append(bullet)
+              else:
+                  others.append(f"* {subj} {link}")
+
+          compare = f"https://github.com/{repo}/compare/{prev_tag}...v{ver}" if prev_tag else f"https://github.com/{repo}/releases/tag/v{ver}"
+          sections = [f"## [{ver}]({compare}) ({date_str})"]
+          if feats:
+              sections.append("### ✨ New Features\n\n" + "\n".join(feats))
+          if fixes:
+              sections.append("### 🐛 Bug Fixes\n\n" + "\n".join(fixes))
+          if perfs:
+              sections.append("### 🔧 Improvements\n\n" + "\n".join(perfs))
+          if others and not (feats or fixes or perfs):
+              sections.append("### 📦 Changes\n\n" + "\n".join(others))
+
+          notes = "\n\n".join(sections)
+
+          with open(".release-notes.md", "w", encoding="utf-8") as f:
+              f.write(notes + "\n")
 
           bundle = {
-              "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": f"Consolidated Morphe patches v{ver} ({', '.join(apps)})",
+              "created_at": now.strftime("%Y-%m-%dT%H:%M:%S"),
+              "description": notes,
               "download_url": f"https://github.com/{repo}/releases/download/v{ver}/patches-{ver}.mpp",
               "signature_download_url": "",
               "version": ver,
           }
           with open("patches-bundle.json", "w", encoding="utf-8") as f:
-              json.dump(bundle, f, indent=2)
+              json.dump(bundle, f, indent=2, ensure_ascii=False)
               f.write("\n")
+
+          cl_path = "CHANGELOG.md"
+          existing = open(cl_path, "r", encoding="utf-8").read() if os.path.exists(cl_path) else "# Changelog\n"
+          if existing.startswith("# Changelog"):
+              body = existing[len("# Changelog"):].lstrip("\r\n")
+              updated_cl = f"# Changelog\n\n{notes}\n\n{body}" if body else f"# Changelog\n\n{notes}\n"
+          else:
+              updated_cl = f"# Changelog\n\n{notes}\n\n{existing}"
+          with open(cl_path, "w", encoding="utf-8") as f:
+              f.write(updated_cl)
           PY
 
       - name: Commit & Tag as Bot
@@ -156,7 +229,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gradle.properties patches-list.json patches-bundle.json
+          git add gradle.properties patches-list.json patches-bundle.json CHANGELOG.md
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): v${{ steps.meta.outputs.version }} [skip ci]"
             git push origin HEAD:main
@@ -170,6 +243,6 @@ jobs:
         with:
           tag_name: v${{ steps.meta.outputs.version }}
           name: v${{ steps.meta.outputs.version }}
-          generate_release_notes: true
+          body_path: .release-notes.md
           files: |
             patches/build/libs/patches-${{ steps.meta.outputs.version }}.mpp

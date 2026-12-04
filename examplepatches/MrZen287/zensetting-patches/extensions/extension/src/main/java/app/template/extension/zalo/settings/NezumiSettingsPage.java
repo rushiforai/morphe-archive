@@ -348,30 +348,58 @@ public final class NezumiSettingsPage {
             View recordings = ZaloUi.row(context, vietnamese ? "Bản ghi cuộc gọi" : "Call recordings",
                 ZaloUi.zdsIcon(context, "call", darkMode), true, darkMode, null);
             recordings.setOnClickListener(view -> showRecordingSettings(context, darkMode, vietnamese));
-            list.addView(recordings);
+            LinearLayout recordingGroup = new LinearLayout(context);
+            recordingGroup.setOrientation(LinearLayout.VERTICAL);
+            recordingGroup.addView(recordings);
+            LinearLayout inlineRecordings = new LinearLayout(context);
+            inlineRecordings.setOrientation(LinearLayout.VERTICAL);
+            inlineRecordings.setVisibility(View.GONE);
+            addRecordingSettings(inlineRecordings, context, darkMode, vietnamese);
+            recordingGroup.addView(inlineRecordings);
+            recordingGroup.setTag("zen-call-settings");
+            list.addView(recordingGroup);
         }
 
-        if (NezumiLog.hasApplied(Patch.RICH_TEXT_FORMATTING) || NezumiLog.hasApplied(Patch.CUSTOM_APP_ICON)) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Thử nghiệm" : "Experiments", darkMode);
-            if (NezumiLog.hasApplied(Patch.RICH_TEXT_FORMATTING)) {
-                ZaloUi.toggleRow(list, context, vietnamese ? "Thanh định dạng văn bản" : "Text formatting toolbar",
-                    "edit_text", prefs.getBoolean(NezumiPrefs.RICH_TEXT, true), darkMode,
-                    (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.RICH_TEXT, checked).apply());
-            }
-            if (NezumiLog.hasApplied(Patch.CUSTOM_APP_ICON)) {
-                list.addView(app.template.extension.zalo.appearance.AppIconPage.settingsRow(context, darkMode, vietnamese));
-            }
-        }
-
-        if (NezumiLog.hasApplied(Patch.LIQUID_GLASS_NAVIGATION_BAR)) {
+        boolean hasGlassSettings = NezumiLog.hasApplied(Patch.LIQUID_GLASS_NAVIGATION_BAR);
+        boolean hasAppIcon = NezumiLog.hasApplied(Patch.CUSTOM_APP_ICON);
+        boolean hasMentionAll = "installed".equals(app.template.extension.zalo.chat.MuteMentionAll.installedMarker());
+        if (hasGlassSettings || hasAppIcon || hasMentionAll
+                || (features & (FEATURE_CONVERSATION_FOLDERS | FEATURE_CUSTOM_FONT | FEATURE_AVATAR_COMET
+                    | FEATURE_CALL_BACKGROUND)) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Giao diện" : "Appearance", darkMode);
+        }
+        if (hasGlassSettings) {
             LinearLayout effects = new LinearLayout(context);
             effects.setOrientation(LinearLayout.VERTICAL);
-            ZaloUi.toggleRow(list, context, vietnamese ? "Giao diện Zalo mặc định" : "Default Zalo appearance",
+            View stockRow = ZaloUi.toggleRow(list, context, vietnamese ? "Giao diện Zalo mặc định" : "Default Zalo appearance",
                 "grid_view", originalStockAppearance, darkMode, (button, checked) -> {
-                    prefs.edit().putBoolean(NezumiPrefs.STOCK_APPEARANCE, checked).apply();
+                    if (checked) {
+                        NezumiPrefs.enableStockAppearance(context);
+                        page.dismiss();
+                        return;
+                    }
+                    prefs.edit().putBoolean(NezumiPrefs.STOCK_APPEARANCE, false).apply();
                     effects.setVisibility(checked ? View.GONE : View.VISIBLE);
                 });
+            TextView stockTitle = ZaloUi.rowTitle(stockRow);
+            String stockDescription = vietnamese
+                ? "Khôi phục giao diện gốc và tắt các tính năng có công tắc. Các tính năng luôn bật vẫn hoạt động."
+                : "Restore Zalo's original appearance and turn off features with switches. Always-on features stay active.";
+            android.text.SpannableStringBuilder stockCopy =
+                new android.text.SpannableStringBuilder(stockTitle.getText()).append("\n");
+            int descriptionStart = stockCopy.length();
+            stockCopy.append(stockDescription);
+            stockCopy.setSpan(new android.text.style.RelativeSizeSpan(.8f), descriptionStart, stockCopy.length(), 0);
+            stockCopy.setSpan(new android.text.style.ForegroundColorSpan(ZaloUi.secondaryText(darkMode)),
+                descriptionStart, stockCopy.length(), 0);
+            stockTitle.setSingleLine(false);
+            stockTitle.setText(stockCopy);
+            int verticalPadding = Math.round(10 * context.getResources().getDisplayMetrics().density);
+            stockTitle.setPaddingRelative(0, verticalPadding, 0, verticalPadding);
+            stockTitle.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            View stockContent = (View) stockTitle.getParent();
+            stockContent.setMinimumHeight(stockContent.getLayoutParams().height);
+            stockContent.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
             list.addView(effects);
             effects.setVisibility(originalStockAppearance ? View.GONE : View.VISIBLE);
             boolean blur = prefs.getBoolean(NezumiPrefs.SOFT_BLUR, true);
@@ -383,6 +411,18 @@ public final class NezumiSettingsPage {
                 NezumiPrefs.LIQUID_GLASS_TABS, NezumiPrefs.LIQUID_GLASS_MESSAGES};
             android.widget.CompoundButton[] toggles = new android.widget.CompoundButton[keys.length];
             boolean[] syncingModes = {false};
+            modes[1] = appearanceToggle(effects, context, "Zen mập mờ", "magic_stick", blur, darkMode,
+                (button, checked) -> {
+                    if (syncingModes[0]) return;
+                    SharedPreferences.Editor edit = prefs.edit().putBoolean(NezumiPrefs.SOFT_BLUR, checked);
+                    if (checked) edit.putBoolean(NezumiPrefs.LIQUID_GLASS_ENABLED, false);
+                    edit.apply();
+                    syncingModes[0] = true;
+                    if (checked) modes[0].setChecked(false);
+                    setAppearanceOptions(options, modes[0].isChecked(), prefs, keys, toggles);
+                    syncingModes[0] = false;
+                    liquidGlassChanged[0] = true;
+                });
             modes[0] = appearanceToggle(effects, context, "Liquid Glass", "magic_stick", glass, darkMode,
                 (button, checked) -> {
                     if (syncingModes[0]) return;
@@ -421,28 +461,97 @@ public final class NezumiSettingsPage {
                 app.template.extension.zalo.navigation.LiquidGlassDialog.show(context, darkMode, vietnamese, () -> {}));
             options.addView(customize);
             effects.addView(options);
-            modes[1] = appearanceToggle(effects, context, vietnamese ? "Blur nhẹ" : "Soft blur", "magic_stick", blur, darkMode,
-                (button, checked) -> {
-                    if (syncingModes[0]) return;
-                    SharedPreferences.Editor edit = prefs.edit().putBoolean(NezumiPrefs.SOFT_BLUR, checked);
-                    if (checked) edit.putBoolean(NezumiPrefs.LIQUID_GLASS_ENABLED, false);
-                    edit.apply();
-                    syncingModes[0] = true;
-                    if (checked) modes[0].setChecked(false);
-                    setAppearanceOptions(options, modes[0].isChecked(), prefs, keys, toggles);
-                    syncingModes[0] = false;
-                    liquidGlassChanged[0] = true;
-                });
             setAppearanceOptions(options, glass, prefs, keys, toggles);
         }
 
-        if ("installed".equals(app.template.extension.zalo.chat.MuteMentionAll.installedMarker())) {
+        if (hasMentionAll) {
             ZaloUi.toggleRow(list, context, vietnamese ? "Chặn @All trong nhóm đã tắt thông báo" : "Block @All in muted chats",
                 "mentioned_message", app.template.extension.zalo.chat.MuteMentionAll.isEnabledGlobally(context),
                 darkMode, (button, checked) -> app.template.extension.zalo.chat.MuteMentionAll.setEnabledGlobally(context, checked));
         }
+        if (hasGlassSettings) addAvatarSettings(list, context, darkMode, vietnamese, prefs, liquidGlassChanged);
+        if (hasAppIcon) {
+            list.addView(app.template.extension.zalo.appearance.AppIconPage.settingsRow(context, darkMode, vietnamese));
+        }
+        if ((features & FEATURE_CONVERSATION_FOLDERS) != 0) {
+            boolean foldersEnabled = ConversationFolders.isEnabled(context);
+            ZaloUi.toggleRow(list, context,
+                vietnamese ? "Thanh tab tùy chỉnh" : "Custom tab bar", "chat",
+                foldersEnabled, darkMode, (button, checked) -> {
+                    ConversationFolders.setEnabled(context, checked);
+                });
+        }
+        if ((features & FEATURE_CUSTOM_FONT) != 0) {
+            String fontTitle = vietnamese ? "Phông chữ tùy chọn" : "Custom font";
+            View fontItem = ZaloUi.row(context, fontTitle, ZaloUi.zdsIcon(context, "edit_text", darkMode), true, darkMode, null);
+            TextView fontLabel = ZaloUi.rowTitle(fontItem);
+            Runnable updateFontLabel = () -> {
+                String label = fontTitle + (CustomFont.isSelected(context) ? (vietnamese ? " (đã chọn)" : " (selected)") : "");
+                boolean pending = RestartPrompt.isPending(CustomFont.FONT);
+                String note = pending ? (vietnamese ? "Đang chờ khởi động lại" : "Waiting for restart")
+                    : (vietnamese ? "Cần khởi động lại để áp dụng" : "Restart required to apply");
+                addRowNote(fontLabel, label, note, pending ? (darkMode ? 0xFF3D8BFF : 0xFF0068FF)
+                    : (darkMode ? 0xFFA3A9B1 : 0xFF6B7280));
+            };
+            updateFontLabel.run();
+            fontItem.setOnClickListener(view -> {
+                if (!CustomFont.pick(context, updateFontLabel)) {
+                    Toast.makeText(context, vietnamese ? "Không thể mở trình chọn phông chữ" : "Cannot open font picker",
+                        Toast.LENGTH_SHORT).show();
+                }
+            });
+            addRowWithReset(list, fontItem, darkMode,
+                vietnamese ? "Dùng phông chữ mặc định" : "Restore default font", () -> {
+                    CustomFont.reset(context);
+                    updateFontLabel.run();
+                });
+        }
+
+        if ((features & FEATURE_AVATAR_COMET) != 0) {
+            LinearLayout borderOptions = new LinearLayout(context);
+            borderOptions.setOrientation(LinearLayout.VERTICAL);
+            boolean enabled = ChatAvatarComet.isEnabled(prefs);
+            borderOptions.setVisibility(enabled ? View.VISIBLE : View.GONE);
+            ZaloUi.toggleRow(list, context, vietnamese ? "Viền avatar" : "Avatar borders", "user_status",
+                enabled, darkMode, (button, checked) -> {
+                    prefs.edit().putBoolean(ChatAvatarComet.MASTER_ENABLED, checked).apply();
+                    borderOptions.setVisibility(checked ? View.VISIBLE : View.GONE);
+                });
+            list.addView(borderOptions);
+            ZaloUi.toggleRow(borderOptions, context,
+                vietnamese ? "Viền sao băng trong cuộc trò chuyện" : "Avatar comet in chats", "chat",
+                prefs.getBoolean(ChatAvatarComet.ENABLED, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ChatAvatarComet.ENABLED, checked).apply());
+            ZaloUi.toggleRow(borderOptions, context,
+                vietnamese ? "Viền sao băng ở danh sách hội thoại" : "Avatar comet in chat list", "chat",
+                prefs.getBoolean(ChatAvatarComet.LIST_ENABLED, true), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(ChatAvatarComet.LIST_ENABLED, checked).apply());
+            String label = vietnamese ? "Màu viền avatar" : "Avatar border color";
+            String[] colors = vietnamese
+                ? new String[] {"Bạc ánh xanh", "Xanh lam", "Champagne"}
+                : new String[] {"Blue silver", "Blue", "Champagne"};
+            View color = ZaloUi.row(context, label, ZaloUi.zdsIcon(context, "edit", darkMode),
+                true, darkMode, null);
+            color.setOnClickListener(view -> new android.app.AlertDialog.Builder(context)
+                .setTitle(label)
+                .setSingleChoiceItems(colors, prefs.getInt(ChatAvatarComet.COLOR, 0), (dialog, which) -> {
+                    prefs.edit().putInt(ChatAvatarComet.COLOR, which).apply();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(vietnamese ? "Đóng" : "Close", null)
+                .show());
+            borderOptions.addView(color);
+        }
+        if ((features & FEATURE_CALL_BACKGROUND) != 0) {
+            String callBackgroundLabel = vietnamese ? "Nền đen cho màn hình cuộc gọi" : "True-black call screen";
+            String callBackgroundNote = vietnamese ? "Chỉ áp dụng khi dùng giao diện tối" : "Dark theme only";
+            View callBackground = ZaloUi.toggleRow(list, context, callBackgroundLabel, "call",
+                prefs.getBoolean(NezumiPrefs.TRUE_BLACK_CALL_SCREEN, false), darkMode,
+                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.TRUE_BLACK_CALL_SCREEN, checked).apply());
+            addRowNote(ZaloUi.rowTitle(callBackground), callBackgroundLabel, callBackgroundNote);
+        }
         if ((features & FEATURE_ZELDRIS) != 0) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng và thông báo" : "Navigation and notifications", darkMode);
+            ZaloUi.addGroup(list, context, vietnamese ? "Thanh điều hướng" : "Navigation", darkMode);
             app.zeldrisho.zalo.extension.ZeldrisSettingsContent.build(list, (features & FEATURE_DISCOVERY) != 0);
         }
         if (RestartPrompt.anyPending()) {
@@ -452,7 +561,7 @@ public final class NezumiSettingsPage {
         }
         if ((features & FEATURE_DISCOVERY) != 0) {
             if ((features & FEATURE_ZELDRIS) == 0) {
-                ZaloUi.addGroup(list, context, vietnamese ? "Điều hướng và thông báo" : "Navigation and notifications", darkMode);
+                ZaloUi.addGroup(list, context, vietnamese ? "Thanh điều hướng" : "Navigation", darkMode);
             }
             boolean zeldris = (features & FEATURE_ZELDRIS) != 0;
             boolean hidden = prefs.getBoolean(NezumiPrefs.HIDE_DISCOVERY, true)
@@ -462,15 +571,6 @@ public final class NezumiSettingsPage {
                     prefs.edit().putBoolean(NezumiPrefs.HIDE_DISCOVERY, checked).apply();
                     if (zeldris) app.zeldrisho.zalo.extension.ZeldrisSettings.setDiscoveryHidden(context, checked);
                     discoveryChanged[0] = true;
-                });
-        }
-        if ((features & FEATURE_CONVERSATION_FOLDERS) != 0) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Hội thoại" : "Conversations", darkMode);
-            boolean foldersEnabled = ConversationFolders.isEnabled(context);
-            ZaloUi.toggleRow(list, context,
-                vietnamese ? "Tab hội thoại tùy chọn" : "Custom conversation tabs", "chat",
-                foldersEnabled, darkMode, (button, checked) -> {
-                    ConversationFolders.setEnabled(context, checked);
                 });
         }
         if (hasChatFeatures) ZaloUi.addGroup(list, context, vietnamese ? "Trò chuyện" : "Chat", darkMode);
@@ -533,33 +633,6 @@ public final class NezumiSettingsPage {
                 NezumiLog.i(Patch.KEEP_RECALLED_MESSAGES, "NezumiSettingsPage", "setting keep_recalled_messages=" + checked);
             });
         }
-        if ((features & FEATURE_CUSTOM_FONT) != 0) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Giao diện" : "Appearance", darkMode);
-            String fontTitle = vietnamese ? "Phông chữ tùy chọn" : "Custom font";
-            View fontItem = ZaloUi.row(context, fontTitle, ZaloUi.zdsIcon(context, "edit_text", darkMode), true, darkMode, null);
-            TextView fontLabel = ZaloUi.rowTitle(fontItem);
-            Runnable updateFontLabel = () -> {
-                String label = fontTitle + (CustomFont.isSelected(context) ? (vietnamese ? " (đã chọn)" : " (selected)") : "");
-                boolean pending = RestartPrompt.isPending(CustomFont.FONT);
-                String note = pending ? (vietnamese ? "Đang chờ khởi động lại" : "Waiting for restart")
-                    : (vietnamese ? "Cần khởi động lại để áp dụng" : "Restart required to apply");
-                addRowNote(fontLabel, label, note, pending ? (darkMode ? 0xFF3D8BFF : 0xFF0068FF)
-                    : (darkMode ? 0xFFA3A9B1 : 0xFF6B7280));
-            };
-            updateFontLabel.run();
-            fontItem.setOnClickListener(view -> {
-                if (!CustomFont.pick(context, updateFontLabel)) {
-                    Toast.makeText(context, vietnamese ? "Không thể mở trình chọn phông chữ" : "Cannot open font picker",
-                        Toast.LENGTH_SHORT).show();
-                }
-            });
-            addRowWithReset(list, fontItem, darkMode,
-                vietnamese ? "Dùng phông chữ mặc định" : "Restore default font", () -> {
-                    CustomFont.reset(context);
-                    updateFontLabel.run();
-                });
-        }
-
         if ((features & FEATURE_CUSTOM_SOUNDS) != 0) {
             ZaloUi.addGroup(list, context, vietnamese ? "Âm thanh" : "Sounds", darkMode);
             addSoundRows(list, context, CustomSounds.NOTIFICATION, "notif",
@@ -567,47 +640,245 @@ public final class NezumiSettingsPage {
             addSoundRows(list, context, CustomSounds.RINGTONE, "call",
                 vietnamese ? "Nhạc chuông cuộc gọi" : "Incoming-call ringtone", darkMode, vietnamese);
         }
-        if ((features & FEATURE_AVATAR_COMET) != 0) {
-            ZaloUi.addGroup(list, context, vietnamese ? "Viền avatar" : "Avatar borders", darkMode);
-            ZaloUi.toggleRow(list, context,
-                vietnamese ? "Viền sao băng trong cuộc trò chuyện" : "Avatar comet in chats", "chat",
-                prefs.getBoolean(ChatAvatarComet.ENABLED, true), darkMode,
-                (button, checked) -> prefs.edit().putBoolean(ChatAvatarComet.ENABLED, checked).apply());
-            ZaloUi.toggleRow(list, context,
-                vietnamese ? "Viền sao băng ở danh sách hội thoại" : "Avatar comet in chat list", "chat",
-                prefs.getBoolean(ChatAvatarComet.LIST_ENABLED, true), darkMode,
-                (button, checked) -> prefs.edit().putBoolean(ChatAvatarComet.LIST_ENABLED, checked).apply());
-            String label = vietnamese ? "Màu viền avatar" : "Avatar border color";
-            String[] colors = vietnamese
-                ? new String[] {"Bạc ánh xanh", "Xanh lam", "Champagne"}
-                : new String[] {"Blue silver", "Blue", "Champagne"};
-            View color = ZaloUi.row(context, label, ZaloUi.zdsIcon(context, "edit", darkMode),
-                true, darkMode, null);
-            color.setOnClickListener(view -> new android.app.AlertDialog.Builder(context)
-                .setTitle(label)
-                .setSingleChoiceItems(colors, prefs.getInt(ChatAvatarComet.COLOR, 0), (dialog, which) -> {
-                    prefs.edit().putInt(ChatAvatarComet.COLOR, which).apply();
-                    dialog.dismiss();
-                })
-                .setNegativeButton(vietnamese ? "Đóng" : "Close", null)
-                .show());
-            list.addView(color);
-        }
-        if ((features & FEATURE_CALL_BACKGROUND) != 0) {
-            String callBackgroundLabel = vietnamese ? "Nền đen cho màn hình cuộc gọi" : "True-black call screen";
-            String callBackgroundNote = vietnamese ? "Chỉ áp dụng khi dùng giao diện tối" : "Dark theme only";
-            View callBackground = ZaloUi.toggleRow(list, context, callBackgroundLabel, "call",
-                prefs.getBoolean(NezumiPrefs.TRUE_BLACK_CALL_SCREEN, false), darkMode,
-                (button, checked) -> prefs.edit().putBoolean(NezumiPrefs.TRUE_BLACK_CALL_SCREEN, checked).apply());
-            addRowNote(ZaloUi.rowTitle(callBackground), callBackgroundLabel, callBackgroundNote);
-        }
         if ((features & FEATURE_BUG_LOG) != 0 && NezumiLog.isAvailable()) {
             addBugLogRows(list, context, darkMode, vietnamese);
         }
         ZaloUi.trimGroupDividers(list);
 
+        configureWideSettings(list, context, darkMode, vietnamese);
+        page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         page.show();
         page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private static void addAvatarSettings(LinearLayout list, Context context, boolean dark, boolean vietnamese,
+            SharedPreferences prefs, boolean[] changed) {
+        LinearLayout locations = new LinearLayout(context);
+        locations.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout sources = new LinearLayout(context);
+        sources.setOrientation(LinearLayout.VERTICAL);
+        ZaloUi.toggleRow(list, context, vietnamese ? "Avatar tùy chỉnh" : "Custom avatar", "user_status",
+            prefs.getBoolean(NezumiPrefs.CUSTOM_AVATAR, true), dark, (button, enabled) -> {
+                prefs.edit().putBoolean(NezumiPrefs.CUSTOM_AVATAR, enabled).apply();
+                locations.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                changed[0] = true;
+            });
+        list.addView(locations);
+        locations.setVisibility(prefs.getBoolean(NezumiPrefs.CUSTOM_AVATAR, true) ? View.VISIBLE : View.GONE);
+        ZaloUi.toggleRow(locations, context, vietnamese ? "Avatar trên thanh tiêu đề" : "Conversation header avatar",
+            "chat", prefs.getBoolean(NezumiPrefs.CHAT_HEADER_AVATAR, true), dark, (button, enabled) -> {
+                prefs.edit().putBoolean(NezumiPrefs.CHAT_HEADER_AVATAR, enabled).apply();
+                changed[0] = true;
+            });
+        ZaloUi.toggleRow(locations, context, vietnamese ? "Avatar ngoài màn hình chat" : "Messages tab avatar",
+            "user_status", prefs.getBoolean(NezumiPrefs.MESSAGES_AVATAR, true), dark, (button, enabled) -> {
+                prefs.edit().putBoolean(NezumiPrefs.MESSAGES_AVATAR, enabled).apply();
+                sources.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                changed[0] = true;
+            });
+        locations.addView(sources);
+        sources.setVisibility(prefs.getBoolean(NezumiPrefs.MESSAGES_AVATAR, true) ? View.VISIBLE : View.GONE);
+        sources.setBackgroundColor(ZaloUi.surface(context, dark));
+        android.widget.RadioGroup source = new android.widget.RadioGroup(context);
+        float density = context.getResources().getDisplayMetrics().density;
+
+        android.widget.RadioButton original = new android.widget.RadioButton(context);
+        original.setId(View.generateViewId());
+        original.setText(vietnamese ? "Dùng avatar gốc" : "Use original avatar");
+        android.widget.RadioButton gif = new android.widget.RadioButton(context);
+        gif.setId(View.generateViewId());
+        gif.setText(vietnamese ? "Dùng ảnh GIF" : "Use GIF");
+        for (android.widget.RadioButton option : new android.widget.RadioButton[]{original, gif}) {
+            option.setTextColor(dark ? 0xFFF1F4FA : 0xFF192532);
+            option.setPaddingRelative(Math.max(0, Math.round(58 * density) - option.getCompoundPaddingStart()),
+                0, Math.round(16 * density), 0);
+            source.addView(option, new android.widget.RadioGroup.LayoutParams(-1, -2));
+        }
+        sources.addView(source);
+        View picker = ZaloUi.row(context, vietnamese ? "Chọn ảnh GIF" : "Choose GIF",
+            ZaloUi.zdsIcon(context, "user_status", dark), true, dark, null);
+        sources.addView(picker);
+        picker.setOnClickListener(view -> app.template.extension.zalo.navigation.HeaderAvatarGif.showOptions(view, () -> {}));
+        boolean useGif = prefs.getBoolean(NezumiPrefs.MESSAGES_AVATAR_GIF, true);
+        picker.setVisibility(useGif ? View.VISIBLE : View.GONE);
+        source.check(useGif ? gif.getId() : original.getId());
+        source.setOnCheckedChangeListener((group, selected) -> {
+            boolean animated = selected == gif.getId();
+            prefs.edit().putBoolean(NezumiPrefs.MESSAGES_AVATAR_GIF, animated).apply();
+            picker.setVisibility(animated ? View.VISIBLE : View.GONE);
+        });
+    }
+
+    private static void configureWideSettings(LinearLayout list, Context context, boolean dark, boolean vietnamese) {
+        android.widget.ScrollView scroll = (android.widget.ScrollView) list.getParent();
+        LinearLayout screen = (LinearLayout) scroll.getParent();
+        LinearLayout bar = (LinearLayout) screen.getChildAt(0);
+        View back = bar.getChildAt(0);
+        View title = bar.getChildAt(1);
+        int inset = Math.round(16 * context.getResources().getDisplayMetrics().density);
+        int width = Math.round(230 * context.getResources().getDisplayMetrics().density);
+        LinearLayout body = new LinearLayout(context);
+        screen.removeView(scroll);
+        screen.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout sidebar = new LinearLayout(context);
+        sidebar.setOrientation(LinearLayout.VERTICAL);
+        sidebar.setBackgroundColor(ZaloUi.dialogColor(context, dark));
+        android.widget.ScrollView menu = new android.widget.ScrollView(context);
+        LinearLayout categories = new LinearLayout(context);
+        categories.setOrientation(LinearLayout.VERTICAL);
+        menu.addView(categories);
+        sidebar.addView(menu, new LinearLayout.LayoutParams(-1, 0, 1));
+        TextView version = new TextView(context);
+        version.setText("Zen " + NezumiLog.bundleVersion());
+        version.setTextColor(dark ? 0xFFA3A9B1 : 0xFF526782);
+        version.setPadding(inset, inset, inset, inset);
+        sidebar.addView(version);
+        body.addView(sidebar, new LinearLayout.LayoutParams(width, -1));
+        View divider = new View(context);
+        divider.setBackgroundColor(dark ? 0xFF384658 : 0xFFDFE6EF);
+        body.addView(divider, new LinearLayout.LayoutParams(1, -1));
+        body.addView(scroll, new LinearLayout.LayoutParams(0, -1, 1));
+
+        java.util.List<View> rows = new java.util.ArrayList<>();
+        java.util.List<Integer> groups = new java.util.ArrayList<>();
+        java.util.List<Integer> visibility = new java.util.ArrayList<>();
+        java.util.List<android.widget.Button> buttons = new java.util.ArrayList<>();
+        java.util.function.IntConsumer select = group -> {
+            for (int i = 0; i < rows.size(); i++) {
+                rows.get(i).setVisibility(groups.get(i) == group ? visibility.get(i) : View.GONE);
+            }
+            for (int i = 0; i < buttons.size(); i++) {
+                buttons.get(i).setSelected(i == group);
+                buttons.get(i).setTypeface(null, i == group ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                buttons.get(i).setBackgroundColor(i == group ? (dark ? 0xFF243B56 : 0xFFEDF5FF) : 0x00000000);
+            }
+            scroll.scrollTo(0, 0);
+        };
+        int group = -1;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            boolean heading = "zen-section-title".equals(row.getTag());
+            if (heading || group == -1) {
+                group++;
+                int index = group;
+                android.widget.Button button = new android.widget.Button(context, null, android.R.attr.borderlessButtonStyle);
+                button.setAllCaps(false);
+                button.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+                button.setTextColor(dark ? 0xFFE8EFFA : 0xFF152131);
+                button.setText(heading ? ((TextView) row).getText() : vietnamese ? "Tổng quan" : "Overview");
+                button.setOnClickListener(view -> select.accept(index));
+                categories.addView(button, new LinearLayout.LayoutParams(-1, -2));
+                buttons.add(button);
+            }
+            rows.add(row);
+            groups.add(group);
+            visibility.add(row.getVisibility());
+        }
+        if (!buttons.isEmpty()) {
+            View overview = buttons.get(0);
+            categories.removeView(overview);
+            categories.addView(overview);
+        }
+        java.util.Map<String, String> notes = vietnamese
+            ? java.util.Map.of(
+                "Zen mập mờ", "Làm mờ nhẹ nền thanh tab và thanh điều hướng.",
+                "Liquid Glass", "Bật hiệu ứng kính lỏng và các tùy chọn đi kèm.",
+                "Chặn @All trong nhóm đã tắt thông báo", "Ẩn thông báo @All từ các nhóm đã tắt thông báo.",
+                "Thanh tab tùy chỉnh", "Bật tab phân loại, màu nhãn và cử chỉ chuyển tab của Zen.",
+                "Viền avatar", "Tùy chỉnh vị trí và màu viền sao băng.")
+            : java.util.Map.of(
+                "Zen mập mờ", "Apply a light blur to the tab bar and dock.",
+                "Liquid Glass", "Enable Liquid Glass and its options.",
+                "Block @All in muted chats", "Hide @All alerts from muted chats.",
+                "Custom tab bar", "Enable Zen categories, label colors, and tab gestures.",
+                "Avatar borders", "Choose where avatar borders appear and change their color.");
+        notes = new java.util.HashMap<>(notes);
+        if (vietnamese) {
+            notes.put("Xem tất cả bản ghi", "Mở thư viện để nghe, tìm, lọc hoặc chia sẻ bản ghi.");
+            notes.put("Tự xóa bản ghi", "Chọn thời gian lưu trước khi tự xóa.");
+            notes.put("Gọi thoại", "Áp dụng cho cuộc gọi thoại.");
+            notes.put("Gọi video", "Áp dụng cho cuộc gọi video.");
+            notes.put("Ghi âm cuộc gọi", "Bật để chọn cách ghi cho từng loại cuộc gọi.");
+            notes.put("Ẩn trạng thái hoạt động", "Ẩn trạng thái trực tuyến của tài khoản.");
+            notes.put("Ẩn trạng thái đang nhập", "Ẩn chỉ báo đang nhập trong hội thoại.");
+            notes.put("Ẩn trạng thái đã xem", "Ẩn xác nhận đã đọc tin nhắn.");
+            notes.put("Ẩn trạng thái đã nhận", "Ẩn xác nhận đã nhận tin nhắn.");
+            notes.put("Hiện nút Đánh dấu đã xem", "Cho phép đánh dấu đã xem từ thông báo.");
+            notes.put("Giữ tin nhắn đã thu hồi", "Giữ nội dung nhận được sau khi bật.");
+            notes.put("Âm báo tin nhắn", "Chọn âm thanh cho tin nhắn đến.");
+            notes.put("Nhạc chuông cuộc gọi", "Chọn nhạc chuông cho cuộc gọi đến.");
+        } else {
+            notes.put("View all recordings", "Open the library to play, search, filter, or share recordings.");
+            notes.put("Call recording", "Choose how recording works for each call type.");
+            notes.put("Notification sound", "Choose the sound for incoming messages.");
+            notes.put("Incoming-call ringtone", "Choose the ringtone for incoming calls.");
+        }
+        java.util.Map<String, String> descriptions = notes;
+        java.util.Map<TextView, CharSequence> originalLabels = new java.util.LinkedHashMap<>();
+        for (View row : rows) {
+            collectWideNotes(row, notes, originalLabels);
+        }
+        boolean[] wide = {false};
+        int originalPadding = title.getPaddingStart();
+        java.util.function.Consumer<Boolean> layout = expanded -> {
+            sidebar.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            divider.setVisibility(expanded ? View.VISIBLE : View.GONE);
+            back.setVisibility(expanded ? View.GONE : View.VISIBLE);
+            title.setPaddingRelative(expanded ? inset : originalPadding, title.getPaddingTop(),
+                title.getPaddingEnd(), title.getPaddingBottom());
+            if (wide[0] == expanded) return;
+            originalLabels.forEach((label, original) -> {
+                if (!expanded) {
+                    label.setText(original);
+                    label.setMaxLines(1);
+                    return;
+                }
+                String key = wideNoteKey(original.toString());
+                android.text.SpannableStringBuilder copy = new android.text.SpannableStringBuilder(original).append("\n");
+                int start = copy.length();
+                copy.append(descriptions.get(key));
+                copy.setSpan(new android.text.style.RelativeSizeSpan(.8f), start, copy.length(), 0);
+                copy.setSpan(new android.text.style.ForegroundColorSpan(dark ? 0xFFA3A9B1 : 0xFF526782),
+                    start, copy.length(), 0);
+                label.setSingleLine(false);
+                label.setMaxLines(3);
+                label.setText(copy);
+            });
+            if (expanded) {
+                for (int i = 0; i < rows.size(); i++) visibility.set(i, rows.get(i).getVisibility());
+                select.accept(buttons.size() > 1 ? 1 : 0);
+            } else {
+                for (int i = 0; i < rows.size(); i++) rows.get(i).setVisibility(visibility.get(i));
+            }
+            for (View item : rows) {
+                if (!"zen-call-settings".equals(item.getTag())) continue;
+                LinearLayout call = (LinearLayout) item;
+                call.getChildAt(0).setVisibility(expanded ? View.GONE : View.VISIBLE);
+                call.getChildAt(1).setVisibility(expanded ? View.VISIBLE : View.GONE);
+            }
+            wide[0] = expanded;
+        };
+        layout.accept(context.getResources().getConfiguration().screenWidthDp >= 600);
+        screen.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) ->
+            layout.accept(r - l >= Math.round(600 * context.getResources().getDisplayMetrics().density)));
+    }
+
+    private static String wideNoteKey(String label) {
+        if (label.startsWith("Liquid Glass  ")) return "Liquid Glass";
+        if (label.startsWith("Tự xóa bản ghi ·")) return "Tự xóa bản ghi";
+        return label;
+    }
+
+    private static void collectWideNotes(View view, java.util.Map<String, String> notes,
+            java.util.Map<TextView, CharSequence> labels) {
+        if (view instanceof TextView) {
+            TextView label = (TextView) view;
+            String value = label.getText().toString();
+            if (notes.containsKey(wideNoteKey(value)) && !value.contains("\n")) labels.put(label, label.getText());
+        } else if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectWideNotes(group.getChildAt(i), notes, labels);
+        }
     }
 
     private static void addPatchInfo(LinearLayout list, Context context, boolean dark, boolean vietnamese) {
@@ -661,6 +932,13 @@ public final class NezumiSettingsPage {
     private static void showRecordingSettings(Context context, boolean darkMode, boolean vietnamese) {
         Dialog page = ZaloUi.page(context, vietnamese ? "Bản ghi cuộc gọi" : "Call recordings", darkMode);
         LinearLayout list = page.findViewById(android.R.id.content).findViewWithTag("nezumi-list");
+        addRecordingSettings(list, context, darkMode, vietnamese);
+        ZenSupport.addRow(list, context, darkMode);
+        page.show();
+        page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    private static void addRecordingSettings(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
         SharedPreferences prefs = NezumiPrefs.of(context);
         View library = ZaloUi.row(context, vietnamese ? "Xem tất cả bản ghi" : "View all recordings",
             ZaloUi.zdsIcon(context, "grid_view", darkMode), true, darkMode, null);
@@ -684,32 +962,52 @@ public final class NezumiSettingsPage {
                 prefs.edit().putBoolean(NezumiPrefs.CALL_RECORDING, checked).apply();
                 modes.setVisibility(checked ? View.VISIBLE : View.GONE);
             });
-        boolean auto = prefs.getBoolean(NezumiPrefs.AUTO_CALL_RECORDING, true);
-        android.widget.CompoundButton[] choices = new android.widget.CompoundButton[2];
-        boolean[] syncing = {false};
-        choices[0] = appearanceToggle(modes, context, vietnamese ? "Ghi tự động" : "Automatic recording",
-            "call", auto, darkMode, (button, checked) -> setRecordingMode(prefs, choices, syncing, checked));
-        String manual = vietnamese ? "Ghi thủ công" : "Manual recording";
-        choices[1] = appearanceToggle(modes, context, manual,
-            "call", !auto, darkMode, (button, checked) -> setRecordingMode(prefs, choices, syncing, !checked));
-        TextView manualTitle = ZaloUi.rowTitle((View) choices[1].getParent().getParent());
-        addRowNote(manualTitle, manual, vietnamese ? "Bấm nút đỏ trên màn hình cuộc gọi để ghi âm."
-            : "Tap the red button on the call screen to start recording.");
+        ZaloUi.addGroup(modes, context, vietnamese ? "Tự động ghi âm" : "Automatic recording", darkMode);
+        LinearLayout automatic = new LinearLayout(context);
+        automatic.setOrientation(LinearLayout.VERTICAL);
+        modes.addView(automatic);
+
+        ZaloUi.addGroup(modes, context, vietnamese ? "Ghi âm thủ công" : "Manual recording", darkMode);
+        TextView note = new TextView(context);
+        note.setText(vietnamese
+            ? "Chạm chữ Zalo trên màn hình gọi để bắt đầu. Chữ Zalo nhấp nháy đỏ khi đang ghi. Chạm lại để dừng."
+            : "Tap the Zalo wordmark to start recording. It flashes red while recording. Tap again to stop.");
+        note.setTextColor(darkMode ? 0xFFA3A9B1 : 0xFF526782);
+        note.setTextSize(13);
+        int inset = Math.round(16 * context.getResources().getDisplayMetrics().density);
+        note.setPaddingRelative(inset, inset / 2, inset, inset / 2);
+        modes.addView(note);
+        addRecordingModeToggles(automatic, modes, context, prefs, false, darkMode,
+            vietnamese ? "Gọi thoại" : "Voice calls");
+        addRecordingModeToggles(automatic, modes, context, prefs, true, darkMode,
+            vietnamese ? "Gọi video" : "Video calls");
         modes.setVisibility(prefs.getBoolean(NezumiPrefs.CALL_RECORDING, true) ? View.VISIBLE : View.GONE);
         list.addView(modes);
-        ZenSupport.addRow(list, context, darkMode);
-        page.show();
-        page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
-    private static void setRecordingMode(SharedPreferences prefs, android.widget.CompoundButton[] choices,
-            boolean[] syncing, boolean auto) {
-        if (syncing[0]) return;
-        syncing[0] = true;
-        prefs.edit().putBoolean(NezumiPrefs.AUTO_CALL_RECORDING, auto).apply();
-        choices[0].setChecked(auto);
-        choices[1].setChecked(!auto);
-        syncing[0] = false;
+    private static void addRecordingModeToggles(LinearLayout automatic, LinearLayout manual,
+            Context context, SharedPreferences prefs, boolean video, boolean darkMode, String label) {
+        NezumiPrefs.RecordingMode mode = NezumiPrefs.recordingMode(prefs, video);
+        android.widget.CompoundButton autoToggle = appearanceToggle(automatic, context, label, "call",
+            mode == NezumiPrefs.RecordingMode.AUTO, darkMode, null);
+        android.widget.CompoundButton manualToggle = appearanceToggle(manual, context, label, "call",
+            mode == NezumiPrefs.RecordingMode.MANUAL, darkMode, null);
+        autoToggle.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) {
+                NezumiPrefs.setRecordingMode(prefs, video, NezumiPrefs.RecordingMode.AUTO);
+                manualToggle.setChecked(false);
+            } else if (NezumiPrefs.recordingMode(prefs, video) == NezumiPrefs.RecordingMode.AUTO) {
+                NezumiPrefs.setRecordingMode(prefs, video, NezumiPrefs.RecordingMode.OFF);
+            }
+        });
+        manualToggle.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) {
+                NezumiPrefs.setRecordingMode(prefs, video, NezumiPrefs.RecordingMode.MANUAL);
+                autoToggle.setChecked(false);
+            } else if (NezumiPrefs.recordingMode(prefs, video) == NezumiPrefs.RecordingMode.MANUAL) {
+                NezumiPrefs.setRecordingMode(prefs, video, NezumiPrefs.RecordingMode.OFF);
+            }
+        });
     }
 
     private static void addBugLogRows(LinearLayout list, Context context, boolean darkMode, boolean vietnamese) {
@@ -783,8 +1081,11 @@ public final class NezumiSettingsPage {
             boolean darkMode, boolean vietnamese) {
         View item = ZaloUi.row(context, title, ZaloUi.zdsIcon(context, icon, darkMode), true, darkMode, null);
         TextView text = ZaloUi.rowTitle(item);
-        Runnable update = () -> text.setText(title + (CustomSounds.isSelected(context, kind)
-            ? (vietnamese ? " (đã chọn)" : " (selected)") : ""));
+        String note = CustomSounds.NOTIFICATION.equals(kind)
+            ? (vietnamese ? "Chọn âm thanh cho tin nhắn đến." : "Choose the sound for incoming messages.")
+            : (vietnamese ? "Chọn nhạc chuông cho cuộc gọi đến." : "Choose the ringtone for incoming calls.");
+        Runnable update = () -> addRowNote(text, title + (CustomSounds.isSelected(context, kind)
+            ? (vietnamese ? " (đã chọn)" : " (selected)") : ""), note);
         update.run();
         item.setOnClickListener(view -> {
             if (!CustomSounds.pick(context, kind, update)) {
@@ -803,6 +1104,7 @@ public final class NezumiSettingsPage {
         Context context = list.getContext();
         LinearLayout row = new LinearLayout(context);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setBackgroundColor(ZaloUi.surface(context, darkMode));
         row.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
         android.widget.ImageButton reset = new android.widget.ImageButton(
             context, null, android.R.attr.borderlessButtonStyle);

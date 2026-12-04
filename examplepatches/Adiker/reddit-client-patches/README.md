@@ -1,5 +1,8 @@
 # Reddit Client Patches
 
+> [!IMPORTANT]
+> **Project discontinued.** Upstream development of [Patcheddit](https://github.com/wchill/patcheddit) has resumed, so this repository is being archived and will no longer receive updates. Please use the upstream project for future releases and support.
+
 Morphe compatible patches for third party Reddit apps.
 
 ## ❓ About

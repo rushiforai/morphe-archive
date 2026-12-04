@@ -120,7 +120,7 @@ internal fun BytecodePatchContext.hookPostAuthorBadges(author: FieldReference, b
         val inserts = instructions.indices.mapNotNull { i ->
             val call = instructions[i]
             if (call.methodRef?.descriptor !in builders) return@mapNotNull null
-            val user = call.argumentRegisters().first()
+            var user = call.argumentRegisters().first()
             // Straight back to the read of the author, past nothing that branches or calls.
             for (j in i - 1 downTo 0) {
                 val instruction = instructions[j]
@@ -131,7 +131,9 @@ internal fun BytecodePatchContext.hookPostAuthorBadges(author: FieldReference, b
                     return@mapNotNull j to instruction.registerB
                 }
                 if (instruction is OneRegisterInstruction && instruction.registerA == user && instruction.opcode.setsRegister()) {
-                    return@mapNotNull null
+                    // X 12.46 reads the author into a low register and moves it into the call's range.
+                    if (instruction.opcode !in MOVE_OBJECT) return@mapNotNull null
+                    user = (instruction as TwoRegisterInstruction).registerB
                 }
             }
             null

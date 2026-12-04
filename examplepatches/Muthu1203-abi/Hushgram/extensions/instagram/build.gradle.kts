@@ -545,6 +545,12 @@ tasks.register("verifyAndroidBoundaries") {
                 "pausedKeepsTheSwipe[28]", "pausedKeepsTheSwipe[37]",
                 "beforeTheSettingsAreReadyItKeepsTheSwipe[28]", "beforeTheSettingsAreReadyItKeepsTheSwipe[37]",
                 "aThrowingSwitchKeepsTheSwipeAndIsReported[28]", "aThrowingSwitchKeepsTheSwipeAndIsReported[37]"),
+            "app.hushgram.extension.instagram.stories.StoryTapsTest" to listOf(
+                "offToStartLetsTheTapMove[28]", "offToStartLetsTheTapMove[37]",
+                "onKeepsTheStory[28]", "onKeepsTheStory[37]",
+                "pausedLetsTheTapMove[28]", "pausedLetsTheTapMove[37]",
+                "beforeTheSettingsAreReadyTheTapMoves[28]", "beforeTheSettingsAreReadyTheTapMoves[37]",
+                "aThrowingSwitchLetsTheTapMoveAndIsReported[28]", "aThrowingSwitchLetsTheTapMoveAndIsReported[37]"),
             "app.hushgram.extension.instagram.settings.FollowListSuggestionsSettingsTest" to listOf(
                 "theSwitchIsUnderProfilesAfterSuggestedPeopleAndStartsOff[28]", "theSwitchIsUnderProfilesAfterSuggestedPeopleAndStartsOff[37]",
                 "aSavedSwitchAnswersOffWhilePaused[28]", "aSavedSwitchAnswersOffWhilePaused[37]",
@@ -555,6 +561,10 @@ tasks.register("verifyAndroidBoundaries") {
                 "missingPatchHasNoSwitch[28]", "missingPatchHasNoSwitch[37]"),
             "app.hushgram.extension.instagram.settings.SearchRecommendationsSettingsTest" to listOf(
                 "theSwitchIsUnderExploreAfterTheSuggestionsAndStartsOff[28]", "theSwitchIsUnderExploreAfterTheSuggestionsAndStartsOff[37]",
+                "aSavedSwitchAnswersOffWhilePaused[28]", "aSavedSwitchAnswersOffWhilePaused[37]",
+                "missingPatchHasNoSwitch[28]", "missingPatchHasNoSwitch[37]"),
+            "app.hushgram.extension.instagram.settings.ExploreTallReelsSettingsTest" to listOf(
+                "theSwitchIsUnderExploreAfterYouMayAlsoLikeAndStartsOff[28]", "theSwitchIsUnderExploreAfterYouMayAlsoLikeAndStartsOff[37]",
                 "aSavedSwitchAnswersOffWhilePaused[28]", "aSavedSwitchAnswersOffWhilePaused[37]",
                 "missingPatchHasNoSwitch[28]", "missingPatchHasNoSwitch[37]"),
             "app.hushgram.extension.instagram.settings.StorySuggestionsSettingsTest" to listOf(
@@ -602,6 +612,10 @@ tasks.register("verifyAndroidBoundaries") {
                 "missingPatchHasNoSwitch[28]", "missingPatchHasNoSwitch[37]"),
             "app.hushgram.extension.instagram.settings.StorySwipeReplySettingsTest" to listOf(
                 "theSwitchIsUnderStoriesAfterSoundAndStartsOff[28]", "theSwitchIsUnderStoriesAfterSoundAndStartsOff[37]",
+                "aSavedSwitchPersistsAndAnswersOffWhilePaused[28]", "aSavedSwitchPersistsAndAnswersOffWhilePaused[37]",
+                "missingPatchHasNoSwitch[28]", "missingPatchHasNoSwitch[37]"),
+            "app.hushgram.extension.instagram.settings.StorySideTapsSettingsTest" to listOf(
+                "theSwitchIsUnderStoriesAfterSwipeReplyAndStartsOff[28]", "theSwitchIsUnderStoriesAfterSwipeReplyAndStartsOff[37]",
                 "aSavedSwitchPersistsAndAnswersOffWhilePaused[28]", "aSavedSwitchPersistsAndAnswersOffWhilePaused[37]",
                 "missingPatchHasNoSwitch[28]", "missingPatchHasNoSwitch[37]"),
             "app.hushgram.extension.instagram.settings.StoryUploadQualitySettingsTest" to listOf(
@@ -1071,10 +1085,13 @@ tasks.register("verifyAndroidBoundaries") {
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.feed.HideCaptionsTest" to listOf(
                 "offToStartLeavesCaptionsAlone", "onHidesBothCaptionsAndLeavesTheRest", "pausedReadsAsOff",
-                "withTheSwitchOnAFeedCaptionIsLeftOutAndCounted", "offPausedAndUnreadyDrawTheFeedCaption"
+                "withTheSwitchOnAFeedCaptionIsLeftOutAndCounted", "offPausedAndUnreadyDrawTheFeedCaption",
+                "theReelsSwitchStartsOffAndNeedsNoRestart", "theReelsSwitchLeavesOutOnlyTheReelCaptionAtItsRender",
+                "theReelsSwitchHidesTheReelCaptionHostAndLeavesThePosts", "turningTheFeedSwitchOffLeavesOnlyReelsHidden"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.settings.HideCaptionsSettingsTest" to listOf(
-                "missingPatchHasNoSwitch", "aloneItStillGetsFeed", "switchStartsOffUnderFeedAndHonorsPause"
+                "missingPatchHasNoSwitch", "aloneItStillGetsFeed", "switchStartsOffUnderFeedAndHonorsPause",
+                "theReelsSwitchStartsOffUnderReelsAndHonorsPause", "theReelsSwitchNeedsThePatch"
             ).flatMap { listOf("$it[28]", "$it[37]") },
             "app.hushgram.extension.instagram.feed.FeedAudioIconTest" to listOf(
                 "theSwitchStartsOffAndNeedsNoRestart", "offToStartKeepsInstagramsFlag", "onSetsTheFlagAndCountsIt",

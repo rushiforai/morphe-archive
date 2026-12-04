@@ -91,6 +91,10 @@ public final class GboardClipboardRuntime {
         SUPPORT.registerApplicationContext(context);
     }
 
+    public static void onPrimaryClipChanged() {
+        GboardClipboardLinkCleanerRuntime.onPrimaryClipChanged();
+    }
+
     public static Object maybeBuildLoaderResult(Object receiver) {
         return LOADER_HOOK_ADAPTER.maybeBuildLoaderResult(receiver);
     }

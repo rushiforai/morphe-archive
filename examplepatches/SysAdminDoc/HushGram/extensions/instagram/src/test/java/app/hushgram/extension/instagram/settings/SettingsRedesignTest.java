@@ -1,0 +1,719 @@
+/*
+ * Copyright 2026 HushGram contributors
+ * https://github.com/SysAdminDoc/HushGram
+ */
+package app.hushgram.extension.instagram.settings;
+
+import static org.junit.Assert.*;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
+import android.preference.ListPreference;
+import android.preference.Preference;
+import android.preference.PreferenceScreen;
+import android.preference.TwoStatePreference;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ListAdapter;
+import android.widget.Switch;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowToast;
+
+import app.hushgram.extension.shared.SettingsContextRule;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.BaseSettings;
+import app.hushgram.extension.shared.settings.IntegerSetting;
+import app.hushgram.extension.shared.settings.PauseForTests;
+import app.hushgram.extension.shared.settings.Setting;
+
+/**
+ * The redesign StarDust-rs drew (#970): the main page's sections and coloured tiles, a category
+ * page's compact hero, the "?" sheet, Reset to defaults with Undo, and switches that
+ * stay readable while off.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 37, qualifiers = "w320dp-h480dp-mdpi")
+@SuppressWarnings("deprecation")
+public class SettingsRedesignTest {
+    /**
+     * Every category with every patch in the build, in the order the page builds them and claims
+     * them for their groups, and each one's tile colour from the redesign's main page.
+     */
+    private static final Object[][] CATEGORIES = {
+            {CategoryGroups.PRIVACY, "Ads and privacy", CategoryTiles.INDIGO},
+            {CategoryGroups.PRIVACY, "Meta AI", CategoryTiles.PURPLE},
+            {CategoryGroups.PRIVACY, "Messages", CategoryTiles.GREEN},
+            {CategoryGroups.CONTENT, "Feed", CategoryTiles.CYAN},
+            {CategoryGroups.CONTENT, "Explore", CategoryTiles.TEAL},
+            {CategoryGroups.CONTENT, "Reels", CategoryTiles.PINK},
+            {CategoryGroups.CONTENT, "Stories", CategoryTiles.PURPLE},
+            {CategoryGroups.CONTENT, "Sharing", CategoryTiles.TEAL},
+            {CategoryGroups.CONTENT, "Comments", CategoryTiles.CYAN},
+            {CategoryGroups.CONTENT, "Profiles", CategoryTiles.INDIGO},
+            {CategoryGroups.CONTENT, "Notifications", CategoryTiles.RED},
+            {CategoryGroups.CONTENT, "Viewing history", CategoryTiles.PURPLE},
+            {CategoryGroups.MEDIA, "Playback", CategoryTiles.ORANGE},
+            {CategoryGroups.MEDIA, "Storage", CategoryTiles.GREEN},
+            {CategoryGroups.MEDIA, "Downloads", CategoryTiles.GREEN},
+            {CategoryGroups.MEDIA, "Battery", CategoryTiles.GREEN},
+            {CategoryGroups.LOOK, "Layout", CategoryTiles.INDIGO},
+            {CategoryGroups.LOOK, "Tab bar", CategoryTiles.INDIGO},
+            {CategoryGroups.LOOK, "Liquid glass", CategoryTiles.CYAN},
+            {CategoryGroups.HUSHGRAM, "Version warnings", CategoryTiles.INDIGO},
+            {CategoryGroups.HUSHGRAM, "Settings entry", CategoryTiles.INDIGO},
+            {CategoryGroups.HUSHGRAM, "Set when you patched", CategoryTiles.INDIGO},
+            {CategoryGroups.HUSHGRAM, "Settings backup", CategoryTiles.TEAL},
+            {CategoryGroups.HUSHGRAM, "Pause and diagnostics", CategoryTiles.GREEN},
+            {CategoryGroups.HUSHGRAM, "About", CategoryTiles.GREY},
+    };
+    /** The pages with nothing Reset to defaults may put back: upkeep, the backup, the build's date and About. */
+    private static final List<String> NO_RESET = List.of("Set when you patched", "Settings backup",
+            "Pause and diagnostics", "About");
+
+    @Rule public final SettingsContextRule settings = new SettingsContextRule();
+    private ActivityController<Activity> controller;
+    private SettingsDialog dialog;
+    private HushgramPreferenceFragment page;
+
+    @Before public void prepare() {
+        RuntimeEnvironment.getApplication().getApplicationInfo().targetSdkVersion = 37;
+        BaseSettings.PAUSED.save(false);
+        PauseForTests.resume();
+        BaseSettings.SAFE_MODE.save(false);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
+        Settings.CATEGORY_PAGES.save(true);
+        Settings.CATEGORY_OWN_PAGE.save(true);
+        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        ShadowToast.reset();
+    }
+
+    @After public void close() throws Exception {
+        if (dialog != null) dialog.dismissAllowingStateLoss();
+        if (controller != null) controller.close();
+        Utils.awaitBackgroundTasksForTests();
+        PatchFamily.inBuildForTests = null;
+        ScreenColors.shown = null;
+        Settings.CATEGORY_PAGES.resetToDefault();
+        Settings.CATEGORY_OWN_PAGE.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
+        Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        Settings.START_ON_FOLLOWING.resetToDefault();
+        SettingsEntry.onClosedByUser();
+    }
+
+    private void openDialog() throws Exception {
+        controller = Robolectric.buildActivity(Activity.class).setup().visible();
+        dialog = new SettingsDialog();
+        dialog.show(controller.get().getFragmentManager(), "redesign");
+        controller.get().getFragmentManager().executePendingTransactions();
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        page = (HushgramPreferenceFragment) dialog.getChildFragmentManager().findFragmentById(SettingsDialog.CONTAINER_ID);
+        layoutPage();
+    }
+
+    private void layoutPage() {
+        ShadowLooper.idleMainLooper();
+        View root = dialog.getView();
+        float density = root.getResources().getDisplayMetrics().density;
+        int width = Math.round(320 * density), height = Math.round(480 * density);
+        root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, width, height);
+        ShadowLooper.idleMainLooper();
+    }
+
+    private List<Preference> onScreen() {
+        PreferenceScreen screen = page.getPreferenceScreen();
+        List<Preference> shown = new ArrayList<>();
+        for (int i = 0; i < screen.getPreferenceCount(); i++) shown.add(screen.getPreference(i));
+        return shown;
+    }
+
+    private HushgramPreferenceFragment.Heading categoryRow(String title) {
+        for (Preference item : onScreen()) {
+            if (item.getKey() != null && item.getKey().startsWith(HushgramPreferenceFragment.CATEGORY_ROW_KEY)
+                    && title.contentEquals(item.getTitle())) return (HushgramPreferenceFragment.Heading) item;
+        }
+        throw new AssertionError("no row for " + title);
+    }
+
+    private void tap(Preference row) {
+        assertTrue(row.getOnPreferenceClickListener().onPreferenceClick(row));
+        ShadowLooper.idleMainLooper();
+    }
+
+    /** Opens [title]'s own page from the list and answers its heading. */
+    private HushgramPreferenceFragment.Heading openPage(String title) {
+        HushgramPreferenceFragment.Heading heading = categoryRow(title);
+        tap(heading);
+        layoutPage();
+        assertEquals(heading.getKey(), page.currentPage());
+        return heading;
+    }
+
+    private void leavePage() {
+        assertTrue("Back leaves the page", page.closeCategory());
+        layoutPage();
+    }
+
+    /** [wanted] drawn by the page's own adapter, at the test screen's 320 dp width. */
+    private View render(Preference wanted) {
+        ListAdapter adapter = page.getPreferenceScreen().getRootAdapter();
+        for (int i = 0; i < adapter.getCount(); i++) {
+            if (adapter.getItem(i) != wanted) continue;
+            View row = adapter.getView(i, null, new FrameLayout(controller.get()));
+            int width = Math.round(320 * row.getResources().getDisplayMetrics().density);
+            row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            row.layout(0, 0, width, row.getMeasuredHeight());
+            return row;
+        }
+        throw new AssertionError("not on the page: " + wanted.getTitle());
+    }
+
+    /** Every row the shown page draws, in order, the ones inside its categories included. */
+    private List<Preference> drawnRows() {
+        ListAdapter adapter = page.getPreferenceScreen().getRootAdapter();
+        List<Preference> rows = new ArrayList<>();
+        for (int i = 0; i < adapter.getCount(); i++) rows.add((Preference) adapter.getItem(i));
+        return rows;
+    }
+
+    private TextView toolbarTitle() {
+        LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
+        return (TextView) bar.getChildAt(1);
+    }
+
+    private static boolean press(TextView title, float x) {
+        long now = SystemClock.uptimeMillis();
+        float y = title.getHeight() / 2f;
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, x, y, 0);
+        MotionEvent up = MotionEvent.obtain(now, now + 50, MotionEvent.ACTION_UP, x, y, 0);
+        boolean taken = title.dispatchTouchEvent(down);
+        title.dispatchTouchEvent(up);
+        down.recycle();
+        up.recycle();
+        return taken;
+    }
+
+    private static int tileColor(View row) {
+        ImageView icon = row.findViewById(android.R.id.icon);
+        assertNotNull(icon);
+        Drawable tile = icon.getBackground();
+        assertTrue("a coloured tile behind the glyph: " + tile, tile instanceof GradientDrawable);
+        return ((GradientDrawable) tile).getColor().getDefaultColor();
+    }
+
+    @Test public void theMainPageListsEveryCategoryInItsSectionOnItsTile() throws Exception {
+        openDialog();
+        List<Preference> screen = onScreen();
+        assertEquals("the header heads the page", SettingsHeader.KEY, screen.get(0).getKey());
+        assertEquals("then Search", "hushgram_settings_search", screen.get(1).getKey());
+        // The categories come right under Search; the view switches share a card near the bottom,
+        // under Report a problem.
+        assertFalse("no view switch over the categories",
+                HushgramPreferenceFragment.VIEW_TOGGLE_KEY.equals(screen.get(2).getKey()));
+        int report = -1;
+        for (int i = 0; i < screen.size(); i++) {
+            if (HushgramPreferenceFragment.REPORT_ROW_KEY.equals(screen.get(i).getKey())) report = i;
+        }
+        assertTrue("Report a problem is on the page", report > 2);
+        Preference view = screen.get(report + 1);
+        Preference grid = screen.get(report + 2);
+        assertEquals(HushgramPreferenceFragment.VIEW_TOGGLE_KEY, view.getKey());
+        assertEquals("the two view switches share a card", HushgramPreferenceFragment.GRID_TOGGLE_KEY, grid.getKey());
+        assertTrue(ScreenColors.closesCard(screen.get(report)));
+        assertTrue(ScreenColors.opensCard(view));
+        assertFalse(ScreenColors.closesCard(view));
+        assertFalse(ScreenColors.opensCard(grid));
+        assertTrue(ScreenColors.closesCard(grid));
+        assertEquals(CategoryTiles.GREY, tileColor(render(view)));
+        assertEquals("Ko-fi ends the page", HushgramPreferenceFragment.SUPPORT_ROW_KEY, screen.get(screen.size() - 1).getKey());
+        assertTrue("by its title alone", screen.get(screen.size() - 1).getSummary() == null
+                || screen.get(screen.size() - 1).getSummary().length() == 0);
+
+        List<String> found = new ArrayList<>();
+        List<String> expected = new ArrayList<>();
+        for (Object[] category : CATEGORIES) {
+            expected.add(CategoryGroups.title((Integer) category[0]) + " / " + category[1] + " / "
+                    + Integer.toHexString((Integer) category[2]));
+        }
+        CharSequence section = null;
+        for (int i = 0; i < screen.size(); i++) {
+            Preference item = screen.get(i);
+            if (item instanceof CategoryGroups.Label) {
+                section = item.getTitle();
+                assertTrue("a section's name sits right over its first category",
+                        screen.get(i + 1) instanceof HushgramPreferenceFragment.Heading);
+                assertTrue(ScreenColors.opensCard(screen.get(i + 1)));
+                continue;
+            }
+            // If your account gets suspended is no category: it opens in place, never on a page.
+            if (!(item instanceof HushgramPreferenceFragment.Heading)
+                    || HushgramPreferenceFragment.SUSPENDED_KEY.equals(item.getKey())) continue;
+            HushgramPreferenceFragment.Heading heading = (HushgramPreferenceFragment.Heading) item;
+            assertTrue(heading.getTitle() + " opens its page", heading.collapsible);
+            View row = render(heading);
+            found.add(section + " / " + heading.getTitle() + " / " + Integer.toHexString(tileColor(row)));
+            View summary = row.findViewById(android.R.id.summary);
+            assertTrue(heading.getTitle() + " goes by its name alone",
+                    summary == null || summary.getVisibility() != View.VISIBLE);
+            assertEquals("its line stays for search and screen readers", heading.intro, heading.getSummary());
+            View chevron = row.findViewWithTag(ScreenColors.CHEVRON);
+            assertTrue(heading.getTitle() + " ends in a chevron", chevron != null && chevron.getVisibility() == View.VISIBLE);
+            assertEquals(heading.getTitle() + "'s chevron points on to its page", 0,
+                    ((ScreenColors.Chevron) ((android.widget.ImageView) chevron).getDrawable()).direction);
+        }
+        assertEquals(expected, found);
+    }
+
+    /**
+     * A category's page opens on one compact row, its tile at the start and its name beside it, as
+     * the home page's header has it, with no line or What is this? under it (Matt, 2026-12-03).
+     */
+    @Test public void everyPageOpensWithItsIconBesideItsName() throws Exception {
+        openDialog();
+        int fitting = 0;
+        for (Object[] category : CATEGORIES) {
+            String title = (String) category[1];
+            HushgramPreferenceFragment.Heading heading = openPage(title);
+            // HushGram's name is the main page's alone; the page names itself in its hero (Matt, 2026-12-03).
+            assertNotEquals(title + ": no HushGram name over its page", View.VISIBLE, toolbarTitle().getVisibility());
+            assertTrue(title + " heads its page", heading.hero);
+            View hero = render(heading);
+            float density = hero.getResources().getDisplayMetrics().density;
+            assertEquals(PageHero.TAG, hero.getTag());
+            assertEquals(title + ": the tile and the name, nothing else", 2, ((android.view.ViewGroup) hero).getChildCount());
+            View tile = hero.findViewWithTag(PageHero.TILE);
+            TextView name = hero.findViewWithTag(PageHero.TITLE);
+            assertEquals(title, name.getText().toString());
+            assertEquals((int) (Integer) category[2],
+                    ((GradientDrawable) tile.getBackground()).getColor().getDefaultColor());
+            assertEquals(title + "'s tile is the home page logo's size",
+                    Math.round(SettingsHeader.LOGO_DP * density), tile.getWidth());
+            assertTrue(title + ": the tile comes first, the name after it", tile.getRight() <= name.getLeft());
+            assertTrue(title + ": the name sits beside the tile, not under it", name.getTop() < tile.getBottom());
+            int tileMiddle = (tile.getTop() + tile.getBottom()) / 2, nameMiddle = (name.getTop() + name.getBottom()) / 2;
+            assertTrue(title + ": the name is centred on the tile", Math.abs(tileMiddle - nameMiddle) <= Math.round(2 * density));
+            assertEquals(title + "'s name stays on one line", 1, name.getMaxLines());
+            assertEquals(title + " keeps the home page's sides",
+                    Math.round(SettingsHeader.sideDp(ScreenColors.current()) * density), hero.getPaddingStart());
+            // The tile and the name together sit in the middle of the page (Matt, 2026-12-03). A name
+            // that stretches to the row's end leaves nothing on either side, so it would pass the gap
+            // check below while drawn at the start: a name that fits is only as wide as its words.
+            android.text.Layout words = name.getLayout();
+            if (words.getEllipsisCount(0) == 0) {
+                int wide = (int) Math.ceil(words.getLineWidth(0)) + name.getCompoundPaddingLeft() + name.getCompoundPaddingRight();
+                assertTrue(title + "'s name is as wide as its words: " + name.getWidth() + " px for " + wide,
+                        name.getWidth() <= wide + 1);
+                fitting++;
+            }
+            int before = tile.getLeft() - hero.getPaddingLeft();
+            int after = hero.getWidth() - hero.getPaddingRight() - name.getRight();
+            assertTrue(title + " is centred: " + before + " px before it, " + after + " after",
+                    Math.abs(before - after) <= Math.round(2 * density));
+            assertTrue(title + "'s header is " + hero.getHeight() / density + " dp tall",
+                    hero.getHeight() <= Math.round(68 * density));
+            leavePage();
+        }
+        assertTrue("some names fit without an ellipsis", fitting > 0);
+    }
+
+    /** [view] drawn on its own, at the size it was laid out. */
+    private static android.graphics.Bitmap drawn(View view) {
+        android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(view.getWidth(), view.getHeight(),
+                android.graphics.Bitmap.Config.ARGB_8888);
+        view.draw(new android.graphics.Canvas(bitmap));
+        return bitmap;
+    }
+
+    /**
+     * A greyed-out row, like Place while Spoof location is off, meets the rows over and under it
+     * with no dark seam: its edge is drawn in the card's own colour, solid, all the way round.
+     */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void greyedOutRowsMeetTheirNeighboursWithoutASeam() throws Exception {
+        openDialog();
+        openPage("Ads and privacy");
+        int rows = ScreenColors.current().rows;
+        int checked = 0;
+        for (Preference row : drawnRows()) {
+            if (row.isEnabled() || row instanceof HushgramPreferenceFragment.Heading || row.getTitle() == null) continue;
+            View view = render(row);
+            assertFalse(row.getTitle() + " is drawn greyed out", view.isEnabled());
+            android.graphics.Bitmap bitmap = drawn(view);
+            float density = view.getResources().getDisplayMetrics().density;
+            int inside = Math.round((ScreenColors.CARD_SIDE_DP + 4) * density);
+            int middle = bitmap.getHeight() / 2;
+            // The first pixel the card covers, from the top and from the side, past any room it keeps.
+            int top = 0;
+            while (top < middle && android.graphics.Color.alpha(bitmap.getPixel(inside, top)) == 0) top++;
+            int edge = 0;
+            while (edge < inside && android.graphics.Color.alpha(bitmap.getPixel(edge, middle)) == 0) edge++;
+            assertEquals(row.getTitle() + "'s top edge", Integer.toHexString(rows), Integer.toHexString(bitmap.getPixel(inside, top)));
+            assertEquals(row.getTitle() + "'s side edge", Integer.toHexString(rows), Integer.toHexString(bitmap.getPixel(edge, middle)));
+            checked++;
+        }
+        assertTrue("no greyed-out row on Ads and privacy to check", checked > 0);
+    }
+
+    /** The chips pinned over a scrolled page end in the cards' hairline, so rows go under them. */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void thePinnedChipsEndInAHairline() throws Exception {
+        openDialog();
+        openPage("Ads and privacy");
+        View list = page.getView().findViewById(android.R.id.list);
+        View pinned = ((View) list.getParent()).findViewWithTag(CategoryStrip.PINNED_TAG);
+        assertNotNull("the pinned chips are over the page", pinned);
+        int width = list.getWidth();
+        pinned.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        pinned.layout(0, 0, width, pinned.getMeasuredHeight());
+        android.graphics.Bitmap bitmap = drawn(pinned);
+        ScreenColors colors = ScreenColors.current();
+        int bottom = bitmap.getHeight() - 1;
+        assertEquals("the hairline", Integer.toHexString(colors.divider), Integer.toHexString(bitmap.getPixel(1, bottom)));
+        assertEquals("the page's colour over it", Integer.toHexString(colors.background),
+                Integer.toHexString(bitmap.getPixel(1, bottom - 2)));
+    }
+
+    @Test public void theQuestionMarkShowsTheRowsOwnSummary() throws Exception {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        openDialog();
+        int checked = 0;
+        for (Object[] category : CATEGORIES) {
+            openPage((String) category[1]);
+            for (Preference row : drawnRows()) {
+                if (!(row instanceof TwoStatePreference) || row.getSummary() == null) continue;
+                View view = render(row);
+                TextView title = view.findViewById(android.R.id.title);
+                if (!(title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark)) continue;
+                assertTrue(row.getTitle() + "'s ?", press(title, title.getWidth() - 2));
+                ShadowLooper.idleMainLooper();
+                AlertDialog sheet = ShadowAlertDialog.getLatestAlertDialog();
+                assertNotNull(row.getTitle() + "'s ? opens the sheet", sheet);
+                assertEquals(row.getTitle().toString(), HelpSheet.title(sheet).getText().toString());
+                assertEquals(row.getSummary().toString(), HelpSheet.text(sheet).getText().toString());
+                sheet.dismiss();
+                ShadowAlertDialog.reset();
+                checked++;
+            }
+            leavePage();
+        }
+        assertTrue("only " + checked + " switches had a ?", checked > 100);
+    }
+
+    /** A value of [setting] that isn't its default and its row can show. */
+    private Object otherValue(Setting<?> setting) {
+        Object fallback = setting.defaultValue;
+        Preference row = page.findPreference(setting.key);
+        if (fallback instanceof Boolean) return !(Boolean) fallback;
+        if (fallback instanceof Enum) {
+            for (Object each : ((Enum<?>) fallback).getDeclaringClass().getEnumConstants()) if (each != fallback) return each;
+        }
+        if (row instanceof ListPreference && ((ListPreference) row).getEntryValues() != null) {
+            for (CharSequence value : ((ListPreference) row).getEntryValues()) {
+                String text = value.toString();
+                if (text.equals(String.valueOf(fallback))) continue;
+                try {
+                    if (fallback instanceof Integer) return Integer.parseInt(text);
+                    if (fallback instanceof Float) return Float.parseFloat(text);
+                } catch (NumberFormatException notANumber) {
+                    continue;
+                }
+                if (fallback instanceof String) return text;
+            }
+            // A list filled from Instagram as the screen is built (the like animations) has no
+            // choices in a test, so there is nothing else to pick.
+            if (fallback instanceof String) return null;
+        }
+        if (setting instanceof IntegerSetting) {
+            IntegerSetting number = (IntegerSetting) setting;
+            int step = row instanceof HushgramPreferenceFragment.SliderRow ? ((HushgramPreferenceFragment.SliderRow) row).step : 1;
+            int up = number.defaultValue + step;
+            return up <= number.maximum() ? up : number.defaultValue - step;
+        }
+        throw new AssertionError("no other value for " + setting.key);
+    }
+
+    @Test public void resetPutsEveryChoiceBackAndUndoRestoresEachOne() throws Exception {
+        openDialog();
+        int pages = 0;
+        Map<Setting<?>, Object> every = new LinkedHashMap<>();
+        try {
+            for (Object[] category : CATEGORIES) {
+                String title = (String) category[1];
+                HushgramPreferenceFragment.Heading heading = openPage(title);
+                List<Setting<?>> resettable = page.resettable(heading);
+                Preference reset = page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RESET_ROW_KEY);
+                if (NO_RESET.contains(title)) {
+                    assertTrue(title + " has nothing to put back", resettable.isEmpty());
+                    assertNull(title + " has no Reset to defaults", reset);
+                    leavePage();
+                    continue;
+                }
+                assertFalse(title + " has choices to put back", resettable.isEmpty());
+                assertNotNull(title + " ends with Reset to defaults", reset);
+                List<Preference> rows = drawnRows();
+                assertSame("the last card on the page", reset, rows.get(rows.size() - 1));
+
+                Map<Setting<?>, Object> changed = new LinkedHashMap<>();
+                for (Setting<?> setting : resettable) {
+                    // These two would take the page itself away.
+                    if (setting == Settings.CATEGORY_PAGES || setting == Settings.CATEGORY_OWN_PAGE) continue;
+                    Object other = otherValue(setting);
+                    if (other != null) changed.put(setting, other);
+                }
+                every.putAll(changed);
+                Setting.saveAll(changed);
+                Map<Setting<?>, Object> mine = new LinkedHashMap<>();
+                for (Setting<?> setting : changed.keySet()) mine.put(setting, setting.savedValue());
+
+                tap(reset);
+                Utils.awaitBackgroundTasksForTests();
+                ShadowLooper.idleMainLooper();
+                for (Setting<?> setting : changed.keySet()) {
+                    assertEquals(title + ": " + setting.key + " back to its default", setting.defaultValue, setting.savedValue());
+                }
+                assertTrue(title + ": Undo under the page", dialog.undoShown());
+                LinearLayout undoBar = dialog.getView().findViewById(SettingsDialog.UNDO_ID);
+                TextView message = (TextView) undoBar.getChildAt(0);
+                assertEquals("This page is back to its defaults.", message.getText().toString());
+                assertNull("no question first", ShadowAlertDialog.getLatestAlertDialog());
+                assertSame("Undo sits under the list, so no row moves", dialog.getView(), undoBar.getParent());
+
+                assertTrue(dialog.getView().findViewById(SettingsDialog.UNDO_ACTION_ID).performClick());
+                Utils.awaitBackgroundTasksForTests();
+                ShadowLooper.idleMainLooper();
+                for (Map.Entry<Setting<?>, Object> entry : mine.entrySet()) {
+                    assertEquals(title + ": " + entry.getKey().key + " restored", entry.getValue(), entry.getKey().savedValue());
+                }
+                assertFalse(dialog.undoShown());
+                assertEquals("Settings restored.", ShadowToast.getTextOfLatestToast());
+                layoutPage();
+                pages++;
+                leavePage();
+            }
+        } finally {
+            for (Setting<?> setting : every.keySet()) setting.resetToDefault();
+        }
+        assertEquals(CATEGORIES.length - NO_RESET.size(), pages);
+    }
+
+    /** The locks, Pause, and the choices that stand for a file or a kept history stay as they are. */
+    @Test public void resetLeavesTheLocksAndTheFilesAlone() throws Exception {
+        List<Setting<?>> kept = List.of(Settings.LOCK_MESSAGES, Settings.LOCK_APP, Settings.LOCK_SAVED,
+                Settings.LOCK_EACH_CHAT, Settings.LOCK_AGAIN, Settings.UNLOCK_WITH, Settings.FONT, Settings.EMOJI_FONT,
+                Settings.STORY_FONTS, Settings.STORY_EMOJI, Settings.NOTO_EMOJI, Settings.SETTINGS_HEADER_LOGO,
+                Settings.CHAT_BACKGROUND_PICTURE, Settings.HEADER_PICTURE, Settings.VIEWING_HISTORY_DAYS,
+                BaseSettings.PAUSED, BaseSettings.DEBUG);
+        openDialog();
+        List<Setting<?>> every = new ArrayList<>();
+        for (Object[] category : CATEGORIES) {
+            HushgramPreferenceFragment.Heading heading = openPage((String) category[1]);
+            every.addAll(page.resettable(heading));
+            if ("Messages".equals(category[1])) {
+                assertNotNull("the lock's row is on the page", page.findPreference(Settings.LOCK_MESSAGES.key));
+            }
+            if ("Settings entry".equals(category[1])) {
+                assertNotNull("the header's picture is on the page", page.findPreference(Settings.SETTINGS_HEADER_LOGO.key));
+            }
+            leavePage();
+        }
+        assertTrue(every.contains(Settings.SETTINGS_BLACK_LOOK));
+        assertTrue(every.contains(Settings.START_ON_FOLLOWING));
+        for (Setting<?> setting : kept) assertFalse(setting.key + " stays as it is", every.contains(setting));
+    }
+
+    @Test public void aResetWithNothingToPutBackSaysSo() throws Exception {
+        openDialog();
+        openPage("Feed");
+        tap(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RESET_ROW_KEY));
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        assertFalse(dialog.undoShown());
+        assertEquals("This page is already at its defaults.", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void undoGoesWithThePage() throws Exception {
+        openDialog();
+        openPage("Feed");
+        Settings.START_ON_FOLLOWING.save(!Settings.START_ON_FOLLOWING.defaultValue);
+        tap(page.getPreferenceScreen().findPreference(HushgramPreferenceFragment.RESET_ROW_KEY));
+        Utils.awaitBackgroundTasksForTests();
+        ShadowLooper.idleMainLooper();
+        assertTrue(dialog.undoShown());
+        leavePage();
+        assertFalse("another page lets the Undo go", dialog.undoShown());
+        assertEquals(Settings.START_ON_FOLLOWING.defaultValue, Settings.START_ON_FOLLOWING.savedValue());
+    }
+
+    @Test public void aRestartSwitchOffersTheRestartAtOnceAndComesBackToItsPage() throws Exception {
+        openDialog();
+        HushgramPreferenceFragment.Heading feed = openPage("Feed");
+        View bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        assertEquals(View.GONE, bar.getVisibility());
+        List<Preference> before = drawnRows();
+        TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
+        following.setChecked(!following.isChecked());
+        ShadowLooper.idleMainLooper();
+        assertEquals("the prompt shows at once", View.VISIBLE, bar.getVisibility());
+        assertEquals("no row moves", before, drawnRows());
+        assertEquals("the restart opens this page again", feed.getKey(), page.currentPage());
+    }
+
+    /**
+     * Restart now is a solid green button with white bold text in every look, so a change that waits
+     * on a restart stands out from the rows (Matt, 2026-12-03: "make it green or more obvious").
+     */
+    @Test public void restartNowIsAGreenButtonInEveryLook() throws Exception {
+        openDialog();
+        openPage("Feed");
+        TextView bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
+        following.setChecked(!following.isChecked());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals(Color.WHITE, bar.getCurrentTextColor());
+        // Its bold text is read in SettingsDialogBoundaryTest, where the real fonts load.
+        Drawable surface = ((android.graphics.drawable.RippleDrawable) bar.getBackground()).getDrawable(0);
+        assertEquals(SettingsDialog.RESTART_GREEN, ((GradientDrawable) surface).getColor().getDefaultColor());
+        assertTrue("raised above the page", bar.getElevation() > 0);
+        contrast("every look", "Restart now's text", Color.WHITE, SettingsDialog.RESTART_GREEN, 4.5);
+        Map<String, ScreenColors> looks = new LinkedHashMap<>();
+        looks.put("default", ScreenColors.DEFAULT);
+        looks.put("black", ScreenColors.BLACK);
+        looks.put("charcoal", new ScreenColors(false));
+        looks.put("light", ScreenColors.LIGHT);
+        looks.put("instagram-light", ScreenColors.INSTAGRAM_LIGHT);
+        looks.put("instagram-dark", ScreenColors.INSTAGRAM_DARK);
+        for (Map.Entry<String, ScreenColors> look : looks.entrySet()) {
+            contrast(look.getKey(), "Restart now on the page", SettingsDialog.RESTART_GREEN, look.getValue().background, 3.0);
+        }
+    }
+
+    /**
+     * "Tap to apply changes" sits in the middle of the green bar (Matt, 2026-12-03), with the
+     * restart glyph's tile and the chevron the same distance in from either end.
+     */
+    @Test public void restartNowTextSitsInTheMiddleOfTheBar() throws Exception {
+        openDialog();
+        openPage("Feed");
+        TextView bar = dialog.getView().findViewById(SettingsDialog.RESTART_ID);
+        TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
+        following.setChecked(!following.isChecked());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        int width = 1000;
+        bar.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        bar.layout(0, 0, width, bar.getMeasuredHeight());
+        android.text.Layout text = bar.getLayout();
+        assertEquals("one line at this width", 1, text.getLineCount());
+        float middle = bar.getCompoundPaddingLeft() + text.getLineLeft(0) + text.getLineWidth(0) / 2f;
+        float dp = bar.getResources().getDisplayMetrics().density;
+        assertEquals("the text's middle is the bar's", width / 2f, middle, dp);
+        Drawable[] ends = bar.getCompoundDrawablesRelative();
+        assertEquals("the tile and the chevron take the same width", ends[0].getBounds().width(), ends[2].getBounds().width());
+        assertEquals("both ends keep the same padding", bar.getPaddingStart(), bar.getPaddingEnd());
+    }
+
+    private static double luminance(int color) {
+        return 0.2126 * linear(Color.red(color)) + 0.7152 * linear(Color.green(color)) + 0.0722 * linear(Color.blue(color));
+    }
+
+    private static double linear(int component) {
+        double value = component / 255.0;
+        return value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    private static double ratio(int a, int b) {
+        double one = luminance(a), two = luminance(b);
+        return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+    }
+
+    private static void contrast(String look, String label, int foreground, int background, double minimum) {
+        double ratio = ratio(foreground, background);
+        System.out.println(String.format(Locale.US, "contrast %s %s #%06X on #%06X = %.2f", look, label,
+                foreground & 0xFFFFFF, background & 0xFFFFFF, ratio));
+        assertTrue(String.format(Locale.US, "%s %s: %.2f, needs %.1f", look, label, ratio, minimum), ratio >= minimum);
+    }
+
+    @Test public void anOffSwitchStaysVisibleOnEveryLook() {
+        Map<String, ScreenColors> looks = new LinkedHashMap<>();
+        looks.put("default", ScreenColors.DEFAULT);
+        looks.put("black", ScreenColors.BLACK);
+        looks.put("charcoal", new ScreenColors(false));
+        looks.put("light", ScreenColors.LIGHT);
+        looks.put("instagram-light", ScreenColors.INSTAGRAM_LIGHT);
+        looks.put("instagram-dark", ScreenColors.INSTAGRAM_DARK);
+        for (Map.Entry<String, ScreenColors> look : looks.entrySet()) {
+            ScreenColors colors = look.getValue();
+            for (int surface : new int[]{colors.rows, colors.background}) {
+                contrast(look.getKey(), "off track", colors.switchOff, surface, 3.0);
+                contrast(look.getKey(), "on track", colors.switchOn, surface, 3.0);
+            }
+            contrast(look.getKey(), "off knob on its track", colors.offThumb(), colors.switchOff, 3.0);
+            contrast(look.getKey(), "on knob on its track", colors.onAccent, colors.switchOn, 3.0);
+            contrast(look.getKey(), "title", colors.title, colors.rows, 4.5);
+            contrast(look.getKey(), "summary", colors.summary, colors.rows, 4.5);
+            contrast(look.getKey(), "section name", colors.heading, colors.background, 4.5);
+            contrast(look.getKey(), "? badge", colors.heading, DescriptionInfo.Mark.fill(colors), 4.5);
+        }
+    }
+
+    @Test public void aDrawnSwitchWearsThoseColours() throws Exception {
+        openDialog();
+        openPage("Feed");
+        ScreenColors colors = ScreenColors.current();
+        TwoStatePreference following = (TwoStatePreference) page.findPreference(Settings.START_ON_FOLLOWING.key);
+        Switch toggle = render(following).findViewById(android.R.id.switch_widget);
+        int[] offState = {android.R.attr.state_enabled};
+        int[] onState = {android.R.attr.state_enabled, android.R.attr.state_checked};
+        assertEquals(colors.switchOff, toggle.getTrackTintList().getColorForState(offState, 0));
+        assertEquals(colors.offThumb(), toggle.getThumbTintList().getColorForState(offState, 0));
+        assertEquals(colors.switchOn, toggle.getTrackTintList().getColorForState(onState, 0));
+        assertEquals(colors.onAccent, toggle.getThumbTintList().getColorForState(onState, 0));
+        assertTrue("never the PR's 1.5:1 track", ratio(colors.switchOff, colors.rows) >= 3.0);
+    }
+
+    @Test public void theHelpSheetKeepsGotItAndTheTextOfTheRow() {
+        controller = Robolectric.buildActivity(Activity.class).setup();
+        AlertDialog sheet = DescriptionInfo.show(controller.get(), "Hide ads", "Leaves sponsored posts out of the feed.");
+        assertTrue(sheet.isShowing());
+        assertEquals("Hide ads", HelpSheet.title(sheet).getText().toString());
+        assertEquals("Leaves sponsored posts out of the feed.", HelpSheet.text(sheet).getText().toString());
+        assertTrue(Objects.requireNonNull(HelpSheet.gotIt(sheet)).performClick());
+        ShadowLooper.idleMainLooper();
+        assertFalse(sheet.isShowing());
+    }
+}

@@ -7,6 +7,7 @@ package app.morphe.patches.instagram.reels.ailabel
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoading
@@ -15,6 +16,13 @@ import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
+import app.morphe.patches.instagram.reels.live.ReelsItemInserts
+import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
+import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
+import app.morphe.patches.instagram.reels.live.filterReelsSingleInserts
+import app.morphe.patches.instagram.reels.live.findReelsItemInserts
+import app.morphe.patches.instagram.reels.live.findReelsSingleInserts
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.instagram.reels.partnership.fillReelsItemMedia
 import app.morphe.patches.instagram.reels.partnership.fillStub
@@ -31,6 +39,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 private const val PATCH = "Hide AI-labeled reels"
 internal const val AI_LABELED_REELS = "$EXTENSION_PACKAGE/reels/AiLabeledReels;"
 internal const val AI_PAGE_FILTER = "$AI_LABELED_REELS->page(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;"
+internal const val AI_ADDED_FILTER = "$AI_LABELED_REELS->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;"
+internal const val AI_SINGLE_FILTER = "$AI_LABELED_REELS->single(Ljava/lang/Object;Ljava/lang/String;I)I"
 
 /** The Media field holding a post's AI label, which Instagram's Reels subtitle and label type read. */
 internal const val AI_LABEL_FIELD = "ai_label_info"
@@ -61,14 +71,17 @@ val hideAiLabeledReelsPatch = bytecodePatch(
         "Starts off. Turn it on in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
         requireStatusMethod("aiLabeledReels")
         val page = findReelsPage(PATCH)
         val label = findAiLabel()
-        hideAiLabeledReels(page, label)
+        val inserts = findReelsItemInserts(PATCH, AI_LABELED_REELS)
+        val singles = findReelsSingleInserts(inserts, PATCH, AI_LABELED_REELS)
+        hideAiLabeledReels(page, label, inserts, singles)
+        askForReelsPages(inserts, PATCH)
         enableStatus("aiLabeledReels")
     }
 }
@@ -146,11 +159,21 @@ private fun declaredGetter(tree: ClassDef, label: ClassDef, field: String, retur
 
 /**
  * Fills the extension's four stubs, the item's post, the post's label and the label's two fields,
- * then hands each Reels page to [AI_PAGE_FILTER] where the page and its fallback meet.
+ * then hands each Reels page to [AI_PAGE_FILTER] where the page and its fallback meet, each list the
+ * viewer's data source takes in to [AI_ADDED_FILTER] first thing, and each reel the Reels adapter
+ * inserts on its own to [AI_SINGLE_FILTER]. The page filter keeps a page whole when every reel on it
+ * would go, and the data source's filter takes those out once the viewer holds reels.
  */
-internal fun BytecodePatchContext.hideAiLabeledReels(page: ReelsPageSites, label: AiLabelSites) {
+internal fun BytecodePatchContext.hideAiLabeledReels(
+    page: ReelsPageSites,
+    label: AiLabelSites,
+    inserts: ReelsItemInserts,
+    singles: List<ReelsSingleInsert>,
+) {
     fillAiLabelStubs(page, label)
     filterReelsPage(page, AI_PAGE_FILTER)
+    filterReelsItemInserts(inserts, AI_ADDED_FILTER)
+    filterReelsSingleInserts(inserts, singles, AI_SINGLE_FILTER)
 }
 
 /** Fills the extension's stubs that read a Reels item's post, the post's label and the label's two fields. */

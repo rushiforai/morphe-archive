@@ -20,11 +20,25 @@ public final class GboardRamblerStockPolicyTest {
                 GboardRamblerStockPolicy.maybeForceStockRouteValue(
                         GboardRamblerStockPolicy.AD_ACTIVATION_TYPE_FLAG,
                         Long.valueOf(0L)));
+        Assert.assertEquals(Long.valueOf(250L),
+                GboardRamblerStockPolicy.maybeForceStockRouteValue(
+                        GboardRamblerStockPolicy.AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG,
+                        Long.valueOf(0L)));
+        Assert.assertEquals(Long.valueOf(300L),
+                GboardRamblerStockPolicy.maybeForceStockRouteValue(
+                        GboardRamblerStockPolicy.AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG,
+                        Long.valueOf(300L)));
         Integer wrongType = Integer.valueOf(2);
         Assert.assertSame(wrongType,
                 GboardRamblerStockPolicy.maybeForceStockRouteValue(
                         GboardRamblerStockPolicy.AD_ACTIVATION_TYPE_FLAG,
                         wrongType));
+        Assert.assertSame(wrongType,
+                GboardRamblerStockPolicy.maybeForceStockRouteValue(
+                        GboardRamblerStockPolicy.AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG,
+                        wrongType));
+        Assert.assertTrue(GboardRamblerStockPolicy.isTargetFlagName(
+                GboardRamblerStockPolicy.AGENTIC_DICTATION_DEACTIVATION_DELAY_MS_FLAG));
     }
 
     @Test

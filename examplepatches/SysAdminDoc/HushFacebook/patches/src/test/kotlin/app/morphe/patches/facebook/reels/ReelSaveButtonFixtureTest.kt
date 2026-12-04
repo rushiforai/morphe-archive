@@ -11,7 +11,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
@@ -41,7 +40,7 @@ class ReelSaveButtonFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
 
     /** Static factory callers by build, where it isn't both list builders. */
-    private val staticListBuilders = mapOf("586.0.0.52.53" to 1, "588.0.0.42.55" to 1)
+    private val staticListBuilders = mapOf("586.0.0.52.53" to 1, "588.0.0.42.55" to 1, "589.0.0.103.55" to 1)
 
     /** [staticListBuilders] for a bundle that differs from its version's phone builds. 588's Android 9 build keeps two static. */
     private val staticByBundle = mapOf("facebook-588.0.0.42.55-arm64-v8a-minapi28-storeless.apkm" to 2)
@@ -55,7 +54,7 @@ class ReelSaveButtonFixtureTest {
 
     @Test
     fun `each declared build's four sidebar paths ask about the proven WhatsApp type before building it`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         val abis = mutableSetOf<String>()

@@ -10,9 +10,9 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -44,9 +44,10 @@ class CaptionBackdropFixtureTest {
     private val expected = mapOf(
         // 588, read 2026-11-18: the builder method is `A02` on its class, its line limit `LX/0458;->A01:I`.
         // Its caption's text goes into `A0A` right after the builder is made (read 2026-11-23, #490).
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to Place("LX/09GM;", "LX/0458;", "LX/01SY;", "LX/02FS;", "LX/0458;->A0A:Ljava/lang/CharSequence;"),
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to Place("LX/09Dq;", "LX/03qI;", "LX/01TX;", "LX/02Jp;", "LX/03qI;->A0A:Ljava/lang/CharSequence;")),
     )
 
     /**
@@ -54,12 +55,52 @@ class CaptionBackdropFixtureTest {
      * the probe.
      */
     private val expectedHost = mapOf(
-        AppCompatibilities.FACEBOOK_TARGET_VERSION to mapOf(
+        "588.0.0.42.55" to mapOf(
             "arm64-v8a" to "LX/09GM;",
             "armeabi-v7a" to "LX/09GP;",
             "arm64-v8a-minapi28-storeless" to "LX/09LA;",
         ),
+        "589.0.0.103.55" to mapOf("arm64-v8a" to "LX/09Dq;"),
     )
+
+    /**
+     * Each declared build's Litho alignSelf on the caption's style and YogaAlign's FLEX_START, by ABI,
+     * read from the dex with the probe (#490).
+     */
+    private val expectedAlign = mapOf(
+        // 588, read 2026-12-03: `LX/02go;->A05` adds an `LX/02mo;->A02` item, `LX/02mn;` names AUTO to SPACE_EVENLY.
+        "588.0.0.42.55" to mapOf(
+            "arm64-v8a" to ("LX/02go;->A05(LX/01SY;LX/02mn;)LX/01SY;" to "LX/02mn;->A07:LX/02mn;"),
+        ),
+    )
+
+    /**
+     * Each declared build's "more" on the caption's builder and its text layout build, by ABI, read from
+     * the dex with the probe (#490).
+     */
+    private val expectedFold = mapOf(
+        // 588, read 2026-12-03: `LX/0458;->A14` hands `A0B` to the text as its custom ellipsis; `LX/01ae;->A00`
+        // loads "TextLayoutBuilder" and sizes text from getDesiredWidth twice.
+        "588.0.0.42.55" to mapOf(
+            "arm64-v8a" to ("LX/0458;->A0B:Ljava/lang/CharSequence;" to "LX/01ae;->A00"),
+        ),
+    )
+
+    /** A static method taking a style of [styleTypes] and one more app type, and giving that style back. */
+    private fun alignShaped(method: Method, styleTypes: Set<String>) = AccessFlags.STATIC.isSet(method.accessFlags) &&
+        method.returnType in styleTypes && method.parameterTypes.size == 2 &&
+        method.parameterTypes[0].toString() == method.returnType && method.parameterTypes[1].toString().startsWith("LX/")
+
+    /** The registers [call] hands over, whichever form it takes. */
+    private fun callRegisters(call: Instruction): List<Int> = when (call) {
+        is RegisterRangeInstruction -> (call.startRegister until call.startRegister + call.registerCount).toList()
+        is FiveRegisterInstruction ->
+            listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+        else -> emptyList()
+    }
+
+    /** The index of the instruction [branch] jumps to, in the helper as the patch built it. */
+    private fun target(branch: Instruction) = (branch as BuilderOffsetInstruction).target.location.index
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -72,7 +113,7 @@ class CaptionBackdropFixtureTest {
     }.let { ((it as ReferenceInstruction).reference as FieldReference).let { field -> "${field.definingClass}->${field.name}:${field.type}" } }
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }
@@ -120,7 +161,15 @@ class CaptionBackdropFixtureTest {
                 val styleTypes = found.filter(::backgroundShaped).map { it.returnType }.toSet()
                 val styles = FixtureDex.classes(bundle, styleTypes)
                 val emptyStyles = styles.values.flatMap { it.staticFields }.map { it.type }.filter { it.startsWith("LX/") }.toSet()
-                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles) + chain + styles
+                // Every style combinator taking one more app type, and those types: alignSelf and YogaAlign among them.
+                val aligners = FixtureDex.methodsWhere(bundle, { true }) {
+                    !it.definingClass.startsWith(EXTENSION_CLASSES) && alignShaped(it, styleTypes)
+                }
+                val alignClasses = aligners.map { it.definingClass }.toSet() + aligners.map { it.parameterTypes[1].toString() }
+                // Every class loading the text layout builder's log tag: its build method among them (#490).
+                val measurers = FixtureDex.classesHolding(bundle, TEXT_LAYOUT_BUILDER).associateBy { it.type }
+                val classes = FixtureDex.classes(bundle, setOf(host) + backgroundClasses + emptyStyles + alignClasses) + chain +
+                    styles + measurers
                 val extension = listOf(ExtensionDex.classDef(CAPTION_BACKDROP))
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
@@ -136,11 +185,46 @@ class CaptionBackdropFixtureTest {
                 assertTrue("$name: the setter is on the text builder's classes", backdrop.setter.substringBefore("->") in chain)
                 assertEquals("$name: the setter takes the style", "($style)V", backdrop.setter.substringAfter(backdrop.setter.substringBefore("(")))
 
+                // alignSelf takes the caption's style and YogaAlign, and FLEX_START is one of YogaAlign's constants (#490).
+                val alignSelf = backdrop.alignSelf
+                val flexStart = backdrop.flexStart
+                assertNotNull("$name: no alignSelf for the caption's style", alignSelf)
+                assertNotNull("$name: no FLEX_START", flexStart)
+                val align = flexStart!!.substringAfterLast(':')
+                assertEquals("$name: alignSelf's shape", "($style$align)$style", "(" + alignSelf!!.substringAfter("("))
+                assertEquals("$name: FLEX_START is a YogaAlign", align, flexStart.substringBefore("->"))
+                expectedAlign[version]?.get(abi)?.let { assertEquals("$name: alignSelf and FLEX_START", it, alignSelf to flexStart) }
+
                 // Negative control: without Litho's background style, nothing is hooked.
                 val bare = PatchContexts.of(classes.filterKeys { it != background }.values.toList() + extension)
                 assertThrows("$name: a background style was found without its class", PatchException::class.java) {
                     bare.findCaptionBackdrop()
                 }
+                // Without YogaAlign the box still goes on, as wide as the reel.
+                val noAlign = PatchContexts.of(classes.filterKeys { it != align }.values.toList() + extension).findCaptionBackdrop()
+                assertEquals("$name: an alignSelf was found without YogaAlign", null, noAlign.alignSelf)
+                assertEquals("$name: the box without YogaAlign", backdrop.background, noAlign.background)
+                assertEquals("$name: a folded caption was fitted without alignSelf", null, noAlign.fold)
+
+                // A folded caption's box fits what it shows: the builder's "more" and the one text layout
+                // build sizing text from its widest paragraph (#490).
+                val fold = backdrop.fold
+                assertNotNull("$name: no fit for a folded caption", fold)
+                assertEquals("$name: the \"more\" is a text of the caption's builder", "$builderType->",
+                    fold!!.more.substringBefore("->") + "->")
+                assertTrue("$name: the \"more\" isn't the caption", fold.more != backdrop.text)
+                expectedFold[version]?.get(abi)?.let { (more, measurer) ->
+                    assertEquals("$name: the \"more\" and the text layout build", more to measurer,
+                        fold.more to "${fold.measurer.definingClass}->${fold.measurer.name}")
+                }
+                val measured = fold.measurer.code()
+                assertTrue("$name: the text layout build sizes nothing from the widest paragraph", fold.calls.isNotEmpty())
+                assertEquals("$name: every widest-paragraph size is fitted", measured.indices.filter { measured[it].names(DESIRED_WIDTH) },
+                    fold.calls)
+                // Without the text layout build, the box still fits an open caption and a one-paragraph folded one.
+                val noMeasurer = PatchContexts.of(classes.filterKeys { it !in measurers }.values.toList() + extension).findCaptionBackdrop()
+                assertEquals("$name: a fit was found without the text layout build", null, noMeasurer.fold)
+                assertEquals("$name: alignSelf without the text layout build", alignSelf, noMeasurer.alignSelf)
 
                 val original = backdrop.builder.code()
                 val build = original[backdrop.buildIndex]
@@ -163,8 +247,40 @@ class CaptionBackdropFixtureTest {
                 assertEquals("$name: a null answer leaves the caption alone", Opcode.IF_EQZ, helperCode[4].opcode)
                 assertTrue("$name: the empty style under the background", helperCode[5].names(backdrop.emptyStyle))
                 assertTrue("$name: the background style is made", helperCode[6].names(backdrop.background))
-                assertTrue("$name: the style goes on the builder", helperCode[8].names(backdrop.setter))
+                // The extension says whether the caption may be as wide as its text; yes adds alignSelf at FLEX_START (#490).
+                assertTrue("$name: the caption's text read again", helperCode[8].names(backdrop.text))
+                assertTrue("$name: the extension asks about the text", helperCode[9].names(HUGS_TEXT))
+                assertEquals("$name: a no skips alignSelf", Opcode.IF_EQZ, helperCode[11].opcode)
+                assertTrue("$name: FLEX_START", helperCode[12].names(flexStart))
+                assertTrue("$name: alignSelf on the background style", helperCode[13].names(alignSelf))
+                assertEquals("$name: the background style and FLEX_START handed over", listOf(0, 1),
+                    (helperCode[13] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+                // A fitted caption goes back marked with its line limit and its "more" (#490).
+                assertTrue("$name: the caption's text read for the fold", helperCode[15].names(backdrop.text))
+                assertTrue("$name: its line limit", helperCode[16].names(backdrop.maxLines))
+                assertTrue("$name: its \"more\"", helperCode[17].names(fold.more))
+                assertTrue("$name: the extension marks it", helperCode[18].names(FOLDED_TEXT))
+                assertEquals("$name: the text, the line limit and the \"more\" handed over", listOf(1, 2, 3),
+                    (helperCode[18] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD, it.registerE) })
+                assertEquals("$name: the answer goes back", Opcode.MOVE_RESULT_OBJECT, helperCode[19].opcode)
+                assertEquals("$name: into the caption's text", Opcode.IPUT_OBJECT to backdrop.text,
+                    helperCode[20].opcode to (helperCode[20] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: the answer is what goes back", 1, (helperCode[20] as TwoRegisterInstruction).registerA)
+                assertTrue("$name: the style goes on the builder", helperCode[21].names(backdrop.setter))
+                assertEquals("$name: a no lands on the setter", 21, target(helperCode[11]))
+
+                // The text layout build sizes text through the extension, with the same registers, and nothing else moves.
+                val fitted = context.mutableClassDefBy(fold.measurer.definingClass).methods.single {
+                    it.name == fold.measurer.name && it.parameterTypes == fold.measurer.parameterTypes
+                }.code()
+                assertEquals("$name: the text layout build's opcodes", measured.map { it.opcode }, fitted.map { it.opcode })
+                for (at in fold.calls) {
+                    assertTrue("$name: the size at $at goes through the extension", fitted[at].names(FIT_WIDTH))
+                    assertEquals("$name: the size at $at keeps its text and paint", callRegisters(measured[at]), callRegisters(fitted[at]))
+                }
+                assertTrue("$name: a widest-paragraph size is left", fitted.none { it.names(DESIRED_WIDTH) })
                 assertEquals(Opcode.RETURN_VOID, helperCode.last().opcode)
+                assertEquals("$name: no box lands on the return", helperCode.size - 1, target(helperCode[4]))
 
                 // The builder goes through the helper right before it's built, and nothing else moves.
                 val patched = context.mutableClassDefBy(host).methods.single {

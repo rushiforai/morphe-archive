@@ -4,6 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
+import dev.jason.gboardpatches.patches.gboard.shared.GboardFieldTarget
 import dev.jason.gboardpatches.patches.gboard.shared.addHelperMethodIfMissing
 import dev.jason.gboardpatches.patches.gboard.shared.applyVoidExitLifecycleDelegate
 import dev.jason.gboardpatches.patches.gboard.shared.findMutableMethodOrThrow
@@ -20,7 +21,8 @@ internal val gboardCalculatorLifecyclePatch = bytecodePatch(
     dependsOn(gboardCalculatorExtensionPatch)
 
     execute {
-        val inputView = GboardCalculatorTargets.inputView.resolve(this)
+        val targets = GboardCalculatorTargets.resolve(this)
+        val inputView = targets.inputView.resolve(this)
         check(
             isCalculatorHostCompatible(inputView.type) { type ->
                 runCatching { mutableClass(type).superclass }.getOrNull()
@@ -29,29 +31,28 @@ internal val gboardCalculatorLifecyclePatch = bytecodePatch(
             "Calculator host ${inputView.type} must inherit from $FRAME_LAYOUT_TYPE"
         }
 
-        findMutableMethodOrThrow(GboardCalculatorTargets.onStartInputView)
+        findMutableMethodOrThrow(targets.onStartInputView)
             .applyVoidExitLifecycleDelegate(
                 RuntimeCallId.CALCULATOR_RUNTIME_ON_INPUT_VIEW_STARTED,
                 "p0 .. p0",
             )
 
-        val updateSelection =
-            findMutableMethodOrThrow(GboardCalculatorTargets.onUpdateSelection)
+        val updateSelection = findMutableMethodOrThrow(targets.onUpdateSelection)
         check(updateSelection.implementation?.registerCount == UPDATE_SELECTION_REGISTER_COUNT) {
-            "Unexpected register count in ${GboardCalculatorTargets.onUpdateSelection.reference}: " +
+            "Unexpected register count in ${targets.onUpdateSelection.reference}: " +
                 updateSelection.implementation?.registerCount
         }
-        GboardCalculatorTargets.onUpdateSelection.ownerClass(this).addHelperMethodIfMissing(
+        targets.onUpdateSelection.ownerClass(this).addHelperMethodIfMissing(
             name = SELECTION_HELPER_NAME,
             parameterTypes = listOf("I", "I"),
             returnType = "V",
             accessFlags = AccessFlags.PRIVATE.value or AccessFlags.FINAL.value,
             registerCount = SELECTION_HELPER_REGISTER_COUNT,
-            body = selectionHelperBody(),
+            body = selectionHelperBody(targets.inputView),
         )
-        updateSelection.applyCalculatorSelectionEntryDelegate()
+        updateSelection.applyCalculatorSelectionEntryDelegate(targets)
 
-        findMutableMethodOrThrow(GboardCalculatorTargets.onWindowHidden)
+        findMutableMethodOrThrow(targets.onWindowHidden)
             .applyVoidExitLifecycleDelegate(
                 RuntimeCallId.CALCULATOR_RUNTIME_ON_INPUT_WINDOW_HIDDEN,
                 "",
@@ -74,9 +75,11 @@ internal fun isCalculatorHostCompatible(
     return false
 }
 
-private fun MutableMethod.applyCalculatorSelectionEntryDelegate() {
+private fun MutableMethod.applyCalculatorSelectionEntryDelegate(
+    targets: GboardCalculatorTargetSet,
+) {
     val helperReference =
-        "${GboardCalculatorTargets.onUpdateSelection.ownerDescriptor}" +
+        "${targets.onUpdateSelection.ownerDescriptor}" +
             "->$SELECTION_HELPER_NAME(II)V"
     val instructions = implementation?.instructions
         ?: error("No instructions in $definingClass->$name")
@@ -93,8 +96,8 @@ private fun MutableMethod.applyCalculatorSelectionEntryDelegate() {
     )
 }
 
-private fun selectionHelperBody(): String = """
-    iget-object v0, p0, ${GboardCalculatorTargets.inputView.reference}
+private fun selectionHelperBody(inputView: GboardFieldTarget): String = """
+    iget-object v0, p0, ${inputView.reference}
 
     ${RuntimeCallEmitter.invoke(
         RuntimeCallId.CALCULATOR_RUNTIME_ON_SELECTION_UPDATED,

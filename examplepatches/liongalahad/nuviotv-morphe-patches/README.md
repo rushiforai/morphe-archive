@@ -1,5 +1,8 @@
 # NuvioTV Morphe Patches
 
+> [!IMPORTANT]
+> Development has moved to [NuvioTV in morphe-patches](https://github.com/liongalahad/morphe-patches/tree/dev/nuviotv). Report new issues in the [combined issue tracker](https://github.com/liongalahad/morphe-patches/issues). This repository serves existing Morphe Manager links and retains its release history.
+
 > This source downloads the [combined 1.2.0 beta](https://github.com/liongalahad/morphe-patches/releases/tag/v1.2.0) for Stremio Android TV and NuvioTV. [Add the combined source](https://morphe.software/add-source?github=liongalahad/morphe-patches) for regular-feed updates. Keep one patch source enabled if you added more than one of these links.
 
 Five Morphe patches for the official **NuvioTV 1.1.1** full Android TV app (`com.nuvio.tv`, version code 1081). Patch compatibility is pinned to this stable app release. Use the official universal APK or the APK for your device's ABI.

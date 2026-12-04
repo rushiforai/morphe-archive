@@ -10,6 +10,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.direct.reels.chatViewerModulesPatch
 import app.morphe.patches.instagram.download.authorBridges
 import app.morphe.patches.instagram.download.captionBridges
 import app.morphe.patches.instagram.feed.commentgifs.ROW_MISSING_INFO
@@ -34,6 +35,13 @@ import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.cleanup.askForReelsPages
+import app.morphe.patches.instagram.reels.live.ReelsItemInserts
+import app.morphe.patches.instagram.reels.live.ReelsSingleInsert
+import app.morphe.patches.instagram.reels.live.filterReelsItemInserts
+import app.morphe.patches.instagram.reels.live.filterReelsSingleInserts
+import app.morphe.patches.instagram.reels.live.findReelsItemInserts
+import app.morphe.patches.instagram.reels.live.findReelsSingleInserts
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.instagram.reels.partnership.fillReelsItemMedia
 import app.morphe.patches.instagram.reels.partnership.filterReelsPage
@@ -46,6 +54,8 @@ import com.android.tools.smali.dexlib2.iface.Method
 private const val PATCH = "Hide reels by caption words"
 internal const val CAPTION_WORD_REELS = "$EXTENSION_PACKAGE/reels/CaptionWordReels;"
 internal const val CAPTION_PAGE_FILTER = "$CAPTION_WORD_REELS->page(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;"
+internal const val CAPTION_ADDED_FILTER = "$CAPTION_WORD_REELS->added(Ljava/util/List;Ljava/lang/String;I)Ljava/util/List;"
+internal const val CAPTION_SINGLE_FILTER = "$CAPTION_WORD_REELS->single(Ljava/lang/Object;Ljava/lang/String;I)I"
 internal const val COMMENTS_ON = "$CAPTION_WORD_REELS->commentsOn()Z"
 internal const val DROPS_WORDS_COMMENT = "$CAPTION_WORD_REELS->dropsComment(Ljava/lang/String;Ljava/lang/Object;)Z"
 
@@ -73,17 +83,20 @@ val hideCaptionWordReelsPatch = bytecodePatch(
         "Turn it on and type the words or languages in HushGram settings > Reels.",
 ) {
     category("Reels")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, chatViewerModulesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
         requireStatusMethod("captionWordReels")
         val page = findReelsPage(PATCH)
         val caption = findCaptionWordReels()
+        val inserts = findReelsItemInserts(PATCH, CAPTION_WORD_REELS)
+        val singles = findReelsSingleInserts(inserts, PATCH, CAPTION_WORD_REELS)
         val comments = findCommentWordsOrWarn()
         val search = findSearchSectionPages()
         val keyword = findKeywordResults()
-        hideCaptionWordReels(page, caption)
+        hideCaptionWordReels(page, caption, inserts, singles)
+        askForReelsPages(inserts, PATCH)
         comments?.let { hideCommentWords(it) }
         search.forEach { filterSearchSections(it) }
         keyword.forEach { filterKeywordResults(it) }
@@ -119,12 +132,20 @@ internal fun BytecodePatchContext.findCaptionWordReels(): () -> Unit {
 /**
  * Fills the extension's item stub, writes the caption bridges (left as they are when Download any
  * video wrote them first), then hands each Reels page to [CAPTION_PAGE_FILTER] where the page and
- * its fallback meet.
+ * its fallback meet, each list the viewer's data source takes in to [CAPTION_ADDED_FILTER] first
+ * thing, and each reel the Reels adapter inserts on its own to [CAPTION_SINGLE_FILTER].
  */
-internal fun BytecodePatchContext.hideCaptionWordReels(page: ReelsPageSites, writeCaption: () -> Unit) {
+internal fun BytecodePatchContext.hideCaptionWordReels(
+    page: ReelsPageSites,
+    writeCaption: () -> Unit,
+    inserts: ReelsItemInserts,
+    singles: List<ReelsSingleInsert>,
+) {
     fillReelsItemMedia(CAPTION_WORD_REELS, page)
     writeCaption()
     filterReelsPage(page, CAPTION_PAGE_FILTER)
+    filterReelsItemInserts(inserts, CAPTION_ADDED_FILTER)
+    filterReelsSingleInserts(inserts, singles, CAPTION_SINGLE_FILTER)
 }
 
 /**

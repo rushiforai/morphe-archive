@@ -29,18 +29,24 @@ private const val ALARM_SET = "Landroid/app/AlarmManager;->set(IJLandroid/app/Pe
 private const val STOP_BACKGROUND_FETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->stopBackgroundFetch(Ljava/lang/Class;)Z"
 private const val SKIP_BACKGROUND_FETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->skipBackgroundFetch()Z"
 private const val ANSWER_ACCOUNT_FEATURES = "$EXTENSION_PACKAGE/misc/Heartbeat;->answerAccountFeatures()Landroid/os/Bundle;"
+private const val STOP_GALLERY_SCAN = "$EXTENSION_PACKAGE/misc/Heartbeat;->stopGalleryScan()Z"
+private const val SKIP_GALLERY_SCAN = "$EXTENSION_PACKAGE/misc/Heartbeat;->skipGalleryScan()Z"
+private const val STOP_LEAVE_PREFETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->stopLeavePrefetch()Z"
+private const val SKIP_LEAVE_PREFETCH = "$EXTENSION_PACKAGE/misc/Heartbeat;->skipLeavePrefetch()Z"
 
 /**
- * Skips Instagram's heartbeat alarm, its analytics upload alarm and its background prefetch job, and answers
- * Android's account feature checks for it, each behind its own switch. See Heartbeat in the extension. In the
- * default selection with every switch off.
+ * Skips Instagram's heartbeat alarm, its analytics upload alarm, its background prefetch job, its photo scan
+ * job and the feed download it queues as you leave, and answers Android's account feature checks for it, each
+ * behind its own switch. See Heartbeat in the extension. In the default selection with every switch off.
  */
 @Suppress("unused")
 val stopHeartbeatPatch = bytecodePatch(
     name = "Stop background wake-ups",
-    description = "Stops four things that keep Instagram busy while it's in the background. One alarm goes off " +
+    description = "Stops six things that keep Instagram busy while it's in the background. One alarm goes off " +
         "every minute or two only to note that Instagram is still running, another wakes it five minutes later to " +
-        "upload usage events, and a job about every half hour downloads your feed ahead of time. And when your " +
+        "upload usage events, and a job about every half hour downloads your feed ahead of time. About ten " +
+        "minutes after you leave, another job scans the photos on your phone for suggestions, and each time you " +
+        "leave, one more downloads your feed before you come back. And when your " +
         "phone checks its accounts, Instagram never answers, which keeps it running for up to 15 minutes. " +
         "Messages and notifications still arrive. Starts off. Turn it on in HushGram settings > Battery.",
 ) {
@@ -81,6 +87,16 @@ val stopHeartbeatPatch = bytecodePatch(
         stopBackgroundFetch(
             findBgFetchScheduler(),
             uniqueMethod("Stop background wake-ups", "background prefetch job", BgFetchJobStartFingerprint),
+        )
+
+        stopGalleryScans(
+            findGalleryScanScheduler(),
+            uniqueMethod("Stop background wake-ups", "photo scan job", GalleryScanJobStartFingerprint),
+        )
+
+        stopLeavePrefetch(
+            findLeavePrefetchScheduler(),
+            uniqueMethod("Stop background wake-ups", "feed download job", LeavePrefetchJobStartFingerprint),
         )
 
         answerAccountChecks(uniqueMethod("Stop background wake-ups", "account feature check", AccountFeaturesFingerprint))
@@ -141,6 +157,77 @@ internal fun stopBackgroundFetch(scheduler: MutableMethod, start: MutableMethod)
                 return v0
             """,
             ExternalLabel("fetch", getInstruction(0)),
+        )
+    }
+}
+
+/**
+ * The photo scan scheduler (an instance method with no inputs, run each time you leave Instagram) returns
+ * before queueing anything when the extension says so, and the extension cancels a scan queued earlier. A scan
+ * queued before the switch went on ends as soon as it starts, done, with nothing scanned (#341).
+ */
+internal fun stopGalleryScans(schedule: MutableMethod, start: MutableMethod) {
+    schedule.apply {
+        requireLocals("Stop background wake-ups", 1)
+        addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { }, $STOP_GALLERY_SCAN
+                move-result v0
+                if-eqz v0, :scan
+                return-void
+            """,
+            ExternalLabel("scan", getInstruction(0)),
+        )
+    }
+    start.apply {
+        requireLocals("Stop background wake-ups", 1)
+        addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { }, $SKIP_GALLERY_SCAN
+                move-result v0
+                if-eqz v0, :scan
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("scan", getInstruction(0)),
+        )
+    }
+}
+
+/**
+ * The feed download scheduler (static, run each time you leave Instagram with the scheduler and the delay)
+ * returns before queueing anything when the extension says so, and the extension cancels a download queued
+ * earlier. A download queued before the switch went on ends as soon as it starts, done, with nothing
+ * fetched (#341).
+ */
+internal fun stopLeavePrefetch(schedule: MutableMethod, start: MutableMethod) {
+    schedule.apply {
+        requireLocals("Stop background wake-ups", 1)
+        addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { }, $STOP_LEAVE_PREFETCH
+                move-result v0
+                if-eqz v0, :queue
+                return-void
+            """,
+            ExternalLabel("queue", getInstruction(0)),
+        )
+    }
+    start.apply {
+        requireLocals("Stop background wake-ups", 1)
+        addInstructionsWithLabels(
+            0,
+            """
+                invoke-static { }, $SKIP_LEAVE_PREFETCH
+                move-result v0
+                if-eqz v0, :download
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("download", getInstruction(0)),
         )
     }
 }

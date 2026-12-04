@@ -1,3 +1,78 @@
+## [1.6.0](https://github.com/southstar21dev/southstar21-patches/compare/v1.5.0...v1.6.0) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Center the tab icons in Instagram's new floating tab bar ([37c37d8](https://github.com/southstar21dev/southstar21-patches/commit/37c37d8b8b6031ecbbad2e2e79452abc45ae757b)), closes [#38](https://github.com/southstar21dev/southstar21-patches/issues/38)
+* Keep Reels captions mounted mid-swipe and the bar dark next to HushGram ([4f5554d](https://github.com/southstar21dev/southstar21-patches/commit/4f5554d98bf00223b62de3815ac27f8d3871cbcb))
+* Keep the tab bar its full width in Instagram's new floating tab bar ([4ca067f](https://github.com/southstar21dev/southstar21-patches/commit/4ca067f0b76f5e71fde5a6da860afddc097f804b))
+* Shrink square and 4:5 reels once above the comments, with the backdrop round them ([0d64183](https://github.com/southstar21dev/southstar21-patches/commit/0d641836c457e366c2309b2089933ab94f00de49))
+* **YouTube Music:** Keep the video surface out of the glass ([88b128e](https://github.com/southstar21dev/southstar21-patches/commit/88b128e4cdbf3477a853c7fbd6e95a9cbd4a3b2e))
+* **YouTube Music:** Stop the tab bar from dropping frames while the player is open ([339901c](https://github.com/southstar21dev/southstar21-patches/commit/339901c4f65279388ba90a79f1b7aef390f5e0e0))
+
+### ✨ New Features
+
+* Fix HushGram clashes from the menu and patch cleanly next to it and Piko ([7908c3e](https://github.com/southstar21dev/southstar21-patches/commit/7908c3e17e1e8a03954261b7cab171346642f525))
+* Show which HushGram settings clash with the Instagram patches ([af5e795](https://github.com/southstar21dev/southstar21-patches/commit/af5e795fecb4a38c10a7d8df468dee0f32dae373)), closes [#27](https://github.com/southstar21dev/southstar21-patches/issues/27) [#27](https://github.com/southstar21dev/southstar21-patches/issues/27)
+* Support Instagram 457.0.0.55.73 ([9ae7e72](https://github.com/southstar21dev/southstar21-patches/commit/9ae7e7226ff1eb70e8a61e92306b66d45d58d864))
+* Warn when a HushGram setting that clashes is turned on ([317576c](https://github.com/southstar21dev/southstar21-patches/commit/317576c7c7ed38d2e4dbef27c06ed5755d9ec7ae))
+* **YouTube Music:** Swipe the glass bar to change songs ([9a7f0bb](https://github.com/southstar21dev/southstar21-patches/commit/9a7f0bb3737254bdb83e45d84bb8bc51cb8f4cb8))
+
+### 🔧 Improvements
+
+* **YouTube Music:** Lighter Full Liquid Glass ([aa7b93e](https://github.com/southstar21dev/southstar21-patches/commit/aa7b93ec441c06c4ac0d32664236c0cac09ebb26))
+* **YouTube Music:** Much lighter Lightweight glass ([c4ee267](https://github.com/southstar21dev/southstar21-patches/commit/c4ee267e5bf5e546b05fb5753bb94e34e36499c4))
+* **YouTube Music:** Stop rebuilding glass gradients on every frame ([bfb1317](https://github.com/southstar21dev/southstar21-patches/commit/bfb1317e44c2bb1bedc5d02091cbf4bebeb24e8d))
+
+## [1.6.0-dev.5](https://github.com/southstar21dev/southstar21-patches/compare/v1.6.0-dev.4...v1.6.0-dev.5) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* Center the tab icons in Instagram's new floating tab bar ([37c37d8](https://github.com/southstar21dev/southstar21-patches/commit/37c37d8b8b6031ecbbad2e2e79452abc45ae757b)), closes [#38](https://github.com/southstar21dev/southstar21-patches/issues/38)
+* Keep the tab bar its full width in Instagram's new floating tab bar ([4ca067f](https://github.com/southstar21dev/southstar21-patches/commit/4ca067f0b76f5e71fde5a6da860afddc097f804b))
+
+## [1.6.0-dev.4](https://github.com/southstar21dev/southstar21-patches/compare/v1.6.0-dev.3...v1.6.0-dev.4) (2026-12-03)
+
+### ✨ New Features
+
+* **YouTube Music:** Swipe the glass bar to change songs ([9a7f0bb](https://github.com/southstar21dev/southstar21-patches/commit/9a7f0bb3737254bdb83e45d84bb8bc51cb8f4cb8))
+
+## [1.6.0-dev.3](https://github.com/southstar21dev/southstar21-patches/compare/v1.6.0-dev.2...v1.6.0-dev.3) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Shrink square and 4:5 reels once above the comments, with the backdrop round them ([0d64183](https://github.com/southstar21dev/southstar21-patches/commit/0d641836c457e366c2309b2089933ab94f00de49))
+
+## [1.6.0-dev.2](https://github.com/southstar21dev/southstar21-patches/compare/v1.6.0-dev.1...v1.6.0-dev.2) (2026-12-02)
+
+### 🐛 Bug Fixes
+
+* Keep Reels captions mounted mid-swipe and the bar dark next to HushGram ([4f5554d](https://github.com/southstar21dev/southstar21-patches/commit/4f5554d98bf00223b62de3815ac27f8d3871cbcb))
+
+### ✨ New Features
+
+* Fix HushGram clashes from the menu and patch cleanly next to it and Piko ([7908c3e](https://github.com/southstar21dev/southstar21-patches/commit/7908c3e17e1e8a03954261b7cab171346642f525))
+* Show which HushGram settings clash with the Instagram patches ([af5e795](https://github.com/southstar21dev/southstar21-patches/commit/af5e795fecb4a38c10a7d8df468dee0f32dae373)), closes [#27](https://github.com/southstar21dev/southstar21-patches/issues/27) [#27](https://github.com/southstar21dev/southstar21-patches/issues/27)
+* Warn when a HushGram setting that clashes is turned on ([317576c](https://github.com/southstar21dev/southstar21-patches/commit/317576c7c7ed38d2e4dbef27c06ed5755d9ec7ae))
+
+## [1.6.0-dev.1](https://github.com/southstar21dev/southstar21-patches/compare/v1.5.1-dev.1...v1.6.0-dev.1) (2026-11-30)
+
+### ✨ New Features
+
+* Support Instagram 457.0.0.55.73 ([9ae7e72](https://github.com/southstar21dev/southstar21-patches/commit/9ae7e7226ff1eb70e8a61e92306b66d45d58d864))
+
+## [1.5.1-dev.1](https://github.com/southstar21dev/southstar21-patches/compare/v1.5.0...v1.5.1-dev.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **YouTube Music:** Keep the video surface out of the glass ([88b128e](https://github.com/southstar21dev/southstar21-patches/commit/88b128e4cdbf3477a853c7fbd6e95a9cbd4a3b2e))
+* **YouTube Music:** Stop the tab bar from dropping frames while the player is open ([339901c](https://github.com/southstar21dev/southstar21-patches/commit/339901c4f65279388ba90a79f1b7aef390f5e0e0))
+
+### 🔧 Improvements
+
+* **YouTube Music:** Lighter Full Liquid Glass ([aa7b93e](https://github.com/southstar21dev/southstar21-patches/commit/aa7b93ec441c06c4ac0d32664236c0cac09ebb26))
+* **YouTube Music:** Much lighter Lightweight glass ([c4ee267](https://github.com/southstar21dev/southstar21-patches/commit/c4ee267e5bf5e546b05fb5753bb94e34e36499c4))
+* **YouTube Music:** Stop rebuilding glass gradients on every frame ([bfb1317](https://github.com/southstar21dev/southstar21-patches/commit/bfb1317e44c2bb1bedc5d02091cbf4bebeb24e8d))
+
 ## [1.5.0](https://github.com/southstar21dev/southstar21-patches/compare/v1.4.0...v1.5.0) (2026-11-27)
 
 ### 🐛 Bug Fixes

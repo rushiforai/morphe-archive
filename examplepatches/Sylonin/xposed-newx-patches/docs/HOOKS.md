@@ -1,4 +1,4 @@
-# Hook map (NewX, X 12.40)
+# Hook map (NewX, X 12.40 to 12.46)
 
 NewX is the Jetpack Compose rewrite of X. R8 renames almost every class and member, and the
 names change between releases. The patch therefore never names an obfuscated member. It finds
@@ -109,8 +109,10 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
     one account has two posts at the same time, neither gets a button.
   - Other rows read the author from an `AvailablePost`: an `iget-object` of
     `AvailablePost.author` that feeds a builder call, with no call or branch in between (the
-    focal post's name row, `com.x.urt.items.post.n1`). `Hooks.onPostBadges(post)` runs just
-    before it, and the list must belong to that post's author.
+    focal post's name row, `com.x.urt.items.post.n1`). `move-object` copies between the read
+    and the call are followed; 12.46 reads the author into a low register and moves it into
+    the call's range. `Hooks.onPostBadges(post)` runs just before the read, and the list must
+    belong to that post's author.
 - The card's data come from the last `CanonicalPost` seen for each post ID (300, in
   `Observed`), through more `ModelBridge` stubs: `createdAt` (and `AvailablePost.timestamp`),
   `text`, `displayTextRange` (`DisplayTextRange(startIdx, endIdx)`, in code points),
@@ -148,7 +150,8 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 - Timeline rows: static composables whose first parameter is the `AvailablePost` type and that
   call a `(Instant, User, ...)` header which reaches the name row class (`ports.appbar.j.b`
   for posts, replies and thread posts, `h.a` for condensed posts). Both take the row's
-  `PaddingValues` (`y2`).
+  `PaddingValues` (`y2`). In 12.46 one takes the `PaddingValues` interface and the other its
+  implementation, so the patch uses the type the others implement.
 - Quote cards: of the composables with consecutive parameters `(User, Instant, String)`, the
   one that calls the others (`quote.c.c`). It only highlights: the composer's quote preview,
   Grok cards and Spaces use it too.
@@ -181,7 +184,8 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   modifier, composer)` at entry. In Hide mode it draws the notice and returns, so the card and
   its border are not drawn. `Modifier.fillMaxWidth` is the factory that produces the notice's
   modifier in that item; `Modifier.padding(PaddingValues)` is the one X uses before the notice
-  in its own unavailable timeline rows.
+  in its own unavailable timeline rows. R8 puts its `PaddingValues` parameter first in 12.46,
+  so the patch accepts either order.
 - "Show" adds the post to a reveal set and writes a `MutableIntState` the hook read, which
   recomposes the item with X's own card.
 
@@ -191,8 +195,9 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   holds a wrapper (`urt.ui.c1`). The patch finds X's own reader of it (a `Composer` consume
   whose result is cast to the wrapper) and the List component, the class whose constructor
   takes `ListsTimelineArgs` (`"ListsTimelineArgs(listId="`). `ComposeBridge.timelineHost` reads
-  the local in a post hook; `ModelBridge.isListTimeline` checks the component's class. Lists
-  pinned to Home use the same component.
+  the local in a post hook; `ModelBridge.isListTimeline` checks the component's class. In 12.46
+  the reader casts to an interface that two wrappers implement, so `isListTimeline` checks
+  each wrapper that implements it. Lists pinned to Home use the same component.
 - Related posts: `CanonicalPost` also gives `author`, `repliedPostId`,
   `repliedToUserScreenName` and `quotedStatusId`, which `Observed` keeps as post relations
   (`PostRelations`, 5000 posts). `AvailablePost.quotePostState` is the quoted post shown in a

@@ -38,7 +38,8 @@ public final class CommentAuthor {
     };
 
     public static List<?> rows(List<?> rows, Object comment, Context context) {
-        return SelectText.rows(rows(rows, comment, context, NATIVE), comment, context);
+        List<?> withSelect = SelectText.rows(rows(rows, comment, context, NATIVE), comment, context);
+        return CommentTranslate.rows(CommentProfile.rows(withSelect, comment, context), comment, context);
     }
 
     static List<?> rows(List<?> rows, Object comment, Context context, NativeRows nativeRows) {
@@ -86,11 +87,32 @@ public final class CommentAuthor {
     public static String label(Context context, int id, Object row) {
         String gifName = row instanceof AuthorRow ? CommentGifName.nameOf(CommentAuthorNative.callback(row)) : null;
         if (gifName != null) return gifName;
-        if (row instanceof AuthorRow && SelectText.isSelect(CommentAuthorNative.callback(row))) {
+        if (row instanceof AuthorRow) {
+            try {
+                String favorite = CommentGifFavorites.labelOf(CommentAuthorNative.callback(row), context);
+                if (favorite != null) return favorite;
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_PHOTO, "favorite GIF label", failure);
+            }
+        }
+        Object callback = row instanceof AuthorRow ? CommentAuthorNative.callback(row) : null;
+        if (row instanceof AuthorRow && SelectText.isSelect(callback)) {
             try {
                 return L10n.t(context, "Select text");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.COMMENT_COPY, "select text label", failure);
+            }
+        } else if (row instanceof AuthorRow && CommentProfile.isProfile(callback)) {
+            try {
+                return L10n.t(context, "View profile");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, "comment profile label", failure);
+            }
+        } else if (row instanceof AuthorRow && CommentTranslate.isTranslate(callback)) {
+            try {
+                return L10n.t(context, "Translate");
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.COMMENT_COPY, "comment translate label", failure);
             }
         } else if (row instanceof AuthorRow) {
             try {

@@ -80,6 +80,7 @@ public class BurnInGuardTest {
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
         BurnInGuard.resetForTests();
         FullScreenBars.idForTests(FullScreenBars.VIEWER, VIEWER);
@@ -128,11 +129,13 @@ public class BurnInGuardTest {
 
     @After public void close() {
         BurnInGuard.resetForTests();
+        ReelButtonRow.resetForTests();
         controller.close();
         Settings.BURN_IN_GUARD.resetToDefault();
         Settings.BURN_IN_WAIT.resetToDefault();
         Settings.BURN_IN_STAY_DIM.resetToDefault();
         Settings.BURN_IN_LIGHT_WHEN_PAUSED.resetToDefault();
+        Settings.BURN_IN_DIM_HEART.resetToDefault();
         PauseForTests.resume();
     }
 
@@ -747,6 +750,66 @@ public class BurnInGuardTest {
         assertDimmed("dim again once the new wait ran out");
     }
 
+    /**
+     * Reel buttons in a row (#954, #955) hides the button column and draws stand-ins that take their
+     * fade from it. The column it hid still dims: on the first reel, again after a touch, and after a
+     * pause and play. Passed over as a view that doesn't show, it left the row bright while the rest dimmed.
+     */
+    @Test public void aColumnTheButtonRowHidDimsLikeOneThatShows() {
+        layOutTheReelsButtons();
+        View column = (View) like.getParent();
+        ReelButtonRow.hideForTests(column);
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_LIGHT_WHEN_PAUSED.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+        assertEquals("the first reel's hidden column", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tapOn(caption);
+        assertEquals("a touch brings it back", 1f, column.getAlpha(), 0f);
+        after(IDLE + 100);
+        assertEquals("and the wait dims it again", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+
+        tap();
+        BurnInGuard.reelPaused();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("lit while paused", 1f, column.getAlpha(), 0f);
+        tap();
+        after(IDLE + 100);
+        assertEquals("dim again once it plays", BurnInGuard.IDLE_LEVEL, column.getAlpha(), 0f);
+    }
+
+    /**
+     * A finger on one of Reel buttons in a row's stand-ins counts as one on its button (#955): Like is
+     * a touch and brings the controls back, Save leaves them dimmed as it does in the column. Read as
+     * the reel itself, every button in the row left them dimmed.
+     */
+    @Test public void aTapOnARowStandInCountsAsOneOnItsButton() {
+        layOutTheReelsButtons();
+        ReelButtonRow.hideForTests((View) like.getParent());
+        ReelButtonRow.Button likeInTheRow = new ReelButtonRow.Button(activity, like);
+        ReelButtonRow.Button saveInTheRow = new ReelButtonRow.Button(activity, save);
+        FrameLayout.LayoutParams first = new FrameLayout.LayoutParams(40, 40);
+        first.leftMargin = W / 2 - 50;
+        first.topMargin = H - 120;
+        viewer.addView(likeInTheRow, first);
+        FrameLayout.LayoutParams second = new FrameLayout.LayoutParams(40, 40);
+        second.leftMargin = W / 2 + 10;
+        second.topMargin = H - 120;
+        viewer.addView(saveInTheRow, second);
+        layout();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertDimmed("idle");
+
+        tapOn(saveInTheRow);
+        assertDimmed("Save in the row");
+        tapOn(likeInTheRow);
+        assertUp("Like in the row");
+    }
+
     @Test public void lightWhenPausedOffLeavesThePausedReelDimmed() {
         layOutTheReelsButtons();
         Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
@@ -860,6 +923,150 @@ public class BurnInGuardTest {
         overlay.setAlpha(0.6f);
         activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
         assertEquals("off, a frame leaves Instagram's alpha alone", 0.6f, overlay.getAlpha(), 0f);
+    }
+
+    /** The overlay as 457 has it (#937): a frame the size of the reel, and the view at its middle the heart is drawn on. */
+    private FrameLayout frame, heartHost;
+
+    private void layOutTheHeart() {
+        frame = new FrameLayout(activity);
+        frame.addView(new FrameLayout(activity), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        overlay.addView(frame, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        heartHost = new FrameLayout(activity);
+        overlay.addView(heartHost, new FrameLayout.LayoutParams(1, 1));
+        layout();
+    }
+
+    /** A heart drawn on [host], the way a mounted drawable is. */
+    private static ColorDrawable heartOn(View host) {
+        ColorDrawable heart = new ColorDrawable(Color.RED);
+        heart.setCallback(host);
+        return heart;
+    }
+
+    private void assertHeartBright(String why) {
+        assertEquals(why + ": the overlay the heart is drawn in", 1f, overlay.getAlpha(), 0f);
+        assertEquals(why + ": the heart's own view", 1f, heartHost.getAlpha(), 0f);
+        assertEquals(why + ": the frame beside it dims in the overlay's place", BurnInGuard.IDLE_LEVEL, frame.getAlpha(), 0f);
+        assertEquals(why + ": the button column beside it too", BurnInGuard.IDLE_LEVEL, ufi.getAlpha(), 0f);
+        assertEquals(why + ": the top bar stays dimmed", BurnInGuard.IDLE_LEVEL, topBar.getAlpha(), 0f);
+        assertEquals(why + ": the tab bar stays dimmed", BurnInGuard.IDLE_LEVEL, bar.getAlpha(), 0f);
+        assertEquals(why + ": the reel itself", 1f, video.getAlpha(), 0f);
+    }
+
+    private void assertHeartDone(String why) {
+        assertDimmed(why);
+        assertEquals(why + ": the frame isn't dimmed twice", 1f, frame.getAlpha(), 0f);
+        assertEquals(why + ": nor the heart's view", 1f, heartHost.getAlpha(), 0f);
+    }
+
+    /**
+     * #937: the double tap heart plays inside the overlay, so with the controls dimmed it played dimmed
+     * and a like by accident went unseen. It's drawn bright while it plays, with what's beside it
+     * dimmed in the overlay's place, the looks and frames meanwhile leave that be, a second double
+     * tap keeps it bright from then, and after it the overlay dims as it was.
+     */
+    @Test public void theDoubleTapHeartPlaysBrightOverTheDimmedControls() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("the heart playing");
+        after(BurnInGuard.KEEP_MS + 10);
+        assertHeartBright("a look while it plays");
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartBright("a frame while it plays");
+        frame.setAlpha(0.8f);
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("Instagram's write beside the heart is dimmed again before its frame",
+                0.8f * BurnInGuard.IDLE_LEVEL, frame.getAlpha(), 0.0001f);
+        frame.setAlpha(1f);
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartBright("and Instagram's own alpha put back");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        after(BurnInGuard.HEART_MS - 100);
+        assertHeartBright("a second double tap keeps it bright from then");
+        after(200);
+        assertHeartDone("after the heart");
+        after(BurnInGuard.KEEP_MS + 10);
+        assertHeartDone("the looks after it");
+    }
+
+    /**
+     * #937 follow-up: with Dim the like animation too on, the heart plays as dim as the controls. Its view
+     * stays dimmed, nothing beside it dims in its place, and the controls are still dimmed after it.
+     */
+    @Test public void dimTheLikeAnimationTooKeepsTheHeartDimmed() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        Settings.BURN_IN_DIM_HEART.save(true);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartDone("the heart playing stays dimmed");
+        activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
+        assertHeartDone("a frame while it plays");
+        after(BurnInGuard.HEART_MS + 100);
+        assertHeartDone("after the heart");
+
+        Settings.BURN_IN_DIM_HEART.save(false);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("turned off, the next heart plays bright again");
+    }
+
+    /** #937: a touch while the heart plays brings everything back, and nothing dims when the heart is done. */
+    @Test public void aTouchWhileTheHeartPlaysBringsEverythingBack() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        after(IDLE + 100);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertHeartBright("the heart playing");
+        tap();
+        assertUp("a touch");
+        assertEquals("the frame back", 1f, frame.getAlpha(), 0f);
+        assertEquals("the button column back", 1f, ufi.getAlpha(), 0f);
+        after(BurnInGuard.HEART_MS + 100);
+        assertUp("the heart done changes nothing");
+        assertEquals(1f, frame.getAlpha(), 0f);
+        after(IDLE);
+        assertHeartDone("idle again");
+    }
+
+    /**
+     * #937: a heart wrapped in another drawable is found through it, a heart outside the dimmed views
+     * or with nothing dimmed changes nothing, and neither does something that isn't a drawable.
+     */
+    @Test public void onlyAHeartInsideTheDimmedControlsLiftsThem() {
+        layOutTheHeart();
+        Settings.BURN_IN_GUARD.save(BurnInMode.DIM);
+        BurnInGuard.resumed(activity);
+        BurnInGuard.heartPlayed(heartOn(heartHost));
+        assertUp("before the controls dim");
+        assertEquals(1f, frame.getAlpha(), 0f);
+        after(IDLE + 100);
+        assertHeartDone("idle");
+        BurnInGuard.heartPlayed(heartOn(video));
+        BurnInGuard.heartPlayed(new ColorDrawable(Color.RED));
+        BurnInGuard.heartPlayed("not a drawable");
+        BurnInGuard.heartPlayed(null);
+        assertHeartDone("a heart on the reel, one in no view and no heart at all");
+
+        android.graphics.drawable.LayerDrawable wrapped =
+                new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{new ColorDrawable(Color.RED)});
+        wrapped.setCallback(heartHost);
+        assertSame(heartHost, BurnInGuard.hostOf(wrapped.getDrawable(0)));
+        BurnInGuard.heartPlayed(wrapped.getDrawable(0));
+        assertHeartBright("a heart wrapped in another drawable");
+        BurnInGuard.paused(activity);
+        assertEquals("leaving the screen puts the frame back", 1f, frame.getAlpha(), 0f);
+        assertUp("and the controls");
     }
 
     @Test public void tenSecondsWaitsTenSeconds() {

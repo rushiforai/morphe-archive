@@ -10,7 +10,6 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.callBlockModeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.category;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.changePinRow;
-import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.chatGlassTintRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockDelayRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.lockToggle;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
@@ -30,6 +29,7 @@ final class MessagesCategory {
 
     static void add(HushgramPreferenceFragment page, PreferenceScreen screen, Context context, Set<PatchFamily> build) {
         if (build.contains(PatchFamily.NOTES_ROW) || build.contains(PatchFamily.SPLIT_NOTES_ROW)
+                || build.contains(PatchFamily.INBOX_TABS)
                 || build.contains(PatchFamily.INBOX_SEARCH)
                 || build.contains(PatchFamily.INBOX_SUGGESTIONS) || build.contains(PatchFamily.NEW_MESSAGE)
                 || build.contains(PatchFamily.INSTANTS)
@@ -71,6 +71,12 @@ final class MessagesCategory {
                 messages.addPreference(toggle(context, Settings.SPLIT_NOTES_ROW, L10n.t("Split the notes row"),
                         L10n.t("Splits the row of notes into three stacks, Instants, Notes and Stories, the layout "
                                 + "Instagram is trying out. Restart Instagram to see the change.")));
+            }
+            if (build.contains(PatchFamily.INBOX_TABS)) {
+                messages.addPreference(toggle(context, Settings.INBOX_TABS, L10n.t("Primary and General tabs"),
+                        L10n.t("Experimental. Adds the Primary and General tabs that professional accounts get to "
+                                + "your messages. Instagram may put every chat in Primary at first. Starts off. "
+                                + "Restart Instagram to see the change.")));
             }
             if (build.contains(PatchFamily.INBOX_SEARCH)) {
                 messages.addPreference(toggle(context, Settings.HIDE_INBOX_SEARCH,
@@ -244,6 +250,7 @@ final class MessagesCategory {
                         L10n.t("Leaves the back arrow off the top left of a chat, and the picture and the name move "
                                 + "over. Swipe back or use the phone's back button to leave the chat. Shows the next "
                                 + "time a chat opens.")));
+                messages.addPreference(page.chatHeaderMenuRow(context));
             }
             if (build.contains(PatchFamily.CALL_BLOCKER)) {
                 messages.addPreference(callBlockModeRow(context));
@@ -277,25 +284,13 @@ final class MessagesCategory {
                                 + "They work as before. Turn it off and they're back the next time a chat opens.")));
             }
             if (build.contains(PatchFamily.GLASS_CHAT)) {
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT, L10n.t("Glass in chats"),
-                        L10n.t("Gives a chat's top bar and message bar frosted glass and puts the back, call and video buttons "
-                                + "on round glass circles. It shows the next time you open a chat. Needs Android 12 or newer for the blur.")));
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT_TOP_BAR, L10n.t("Glass top bar in chats"),
-                        L10n.t("Turn it off to leave a chat's top bar as Instagram draws it, with no frosted band behind it. "
-                                + "The round glass buttons and the glass message bar stay.")));
-                messages.addPreference(chatGlassTintRow(context, Settings.GLASS_CHAT_TOP_BAR_OPACITY,
-                        L10n.t("Top bar tint in chats")));
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT_AVATAR_RING, L10n.t("Glass ring on the chat's avatar"),
-                        L10n.t("Puts a ring of glass round the profile picture in a chat's top bar.")));
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT_AUTO_WHITE_TEXT, L10n.t("White text over dark chat themes"),
-                        L10n.t("The name, status and icons in a chat's top bar turn white over a dark, colourful or photo theme, "
-                                + "so they read on the glass. Over a light chat they keep Instagram's colour.")));
-                messages.addPreference(chatGlassTintRow(context, Settings.GLASS_CHAT_BOX_OPACITY,
-                        L10n.t("Message bar tint")));
-                messages.addPreference(toggle(context, Settings.GLASS_CHAT_BUTTONS, L10n.t("Glass buttons in chats"),
-                        L10n.t("Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.")));
-                messages.addPreference(toggle(context, Settings.HELD_MESSAGE_BLUR, L10n.t("Blur the chat behind a held message"),
-                        L10n.t("Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.")));
+                messages.addPreference(toggle(context, Settings.CHAT_BACKGROUND, L10n.t("Chat background"),
+                        L10n.t("Shows a picture, GIF or short video of your own behind a chat's messages. A video plays "
+                                + "muted. Pick one below for every chat, or one for a single chat. It stays on your phone.")));
+                messages.addPreference(page.chatBackgroundRow(context));
+                // A chat's own picture is kept by the chat's id, which only Lock messages reads as a chat opens.
+                if (build.contains(PatchFamily.MESSAGES_LOCK)) messages.addPreference(page.chatBackgroundHereRow(context));
+                messages.addPreference(page.removeChatBackgroundRow(context));
             }
             if (build.contains(PatchFamily.CENTER_CHAT_NAME)) {
                 messages.addPreference(toggle(context, Settings.CENTER_CHAT_NAME, L10n.t("Center names in chats"),

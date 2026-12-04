@@ -147,7 +147,7 @@ public final class FriendLanePicks {
     }
 
     static final Pager PAGER = () -> {
-        if (!(viewerRegistries() instanceof Map)) return false;
+        if (!(ReelsAdds.viewerRegistries() instanceof Map)) return false;
         Utils.runOnMainThreadDelayed(FriendLanePicks::nextPage, ASK_AFTER_MS);
         return true;
     };
@@ -250,10 +250,11 @@ public final class FriendLanePicks {
      * an empty page, but with few picks most pages came down to that one reel, which showed between
      * the picked ones and kept the tab from ever looking filtered (#503). Once the Friends tab's viewer
      * holds more than one item, every reel none of the picks are on goes here, even when nothing else
-     * in the list stays. One item may be no more than the placeholder Instagram shows while a page
-     * loads, so the viewer always keeps a reel to stand on. Answers [items] itself for any other
-     * viewer, before that, when nothing's been picked, when no reel in the list names anyone, when
-     * nothing goes, when the switch is off or paused, or when anything goes wrong. Never throws.
+     * in the list stays. The first add, while it holds nothing, keeps its first reel, the one the tab
+     * opens on, and the next, while it holds only that reel, stays whole when it would lose every reel
+     * ({@link ReelsAdds}). Answers [items] itself for any other viewer, when nothing's been picked,
+     * when no reel in the list names anyone, when nothing goes, when the switch is off or paused, or
+     * when anything goes wrong. Never throws.
      *
      * <p>A list that leaves the viewer no reel adds nothing it can scroll to, so Instagram, which loads
      * on as you near the end, never asked again and the tab stood on its loading placeholder (#503).
@@ -273,10 +274,7 @@ public final class FriendLanePicks {
         if (items == null) return null;
         try {
             if (!FRIENDS_LANE.equals(module) || !on()) return items;
-            if (held <= 1) {
-                learn(items, reader);
-                return items;
-            }
+            held = ReelsAdds.added(held);
             int size = items.size();
             FeedFilterCounters.sawList(ADDED_ROUTE, size);
             if (size == 0) return items;
@@ -312,7 +310,7 @@ public final class FriendLanePicks {
                         }
                     }
                     if (anyone) named++;
-                    if (!picked) {
+                    if (!picked && !ReelsAdds.keepsOpening(held, firstReel == at, ADDED_ROUTE, "Friends tab picks")) {
                         goes[at] = true;
                         going++;
                     }
@@ -327,6 +325,7 @@ public final class FriendLanePicks {
                 if (going > 0) FeedFilterCounters.sawKind(ADDED_ROUTE, PAGE_KEPT);
                 return items;
             }
+            if (going == reels && ReelsAdds.keepsWhole(held, size, true, ADDED_ROUTE, "Friends tab picks")) return items;
             if (going < reels) {
                 ASKS.set(0);
             } else if (ASKS.get() < MOST_ASKS && pager.ask()) {
@@ -475,34 +474,11 @@ public final class FriendLanePicks {
     }
 
     /**
-     * Has the viewer showing the Friends tab load its next page, the way it does as you near the end.
-     * Instagram keeps, for each account, the one Reels viewer on screen, and this asks it only when the
-     * data source behind it is the Friends tab's. True once it's been asked. Runs on the main thread,
-     * where the viewer keeps its own state. Never throws.
+     * Has the viewer showing the Friends tab load its next page, the way it does as you near the end
+     * ({@link ReelsAdds#nextPage}). True once it's been asked. Runs on the main thread. Never throws.
      */
     static boolean nextPage() {
-        try {
-            Object registries = viewerRegistries();
-            Object lock = viewerRegistriesLock();
-            if (!(registries instanceof Map) || lock == null) return false;
-            List<Object> found;
-            synchronized (lock) {
-                found = new ArrayList<>(((Map<?, ?>) registries).values());
-            }
-            for (Object registry : found) {
-                Object context = registry == null ? null : viewerContext(registry);
-                if (context == null || !FRIENDS_LANE.equals(viewerModule(context))) continue;
-                if (loadNextPage(context)) {
-                    Logger.printDebug(() -> "Friends tab picks: asked the Friends tab for its next page");
-                    return true;
-                }
-            }
-            Logger.printDebug(() -> "Friends tab picks: no Friends tab on screen to ask for its next page");
-            return false;
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "Friends tab next page", failure);
-            return false;
-        }
+        return ReelsAdds.nextPage(FRIENDS_LANE, FamilyNames.REEL_DECLUTTER, "Friends tab picks");
     }
 
     /** Forgets the friends named in this run, as a restart does, for tests. The kept ones stay kept. */
@@ -589,30 +565,5 @@ public final class FriendLanePicks {
     /** Filled in by the patch: the user's username, or null. */
     public static String username(Object user) {
         return null;
-    }
-
-    /** Filled in by the patch: Instagram's map of each account's Reels viewer registry, or null. */
-    public static Object viewerRegistries() {
-        return null;
-    }
-
-    /** Filled in by the patch: the lock Instagram holds around that map, or null. */
-    public static Object viewerRegistriesLock() {
-        return null;
-    }
-
-    /** Filled in by the patch: the viewer a registry holds as the one on screen, or null. */
-    public static Object viewerContext(Object registry) {
-        return null;
-    }
-
-    /** Filled in by the patch: the module name of the data source behind a viewer, or null for any other. */
-    public static String viewerModule(Object context) {
-        return null;
-    }
-
-    /** Filled in by the patch: runs the viewer's own load of its next page. False when it has none. */
-    public static boolean loadNextPage(Object context) {
-        return false;
     }
 }

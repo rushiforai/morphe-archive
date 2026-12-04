@@ -7,7 +7,6 @@ package app.morphe.patches.facebook.stories.seen
 import app.morphe.Fixtures
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -48,7 +47,7 @@ class StorySeenFixtureTest {
 
     @Test
     fun `each declared build sends viewed stories from one sender, the only way the seen mutation goes out`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -127,11 +126,17 @@ class StorySeenFixtureTest {
     }
 }
 
-/** Builds where the story viewer's controller calls the seen sender beside the helper's flush (587 arm64 LX/0CBG;). */
-private val SENDER_CALLERS = mapOf("588.0.0.42.55" to 2)
+/**
+ * Builds where the story viewer's controller calls the seen sender beside the helper's flush (587 arm64
+ * LX/0CBG;; 589 arm64 LX/0BTE;->A0I beside LX/0BTH;->A02).
+ */
+private val SENDER_CALLERS = mapOf("588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
-/** Builds whose seen request builder makes the query itself, with no query class of its own (586 on; 587 arm64 LX/0CE7;->getRequest). */
-internal val SEEN_QUERY_IN_BUILDER = setOf("588.0.0.42.55")
+/**
+ * Builds whose seen request builder makes the query itself, with no query class of its own (586 on; 587
+ * arm64 LX/0CE7;->getRequest; 589 arm64 LX/0BXC;->getRequest, whose query takes two classes first).
+ */
+internal val SEEN_QUERY_IN_BUILDER = setOf("588.0.0.42.55", "589.0.0.103.55")
 
 /**
  * The seen mutation's query class in [bundle], one class whose constructor names it, or null on a

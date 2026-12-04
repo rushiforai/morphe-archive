@@ -65,9 +65,16 @@ private fun profileCallbackEffects(method: com.android.tools.smali.dexlib2.iface
     error("Callback did not return")
 }
 
-/** Applies every 0.6.27 selection to original DEX and audits the serialized result. */
+/**
+ * Applies every selection to an original 0.6.27 or 0.6.30 base (args[3], default 0.6.27)
+ * and audits the serialized result.
+ */
 fun main(args: Array<String>) = runBlocking {
     val apk = File(args[0])
+    val version = args.getOrElse(3) { Pillo627.V627 }
+    Pillo627.use(version)
+    val lazyColumn = Pillo627.t("Lz0/l;")
+    val lazyColumnName = Pillo627.name("Lz0/l;", "c")
     val originals = mutableListOf<ClassDef>()
     ZipFile(apk).use { zip ->
         for (entry in zip.entries().asSequence().filter { it.name.matches(Regex("classes\\d*\\.dex")) })
@@ -127,9 +134,9 @@ fun main(args: Array<String>) = runBlocking {
     check(runCatching { Pillo627Alarm.findUnique(originals + originals.single { it.type == Pillo627Alarm.TARGET }) }.isFailure)
     check(runCatching { Pillo627Alarm.findUnique(emptyList()) }.isFailure)
     check(runCatching { Pillo627.validateBackup(originals.filterNot { it.type.startsWith(Pillo627.ROOT + "data/persistence/database/AppDatabase_Impl") }) }.isFailure)
-    val progress = originals.single { it.type == Pillo627.PROGRESS_SCREEN }.methods.single { it.name == Pillo627.PROGRESS_CONTENT }
+    val progress = originals.single { it.type == Pillo627.PROGRESS_SCREEN }.methods.single { it.name == Pillo627.name(Pillo627.PROGRESS_SCREEN, Pillo627.PROGRESS_CONTENT) }
     val instructions = PilloHybridNotificationPatch.instructions(progress)
-    val index = instructions.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref -> ref.definingClass == "Lz0/l;" && ref.name == "c" } == true }
+    val index = instructions.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref -> ref.definingClass == lazyColumn && ref.name == lazyColumnName } == true }
     check(index >= 0)
     val redirected = MutableMethod(progress)
     Pillo627.redirect(redirected, "Lz0/l;", "c", Pillo627.PROGRESS, "progress")
@@ -143,9 +150,10 @@ fun main(args: Array<String>) = runBlocking {
     val reference = (instructions[index] as ReferenceInstruction).reference as MethodReference
     ambiguous.implementation!!.addInstruction(index, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, call.startRegister, call.registerCount, reference))
     check(runCatching { Pillo627.redirect(ambiguous, "Lz0/l;", "c", Pillo627.PROGRESS, "progress") }.isFailure)
-    println("PASS: original 0.6.27 native contracts, unique alarm match, missing/ambiguous/already-patched rejection")
+    println("PASS: original $version native contracts, unique alarm match, missing/ambiguous/already-patched rejection")
     val names = listOf(PilloHybridNotificationPatch.NAME, PilloLocalBackupPatch.NAME,
-        PilloWeightImportPatch.NAME, PilloWeightSummaryPatch.NAME, PilloProgressWeightPatch.NAME, PilloPremiumPatch.NAME)
+        PilloWeightImportPatch.NAME, PilloWeightSummaryPatch.NAME, PilloProgressWeightPatch.NAME, PilloPremiumPatch.NAME,
+        PilloWeightExportPatch.NAME)
     val bundle = loadPatchesFromJar(setOf(File(args[1])))
     for (selection in names.map { setOf(it) } + listOf(names.toSet())) {
         val selected = bundle.filter { it.name in selection }.toSet()
@@ -186,6 +194,12 @@ fun main(args: Array<String>) = runBlocking {
             if (PilloWeightSummaryPatch.NAME in selection || PilloProgressWeightPatch.NAME in selection)
                 check(hooks.count { it.definingClass == Pillo627.SUMMARY } == 6)
             if (PilloProgressWeightPatch.NAME in selection) check(hooks.count { it.definingClass == Pillo627.PROGRESS } == 1)
+            val exportHooks = definitions.filter { it.type.startsWith(Pillo627.ROOT) }.flatMap { it.methods }
+                .flatMap { PilloHybridNotificationPatch.instructions(it) }
+                .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+                .filter { it.definingClass == PilloWeightExportPatch.EXTENSION }
+            check(exportHooks.all { it.toString() in methods }) { "Unresolved injected export signature" }
+            check(exportHooks.size == if (PilloWeightExportPatch.NAME in selection) 2 else 0) { "Unexpected export hooks: $exportHooks" }
             if (PilloPremiumPatch.NAME in selection) {
                 val provider = definitions.single { it.type == PilloPremiumPatch.OWNER }
                 for (name in PilloPremiumPatch.SETTERS) {
@@ -220,7 +234,7 @@ fun main(args: Array<String>) = runBlocking {
             }
             if (selection.size == names.size) {
                 // Rebuild exclusively from this version's original base; configuration splits stay separate.
-                val rebuilt = File(output, "pillo-0.6.27-base-unsigned.apk")
+                val rebuilt = File(output, "pillo-$version-base-unsigned.apk")
                 ZipOutputStream(rebuilt.outputStream().buffered()).use { out ->
                     ZipFile(apk).use { zip ->
                         for (entry in zip.entries().asSequence()) {

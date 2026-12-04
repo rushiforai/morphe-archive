@@ -27,6 +27,8 @@ import app.morphe.patches.tiktok.interaction.copyids.sharePackageField
 import app.morphe.patches.tiktok.interaction.downloads.drawsCommentImageWatermark
 import app.morphe.patches.tiktok.interaction.sharesheet.ShareSnapshotFingerprint
 import app.morphe.patches.tiktok.interaction.sharesheet.resolveSharePanel
+import app.morphe.patches.tiktok.interaction.searchsuggestions.MIDDLE_PAGE_SCHEMA_KEY
+import app.morphe.patches.tiktok.interaction.searchsuggestions.isMiddlePageSchemaReader
 import app.morphe.patches.tiktok.interaction.searchsuggestions.isSearchRewardsAccessor
 import app.morphe.patches.tiktok.interaction.speed.playerManagerSpeedBoundary
 import app.morphe.patches.tiktok.misc.settings.isSettingsComposeRowsMethod
@@ -84,8 +86,11 @@ import app.morphe.patches.tiktok.interaction.quality.requireGearCodecField
 import app.morphe.patches.tiktok.interaction.quality.requirePlayerGearSetter
 import app.morphe.patches.tiktok.misc.comment.BIO_EDITOR_CLASSES
 import app.morphe.patches.tiktok.misc.comment.CommentInputLimitFingerprint
+import app.morphe.patches.tiktok.misc.comment.HashtagCapFingerprint
 import app.morphe.patches.tiktok.misc.comment.REPOST_NOTE_INPUTS
+import app.morphe.patches.tiktok.misc.comment.UploadRecoverViewFingerprint
 import app.morphe.patches.tiktok.misc.comment.bioLimitConstants
+import app.morphe.patches.tiktok.misc.comment.hashtagCapCalls
 import app.morphe.patches.tiktok.misc.comment.lengthFilterConstructions
 import app.morphe.patches.tiktok.misc.comment.repostNoteInputFingerprints
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -151,6 +156,31 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 gates.single().implementation!!.instructions.any {
                     it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0
                 })
+        }
+    }
+
+    /**
+     * Issue #610. The search page's address has one reader on every build, and its built-in
+     * address still names its sections through ab_params, which is what the Popular LIVE switch
+     * reads. The reader returns on every path, so each return carries the note.
+     */
+    @Test
+    fun `search page address reader stays unique and names its sections on every retained fixture`() {
+        for (apk in fixtures()) {
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val readers = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .flatMap { it.methods.asSequence() }
+                .filter(::isMiddlePageSchemaReader).toList()
+            assertEquals("${apk.name}: search page address readers ${readers.map { it.definingClass }}", 1, readers.size)
+            val code = readers.single().implementation!!.instructions.toList()
+            assertTrue("${apk.name}: the reader never returns the address",
+                code.any { it.opcode == Opcode.RETURN_OBJECT })
+            val strings = code.mapNotNull { (it as? ReferenceInstruction)?.reference as? StringReference }
+                .map { it.string }
+            assertTrue("${apk.name}: the reader lost its key", MIDDLE_PAGE_SCHEMA_KEY in strings)
+            assertTrue("${apk.name}: the built-in address no longer names its sections: $strings",
+                strings.any { it.startsWith("aweme://lynxview/") && "ab_params=" in it })
         }
     }
 
@@ -1298,8 +1328,9 @@ class TikTokPatchAnchorsMatchFixturesTest {
     /**
      * Lift text length limits: the comment keyboard's limit getter, the length filters each
      * repost note box builds (two alternatives in the video repost and reply boxes, one in the
-     * LIVE repost note box) and the bio editor's three comparisons with 160, on every declared
-     * build. The getter and both filter classes are R8 names that move each build.
+     * LIVE repost note box), the bio editor's three comparisons with 160, the post editor's
+     * hashtag cap getter and the upload failure banner's one read of it, on every declared build.
+     * The getters and both filter classes are R8 names that move each build.
      */
     @Test
     fun `length limit hooks resolve on every declared build`() {
@@ -1329,6 +1360,19 @@ class TikTokPatchAnchorsMatchFixturesTest {
                 }
             }
             assertEquals("${apk.name}: bio limit comparisons", 4, bioSites)
+
+            // #593: the post editor's hashtag cap (5 on accounts in TikTok's hashtag limit test).
+            val hashtagCaps = taken(HashtagCapFingerprint)
+            assertEquals("${apk.name}: hashtag cap getter", 1, hashtagCaps.size)
+            val hashtagCap = hashtagCaps.single()
+            assertTrue("${apk.name}: the hashtag cap getter returns",
+                hashtagCap.implementation!!.instructions.any { it.opcode == Opcode.RETURN })
+            val banners = taken(UploadRecoverViewFingerprint)
+            assertEquals("${apk.name}: upload failure banner", 1, banners.size)
+            val banner = banners.single().implementation!!.instructions.toList()
+            val reads = banner.hashtagCapCalls(hashtagCap.definingClass, hashtagCap.name)
+            assertEquals("${apk.name}: the upload failure banner's hashtag cap reads", 1, reads.size)
+            assertEquals("${apk.name}: the banner keeps the cap it reads", Opcode.MOVE_RESULT, banner[reads.single() + 1].opcode)
         }
     }
 

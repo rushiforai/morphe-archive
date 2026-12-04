@@ -144,11 +144,38 @@ public final class MaterialYou {
         }
     }
 
+    /** A light and dark scheme pair with the fields it had before any recoloring, to recolor again when the theme changes. */
+    private static final class Scheme {
+        final Object light;
+        final Object dark;
+        final Field[] fields;
+        final long[] lightOriginal;
+        final long[] darkOriginal;
+
+        Scheme(Object light, Object dark, Field[] fields) throws ReflectiveOperationException {
+            this.light = light;
+            this.dark = dark;
+            this.fields = fields;
+            lightOriginal = new long[fields.length];
+            darkOriginal = new long[fields.length];
+            for (int i = 0; i < fields.length; i++) {
+                fields[i].setAccessible(true);
+                lightOriginal[i] = fields[i].getLong(light);
+                darkOriginal[i] = fields[i].getLong(dark);
+            }
+        }
+    }
+
+    private static final List<Scheme> SCHEMES = new ArrayList<>();
+    /** Bumped when the theme changes, so screens created before it are recreated when they come back. */
+    private static int generation;
+    private static final Map<Activity, Integer> CREATED_GENERATION = new WeakHashMap<>();
+
     /** Every dark canvas and card field of the schemes, to switch AMOLED black while the app runs. */
     private static final List<AmoledField> AMOLED_FIELDS = new ArrayList<>();
 
     // Read once per process, except AMOLED black, which switches in place: Material You needs a restart.
-    private static Boolean materialYou;
+    private static boolean[] materialYou;
     private static Boolean amoled;
 
     private MaterialYou() {
@@ -169,48 +196,112 @@ public final class MaterialYou {
     public static void schemes(Object light, Object dark) {
         Context context = AppRuntime.application();
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        boolean colors = isMaterialYou(context);
         boolean black = isAmoled(context);
-        int lightAccent = context.getColor(android.R.color.system_accent1_600);
-        int darkAccent = context.getColor(android.R.color.system_accent1_200);
+        Integer lightAccent = system(context, android.R.color.system_accent1_600, false);
+        Integer darkAccent = system(context, android.R.color.system_accent1_200, true);
+        List<Field> fields = new ArrayList<>();
         for (Field field : light.getClass().getDeclaredFields()) {
-            if (field.getType() != long.class || Modifier.isStatic(field.getModifiers())) continue;
-            try {
-                field.setAccessible(true);
-                long lightColor = field.getLong(light);
-                long darkColor = field.getLong(dark);
-                // Only sRGB colors, whose color space id in the low bits is 0.
-                if ((lightColor & 0x3FL) != 0 || (darkColor & 0x3FL) != 0) continue;
-                int lightArgb = (int) (lightColor >>> 32);
-                int darkArgb = (int) (darkColor >>> 32);
-                if (colors && lightArgb == (0xFF000000 | LIGHT_ACTION_BAR) && darkArgb == (0xFF000000 | DARK_ACTION_BAR)) {
-                    field.setLong(light, pack(context.getColor(android.R.color.system_neutral1_800)));
-                    field.setLong(dark, pack(context.getColor(ROLES
-                            ? android.R.color.system_surface_container_highest_dark : android.R.color.system_neutral2_700)));
-                    continue;
-                }
-                Integer lightSurface = opaque(lightArgb) ? LIGHT_SURFACES.get(lightArgb & 0xFFFFFF) : null;
-                Integer darkSurface = opaque(darkArgb) ? DARK_SURFACES.get(darkArgb & 0xFFFFFF) : null;
-                if (lightSurface != null && darkSurface != null
-                        && ((lightArgb & 0xFFFFFF) == LIGHT_BORDER) == ((darkArgb & 0xFFFFFF) == DARK_BORDER)) {
-                    if (colors) field.setLong(light, pack(context.getColor(lightSurface)));
-                    long normal = colors ? pack(context.getColor(darkSurface)) : darkColor;
-                    if (AMOLED_SURFACES.contains(darkArgb & 0xFFFFFF)) {
-                        synchronized (AMOLED_FIELDS) {
-                            AMOLED_FIELDS.add(new AmoledField(dark, field, normal));
-                        }
-                        if (black) normal = pack(0xFF000000);
-                    }
-                    field.setLong(dark, normal);
-                    continue;
-                }
-                if (!colors) continue;
-                Integer accent = accent(context, lightArgb, lightAccent);
-                if (accent != null) field.setLong(light, pack(accent));
-                accent = accent(context, darkArgb, darkAccent);
-                if (accent != null) field.setLong(dark, pack(accent));
-            } catch (ReflectiveOperationException ignored) {
+            if (field.getType() == long.class && !Modifier.isStatic(field.getModifiers())) fields.add(field);
+        }
+        try {
+            synchronized (SCHEMES) {
+                SCHEMES.add(new Scheme(light, dark, fields.toArray(new Field[0])));
             }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        for (Field field : fields) remap(context, light, field, dark, field, black, lightAccent, darkAccent);
+    }
+
+    /**
+     * Applies the chosen themes to what a running app can still change: every scheme goes back to its original
+     * colors and is recolored, and the caches of the choices and of the XML colors are dropped, so the screens
+     * created from now on read the new ones. Accents copied from the palettes at startup, and what was built
+     * from them, wait for a restart.
+     */
+    static void reapply() {
+        Context context = AppRuntime.application();
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        generation++;
+        materialYou = null;
+        AppTheme.reset();
+        synchronized (AMOLED_FIELDS) {
+            AMOLED_FIELDS.clear();
+        }
+        boolean black = isAmoled(context);
+        Integer lightAccent = system(context, android.R.color.system_accent1_600, false);
+        Integer darkAccent = system(context, android.R.color.system_accent1_200, true);
+        synchronized (SCHEMES) {
+            for (Scheme scheme : SCHEMES) {
+                try {
+                    for (int i = 0; i < scheme.fields.length; i++) {
+                        scheme.fields[i].setLong(scheme.light, scheme.lightOriginal[i]);
+                        scheme.fields[i].setLong(scheme.dark, scheme.darkOriginal[i]);
+                    }
+                } catch (ReflectiveOperationException ignored) {
+                }
+                for (Field field : scheme.fields) {
+                    remap(context, scheme.light, field, scheme.dark, field, black, lightAccent, darkAccent);
+                }
+            }
+        }
+    }
+
+    /**
+     * Recolors one light and dark color pair: the action bar, a surface or a blue.
+     *
+     * @param context     the application context
+     * @param light       the object holding the light color
+     * @param lightField  the packed light color field of {@code light}
+     * @param dark        the object holding the dark color
+     * @param darkField   the packed dark color field of {@code dark}
+     * @param black       whether AMOLED black is on
+     * @param lightAccent the accent for light blues
+     * @param darkAccent  the accent for dark blues
+     */
+    private static void remap(Context context, Object light, Field lightField, Object dark, Field darkField,
+                              boolean black, Integer lightAccent, Integer darkAccent) {
+        try {
+            lightField.setAccessible(true);
+            darkField.setAccessible(true);
+            long lightColor = lightField.getLong(light);
+            long darkColor = darkField.getLong(dark);
+            // Only sRGB colors, whose color space id in the low bits is 0.
+            if ((lightColor & 0x3FL) != 0 || (darkColor & 0x3FL) != 0) return;
+            int lightArgb = (int) (lightColor >>> 32);
+            int darkArgb = (int) (darkColor >>> 32);
+            if (lightArgb == (0xFF000000 | LIGHT_ACTION_BAR) && darkArgb == (0xFF000000 | DARK_ACTION_BAR)) {
+                Integer lightBar = system(context, android.R.color.system_neutral1_800, false);
+                Integer darkBar = system(context, ROLES
+                        ? android.R.color.system_surface_container_highest_dark : android.R.color.system_neutral2_700, true);
+                if (lightBar != null) lightField.setLong(light, pack(lightBar));
+                if (darkBar != null) darkField.setLong(dark, pack(darkBar));
+                if (lightBar != null || darkBar != null) return;
+            }
+            Integer lightSurface = opaque(lightArgb) ? LIGHT_SURFACES.get(lightArgb & 0xFFFFFF) : null;
+            Integer darkSurface = opaque(darkArgb) ? DARK_SURFACES.get(darkArgb & 0xFFFFFF) : null;
+            // A side whose partner is a background gray left alone, such as the code gray of light buttons.
+            if (lightSurface == null && darkSurface != null && background(lightArgb, false)) lightSurface = 0;
+            if (darkSurface == null && lightSurface != null && background(darkArgb, true)) darkSurface = 0;
+            if (lightSurface != null && darkSurface != null
+                    && ((lightArgb & 0xFFFFFF) == LIGHT_BORDER) == ((darkArgb & 0xFFFFFF) == DARK_BORDER)) {
+                Integer lightTone = lightSurface == 0 ? null : system(context, lightSurface, false);
+                Integer darkTone = darkSurface == 0 ? null : system(context, darkSurface, true);
+                if (lightTone != null) lightField.setLong(light, pack(lightTone));
+                long normal = darkTone != null ? pack(darkTone) : darkColor;
+                if (AMOLED_SURFACES.contains(darkArgb & 0xFFFFFF)) {
+                    synchronized (AMOLED_FIELDS) {
+                        AMOLED_FIELDS.add(new AmoledField(dark, darkField, normal));
+                    }
+                    if (black) normal = pack(0xFF000000);
+                }
+                darkField.setLong(dark, normal);
+                return;
+            }
+            Integer accent = accent(context, lightArgb, lightAccent, false);
+            if (accent != null) lightField.setLong(light, pack(accent));
+            accent = accent(context, darkArgb, darkAccent, true);
+            if (accent != null) darkField.setLong(dark, pack(accent));
+        } catch (ReflectiveOperationException ignored) {
         }
     }
 
@@ -225,12 +316,13 @@ public final class MaterialYou {
     public static long paletteColor(long packed) {
         if ((packed & 0x3FL) != 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return packed;
         Context context = AppRuntime.application();
-        if (context == null || !isMaterialYou(context)) return packed;
+        if (context == null) return packed;
         int argb = (int) (packed >>> 32);
         Integer tone = ACCENTS.get(argb & 0xFFFFFF);
         if (tone == null && !opaque(argb)) tone = TRANSLUCENT_GRAYS.get(argb & 0xFFFFFF);
-        if (tone == null) return packed;
-        return pack((argb & 0xFF000000) | (context.getColor(tone) & 0xFFFFFF));
+        Integer color = tone == null ? null : system(context, tone, app.fakh.extension.shared.MaterialYou.night(context));
+        if (color == null) return packed;
+        return pack((argb & 0xFF000000) | (color & 0xFFFFFF));
     }
 
     /**
@@ -243,9 +335,10 @@ public final class MaterialYou {
     public static long colorLiteral(long argb) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return argb;
         Context context = AppRuntime.application();
-        if (context == null || !isMaterialYou(context)) return argb;
+        if (context == null) return argb;
         Integer tone = ACCENTS.get((int) argb & 0xFFFFFF);
-        return tone == null ? argb : context.getColor(tone) & 0xFFFFFFFFL;
+        Integer color = tone == null ? null : system(context, tone, app.fakh.extension.shared.MaterialYou.night(context));
+        return color == null ? argb : color & 0xFFFFFFFFL;
     }
 
     /**
@@ -273,9 +366,9 @@ public final class MaterialYou {
          */
         @JavascriptInterface
         public String link(boolean dark) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !isMaterialYou(context)) return "";
-            int color = context.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
-            return String.format("#%06x", color & 0xFFFFFF);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return "";
+            Integer color = system(context, dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600, dark);
+            return color == null ? "" : String.format("#%06x", color & 0xFFFFFF);
         }
     }
 
@@ -283,17 +376,37 @@ public final class MaterialYou {
      * The accent that replaces a Primer blue: the tone of the same lightness for an opaque blue, and the main
      * accent with the blue's own alpha for a translucent one (selected tab pills, pressed rows).
      *
-     * @return the new ARGB color, or null when [argb] is not a Primer blue
+     * @return the new ARGB color, or null when [argb] is not a Primer blue or nothing recolors the mode
      */
-    private static Integer accent(Context context, int argb, int mainAccent) {
+    private static Integer accent(Context context, int argb, Integer mainAccent, boolean dark) {
         Integer tone = ACCENTS.get(argb & 0xFFFFFF);
-        if (tone == null) return null;
-        if (opaque(argb)) return context.getColor(tone);
+        if (tone == null || mainAccent == null) return null;
+        if (opaque(argb)) return system(context, tone, dark);
         return (argb & 0xFF000000) | (mainAccent & 0xFFFFFF);
+    }
+
+    /**
+     * What a system color of Material You is in a mode: the chosen theme's tone of it, the wallpaper's with Material
+     * You on, or null when the mode keeps GitHub's colors.
+     */
+    static Integer system(Context context, int id, boolean dark) {
+        CodeThemes.Theme theme = AppTheme.theme(dark);
+        if (theme != null) return AppTheme.tone(context, theme, id);
+        return isMaterialYou(dark) ? context.getColor(id) : null;
     }
 
     private static boolean opaque(int argb) {
         return (argb >>> 24) == 0xFF;
+    }
+
+    /**
+     * Whether a color is an opaque, untinted gray of the kind a background has in its mode: near white in light mode,
+     * near black in dark mode. Text and icon colors, such as white labels on dark buttons, are not.
+     */
+    private static boolean background(int argb, boolean dark) {
+        int r = (argb >> 16) & 0xFF, g = (argb >> 8) & 0xFF, b = argb & 0xFF;
+        int max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b));
+        return opaque(argb) && max - min <= 12 && (dark ? max <= 0x40 : min >= 0xE0);
     }
 
     /** An ARGB color as a packed sRGB Compose Color. */
@@ -312,6 +425,7 @@ public final class MaterialYou {
      */
     public static Context wrap(Context base) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return base;
+        if (startedDark == null) startedDark = app.fakh.extension.shared.MaterialYou.night(base);
         watchActivities(base);
         int layout = base.getResources().getConfiguration().screenLayout;
         Configuration override = new Configuration();
@@ -319,8 +433,11 @@ public final class MaterialYou {
         override.screenLayout = layout & ~(Configuration.SCREENLAYOUT_LONG_MASK | Configuration.SCREENLAYOUT_ROUND_MASK
                 | Configuration.SCREENLAYOUT_LAYOUTDIR_MASK)
                 | (isAmoled(base) ? Configuration.SCREENLAYOUT_LONG_NO : Configuration.SCREENLAYOUT_LONG_YES)
-                | (isMaterialYou(base) ? Configuration.SCREENLAYOUT_ROUND_YES : Configuration.SCREENLAYOUT_ROUND_NO);
-        return base.createConfigurationContext(override);
+                | (isMaterialYou(app.fakh.extension.shared.MaterialYou.night(base))
+                        ? Configuration.SCREENLAYOUT_ROUND_YES : Configuration.SCREENLAYOUT_ROUND_NO);
+        Context wrapped = base.createConfigurationContext(override);
+        AppTheme.install(wrapped);
+        return wrapped;
     }
 
     /**
@@ -360,6 +477,18 @@ public final class MaterialYou {
         ChoiceSheets.settings(fragment);
     }
 
+    /** Saves the Pitch black switch and applies it right away, by recreating the screen it was switched on. */
+    static void setPitchBlack(Activity activity, boolean on) {
+        Features.set(AMOLED, on);
+        setAmoled(on);
+        ChoiceSheets.recreatePage(activity);
+    }
+
+    /** Whether the dark backgrounds are black. */
+    static boolean pitchBlack() {
+        return Features.on(AMOLED);
+    }
+
     /** Turns the remembered dark canvas and card fields black, or back to their normal color. */
     private static void setAmoled(boolean on) {
         amoled = on;
@@ -376,6 +505,8 @@ public final class MaterialYou {
     /** The Black setting each activity was created with. */
     private static final Map<Activity, Boolean> CREATED_BLACK = new WeakHashMap<>();
     private static boolean watching;
+    /** Whether the system was in dark mode when the process started, or null before the first activity. */
+    private static Boolean startedDark;
     /** Whether a change waits for a restart, which ends this process and with it the flag. */
     private static boolean restartPending;
 
@@ -390,14 +521,25 @@ public final class MaterialYou {
             @Override
             public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
                 CREATED_BLACK.put(activity, isAmoled(activity));
+                CREATED_GENERATION.put(activity, generation);
             }
 
             @Override
             public void onActivityResumed(Activity activity) {
+                // A recreated screen gets the system's white scrim behind the three-button navigation bar, which a
+                // cold start does not have; the page's own background shows there instead.
+                activity.getWindow().setNavigationBarContrastEnforced(false);
+                // The palettes were built for the mode the process started in; the other mode needs a restart.
+                if (startedDark != null && startedDark != app.fakh.extension.shared.MaterialYou.night(activity)
+                        && !CodeThemes.choice(false).equals(CodeThemes.choice(true))) {
+                    restartPending = true;
+                }
                 Boolean black = CREATED_BLACK.get(activity);
-                if (black != null && black != isAmoled(activity)) {
+                Integer created = CREATED_GENERATION.get(activity);
+                if (black != null && black != isAmoled(activity) || created != null && created != generation) {
                     activity.recreate();
-                } else if (restartPending && PatchMenu.SETTINGS_ACTIVITY.equals(activity.getClass().getName())) {
+                } else if (restartPending && (startedDark != app.fakh.extension.shared.MaterialYou.night(activity)
+                        || PatchMenu.SETTINGS_ACTIVITY.equals(activity.getClass().getName()))) {
                     // A new screen is not attached yet, and the bar needs its insets.
                     activity.getWindow().getDecorView().post(() -> keepRestartBar(activity));
                 }
@@ -435,19 +577,34 @@ public final class MaterialYou {
         keepRestartBar(activity);
     }
 
+    /** Draws the restart bar again, when a change waits for a restart, so it pads what the screen shows now. */
+    static void refreshRestartBar(Activity activity) {
+        if (restartPending) keepRestartBar(activity);
+    }
+
     /** Draws the restart bar over a Settings screen and pads its list, so the last row can scroll above the bar. */
     private static void keepRestartBar(Activity activity) {
         ViewGroup root = activity.findViewById(android.R.id.content);
         if (root == null) return;
-        View bar = RestartBar.keep(activity, navigationBarHeight(root), isMaterialYou(activity));
+        boolean night = app.fakh.extension.shared.MaterialYou.night(activity);
+        // The theme's accent, or the wallpaper's, in the tone a dark bar takes; null keeps the default blue.
+        View bar = RestartBar.keep(activity, navigationBarHeight(root),
+                system(activity, android.R.color.system_accent1_200, night));
         if (bar == null) return;
         bar.post(() -> {
             ViewGroup list = root.findViewById(activity.getResources()
                     .getIdentifier("recycler_view", "id", activity.getPackageName()));
+            // A page of the extension hides the list and scrolls its own column.
+            if (list != null && list.getVisibility() == View.GONE) list = root.findViewWithTag(ChoiceSheets.PAGE_TAG);
             if (list == null) return;
+            // How far the bar reaches into the list, from the list's own bottom, which may end above the navigation bar.
+            int[] listAt = new int[2];
+            int[] barAt = new int[2];
+            list.getLocationInWindow(listAt);
+            bar.getLocationInWindow(barAt);
             list.setClipToPadding(false);
             list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(),
-                    Math.max(list.getPaddingBottom(), root.getHeight() - bar.getTop()));
+                    Math.max(list.getPaddingBottom(), listAt[1] + list.getHeight() - barAt[1]));
         });
     }
 
@@ -466,10 +623,10 @@ public final class MaterialYou {
         return null;
     }
 
-    /** Whether Material You is patched in and its switch is on. Without the patch the glass bar's pill stays neutral. */
-    static boolean isMaterialYou(Context context) {
-        if (materialYou == null) materialYou = Features.on(MATERIAL_YOU);
-        return materialYou;
+    /** Whether a mode takes the wallpaper's colors, as the process started with: a change waits for a restart. */
+    static boolean isMaterialYou(boolean dark) {
+        if (materialYou == null) materialYou = new boolean[]{CodeThemes.materialYou(false), CodeThemes.materialYou(true)};
+        return materialYou[dark ? 1 : 0];
     }
 
     private static boolean isAmoled(Context context) {

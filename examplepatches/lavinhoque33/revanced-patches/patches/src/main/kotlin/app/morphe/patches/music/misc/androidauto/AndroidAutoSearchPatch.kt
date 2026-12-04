@@ -6,6 +6,7 @@
  *
  * Modified by lavinhoque33, 2026-10-24: ported to the RVX fork (fork extension, version check and utility
  * packages; skipped with a warning before YouTube Music 9.15, where the Android Auto classes differ).
+ * Modified by lavinhoque33, 2026-12-02: renamed the MusicBrowserService dependency hook it uses.
  */
 
 package app.morphe.patches.music.misc.androidauto
@@ -130,7 +131,7 @@ internal fun BytecodePatchContext.patchSearch() {
             return-object p0
         """,
     )
-    hookPhoneClientOnServiceCreate(
+    hookMusicBrowserServiceDependency(
         clientClass.type, PHONE_SEARCH_CLIENT,
         "$SEARCH_PATCH_CLASS->setPhoneSearchClient($PHONE_SEARCH_CLIENT)V",
     )

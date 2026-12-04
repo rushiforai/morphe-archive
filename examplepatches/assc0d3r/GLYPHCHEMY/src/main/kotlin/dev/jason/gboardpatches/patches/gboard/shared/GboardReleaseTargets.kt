@@ -72,3 +72,13 @@ internal fun <T> selectReleaseTargets(
     val projected = projection()
     return if (probe(projected).resolveOrNull(context) != null) projected else audited
 }
+
+internal fun <T> selectReleaseFieldTargets(
+    context: BytecodePatchContext,
+    projection: () -> T,
+    probe: (T) -> GboardFieldTarget,
+    audited: T,
+): T {
+    val projected = projection()
+    return if (probe(projected).resolveOrNull(context) != null) projected else audited
+}

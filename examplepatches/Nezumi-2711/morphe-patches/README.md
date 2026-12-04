@@ -6,6 +6,18 @@ Community patches for Zalo, compatible with Morphe.
 
 This repository contains Zalo patches for chat heads, chat reactions and optional privacy controls for delivery receipts, read receipts and typing indicators. Compatibility is limited to the app versions declared by each patch.
 
+## ⚠️ Disclaimer
+
+This repository is created **for learning and research purposes only**. Some patches
+(e.g. call/voice recording, privacy controls) touch sensitive functionality.
+
+The author provides these patches "as is", without warranty of any kind, and accepts
+**no responsibility or liability** for any misuse, harm, or violation of the law
+(including privacy, wiretapping/recording-consent, and terms-of-service rules) by anyone
+who uses, modifies, or distributes them. You are solely responsible for complying with
+the laws of your jurisdiction and for obtaining consent from all parties where required.
+Do not use these patches for malicious, illegal, or unauthorized purposes.
+
 ### How to use these patches
 
 Click the button below, or manually add this repo url to Morphe Manager: https://github.com/Nezumi-2711/morphe-patches
@@ -28,7 +40,7 @@ still require device validation; local APK checks alone do not verify them.
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.10.0-dev.3](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v1.10.0-dev.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**35 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.10.0-dev.4](https://github.com/Nezumi-2711/morphe-patches/releases/tag/v1.10.0-dev.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`dev`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**35 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

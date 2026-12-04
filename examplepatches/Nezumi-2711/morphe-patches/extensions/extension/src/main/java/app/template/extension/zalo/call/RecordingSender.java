@@ -55,12 +55,14 @@ public final class RecordingSender {
         final File copy;
         final RecordingSaver.Saved saved;
         final boolean deleteAfter;
+        final RecordingProgress.Job progress;
         boolean failureShown;
 
-        Pending(File copy, RecordingSaver.Saved saved, boolean deleteAfter) {
+        Pending(File copy, RecordingSaver.Saved saved, boolean deleteAfter, RecordingProgress.Job progress) {
             this.copy = copy;
             this.saved = saved;
             this.deleteAfter = deleteAfter;
+            this.progress = progress;
         }
     }
 
@@ -73,25 +75,29 @@ public final class RecordingSender {
      * ownership of {@code source}: it is sent and kept until the send ends, or deleted right away.
      */
     static void sendIfEnabled(Context context, File source, String name, String extension, long peerUid,
-            RecordingSaver.Saved saved) {
+            RecordingSaver.Saved saved, RecordingProgress.Job progress) {
         if (!NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_AUTO_SEND, false)) {
             delete(source);
+            progress.sendOff();
             return;
         }
         if (source.length() > MAX_SEND_BYTES) {
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "recording is " + source.length() + " bytes, too large to send");
             delete(source);
-            CallRecorder.toast(text(context, "Bản ghi lớn hơn 1 GB, không tự động gửi (đã lưu trên máy)",
+            progress.sendSkipped(RecordingProgress.SKIP_TOO_LARGE);
+            RecordingProgressUi.toastIfHidden(text(context, "Bản ghi lớn hơn 1 GB, không tự động gửi (đã lưu trên máy)",
                 "The recording is over 1 GB, not sent (kept on this device)"));
             return;
         }
         if (peerUid <= 0) {
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "peer uid unknown, not sending");
             delete(source);
-            CallRecorder.toast(text(context, "Không xác định được người nhận, chưa gửi bản ghi",
+            progress.sendSkipped(RecordingProgress.SKIP_NO_RECIPIENT);
+            RecordingProgressUi.toastIfHidden(text(context, "Không xác định được người nhận, chưa gửi bản ghi",
                 "Recipient unknown, recording not sent"));
             return;
         }
+        progress.start(RecordingProgress.Step.SEND);
         File copy = null;
         String clientId = null;
         try {
@@ -103,7 +109,7 @@ public final class RecordingSender {
             boolean deleteAfter = NezumiPrefs.bool(context, NezumiPrefs.CALL_RECORDING_DELETE_AFTER_SEND, false);
             // Registered before queueing so a fast final state is not missed.
             synchronized (RecordingSender.class) {
-                PENDING.put(clientId, new Pending(copy, saved, deleteAfter));
+                PENDING.put(clientId, new Pending(copy, saved, deleteAfter, progress));
                 anyPending = true;
             }
             enqueue(message, String.valueOf(peerUid));
@@ -117,7 +123,8 @@ public final class RecordingSender {
                 }
             }
             delete(copy != null ? copy : source);
-            CallRecorder.toast(text(context, "Không gửi được bản ghi, đã giữ file trên máy",
+            progress.sendFailed();
+            RecordingProgressUi.toastIfHidden(text(context, "Không gửi được bản ghi, đã giữ file trên máy",
                 "Could not send the recording, it is kept on this device"));
         }
     }
@@ -150,7 +157,8 @@ public final class RecordingSender {
             Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
             if (!sent) {
                 NezumiLog.w(Patch.CALL_RECORDING, TAG, "send failed for " + clientId);
-                CallRecorder.toast(text(context, "Gửi bản ghi thất bại, đã giữ file trên máy",
+                pending.progress.sendFailed();
+                RecordingProgressUi.toastIfHidden(text(context, "Gửi bản ghi thất bại, đã giữ file trên máy",
                     "Sending the recording failed, it is kept on this device"));
                 return;
             }
@@ -159,11 +167,17 @@ public final class RecordingSender {
             if (pending.deleteAfter && context != null && pending.saved != null) {
                 final Pending done = pending;
                 new Thread(() -> {
-                    if (!done.saved.delete(context)) {
-                        CallRecorder.toast(text(context, "Đã gửi nhưng không xóa được bản ghi trên máy",
+                    if (done.saved.delete(context)) {
+                        done.progress.sent(true);
+                    } else {
+                        done.progress.sent(false);
+                        done.progress.markDeleteFailed();
+                        RecordingProgressUi.toastIfHidden(text(context, "Đã gửi nhưng không xóa được bản ghi trên máy",
                             "Sent, but the recording could not be deleted"));
                     }
                 }, "NezumiCallRecDelete").start();
+            } else {
+                pending.progress.sent(false);
             }
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "send state hook failed", failure);

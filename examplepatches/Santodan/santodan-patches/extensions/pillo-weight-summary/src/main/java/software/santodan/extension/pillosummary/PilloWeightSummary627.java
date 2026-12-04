@@ -13,6 +13,21 @@ public final class PilloWeightSummary627 {
     /** Shared app modifier package: not a child of {@link #ROOT}. */
     private static final String COMPOSE = "xyz.rtrvr.pillo.ui.compose.";
     private static final ThreadLocal<Object> rendering = new ThreadLocal<>();
+    /**
+     * R8 renamed these Compose/coroutine symbols in 0.6.30. Keys are the 0.6.27 owner
+     * ({@code owner}) or member ({@code owner.name}); values are the 0.6.30 names.
+     */
+    private static final Map<String, String> RENAMED_630 = new HashMap<>();
+    static {
+        RENAMED_630.put("g3.q0", "e3.p0");   // DisposableEffect(Object, Function1, Composer)
+        RENAMED_630.put("g3.u1", "e3.t1");   // mutableIntStateOf implementation
+        RENAMED_630.put("g3.n0", "e3.m0");   // DisposableEffectResult
+        RENAMED_630.put("s3.p", "q3.p");     // Modifier.Companion
+        RENAMED_630.put("z0.l", "k0.h");     // LazyColumn
+        RENAMED_630.put("z0.l.c", "b");
+        RENAMED_630.put("kotlin.comparisons.ComparisonsKt", "l8.d"); // StateFlow.collectAsState
+        RENAMED_630.put("kotlin.comparisons.ComparisonsKt.t", "v");
+    }
     private PilloWeightSummary627() {}
 
     public static final class History extends ArrayList<Object> {
@@ -187,7 +202,7 @@ public final class PilloWeightSummary627 {
                     // the row when the click is applied to that same modifier. A ClickableNoRipple
                     // wrapper measured its content unbounded and pushed the text into "Min".
                     cellModifier = invoke(COMPOSE + "ModifierExtensionKt", "clickableNoRipple",
-                        defaultModifier(), firstClick);
+                        defaultModifier(args[0]), firstClick);
                 }
                 if (large) invoke(ROOT + "aggregate.LatestValueDisplayKt", "LatestValueDisplay",
                     null, labels[i], values[i], unit, args[0], 0, 1);
@@ -198,6 +213,21 @@ public final class PilloWeightSummary627 {
         });
         invoke("xyz.rtrvr.pillo.ui.components.row.DividedRowKt", "DividedRow-Ou1YvPQ",
             modifier, 0f, 0L, null, content, composer, 0, 14);
+    }
+    /** The composer is always the native ComposerImpl, whose R8 name identifies the release. */
+    static boolean latest(Object composer) {
+        String type = composer.getClass().getName();
+        if (type.equals("e3.v")) return true;
+        if (type.equals("g3.v")) return false;
+        throw new IllegalStateException("Unsupported Pillo Compose runtime " + type);
+    }
+    /** Release-specific class name for a 0.6.27 R8 owner. */
+    static String owner(Object composer, String owner) {
+        return latest(composer) ? RENAMED_630.getOrDefault(owner, owner) : owner;
+    }
+    /** Release-specific method name for a 0.6.27 R8 member. */
+    static String member(Object composer, String owner, String name) {
+        return latest(composer) ? RENAMED_630.getOrDefault(owner + "." + name, name) : name;
     }
     static Context context(Object composer) throws Exception {
         Object local = Class.forName("androidx.compose.ui.platform.AndroidCompositionLocals_androidKt").getField("b").get(null);
@@ -216,8 +246,8 @@ public final class PilloWeightSummary627 {
     }
     static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField("a").get(null); }
     /** Empty Compose modifier: the companion instance of the obfuscated Modifier interface. */
-    static Object defaultModifier() throws Exception {
-        return Class.forName("s3.p").getField("a").get(null);
+    static Object defaultModifier(Object composer) throws Exception {
+        return Class.forName(owner(composer, "s3.p")).getField("a").get(null);
     }
     static Object invoke(String owner, String name, Object... args) throws Exception {
         return method(Class.forName(owner), name, args).invoke(null, args);

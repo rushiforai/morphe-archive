@@ -12,13 +12,13 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 /**
- * Builds the rows of a compact patches menu: sections, cards, switches, actions,
- * values and expandable descriptions.
+ * Builds the rows of a compact patches menu: sections, cards, switches, actions
+ * and info rows.
  *
  * <p>Layout metrics follow hxreborn's patches menu so the screen feels like a
  * native extension of the host app rather than a separate settings app.
  */
-public class SettingsRows {
+public final class SettingsRows {
 
     private static final int ROW_MIN_HEIGHT_DP = 64;
     private static final int ROW_VERTICAL_PADDING_DP = 14;
@@ -28,8 +28,8 @@ public class SettingsRows {
     private static final int SECTION_BOTTOM_PADDING_DP = 8;
     private static final int SECTION_START_PADDING_DP = 4;
 
-    protected final Context context;
-    protected final SettingsStyle style;
+    private final Context context;
+    private final SettingsStyle style;
 
     public SettingsRows(Context context, SettingsStyle style) {
         this.context = context;
@@ -120,64 +120,7 @@ public class SettingsRows {
         return row;
     }
 
-    public LinearLayout valueRow(LinearLayout card, int iconRes, String label, String value) {
-        LinearLayout row = baseRow(card, iconRes);
-        TextView labelView = style.text(label, 14f, style.secondaryText, null);
-        row.addView(labelView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView valueView = style.text(value, 14f, style.primaryText, null);
-        valueView.setGravity(Gravity.END);
-        row.addView(valueView);
-        row.setContentDescription(label + ". " + value);
-        return row;
-    }
-
-    public LinearLayout expandableRow(LinearLayout card,
-                                      int iconRes,
-                                      String title,
-                                      String description) {
-        LinearLayout row = baseRow(card, iconRes);
-
-        LinearLayout labels = new LinearLayout(context);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        labels.addView(style.text(title, 17f, style.primaryText, style.mediumTypeface));
-
-        TextView details = style.text(description, 14f, style.secondaryText, null);
-        details.setPadding(0, style.dp(DESCRIPTION_TOP_PADDING_DP), 0, 0);
-        details.setVisibility(View.GONE);
-        labels.addView(details);
-
-        TextView chevron = style.text("\u203A", 24f, style.secondaryText, null);
-        chevron.setGravity(Gravity.CENTER);
-        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(
-                style.dp(SettingsStyle.ICON_DP),
-                style.dp(SettingsStyle.ICON_DP)
-        );
-        chevronParams.setMarginStart(style.dp(ICON_MARGIN_DP));
-        row.addView(chevron, chevronParams);
-
-        boolean hasDescription = description != null && !description.isEmpty();
-        row.setBackground(style.ripple(0));
-        row.setClickable(hasDescription);
-        row.setFocusable(hasDescription);
-        row.setContentDescription(hasDescription ? title + ". Collapsed." : title);
-        labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        chevron.setVisibility(hasDescription ? View.VISIBLE : View.GONE);
-        if (hasDescription) {
-            row.setOnClickListener(view -> {
-                boolean expanding = details.getVisibility() == View.GONE;
-                details.setVisibility(expanding ? View.VISIBLE : View.GONE);
-                chevron.setRotation(expanding ? 90f : 0f);
-                row.setContentDescription(expanding
-                        ? title + ". Expanded. " + description
-                        : title + ". Collapsed.");
-            });
-        }
-        return row;
-    }
-
-    protected LinearLayout baseRow(LinearLayout card, int iconRes) {
+    private LinearLayout baseRow(LinearLayout card, int iconRes) {
         if (card.getChildCount() > 0) {
             addDivider(card);
         }
@@ -212,7 +155,7 @@ public class SettingsRows {
         return row;
     }
 
-    protected void addTitleAndDescription(LinearLayout row, String title, String description) {
+    private void addTitleAndDescription(LinearLayout row, String title, String description) {
         LinearLayout labels = new LinearLayout(context);
         labels.setOrientation(LinearLayout.VERTICAL);
         row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

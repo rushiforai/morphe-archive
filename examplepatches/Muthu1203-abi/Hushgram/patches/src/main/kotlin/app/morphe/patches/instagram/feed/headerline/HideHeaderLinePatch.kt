@@ -19,6 +19,7 @@ import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -249,7 +250,7 @@ internal fun BytecodePatchContext.hideReelLine(site: ReelLineSite) {
     )
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 
 /**
@@ -262,7 +263,8 @@ val hideHeaderLinePatch = bytecodePatch(
     name = "Hide the line under names",
     description = "Takes the song, the place and the other labels off the line under the " +
         "name on posts in your feed and on reels. Sponsored and Paid partnership stay, and `Keep the place` can " +
-        "leave a post's place there on its own. Starts off. " +
+        "leave a post's place there on its own. `Hide AI labels under names` takes only the AI labels off, on " +
+        "posts and reels. Starts off. " +
         "Turn it on in HushGram settings > Feed and Reels.",
 ) {
     category("Interaction")

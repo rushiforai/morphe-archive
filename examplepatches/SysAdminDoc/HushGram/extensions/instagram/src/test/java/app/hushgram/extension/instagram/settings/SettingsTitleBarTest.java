@@ -52,7 +52,7 @@ public class SettingsTitleBarTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.HIDE_ADS, PatchFamily.FOLLOWING_FEED);
     }
 
@@ -63,7 +63,7 @@ public class SettingsTitleBarTest {
         PatchFamily.inBuildForTests = null;
         Settings.SETTINGS_BLACK_LOOK.resetToDefault();
         Settings.CATEGORY_PAGES.resetToDefault();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         SettingsEntry.onClosedByUser();
     }
 
@@ -199,11 +199,12 @@ public class SettingsTitleBarTest {
         assertEquals(1, shown(dialog.getView(), "HushGram"));
     }
 
-    @Test public void theClassicPageKeepsTheNameInTheBar() throws Exception {
+    @Test public void theClassicPageNamesItselfOnceInTheHeader() throws Exception {
         Settings.SETTINGS_BLACK_LOOK.save(false);
         openDialog();
-        assertNull("no header", page.getPreferenceScreen().findPreference(SettingsHeader.KEY));
-        assertEquals(View.VISIBLE, barTitle().getVisibility());
+        // #970: the header leads every look, so the classic page names itself in the header too.
+        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
+        assertEquals(View.INVISIBLE, barTitle().getVisibility());
         assertEquals("HushGram", barTitle().getText().toString());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
     }
@@ -218,8 +219,10 @@ public class SettingsTitleBarTest {
         assertEquals(View.INVISIBLE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
         flip(false);
-        assertNull(page.getPreferenceScreen().findPreference(SettingsHeader.KEY));
-        assertEquals(View.VISIBLE, barTitle().getVisibility());
+        // #970: the header stays in the classic look, so the name stays in it, not the bar.
+        assertEquals(SettingsHeader.KEY, page.getPreferenceScreen().getPreference(0).getKey());
+        scrollToTop();
+        assertEquals(View.INVISIBLE, barTitle().getVisibility());
         assertEquals(1, shown(dialog.getView(), "HushGram"));
     }
 }

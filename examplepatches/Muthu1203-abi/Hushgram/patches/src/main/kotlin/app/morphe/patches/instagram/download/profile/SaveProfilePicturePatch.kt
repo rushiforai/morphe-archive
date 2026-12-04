@@ -29,6 +29,7 @@ import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.literalReads
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -83,16 +84,16 @@ internal val WIDE_ROW_ADDER_PARAMETERS = listOf(CONTEXT, CLICK, CLICK, STRING, S
 internal val PROFILE_MENUS = listOf("UserOptionsBottomSheetOverflowHelper", "UserOptionsOverflowHelper")
 
 /**
- * Save profile picture, View profile picture, Copy username and Copy bio in the menu on someone's
- * profile, through the one hook before the menu shows. Included in the default selection with every
- * switch off.
+ * Save profile picture, View profile picture, Copy username, Copy full name (#912) and Copy bio in the
+ * menu on someone's profile, through the one hook before the menu shows. Included in the default
+ * selection with every switch off.
  */
 @Suppress("unused")
 val saveProfilePicturePatch = bytecodePatch(
     name = "Save profile picture",
-    description = "Adds Save profile picture, View profile picture, Copy username and Copy bio to the menu on " +
-        "someone's profile. View opens the picture full screen and lets you zoom. Starts off. Turn it on in " +
-        "HushGram settings > Downloads.",
+    description = "Adds Save profile picture, View profile picture, Copy username, Copy full name and Copy bio " +
+        "to the menu on someone's profile. View opens the picture full screen and lets you zoom. Starts off. " +
+        "Turn it on in HushGram settings > Downloads.",
     default = true,
 ) {
     category("Downloads")
@@ -105,12 +106,16 @@ val saveProfilePicturePatch = bytecodePatch(
         val hold = findProfilePictureHold()
         val flip = findCoinFlipHold()
         val ring = findRingTap()
+        val stored = ring?.let { findStoredStoryCheck(it) }
         val bridges = profilePictureBridges(PROFILE_PICTURE_PATCH)
         applyProfileMenus(menus)
         applyProfileExtras(extras)
         hold?.let { applyProfilePictureHold(it) }
         flip?.let { applyCoinFlipHold(it) }
-        ring?.let { applyRingTap(it) }
+        ring?.let { read ->
+            stored?.let { applyStoredStoryCheck(read, it) }
+            applyRingTap(read)
+        }
         bridges()
         enableStatus("profilePicture")
     }
@@ -528,7 +533,7 @@ private fun BytecodePatchContext.replace(method: MutableMethod, registers: Int, 
     owner.methods.add(replacement)
 }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 private fun Method.parameters(): List<String> = parameterTypes.map { it.toString() }
 private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference
 private fun Instruction.call() = reference() as? MethodReference

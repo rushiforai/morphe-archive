@@ -89,6 +89,10 @@ public final class LocalArchive {
     public static JSONObject extract(File archive, File stage, String appVersion, String sourceVersion) throws Exception {
         return extractVersions(archive, stage, new HashSet<>(Arrays.asList(appVersion, sourceVersion)));
     }
+    /** Accept any of the given source app versions (the installed release first). */
+    public static JSONObject extract(File archive, File stage, Collection<String> appVersions) throws Exception {
+        return extractVersions(archive, stage, new HashSet<>(appVersions));
+    }
     private static JSONObject extractVersions(File archive, File stage, Set<String> appVersions) throws Exception {
         if (stage.exists()) throw new IOException("Restore staging directory already exists.");
         if (!stage.mkdirs()) throw new IOException("Cannot create restore staging directory.");

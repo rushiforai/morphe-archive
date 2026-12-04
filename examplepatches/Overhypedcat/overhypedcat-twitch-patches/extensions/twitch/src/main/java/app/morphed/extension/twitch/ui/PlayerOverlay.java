@@ -777,6 +777,7 @@ public final class PlayerOverlay {
         taps.reset();
         if (shownControls != null && shownControls.getVisibility() == View.VISIBLE) hide(shownControls);
         hideControlsParts(); // (the panel and scrims that come with the controls, outside them: at once too)
+        if (DebugLog.isOn()) DebugLog.log("Player: the lock hid " + hiddenNames());
         // What the lock left over the video, in the log: right away, and once the player's own closing is done.
         if (DebugLog.isOn()) {
             for (long after : LEFT_OVER_CHECKS_MS) layer.postDelayed(() -> logLeftOver(after), after);
@@ -805,6 +806,29 @@ public final class PlayerOverlay {
                 || id.startsWith("channel-metadata"));
     }
 
+    /** The full-screen player's channel band (only there in full screen): hidden on locking wherever it is. */
+    static boolean isFullScreenBand(String id) {
+        return "theatre-fullbleed-metadata-band".equals(id);
+    }
+
+    /**
+     * Whether a named view is hidden on locking: the full-screen band, a part that comes with the controls over
+     * the video, or anything inside the band (its name, title, buttons). The band's contents aren't always its
+     * children (the app's layout can mount them beside it), and below the shrunk video they don't overlap it:
+     * they'd stay up until the video grew back. Places are left, top, right, bottom on screen; an empty band
+     * (right <= left) is none.
+     */
+    static boolean hidesPart(String id, int[] part, int[] video, int[] band) {
+        if (id == null) return false;
+        if (isFullScreenBand(id)) return true;
+        if (part == null) return false;
+        boolean overVideo = isControlsPart(id)
+                && part[0] < video[2] && video[0] < part[2] && part[1] < video[3] && video[1] < part[3];
+        boolean inBand = band[2] > band[0] && band[3] > band[1] && part[0] >= band[0] && part[1] >= band[1]
+                && part[2] <= band[2] && part[3] <= band[3];
+        return overVideo || inBand;
+    }
+
     /** While locked, the parts are looked for again at most this often (a walk of the window). */
     private static final long PARTS_GAP_MS = 250;
     private long partsHiddenAt;
@@ -814,15 +838,50 @@ public final class PlayerOverlay {
         // The video's place: its tap layer (where the player shows its controls over it); without one, the window.
         View tap = tapLayer.get();
         if (!alive(tap) || !tap.getGlobalVisibleRect(videoAt)) decor.getGlobalVisibleRect(videoAt);
+        bandAt.setEmpty();
+        findBand(decor);
         hideParts(decor, videoAt);
+    }
+
+    /** The full-screen band's place, into bandAt (left empty without one). */
+    private boolean findBand(View view) {
+        if (view == layer || view.getVisibility() != View.VISIBLE) return false;
+        if (isFullScreenBand(idOf(view))) {
+            view.getGlobalVisibleRect(bandAt); // (off screen: left empty)
+            return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) if (findBand(group.getChildAt(i))) return true;
+        }
+        return false;
+    }
+
+    private String hiddenNames() {
+        StringBuilder names = new StringBuilder();
+        for (WeakReference<View> hidden : hiddenControls) {
+            View view = hidden.get();
+            if (view == null) continue;
+            if (names.length() > 0) names.append(", ");
+            names.append(idOf(view));
+        }
+        return names.length() == 0 ? "nothing" : names.toString();
     }
 
     private void hideParts(View view, android.graphics.Rect video) {
         if (view == layer || view.getVisibility() != View.VISIBLE) return;
-        if (isControlsPart(idOf(view))) {
-            // Only over the video: a channel panel beside it (a tablet's page, split screen) is the page's own.
-            if (view.getGlobalVisibleRect(partAt) && android.graphics.Rect.intersects(partAt, video)) hide(view);
-            return;
+        String id = idOf(view);
+        if (id != null) {
+            // Over the video or in the full-screen band only: a channel panel beside the video (a tablet's page,
+            // split screen) is the page's own.
+            boolean seen = view.getGlobalVisibleRect(partAt);
+            if (hidesPart(id, seen ? new int[]{partAt.left, partAt.top, partAt.right, partAt.bottom} : null,
+                    new int[]{video.left, video.top, video.right, video.bottom},
+                    new int[]{bandAt.left, bandAt.top, bandAt.right, bandAt.bottom})) {
+                hide(view);
+                return;
+            }
+            if (isControlsPart(id)) return; // (a panel beside the video: the page's own, all of it)
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
@@ -830,7 +889,8 @@ public final class PlayerOverlay {
         }
     }
 
-    private final android.graphics.Rect partAt = new android.graphics.Rect(), videoAt = new android.graphics.Rect();
+    private final android.graphics.Rect partAt = new android.graphics.Rect(), videoAt = new android.graphics.Rect(),
+            bandAt = new android.graphics.Rect();
 
     /** When what's left over the video is logged after locking (ms). */
     private static final long[] LEFT_OVER_CHECKS_MS = {80, 400};

@@ -9,7 +9,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
-import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -48,7 +47,7 @@ class ColourResolverFixtureTest {
     }
 
     /** Builds that make the navigation bar's view in more than one method. */
-    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2)
+    private val navigationBarMakers = mapOf("586.0.0.52.53" to 2, "588.0.0.42.55" to 2, "589.0.0.103.55" to 2)
 
     /** The call the FdsColorScheme wrapper hands the context and token to: the view resolver. */
     private fun viewResolver(scheme: ClassDef): MethodReference = scheme.methods.mapNotNull { method ->
@@ -96,7 +95,7 @@ class ColourResolverFixtureTest {
         routeOneIsHooked(mig = ACCENT_MIG, fds = ACCENT_FDS)
 
     private fun routeOneIsHooked(mig: String, fds: String) {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -145,7 +144,7 @@ class ColourResolverFixtureTest {
      */
     @Test
     fun `Mig's light scheme takes the light hook on one resolver and one return, its token intact, on each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -195,7 +194,7 @@ class ColourResolverFixtureTest {
      */
     @Test
     fun `the status bar painter takes the hook on the path that reapplies a tab's bars, on each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -253,7 +252,7 @@ class ColourResolverFixtureTest {
      */
     @Test
     fun `the Material You status bar hook is first in the painter, with AMOLED or without, on each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -305,7 +304,7 @@ class ColourResolverFixtureTest {
         val setNavigationBarColor = "Landroid/view/Window;->setNavigationBarColor(I)V"
         val findViewById = "Landroid/view/Window;->findViewById(I)Landroid/view/View;"
         val setId = "Landroid/view/View;->setId(I)V"
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -330,7 +329,7 @@ class ColourResolverFixtureTest {
                     }
                 }
                 // 586 makes it in two places (arm64 LX/02Pp;->A03, which takes Boolean overrides, and A04), each with its own colour call.
-                // 587 too (arm64 LX/02Rz;->A03 and A04).
+                // 587 too (arm64 LX/02Rz;->A03 and A04), and 589 (arm64 LX/02VE;->A03 and A04).
                 // Its Android 9 build makes it in one (LX/02Qb;->A03).
                 val android9 = name.substringAfter("-$version-").contains("-minapi")
                 assertEquals("$name: methods giving a view the navigation bar's id, ${makers.map { it.descriptor() }}",
@@ -368,7 +367,7 @@ class ColourResolverFixtureTest {
      */
     @Test
     fun `the navigation bar painter takes the bar hook, with AMOLED, Material You or both, on each declared build`() {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
@@ -410,7 +409,7 @@ class ColourResolverFixtureTest {
             it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == videoGrey
         } ?: 0
 
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {

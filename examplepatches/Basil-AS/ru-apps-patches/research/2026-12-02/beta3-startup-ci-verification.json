@@ -1,0 +1,13 @@
+{
+  "tests": 103,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": 16,
+  "source_commit": "74dd3a6b038a21b6ef29578bc58273a734c313a4",
+  "run_id": 46965783462,
+  "job_id": 143766212918,
+  "python_tests_from_job_log": 63,
+  "artifact_id": 15652970486,
+  "artifact_sha256": "8f0c2a92bb683f7e8672d4f1f5dcadc3c379a2d8994ef621b61dfc7b365cebdb"
+}

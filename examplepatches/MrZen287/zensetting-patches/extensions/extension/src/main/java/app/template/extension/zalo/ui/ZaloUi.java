@@ -259,9 +259,11 @@ public final class ZaloUi {
 
     public static void addGroup(LinearLayout list, Context context, String title, boolean darkMode) {
         View spacer = new View(context);
+        spacer.setTag("zen-section-divider");
         spacer.setBackgroundColor(sectionColor(context, darkMode));
         list.addView(spacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 8)));
         TextView heading = label(context, title, darkMode);
+        heading.setTag("zen-section-title");
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         heading.setTextColor(darkMode ? BLUE_DARK : 0xFF1255B8);
         heading.setPadding(dp(context, 16), 0, 0, 0);
@@ -581,6 +583,7 @@ public final class ZaloUi {
         background.setCornerRadius(dp(context, 12));
         box.setBackground(background);
         TextView heading = label(context, title, darkMode);
+
         heading.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         heading.setTypeface(android.graphics.Typeface.create(heading.getTypeface(), android.graphics.Typeface.BOLD));
         box.addView(heading, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

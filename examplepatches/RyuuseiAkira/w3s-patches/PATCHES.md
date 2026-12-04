@@ -1,10 +1,15 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.2.1** (`main`) · **7 patches** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.2.2** (`main`) · **7 patches** · back to [README](README.md)
 
 ---
 
 ## W3Schools (com.w3schools.app.prod)
+
+**Supported versions:**
+
+| 1.0.11 |
+| :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description |
 |----------|----------------|

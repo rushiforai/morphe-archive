@@ -29,11 +29,12 @@ or privacy filter. Retain this notice with redistributed derived files.
    The upstream standalone repository does not declare a LICENSE file; do not
    infer a license for its entire corpus from this limited attributed use.
 
-4. Reviewed Ad-Shield service hosts (three hostnames, not a copied filter list)
+4. Reviewed Ad-Shield service hosts (nine hostnames, not a copied filter list)
    Evidence: https://github.com/AdguardTeam/KnowledgeBase/issues/388
    External corroboration: https://github.com/FilteringDev/tinyShield/blob/main/libs/source/references/filterslists/keywords.ts
    These hostnames are for service identification only, not an endorsement.
    Common CDN hosts and official ad-shield.io platform website are excluded.
    Since v0.7.4 these loader hosts and subdomains are protected, not blocked:
    TBS NEWS DIG reproduced loader fallback failure and full-page error reporting
-   when they were blocked. The runtime also allows them from older snapshots.
+   when they were blocked. v0.7.8 expands protection to the nine known loader
+   hosts and their subdomains. Runtime protection also covers older snapshots.

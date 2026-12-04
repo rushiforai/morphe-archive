@@ -42,8 +42,12 @@ import java.util.List;
  * fonts, large section headings, outlined pill switches. Plain platform views, so it does not
  * depend on the app's obfuscated UI classes; the fonts are looked up in the app's resources by
  * name and fall back to the system fonts.
+ *
+ * <p>The patch makes the app's own empty {@code DebugSettingsActivity} extend this class and opens
+ * that one ({@link NyandexSettings#HOST_ACTIVITY}), because the system knows only the activities
+ * of the stock manifest when the patched app is mounted over the stock one with root.
  */
-public final class NyandexSettingsActivity extends Activity {
+public class NyandexSettingsActivity extends Activity {
     private LinearLayout content;
     private Palette palette;
     private Fonts fonts;

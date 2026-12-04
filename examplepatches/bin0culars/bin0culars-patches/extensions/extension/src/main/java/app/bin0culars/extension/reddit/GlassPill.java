@@ -6,6 +6,8 @@ import kotlin.jvm.functions.Function1;
 final class GlassPill {
 
     private static final float NAV_PILL_INSET_DP = 6f;
+    // Matches GlassNavPatch.RAIL_GAP_DP, the rail capsule's side gap.
+    private static final float RAIL_SIDE_GAP_DP = 12f;
     private static final float CAPSULE_CORNER_RADIUS_DP = 18f;
     private static final float ROUND_PILL_CORNER_DP = 100f;
     private static final float LIGHT_PILL_ALPHA = 0.07f;
@@ -18,7 +20,7 @@ final class GlassPill {
                 @Override
                 public Object invoke(Object scope) {
                     try {
-                        if (isActive()) {
+                        if (isPillShown()) {
                             drawNavPill(scope);
                         }
                     } catch (Throwable ignored) {
@@ -44,9 +46,21 @@ final class GlassPill {
         }
     }
 
+    static boolean isPillShown() {
+        try {
+            return BinocularsMods.isEnabled("glass_navigation");
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean onRail() {
+        return GlassNavPatch.railInUse || GlassSearch.isTablet(GlassSearch.getActivity());
+    }
+
     static Object navItemModifier(boolean selected, Object modifier) {
         try {
-            if (modifier == null || !isActive()) {
+            if (modifier == null || !isPillShown()) {
                 return modifier;
             }
             Object result = selected ? GlassBlur.drawWithContent(modifier, NAV_PILL_DRAW) : modifier;
@@ -77,15 +91,29 @@ final class GlassPill {
         }
         float density = GlassNavPatch.getDensity();
         float inset = NAV_PILL_INSET_DP * density;
-        float pillWidth = scopeWidth - (2f * inset);
-        float pillHeight = GlassNavPatch.capsuleHeightPx() - (2f * inset);
+        boolean rail = onRail();
+        float pillWidth;
+        float pillHeight;
+        float left;
+        float top;
+        if (rail) {
+            float sideInset = (RAIL_SIDE_GAP_DP + NAV_PILL_INSET_DP) * density;
+            pillWidth = scopeWidth - (2f * sideInset);
+            pillHeight = scopeHeight - (2f * inset);
+            left = sideInset;
+            top = inset;
+        } else {
+            pillWidth = scopeWidth - (2f * inset);
+            pillHeight = GlassNavPatch.capsuleHeightPx() - (2f * inset);
+            left = (scopeWidth - pillWidth) / 2f;
+            top = (GlassNavPatch.barRowHeightPx() - pillHeight) / 2f;
+        }
         if (pillWidth <= 0f || pillHeight <= 0f) {
             return;
         }
-        float left = (scopeWidth - pillWidth) / 2f;
-        float top = (GlassNavPatch.barRowHeightPx() - pillHeight) / 2f;
+        float roundRadius = rail ? Math.min(pillWidth, pillHeight) / 2f : pillHeight / 2f;
         float radius = BinocularsMods.isEnabled("glass_navigation_round")
-                ? pillHeight / 2f
+                ? roundRadius
                 : (CAPSULE_CORNER_RADIUS_DP - NAV_PILL_INSET_DP) * density;
         drawPill(scope, left, top, pillWidth, pillHeight, radius);
     }

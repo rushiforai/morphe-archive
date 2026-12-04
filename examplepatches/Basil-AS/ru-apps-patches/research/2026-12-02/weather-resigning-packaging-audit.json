@@ -1,0 +1,349 @@
+{
+  "schema_version": 1,
+  "kind": "local_existing_resigning_control_packaging_audit",
+  "package": "ru.yandex.weatherplugin",
+  "version_name": "26.11.32",
+  "version_code": 260110032,
+  "original_sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+  "local_resigned_sha256": "7e9ee2cfe13f0bd794aa2061417358f6929aa7dc95a63a6dd8ebcd669b8e2df9",
+  "strict_non_signature_payload": {
+    "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+    "entries": 5104,
+    "sdk_meta_inf_entries": 155
+  },
+  "raw_compressed_changes": [],
+  "compression_method_changes": [],
+  "general_purpose_flag_changes": [],
+  "native_entry_count": 36,
+  "native": [
+    {
+      "name": "lib/arm64-v8a/libandroidx.graphics.path.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 15761408,
+      "offset_after": 15761408,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libcrashlytics-common.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 15777792,
+      "offset_after": 15777792,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libcrashlytics-handler.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 16646144,
+      "offset_after": 16646144,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libcrashlytics-trampoline.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 16875520,
+      "offset_after": 16875520,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libcrashlytics.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 16891904,
+      "offset_after": 16891904,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libdatastore_shared_counter.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 17137664,
+      "offset_after": 17137664,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/liblocation_sdk_spoofing_prediction_model.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 17154048,
+      "offset_after": 17154048,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libquark_core.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 18284544,
+      "offset_after": 18284544,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/arm64-v8a/libucs-credential.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 34045952,
+      "offset_after": 34045952,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libandroidx.graphics.path.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 34357248,
+      "offset_after": 34357248,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libcrashlytics-common.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 34373632,
+      "offset_after": 34373632,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libcrashlytics-handler.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 34914304,
+      "offset_after": 34914304,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libcrashlytics-trampoline.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 35045376,
+      "offset_after": 35045376,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libcrashlytics.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 35061760,
+      "offset_after": 35061760,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libdatastore_shared_counter.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 35209216,
+      "offset_after": 35209216,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/liblocation_sdk_spoofing_prediction_model.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 35225600,
+      "offset_after": 35225600,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libquark_core.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 36241408,
+      "offset_after": 36241408,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/armeabi-v7a/libucs-credential.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 49496064,
+      "offset_after": 49496064,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libandroidx.graphics.path.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 49741824,
+      "offset_after": 49741824,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libcrashlytics-common.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 49758208,
+      "offset_after": 49758208,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libcrashlytics-handler.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 50626560,
+      "offset_after": 50626560,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libcrashlytics-trampoline.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 50839552,
+      "offset_after": 50839552,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libcrashlytics.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 50855936,
+      "offset_after": 50855936,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libdatastore_shared_counter.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 51068928,
+      "offset_after": 51068928,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/liblocation_sdk_spoofing_prediction_model.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 51085312,
+      "offset_after": 51085312,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libquark_core.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 52215808,
+      "offset_after": 52215808,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86/libucs-credential.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 65355776,
+      "offset_after": 65355776,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libandroidx.graphics.path.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 65667072,
+      "offset_after": 65667072,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libcrashlytics-common.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 65683456,
+      "offset_after": 65683456,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libcrashlytics-handler.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 66551808,
+      "offset_after": 66551808,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libcrashlytics-trampoline.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 66764800,
+      "offset_after": 66764800,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libcrashlytics.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 66781184,
+      "offset_after": 66781184,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libdatastore_shared_counter.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 67010560,
+      "offset_after": 67010560,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/liblocation_sdk_spoofing_prediction_model.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 67026944,
+      "offset_after": 67026944,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libquark_core.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 68173824,
+      "offset_after": 68173824,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    },
+    {
+      "name": "lib/x86_64/libucs-credential.so",
+      "compression_before": 0,
+      "compression_after": 0,
+      "offset_before": 81821696,
+      "offset_after": 81821696,
+      "aligned_16k_before": true,
+      "aligned_16k_after": true
+    }
+  ],
+  "limits": [
+    "This is an existing local re-signed control, not the distinct ephemeral-signer APK executed in CI46965801485.",
+    "The same ApkInspection signing helper uses 16KiB library alignment; no new APK was created for this comparison.",
+    "The evidence does not establish a specific certificate check, native guard, or server response as the cause of the CI startup blocker."
+  ]
+}

@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -181,6 +182,21 @@ public final class TapToPlay {
     static final int PARTWAY_LOGGED = 20;
     static final String REEL_PARTWAY = "Reel start with the player partway in";
     private static int partwayLogged;
+    private static boolean userResumeLogged;
+
+    /**
+     * The pauses Facebook sends a reel's or a feed video's player when a menu or sheet opens over it,
+     * which Keep reels playing under their menu turns down (#475). BY_DIALOG is the one 588's feed
+     * story menu sends every player as it shows, and BY_PLAYER_FOOTER_SETTINGS the one a reel's footer
+     * sheet resumes with when it closes.
+     */
+    static final Set<String> MENU_PAUSES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "BY_DIALOG", "BY_PLAYER_FOOTER_SETTINGS")));
+    static final String MENU_PAUSE = "player pause gate";
+    static final String KEPT_PLAYING = "Reel kept playing under its menu";
+    /** How many of a reel's other pauses are logged one by one, so a device run can name a menu's. */
+    static final int REEL_PAUSES_LOGGED = 30;
+    private static int reelPausesLogged;
 
     private static final ArmedPlayers ARMED = new ArmedPlayers();
     /** When a link from another app last opened a Facebook screen, on the uptime clock. */
@@ -193,6 +209,8 @@ public final class TapToPlay {
     private static volatile long tappedScreenAt;
     /** When a video tapped in a feed last opened Facebook's player, on the uptime clock, until a start takes it. */
     private static final AtomicLong FEED_VIDEO_OPENED_AT = new AtomicLong(NO_LINK);
+    /** When a tap last opened a post's comments with no video playing, on the uptime clock (#655). */
+    private static final AtomicLong COMMENTS_OPENED_AT = new AtomicLong(NO_LINK);
     /** The player whose last held start was a reel's own, weakly. A tap that plays it starts a run. */
     private static volatile WeakReference<Object> heldReel = new WeakReference<>(null);
     /** Whether a run of reels is going: a tap played a waiting reel, and nothing was held since. */
@@ -276,6 +294,35 @@ public final class TapToPlay {
                 + (allowed ? "allowed" : "held"));
     }
 
+    /** How many frames under the hook {@link #noteUserResume} names. */
+    static final int USER_RESUME_FRAMES = 10;
+
+    /**
+     * An allowed BY_USER start on a reel whose player wasn't armed and was already partway in: a
+     * paused reel going again with no start the gate let through before (D#655, a reporter's paused
+     * reel played again as its comments opened, 126 ms after the tap). Facebook's own tap on the
+     * video sends the same start, so the first one in a process is logged with the frames that sent
+     * it, under this class's own, and a report names what started the reel.
+     */
+    static void noteUserResume(@Nullable String trigger, boolean armedBefore, boolean allowed, int at,
+                               Supplier<StackTraceElement[]> frames) {
+        if (!"BY_USER".equals(trigger) || armedBefore || !allowed || at == NO_POSITION || at < PARTWAY_MS) return;
+        synchronized (LOG_LOCK) {
+            if (userResumeLogged) return;
+            userResumeLogged = true;
+        }
+        StringBuilder sent = new StringBuilder();
+        int named = 0;
+        for (StackTraceElement frame : frames.get()) {
+            if (named >= USER_RESUME_FRAMES) break;
+            if (frame.getClassName().startsWith("app.morphe.extension.")) continue;
+            if (named++ > 0) sent.append(" < ");
+            sent.append(frame.getClassName()).append('.').append(frame.getMethodName());
+        }
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a paused reel's BY_USER start came "
+                + at + " ms in, sent by " + sent);
+    }
+
     /**
      * Whether FbGrootPlayer [player] plays a reel, as its VideoPlayerParams say. False when the patch
      * couldn't fill the stubs above, and a reel's BY_AUTOPLAY start then counts as any other's.
@@ -306,6 +353,51 @@ public final class TapToPlay {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.TAP_TO_PLAY, "player pause", failure);
         }
+    }
+
+    /**
+     * The hook, first thing in FbGrootPlayer's pause, ahead of {@link #paused}. False, and the pause
+     * returns before it does anything: with Keep reels playing under their menu on, a reel's player
+     * paused because a menu opened over it plays on (#475).
+     */
+    public static boolean allowPause(Object player, Object trigger) {
+        try {
+            HookStatus.invoked(FamilyNames.TAP_TO_PLAY);
+            if (!keepsReelsPlaying()) return true;
+            HookStatus.bound(FamilyNames.TAP_TO_PLAY, MENU_PAUSE);
+            String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
+            return !refusesPause(name, name != null && playsReel(player));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, MENU_PAUSE, failure);
+            return true;
+        }
+    }
+
+    private static boolean keepsReelsPlaying() {
+        return Utils.settingsReady() && Settings.KEEP_REELS_PLAYING_UNDER_MENU.get();
+    }
+
+    /**
+     * Whether a pause sent with [trigger] is turned down, [reel] saying whether its player plays a
+     * reel. A reel shown in the feed plays in a feed video's player, which isn't marked as a reel, and
+     * its post's three-dot menu pauses it the same way, so a menu's pause is turned down for any player.
+     */
+    static boolean refusesPause(@Nullable String trigger, boolean reel) {
+        if (trigger == null || !keepsReelsPlaying()) return false;
+        String video = reel ? "reel" : "video";
+        if (!MENU_PAUSES.contains(trigger)) {
+            synchronized (LOG_LOCK) {
+                if (reelPausesLogged >= REEL_PAUSES_LOGGED) return false;
+                reelPausesLogged++;
+            }
+            Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
+                    () -> "Keep reels playing under their menu: a " + video + " paused with " + trigger + ", which isn't a menu's");
+            return false;
+        }
+        HookStatus.counted(FamilyNames.TAP_TO_PLAY, KEPT_PLAYING);
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE,
+                () -> "Keep reels playing under their menu: turned down a " + video + "'s " + trigger + " pause");
+        return true;
     }
 
     /** The hook, first thing where FbGrootPlayer binds a video. A new video waits for a tap. */
@@ -365,9 +457,14 @@ public final class TapToPlay {
     static void screenCreated(Activity activity, long now) {
         long sinceTap = TapClock.msSinceTap(now);
         if (activity == null || sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS) return;
+        String screen = activity.getClass().getSimpleName();
+        if (openedComments(now, sinceTap)) {
+            Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: the tap that opened " + screen
+                    + " was for a post's comments, so its reel waits");
+            return;
+        }
         tappedScreen = new WeakReference<>(activity);
         tappedScreenAt = now;
-        String screen = activity.getClass().getSimpleName();
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a tap opened " + screen
                 + ", so its first reel in the next " + TAPPED_SCREEN_WINDOW_MS / 1000 + " s plays");
     }
@@ -411,7 +508,7 @@ public final class TapToPlay {
      */
     static void feedVideoOpened(long now) {
         long sinceTap = TapClock.msSinceTap(now);
-        if (sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS) return;
+        if (sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS || openedComments(now, sinceTap)) return;
         FEED_VIDEO_OPENED_AT.set(now);
         Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a tap opened a feed video's"
                 + " player, so its first start in the next " + TAPPED_SCREEN_WINDOW_MS / 1000 + " s plays");
@@ -430,6 +527,55 @@ public final class TapToPlay {
     /** Forgets a feed video's player waiting for its start: it started, or the person moved on. */
     private static void dropFeedVideo() {
         FEED_VIDEO_OPENED_AT.set(NO_LINK);
+    }
+
+    /**
+     * The hook Open comments at full height brings, first thing as a Comment button, a comment bar
+     * or a reel's description opens a post's comments. Facebook can open them in a split screen of
+     * its own, the video above the comments, and start the video there with BY_AUTOPLAY. The tap
+     * was for the comments, so that start waits like the feed's did, unless a video was already
+     * playing, which the split screen carries on (#655).
+     */
+    public static void commentsOpening() {
+        try {
+            if (!on()) return;
+            commentsOpened(SystemClock.uptimeMillis(), aVideoPlays());
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.TAP_TO_PLAY, "comments opened", failure);
+        }
+    }
+
+    /**
+     * Records a post's comments opening at [now] when a tap ended no more than
+     * {@link #SCREEN_AFTER_TAP_MS} before and no video was [playing], so the screen or player that
+     * tap opens isn't taken as one it asked to play. What that tap already left waiting goes too.
+     */
+    static void commentsOpened(long now, boolean playing) {
+        long sinceTap = TapClock.msSinceTap(now);
+        if (playing || sinceTap < 0 || sinceTap > SCREEN_AFTER_TAP_MS) return;
+        COMMENTS_OPENED_AT.set(now);
+        long tapEnd = now - sinceTap;
+        if (tappedScreen.get() != null && tappedScreenAt >= tapEnd) dropTappedScreen();
+        long video = FEED_VIDEO_OPENED_AT.get();
+        if (video != NO_LINK && video >= tapEnd) dropFeedVideo();
+        Logger.diagnosticDebug(DiagnosticCategory.OTHER, SOURCE, () -> "Tap to play: a tap opened a post's comments"
+                + " with no video playing, so a video that opens with them waits");
+    }
+
+    /** Whether the tap that ended [sinceTap] before [now] opened a post's comments, before [now]. */
+    private static boolean openedComments(long now, long sinceTap) {
+        long at = COMMENTS_OPENED_AT.get();
+        return at != NO_LINK && at >= now - sinceTap && at <= now;
+    }
+
+    /** Whether a video Facebook knows is playing with its view shown. */
+    private static boolean aVideoPlays() {
+        for (Object player : FeedVideoControls.knownPlayers()) {
+            if (!FeedVideoControls.isPlaying(player)) continue;
+            View view = views.of(player);
+            if (view != null && view.isShown()) return true;
+        }
+        return false;
     }
 
     /** Records a link from another app opening a screen at [now]. */
@@ -602,9 +748,14 @@ public final class TapToPlay {
             HookStatus.bound(FamilyNames.TAP_TO_PLAY, hook);
             String name = trigger instanceof Enum ? ((Enum<?>) trigger).name() : null;
             boolean reel = groot && playsReel(player);
+            boolean armedBefore = player != null && ARMED.armed(player);
             boolean allowed = decide(player, name, reel && BY_AUTOPLAY.equals(name), SystemClock.uptimeMillis(), path,
                     groot && player != null ? screenOf(player) : null);
-            if (reel) notePosition(position(player), name, allowed);
+            if (reel) {
+                int at = position(player);
+                notePosition(at, name, allowed);
+                noteUserResume(name, armedBefore, allowed, at, () -> new Throwable().getStackTrace());
+            }
             // A held FbGrootPlayer start mustn't open in Picture-in-picture's window when Facebook is left (#90).
             if (groot && !allowed) PictureInPicture.startHeld(player);
             return allowed;
@@ -934,6 +1085,7 @@ public final class TapToPlay {
         LINK_OPENED_AT.set(NO_LINK);
         dropTappedScreen();
         dropFeedVideo();
+        COMMENTS_OPENED_AT.set(NO_LINK);
         tappedScreenAt = 0;
         synchronized (LOG_LOCK) {
             decisions = 0;
@@ -942,6 +1094,8 @@ public final class TapToPlay {
             SETTINGS_LOGGED.clear();
             reelButtonLogged = false;
             partwayLogged = 0;
+            userResumeLogged = false;
+            reelPausesLogged = 0;
         }
         failNext = null;
         VideoStarts.forget();

@@ -36,7 +36,7 @@ public final class Screens implements Application.ActivityLifecycleCallbacks {
         installed = true;
         try {
             application.registerActivityLifecycleCallbacks(new Screens());
-            DebugLog.resumeIfEnabled();
+            DebugLog.offAtStart(application);
         } catch (Throwable t) {
             Log.e(App.TAG, "Following the screens failed", t);
         }

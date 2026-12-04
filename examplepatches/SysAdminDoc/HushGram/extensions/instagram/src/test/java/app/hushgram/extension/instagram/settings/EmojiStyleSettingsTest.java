@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.List;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -39,6 +40,7 @@ import app.hushgram.extension.instagram.misc.EmojiFontsForTests;
 import app.hushgram.extension.instagram.misc.FontsForTests;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.diagnostics.HookStatus;
 import app.hushgram.extension.shared.settings.BaseSettings;
 import app.hushgram.extension.shared.settings.HushgramPause;
 import app.hushgram.extension.shared.settings.PauseForTests;
@@ -68,7 +70,7 @@ public class EmojiStyleSettingsTest {
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
         BaseSettings.SAFE_MODE.save(false);
-        Settings.SIGN_IN_NOTICE_HIDDEN.save(true);
+        HushgramPreferenceFragment.riskNoticeOffForTests = true;
         FontsForTests.reset();
         EmojiFontsForTests.reset();
     }
@@ -80,7 +82,7 @@ public class EmojiStyleSettingsTest {
         Settings.EMOJI_FONT.resetToDefault();
         BaseSettings.PAUSED.save(false);
         PauseForTests.resume();
-        Settings.SIGN_IN_NOTICE_HIDDEN.resetToDefault();
+        HushgramPreferenceFragment.riskNoticeOffForTests = false;
         FontsForTests.reset();
         EmojiFontsForTests.reset();
         EmojiFontsForTests.removeKept();
@@ -240,16 +242,17 @@ public class EmojiStyleSettingsTest {
     /**
      * #946: a pack or file chosen with no font kept, as after a settings restore (backups leave the
      * file out), says the phone's emoji show instead of naming the file. With the file kept, a phone
-     * whose only emoji font app isn't a system app, which Instagram's EmojiCompat won't take, says text
-     * keeps the phone's emoji, and one with a system app gets the usual sentence alone.
+     * whose only emoji font app isn't a system app, which Instagram's EmojiCompat won't take, says some
+     * text keeps the phone's emoji (Instagram's own text views still draw the pack), and one with a
+     * system app gets the usual sentence alone.
      */
     @Test public void theRowSaysWhenTheChosenEmojiCantShow() throws Exception {
         String picked = "Emoji draw from the emoji font file you picked. Pick it again to change the file. "
                 + "Restart Instagram to see a change.";
         String missing = "The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, "
                 + "so choose it again here.";
-        String noProvider = "No system app on this phone gives Instagram its emoji font, so text keeps your phone's "
-                + "emoji. On most phones that app is Google Play services.";
+        String noProvider = "No system app on this phone gives Instagram its emoji font, so some text keeps your "
+                + "phone's emoji. On most phones that app is Google Play services.";
         offerEmojiFont(ApplicationInfo.FLAG_SYSTEM);
         Settings.EMOJI_FONT.save(EmojiChoice.FILE);
         open(EnumSet.of(PatchFamily.EMOJI_STYLE));
@@ -277,6 +280,30 @@ public class EmojiStyleSettingsTest {
 
         row.setValue(EmojiChoice.PHONE.name());
         assertTrue(row.getSummary().toString(), row.getSummary().toString().startsWith("Your phone's emoji, or Google's"));
+    }
+
+    /**
+     * A pack draws with Google's switch off, so the report reads on with one chosen, where it read
+     * disabled while the pack drew, and its next line names the pack and each route's count (#946).
+     */
+    @Test public void theReportReadsOnWithAPackAndNamesIt() {
+        HookStatus.clear();
+        try {
+            List<String> report = PatchFamily.reportLines(EnumSet.of(PatchFamily.EMOJI_STYLE), false);
+            assertEquals("Emoji style: disabled by its switch (hushgram_noto_emoji=off, hushgram_emoji_font=PHONE)", report.get(0));
+            assertEquals("  Emoji pack: the phone's emoji. Texts given it: EmojiCompat 0 (emoji drawn 0), text views 0, "
+                    + "text layout views 0, Litho text 0, rendercore 0, Compose 0", report.get(1));
+
+            Settings.EMOJI_FONT.save(EmojiChoice.OPENMOJI);
+            report = PatchFamily.reportLines(EnumSet.of(PatchFamily.EMOJI_STYLE), false);
+            assertEquals("Emoji style: on (hushgram_noto_emoji=off, hushgram_emoji_font=OPENMOJI)", report.get(0));
+            assertEquals("  Emoji pack: OPENMOJI, not read yet this run. Texts given it: EmojiCompat 0 (emoji drawn 0), "
+                    + "text views 0, text layout views 0, Litho text 0, rendercore 0, Compose 0", report.get(1));
+            assertEquals("Emoji style: disabled while paused (saved hushgram_noto_emoji=off, hushgram_emoji_font=OPENMOJI)",
+                    PatchFamily.reportLines(EnumSet.of(PatchFamily.EMOJI_STYLE), true).get(0));
+        } finally {
+            HookStatus.clear();
+        }
     }
 
     /** Has Play services answer EmojiCompat's font request, as a system app or, with [flags] 0, an ordinary one. */

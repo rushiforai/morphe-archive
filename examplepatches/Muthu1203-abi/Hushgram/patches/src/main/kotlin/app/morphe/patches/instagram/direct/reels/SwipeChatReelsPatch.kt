@@ -30,6 +30,8 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.instagram.misc.extension.methodsCalling
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.instagram.misc.extension.patchLog
+import app.morphe.patches.instagram.misc.extension.poolAsks
+import app.morphe.patches.instagram.misc.extension.pooledString
 import app.morphe.patches.instagram.misc.extension.requireParameterIntact
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.extension.requireThisIntact
@@ -37,6 +39,7 @@ import app.morphe.patches.instagram.misc.flags.FlagLoad
 import app.morphe.patches.instagram.misc.flags.answerFlagLoads
 import app.morphe.patches.instagram.misc.flags.findFlagLoads
 import app.morphe.patches.instagram.misc.settings.settingsPatch
+import app.morphe.patches.instagram.reels.live.REELS_SINGLE_INSERT_TRACES
 import app.morphe.patches.instagram.reels.partnership.fillStub
 import app.morphe.patches.instagram.reels.scrolling.VIEW_PAGER
 import app.morphe.patches.instagram.reels.scrolling.reelsPager
@@ -56,13 +59,39 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PATCH = "Swipe through a chat's reels"
 internal const val CHAT_REELS = "$EXTENSION_PACKAGE/direct/ChatReels;"
 internal const val CHAIN = "$CHAT_REELS->chain(I)Z"
 internal const val STOP = "$CHAT_REELS->stop()Z"
 internal const val RECEIVED = "$CHAT_REELS->received(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z"
+internal const val REBUILT = "$CHAT_REELS->rebuilt(I)I"
+internal const val IN_CHAIN = "$CHAT_REELS->inChain(Ljava/lang/Object;Ljava/lang/Object;)I"
+internal const val CHAIN_LOOKED = "$CHAT_REELS->chainLooked(Ljava/util/List;Ljava/util/List;)V"
+internal const val VIEWER_ASKED = "$CHAT_REELS->viewerAsked(Ljava/util/List;)V"
+
+/**
+ * What the Reels viewer's sync with the reel it was opened on logs (LX/0AY1;->A1O on 457's 386314341).
+ * Opened from a chat, it asks the chat's chain for its reels only when Instagram's chat reels test says
+ * yes and the chat has no disappearing messages on, and otherwise opens on the tapped reel alone.
+ */
+internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithSourceMedia"
+
+/**
+ * What the chat data's toString names whether the chat has disappearing messages on by, right before
+ * appending it (457's ClipsViewerDirectData->A08, which the chat's opener sets from the thread's
+ * disappearing messages mode). Instagram's build keeps the generated toString, field names included.
+ */
+internal const val DISAPPEARING_LABEL = ", isCutoverOrDm="
+
+private const val TEXT_APPEND = "Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;"
+private const val FLAG_APPEND = "Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;"
+
+/** What the chain's lookup of its reels answers. */
+private const val CHAIN_REELS_LIST = "Lcom/google/common/collect/ImmutableList;"
 internal const val LEAVE_OUT_SENT = "$CHAT_REELS->leaveOutSent(Ljava/util/List;Ljava/lang/Object;)Ljava/util/List;"
+internal const val INSERTS_REEL = "$CHAT_REELS->insertsReel(Ljava/lang/Object;Ljava/lang/Object;)I"
 
 /** What a reel item holds. Its id, which the extension keys a sent reel by, is [mediaIdGetter]'s. */
 internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
@@ -200,6 +229,7 @@ val swipeChatReelsPatch = bytecodePatch(
         val more = findMoreReels(end)
         val cached = findCachedReels()
         val placeholders = findPlaceholders()
+        val singles = findSingleReelInserts(placeholders)
         val tap = findChatMediaTap(read)
         val refreshes = findRefreshReads()
         val viewers = findChatViewers()
@@ -208,6 +238,11 @@ val swipeChatReelsPatch = bytecodePatch(
         val page = findReplyPage(collector, replies)
         val carried = findReelMessageOrWarn(collector, replies)
         val opener = findChatReelOpener(read, collector)
+        val rebuild = findChainRebuild(opener)
+        val chainFilter = findChainFilter(rebuild.definingClass, collector)
+        val lookup = findChainLookupOrWarn(chainFilter, collector)
+        val asks = lookup?.let { findViewerChainAsksOrWarn(it) }
+        val disappearing = findDisappearingChatOrWarn()
         checkAddTakesReels(placeholders, collector)
         chainChatReels(read)
         skipSentReels(collector)
@@ -215,6 +250,7 @@ val swipeChatReelsPatch = bytecodePatch(
         carried?.let { buildRepliesFromReels(it) }
         pointOutMessagesAfterReels(collector, replies, page)
         leaveOutSentReels(placeholders)
+        leaveOutSingleReels(placeholders, singles)
         stopAfterChatReels(end)
         keepChatReelsBeforeBlend(blend)
         stopMoreReels(more)
@@ -222,6 +258,11 @@ val swipeChatReelsPatch = bytecodePatch(
         skipPlaceholders(placeholders)
         guardChatMediaTaps(tap)
         keepChatReelsShut(opener)
+        rebuildChainForSentTaps(opener, rebuild)
+        keepSentReelsOutOfTheChain(chainFilter)
+        lookup?.let { readChainLookups(it) }
+        asks?.let { tellViewerChainAsks(it) }
+        disappearing?.let { readDisappearingChats(it) }
         watchChatViewers(viewers)
         refreshFromChats(refreshes)
         enableStatus("chatReels")
@@ -365,12 +406,15 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
 /**
  * Has the collector ask the extension through [RECEIVED] first, handing it the message, its wrapper and
  * itself, one collector per chat (#658), and return on a no, so a message the extension turns away never
- * joins the chain. Also writes the
+ * joins the chain. The extension lets every message in and remembers the reels you sent; the chain's own
+ * filter leaves those out ([keepSentReelsOutOfTheChain], #979). Also writes the
  * bodies of the extension's message bridges, `sentByViewer`, `senderId` and `itemId` from the fields the
  * chat history reads, `viewerId` from the wrapper's account, `reel` from the wrapper's reel item and
  * `mediaId` from an item's [MEDIA]. The sent-by-you flag isn't set on every copy of a message, the one
  * Instagram makes for a message you've just sent included, so the extension also compares the sender
- * with the account, as Instagram does (#738).
+ * with the account, as Instagram does (#738). `sharedMediaId` reads the id of the media the message
+ * shares, its original_media_igid, when the build's messages keep one: on 457 the wrapper answers no
+ * reel item for any message, so that id is what the extension remembers a reel you sent by (#738).
  */
 internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
@@ -432,6 +476,16 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             return-object p0
         """.trimIndent(),
     )
+    fields.shared?.let { shared ->
+        bridge("sharedMediaId", STRING).addInstructionsWithLabels(
+            0,
+            """
+                check-cast p0, ${fields.owner}
+                iget-object p0, p0, ${shared.definingClass}->${shared.name}:${shared.type}
+                return-object p0
+            """.trimIndent(),
+        )
+    }
     bridge("reel", "Ljava/lang/Object;").addInstructionsWithLabels(
         0,
         """
@@ -454,6 +508,427 @@ internal fun BytecodePatchContext.skipSentReels(found: ReelCollector = findReelC
             invoke-virtual { p0 }, ${mediaIdCall(PATCH)}
             move-result-object p0
             return-object p0
+        """.trimIndent(),
+    )
+}
+
+/**
+ * The register an `invoke-static` hands as its one argument, in either form, or null when it hands
+ * more or fewer.
+ */
+private fun Instruction.onlyArgument(): Int? = when (this) {
+    is FiveRegisterInstruction -> if (registerCount == 1) registerC else null
+    is RegisterRangeInstruction -> if (registerCount == 1) startRegister else null
+    else -> null
+}
+
+/**
+ * Where in [code] the opener reads whether its chat's chain was already rebuilt for a tap: an
+ * `iget-boolean` of a chain's flag tested by an `if-nez` right after, where a few instructions on a
+ * static call handed only that chain resets it and the opener sets the same flag on it (LX/07Go;->A0F
+ * on 457's 386314341, read before the "DirectInitialReshareChain.notificationControl" trace).
+ */
+private fun chainRebuildReads(code: List<Instruction>): List<Int> = code.indices.filter { at ->
+    val read = code[at]
+    val flag = (read as? ReferenceInstruction)?.reference as? FieldReference
+    if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@filter false
+    val answer = (read as TwoRegisterInstruction).registerA
+    val chain = read.registerB
+    val test = code.getOrNull(at + 1)
+    if (test?.opcode != Opcode.IF_NEZ || (test as OneRegisterInstruction).registerA != answer) return@filter false
+    (at + 2 until minOf(code.size - 1, at + 14)).any { reset ->
+        val call = code[reset]
+        val method = (call as? ReferenceInstruction)?.reference as? MethodReference
+        val set = code[reset + 1]
+        (call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE) && method != null &&
+            method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(flag.definingClass) &&
+            call.onlyArgument() == chain && set.opcode == Opcode.IPUT_BOOLEAN &&
+            "${(set as ReferenceInstruction).reference}" == "$flag" && (set as TwoRegisterInstruction).registerB == chain
+    }
+}
+
+/**
+ * Finds the chat opener's read of whether its chain was already rebuilt for a tap, before anything
+ * changes ([chainRebuildReads]). Fails when the opener has none or more than one.
+ */
+internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
+    val code = opener.opener.implementation?.instructions?.toList().orEmpty()
+    val where = "${opener.opener.definingClass}->${opener.opener.name}"
+    val reads = chainRebuildReads(code)
+    val at = reads.singleOrNull() ?: refuse("expected one read in $where of whether the chat's chain was rebuilt for a tap, found ${reads.size}")
+    if (at + 1 in opener.opener.jumpTargets()) refuse("something in $where jumps to the test of whether the chat's chain was rebuilt")
+    return (code[at] as ReferenceInstruction).reference as FieldReference
+}
+
+/**
+ * Has the opener hand its read of [flag], whether the chat's chain was already rebuilt for a tap, to
+ * [REBUILT] before it tests it, so a tap on a reel you sent, left out of the chain while Only received
+ * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
+ * reel, not the chain's first (#979). On 457 the opener reads it only when it opens a reel from a
+ * notification; a tap in the chat finds its reel through the chain's filter ([keepSentReelsOutOfTheChain]).
+ */
+internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
+    val method = opener.opener
+    val code = method.implementation!!.instructions.toList()
+    val at = code.indices.singleOrNull { it in chainRebuildReads(code) && "${(code[it] as ReferenceInstruction).reference}" == "$flag" }
+        ?: refuse("the read of $flag moved before the hook went in")
+    val answer = (code[at] as TwoRegisterInstruction).registerA
+    method.addInstructions(
+        at + 1,
+        """
+            invoke-static/range { v$answer .. v$answer }, $REBUILT
+            move-result v$answer
+        """,
+    )
+}
+
+/**
+ * The chain's own filter of a chat's messages (LX/07Go;->A07 on 457's 386314341), static and handed a
+ * message, the chain, whose reels to show, the media's product type name and whether to test it, and
+ * the chain's field holding its account ([session]), which the filter reads off the chain it's handed.
+ */
+internal class ChainFilter(val filter: MutableMethod, val chain: String, val session: FieldReference)
+
+/**
+ * Finds the chain's own filter before anything changes: the one static method of [chain], the class of
+ * the chain the chat opener reads, taking a [collector] message, the chain, an Integer, a String and a
+ * boolean and answering a boolean, that reads the account's [USER_ID]. The chain's lookup of its reels,
+ * the opener's search for the tapped message and the opener's list of the chain's keys all ask it. It
+ * reads one [USER_SESSION] field of the chain it's handed, it has a local for the hook's answer, nothing
+ * jumps to its first instruction, and the message and chain sit where a four-bit call reaches. Fails
+ * when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findChainFilter(chain: String, collector: ReelCollector): ChainFilter {
+    val takes = listOf(collector.message.type, chain, POSITION, STRING, "Z")
+    val filters = classDefBy(chain).methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+            method.parameterTypes.map(CharSequence::toString) == takes &&
+            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == USER_ID } == true
+    }
+    val filter = filters.singleOrNull() ?: refuse("expected one filter of $chain's messages reading the account's id, found ${filters.size}")
+    val where = "$chain->${filter.name}"
+    if (filter.localRegisterCount() < 1) refuse("$where has no local for the hook")
+    if (0 in filter.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
+    val chainRegister = filter.parameterRegisterNumber(1)
+    if (filter.parameterRegisterNumber(0) > 15 || chainRegister > 15) refuse("$where's message and chain sit past v15")
+    val sessions = filter.implementation!!.instructions.mapNotNull { instruction ->
+        fieldOf(instruction, Opcode.IGET_OBJECT, chain, USER_SESSION)?.takeIf { (instruction as TwoRegisterInstruction).registerB == chainRegister }
+    }.distinctBy { "$it" }
+    val session = sessions.singleOrNull() ?: refuse("$where reads ${sessions.size} accounts of the chain it's handed, not one")
+    val mutable = mutableClassDefBy(chain).methods.single { method ->
+        method.name == filter.name && AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes
+    }
+    return ChainFilter(mutable, chain, session)
+}
+
+/** The extension's public static bridge [name], taking an Object and answering [returns], for the patch to write. */
+private fun BytecodePatchContext.chatReelsBridge(name: String, returns: String): MutableMethod =
+    mutableClassDefBy(CHAT_REELS).methods.singleOrNull {
+        it.name == name && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/Object;") && it.returnType == returns &&
+            AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+    } ?: refuse("the extension has no public static $name bridge")
+
+/**
+ * Has the chain's own filter [found] ask the extension through [IN_CHAIN] first, handing it the message
+ * and the chain, and answer no on a 0. With Only received reels on, a reel you sent is then out of the
+ * chain's lookup of its reels, the opener's search for the tapped message and its list of the chain's
+ * keys alike, while the one just tapped stays in at its own place, so the viewer opens on it with the
+ * chat's other received reels around it (#979). Turned away where the chat's messages are registered,
+ * a tapped reel you sent was missing from the chain and the viewer got it alone. Also writes the
+ * extension's `chainViewerId` bridge, the user id of the account the chain was made for, or null.
+ */
+internal fun BytecodePatchContext.keepSentReelsOutOfTheChain(found: ChainFilter) {
+    val viewer = chatReelsBridge("chainViewerId", STRING)
+    val filter = found.filter
+    filter.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static { p0, p1 }, $IN_CHAIN
+            move-result v0
+            if-nez v0, :instagram
+            const/4 v0, 0x0
+            return v0
+        """,
+        ExternalLabel("instagram", filter.getInstruction(0)),
+    )
+    // No account goes back as a fresh null, so the return never merges a UserSession with a String.
+    viewer.addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, ${found.chain}
+            iget-object p0, p0, ${found.session}
+            if-nez p0, :account
+            const/4 p0, 0x0
+            return-object p0
+            :account
+            iget-object p0, p0, $USER_ID
+            return-object p0
+        """.trimIndent(),
+    )
+}
+
+/**
+ * The chain's lookup of its reels (LX/07Go;->A0E on 457's 386314341), which the chat viewer's sync
+ * and the opener ask: the chain's list of the chat's registered messages it reads first into [list],
+ * a register nothing else in it writes, as [entries], and the field of an entry holding its message.
+ */
+internal class ChainLookup(val lookup: MutableMethod, val entries: FieldReference, val list: Int, val message: FieldReference)
+
+/**
+ * Finds the chain's lookup of its reels before anything changes: the one instance method of [found]'s
+ * chain taking an Integer and a boolean, answering an ImmutableList and asking the chain's filter. It
+ * reads the chain's list of entries first, into a register nothing else in it writes, reads each
+ * entry's message from an Object field cast to the [collector]'s message type, hands out the
+ * collector's reel items, and returns from no try block, each answer where a four-bit call reaches.
+ * Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findChainLookup(found: ChainFilter, collector: ReelCollector): ChainLookup {
+    val chain = found.chain
+    val filter = found.filter.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
+    val takes = listOf(POSITION, "Z")
+    val lookups = classDefBy(chain).methods.filter { method ->
+        !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == CHAIN_REELS_LIST &&
+            method.parameterTypes.map(CharSequence::toString) == takes &&
+            method.implementation?.instructions?.any {
+                it.opcode == Opcode.INVOKE_STATIC && "${(it as ReferenceInstruction).reference}" == filter
+            } == true
+    }
+    val lookup = lookups.singleOrNull() ?: refuse("expected one lookup of $chain's reels asking its filter, found ${lookups.size}")
+    val where = "$chain->${lookup.name}"
+    val code = lookup.implementation!!.instructions.toList()
+    val first = code.firstOrNull()
+    val entries = (first as? ReferenceInstruction)?.reference as? FieldReference
+    if (first?.opcode != Opcode.IGET_OBJECT || entries == null || entries.definingClass != chain || entries.type != LIST ||
+        (first as TwoRegisterInstruction).registerB != lookup.localRegisterCount()
+    ) {
+        refuse("$where doesn't read the chain's list of messages first")
+    }
+    // An iget-object's registers are four-bit, so the list sits where the hook's call reaches.
+    val list = (first as TwoRegisterInstruction).registerA
+    if ((1 until code.size).any { code[it].writes(list) }) refuse("$where writes over its read of the chain's list")
+    val message = code.indices.firstNotNullOfOrNull { at ->
+        val read = code[at]
+        val field = (read as? ReferenceInstruction)?.reference as? FieldReference
+        val cast = code.getOrNull(at + 1)
+        if (read.opcode != Opcode.IGET_OBJECT || field == null || field.type != "Ljava/lang/Object;" || cast?.opcode != Opcode.CHECK_CAST) {
+            return@firstNotNullOfOrNull null
+        }
+        field.takeIf {
+            (cast as OneRegisterInstruction).registerA == (read as TwoRegisterInstruction).registerA &&
+                "${(cast as ReferenceInstruction).reference}" == collector.message.type
+        }
+    } ?: refuse("$where reads no entry's message as a ${collector.message.type}")
+    val item = collector.media.definingClass
+    if (code.none { it.opcode == Opcode.CHECK_CAST && "${(it as ReferenceInstruction).reference}" == item }) {
+        refuse("$where doesn't hand out $item, the reel items a chat's messages hold")
+    }
+    val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+    if (returns.isEmpty()) refuse("$where never returns its reels")
+    if (returns.any { (code[it] as OneRegisterInstruction).registerA > 15 }) refuse("$where returns its reels from past v15")
+    val flow = ControlFlow.of(lookup)
+    if (returns.any { flow.exceptional[it].isNotEmpty() }) refuse("a try block covers a return of $where")
+    val mutable = mutableClassDefBy(chain).methods.single { method ->
+        method.name == lookup.name && !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes &&
+            method.returnType == CHAIN_REELS_LIST
+    }
+    return ChainLookup(mutable, entries, list, message)
+}
+
+/** [findChainLookup], or null with a warning, so the rest of the patch goes in without it. */
+internal fun BytecodePatchContext.findChainLookupOrWarn(found: ChainFilter, collector: ReelCollector): ChainLookup? = try {
+    findChainLookup(found, collector)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say what the chat's chain holds.")
+    null
+}
+
+/**
+ * Has the chain's lookup [found] hand each answer and the chain's list of messages to [CHAIN_LOOKED]
+ * right before it returns, so with debug logging on the extension says how many reel messages the
+ * chat's list holds, how many it handed out and where the tapped reel is (#979). Also writes the
+ * extension's `chainMessage` bridge, the message an entry of that list holds.
+ */
+internal fun BytecodePatchContext.readChainLookups(found: ChainLookup) {
+    val bridge = chatReelsBridge("chainMessage", "Ljava/lang/Object;")
+    val lookup = found.lookup
+    val code = lookup.implementation!!.instructions.toList()
+    for (at in code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.asReversed()) {
+        val answer = (code[at] as OneRegisterInstruction).registerA
+        lookup.addInstructionsAtControlFlowLabel(at, "invoke-static { v$answer, v${found.list} }, $CHAIN_LOOKED")
+    }
+    bridge.addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, ${found.message.definingClass}
+            iget-object p0, p0, ${found.message}
+            return-object p0
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Finds the Reels viewer's asks for the chat's chain before anything changes (LX/0BhP;->A00 by the
+ * chat's place and A01 by its thread id on 457's 386314341): each method answering an ImmutableList
+ * that the viewer's sync, the one method loading [VIEWER_SYNC] that calls such a method, calls and
+ * that asks [found], the chain's lookup of its reels, itself or through another method of the chain's
+ * class (A01 asks `07Go.A0F`, which asks the lookup). One at least, each returning from no try block,
+ * each answer where a four-bit call reaches. Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findViewerChainAsks(found: ChainLookup): List<MutableMethod> {
+    val lookup = found.lookup
+    fun named(method: MethodReference) = "${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"
+    fun Method.calls() = implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let(::named) }
+        ?: emptyList()
+    val looks = named(lookup)
+    val chain = classDefByOrNull(lookup.definingClass) ?: refuse("${lookup.definingClass} isn't in this build")
+    val reaching = chain.methods.filter { looks in it.calls() }.map(::named).toSet() + looks
+    fun takes(method: MethodReference) = method.parameterTypes.map(CharSequence::toString)
+    fun asksOf(sync: Method) = sync.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+        .filter { it.returnType == CHAIN_REELS_LIST }.distinctBy(::named)
+        .mapNotNull { call ->
+            classDefByOrNull(call.definingClass)?.methods?.firstOrNull { method ->
+                method.name == call.name && method.returnType == call.returnType && takes(method) == takes(call)
+            }
+        }.filter { method -> method.calls().any { it in reaching } }
+    // 457's syncWithGridStore (0AY1.A1e) loads the same name around its own call of the sync and asks nothing itself.
+    val syncs = classesLoadingString(VIEWER_SYNC).flatMap { it.methods }.filter { it.implementation != null && loadsString(it, VIEWER_SYNC) }
+    if (syncs.isEmpty()) refuse("found no Reels viewer sync loading \"$VIEWER_SYNC\"")
+    val asking = syncs.map(::asksOf).filter { it.isNotEmpty() }
+    if (asking.isEmpty()) refuse("no method loading \"$VIEWER_SYNC\" calls a method asking ${lookup.definingClass}->${lookup.name} for the chat's chain")
+    val asks = asking.singleOrNull()
+        ?: refuse("expected one Reels viewer sync loading \"$VIEWER_SYNC\" that asks for the chat's chain, found ${asking.size}")
+    return asks.map { ask ->
+        val where = "${ask.definingClass}->${ask.name}"
+        val code = ask.implementation!!.instructions.toList()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        if (returns.isEmpty()) refuse("$where never returns the chain's reels")
+        if (returns.any { (code[it] as OneRegisterInstruction).registerA > 15 }) refuse("$where returns the chain's reels from past v15")
+        val flow = ControlFlow.of(ask)
+        if (returns.any { flow.exceptional[it].isNotEmpty() }) refuse("a try block covers a return of $where")
+        mutableClassDefBy(ask.definingClass).methods.single { method ->
+            method.name == ask.name && method.returnType == ask.returnType && takes(method) == takes(ask)
+        }
+    }
+}
+
+/** [findViewerChainAsks], or null with a warning, so the rest of the patch goes in without them. */
+internal fun BytecodePatchContext.findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>? = try {
+    findViewerChainAsks(found)
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say whether the Reels viewer asked for the chat's chain.")
+    null
+}
+
+/**
+ * Has each of the Reels viewer's asks for the chat's chain [asks] hand its answer to [VIEWER_ASKED]
+ * right before it returns, so the report counts each ask and the viewer's first page says whether it
+ * came after one and how many reels the chain handed the viewer (#979). On 457 the viewer opened from
+ * a chat with disappearing messages on never asks, and holds the tapped reel alone.
+ */
+internal fun tellViewerChainAsks(asks: List<MutableMethod>) {
+    for (ask in asks) {
+        val code = ask.implementation!!.instructions.toList()
+        for (at in code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.asReversed()) {
+            val answer = (code[at] as OneRegisterInstruction).registerA
+            ask.addInstructionsAtControlFlowLabel(at, "invoke-static { v$answer }, $VIEWER_ASKED")
+        }
+    }
+}
+
+/**
+ * Where a Reels viewer's config tells whether its chat has disappearing messages on: its [direct] chat
+ * data field and that data's boolean [flag], each a `class->name:type` reference.
+ */
+internal class DisappearingChat(val direct: String, val flag: String)
+
+/**
+ * Finds [DisappearingChat] before anything changes: the [VIEWER_CONFIG]'s one [DIRECT_DATA] field, and
+ * the boolean field of the chat data that its toString appends right after [DISAPPEARING_LABEL], read
+ * through copies with nothing jumping in between (457's ClipsViewerDirectData->A08). On 457 the viewer's
+ * test of whether to ask the chat's chain answers no while it's set. Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findDisappearingChat(): DisappearingChat {
+    val config = classDefByOrNull(VIEWER_CONFIG) ?: refuse("$VIEWER_CONFIG isn't in this build")
+    val directs = config.fields.filter { it.type == DIRECT_DATA && !AccessFlags.STATIC.isSet(it.accessFlags) }
+    val direct = directs.singleOrNull() ?: refuse("$VIEWER_CONFIG holds ${directs.size} $DIRECT_DATA fields, not one")
+    val data = classDefByOrNull(DIRECT_DATA) ?: refuse("$DIRECT_DATA isn't in this build")
+    val texts = data.methods.filter {
+        it.name == "toString" && it.parameterTypes.isEmpty() && it.returnType == STRING && it.implementation != null &&
+            !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    val text = texts.singleOrNull() ?: refuse("$DIRECT_DATA has ${texts.size} toString methods, not one")
+    val code = text.implementation!!.instructions.toList()
+    val where = "$DIRECT_DATA->toString"
+    // Redex pools the chat data's labels on some builds of one version (386314286 asks a pool for
+    // ", threadId="), so a pool call's result counts as the label too, read where its move-result lands it.
+    val pooled = poolAsks(code).filter { (at, number) ->
+        pooledString((code[at] as ReferenceInstruction).reference as MethodReference, number) == DISAPPEARING_LABEL
+    }.mapNotNull { (at, _) -> (at + 1).takeIf { code.getOrNull(it)?.opcode == Opcode.MOVE_RESULT_OBJECT } }
+    val labels = code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? StringReference)?.string == DISAPPEARING_LABEL } + pooled
+    val label = labels.singleOrNull() ?: refuse("$where names \"$DISAPPEARING_LABEL\" ${labels.size} times, not once")
+    val appends = (label + 1 until code.size).filter { at ->
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && ((code[at] as ReferenceInstruction).reference as? MethodReference)?.name == "append"
+    }
+    val labelRegister = (code[label] as OneRegisterInstruction).registerA
+    appends.getOrNull(0)?.takeIf { at ->
+        "${(code[at] as ReferenceInstruction).reference}" == TEXT_APPEND && (code[at] as? FiveRegisterInstruction)?.registerD == labelRegister &&
+            (label + 1 until at).none { code[it].writes(labelRegister) }
+    } ?: refuse("$where doesn't append \"$DISAPPEARING_LABEL\" right after loading it")
+    val flagAppend = appends.getOrNull(1)?.takeIf { "${(code[it] as ReferenceInstruction).reference}" == FLAG_APPEND && code[it] is FiveRegisterInstruction }
+        ?: refuse("$where doesn't append a boolean right after \"$DISAPPEARING_LABEL\"")
+    val (read, flag) = flagRead(code, flagAppend, (code[flagAppend] as FiveRegisterInstruction).registerD)
+        ?: refuse("$where appends a boolean after \"$DISAPPEARING_LABEL\" that isn't one of its own fields")
+    val jumps = text.jumpTargets()
+    if ((read + 1..flagAppend).any { it in jumps }) refuse("$where branches between reading the chat's disappearing messages and appending them")
+    if (flag.definingClass != DIRECT_DATA || flag.type != "Z") {
+        refuse("$where appends $flag after \"$DISAPPEARING_LABEL\", not a boolean field of its own")
+    }
+    return DisappearingChat("${direct.definingClass}->${direct.name}:${direct.type}", "$flag")
+}
+
+/**
+ * The boolean field read whose value reaches [register] at instruction [at] of [code], following copies
+ * back, with the read's index. Null when something else last wrote it.
+ */
+private fun flagRead(code: List<Instruction>, at: Int, register: Int): Pair<Int, FieldReference>? {
+    var held = register
+    for (index in at - 1 downTo 0) {
+        val instruction = code[index]
+        if (!instruction.writes(held)) continue
+        when (instruction.opcode) {
+            Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16 -> held = (instruction as TwoRegisterInstruction).registerB
+            Opcode.IGET_BOOLEAN -> return ((instruction as ReferenceInstruction).reference as? FieldReference)?.let { index to it }
+            else -> return null
+        }
+    }
+    return null
+}
+
+/** [findDisappearingChat], or null with a warning, so the rest of the patch goes in without it. */
+internal fun BytecodePatchContext.findDisappearingChatOrWarn(): DisappearingChat? = try {
+    findDisappearingChat()
+} catch (refusal: PatchException) {
+    patchLog.warning("${refusal.message}. $PATCH goes in, but the debug log doesn't say when a chat with disappearing messages keeps its chain shut.")
+    null
+}
+
+/**
+ * Writes the extension's `disappearingChat` bridge from [found]: whether the chat a Reels viewer's
+ * config holds has disappearing messages on, false when it holds none, for the viewer's first page to
+ * say why it came without the chat's chain (#979).
+ */
+internal fun BytecodePatchContext.readDisappearingChats(found: DisappearingChat) {
+    chatReelsBridge("disappearingChat", "Z").addInstructionsWithLabels(
+        0,
+        """
+            check-cast p0, $VIEWER_CONFIG
+            iget-object p0, p0, ${found.direct}
+            if-nez p0, :read
+            const/4 p0, 0x0
+            return p0
+            :read
+            iget-boolean p0, p0, ${found.flag}
+            return p0
         """.trimIndent(),
     )
 }
@@ -482,6 +957,61 @@ internal fun BytecodePatchContext.leaveOutSentReels(found: Placeholders = findPl
                 move-object/from16 p1, v1
             """,
             ExternalLabel("instagram", way.getInstruction(0)),
+        )
+    }
+}
+
+/**
+ * Finds the adapter's two inserts of one reel at a position before anything changes (LX/0Bz0;->A0b
+ * and A0c on 457's 386314286), each the one method loading one of [REELS_SINGLE_INSERT_TRACES]: an
+ * instance method of the add's class handed a reel and a position and answering Z, with two locals for
+ * the hook and nothing jumping to its first instruction. Fails when any of it isn't so.
+ */
+internal fun BytecodePatchContext.findSingleReelInserts(found: Placeholders = findPlaceholders()): List<MutableMethod> =
+    REELS_SINGLE_INSERT_TRACES.map { trace ->
+        val traced = classesLoadingString(trace).flatMap { holder -> holder.methods.filter { loadsString(it, trace) } }
+        val insert = traced.singleOrNull() ?: refuse("expected one method loading \"$trace\", found ${traced.size}")
+        val takes = insert.parameterTypes.map(CharSequence::toString)
+        val where = "${insert.definingClass}->${insert.name}"
+        if (insert.definingClass != found.add.definingClass) refuse("$where isn't in the adapter ${found.add.definingClass}")
+        if (AccessFlags.STATIC.isSet(insert.accessFlags) || insert.returnType != "Z" || takes.size != 2 ||
+            !takes[0].startsWith("L") || takes[1] != "I"
+        ) {
+            refuse("$where(${takes.joinToString("")})${insert.returnType} isn't an instance insert handed a reel and a position")
+        }
+        if (insert.localRegisterCount() < 2) refuse("$where has fewer than two locals for the hook")
+        if (0 in insert.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
+        mutableClassDefBy(insert.definingClass).methods.single { method ->
+            method.name == insert.name && method.parameterTypes.map(CharSequence::toString) == takes
+        }
+    }
+
+/**
+ * Has each of the adapter's inserts of one reel, [inserts] from [findSingleReelInserts], hand the reel
+ * and the viewer's config to [INSERTS_REEL] first, and answer false, as Instagram's insert does for a
+ * position it can't take, when the extension leaves the reel out. They put a reel straight into the
+ * adapter's reels past its add, update and insert of a page, so a suggested reel can come in that way
+ * after a chat's last one (#804). A config that isn't there goes on to Instagram.
+ */
+internal fun BytecodePatchContext.leaveOutSingleReels(
+    found: Placeholders = findPlaceholders(),
+    inserts: List<MutableMethod> = findSingleReelInserts(found),
+) {
+    for (insert in inserts) {
+        insert.addInstructionsWithLabels(
+            0,
+            """
+                move-object/from16 v0, p0
+                iget-object v0, v0, ${found.config}
+                if-eqz v0, :instagram
+                move-object/from16 v1, p1
+                invoke-static { v1, v0 }, $INSERTS_REEL
+                move-result v1
+                if-nez v1, :instagram
+                const/4 v0, 0x0
+                return v0
+            """,
+            ExternalLabel("instagram", insert.getInstruction(0)),
         )
     }
 }
@@ -1526,6 +2056,7 @@ internal class ReelMessage(
 )
 
 internal const val OWN_MESSAGE = "$CHAT_REELS->ownMessage(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val CARRIES_MESSAGE = "$CHAT_REELS->carriesMessage(Ljava/lang/Object;)I"
 
 /** How far before Instagram's build of an info its reads of the reel's fields may sit. */
 private const val BUILD_WINDOW = 40
@@ -1671,7 +2202,8 @@ internal fun BytecodePatchContext.findReelMessageOrWarn(collector: ReelCollector
  * chat, built as Instagram's data source builds it, from the message id, the first sender and the time
  * the reel item carries, with an empty second String and list. Null when the reel carries no message,
  * no sender or no time. Nothing is sent: the reply bar and its quick reactions only learn which message
- * they answer.
+ * they answer. Also writes [CARRIES_MESSAGE], 1 when a reel item carries a message id and 0 for any other
+ * object, which "Stop after the chat's reels" uses to leave suggested reels out of a page past the chat's.
  */
 internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
     // 456.1's sender is made empty and given the user and the time, 457's takes both in its constructor.
@@ -1719,6 +2251,25 @@ internal fun BytecodePatchContext.buildRepliesFromReels(found: ReelMessage) {
             :none
             const/4 v0, 0x0
             return-object v0
+        """,
+    )
+    // A page past the chat's reels cut to them needs to tell the chat's reels from suggested ones.
+    fillStub(
+        CHAT_REELS, "carriesMessage", "I", 2,
+        """
+            instance-of v0, p0, ${found.item}
+            if-eqz v0, :none
+            check-cast p0, ${found.item}
+            iget-object v0, p0, ${found.message}
+            if-eqz v0, :none
+            invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
+            move-result v0
+            if-nez v0, :none
+            const/4 v0, 0x1
+            return v0
+            :none
+            const/4 v0, 0x0
+            return v0
         """,
     )
 }

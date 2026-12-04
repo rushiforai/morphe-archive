@@ -19,7 +19,8 @@ internal val galleryParserFingerprint = fingerprint {
 @Suppress("unused")
 val repairBrokenGalleryImagesPatch = bytecodePatch(
     name = "Repair broken gallery images",
-    description = "Shows the images of galleries that fail to load because Reddit marks some of their images as failed.",
+    description = "Shows galleries that still fail to load because some of their images can't be found (e.g. deleted), " +
+        "by leaving those images out.",
 ) {
     compatibleWith(*RIF_COMPATIBILITY)
     dependsOn(platinumAdSlotFixPatch)

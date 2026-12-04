@@ -199,7 +199,7 @@ public final class MediaPlaylist {
                 || line.startsWith("#EXT-X-ENDLIST");
     }
 
-    static boolean isPrefetchTag(String line) {
+    public static boolean isPrefetchTag(String line) {
         return line.startsWith("#EXT-X-TWITCH-PREFETCH:") || line.startsWith("#EXT-X-PRELOAD-HINT:");
     }
 

@@ -73,6 +73,21 @@ internal object LocketMainApplicationOnCreateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC)
 )
 
+/** Blocking synchronous React method that applies Locket's camera overrides. */
+internal object LocketCameraConfigSetOverridesFingerprint : Fingerprint(
+    definingClass = "Lcom/locket/Locket/CameraConfig/CameraConfigModule;",
+    name = "setCaptureOverrides",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "D",
+        "D",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;"
+    ),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC)
+)
+
 /** RNFirebaseConfigModule's synchronous constants map. */
 internal object LocketRemoteConfigGetConstantsFingerprint : Fingerprint(
     definingClass = "Lio/invertase/firebase/config/ReactNativeFirebaseConfigModule;",

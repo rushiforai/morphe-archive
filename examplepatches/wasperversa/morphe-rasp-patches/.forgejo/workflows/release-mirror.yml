@@ -1,0 +1,132 @@
+# Mirrors an already-published GitHub release onto Codeberg, so the patch bundle stays
+# downloadable here even if GitHub is unavailable. This does NOT run semantic-release or cut
+# its own version: GitHub's .github/workflows/release.yml is the only place versions are decided
+# (avoids this mirror's git history ever diverging from GitHub's). It rebuilds + republishes
+# whatever version is on the pushed commit's gradle.properties.
+#
+# Triggers on push to main/dev (not on the release tag itself): Codeberg Actions does not fire
+# push events for tag-only pushes (confirmed empirically - neither `git push --tags` nor pushing
+# a single tag ref individually produced a `push` trigger_event here), so this reacts to the
+# branch push that carries the already-tagged release commit instead.
+#
+# Android SDK setup step adapted from https://codeberg.org/hoodles/morphe-patches (GPL-3.0),
+# .forgejo/workflows/release.yml.
+#
+# Required repo secrets (Codeberg: Settings > Actions > Secrets):
+#   GPR_USER, GPR_KEY   - a GitHub account + PAT (read:packages) for maven.pkg.github.com/MorpheApp/registry,
+#                         the private registry app.morphe.patches and morphe-patcher are published to.
+#   RELEASE_TOKEN       - a Codeberg access token (repo: read+write) used to create the release
+#                         and upload its asset via the Gitea-compatible API.
+name: Release mirror
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to rebuild and (re)publish, e.g. v1.0.0 (leave blank to use the pushed commit''s gradle.properties version)'
+        required: false
+        type: string
+
+jobs:
+  mirror:
+    name: Rebuild and publish to Codeberg
+    runs-on: codeberg-medium
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          fetch-depth: 0
+
+      - name: Determine version tag
+        id: version
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            v=$(sed -n 's/^version = //p' gradle.properties)
+            echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify this is the tagged release commit
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          tag_sha=$(git rev-parse "refs/tags/$tag^{commit}" 2>/dev/null || true)
+          head_sha=$(git rev-parse HEAD)
+          if [ -z "$tag_sha" ]; then
+            echo "::notice::Tag $tag isn't synced here yet - skipping publish for this push."
+            echo "skip=true" >> "$GITHUB_ENV"
+          elif [ "$tag_sha" != "$head_sha" ]; then
+            echo "::notice::HEAD ($head_sha) is not tag $tag's commit ($tag_sha) - this push isn't a release, skipping publish."
+            echo "skip=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Setup Java
+        if: env.skip != 'true'
+        uses: https://github.com/actions/setup-java@v5.6.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        if: env.skip != 'true'
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+          mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses < <(yes) > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Configure GitHub Packages credentials
+        if: env.skip != 'true'
+        env:
+          GPR_USER: ${{ secrets.GPR_USER }}
+          GPR_KEY: ${{ secrets.GPR_KEY }}
+        run: |
+          gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$gradle_home"
+          {
+            echo "gpr.user=$GPR_USER"
+            echo "gpr.key=$GPR_KEY"
+          } >> "$gradle_home/gradle.properties"
+
+      - name: Build patch bundle
+        if: env.skip != 'true'
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Publish release and upload asset
+        if: env.skip != 'true'
+        env:
+          TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          SHA: ${{ github.sha }}
+        run: |
+          mpp_file=$(ls patches/build/libs/patches-*.mpp | grep -v -- '-sources\|-javadoc' | head -n1)
+          if [ -z "$mpp_file" ]; then
+            echo "::error::No patches-*.mpp found in patches/build/libs/"
+            exit 1
+          fi
+
+          api="${{ github.api_url }}/repos/${{ github.repository }}"
+
+          # Reuse the release if a previous run already created it for this tag (e.g. a rerun),
+          # otherwise create it. GitHub's release notes aren't re-fetched here on purpose: this
+          # mirror only needs the downloadable asset to exist, not duplicate release-notes upkeep.
+          release_id=$(curl -sS -H "Authorization: token $TOKEN" "$api/releases/tags/$TAG" | jq -r '.id // empty')
+          if [ -z "$release_id" ]; then
+            release_id=$(curl -sS -X POST "$api/releases" \
+              -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+              -d "$(jq -n --arg tag "$TAG" --arg name "$TAG" --arg sha "$SHA" \
+                '{tag_name: $tag, target_commitish: $sha, name: $name, body: "Mirrored from the GitHub release of the same tag.", draft: false, prerelease: ($tag | test("-"))}')" \
+              | jq -r '.id')
+          fi
+
+          curl -sS -X POST "$api/releases/$release_id/assets?name=$(basename "$mpp_file")" \
+            -H "Authorization: token $TOKEN" \
+            -F "attachment=@$mpp_file"

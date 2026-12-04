@@ -10,6 +10,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -40,11 +41,44 @@ private val entitlementFingerprints = listOf("getMuslimpro", "getMuslimproNoAds"
     )
 }
 
+/** `getPurchased()` of the Iqra live course and the Qalbox ticketed access: the server says whether the account bought them. */
+private val purchasedFingerprints = listOf(
+    "Lcom/bitsmedia/android/iqra_data/model/response/IqraCourseLiveRevision;",
+    "Lcom/bitsmedia/android/qalboxdata/model/TicketedAccess;",
+).map {
+    Fingerprint(
+        definingClass = it,
+        name = "getPurchased",
+        returnType = "Ljava/lang/Boolean;",
+        parameters = listOf(),
+    )
+}
+
+/**
+ * `NavBarConfigUtilsImpl` (not renamed) builds the bottom tabs from the server's list and drops the Qalbox tab when the
+ * app's feature manager says Qalbox is off; the manager's answer is the first `move-result` of the method.
+ */
+private object NavBarItemsFingerprint : Fingerprint(
+    definingClass = "Lcom/bitsmedia/android/muslimpro/core/screens/main/navbar/NavBarConfigUtilsImpl;",
+    name = "getNavBarItemListFromRemoteConfig",
+    returnType = "Ljava/util/List;",
+)
+
+/**
+ * `getNavBarItems` reads the stored server JSON first and only falls back to the app's built-in JSON (which lists
+ * Qalbox) when nothing is stored; a stored JSON without Qalbox hides the tab, so the stored value is dropped.
+ */
+private object NavBarStoredConfigFingerprint : Fingerprint(
+    definingClass = "Lcom/bitsmedia/android/muslimpro/core/screens/main/navbar/NavBarConfigUtilsImpl;",
+    name = "getNavBarItems",
+    returnType = "Ljava/util/List;",
+)
+
 /** The Today card "Buka semua akses Premium... Upgrade paket saya"; Compose's trace string names the composable. */
 private object FeaturePremiumCardFingerprint : Fingerprint(
     returnType = "V",
     strings = listOf(
-        "com.bitsmedia.android.today.presentation.ui.featureds.premium.FeaturePremiumCard (FeaturePremiumCard.kt:71)",
+        "com.bitsmedia.android.today.presentation.ui.featureds.premium.FeaturePremiumCard (FeaturePremiumCard.kt:72)",
     ),
 )
 
@@ -67,11 +101,11 @@ private object AdsAllowedFingerprint : Fingerprint(
     },
 )
 
-/** `ProfileViewModel` picks the profile chip's label ("Upgrade" or "Go Premium") from the tier. */
+/** The profile chip's label ("Upgrade" or "Go Premium") is picked from the tier by the one method (R8-renamed class) that reads all three strings. */
 private object ProfileChipFingerprint : Fingerprint(
-    definingClass = "Lcom/bitsmedia/android/profile/viewmodel/ProfileViewModel;",
     custom = { method, _ ->
-        method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == STRING_UPGRADE } == true
+        val literals = method.implementation?.instructions?.mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }.orEmpty()
+        listOf(STRING_UPGRADE, STRING_GO_PREMIUM, STRING_MY_PREMIUM).all { it in literals }
     },
 )
 
@@ -101,35 +135,28 @@ private object AdStripSetupFingerprint : Fingerprint(
     },
 )
 
-private const val ID_AD_STRIP = 0x7f0b00be
+private const val ID_AD_STRIP = 0x7f0b00b5
 
-private const val DIMEN_PROFILE_STRIP_PADDING = 0x7f070169
+private const val DIMEN_PROFILE_STRIP_PADDING = 0x7f07016c
 
-/** The profile screen's two window-insets handlers (R8-renamed), which both pad the list's bottom for the ad strip. */
-private class ProfileInsetsFingerprint(name: String) : Fingerprint(
-    definingClass = "Lcom/bitsmedia/android/profile/ProfileActivity;",
-    returnType = "Landroidx/core/view/WindowInsetsCompat;",
-    name = name,
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == DIMEN_PROFILE_STRIP_PADDING } == true
-    },
-)
 /**
- * `TodayViewModel`'s builder of the carousel under the prayer card (R8-renamed, found by the item class it creates).
+ * `TodayViewModel`'s builder of the carousel under the prayer card (R8-renamed, the only method of the class that adds to a collection).
  * Free accounts get a sponsor promo and a Premium upsell around the one card an ad-free account has.
  */
 private object CarouselBuilderFingerprint : Fingerprint(
     definingClass = "Lcom/bitsmedia/android/today/presentation/ui/today/TodayViewModel;",
     custom = { method, _ ->
         method.implementation?.instructions?.any {
-            it.opcode == Opcode.NEW_INSTANCE && (it as ReferenceInstruction).reference.toString() == "LbottomToWindowBottom;"
+            ((it as? ReferenceInstruction)?.reference as? MethodReference).let { call ->
+                call?.definingClass == "Ljava/util/AbstractCollection;" && call.name == "add"
+            }
         } == true
     },
 )
 
-private const val STRING_UPGRADE = 0x7f150df1
-private const val STRING_GO_PREMIUM = 0x7f1504c8
-private const val STRING_MY_PREMIUM = 0x7f15077a
+private const val STRING_UPGRADE = 0x7f150e1b
+private const val STRING_GO_PREMIUM = 0x7f1504ca
+private const val STRING_MY_PREMIUM = 0x7f150782
 
 @Suppress("unused")
 val premiumUnlockPatch = patch(
@@ -144,7 +171,7 @@ val premiumUnlockPatch = patch(
 
     execute {
         // The plan alone leaves the "Upgrade paket saya" card up, which the entitlements decide.
-        entitlementFingerprints.forEach {
+        (entitlementFingerprints + purchasedFingerprints).forEach {
             it.method.addInstructions(
                 0,
                 """
@@ -166,6 +193,19 @@ val premiumUnlockPatch = patch(
                 return-object v0
             """,
         )
+
+        val navBar = NavBarItemsFingerprint.method
+        val answer = navBar.implementation!!.instructions.withIndex().firstOrNull { it.value.opcode == Opcode.MOVE_RESULT }
+            ?: throw PatchException("Qalbox feature check not found in the nav bar builder")
+        navBar.addInstructions(answer.index + 1, "const/4 v${(answer.value as OneRegisterInstruction).registerA}, 0x1")
+
+        val stored = NavBarStoredConfigFingerprint.method
+        val read = stored.implementation!!.instructions.withIndex().firstOrNull {
+            it.value.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (stored.implementation!!.instructions.elementAt(it.index - 1) as? ReferenceInstruction)
+                    ?.reference.toString().contains("SharedPreferences;->getString")
+        } ?: throw PatchException("Stored nav bar config read not found")
+        stored.addInstructions(read.index + 1, "const/4 v${(read.value as OneRegisterInstruction).registerA}, 0x0")
 
         FeaturePremiumCardFingerprint.method.addInstructions(0, "return-void")
         GoPremiumBarFingerprint.method.addInstructions(0, "return-void")
@@ -205,13 +245,18 @@ val premiumUnlockPatch = patch(
         }
 
         // The profile list keeps a bottom padding for the hidden ad strip, which clips its last rows.
-        listOf("IqraCourseModuleResponse", "getErrorCode").forEach { name ->
-            val insets = ProfileInsetsFingerprint(name).method
+        // The two window-insets handlers of the profile screen (R8 names) are the methods that read the strip padding.
+        val handlers = mutableClassDefBy("Lcom/bitsmedia/android/profile/ProfileActivity;").methods.filter { method ->
+            method.returnType == "Landroidx/core/view/WindowInsetsCompat;" &&
+                method.implementation?.instructions?.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == DIMEN_PROFILE_STRIP_PADDING } == true
+        }
+        if (handlers.size != 2) throw PatchException("Expected 2 profile insets handlers, found ${handlers.size}")
+        handlers.forEach { insets ->
             val instructions = insets.implementation!!.instructions.toList()
             val dimen = instructions.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == DIMEN_PROFILE_STRIP_PADDING }
             val pad = (dimen + 1 until instructions.size).firstOrNull {
                 ((instructions[it] as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setPaddingRelative"
-            } ?: throw PatchException("setPaddingRelative after the strip padding not found in $name")
+            } ?: throw PatchException("setPaddingRelative after the strip padding not found in ${insets.name}")
             val args = instructions[pad] as FiveRegisterInstruction
             insets.replaceInstruction(
                 pad,

@@ -15,6 +15,8 @@ public final class LocketRuntime {
 
     private static final String GOLD_KEY = "android_gold_subscription_override";
     private static final String FEATURE_GATES_KEY = "android_feature_gates_override";
+    /** True selects Locket's stock full-photo path instead of the fast snapshot. */
+    private static final String FULL_CAMERA_KEY = "android_full_capture";
 
     private LocketRuntime() {
     }
@@ -28,5 +30,18 @@ public final class LocketRuntime {
         boolean paused = LocketSettings.isPaused();
         values.put(GOLD_KEY, !paused && LocketSettings.isUnlockGold());
         values.put(FEATURE_GATES_KEY, !paused && LocketSettings.isForceFeatureGates());
+    }
+
+    /**
+     * Adds the camera-capture switch to the same constants map. Stopping Extra
+     * or turning the switch off restores Locket's stock full-photo path.
+     */
+    public static void addCameraConfigConstant(Map values) {
+        if (values == null) {
+            return;
+        }
+
+        boolean paused = LocketSettings.isPaused();
+        values.put(FULL_CAMERA_KEY, paused || !LocketSettings.isFastCamera());
     }
 }

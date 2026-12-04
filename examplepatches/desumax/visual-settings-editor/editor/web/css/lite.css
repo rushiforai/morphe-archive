@@ -1,0 +1,170 @@
+/* Light versions of the three UI designs: the editor follows YouTube's light theme (Max, Dec 1: "All designs
+   follow YouTube"; his YouTube was light and the editor dark). layout.js applyAppColors sets .lite on the phone
+   (and .ytlite on <html>) while YouTube is light; the page colour comes from Morphe's Light theme colour setting.
+   Only the light look lives here: the dark designs are untouched. The green On / red Off thumbs keep their
+   colours in both (they read on white as well). The YouTube pictures in the preview are not part of this.
+   Part of index.html's styles; files load in the order index.html lists them, and later files win. */
+
+/* ---------- Morphe: Morphe Manager's light scheme (Material 3, the same palette's light tones) ---------- */
+.phone.lite {
+  color-scheme: light;
+  color: var(--m-on); /* (the dark designs inherit the page's light ink) */
+  --m-c-lowest: #ffffff;
+  --m-on: #1A1C1E; --m-on-var: #43474E; --m-outline: #73777F; --m-outline-var: #C3C6CF;
+  --m-primary: #0061A4; --m-on-primary: #ffffff; --m-primary-c: #D1E4FF; --m-on-primary-c: #001D36; --m-secondary-c: #D7E3F7;
+  --m-warning: #7C5800; --m-success: #1E6C2A; --m-error: #BA1A1A;
+  --lk-grey: var(--m-c-highest, #e4e6ea); --lk-veil: rgba(245,246,248,.9);
+  --fg-rgb: 0, 0, 0;
+}
+/* ---------- Original: YouTube's own light settings look ---------- */
+.phone.theme-yt.lite {
+  --m-on: #0f0f0f; --m-on-var: #606060; --m-outline: #909090; --m-outline-var: #e5e5e5;
+  --m-primary: #065fd4; --m-on-primary: #ffffff; --m-primary-c: #def1ff; --m-on-primary-c: #0b3a73; --m-secondary-c: #f2f2f2;
+  --m-warning: #8a5a00; --m-success: #1e7a2c; --m-error: #cc0000;
+  --lk-grey: #f2f2f2;
+}
+
+/* the editor's own icons are drawn in the text colour (the preview's YouTube icons, under .stagebox, stay white) */
+.phone.lite .ico:not(.stagebox .ico, .tut .ico) { fill: var(--m-on); }
+
+/* the frame and its bars */
+.phone.lite { box-shadow: 0 0 0 1px #c9ccd1, 0 30px 80px rgba(0,0,0,.25); }
+.phone.lite .stick { box-shadow: 0 1px 0 var(--m-outline-var), 0 6px 10px -6px rgba(0,0,0,.18); }
+.phone.lite .stagebox::after { border-color: var(--m-outline-var); }
+
+/* Original / Morphe switch and the tabs */
+.phone.lite .seg, .phone.theme-yt.lite .seg { background: var(--m-c-highest); }
+.phone.lite .seg button:not([aria-pressed="true"]) { color: var(--m-on-var); }
+.phone.lite:not(.theme-glass) .tab7 { background: var(--m-c-high); color: var(--m-on); --tab-ink: var(--m-bg); }
+.phone.lite:not(.theme-glass) .tab7[aria-selected="true"] { background: var(--m-on); color: var(--m-bg); }
+.phone.lite:not(.theme-glass) .tabs7.gliding > .tab7[aria-selected="true"] { background: var(--m-c-high) !important; color: var(--m-on) !important; }
+.phone.lite .tab7.lift { box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+
+/* the screen picker and the menu cards */
+.phone.theme-yt.lite .secpill:hover { background: rgba(0,0,0,.06); }
+.phone.theme-yt.lite .secpill svg:not(.chev) { fill: #0f0f0f; }
+.phone.theme-yt.lite .pick .pi svg { fill: #0f0f0f; }
+.phone.theme-yt.lite .pick[aria-current="true"] { background: rgba(0,0,0,.06); }
+html .phone.lite #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard { --gc-bg: var(--m-c); --gc-tab: var(--m-c-high); }
+html .phone.theme-yt.lite #pickGrid .pg.pgroups.pvis:not(.nx) .pick.gcard { --gc-bg: var(--m-c-high); --gc-tab: var(--m-c-highest); }
+html.inapp .phone.lite #pickGrid .pg.pvis .pick, html.inapp .phone.lite #pickGrid .pg.pvis .pick[aria-current="true"] { background: var(--m-c-high); }
+html.inapp .phone.lite #pickGrid .pg.pvis .pick .pi { background: var(--m-c-highest); }
+.phone.lite .themerow { border-top-color: rgba(0,0,0,.1); }
+
+/* rows */
+.phone.theme-yt.lite :is(.row + .row, .unit + .row, .unit + .unit > .row:first-child, .row + .unit > .row:first-child, .shared + .row, .row + .shared, .unit + .shared, .shared + .shared, .shared + .unit > .row:first-child) { border-top-color: rgba(0,0,0,.09); }
+.phone.theme-yt.lite .row:is(.sel, .selout) { background: rgba(0,0,0,calc(.05 * var(--sel))); }
+.phone.theme-yt.lite .row:is(.sel, .selout)::before { background: var(--m-primary); }
+.phone.theme-yt.lite .row .state, .phone.theme-yt.lite .row .state.off { color: #606060; }
+.phone.theme-yt.lite .row .state.on { color: #0f0f0f; }
+.phone.theme-yt.lite .tag { background: #f2f2f2; color: #606060; }
+.phone.theme-yt.lite .sechead { color: #0f0f0f; }
+.phone.theme-yt.lite .gtitle, .phone.lite .subhead { color: var(--m-on-var); }
+.phone.theme-yt.lite .sechead .nolive { color: #909090; }
+.phone.theme-yt.lite .goto { background: rgba(6,95,212,.1); color: var(--m-primary); }
+.phone.theme-yt.lite .kidbtn { background: #f2f2f2; color: #0f0f0f; }
+.phone.theme-yt.lite .kids .row::after, .phone.theme-yt.lite :is(.kids, .shared[data-area]) > .kin.duo2::before { background: #e5e5e5; }
+.phone.theme-yt.lite .resetbtn { color: var(--m-primary); }
+.phone.theme-yt.lite .searchbar { background: #f2f2f2; }
+.phone.theme-yt.lite .actpill { background: #f2f2f2; color: var(--m-primary); }
+.phone.lite .row .state.off, .phone.lite .tut .tlist .state.off { background: #ffdad6; color: #8c1d18; }
+.phone.theme-yt.lite .row .state.off { background: transparent; color: #606060; }
+
+/* switches, two-state toggles, three-way choices */
+.phone.theme-yt.lite .sw { background: #c4c4c4; }
+.phone.theme-yt.lite .sw::after { background-color: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.phone.theme-yt.lite .sw[aria-checked="true"] { background: rgba(43,150,70,.4); }
+.phone.theme-yt.lite .sw[aria-checked="true"]::after { background-color: var(--ring-on); }
+.phone.theme-yt.lite .lt7 { background: #f2f2f2; }
+.phone.lite .ctl > .lk7 .lkk { fill: #ffffff; }
+.phone.lite .ctl .opt[aria-pressed="true"]:is(.def, .offw) { background: #5f6368; border-color: #5f6368; color: #fff; }
+.phone.lite .chopt:active { background: rgba(0,0,0,.06); }
+.phone.theme-yt.lite .chopt[aria-selected="true"] .rad { border-color: var(--m-primary); } .phone.theme-yt.lite .chopt[aria-selected="true"] .rad::after { background: var(--m-primary); }
+.phone.lite .lchip .lx:hover { background: rgba(0,0,0,.08); }
+.phone.lite .ladd .lplus svg { fill: var(--m-primary); }
+.phone.lite .ladd.has .lplus svg { fill: var(--m-on-primary); }
+.phone.lite .colpill { border-color: rgba(0,0,0,.2); }
+.phone.lite .ordreset { border-color: rgba(0,0,0,.18); }
+.phone.lite .offnew { border-color: rgba(186,26,26,.32); background: rgba(186,26,26,.06); color: #b3261e; }
+.phone.lite .offnew:hover, .phone.lite .offnew:focus-visible { color: #8c1d18; border-color: rgba(186,26,26,.5); }
+.phone.theme-yt.lite .wheel { background: #f2f2f2; }
+.phone.theme-yt.lite .wheel .wlens { background: #e5e5e5; }
+.phone.theme-yt.lite .wheel .wi { color: color-mix(in srgb, #0f0f0f calc(var(--wn, 0) * 100%), #909090); }
+.phone.theme-yt.lite .vpill { background: #f2f2f2; }
+.phone.theme-yt.lite .vpill .vpok svg { fill: #ffffff; }
+.phone.theme-yt.lite .vpill .vpin { border-color: var(--m-primary); }
+.phone.theme-yt.lite .vpill .vpok { background: var(--m-primary); }
+
+/* dialogs, the snackbar */
+.phone.lite .snack { background: #313033; color: #f4eff4; }
+.phone.lite .snack code { color: #c9c5ca; }
+.phone.lite .snack button { color: #9fcaff; }
+.phone.lite .dbtn.tonal { color: #0b1d36; }
+.phone.lite .dbtn.text.neg { color: #b3261e; }
+.phone.lite .dlg .choice button:hover:not(:disabled) { background: rgba(0,0,0,.05); }
+.phone.lite .dlg .choice small { color: var(--m-on-var); }
+.phone.lite .dlg .cpsw { box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.phone.lite .dlg .cpsw.now { box-shadow: 0 0 0 3px var(--m-c-high), inset 0 0 0 1px rgba(0,0,0,.2); }
+.phone.theme-yt.lite .dlg { background: #ffffff; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+.phone.theme-yt.lite .dlg h2, .phone.theme-yt.lite .dlg ul { color: #0f0f0f; }
+.phone.theme-yt.lite .dlg p, .phone.theme-yt.lite .dlgwhere { color: #606060; }
+.phone.theme-yt.lite .dlg .di svg { fill: #0f0f0f; }
+.phone.theme-yt.lite .dbtn, .phone.theme-yt.lite .dbtn.primary, .phone.theme-yt.lite .dbtn.tonal { color: var(--m-primary); }
+.phone.theme-yt.lite .dbtn:hover { background: rgba(6,95,212,.08); }
+.phone.theme-yt.lite .dbtn.neg, .phone.theme-yt.lite .dbtn.primary.neg { color: #cc0000; }
+.phone.theme-yt.lite .dlglist { border-top-color: rgba(0,0,0,.1); border-bottom-color: rgba(0,0,0,.1); }
+.phone.theme-yt.lite .picker { background: var(--m-c-high); }
+
+/* ---------- Glass: the same clear glass over pale glows on a light ground ----------
+   White-tinted panes with a bright rim and a soft grey shadow instead of the dark tint; dark words. */
+.phone.theme-glass.lite {
+  /* Round 9 (Max, Dec 2: "very poor contrast ... menu separation, settings separation, menus, everything"): a
+     tinted ground with stronger glows, whiter panes with a hairline and a soft shadow, controls a grey step
+     darker than the card they sit on, darker lines and secondary words */
+  --g-chrome: rgba(255,255,255,.72);
+  --g-chrome-edge: inset 0 0 0 1px rgba(20,30,60,.10), inset 0 1px 0 rgba(255,255,255,calc(.95 * var(--g-k))), 0 2px 4px rgba(30,40,80,.08), 0 6px 18px rgba(30,40,80,.16);
+  /* (Dec 2, round 15, Max: "better contrast specifically between setting pills, aka background of the settings list":
+     whiter cards with a firmer hairline and shadow; the ground under them is a step darker than YouTube's page colour,
+     layout.js applyAppColors GLASS_LITE_SINK) */
+  --g-card: rgba(255,255,255,.95);
+  --g-card-edge: inset 0 0 0 1px rgba(20,30,60,.16), inset 0 1px 0 rgba(255,255,255,calc(.95 * var(--g-k))), 0 1px 2px rgba(30,40,80,.16), 0 4px 14px rgba(30,40,80,.16);
+  --g-ctl: rgba(20,30,60,.07);
+  --g-lift: 0 1px 2px rgba(30,40,80,.12), 0 2px 6px rgba(30,40,80,.10); /* the permanent shading under every control (Max, Dec 2) */
+  --g-ctl-edge: inset 0 0 0 1px rgba(20,30,60,.12), inset 0 1px 0 rgba(255,255,255,calc(.7 * var(--g-k))), var(--g-lift);
+  --g-thumb-edge: inset 0 0 0 1px rgba(255,255,255,calc(.5 * var(--g-k))), inset 0 1px 0 rgba(255,255,255,calc(.75 * var(--g-k))), 0 2px 4px rgba(30,40,80,.16), 0 4px 12px rgba(30,40,80,.20);
+  --g-on: rgba(38,112,58,.9); --g-off: rgba(150,44,44,.9); --g-blue: rgba(28,95,192,.92);
+  --g-def: rgba(80,86,100,.8); --g-white: rgba(255,255,255,.98);
+  --g-dlg: rgba(255,255,255,.78);
+  --g-dlg-edge: inset 0 0 0 1px rgba(20,30,60,.10), inset 0 1.5px 0 rgba(255,255,255,1), 0 20px 50px rgba(30,40,80,.26);
+  --g-press: rgba(20,30,60,.08); --g-line: rgba(20,30,60,.13);
+  --g-menu-veil: rgba(255,255,255,.2);
+  --g-bg: #e4e8f2;
+  --g-bg-img: radial-gradient(120% 55% at 0% 0%, rgba(100,130,255,.38), transparent 62%), radial-gradient(90% 50% at 100% 28%, rgba(0,180,170,.26), transparent 62%), radial-gradient(110% 60% at 22% 100%, rgba(160,100,255,.30), transparent 64%), radial-gradient(80% 45% at 100% 92%, rgba(255,110,150,.22), transparent 60%);
+  --gx-dlg: rgba(250,250,253,.96); --gx-menu: rgba(250,250,253,.96); --gx-snack: rgba(250,250,253,.94);
+  --m-c-lowest: rgba(255,255,255,.7); --m-c: rgba(255,255,255,.62); --m-c-high: rgba(255,255,255,.78); --m-c-highest: rgba(255,255,255,.9);
+  --m-on: #101218; --m-on-var: rgba(20,24,34,.76); --m-outline: rgba(0,0,0,.36); --m-outline-var: rgba(0,0,0,.16);
+  --m-primary: #1c5fc0; --m-on-primary: #ffffff; --m-primary-c: rgba(60,120,230,.16); --m-on-primary-c: #0b2a5a; --m-secondary-c: rgba(0,0,0,.06);
+  --lk-grey: rgba(250,250,253,.9); --lk-veil: rgba(250,250,253,.86);
+}
+.phone.theme-glass.lite:is([data-gt="1"], [data-gt="2"]) { --gx-dlg: var(--g-dlg); --gx-menu: rgba(255,255,255,.5); --gx-snack: var(--g-chrome); }
+.phone.theme-glass.lite .appbar > .iconbtn:hover, .phone.theme-glass.lite .secpill:hover { background-color: rgba(255,255,255,.66); }
+.phone.theme-glass.lite .snack { color: var(--m-on); }
+.phone.theme-glass.lite .snack code { color: #4a5160; }
+.phone.theme-glass.lite .pick[aria-current="true"] { background-color: rgba(255,255,255,.72); }
+.phone.theme-glass.lite .searchbar { background: rgba(255,255,255,.92); }
+.phone.theme-glass.lite .tab7[aria-selected="true"] { color: #111; box-shadow: var(--g-thumb-edge); }
+.phone.theme-glass.lite .tab7 { --tab-ink: #111; }
+.phone.theme-glass.lite .sw::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,calc(.6 * var(--g-k))), 0 2px 6px rgba(40,50,90,.25); }
+.phone.theme-glass.lite .row:is(.sel, .selout) { background: linear-gradient(90deg, rgba(60,120,230,calc(.14 * var(--sel))), rgba(60,120,230,calc(.04 * var(--sel)))); }
+.phone.theme-glass.lite .row:is(.sel, .selout) .kind { background-color: rgba(60,120,230,calc(.18 * var(--sel))); }
+.phone.theme-glass.lite .chopt[aria-selected="true"] .rad { border-color: var(--m-primary); } .phone.theme-glass.lite .chopt[aria-selected="true"] .rad::after { background: var(--m-primary); }
+.phone.theme-glass.lite .scrimfull { background: rgba(0,0,0,.16); }
+.phone.theme-glass.lite .dlgscrim { --scrim: rgba(0,0,0,.22); }
+.phone.theme-glass.lite .stagebox { box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 8px 24px rgba(40,50,90,.16); }
+.phone.theme-glass.lite .lk7:not(.go), .phone.theme-glass.lite .lk7.go .lkh { box-shadow: inset 0 0 0 1px rgba(0,0,0,.06), inset 0 1px 0 rgba(255,255,255,.9); }
+.phone.theme-glass.lite .ctl > .lk7 .lkk { fill: #ffffff; }
+.phone.theme-glass.lite .offnew { background-color: color-mix(in srgb, var(--g-ctl) 70%, rgba(220,60,50,.16)); color: #b3261e; }
+html:not(.touchwait) .phone.theme-glass.lite .group > .row:active, html:not(.touchwait) .phone.theme-glass.lite .row:active { background-color: rgba(0,0,0,.04); }
+.phone.theme-glass.lite .tut { background: rgba(243,245,251,.9); }
+
+/* the page around the editor in the app takes the same colour (app.css uses --app-bg) */

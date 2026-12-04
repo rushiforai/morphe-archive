@@ -157,7 +157,7 @@ inline bool draw_themed_doodler(const void* sprite, float cx, float cy,
     return true;
 }
 
-inline void render_overlay(int lives, int max_lives, int peak_score,
+inline void render_overlay(int lives, int max_lives,
                            float screen_left, float screen_width,
                            float screen_height, float top_inset,
                            float invuln_timer, float damage_flash,
@@ -181,7 +181,7 @@ inline void render_overlay(int lives, int max_lives, int peak_score,
                   0.95f, 0.12f, 0.12f, a);
     }
 
-    // Place lives + peak score cleanly inside the vanilla top HUD bar (between score and pause)
+    // Place lives cleanly inside the vanilla top HUD bar (between score and pause)
     float bar_center_y = screen_height - top_inset - 21.0f;
     float icons_x = screen_left + 114.0f;
 
@@ -198,13 +198,6 @@ inline void render_overlay(int lives, int max_lives, int peak_score,
             draw_mini_doodler(cx, cy, 0.72f, i < lives, icon_alpha);
         }
     }
-
-    // Peak score label neatly inside the right-center of the top bar (left of pause button)
-    char buf[32];
-    std::snprintf(buf, sizeof(buf), "PEAK:%d", peak_score);
-    float peak_x = screen_left + 178.0f;
-    draw_rect(peak_x - 3.0f, bar_center_y - 6.0f, 88.0f, 13.0f, 0.0f, 0.0f, 0.0f, 0.28f);
-    draw_text_3x5(buf, peak_x, bar_center_y - 4.0f, 1.75f, 1.0f, 0.92f, 0.30f, 0.98f);
 
     // Restore GLES 1.1 state
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);

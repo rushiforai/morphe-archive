@@ -4,11 +4,12 @@ patches {
     about {
         name = "SmartLife Patches"
         description = "Patches for the SmartLife (com.tuya.smartlife) app — remove intrusive AI entry points, ads and telemetry. For use with Morphe."
-        source = "git@github.com:Fuku856/smartlife-patches.git"
-        author = "Fuku856"
+        // Author, license and repository are set in the root build.gradle.kts.
+        source = "git@github.com:${rootProject.extra["patchesRepository"]}.git"
+        author = rootProject.extra["patchesAuthor"] as String
         contact = "na"
         website = "na"
-        license = "GPLv3"
+        license = rootProject.extra["patchesLicense"] as String
     }
 }
 

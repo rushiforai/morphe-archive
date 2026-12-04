@@ -1,3 +1,21 @@
+## [1.12.0](https://github.com/LuckyToShine/czyeru/compare/v1.11.0...v1.12.0) (2026-12-03)
+
+### ✨ New Features
+
+* **tiktok:** add favorites totals, export, duplicates and saved marks ([0b760d0](https://github.com/LuckyToShine/czyeru/commit/0b760d0a1fbcaafa7081cbe6ed6561c711769cbd))
+
+## [1.11.0](https://github.com/LuckyToShine/czyeru/compare/v1.10.1...v1.11.0) (2026-12-03)
+
+### ✨ New Features
+
+* **tiktok:** add collection and favorites tools ([4da53a5](https://github.com/LuckyToShine/czyeru/commit/4da53a517a052b4cdbf7109063aae8b6cfffb721))
+
+## [1.10.1](https://github.com/LuckyToShine/czyeru/compare/v1.10.0...v1.10.1) (2026-12-03)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** fix share sheet crash, add collection counts and ten quick saves ([8443d8e](https://github.com/LuckyToShine/czyeru/commit/8443d8eb11e7e28870afbecfe15ab41c1fbf9160))
+
 ## [1.10.0](https://github.com/LuckyToShine/czyeru/compare/v1.9.6...v1.10.0) (2026-12-02)
 
 ### 🐛 Bug Fixes

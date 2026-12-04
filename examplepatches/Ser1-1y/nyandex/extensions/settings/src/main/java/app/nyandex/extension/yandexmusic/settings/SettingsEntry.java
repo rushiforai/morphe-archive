@@ -73,7 +73,7 @@ public final class SettingsEntry {
         try {
             Context context = NyandexSettings.context();
             if (context == null) return;
-            Intent intent = new Intent(context, NyandexSettingsActivity.class);
+            Intent intent = new Intent().setClassName(context, NyandexSettings.HOST_ACTIVITY);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Throwable throwable) {

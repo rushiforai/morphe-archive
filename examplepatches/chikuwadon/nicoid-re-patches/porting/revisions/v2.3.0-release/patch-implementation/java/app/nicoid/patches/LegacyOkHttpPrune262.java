@@ -203,6 +203,44 @@ public final class LegacyOkHttpPrune262 {
   m.update(dex.getBuffer().readByteRange(0,length));return m.digest();
  }
  private static final String OWNER="Le/d/b/b/e/n/r/b;";
+ // Explicitly reviewed modern compiler versions; never accept unknown versions.
+ private static boolean supportedModernPatcher(String version){
+  return "2.7.0".equals(version)||"2.8.1".equals(version);
+ }
+ // Keep the Kotlin call site on its original source line; do not shift unrelated debug tables.
+ public static void runAudited(Object context)throws Exception{
+  run(context);
+  requireAuditedCastInventory(context);
+ }
+ public static void requireAuditedCastInventory(Object context)throws Exception{
+  Object pc=call(context,"getPatchClasses$morphe_patcher");
+  Map<?,?> map=(Map<?,?>)call(pc,"getClassMap$morphe_patcher");
+  Set<String> names=new TreeSet<>();
+  int sdk=0;
+  for(Object key:map.keySet()){
+   if(!(key instanceof String))throw new IllegalStateException("Non-string class descriptor");
+   String name=(String)key;names.add(name);
+   if(name.startsWith("Le/d/b/b/")||name.startsWith("Lcom/google/android/gms/"))sdk++;
+  }
+  if(names.size()!=11424||sdk!=527||baseCount(names)!=11414||
+      !"c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9".equals(baseHash(names)))
+   throw new IllegalStateException("Cast migration requires audited pruning before SDK migration: classes="+names.size()+", expected=11424, sdk="+sdk+", expectedSdk=527; inspect LegacyOkHttpPrune262 log for skip or rollback");
+  Object config=access270(context,"config").get(context);
+  java.lang.reflect.Method modeGetter=null;
+  try{modeGetter=config.getClass().getMethod("getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
+  if(modeGetter==null){
+   if(!Boolean.TRUE.equals(call(context,"getDexFilesComplete$morphe_patcher"))||
+      access270(context,"originalClassCount").getInt(context)!=0||
+      !((Map<?,?>)access270(context,"originalDexMappings").get(context)).isEmpty()||
+      !((List<?>)access270(context,"extensionDexFiles").get(context)).isEmpty())
+    throw new IllegalStateException("Cast migration requires committed complete-rebuild compiler state");
+  }else{
+   Object mode=modeGetter.invoke(config);
+   if(!(mode instanceof Enum)||(!"FULL".equals(((Enum<?>)mode).name())&&!"STRIP_SAFE".equals(((Enum<?>)mode).name())))
+    throw new IllegalStateException("Cast migration requires FULL or STRIP_SAFE rebuild");
+  }
+  log("Cast post-prune inventory and compiler state verified: "+names.size()+" classes, "+sdk+" SDK classes");
+ }
  @SuppressWarnings("unchecked") public static void run(Object context){
   try{
    java.lang.reflect.Field f=context.getClass().getDeclaredField("config");f.setAccessible(true);Object config=f.get(context);
@@ -211,13 +249,15 @@ public final class LegacyOkHttpPrune262 {
    try{modeGetter=config.getClass().getMethod("getBytecodeMode$morphe_patcher");}catch(NoSuchMethodException absent){}
    final boolean modern=modeGetter==null;
    Object mode=modern?null:modeGetter.invoke(config);
+   String modernVersion=null;
    if(modern){
     Properties props=new Properties();
     try(InputStream in=config.getClass().getResourceAsStream("/app/morphe/patcher/version.properties")){if(in==null){log("skip: unverified modern patcher version");return;}props.load(in);}
-    if(!"2.7.0".equals(props.getProperty("version"))){log("skip: unsupported modern patcher version");return;}
+    modernVersion=props.getProperty("version");
+    if(!supportedModernPatcher(modernVersion)){log("skip: unsupported modern patcher version "+modernVersion);return;}
    }
    if(!modern&&(!(mode instanceof Enum)||!"app.morphe.patcher.dex.BytecodeMode".equals(mode.getClass().getName()))){log("skip: unknown mode ABI");return;}
-   String initial=modern?"2.7.0":((Enum<?>)mode).name();
+   String initial=modern?modernVersion:((Enum<?>)mode).name();
    if(!modern&&!"FULL".equals(initial)&&!"STRIP_FAST".equals(initial)&&!"STRIP_SAFE".equals(initial)){log("skip: unsupported mode "+initial);return;}
    java.lang.reflect.Method setter=modern?null:config.getClass().getMethod("setBytecodeMode$morphe_patcher",mode.getClass());
    Object full=null;
@@ -275,7 +315,7 @@ public final class LegacyOkHttpPrune262 {
    pruneResidual111(map,getter);
    if(safeOnly){
     if(baseCount(map.keySet())!=11414||!"c742b7dcfcf77adc9ebb807dd810cdab8bf2533e88369879e20caf539646cba9".equals(baseHash(map.keySet())))throw new IllegalStateException("incomplete audited removal set");
-    if(modern){commit270(context,map,getter,plan270);log("2.2.1 complete rebuild verified: "+(map.size()+5500)+" -> "+map.size()+", 5500 removed; Patcher 2.7.0");}
+    if(modern){commit270(context,map,getter,plan270);log("2.2.1 complete rebuild verified: "+(map.size()+5500)+" -> "+map.size()+", 5500 removed; Patcher "+modernVersion);}
     else{
      ensureSafe112(context,map,getter,original112);
      if(call(config,"getBytecodeMode$morphe_patcher")!=rebuild)throw new IllegalStateException("compiler mode changed");
@@ -295,7 +335,7 @@ public final class LegacyOkHttpPrune262 {
   }catch(Exception|LinkageError e){log("skip: unsupported context or audit error ("+e.getClass().getSimpleName()+": "+e.getMessage()+")");}
  }
 
- // Patcher 2.7.0 only: its FAST compiler can emit a complete replacement when
+ // Patcher 2.7.0 and 2.8.1: the reviewed FAST compiler can emit a complete replacement when
  // all live definitions are classified as new, no original/extension DEX is copied,
  // and dexFilesComplete is set. Only the certified single, in-memory stock DEX
  // without a baseline profile is eligible. The live ClassDefs retain their buffers.

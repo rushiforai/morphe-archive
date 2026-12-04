@@ -1,0 +1,335 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Sync for Reddit's patches. scripts/catalog/render.py writes docs/syncforreddit.md from this file, and each edition's
+# build checks its bundle against it with scripts/catalog/parity.py. See AGENTS.md, Catalog.
+
+[app]
+name = "Sync for Reddit"
+package = "com.laurencedawson.reddit_sync"
+
+[app.compatibility]
+morphe = { label = "Tested version", versions = ["v23.06.30-13:39"] }
+reseam = { label = "Compatible version", versions = ["v23.06.30-13:39"], codes = [23033] }
+
+[[patch]]
+id = "disableads"
+area = "ads"
+name = "Disable ads"
+description = "Removes ads and the ad consent form, and keeps the ad SDKs from starting."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.ads.disableads.disableAds"
+
+[[patch]]
+id = "lemmysheet"
+area = "layout"
+name = "Disable Sync for Lemmy bottom sheet"
+description = "Removes the Sync for Lemmy promotion that shows at every start."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.layout.lemmysheet.disableSyncForLemmyBottomSheet"
+
+[[patch]]
+id = "ultra"
+area = "features"
+name = "Enable Sync Ultra"
+description = "Enables the Sync Ultra features that work without Sync's servers, and loads website previews on the device."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.features.ultra.syncUltra"
+
+[[patch.difference]]
+ecosystem = "reseam"
+field = "description"
+value = "Enables Sync Ultra's local tags, author colors, text extraction and translation, loads website previews on the device, and hides the retired cloud backup and comment restore."
+
+[[patch]]
+id = "sharelinks"
+area = "links"
+name = "Fix /s/ links"
+description = "Opens Reddit share links (/s/) as the post they point to, from the app and from other apps."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.links.sharelinks.fixShareLinks"
+
+[[patch]]
+id = "galleries"
+area = "media"
+name = "Fix galleries"
+description = "Fixes Reddit galleries failing to open."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.media.galleries.fixGalleries"
+
+[[patch]]
+id = "imgur"
+area = "media"
+name = "Fix Imgur"
+description = "Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.media.imgur.fixImgur"
+
+[[patch.option]]
+id = "imgurclientid"
+title = "Imgur client ID"
+type = "string"
+default = "c3713d9e7674477"
+required = true
+keys = { morphe = "Imgur client ID", reseam = "imgurClientId" }
+
+[patch.options_text]
+all = """
+`Imgur client ID` sets the Imgur client the app uses. Change it only if Imgur stops accepting RedReader's public one,
+whose quota every RedReader user shares too.
+"""
+
+[[patch]]
+id = "otherdiscussions"
+area = "api"
+name = "Fix Other discussions"
+description = 'Fixes "Other discussions" failing to load, by searching Reddit for the link instead.'
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.api.otherdiscussions.fixOtherDiscussions"
+
+[[patch]]
+id = "thumbnails"
+area = "media"
+name = "Fix post thumbnails"
+description = "Fixes post thumbnails not loading."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.media.thumbnails.fixPostThumbnails"
+
+[[patch]]
+id = "redgifs"
+area = "media"
+name = "Fix Redgifs"
+description = "Fixes Redgifs videos not loading, Enhanced autoplay's included."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.media.redgifs.fixRedgifs"
+
+[[patch]]
+id = "tenor"
+area = "media"
+name = "Fix Tenor previews"
+description = "Fixes previews of Tenor links in comments and posts staying blank."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.media.tenor.fixTenorPreviews"
+
+[[patch]]
+id = "videodownloads"
+area = "media"
+name = "Fix video downloads"
+description = "Fixes downloaded Reddit videos having only audio."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.media.videodownloads.fixVideoDownloads"
+
+[[patch]]
+id = "morecomments"
+area = "api"
+name = "Fix View more comments"
+description = 'Fixes "View more" not loading further comments.'
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.api.morecomments.fixViewMoreComments"
+
+[[patch]]
+id = "gfycat"
+area = "layout"
+name = "Hide Gfycat link previews"
+description = "Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.layout.gfycat.hideGfycatLinkPreviews"
+
+[[patch]]
+id = "spoofclient"
+area = "api"
+name = "Spoof client"
+description = "Restores login and browsing by using another app's Reddit OAuth client."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.api.spoofclient.spoofClient"
+
+[[patch.option]]
+id = "clientid"
+title = "OAuth client ID"
+type = "string"
+default = "yH0aTnJEt6qUgGn835B4vg"
+required = true
+keys = { morphe = "OAuth client ID", reseam = "clientId" }
+
+[[patch.option]]
+id = "redirecturi"
+title = "Redirect URI"
+type = "string"
+default = "redreader://rr_oauth_redir"
+required = true
+keys = { morphe = "Redirect URI", reseam = "redirectUri" }
+
+[[patch.option]]
+id = "useragent"
+title = "User-Agent"
+type = "string"
+default = "org.quantumbadger.redreader/1.27"
+required = true
+keys = { morphe = "User-Agent", reseam = "userAgent" }
+
+[patch.options_text]
+all = """
+`OAuth client ID`, `Redirect URI` and `User-Agent` set the Reddit client the app logs in with. Change them only if
+Reddit stops accepting [RedReader](https://github.com/QuantumBadger/RedReader)'s public client, whose rate limit every
+RedReader user shares:
+
+1. Set all three to another "installed app" client: its client ID, the redirect URI registered for that ID, and the
+   User-Agent that app sends.
+2. Remove your accounts in Sync and add them again: their tokens belong to the old client.
+"""
+reseam = """
+After a client change, the app keeps its old logged-out token until it expires.
+"""
+
+[[patch]]
+id = "userendpoint"
+area = "api"
+name = "Use /user/ endpoint"
+description = "Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect."
+default = false
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.api.userendpoint.useUserEndpoint"
+
+[[note]]
+ecosystems = ["morphe", "reseam"]
+title = "Imgur"
+text = """
+A gallery link to a single image opens in the native viewer. Each upload returns its own link for insertion into the
+draft.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Imgur post covers"
+text = """
+A link post to an Imgur album that Reddit gave no thumbnail shows the album's cover.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Website previews"
+text = """
+**Settings → Link handling → Website previews** controls Open Graph images in comments and in **Link options**
+when you long-press a link. It is on by default, uses Sync’s existing per-account setting and appears in Settings
+Search. Signed-out profiles can use it. Sync’s usual website URL exclusions apply. Loading contacts the linked
+site and its image host. Tap a failed image in **Link options** to retry. YouTube links use Sync’s separate preview
+handler, which still requires Ultra access.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Comment restore"
+text = """
+Sync’s comment restore action used a retired Pushshift integration. The patch also hides its
+**Restore removed comments** entry in Ultra settings and Settings Search.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Author colors"
+text = """
+Open **Comment options → Local author color** to pick a color for the author. Use **Settings → Sync Ultra →
+Local author colors** to edit or remove saved colors. Both controls work while signed out. Colors are stored
+with the active profile and highlight that author’s name in comments.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Extract text"
+text = """
+Open **Image options → Extract text** to use Sync’s on-device recognizer as a guest. Its result sheet provides
+selection and **Copy text**. Device testing covered unavailable Play services and image load failures.
+Successful recognition and copying still need verification on a device with the Latin recognition module.
+"""
+
+[[note]]
+ecosystems = ["reseam"]
+title = "Translation"
+text = """
+Use **Translate comment with Google** in comment options or **Translate text with Google** in a text post’s
+options. **Translate all** in discussion actions translates eligible items in the loaded discussion. Use
+**Action visibility → Translate** to show or hide that bulk action. Translations appear in English below the
+original text. If Sync cannot identify the language of a single item, choose its source language or go back.
+"""
+
+[[known_issue]]
+ecosystems = ["morphe", "reseam"]
+symptom = '"Other discussions" can miss a post of the same link, or show a post of a different one.'
+cause = "It searches Reddit for the link."
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Website previews make your phone load every linked page they show."
+cause = """With Enable Sync Ultra, the phone reads the preview image a page names for itself (`og:image`). Each \
+linked site sees your IP address when a link scrolls into view, much as if you opened it. To stop it, turn off \
+**Website previews** in Sync Ultra's settings."""
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Website previews stay blank behind a proxy."
+cause = "A proxy could reach addresses on your own network, which previews must never load."
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = 'Translations have no "Translated by Google" badge.'
+cause = "It was an image on Sync's server."
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Paints and tags stay on the device."
+cause = """Paint users' **Force refresh** does nothing, and **Clear all** only says "TODO". Ultra synced them, and \
+cleared them, through Sync's servers, which only serve accounts that bought Ultra. Remove them one at a time."""
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Settings cloud backup is gone."
+cause = "It kept backups on Sync's servers. The app's local backup still works."
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Restore comment is gone."
+cause = "It read removed comments from Pushshift, which no longer serves apps."
+
+[[known_issue]]
+ecosystems = ["morphe"]
+symptom = "Translate and Select text from images need Google Play services."
+cause = "They run Google's ML Kit on the device."
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Extract text can report that Google Play services is unavailable."
+cause = """Sync relies on Play services to supply the ML Kit Latin recognition module. If the module is \
+downloading, wait for it to finish and retry."""
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Translate can report that language detection or a translation model is unavailable."
+cause = """Automatic detection uses the ML Kit language identification module from Google Play services. On first \
+use, Sync downloads the source language’s translation model over Wi-Fi. Once the download finishes, reopen \
+**Translate** to retry."""
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Website previews can show a missing image."
+cause = """Sync checks up to two distinct public `og:image` URLs in page order within one request budget. It skips \
+previews when a proxy is configured and discards a loaded image if previews are off or a proxy is configured when \
+loading finishes."""
+
+[[known_issue]]
+ecosystems = ["reseam"]
+symptom = "Tags and author colors do not sync or clear in bulk."
+cause = """Sync used its retired cloud service for both actions. In the built-in managers, **Force refresh** does \
+nothing and **Clear all** shows “TODO” where those actions appear. Remove entries individually. The tag manager \
+hides **Import local**, which uploaded tags."""

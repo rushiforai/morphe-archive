@@ -36,7 +36,8 @@ after a fix.
   `verifyMonetDisplayedCards112`/`verifyMonetCatalog112` (+`Runtime`/`Bundle`/`Apk`; the
   unversioned card/catalog tasks run these). Retained 1.1.1: `verifyMonetDisplayedCards111`
   and `verifyMonetCatalog111` (+`Runtime`/`Bundle`/`Apk`).
-- Pillo 0.6.27: `verifyPillo627Runtime`, `verifyPillo627Bundle`, feature `*Bundle` tasks.
+- Pillo 0.6.30/0.6.27: `verifyPillo630Bundle`, `verifyPillo627Bundle` (same verifier, version arg;
+  all seven patches), `verifyPillo627Runtime`; 0.6.20 feature `*Bundle` tasks.
 - Car Scanner 2.2.52: `verifyCarScanner252`, `verifyCarScanner252Bundle` (both alternatives),
   `verifyCarScannerGeneric` (the experimental structural fallback must reproduce the exact
   2.2.52 output byte for byte and fail safe on malformed input). Retained 2.2.42:

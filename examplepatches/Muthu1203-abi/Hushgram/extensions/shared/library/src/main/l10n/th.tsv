@@ -16,9 +16,9 @@ Adds Copy text to the menu a story's three dots open. It copies the words Instag
 Ads and privacy	โฆษณาและความเป็นส่วนตัว
 Also in comments	ในความคิดเห็นด้วย
 Asks Android to run Instagram at your screen's fastest refresh rate, at the same resolution. Some phones keep their own limit for apps, and battery saver can still lower it.	ขอให้ Android ใช้งาน Instagram ด้วยอัตรารีเฟรชสูงสุดของหน้าจอที่ความละเอียดเดิม โทรศัพท์บางรุ่นอาจจำกัดอัตราสำหรับแอปไว้ และโหมดประหยัดแบตเตอรี่ยังคงลดอัตราดังกล่าวลงได้
-# context: Layout: a switch under Use the highest refresh rate (#868). While a video plays it tells Android the video's frames per second and asks Instagram's window for a refresh rate that frame rate divides into (60 Hz for a 30 fps video, 120 Hz for 24 fps). Use the highest refresh rate is the other switch's name, as on its own row.
+# context: Layout: a switch under Use the highest refresh rate (#868). While a video plays it tells Android the video's frames per second and asks Instagram's window for a refresh rate that frame rate divides into (60 Hz for a 30 fps video, 120 Hz for 24 fps). Use the highest refresh rate is the other switch's name, as on its own row. With Use the highest refresh rate on, the window gets the fastest refresh rate the video's frame rate divides into.
 Match the video's frame rate	ปรับตามอัตราเฟรมของวิดีโอ
-While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. Use the highest refresh rate comes first while it's on.	ขณะที่วิดีโอเล่น จะบอก Android ถึงอัตราเฟรมของวิดีโอและขออัตรารีเฟรชที่เป็นผลคูณของอัตรานั้น เช่น 60 Hz สำหรับรีล 30 fps เมื่อเปิด ใช้อัตรารีเฟรชสูงสุด อยู่ ตัวนั้นจะมาก่อน
+While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	ขณะที่วิดีโอเล่น จะบอก Android ถึงอัตราเฟรมของวิดีโอและขออัตรารีเฟรชที่เป็นผลคูณของอัตรานั้น เช่น 60 Hz สำหรับรีล 30 fps เมื่อเปิด ใช้อัตรารีเฟรชสูงสุด อยู่ จะขออัตราที่เร็วที่สุดที่ลงตัว
 Back	ย้อนกลับ
 Before you sign in	ก่อนที่คุณจะเข้าสู่ระบบ
 Cancel	ยกเลิก
@@ -194,6 +194,10 @@ Hide Reels in the feed	ซ่อนรีลส์ในฟีด
 The rows of suggested reels between posts in your home feed. A reel someone you follow posts stays.	แถวของรีลส์แนะนำระหว่างโพสต์ในฟีดหน้าหลักของคุณ รีลส์ที่โพสต์โดยคนที่คุณติดตามจะยังคงอยู่
 Hide the Follow button	ซ่อนปุ่มติดตาม
 The Follow and Subscribe buttons beside a reel's author. Their profile still has them.	ปุ่มติดตามและสมัครสมาชิกข้างชื่อผู้สร้างรีลส์ โดยในโปรไฟล์ของพวกเขายังคงมีปุ่มเหล่านี้อยู่
+# context: Reels settings, under Hide the Follow button; takes the profile photo beside a reel author's name off the reel (#927)
+Hide the author's photo on reels	ซ่อนรูปของผู้โพสต์ในรีลส์
+# context: Reels settings > summary of Hide the author's photo on reels; the time and how long ago are the lines Show a reel's exact time and Show how long ago a reel was posted add (#927)
+The name and the lines under it move into its place, and tapping the name still opens the profile. With the time and how long ago both shown, they share one line.	ชื่อและบรรทัดใต้ชื่อจะเลื่อนมาแทนที่ และการแตะชื่อยังคงเปิดโปรไฟล์ เมื่อแสดงทั้งเวลาและระยะเวลาตั้งแต่โพสต์ ทั้งสองจะอยู่ในบรรทัดเดียวกัน
 Hide promotion buttons on reels	ซ่อนปุ่มโปรโมทบนรีลส์
 # context: Reels settings: three switches for overlays Instagram shows next to a reel's author name, suggested searches, shopping buttons and poll prompts (#332)
 Hide suggested searches on reels	ซ่อนการค้นหาที่แนะนำบนรีลส์
@@ -226,6 +230,10 @@ Each video saves at the best quality Instagram offers for it.	แต่ละว
 Each video saves at its lowest quality, for the smallest file.	แต่ละวิดีโอจะถูกบันทึกในคุณภาพต่ำที่สุด เพื่อให้ไฟล์มีขนาดเล็กที่สุด
 Each video saves at %1$s or the closest quality below it. A video with nothing that low saves at the closest quality above.	แต่ละวิดีโอจะถูกบันทึกที่ %1$s หรือคุณภาพที่ใกล้เคียงที่สุดที่ต่ำกว่า วิดีโอที่ไม่มีคุณภาพต่ำขนาดนั้นจะบันทึกในคุณภาพที่ใกล้เคียงที่สุดที่สูงกว่า
 Save folder	โฟลเดอร์บันทึก
+Comment media folder	โฟลเดอร์สื่อจากความคิดเห็น
+Photos, GIFs and videos you save from comments go to this folder, under Movies and Pictures or inside the folder you picked. Invalid characters become underscores. Leave it blank to keep them with your other saves.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยังโฟลเดอร์นี้ ภายใต้ Movies และ Pictures หรือภายในโฟลเดอร์ที่คุณเลือก อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อเก็บไว้รวมกับรายการที่บันทึกอื่นๆ
+Photos, GIFs and videos you save from comments go with your other saves.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปอยู่รวมกับรายการที่บันทึกอื่นๆ
+Photos, GIFs and videos you save from comments go to %1$s inside the folder you picked.	รูปภาพ GIF และวิดีโอที่คุณบันทึกจากความคิดเห็นจะไปยัง %1$s ภายในโฟลเดอร์ที่คุณเลือก
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s. For an SD card or anywhere else, use Choose a folder.	เลือกชื่อโฟลเดอร์ภายใต้ Movies และ Pictures อักขระที่ไม่ถูกต้องจะเปลี่ยนเป็นขีดล่าง เว้นว่างไว้เพื่อใช้โฟลเดอร์เริ่มต้น (%1$s) สำหรับการ์ด SD หรือตำแหน่งอื่น ให้ใช้ "เลือกโฟลเดอร์"
 Use Choose a folder for a path or an SD card.	ใช้ "เลือกโฟลเดอร์" สำหรับระบุเส้นทางหรือการ์ด SD
 Save	บันทึก
@@ -377,7 +385,7 @@ Removes the summary, Sources and Ask Meta AI box from a reel's more menu. In you
 Hide Ask Meta AI in About this reel	ซ่อน "ถาม Meta AI" ใน "เกี่ยวกับรีลส์นี้"
 About this reel keeps its summary and Sources, and only the Ask Meta AI box under them goes.	เมนู "เกี่ยวกับรีลส์นี้" จะยังคงมีสรุปย่อและแหล่งที่มา โดยจะลบเฉพาะช่อง "ถาม Meta AI" ที่อยู่ด้านล่างออกเท่านั้น
 Hide Meta AI in the share sheet	ซ่อน Meta AI ในหน้าต่างการแชร์
-Removes Meta AI from the row at the bottom of the share sheet. Some accounts see it as Muse.	ลบ Meta AI ออกจากแถวด้านล่างของหน้าต่างการแชร์ ซึ่งบางบัญชีอาจเห็นเป็น Muse
+Removes Meta AI from the share sheet, both from the people you can send to and from the row at the bottom. Some accounts see it as Muse.	ลบ Meta AI ออกจากหน้าต่างการแชร์ ทั้งจากรายชื่อคนที่คุณส่งถึงได้และจากแถวด้านล่าง ซึ่งบางบัญชีอาจเห็นเป็น Muse
 Hide the Muse card	ซ่อนการ์ด Muse
 Removes the Meet Muse card, with its Try Muse button, from Home and your profile. Your other cards stay.	ลบการ์ด Meet Muse พร้อมปุ่ม Try Muse ออกจากหน้าหลักและโปรไฟล์ของคุณ การ์ดอื่นๆ จะยังคงอยู่
 Hide the Muse button on your profile	ซ่อนปุ่ม Muse บนโปรไฟล์ของคุณ
@@ -415,6 +423,9 @@ Hide your active status	ซ่อนสถานะการใช้งาน�
 People don't see Active now for you while you use Instagram, and you still see when they're active. It takes effect the next time you come back to Instagram.	ผู้อื่นจะไม่เห็นสถานะ "กำลังใช้งาน" ของคุณขณะที่คุณใช้ Instagram และคุณจะยังคงเห็นเมื่อพวกเขาใช้งานอยู่ การตั้งค่านี้จะมีผลเมื่อคุณกลับเข้ามาที่ Instagram ในครั้งถัดไป
 Start Home on Following	เปิดหน้าหลักที่แท็บ "กำลังติดตาม"
 Opens Home on posts from accounts you follow instead of For you. Tap the top of Home to switch. Restart Instagram to see the change.	เปิดหน้าหลักด้วยโพสต์จากบัญชีที่คุณกำลังติดตามแทนที่จะเป็นแท็บ "สำหรับคุณ" แตะที่ด้านบนของหน้าหลักเพื่อสลับ รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Feed: a switch beside Start Home on Following (#643). Favorites is Instagram's own name for the feed of accounts you marked as favorites in Home's feed picker; Following is that picker's feed of accounts you follow.
+Start Home on Favorites	เปิดหน้าหลักที่ "รายการโปรด"
+Opens Home on your Favorites, with your stories row still at the top. It wins over Start Home on Following. Restart Instagram to see the change.	เปิดหน้าหลักที่ "รายการโปรด" ของคุณ โดยแถวสตอรี่ยังอยู่ด้านบน และมาก่อนการเปิดหน้าหลักที่แท็บ "กำลังติดตาม" รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Hide suggested stories	ซ่อนสตอรี่ที่แนะนำ
 Hides stories from accounts you don't follow, and accounts Instagram suggests, in the row at the top of Home. Stories from accounts you follow stay.	ซ่อนสตอรี่จากบัญชีที่คุณไม่ได้ติดตาม และบัญชีที่ Instagram แนะนำในแถวด้านบนของหน้าหลัก โดยสตอรี่จากบัญชีที่คุณติดตามจะยังคงอยู่
 Hide the Stories tray	ซ่อนแถบสตอรี่
@@ -446,6 +457,9 @@ Hide group buttons	ซ่อนปุ่มกลุ่ม
 Leaves New group out of the share sheet, and the button that sends to the people you picked as a group. Send separately stays, and you can still start a group from your messages.	ไม่แสดง "กลุ่มใหม่" ในหน้าต่างการแชร์ รวมถึงปุ่มสำหรับส่งไปยังบุคคลที่คุณเลือกไว้เป็นกลุ่ม โดยตัวเลือก "ส่งแยก" จะยังคงอยู่ และคุณยังสามารถสร้างกลุ่มได้จากหน้ารายการข้อความของคุณ
 Hide the search bar	ซ่อนแถบค้นหา
 Takes the search bar off the top of the share sheet. The people you can send to still show.	นำแถบค้นหาออกจากด้านบนของเมนูแชร์ โดยบุคคลที่คุณสามารถส่งถึงจะยังคงแสดงอยู่
+# context: Sharing > title and summary of Hide people until you search (#899), the switch that keeps the people on the share sheet hidden while its search bar is empty, so a tap on Copy link (Instagram's button under them) can't land on a person
+Hide people until you search	ซ่อนบุคคลจนกว่าคุณจะค้นหา
+The people on the share sheet stay hidden until you type in its search bar, so a tap meant for Copy link can't land on someone.	บุคคลในเมนูแชร์จะซ่อนอยู่จนกว่าคุณจะพิมพ์ในแถบค้นหา การแตะเพื่อคัดลอกลิงก์จึงไม่ไปโดนใครโดยไม่ตั้งใจ
 Story ring size	ขนาดวงแหวนสตอรี่
 Hide rings outside the stories row	ซ่อนวงแหวนนอกแถวสตอรี่
 Takes the story and live rings off profile pictures on posts, comments, reels and profiles. The pictures stay, and so do the rings in the stories row.	เอาวงแหวนสตอรี่และวงแหวนไลฟ์ออกจากรูปโปรไฟล์ในโพสต์ ความคิดเห็น รีลส์ และโปรไฟล์ รูปยังอยู่ และวงแหวนในแถวสตอรี่ก็ยังอยู่
@@ -466,7 +480,7 @@ Layout	เลย์เอาต์
 Remove the empty space at the bottom	ลบพื้นที่ว่างที่ด้านล่าง
 Removes the empty gap under Instagram's tab bar that appears when your phone hides its navigation bar or Instagram is in a pop-up window. Restart Instagram to see the change.	ลบช่องว่างใต้แถบแท็บของ Instagram ที่ปรากฏเมื่อโทรศัพท์ของคุณซ่อนแถบการนำทาง หรือเมื่อ Instagram อยู่ในหน้าต่างป๊อปอัป โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Only accounts you follow	เฉพาะบัญชีที่คุณติดตาม
-Removes For you from the choices at the top of Home, so it stays on Following or Favorites. Needs Start Home on Following. Restart Instagram to see the change.	นำ "สำหรับคุณ" ออกจากตัวเลือกที่ด้านบนของหน้าหลัก เพื่อให้คงอยู่ที่ "กำลังติดตาม" หรือ "รายการโปรด" ต้องเปิดใช้งาน "เปิดหน้าหลักที่กำลังติดตาม" โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Keeps Home to accounts you follow. For you leaves the choices at the top of Home, and a post from an account you don't follow is left out. Restart Instagram to see the change.	ให้หน้าหลักแสดงเฉพาะบัญชีที่คุณติดตาม "สำหรับคุณ" จะถูกนำออกจากตัวเลือกที่ด้านบนของหน้าหลัก และโพสต์จากบัญชีที่คุณไม่ได้ติดตามจะถูกซ่อน โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Instagram logo on Home	โลโก้ Instagram บนหน้าหลัก
 Keeps Instagram's logo at the top of Home in place of the feed's name. Tap it to switch feeds. Restart Instagram to see the change.	แสดงโลโก้ Instagram ที่ด้านบนของหน้าหลักแทนชื่อฟีด แตะที่โลโก้เพื่อสลับฟีด โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Profiles	โปรไฟล์
@@ -494,6 +508,9 @@ Hide Featured in notifications	ซ่อน "แนะนำ" ในการแ
 Takes the Featured section off the top of your notifications, the posts and threads Instagram picks to show you there. Everything under it stays.	นำส่วน "แนะนำ" ออกจากด้านบนของการแจ้งเตือนของคุณ ซึ่งเป็นโพสต์และเธรดที่ Instagram เลือกมาแสดงให้คุณเห็นที่นั่น ทุกอย่างที่อยู่ด้านล่างจะยังคงอยู่
 Keep Featured off the heart's dot	ไม่ให้รายการแนะนำแสดงจุดบนรูปหัวใจ
 Stops the red dot on the heart from showing up for Featured alone. Likes, comments and new followers still light it.	ป้องกันไม่ให้จุดสีแดงบนรูปหัวใจแสดงขึ้นมาสำหรับรายการแนะนำเพียงอย่างเดียว ทั้งนี้การกดถูกใจ ความคิดเห็น และผู้ติดตามใหม่จะยังคงทำให้จุดแสดงอยู่
+# context: Notifications > title and summary of Hide the heart's badge (#908), the switch that keeps the red dot and the popup with counts off the heart (Activity) icon at the top of Home; the messages badge is a different one and stays
+Hide the heart's badge	ซ่อนป้ายบนรูปหัวใจ
+The red dot and the popup with numbers on the heart don't show, so likes, comments and replies wait until you open it. Messages keep their badge.	จุดสีแดงและป๊อปอัปที่มีตัวเลขบนรูปหัวใจจะไม่แสดง การกดถูกใจ ความคิดเห็น และการตอบกลับจะรอจนกว่าคุณจะเปิดดู ส่วนข้อความยังคงมีป้ายของตัวเอง
 Hide highlights	ซ่อนไฮไลท์
 Takes the row of story highlights off profiles, yours included. Bios, counts and posts stay, and so does Add to highlight on your stories.	นำแถวไฮไลท์สตอรี่ออกจากโปรไฟล์ รวมถึงโปรไฟล์ของคุณด้วย ทั้งนี้ประวัติย่อ จำนวนต่างๆ และโพสต์จะยังคงอยู่ รวมถึง "เพิ่มลงในไฮไลท์" บนสตอรี่ของคุณด้วย
 # context: "Followers" and "Following" are the two buttons under a profile's name, beside the post count; use the words Instagram shows there in this language (#771)
@@ -517,7 +534,6 @@ The cards of people and creators to follow that Instagram puts between reels. Ev
 Hide stories in Reels	ซ่อนสตอรี่ในรีลส์
 The Catch up with friends pages of stories that Instagram puts between reels. Stories stay at the top of Home.	หน้าสตอรี่ของเพื่อนที่ Instagram แทรกไว้ระหว่างรีลส์ ส่วนสตอรี่ด้านบนของหน้าหลักยังอยู่เหมือนเดิม
 Leaves out reels with a Paid partnership label, and reels Instagram marks as boosted. Ads have their own switch.	เว้นรีลส์ที่มีป้ายกำกับ "ความร่วมมือที่ได้รับค่าตอบแทน" และรีลส์ที่ Instagram ระบุว่าได้รับการโปรโมต ทั้งนี้โฆษณาจะมีสวิตช์แยกต่างหาก
-Turn on Start Home on Following to use this choice.	เปิดใช้งาน "เปิดหน้าหลักที่กำลังติดตาม" เพื่อใช้ตัวเลือกนี้
 # context: Settings page: the summary of a greyed-out slider in place of its value; %1$s is the title of the switch it waits on, like Glass tab bar
 Turn on %1$s to use this slider.	เปิดใช้งาน %1$s เพื่อใช้แถบเลื่อนนี้
 Turn on Story ring size to use this choice.	เปิดใช้งาน "ขนาดวงแหวนสตอรี่" เพื่อใช้ตัวเลือกนี้
@@ -581,6 +597,15 @@ Copy without the @names at the start	คัดลอกโดยไม่รว�
 When a comment starts with @names, like most replies do, Copy leaves them out. The comment in Instagram stays the same.	เมื่อความคิดเห็นขึ้นต้นด้วย @ชื่อ เหมือนกับการตอบกลับส่วนใหญ่ การคัดลอกจะละเว้นชื่อเหล่านั้นไว้ ทั้งนี้ความคิดเห็นใน Instagram จะยังคงเหมือนเดิม
 Copy the commenter's username	คัดลอกชื่อผู้ใช้ของผู้แสดงความคิดเห็น
 Adds Copy username to a selected comment's menu, for the account that wrote it.	เพิ่มตัวเลือก "คัดลอกชื่อผู้ใช้" ในเมนูของความคิดเห็นที่เลือก สำหรับบัญชีที่เขียนความคิดเห็นนั้น
+# context: Comments switches View the commenter's profile and Translate from a comment's menu, and the comment menu rows they add (#944)
+View the commenter's profile	ดูโปรไฟล์ของผู้แสดงความคิดเห็น
+Adds View profile to a selected comment's menu, for the account that wrote it.	เพิ่มตัวเลือก "ดูโปรไฟล์" ในเมนูของความคิดเห็นที่เลือก สำหรับบัญชีที่เขียนความคิดเห็นนั้น
+Translate from a comment's menu	แปลจากเมนูของความคิดเห็น
+Adds Translate to a selected comment's menu while Instagram offers to translate it, as if you'd tapped See translation.	เพิ่มตัวเลือก "แปล" ในเมนูของความคิดเห็นที่เลือกขณะที่ Instagram เสนอให้แปล เหมือนคุณแตะดูคำแปล
+View profile	ดูโปรไฟล์
+Translate	แปล
+Couldn't open the profile	ไม่สามารถเปิดโปรไฟล์ได้
+Couldn't translate the comment	ไม่สามารถแปลความคิดเห็นได้
 Comment copied	คัดลอกความคิดเห็นแล้ว
 Couldn't copy comment	ไม่สามารถคัดลอกความคิดเห็นได้
 Save comment photo	บันทึกรูปภาพในความคิดเห็น
@@ -602,6 +627,9 @@ Adds an eye button to the top of each story while you view anonymously. Tap it t
 Mark as seen	ทำเครื่องหมายว่าดูแล้ว
 Marked as seen. Tap again to undo.	ทำเครื่องหมายว่าดูแล้ว แตะอีกครั้งเพื่อเลิกทำ
 Marked as seen and sent	ทำเครื่องหมายว่าดูแล้วและส่งแล้ว
+# context: View stories anonymously's third switch, after Mark as seen button. A like is the heart under a story, a quick reaction is an emoji from the row above a story's reply box
+Mark a story seen when you like or reply	ทำเครื่องหมายว่าดูสตอรี่แล้วเมื่อคุณกดถูกใจหรือตอบกลับ
+While you view anonymously, liking a story, replying to it or sending it a quick reaction puts you on that story's viewer list first. The other stories stay hidden.	ขณะที่คุณดูแบบไม่ระบุตัวตน การกดถูกใจสตอรี่ ตอบกลับสตอรี่ หรือส่งการแสดงความรู้สึกด่วนให้สตอรี่นั้น จะทำให้คุณแสดงในรายชื่อผู้ชมของสตอรี่นั้นก่อน สตอรี่อื่นๆ จะยังคงซ่อนอยู่
 View DM photos and videos anonymously	ดูรูปภาพและวิดีโอใน DM แบบไม่ระบุตัวตน
 Stops people seeing that you opened their view once photos and videos. They still disappear after you view them. This is a test feature and starts off.	ป้องกันไม่ให้ผู้อื่นเห็นว่าคุณเปิดดูรูปภาพและวิดีโอแบบดูได้ครั้งเดียวของพวกเขา รูปภาพและวิดีโอจะยังคงหายไปหลังจากที่คุณดู นี่เป็นฟีเจอร์ทดสอบและเริ่มต้นปิดใช้งานอยู่
 Restored %1$d settings. Kept %2$d newer choices.	กู้คืนการตั้งค่าแล้ว %1$d รายการ และคงตัวเลือกที่ใหม่กว่าไว้ %2$d รายการ
@@ -617,6 +645,8 @@ Bigger seek bar on reels	แถบเลื่อนเวลาขนาดใ�
 Makes the seek bar thicker, with a round white handle and the time above it, over a soft dark fade so it shows on any video. Drag it to seek. It also keeps the bar on short reels.	ทำให้แถบเลื่อนเวลาหนาขึ้น พร้อมปุ่มควบคุมทรงกลมสีขาวและเวลาด้านบน บนพื้นหลังสีเข้มแบบไล่ระดับที่นุ่มนวลเพื่อให้มองเห็นได้บนทุกวิดีโอ ลากเพื่อเลื่อนตำแหน่ง และยังคงแสดงแถบบนรีลส์สั้นๆ อีกด้วย
 Seek bar like DM videos	แถบเลื่อนเวลาเหมือนวิดีโอใน DM
 Gives reels the seek bar of a video in a chat, a thin gray line that turns white as it plays, with a big round white handle. The time shows above it. Drag it to seek. When Bigger seek bar on reels is on too, this look wins. It also keeps the bar on short reels.	แสดงแถบเลื่อนเวลาของวิดีโอในแชทให้กับรีลส์ ซึ่งเป็นเส้นบางสีเทาที่จะเปลี่ยนเป็นสีขาวขณะเล่น พร้อมปุ่มควบคุมทรงกลมสีขาวขนาดใหญ่ เวลาจะแสดงอยู่ด้านบน ลากเพื่อเลื่อนตำแหน่ง หากเปิด "แถบเลื่อนเวลาขนาดใหญ่ขึ้นบนรีลส์" ไว้ด้วย รูปลักษณ์นี้จะมีความสำคัญกว่า และยังคงแสดงแถบบนรีลส์สั้นๆ อีกด้วย
+Line up the seek bar	จัดแนวแถบเลื่อนเวลา
+Gives the seek bar on reels rounded ends and the same gap on each side, so it starts where the name and caption start and ends at the edge of the buttons. The time sits at its right end.	ทำให้แถบเลื่อนเวลาใน Reels มีปลายมนและเว้นระยะเท่ากันทั้งสองข้าง โดยเริ่มตรงที่ชื่อและคำบรรยายเริ่ม และสิ้นสุดที่ขอบของปุ่ม เวลาจะอยู่ที่ปลายด้านขวาของแถบ
 Seek bar on photos with music	แถบเลื่อนเวลาบนรูปภาพพร้อมเพลง
 Reels that are a photo with a song get the same seek bar and time as a video reel, following the song. Drag it to seek.	รีลส์ที่เป็นรูปภาพพร้อมเพลงจะได้รับแถบเลื่อนเวลาและเวลาเหมือนกับวิดีโอรีลส์ โดยเป็นไปตามเพลง ลากเพื่อเลื่อนตำแหน่ง
 Hide the seek bar on reels	ซ่อนแถบเลื่อนเวลาบนรีลส์
@@ -815,6 +845,9 @@ Takes the gift button off the right end of the comment box. The box itself stays
 # context: Comments: a Hide comments switch (#869) that hides the round (i) info button some comment sheets draw at the top right, just above the first comment. Write (i) as is.
 Hide the (i) button in comments	ซ่อนปุ่ม (i) ในความคิดเห็น
 Takes the (i) button off the top right of a post's or reel's comments, and the row with an (i) that can sit above a reel's first comment. Not every post has them.	นำปุ่ม (i) ที่มุมขวาบนของความคิดเห็นในโพสต์หรือรีล และแถวที่มี (i) ซึ่งอาจอยู่เหนือความคิดเห็นแรกของรีลออก ไม่ใช่ทุกโพสต์ที่มี
+# context: Comments: a Hide comments switch (#869) that hides the row "18 comments from Facebook" at the end of a post's comments, which opens the comments people left on Facebook. Keep Facebook as is.
+Hide comments from Facebook	ซ่อนความคิดเห็นจาก Facebook
+Takes the row that opens a post's comments from Facebook, like 18 comments from Facebook, out of its comments. Not every post has one.	นำแถวที่เปิดความคิดเห็นของโพสต์จาก Facebook เช่น ความคิดเห็น 18 รายการจาก Facebook ออกจากความคิดเห็น ไม่ใช่ทุกโพสต์ที่มี
 # context: Comments: the switch that hides the row of quick emoji above the comment box (#248). Comment box is the field where you type a comment.
 Hide the emoji row	ซ่อนแถวอิโมจิ
 Takes the row of quick emoji off above the comment box. The box itself stays.	นำแถวอิโมจิด่วนด้านบนช่องแสดงความคิดเห็นออก ทั้งนี้ช่องแสดงความคิดเห็นจะยังคงอยู่
@@ -830,6 +863,24 @@ Searching...	กำลังค้นหา...
 No more matches	ไม่มีผลการค้นหาเพิ่มเติม
 Open comments without the keyboard	เปิดความคิดเห็นโดยไม่แสดงแป้นพิมพ์
 Comments open with the keyboard down. A tap in the comment box, or on Reply, still brings it up.	ความคิดเห็นจะเปิดขึ้นโดยแป้นพิมพ์ถูกซ่อนอยู่ การแตะในช่องแสดงความคิดเห็นหรือแตะที่ "ตอบกลับ" จะยังคงเปิดแป้นพิมพ์ขึ้นมา
+# context: Comments: the switch that makes Back close a photo opened from a comment before the comments sheet under it (#916). Back is the system Back button or gesture
+Back closes the comment photo	กดกลับเพื่อปิดรูปภาพในความคิดเห็น
+Back on a photo you opened from a comment closes the photo and leaves the comments open, instead of closing the comments under it.	การกดปุ่มย้อนกลับบนรูปภาพที่เปิดจากความคิดเห็นจะปิดรูปภาพนั้นและคงความคิดเห็นไว้ แทนที่จะปิดความคิดเห็นที่อยู่ด้านล่าง
+# context: Comments: the switch that stops a tap on a comment's text from opening the reply bar and the keyboard (#917). The Reply link under each comment still replies
+Don't reply on comment tap	ไม่ตอบกลับเมื่อแตะความคิดเห็น
+Tapping a comment no longer opens the reply bar and the keyboard. Reply under the comment still does.	การแตะความคิดเห็นจะไม่เปิดแถบตอบกลับและแป้นพิมพ์อีกต่อไป ปุ่มตอบกลับใต้ความคิดเห็นยังใช้ได้เหมือนเดิม
+# context: Comments: the switch that makes a tap on a GIF or sticker inside a comment open it full screen, zoomable, instead of starting a reply (#918)
+Open comment GIFs full screen	เปิด GIF ในความคิดเห็นแบบเต็มจอ
+Tapping a GIF in a comment opens it full screen instead of starting a reply.	การแตะ GIF ในความคิดเห็นจะเปิดแบบเต็มจอ แทนที่จะเริ่มตอบกลับ
+# context: Comments: the switch that translates comments and post captions as they show, one a second, as if See translation had been tapped (#920). See translation is Instagram's own link under a comment or a caption, use Instagram's label for it in your language
+Translate comments automatically	แปลความคิดเห็นอัตโนมัติ
+Comments and post captions Instagram offers to translate are translated as they show, as if you'd tapped See translation, one a second.	ความคิดเห็นและคำบรรยายโพสต์ที่ Instagram เสนอให้แปล จะถูกแปลเมื่อแสดงขึ้น เหมือนคุณแตะดูคำแปล ทีละหนึ่งรายการต่อวินาที
+# context: Comments > Translate comments automatically: the row listing languages whose comments stay as written, its dialog and its summary; %1$s is a list of language names, %2$s the pieces typed that aren't a language (#920)
+Languages to leave alone	ภาษาที่ไม่ต้องแปล
+Language codes or names, with a comma or a new line between them, like en, Hindi or Español. Comments in these stay as written. Leave it empty to translate every language.	รหัสภาษาหรือชื่อภาษา คั่นด้วยเครื่องหมายจุลภาคหรือขึ้นบรรทัดใหม่ เช่น en, Hindi หรือ Español ความคิดเห็นในภาษาเหล่านี้จะคงไว้ตามที่เขียน เว้นว่างไว้เพื่อแปลทุกภาษา
+Translates every language	แปลทุกภาษา
+Leaves %1$s alone	ไม่แปลภาษา %1$s
+Leaves %1$s alone. Didn't recognize: %2$s	ไม่แปลภาษา %1$s ไม่รู้จัก: %2$s
 # context: Feed: the switch that hides the Follow and Subscribe buttons beside the author's name on a post (#248). Follow and Subscribe are the labels Instagram uses on those buttons.
 Hide Follow on posts	ซ่อนปุ่มติดตามบนโพสต์
 Takes the Follow and Subscribe buttons off the top of posts in your feed. The name, time and menu stay.	นำปุ่ม "ติดตาม" และ "ติดตามการเป็นสมาชิก" ออกจากด้านบนของโพสต์ในฟีดของคุณ ทั้งนี้ชื่อ เวลา และเมนูจะยังคงอยู่
@@ -838,6 +889,18 @@ Hide Subscribe on posts	ซ่อนปุ่มติดตามการเ�
 Takes only the Subscribe button off the top of posts in your feed. Follow stays.	นำเฉพาะปุ่ม "ติดตามการเป็นสมาชิก" ออกจากด้านบนของโพสต์ในฟีดของคุณ ส่วนปุ่ม "ติดตาม" ยังคงอยู่
 Takes the memories, recaps, follow anniversaries and birthday cards Instagram makes out of the row of stories at the top of Home. Stories people post stay.	นำความทรงจำ สรุปผลย้อนหลัง วันครบรอบการติดตาม และการ์ดวันเกิดที่ Instagram สร้างขึ้นออกจากแถวสตอรี่ที่ด้านบนของหน้าหลัก ทั้งนี้สตอรี่ที่ผู้คนโพสต์จะยังคงอยู่
 Hides the rewind cards, which bring back old highlights, from the row of stories at the top of Home.	ซ่อนการ์ดย้อนความหลังที่นำไฮไลท์เก่าย้อนกลับมา ออกจากแถวสตอรี่ที่ด้านบนของหน้าหลัก
+# context: Stories > title and summary of Hide lives in the Stories tray (#886), the switch that takes accounts live right now out of the row of stories at the top of Home; use the word Instagram shows for a live broadcast in this language
+Hide lives in the Stories tray	ซ่อนไลฟ์ในแถวสตอรี่
+Takes accounts that are live right now out of the row of stories at the top of Home. Pull down on Home to refresh after changing it.	นำบัญชีที่กำลังไลฟ์อยู่ออกจากแถวสตอรี่ที่ด้านบนของหน้าหลัก ดึงหน้าหลักลงเพื่อรีเฟรชหลังเปลี่ยนการตั้งค่านี้
+# context: Stories > title and summary of Hide stories you've watched (#940), the switch that takes accounts whose stories you've all watched out of the row of stories at the top of Home; reuse this table's names for View stories anonymously and Gray out stories you've watched
+Hide stories you've watched	ซ่อนสตอรี่ที่คุณดูแล้ว
+Takes an account out of the row of stories at the top of Home once you've watched all its stories, so the row and the stories it opens show only what's new. With View stories anonymously on, turn on Gray out stories you've watched too. Pull down on Home to refresh after changing it.	นำบัญชีออกจากแถวสตอรี่ที่ด้านบนของหน้าหลักเมื่อคุณดูสตอรี่ทั้งหมดของบัญชีนั้นแล้ว แถวสตอรี่และสตอรี่ที่เปิดจากแถวจึงแสดงเฉพาะสตอรี่ใหม่ หากเปิด "ดูสตอรี่แบบไม่เปิดเผยตัวตน" อยู่ ให้เปิด "แสดงสตอรี่ที่คุณดูแล้วเป็นสีเทา" ด้วย ดึงหน้าหลักลงเพื่อรีเฟรชหลังเปลี่ยนการตั้งค่านี้
+# context: Stories > title and summary of Hide stories you've muted (#977), the switch that takes accounts whose stories you muted in Instagram out of the row of stories at the top of Home; use Instagram's own word for Mute in this language
+Hide stories you've muted	ซ่อนสตอรี่ที่คุณปิดเสียงไว้
+Takes accounts whose stories you've muted out of the row of stories at the top of Home and the stories it opens. Pull down on Home to refresh after changing it.	นำบัญชีที่คุณปิดเสียงสตอรี่ไว้ออกจากแถวสตอรี่ที่ด้านบนของหน้าหลักและจากสตอรี่ที่เปิดจากแถว ดึงหน้าหลักลงเพื่อรีเฟรชหลังเปลี่ยนการตั้งค่านี้
+# context: Stories > title and summary of Hide stories from business and creator accounts (#940), the switch that takes stories of business and creator (professional) accounts out of the row of stories at the top of Home; reuse this table's words from Hide posts from business and creator accounts
+Hide stories from business and creator accounts	ซ่อนสตอรี่จากบัญชีธุรกิจและบัญชีครีเอเตอร์
+Takes stories from business and creator accounts, like brands, shops and pages, out of the row of stories at the top of Home. Friends with a creator account go too. To pick accounts one at a time, mute their stories and turn on Hide stories you've muted instead. Pull down on Home to refresh after changing it.	นำสตอรี่จากบัญชีธุรกิจและบัญชีครีเอเตอร์ เช่น แบรนด์ ร้านค้า และเพจ ออกจากแถวสตอรี่ที่ด้านบนของหน้าหลัก เพื่อนที่ใช้บัญชีครีเอเตอร์จะหายไปด้วย หากต้องการเลือกทีละบัญชี ให้ปิดเสียงสตอรี่ของบัญชีนั้นแล้วเปิด "ซ่อนสตอรี่ที่คุณปิดเสียงไว้" แทน ดึงหน้าหลักลงเพื่อรีเฟรชหลังเปลี่ยนการตั้งค่านี้
 A double tap on a comment doesn't like it. Starts off, so comments keep double tap to like until you turn this on.	การแตะสองครั้งที่ความคิดเห็นจะไม่เป็นการกดถูกใจ เริ่มต้นปิดใช้งานอยู่ ดังนั้นความคิดเห็นจะยังคงแตะสองครั้งเพื่อกดถูกใจได้จนกว่าคุณจะเปิดใช้ตัวเลือกนี้
 On messages	บนข้อความ
 A double tap on a message in a chat doesn't react to it. Starts off. A long press still shows the reactions.	การแตะสองครั้งที่ข้อความในแชทจะไม่เป็นการแสดงความรู้สึก เริ่มต้นปิดใช้งานอยู่ ทั้งนี้การกดค้างจะยังคงแสดงความรู้สึกตามปกติ
@@ -943,7 +1006,7 @@ Hide the comment bar on all reels	ซ่อนแถบความคิดเ�
 The Add a comment bar under every reel, including the ones in the Reels tab. The comment button still opens the comments.	แถบ "เพิ่มความคิดเห็น" ใต้ทุกรีลส์ รวมถึงรีลส์ในแท็บรีลส์ด้วย ปุ่มความคิดเห็นจะยังคงเปิดความคิดเห็นได้ตามเดิม
 Keep the comment bar's space	เว้นพื้นที่ของแถบความคิดเห็นไว้
 Leaves an empty black band where a hidden comment bar was on reels outside the Reels tab, like the ones you open from Explore or a profile, so the reel, its buttons and the seek bar don't move down.	เว้นแถบสีดำว่างไว้ตรงจุดที่เคยมีแถบความคิดเห็นที่ถูกซ่อนในรีลส์นอกแท็บรีลส์ เช่นรีลส์ที่คุณเปิดจากสำรวจหรือโปรไฟล์ เพื่อไม่ให้รีลส์ ปุ่มต่างๆ และแถบเลื่อนเวลาเลื่อนลงไปด้านล่าง
-Adds Copy username and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	เพิ่ม "คัดลอกชื่อผู้ใช้" และ "คัดลอกประวัติ" ในเมนูบนโปรไฟล์ของผู้อื่น โดยแต่ละรายการจะคัดลอกข้อความตามที่บัญชีนั้นระบุไว้ทุกประการ
+Adds Copy username, Copy full name and Copy bio to the menu on someone's profile. Each copies the text exactly as the account has it.	เพิ่ม "คัดลอกชื่อผู้ใช้" "คัดลอกชื่อเต็ม" และ "คัดลอกประวัติ" ในเมนูบนโปรไฟล์ของผู้อื่น โดยแต่ละรายการจะคัดลอกข้อความตามที่บัญชีนั้นระบุไว้ทุกประการ
 Adds View profile picture to the menu on someone's profile. Opens their picture full screen at the largest size Instagram has, with pinch zoom and a Save button.	เพิ่ม "ดูรูปโปรไฟล์" ในเมนูบนโปรไฟล์ของผู้อื่น โดยจะเปิดรูปภาพแบบเต็มหน้าจอในขนาดใหญ่ที่สุดที่ Instagram มี พร้อมการบีบนิ้วเพื่อซูมและปุ่มบันทึก
 Bio	ประวัติ
 Bio copied	คัดลอกประวัติแล้ว
@@ -994,7 +1057,9 @@ Icons in the accent color	ไอคอนเป็นสีเน้น
 Reel buttons in the accent color	ปุ่มรีลส์เป็นสีเน้น
 The buttons beside a reel and their counts take the color you picked instead of white. Restart Instagram to see the change.	ปุ่มข้างรีลส์และตัวเลขของปุ่มจะเปลี่ยนจากสีขาวเป็นสีที่คุณเลือก โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Text in the accent color	ข้อความเป็นสีเน้น
+Gray text in the accent color	ข้อความสีเทาเป็นสีเน้น
 Names, captions and other main text take the same color as the icons. Gray text stays gray. Restart Instagram to see the change.	ชื่อ คำบรรยาย และข้อความหลักอื่นๆ จะเป็นสีเดียวกับไอคอน ข้อความสีเทายังคงเป็นสีเทา โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Gray text, like times and labels, takes a softer shade of the same color. Restart Instagram to see the change.	ข้อความสีเทา เช่น เวลาและป้ายกำกับ จะเป็นสีเดียวกันในโทนที่อ่อนลง โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 # context: Layout > Accent color switch. Saved is Instagram's own Saved page, in its label for this language.
 Filters in the accent color	ตัวกรองเป็นสีเน้น
 The filters along the top of Saved and under a search take the color you picked, and the one you're on is filled with it. Restart Instagram to see the change.	ตัวกรองด้านบนของที่บันทึกไว้และใต้การค้นหาจะเป็นสีที่คุณเลือก และตัวกรองที่ใช้อยู่จะเติมด้วยสีนั้น โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
@@ -1029,7 +1094,7 @@ Adds Download cover to the menu of a feed post with a video, and of a carousel s
 Download button on feed posts	ปุ่มดาวน์โหลดบนโพสต์ในฟีด
 Puts a download icon in the row under a post, left of Save, so one tap saves it without opening the menu. On a carousel it asks for this page or all of them. Needs Download feed videos or photos.	วางไอคอนดาวน์โหลดไว้ในแถวใต้โพสต์ ทางด้านซ้ายของ "บันทึก" เพื่อให้แตะครั้งเดียวก็บันทึกได้โดยไม่ต้องเปิดเมนู ในโพสต์แบบภาพหมุน จะมีข้อความถามว่าจะบันทึกหน้านี้หรือทุกหน้า ต้องเปิด "ดาวน์โหลดวิดีโอบนฟีด" หรือ "ดาวน์โหลดรูปภาพบนฟีด" ไว้
 Download button on reels	ปุ่มดาวน์โหลดบนรีลส์
-Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Needs Download on reels.	วางไอคอนดาวน์โหลดไว้ใต้ "บันทึก" ข้างรีลส์ เพื่อให้แตะครั้งเดียวก็บันทึกได้เหมือนกับการเลือก "ดาวน์โหลด" ในเมนู ต้องเปิด "ดาวน์โหลดในรีลส์" ไว้
+Puts a download icon under Save beside a reel, so one tap saves it the way Download in its menu does. Press and hold it to pick the reel, its cover or its sound. Needs Download on reels.	วางไอคอนดาวน์โหลดไว้ใต้ "บันทึก" ข้างรีลส์ เพื่อให้แตะครั้งเดียวก็บันทึกได้เหมือนกับการเลือก "ดาวน์โหลด" ในเมนู แตะค้างที่ไอคอนเพื่อเลือกรีลส์ ภาพหน้าปก หรือเสียง ต้องเปิด "ดาวน์โหลดในรีลส์" ไว้
 Ask what to save	ถามว่าจะบันทึกอะไร
 A tap on the download icon beside a reel lets you pick the reel, its cover or its sound, whichever it has.	การแตะที่ไอคอนดาวน์โหลดข้างรีลส์จะให้คุณเลือกได้ว่าจะบันทึกรีลส์ ภาพหน้าปก หรือเสียง แล้วแต่ว่ามีรายการใดบ้าง
 Nothing to download on this post	ไม่มีเนื้อหาให้ดาวน์โหลดในโพสต์นี้
@@ -1170,7 +1235,8 @@ This button needs Search on your tab bar.	ปุ่มนี้ต้องม�
 Turn off Hide the Search tab and restart.	ปิด "ซ่อนแท็บค้นหา" แล้วรีสตาร์ท
 Restart Instagram to bring Search back to your tab bar.	รีสตาร์ท Instagram เพื่อนำ "ค้นหา" กลับมายังแถบแท็บของคุณ
 Tab order	ลำดับแท็บ
-The tab bar keeps Instagram's order.	แถบแท็บจะคงลำดับตามเดิมของ Instagram
+# context: Tab bar section, the Tab order row's summary before any order is saved; a tap opens the Show and reorder tabs list, where Activity has a box like every tab (#971)
+Pick which tabs the bar shows, Activity included, and drag them into your own order. Right now it keeps Instagram's order.	เลือกแท็บที่จะแสดงบนแถบ รวมถึงกิจกรรม แล้วลากจัดลำดับเองได้ ตอนนี้แถบแท็บยังคงลำดับตามเดิมของ Instagram
 Tabs go in this order: %1$s. Restart Instagram to see the change.	แท็บจะเรียงตามลำดับนี้: %1$s โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Show and reorder tabs	แสดงและจัดลำดับแท็บใหม่
 Drag to move %1$s	ลากเพื่อย้าย %1$s
@@ -1261,13 +1327,16 @@ Tap a feed video to pause it	แตะวิดีโอบนฟีดเพื
 Tap the video playing in a feed to pause it in place instead of opening it in Reels, and tap it again to play it. Ads keep Instagram's own tap.	แตะวิดีโอที่กำลังเล่นอยู่ในฟีดเพื่อหยุดเล่นชั่วคราวตรงนั้นแทนที่จะเปิดในรีลส์ และแตะอีกครั้งเพื่อเล่นต่อ ทั้งนี้โฆษณาจะยังคงใช้การแตะตามเดิมของ Instagram
 Hold for 2x on feed videos	กดค้างเพื่อเล่น 2 เท่าในวิดีโอบนฟีด
 Press and hold a video in a feed to play it at 2x, and let go to go back to normal speed.	กดค้างที่วิดีโอในฟีดเพื่อเล่นด้วยความเร็ว 2 เท่า และปล่อยเพื่อกลับสู่ความเร็วปกติ
+# context: Stories > title and summary of Hold for 2x on video stories (#967), a switch that plays a held video story at 2x instead of pausing it; reuse this table's words from Hold for 2x on feed videos and Speed button on stories
+Hold for 2x on video stories	กดค้างเพื่อเล่น 2 เท่าในสตอรี่วิดีโอ
+Press and hold a video story to play it at 2x instead of pausing it. Let go and it goes back to the speed it was playing at. Photos and ads still pause.	กดค้างที่สตอรี่วิดีโอเพื่อเล่นด้วยความเร็ว 2 เท่าแทนการหยุดชั่วคราว ปล่อยแล้วจะกลับไปเล่นที่ความเร็วเดิม รูปภาพและโฆษณายังคงหยุดชั่วคราวตามปกติ
 Long press a photo to zoom	กดค้างที่รูปภาพเพื่อซูม
 Press and hold a photo in a feed to see it twice as big around your finger, and slide to look around. Let go to close it. While this is on, it takes the place of Instagram's own long press on a photo.	กดค้างที่รูปภาพในฟีดเพื่อดูรูปภาพขนาดใหญ่ขึ้นสองเท่ารอบๆ นิ้วของคุณ และเลื่อนนิ้วเพื่อดูรอบๆ ปล่อยนิ้วเพื่อปิด ขณะที่เปิดใช้การตั้งค่านี้ จะแทนที่การกดค้างที่รูปภาพตามเดิมของ Instagram
 Keep the zoom open	เปิดการซูมค้างไว้
 The zoom stays up after you let go. Drag to look around, pinch to zoom from 1x to 4x, and tap or press Back to close it.	การซูมจะยังคงเปิดอยู่หลังจากที่คุณปล่อยนิ้ว ลากเพื่อดูรอบๆ บีบหรือกางนิ้วเพื่อซูมตั้งแต่ 1 เท่าถึง 4 เท่า และแตะหรือกดปุ่มย้อนกลับเพื่อปิด
 # context: Feed settings, right under Keep the zoom open, and the toast when a post's video can't be opened in the full screen viewer. Close matches the viewer's Close button.
 Long press a post for full screen	กดโพสต์ค้างไว้เพื่อดูแบบเต็มหน้าจอ
-Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press.	กดค้างที่โพสต์ในฟีดเพื่อเปิดดูแบบเต็มหน้าจอ บีบหรือกางนิ้วที่รูปภาพเพื่อซูมและแตะเพื่อปิด สำหรับวิดีโอจะเล่นพร้อมแถบเลื่อนและปุ่ม "ปิด" ขณะที่เปิดใช้การตั้งค่านี้ จะมีความสำคัญก่อนการซูมและการกดค้างตามเดิมของ Instagram
+Press and hold a post in a feed to open it full screen. Pinch a photo to zoom and tap it to close. A video plays with a slider and a Close button. While this is on, it goes before the zoom and Instagram's own long press. With Hold for 2x on feed videos on, holding a video's left or right third plays it at 2x.	กดค้างที่โพสต์ในฟีดเพื่อเปิดดูแบบเต็มหน้าจอ บีบหรือกางนิ้วที่รูปภาพเพื่อซูมและแตะเพื่อปิด สำหรับวิดีโอจะเล่นพร้อมแถบเลื่อนและปุ่ม "ปิด" ขณะที่เปิดใช้การตั้งค่านี้ จะมีความสำคัญก่อนการซูมและการกดค้างตามเดิมของ Instagram เมื่อเปิด "กดค้างเพื่อเล่น 2 เท่าในวิดีโอบนฟีด" การกดค้างที่หนึ่งในสามด้านซ้ายหรือขวาของวิดีโอจะเล่นที่ 2 เท่า
 Couldn't play this video	ไม่สามารถเล่นวิดีโอนี้ได้
 # context: what TalkBack reads for the zoomed photo left open over the feed
 Zoomed photo	รูปภาพที่ซูม
@@ -1356,6 +1425,14 @@ Hide share counts on reels	ซ่อนจำนวนแชร์ในรี�
 Takes away the number under the Share button beside a reel. The button stays.	นำตัวเลขใต้ปุ่มแชร์ข้างรีลส์ออก ปุ่มยังอยู่
 Hide save counts on reels	ซ่อนจำนวนบันทึกในรีลส์
 Takes away the number under the Save button beside a reel. The button stays.	นำตัวเลขใต้ปุ่มบันทึกข้างรีลส์ออก ปุ่มยังอยู่
+# context: switch in HushGram settings > Reels, under Hide save counts on reels (#936). It shows how many times a reel was played, under the number of comments in the column of buttons beside the reel.
+Show view counts on reels	แสดงยอดดูในรีลส์
+# context: the summary under Show view counts on reels; the comment count is the number under the Comment button beside a reel
+Shows how many times a reel was played, under its comment count. Instagram sends that number with only some reels, so the rest show none.	แสดงจำนวนครั้งที่รีลส์ถูกเล่นใต้จำนวนความคิดเห็น Instagram ส่งตัวเลขนี้มากับรีลส์บางรายการเท่านั้น รายการอื่นจึงไม่แสดง
+# context: what a screen reader says for the view count under a reel's comments, one view; %1$s is the number
+%1$s view	ยอดดู %1$s ครั้ง
+# context: the same for any other number of views (the other plural form); %1$s is the number
+%1$s views	ยอดดู %1$s ครั้ง
 Hide the pause icon on reels	ซ่อนไอคอนหยุดชั่วคราวในรีลส์
 A paused reel shows just its frame, without the big pause icon and the sound button over it. Tap the reel to play it again.	รีลส์ที่หยุดไว้จะแสดงแค่ภาพ ไม่มีไอคอนหยุดชั่วคราวขนาดใหญ่และปุ่มเสียงทับอยู่ แตะรีลส์เพื่อเล่นต่อ
 Keep clear mode on	เปิดโหมดล้างหน้าจอค้างไว้
@@ -1445,6 +1522,10 @@ Already saved. Download again within 30 seconds for a copy.	บันทึก�
 Already saved %1$d. Download again within 30 seconds for those.	บันทึกไปแล้ว %1$d รายการ ดาวน์โหลดอีกครั้งภายใน 30 วินาทีสำหรับรายการเหล่านั้น
 Skip what's already saved	ข้ามสิ่งที่บันทึกไว้แล้ว
 Remembers what you save while it's on, so a post, carousel page, reel or story isn't saved twice. Save all skips the pages you already have. Download again within 30 seconds to save another copy. A file you deleted or moved saves again.	จดจำสิ่งที่คุณบันทึกในขณะที่เปิดใช้งานอยู่ เพื่อไม่ให้บันทึกโพสต์ หน้ารูปภาพแบบเลื่อน รีลส์ หรือสตอรี่ซ้ำซ้อน "บันทึกทั้งหมด" จะข้ามหน้าที่คุณมีอยู่แล้ว ดาวน์โหลดอีกครั้งภายใน 30 วินาทีเพื่อบันทึกสำเนาอีกชุด หากคุณลบหรือย้ายไฟล์ไปแล้ว จะสามารถบันทึกได้อีกครั้ง
+# context: Downloads > switch under Skip what's already saved; marks the Download icon beside a reel that was saved before (#792)
+Mark what you've saved	ทำเครื่องหมายสิ่งที่บันทึกแล้ว
+# context: Downloads > summary of Mark what you've saved; Skip what's already saved is the switch of that name above it, use its translation (#792)
+Puts a small green dot on the Download icon beside a reel you saved before. Needs Skip what's already saved, which keeps the list.	ใส่จุดสีเขียวเล็กๆ บนไอคอนดาวน์โหลดข้างรีลที่คุณเคยบันทึกไว้ ต้องเปิด "ข้ามสิ่งที่บันทึกไว้แล้ว" ซึ่งเป็นตัวจดจำรายการ
 Clear download history	ล้างประวัติการดาวน์โหลด
 Forgets everything Skip what's already saved remembers, for all your accounts. Your saved files stay.	ลบข้อมูลทั้งหมดที่ "ข้ามสิ่งที่บันทึกไว้แล้ว" จดจำไว้สำหรับทุกบัญชีของคุณ โดยไฟล์ที่บันทึกไว้จะยังคงอยู่
 Download history cleared.	ล้างประวัติการดาวน์โหลดแล้ว
@@ -1475,6 +1556,9 @@ Couldn't load your font. Pick it again in Layout.	โหลดแบบอัก
 Hide AI-labeled reels	ซ่อนรีลส์ที่มีป้ายกำกับ AI
 # context: the line under the Hide AI-labeled reels switch
 Leaves out reels that carry Instagram's own AI label. A reel without that label stays, even if AI made it.	ละเว้นรีลส์ที่มีป้ายกำกับ AI ของ Instagram โดยรีลส์ที่ไม่มีป้ายกำกับดังกล่าวจะยังคงอยู่ แม้ว่าจะสร้างโดย AI ก็ตาม
+# context: Reels switch Hide AI labels under names and its summary: it takes only the AI labels off the line under names on reels and posts, the rest of the line stays (#787)
+Hide AI labels under names	ซ่อนป้าย AI ใต้ชื่อ
+Takes AI info, the AI-generated profile label, Translated with AI and Meta AI credits off the line under the name on reels and posts. The song and the place stay.	นำข้อมูล AI ป้ายโปรไฟล์ที่สร้างด้วย AI ข้อความแปลด้วย AI และเครดิต Meta AI ออกจากบรรทัดใต้ชื่อบนรีลส์และโพสต์ เพลงและสถานที่ยังคงอยู่
 # context: Downloads switch under Download button on feed posts; on a carousel the icon saves every page instead of asking which
 Save every page without asking	บันทึกทุกหน้าโดยไม่ต้องถาม
 On a carousel, the download icon saves all of its pages at once instead of asking. A photo with music saves as a photo.	ในโพสต์รูปภาพแบบเลื่อน ไอคอนดาวน์โหลดจะบันทึกทุกหน้าพร้อมกันในครั้งเดียวแทนที่จะถาม รูปภาพที่มีเพลงจะบันทึกเป็นรูปภาพ
@@ -1489,6 +1573,10 @@ Words or phrases, with a comma or a new line between them. Capital letters don't
 No words yet	ยังไม่มีคำที่บล็อก
 %1$d word	%1$d คำ
 %1$d words	%1$d คำ
+# context: Reels > Blocked words as regular expressions (#883): the switch right under the Blocked words row that reads each entry of that list as a regular expression, and the line the Blocked words row adds naming the entries it matches as plain words instead (%1$s is those entries as typed, already joined into a list); keep Blocked words as that row's name above
+Blocked words as regular expressions	คำที่บล็อกแบบนิพจน์ทั่วไป
+Reads each entry in Blocked words as a regular expression, whatever the case. One that isn't valid, or could take too long to check, is matched as plain words, and Blocked words says which.	อ่านแต่ละรายการในคำที่บล็อกเป็นนิพจน์ทั่วไป โดยไม่สนตัวพิมพ์เล็กหรือใหญ่ รายการที่ไม่ถูกต้องหรืออาจใช้เวลาตรวจนานเกินไปจะจับคู่เป็นคำธรรมดา และคำที่บล็อกจะบอกว่าเป็นรายการไหน
+Matched as plain words: %1$s	จับคู่เป็นคำธรรมดา: %1$s
 # context: Reels > Show a reel's exact time: how long ago a reel was posted (#195). %1$s is a short span like 1d 2h 5m, already in this language.
 Show how long ago a reel was posted	แสดงระยะเวลาตั้งแต่โพสต์รีลส์
 Shows the days, hours and minutes since it went up on a line under the time, like 1d 2h 5m ago.	แสดงจำนวนวัน ชั่วโมง และนาทีตั้งแต่โพสต์คลิปในบรรทัดใต้เวลา เช่น 1d 2h 5m ago
@@ -1568,6 +1656,14 @@ All of them. Tap to leave some out, and Ghost mode leaves those as you set them.
 %1$s. The others stay as you set them.	%1$s รายการอื่นๆ จะยังคงเป็นไปตามที่คุณตั้งค่าไว้
 Switches Ghost mode turns	สวิตช์ที่โหมด Ghost สลับการทำงาน
 Ghost mode needs at least one switch to turn.	โหมด Ghost ต้องมีสวิตช์ให้สลับอย่างน้อยหนึ่งตัว
+# context: Ghost mode: the switch under its rows in Ads and privacy that holds likes, story replies, comments, share links and new stories and posts back while Ghost mode is on (#876). A like is the heart under a post, a reel, a story or a comment, a share link is what Copy link and sharing a post out make, and posting is sharing a new story, post or reel from Instagram's camera; the five short ones are toasts shown when a tap is held back
+Block likes, replies and posts in Ghost mode	บล็อกการกดถูกใจ การตอบกลับ และการโพสต์ในโหมด Ghost
+While Ghost mode is on, liking, commenting, replying to a story, posting a story or post and copying or sharing a link do nothing, and a message says why. Nothing is sent.	ขณะที่เปิดโหมด Ghost การกดถูกใจ การแสดงความคิดเห็น การตอบกลับสตอรี่ การโพสต์สตอรี่หรือโพสต์ และการคัดลอกหรือแชร์ลิงก์จะไม่เกิดผลใดๆ และมีข้อความบอกเหตุผล ไม่มีสิ่งใดถูกส่งออกไป
+Likes are off in Ghost mode.	การกดถูกใจปิดอยู่ในโหมด Ghost
+Replies are off in Ghost mode.	การตอบกลับปิดอยู่ในโหมด Ghost
+Comments are off in Ghost mode.	ความคิดเห็นปิดอยู่ในโหมด Ghost
+Share links are off in Ghost mode.	ลิงก์แชร์ปิดอยู่ในโหมด Ghost
+Posting is off in Ghost mode.	การโพสต์ปิดอยู่ในโหมด Ghost
 # context: Ghost mode: turning it on or off with a long press on a tab (#255). %1$s is a tab's name
 Turn Ghost mode on or off with a tab long press	เปิดหรือปิดโหมด Ghost ด้วยการกดค้างที่แท็บ
 Tab long presses keep Instagram's own action. Choose one to turn Ghost mode on or off instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดหรือปิดโหมด Ghost แทน
@@ -1665,6 +1761,8 @@ Hand-drawn Instagram	Instagram แบบวาดด้วยมือ
 Instagram's own	แบบดั้งเดิมของ Instagram
 Instagram's own. Pick another to change the icon on your home screen and in the app drawer.	แบบดั้งเดิมของ Instagram เลือกรูปแบบอื่นเพื่อเปลี่ยนไอคอนบนหน้าจอหลักและในหน้ารวมแอปของคุณ
 %1$s. It shows once you leave Instagram. If the icon is gone from your home screen, add it again from the app drawer.	%1$s ไอคอนจะแสดงขึ้นเมื่อคุณออกจาก Instagram หากไอคอนหายไปจากหน้าจอหลัก ให้เพิ่มอีกครั้งจากหน้ารวมแอป
+# context: Pick the app icon > App icon row summary, added while the phone's icon theme draws Instagram's icon whichever alias is on; Custom app icon is the row below (#951)
+Your phone's icon theme draws its own icon for Instagram, so the home screen keeps showing that one. Custom app icon still works.	ธีมไอคอนของโทรศัพท์คุณวาดไอคอนของตัวเองให้ Instagram หน้าจอหลักจึงยังแสดงไอคอนนั้นอยู่ ไอคอนแอปที่กำหนดเองยังใช้ได้
 the home screen icon you picked	ไอคอนหน้าจอหลักที่คุณเลือก
 # context: Your fonts in story text switch under Stories and the Your story fonts row and dialog under it; the fonts are .ttf or .otf files picked from the phone, shown in Instagram's story text editor after its own
 Your fonts in story text	แบบอักษรของคุณในข้อความสตอรี่
@@ -1693,6 +1791,8 @@ Date in backup file names	ใส่วันที่ในชื่อไฟล
 Add the current date and time when exporting settings. Off keeps HushGram-settings.json.	เพิ่มวันที่และเวลาปัจจุบันเมื่อส่งออกการตั้งค่า หากปิดไว้จะใช้ชื่อ HushGram-settings.json ตามเดิม
 %1$s is the post's shortcode. Stories and unknown posts leave it out. Using it also names photos.	%1$s คือชอร์ตโค้ดของโพสต์ สำหรับสตอรี่และโพสต์ที่ไม่รู้จักจะละเว้นส่วนนี้ไว้ การใช้ตัวเลือกนี้จะนำไปใช้ตั้งชื่อรูปภาพด้วยเช่นกัน
 Videos and photos use %1$s. Unknown codes are left out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนรหัสที่ไม่รู้จักจะถูกละเว้นไว้
+%1$s is the post's caption on one line, shortened to fit, and %2$s is the same without hashtags. Using either also names photos.	%1$s คือคำบรรยายของโพสต์ในบรรทัดเดียว ตัดให้สั้นพอดี และ %2$s คือคำบรรยายเดียวกันโดยไม่มีแฮชแท็ก การใช้ตัวใดตัวหนึ่งจะนำไปใช้ตั้งชื่อรูปภาพด้วย
+Videos and photos use %1$s. A post without a caption leaves it out.	วิดีโอและรูปภาพจะใช้ %1$s ส่วนโพสต์ที่ไม่มีคำบรรยายจะละเว้นไว้
 Tab bar layout	เค้าโครงแถบแท็บ
 Swipe between tabs	ปัดระหว่างแท็บ
 Classic	คลาสสิก
@@ -1714,7 +1814,7 @@ Couldn't use that folder. Saves go where they did.	ไม่สามารถ�
 Saves go to Movies and Pictures again.	การบันทึกจะกลับไปยัง Movies และ Pictures อีกครั้ง
 %1$s didn't take this save, so it went to Movies and Pictures.	%1$s ไม่ยอมรับการบันทึกนี้ ข้อมูลจึงถูกบันทึกไปยัง Movies และ Pictures แทน
 Start reels with sound	เริ่มเล่นรีลส์แบบมีเสียง
-A reel you open from the Reels tab, a profile or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	รีลส์ที่คุณเปิดจากแท็บรีลส์ จากโปรไฟล์ หรือจากโพสต์บนหน้าหลักจะเล่นแบบมีเสียง และหน้าหลักจะปิดเสียงอีกครั้งเมื่อคุณกลับไป โดยโหมดเสียงเรียกเข้าและระดับเสียงของโทรศัพท์จะยังมีผลอยู่
+A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go back. Your phone's ringer and volume still count.	รีลส์ที่คุณเปิดจากแท็บรีลส์ จากโปรไฟล์ จากแชท หรือจากโพสต์บนหน้าหลักจะเล่นแบบมีเสียง และหน้าหลักจะปิดเสียงอีกครั้งเมื่อคุณกลับไป โดยโหมดเสียงเรียกเข้าและระดับเสียงของโทรศัพท์จะยังมีผลอยู่
 Keep your place in Home	คงตำแหน่งเดิมของคุณบนหน้าหลัก
 Coming back to Instagram leaves Home on the post you were on, however long you were away. Pull down to refresh still reloads it.	เมื่อกลับมาที่ Instagram หน้าหลักจะยังคงอยู่ที่โพสต์เดิมที่คุณดูค้างไว้ ไม่ว่าคุณจะออกไปนานแค่ไหนก็ตาม โดยการดึงลงเพื่อรีเฟรชจะยังคงเป็นการโหลดใหม่เช่นเดิม
 Filter the Stories tray by verified accounts	กรองแถบสตอรี่ตามบัญชีที่ได้รับการยืนยัน
@@ -1808,7 +1908,7 @@ Previous page	หน้าก่อนหน้า
 Next page	หน้าถัดไป
 # context: Feed settings: the Page dots on a pill switch, right under Carousel arrows (#419). A pill is a small bar with round ends that holds the dots.
 Page dots on a pill	จุดบอกหน้าในแถบแคปซูล
-Moves a carousel post's page dots onto a round pill at the bottom of its photo or video, with the page you're on in blue. Hold the pill and slide left or right to move through the pages.	ย้ายจุดบอกหน้าของโพสต์ภาพหมุนไปยังแถบแคปซูลมนที่ด้านล่างของรูปภาพหรือวิดีโอ โดยแสดงหน้าที่คุณเปิดอยู่เป็นสีฟ้า กดแถบแคปซูลค้างไว้แล้วเลื่อนไปทางซ้ายหรือขวาเพื่อเปลี่ยนหน้า
+Moves a carousel post's page dots onto a round pill at the bottom of its photo or video, with the page you're on in blue, or your accent color when Accent color is on. Hold the pill and slide left or right to move through the pages.	ย้ายจุดบอกหน้าของโพสต์ภาพหมุนไปยังแถบแคปซูลมนที่ด้านล่างของรูปภาพหรือวิดีโอ โดยแสดงหน้าที่คุณเปิดอยู่เป็นสีฟ้า หรือเป็นสีเน้นเมื่อเปิดสีเน้นไว้ กดแถบแคปซูลค้างไว้แล้วเลื่อนไปทางซ้ายหรือขวาเพื่อเปลี่ยนหน้า
 # context: Feed settings: the Ambient light switch and its Glow spread and Glow speed lists (#416)
 Ambient light	แสงรอบข้าง
 Puts a soft glow in a post's own colors around its photo or video, and in the bands around a reel that doesn't fill the screen. The glow follows a video as it plays.	แสดงแสงเรืองนุ่มนวลตามโทนสีของโพสต์รอบๆ รูปภาพหรือวิดีโอ และบริเวณขอบรอบรีลส์ที่ไม่เต็มหน้าจอ โดยแสงเรืองจะเปลี่ยนตามวิดีโอขณะเล่น
@@ -1941,6 +2041,10 @@ Hide the Map bubble	ซ่อนบับเบิลแผนที่
 Takes only the Map bubble out of the row of notes. Your notes stay.	นำเฉพาะบับเบิลแผนที่ออกจากแถวโน้ต โดยโน้ตของคุณจะยังคงอยู่
 Split the notes row	แยกแถวโน้ต
 Splits the row of notes into three stacks, Instants, Notes and Stories, the layout Instagram is trying out. Restart Instagram to see the change.	แยกแถวโน้ตออกเป็นสามกลุ่ม ได้แก่ ด่วน โน้ต และสตอรี่ ตามรูปแบบที่ Instagram กำลังทดลองใช้ รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Messages: a switch under Split the notes row (#832). Primary and General are the two tabs Instagram shows professional accounts at the top of their messages. Use the names Instagram's own messages page gives them in this language.
+Primary and General tabs	แท็บหลักและทั่วไป
+# context: the summary under Primary and General tabs; Primary is the tab's name again
+Experimental. Adds the Primary and General tabs that professional accounts get to your messages. Instagram may put every chat in Primary at first. Starts off. Restart Instagram to see the change.	ทดลอง เพิ่มแท็บหลักและทั่วไปที่บัญชีมืออาชีพมีลงในข้อความของคุณ ในช่วงแรก Instagram อาจใส่ทุกแชทไว้ในหลัก เริ่มต้นปิดใช้งานอยู่ รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
 Hide Saved in the plus menu	ซ่อน "บันทึกแล้ว" ในเมนูเครื่องหมายบวก
 Takes Saved off the menu the plus button opens in a chat's message bar.	นำ "บันทึกแล้ว" ออกจากเมนูที่เปิดด้วยปุ่มเครื่องหมายบวกในแถบข้อความของแชท
 Hide AI images in the plus menu	ซ่อน "รูปภาพ AI" ในเมนูเครื่องหมายบวก
@@ -1967,6 +2071,27 @@ Glass buttons in chats	ปุ่มกระจกในแชท
 Turn it off for a plain blur with no round glass behind the buttons at the top of a chat.	ปิดเพื่อใช้เอฟเฟกต์เบลอธรรมดา โดยไม่มีกระจกทรงกลมหลังปุ่มที่ด้านบนของแชท
 Blur the chat behind a held message	เบลอแชทด้านหลังข้อความที่กดค้าง
 Hold a message and the rest of the chat blurs behind it and its reactions. Needs Android 12 or newer.	กดข้อความค้างไว้ แล้วส่วนที่เหลือของแชทจะเบลออยู่ด้านหลังข้อความนั้นและรีแอคชัน ต้องใช้ Android 12 ขึ้นไป
+# context: Messages switch Chat background and its rows: a picture, GIF or short video behind a chat's messages for every chat or for the chat opened last, the list that removes one, and their toasts (#949)
+Chat background	พื้นหลังแชท
+Shows a picture, GIF or short video of your own behind a chat's messages. A video plays muted. Pick one below for every chat, or one for a single chat. It stays on your phone.	แสดงรูปภาพ GIF หรือวิดีโอสั้นของคุณเองไว้ด้านหลังข้อความในแชท วิดีโอจะเล่นแบบไม่มีเสียง เลือกด้านล่างหนึ่งไฟล์สำหรับทุกแชท หรือหนึ่งไฟล์สำหรับแชทเดียว ไฟล์จะอยู่ในโทรศัพท์ของคุณเท่านั้น
+Picture for every chat	รูปภาพสำหรับทุกแชท
+Picture for the chat you opened last	รูปภาพสำหรับแชทที่คุณเปิดล่าสุด
+Remove a chat background	ลบพื้นหลังแชท
+Pick the one to take off. A chat with its own picture goes back to the one for every chat.	เลือกรูปที่จะลบ แชทที่มีรูปของตัวเองจะกลับไปใช้รูปสำหรับทุกแชท
+Turn on Chat background to use this choice.	เปิดใช้งานพื้นหลังแชทเพื่อใช้ตัวเลือกนี้
+Pick a picture, GIF or short video from your phone to show behind the messages in every chat.	เลือกรูปภาพ GIF หรือวิดีโอสั้นจากโทรศัพท์ของคุณเพื่อแสดงไว้ด้านหลังข้อความในทุกแชท
+%1$s shows behind the messages in every chat. Tap to pick another.	%1$s แสดงอยู่ด้านหลังข้อความในทุกแชท แตะเพื่อเลือกรูปอื่น
+Open a chat in Instagram, then come back here to give it a picture of its own.	เปิดแชทใน Instagram แล้วกลับมาที่นี่เพื่อให้แชทนั้นมีรูปของตัวเอง
+%1$s has a picture of its own. Tap to pick another.	%1$s มีรูปของตัวเองแล้ว แตะเพื่อเลือกรูปอื่น
+Pick a picture, GIF or short video just for %1$s. It shows there in place of the one for every chat.	เลือกรูปภาพ GIF หรือวิดีโอสั้นสำหรับ %1$s เท่านั้น ไฟล์นี้จะแสดงในแชทนั้นแทนไฟล์สำหรับทุกแชท
+Chat background set.	ตั้งค่าพื้นหลังแชทแล้ว
+%1$s has its own background now.	ตอนนี้ %1$s มีพื้นหลังของตัวเองแล้ว
+Every chat	ทุกแชท
+No chat has a background picture.	ไม่มีแชทใดที่มีรูปพื้นหลัง
+Chat background removed.	ลบพื้นหลังแชทแล้ว
+# context: Liquid glass section, a switch under Glass top bar in chats that puts a soft shadow behind the chat header's name and the line under it (username or status), then its summary (#966)
+Shadow behind a chat's name	เงาหลังชื่อแชท
+Puts a soft shadow behind the name at the top of a chat and the line under it, so they stay easy to read over messages passing under the glass.	ใส่เงาจางๆ หลังชื่อที่ด้านบนของแชทและบรรทัดใต้ชื่อ เพื่อให้อ่านง่ายเมื่อข้อความเลื่อนผ่านใต้กระจก
 # context: Reels switch Hide reels with few views, its summary, the Minimum views row, its dialog message and the row's summary, then the Minimum likes row, its dialog message, its summary and its summary at 0; %1$s is a number with thousands separators (#444)
 Hide reels with few views	ซ่อนรีลส์ที่มียอดดูน้อย
 Leaves out reels in the Reels tab outside the numbers below. Reels from accounts you follow, reels sent to you and reels that don't show a number still play.	ละเว้นรีลส์ในแท็บรีลส์ที่อยู่นอกจำนวนด้านล่างนี้ โดยรีลส์จากบัญชีที่คุณติดตาม รีลส์ที่ส่งถึงคุณ และรีลส์ที่ไม่แสดงจำนวนจะยังคงเล่นตามปกติ
@@ -2062,6 +2187,10 @@ Black settings page	หน้าการตั้งค่าสีดำ
 Black rows and dialogs, with HushGram's name at the top.	แถวและกล่องโต้ตอบสีดำ พร้อมชื่อ HushGram ที่ด้านบน
 Light settings page	หน้าการตั้งค่าสีสว่าง
 White rows and dialogs, with HushGram's name at the top. Takes the place of Black settings page while it's on.	แถวและกล่องโต้ตอบสีขาว พร้อมชื่อ HushGram ที่ด้านบน ใช้แทนหน้าการตั้งค่าสีดำขณะที่เปิดอยู่
+# context: Settings entry page, under Light settings page; HushGram's settings page turns white or dark as Instagram's own dark mode is (#930)
+Settings page follows dark mode	หน้าการตั้งค่าตามโหมดมืด
+# context: summary of Settings page follows dark mode; Light settings page is the switch right above it, same words as that key (#930)
+White while Instagram is light and dark while it's dark. Takes the place of Light settings page while it's on.	เป็นสีขาวเมื่อ Instagram เป็นโหมดสว่าง และเป็นสีเข้มเมื่อเป็นโหมดมืด ใช้แทนหน้าการตั้งค่าสีสว่างขณะที่เปิดอยู่
 Mark as read	ทำเครื่องหมายว่าอ่านแล้ว
 Nothing to mark as read	ไม่มีรายการที่จะทำเครื่องหมายว่าอ่านแล้ว
 Mark as read button in chats	ปุ่มทำเครื่องหมายว่าอ่านแล้วในแชท
@@ -2070,8 +2199,8 @@ A check mark shows at the top of a chat while it hasn't told the other person yo
 Choose Seen in each chat	เลือกสถานะอ่านแล้วในแต่ละแชท
 An eye at the top of each chat holds or sends Seen in that chat alone, whatever Read messages without the seen receipt says. Changing it doesn't send anything by itself.	ไอคอนรูปดวงตาที่ด้านบนของแต่ละแชทจะระงับหรือส่งสถานะ "อ่านแล้ว" ในแชทนั้นโดยเฉพาะ ไม่ว่าการตั้งค่า "อ่านข้อความโดยไม่ส่งการตอบรับว่าอ่านแล้ว" จะตั้งไว้อย่างไร การเปลี่ยนตัวเลือกนี้จะไม่ส่งสิ่งใดโดยอัตโนมัติ
 Use the HushGram setting	ใช้การตั้งค่าของ HushGram
-Hold Seen in this chat	ระงับสถานะอ่านแล้วในแชทนี้
-Send Seen in this chat	ส่งสถานะอ่านแล้วในแชทนี้
+Always hold Seen in this chat	ระงับสถานะอ่านแล้วในแชทนี้เสมอ
+Always send Seen in this chat	ส่งสถานะอ่านแล้วในแชทนี้เสมอ
 Seen held in this chat	ระงับสถานะอ่านแล้วในแชทนี้แล้ว
 Seen goes out in this chat	ส่งสถานะอ่านแล้วในแชทนี้แล้ว
 This chat uses the setting	แชทนี้ใช้การตั้งค่าส่วนกลาง
@@ -2094,6 +2223,7 @@ Pause a reel and Burn-in guard brings the buttons back to full brightness until 
 Grow the heart	ขยายขนาดหัวใจ
 Double tap the same post again within a second and a half and the heart pops up bigger, up to nearly twice its size. A pause and it starts small again.	แตะสองครั้งที่โพสต์เดิมอีกครั้งภายในหนึ่งวินาทีครึ่ง รูปหัวใจจะปรากฏขึ้นโดยมีขนาดใหญ่ขึ้นเกือบสองเท่า หากหยุดเว้นช่วง ขนาดจะกลับมาเริ่มต้นที่ขนาดเล็กอีกครั้ง
 Instagram in pink	Instagram ในโทนสีชมพู
+Instagram in glass	Instagram แบบกระจก
 # context: Stories settings: a speed button in a video story's header, cycling 1x, 1.5x and 2x (#469)
 Speed button on stories	ปุ่มความเร็วในสตอรี่
 Puts a speed button at the top of a video story, beside the three dots. Tap it for 1.5x, again for 2x and once more for 1x. Later video stories keep the speed until you change it or restart Instagram. Ads play at normal speed.	เพิ่มปุ่มความเร็วที่ด้านบนของสตอรี่วิดีโอ ข้างจุดสามจุด แตะเพื่อเลือก 1.5x แตะอีกครั้งเพื่อเลือก 2x และแตะอีกครั้งสำหรับ 1x สตอรี่วิดีโอถัดไปจะคงความเร็วนี้ไว้จนกว่าคุณจะเปลี่ยนหรือรีสตาร์ท Instagram ส่วนโฆษณาจะเล่นที่ความเร็วปกติ
@@ -2124,9 +2254,11 @@ Solid	ทึบแสง
 See-through	โปร่งแสง
 # context: a look for the page-dots pill and the seek bars: blurs what's under it
 Frosted glass	กระจกฝ้า
+Dots only	เฉพาะจุด
 A light pill with dark dots, as it's always been.	แถบแคปซูลสีสว่างพร้อมจุดสีเข้มตามรูปแบบเดิม
 A see-through dark pill with white dots, so more of the photo shows.	แถบแคปซูลสีเข้มแบบโปร่งแสงพร้อมจุดสีขาว เพื่อให้เห็นรูปภาพได้มากขึ้น
 A frosted glass pill that blurs the photo under it. Before Android 12 it's see-through instead.	แถบแคปซูลแบบกระจกฝ้าที่เบลอรูปภาพด้านล่าง สำหรับเวอร์ชันก่อน Android 12 จะแสดงเป็นแบบโปร่งแสงแทน
+Just the white dots with no pill behind them. A soft shadow keeps them clear on a bright photo.	แสดงเฉพาะจุดสีขาวโดยไม่มีแถบแคปซูลด้านหลัง เงาจาง ๆ ช่วยให้มองเห็นได้ชัดบนรูปภาพสีสว่าง
 Turn on Page dots on a pill to use this choice.	เปิด "จุดบอกหน้าในแถบแคปซูล" เพื่อใช้ตัวเลือกนี้
 Turn on Seek bar on feed videos or its button to use this choice.	เปิด "แถบเลื่อนเวลาในวิดีโอฟีด" หรือปุ่มของฟีเจอร์นี้เพื่อใช้ตัวเลือกนี้
 Turn on Seek bar on stories to use this choice.	เปิด "แถบเลื่อนเวลาในสตอรี่" เพื่อใช้ตัวเลือกนี้
@@ -2142,6 +2274,8 @@ Takes the little round pictures off posts and reels that show a friend liked, co
 # context: a switch for foldable phones and tablets. Instagram normally moves its tab bar to a rail down the side on a wide screen; this keeps the narrow phone layout instead.
 Phone layout on big screens	เลย์เอาต์แบบโทรศัพท์บนหน้าจอขนาดใหญ่
 On a foldable or tablet, Instagram keeps its phone layout across the whole screen, with the tab bar at the bottom instead of down the side. Restart Instagram to see the change.	บนโทรศัพท์พับได้หรือแท็บเล็ต Instagram จะยังคงใช้เลย์เอาต์แบบโทรศัพท์ทั่วทั้งหน้าจอ โดยแถบแท็บจะอยู่ด้านล่างแทนที่จะอยู่ด้านข้าง รีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+See-through status bar	แถบสถานะแบบโปร่งแสง
+Home's posts scroll up behind the clock instead of stopping under a strip. Home's top bar stays below the clock, and other pages look as they always do.	โพสต์ในหน้าหลักจะเลื่อนขึ้นไปถึงด้านหลังนาฬิกา แทนที่จะหยุดอยู่ใต้แถบ แถบด้านบนของหน้าหลักยังอยู่ใต้นาฬิกา และหน้าอื่นๆ ยังดูเหมือนเดิม
 # context: a switch on the Messages page. It adds a Preview row to the menu a long press on a chat in the inbox opens; Preview shows the chat's newest messages in a box without opening the chat, so no seen receipt goes out. "Seen" is Instagram's own read receipt label in a chat.
 Preview chats	ดูตัวอย่างแชท
 Long press a chat in your messages and tap Preview to read its newest messages without opening it, so nobody sees Seen. You can reply from there too.	กดค้างที่แชทในกล่องข้อความของคุณแล้วแตะ "ดูตัวอย่าง" เพื่ออ่านข้อความล่าสุดโดยไม่ต้องเปิดแชท ทำให้ไม่มีใครเห็นสถานะ "อ่านแล้ว" และคุณยังสามารถตอบกลับจากตรงนั้นได้อีกด้วย
@@ -2167,6 +2301,9 @@ Attachment	ไฟล์แนบ
 Send	ส่ง
 Dim stories too	หรี่แสงสตอรี่ด้วย
 Burn-in guard also fades the top and bottom of a story while you watch without touching, the eye button too. Any tap brings them back.	การป้องกันหน้าจอเบิร์นอินจะหรี่แถบด้านบนและด้านล่างของสตอรี่ลงด้วยเมื่อคุณดูโดยไม่แตะหน้าจอ รวมถึงปุ่มรูปดวงตา แตะที่ใดก็ได้เพื่อนำปุ่มเหล่านั้นกลับมา
+# context: Reels settings: a switch after Dim stories too. While Burn-in guard has faded a reel's buttons, the heart a double tap plays (or the user's own picture set under Change the like animation) stays just as faded instead of showing at full brightness (#937). Burn-in guard is HushGram's switch of that name
+Dim the like animation too	หรี่แสงภาพเคลื่อนไหวการกดถูกใจด้วย
+While Burn-in guard has the buttons faded, a double tap's heart, or your picture in its place, plays just as faded instead of at full brightness.	ขณะที่ระบบป้องกันจอเบิร์นทำให้ปุ่มจางลง หัวใจจากการแตะสองครั้ง หรือรูปภาพของคุณที่แทนที่หัวใจ จะแสดงจางเท่ากันแทนที่จะสว่างเต็มที่
 # context: Reels settings: a switch for a speed icon beside each reel that opens a list of speeds, after Copy text button on reels (#480). Keep the reel speed is HushGram's switch of that name
 Speed button on reels	ปุ่มความเร็วในรีลส์
 Puts a speed icon beside a reel. Tap it to pick a speed from 0.5x to 3x. With Keep the reel speed on, the next reels play at it too.	แสดงไอคอนความเร็วข้างรีลส์ แตะเพื่อเลือกความเร็วตั้งแต่ 0.5x ถึง 3x หากเปิด "คงความเร็วของรีลส์ไว้" รีลส์ถัดไปก็จะเล่นด้วยความเร็วนี้เช่นกัน
@@ -2346,6 +2483,9 @@ Photo and carousel reels go in Instagram's small window for reels too. A carouse
 # context: a switch on the Playback page under Picture in picture for reels; Android's own name for picture in picture, and it keeps moving on to the next stories inside the small window
 Picture in picture for stories	การแสดงภาพซ้อนภาพสำหรับสตอรี่
 Leaving Instagram while a story plays shrinks it into a small window over your other apps, where it keeps going through the stories.	การออกจาก Instagram ขณะที่สตอรี่กำลังเล่นจะย่อขนาดเป็นหน้าต่างขนาดเล็กทับบนแอปอื่นๆ ของคุณ และเล่นสตอรี่ต่อไปเรื่อยๆ ในหน้าต่างนั้น
+# context: Playback settings switch under Picture in picture for stories (#497)
+Keep the window playing with the screen off	เล่นต่อในหน้าต่างเมื่อปิดหน้าจอ
+A reel or story playing in its small window keeps going when you turn the screen off. A notification lets you pause or stop it.	รีลส์หรือสตอรี่ที่เล่นอยู่ในหน้าต่างเล็กจะเล่นต่อไปเมื่อคุณปิดหน้าจอ โดยการแจ้งเตือนจะช่วยให้คุณหยุดชั่วคราวหรือหยุดเล่นได้
 # context: a switch on the Profiles page under Mark who doesn't follow you back; it means the mark goes on each profile picture of your own Following list
 Show it on the profile picture	แสดงบนรูปโปรไฟล์
 Puts a green check on the picture of each account that follows you back and a red cross on each one that doesn't, instead of the words.	แสดงเครื่องหมายถูกสีเขียวบนรูปภาพของแต่ละบัญชีที่ติดตามคุณกลับ และเครื่องหมายกากบาทสีแดงบนแต่ละบัญชีที่ไม่ติดตามกลับ แทนการใช้ข้อความ
@@ -2359,6 +2499,8 @@ Break length	ระยะเวลาพัก
 %1$d minutes	%1$d นาที
 Stop background feed refresh	หยุดการรีเฟรชฟีดในพื้นหลัง
 About every half hour, Instagram wakes your phone to download your feed ahead of time. This stops that. The feed loads when you open the app instead, and messages and notifications still arrive.	ประมาณทุกครึ่งชั่วโมง Instagram จะปลุกโทรศัพท์ของคุณเพื่อดาวน์โหลดฟีดล่วงหน้า ตัวเลือกนี้จะหยุดการทำงานดังกล่าว ฟีดจะโหลดเมื่อคุณเปิดแอปแทน และข้อความกับการแจ้งเตือนยังคงเข้ามาตามปกติ
+Stop background photo scans	หยุดการสแกนรูปภาพในพื้นหลัง
+About 10 minutes after you leave Instagram, it scans the photos on your phone for its camera roll suggestions. This stops that. Picking photos to post works as before.	ประมาณ 10 นาทีหลังจากคุณออกจาก Instagram แอปจะสแกนรูปภาพในโทรศัพท์ของคุณเพื่อใช้แนะนำจากม้วนฟิล์ม ตัวเลือกนี้จะหยุดการทำงานนั้น การเลือกรูปภาพเพื่อโพสต์ยังทำงานเหมือนเดิม
 Let Instagram close after account checks	ให้ Instagram ปิดได้หลังการตรวจสอบบัญชี
 When your phone checks its accounts, as it does at startup and when an account changes, Instagram never answers. Android then keeps it running for up to 15 minutes, even after you swipe it away. This answers right away so Instagram can close. Your login is unaffected.	เมื่อโทรศัพท์ตรวจสอบบัญชีต่างๆ เช่น ตอนเปิดเครื่องและเมื่อบัญชีมีการเปลี่ยนแปลง Instagram จะไม่ตอบกลับเลย Android จึงให้แอปทำงานต่อได้นานถึง 15 นาที แม้คุณจะปัดปิดไปแล้ว ตัวเลือกนี้จะตอบกลับทันทีเพื่อให้ Instagram ปิดได้ การเข้าสู่ระบบของคุณไม่ได้รับผลกระทบ
 The pill's rim bends what's behind it like real glass, so what passes under the edge shows upside down. Android 13 and newer. Restart Instagram after changing it.	ขอบแถบเม็ดยาจะหักเหสิ่งที่อยู่ด้านหลังเหมือนกระจกจริง สิ่งที่ผ่านใต้ขอบจึงแสดงกลับหัว ใช้ได้ใน Android 13 ขึ้นไป รีสตาร์ท Instagram หลังจากเปลี่ยนค่านี้
@@ -2605,13 +2747,17 @@ Removed @%s from the list	ลบ @%s ออกจากรายการแล�
 # context: switch in HushGram settings > Reels; a reel link opened from outside Instagram plays the linked reel first instead of a reel Instagram kept on the phone (#606)
 Open reel links on that reel	เปิดลิงก์รีลส์ที่รีลส์นั้น
 A reel link opens on the reel it points to. Instagram doesn't play another reel it kept on your phone while that one loads.	ลิงก์รีลส์จะเปิดรีลส์ที่ลิงก์ชี้ไป Instagram จะไม่เล่นรีลส์อื่นที่เก็บไว้ในโทรศัพท์ของคุณระหว่างที่รีลส์นั้นกำลังโหลด
+# context: switch in HushGram settings > Reels, right under Open reel links on that reel (#935). A reel link someone shared carries who sent it, and Instagram shows a card with their name and a Follow button over the reel. This hides that card.
+Hide who shared a link	ซ่อนผู้ที่แชร์ลิงก์
+# context: the summary under Hide who shared a link; Follow is the name of Instagram's own button in this language
+A reel someone sent you as a link opens without the card naming them with a Follow button. Instagram isn't asked who shared it.	รีลส์ที่มีคนส่งให้คุณเป็นลิงก์จะเปิดโดยไม่มีการ์ดที่แสดงชื่อของเขาพร้อมปุ่มติดตาม Instagram จะไม่ถูกถามว่าใครแชร์
 # context: switch in HushGram settings > Reels; Instagram keeps the screen on the whole time its Reels viewer is open, and this lets a paused reel follow the phone's own screen timeout (#777)
 Let the screen sleep when a reel stops	ให้หน้าจอดับเมื่อรีลส์หยุด
 Instagram keeps the screen on while Reels is open. With this on, a paused reel lets your phone's screen timeout run, and a playing one keeps it on.	Instagram เปิดหน้าจอค้างไว้ตลอดที่ Reels เปิดอยู่ เมื่อเปิดตัวเลือกนี้ รีลส์ที่หยุดชั่วคราวจะปล่อยให้การปิดหน้าจออัตโนมัติของโทรศัพท์ทำงาน และรีลส์ที่กำลังเล่นจะเปิดหน้าจอค้างไว้
 # context: Stories settings: moves the story speed button into a video story's three-dot menu as a Playback speed row (#621)
 Speed in the story menu	ความเร็วในเมนูสตอรี่
 # context: Summary of Speed in the story menu; Playback speed is the row's own label (#621)
-Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x, and keeps the speed button off the story. Later video stories keep the speed you pick until you change it or restart Instagram.	เพิ่ม "ความเร็วในการเล่น" ลงในเมนูที่เปิดจากจุดสามจุดของสตอรี่วิดีโอ โดยมี 1x, 1.5x และ 2x เหมือนเดิม และนำปุ่มความเร็วออกจากสตอรี่ สตอรี่วิดีโอถัดไปจะคงความเร็วที่คุณเลือกไว้จนกว่าคุณจะเปลี่ยนหรือรีสตาร์ท Instagram
+Adds Playback speed to the menu a video story's three dots open, with the same 1x, 1.5x and 2x. Later video stories keep the speed you pick until you change it or restart Instagram.	เพิ่ม "ความเร็วในการเล่น" ลงในเมนูที่เปิดจากจุดสามจุดของสตอรี่วิดีโอ โดยมี 1x, 1.5x และ 2x เหมือนเดิม สตอรี่วิดีโอถัดไปจะคงความเร็วที่คุณเลือกไว้จนกว่าคุณจะเปลี่ยนหรือรีสตาร์ท Instagram
 # context: Reels settings: hides the Create (+) button only on reels opened from Saved or a saved collection (#620)
 Hide the Create button on saved reels	ซ่อนปุ่มสร้างในรีลส์ที่บันทึกไว้
 # context: Summary of Hide the Create button on saved reels; Saved is Instagram's own Saved page (#620)
@@ -2639,10 +2785,25 @@ Time on each post	เวลาในแต่ละโพสต์
 Hide posts when you block someone	ซ่อนโพสต์เมื่อคุณบล็อกใครสักคน
 # context: Summary of Hide posts when you block someone, a Feed switch (#861)
 When you block someone, their posts in Home go away right away instead of after you refresh it.	เมื่อคุณบล็อกใครสักคน โพสต์ของเขาในหน้าหลักจะหายไปทันทีโดยไม่ต้องรีเฟรชก่อน
+# context: Feed > title and summary of Skip the message after you block someone (#888), the switch that keeps the confirmation Instagram shows at the bottom of the screen after a block from showing; the block itself still happens
+Skip the message after you block someone	ข้ามข้อความหลังจากบล็อกใครสักคน
+The message Instagram shows at the bottom of the screen once you block someone doesn't show. The block goes through as always.	ข้อความที่ Instagram แสดงที่ด้านล่างของหน้าจอเมื่อคุณบล็อกใครสักคนจะไม่ปรากฏ การบล็อกยังคงทำงานตามปกติ
 # context: Reels settings: switch that lets a tap on the reel shown above an open comments sheet pause or play it, and a hold play it at 2x, without closing the comments (#665)
 Control the reel above comments	ควบคุมรีลส์เหนือความคิดเห็น
 # context: Summary of Control the reel above comments (#665)
 With a reel's comments open, tap the reel above them to pause or play it, or hold it to play at 2x. The comments stay open.	ขณะเปิดความคิดเห็นของรีลส์ แตะรีลส์ด้านบนเพื่อหยุดชั่วคราวหรือเล่น หรือกดค้างไว้เพื่อเล่นที่ 2x ความคิดเห็นจะยังเปิดอยู่
+# context: Reels settings, under Control the reel above comments; moves Instagram's round sound (mute) button from the top of the comments sheet onto the reel above it (#928)
+Put the sound button on the reel	วางปุ่มเสียงไว้บนรีลส์
+# context: Reels settings > summary of Put the sound button on the reel; feed videos are the videos in the home feed, which show the sound button in their bottom right corner (#928)
+With a reel's comments open, the sound button sits in the reel's bottom right corner, like on feed videos, instead of on top of the comments.	ขณะเปิดความคิดเห็นของรีลส์ ปุ่มเสียงจะอยู่ที่มุมขวาล่างของรีลส์ เหมือนวิดีโอบนฟีด แทนที่จะอยู่บนความคิดเห็น
+# context: Reels settings, under Put the sound button on the reel; with a wide (landscape) reel's comments open, moves the comments sheet up so it starts right at the bottom of the video (#928)
+Move comments up to the reel	เลื่อนความคิดเห็นขึ้นไปชิดรีลส์
+# context: Reels settings > summary of Move comments up to the reel; a landscape reel is a wide video, which leaves empty space between it and the comments (#928)
+With comments open on a landscape reel, the comments move up to meet the video, leaving no gap between them.	ขณะเปิดความคิดเห็นของรีลส์แนวนอน ความคิดเห็นจะเลื่อนขึ้นไปชิดวิดีโอ โดยไม่มีช่องว่างคั่น
+# context: Reels settings, under Move comments up to the reel; makes a reel's Likes and plays list, Share sheet and More (three dots) menu open at partial height with the reel still playing above them, the way its comments open (#939)
+Keep the reel above other sheets	คงรีลส์ไว้เหนือแผงอื่นๆ
+# context: Reels settings > summary of Keep the reel above other sheets; Likes and plays is the list a tap on a reel's like count opens, Share is the paper plane button, the More menu is the three dots button (#939)
+Likes and plays, Share and the More menu open part way up on a reel, like its comments, with the reel still playing above them.	การถูกใจและการเล่น แชร์ และเมนูเพิ่มเติมจะเปิดขึ้นมาเพียงบางส่วนบนรีลส์ เหมือนความคิดเห็น โดยรีลส์ยังคงเล่นอยู่ด้านบน
 # context: Reels settings: switch that keeps Instagram's "Locked at 2x speed" toast, and the one it shows when the lock ends, off a reel; the lock itself still works (#702, #552)
 Hide the speed lock message	ซ่อนข้อความล็อกความเร็ว
 # context: Summary of Hide the speed lock message (#702)
@@ -2651,7 +2812,7 @@ Remove hidden data from saved photos	ลบข้อมูลที่ซ่อ�
 Takes Meta's FBMD tracking tag out of each photo you save, along with any camera, place and time details. The picture and its colors stay the same. With Add the source on, the source still goes in afterward. JPEG photos only.	นำแท็กติดตาม FBMD ของ Meta ออกจากรูปภาพทุกรูปที่คุณบันทึก รวมถึงข้อมูลกล้อง สถานที่ และเวลา ภาพและสีของภาพจะเหมือนเดิม เมื่อเปิด "เพิ่มแหล่งที่มาลงในรูปภาพและวิดีโอที่บันทึก" แหล่งที่มาจะยังถูกเขียนลงไปหลังจากนั้น เฉพาะรูปภาพ JPEG เท่านั้น
 Ask for VP9 instead of AV1	ขอ VP9 แทน AV1
 # context: summary under Ask for VP9 instead of AV1 in HushGram settings > Downloads; Convert to keep the full size is the switch of that name a few rows up (#546)
-Tells Instagram your phone has no AV1 decoder, which takes a restart. A post or reel that still comes as AV1 is saved as VP9 from Instagram's website when it offers one. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	บอก Instagram ว่าโทรศัพท์ของคุณไม่มีตัวถอดรหัส AV1 ซึ่งต้องรีสตาร์ท โพสต์หรือรีลส์ที่ยังมาเป็น AV1 จะบันทึกเป็น VP9 จากเว็บไซต์ Instagram เมื่อมีให้ สตอรี่อาจยังเป็น AV1 และแปลงไฟล์เพื่อคงขนาดเต็มไว้จะเปลี่ยนเป็น H.264
+Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	บอก Instagram ว่าโทรศัพท์ของคุณไม่มีตัวถอดรหัส AV1 ซึ่งต้องรีสตาร์ท โพสต์หรือรีลส์สาธารณะจะบันทึกจากเว็บไซต์ Instagram เมื่อสำเนาบนเว็บเป็น VP9 ขณะที่แอปมีแค่ AV1 หรือคมชัดกว่าหรือลื่นกว่า สูงสุด 1440p ที่ 60 fps สตอรี่อาจยังเป็น AV1 และแปลงไฟล์เพื่อคงขนาดเต็มไว้จะเปลี่ยนเป็น H.264
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	ลูกศรสองอันจะกะพริบที่ด้านที่คุณแตะสองครั้ง พร้อมจำนวนวินาทีที่ข้ามอยู่ด้านล่าง
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
@@ -2686,6 +2847,10 @@ Puts the time in the corner under the tags button instead of the middle of the b
 Time in the top corner	เวลาที่มุมบน
 # context: Summary of Time in the top corner (#788)
 Puts the time in the top corner of the video instead of over the bar, just below anything Instagram shows there, like its countdown.	แสดงเวลาที่มุมบนของวิดีโอแทนบนแถบ ใต้สิ่งที่ Instagram แสดงตรงนั้นพอดี เช่น ตัวนับถอยหลัง
+# context: Feed settings: a switch that hides the time left Instagram counts down in a feed video's top corner (#788)
+Hide Instagram's countdown	ซ่อนการนับถอยหลังของ Instagram
+# context: Summary of Hide Instagram's countdown (#788)
+Hides the time left Instagram counts down in the top corner of feed videos, so a video with the time on its seek bar doesn't show it twice.	ซ่อนเวลาที่เหลือที่ Instagram นับถอยหลังไว้ที่มุมบนของวิดีโอในฟีด เพื่อไม่ให้วิดีโอที่มีเวลาบนแถบเลื่อนเวลาแสดงเวลาซ้ำสองครั้ง
 # context: Feed settings: a switch under Tap a feed video to pause it that keeps any tap on a feed video from opening Reels (#706)
 Taps on feed videos stay in the feed	แตะวิดีโอในฟีดแล้วยังอยู่ในฟีด
 # context: Summary of Taps on feed videos stay in the feed; Tap a feed video to pause it is the switch above it, use its translation (#706)
@@ -2694,6 +2859,16 @@ A tap on a feed video, or on the screen it shows when it ends, no longer opens i
 Only the middle pauses it	หยุดชั่วคราวเฉพาะตรงกลาง
 # context: Summary of Only the middle pauses it; Taps on feed videos stay in the feed is another switch, use its translation (#706)
 Only a tap in the middle of the video, where Instagram puts its play button, pauses or plays it. A tap anywhere else opens it in Reels, unless Taps on feed videos stay in the feed is on.	แตะตรงกลางวิดีโอ ซึ่งเป็นที่ที่ Instagram วางปุ่มเล่นไว้ เท่านั้นที่จะหยุดชั่วคราวหรือเล่นต่อ แตะที่อื่นจะเปิดวิดีโอใน Reels เว้นแต่จะเปิด แตะวิดีโอในฟีดแล้วยังอยู่ในฟีด ไว้
+# context: Feed settings: under Tap a feed video to pause it, a tap shows a pause button while the video keeps playing (#706)
+Show the pause button first	แสดงปุ่มหยุดชั่วคราวก่อน
+# context: Summary of Show the pause button first (#706)
+A tap on the playing video shows a pause button and the video keeps playing. Tap the button to pause it. A tap anywhere else while it shows opens the video in Reels, unless Taps on feed videos stay in the feed is on.	แตะวิดีโอที่กำลังเล่นจะแสดงปุ่มหยุดชั่วคราว และวิดีโอยังเล่นต่อ แตะปุ่มเพื่อหยุดชั่วคราว แตะที่อื่นขณะที่ปุ่มแสดงอยู่จะเปิดวิดีโอใน Reels เว้นแต่จะเปิด แตะวิดีโอในฟีดแล้วยังอยู่ในฟีด ไว้
+# context: Reels settings: summary of Show the pause button first, a tap on a reel shows a pause button while it keeps playing; A tap on a reel is another row and Mute one of its choices, use their translations (#706)
+A tap on a playing reel shows a pause button and the reel keeps playing. Tap the button to pause it. A tap anywhere else while it shows takes it away. With A tap on a reel set to Mute, a tap mutes instead.	การแตะรีลส์ที่กำลังเล่นจะแสดงปุ่มหยุดชั่วคราวและรีลส์จะเล่นต่อ แตะปุ่มเพื่อหยุดชั่วคราว การแตะที่อื่นขณะที่ปุ่มแสดงอยู่จะซ่อนปุ่ม หากตั้ง การแตะที่รีลส์ เป็น ปิดเสียง การแตะจะปิดเสียงแทน
+# context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
+Floating buttons on a long press	ปุ่มลอยเมื่อกดค้าง
+# context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
+A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	การกดค้างที่รีลส์จะแสดงปุ่มกลมรอบนิ้วของคุณแทนเมนูของ Instagram แตะปุ่มเพื่อใช้งาน แตะที่อื่นหรือกดย้อนกลับเพื่อปิดปุ่ม เมนูที่มีมากกว่าที่ปุ่มแสดงได้จะเปิดเหมือนเดิม
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	รายงาน
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -2801,7 +2976,7 @@ Biggest: %1$s.	ใหญ่ที่สุด: %1$s
 HushGram's own files take up %1$s.	ไฟล์ของ HushGram เองใช้พื้นที่ %1$s
 # context: Tab bar: switch under Keep the pill full size, for the liquid look's bubble under a held finger (#705)
 Glass lens under your finger	เลนส์แก้วใต้นิ้วของคุณ
-Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	แตะนิ้วค้างไว้บนฟองของแถบแคปซูลแบบแก้วเหลว หรือเลื่อนไปตามแท็บ แล้วฟองจะขยายและหักเหสิ่งที่อยู่ด้านหลังแรงขึ้น เหมือนแก้วใต้ปลายนิ้ว และจะกลับเป็นปกติเมื่อคุณปล่อยนิ้ว การหักเหต้องเปิดเบลอด้านหลังแถบแท็บและใช้ Android 13 ขึ้นไป รีสตาร์ท Instagram หลังจากเปลี่ยนแปลงการตั้งค่า
+Hold a finger on the liquid pill's bubble, or slide it across the tabs, and the bubble swells and bends what's behind it harder, like glass under a fingertip. It eases back when you let go. Tapping another tab swells it on the way there too. The bend needs Blur behind the tab bar and Android 13 or newer. Restart Instagram after changing it.	แตะนิ้วค้างไว้บนฟองของแถบแคปซูลแบบแก้วเหลว หรือเลื่อนไปตามแท็บ แล้วฟองจะขยายและหักเหสิ่งที่อยู่ด้านหลังแรงขึ้น เหมือนแก้วใต้ปลายนิ้ว และจะกลับเป็นปกติเมื่อคุณปล่อยนิ้ว การแตะแท็บอื่นก็ทำให้ฟองขยายระหว่างทางไปยังแท็บนั้นด้วย การหักเหต้องเปิดเบลอด้านหลังแถบแท็บและใช้ Android 13 ขึ้นไป รีสตาร์ท Instagram หลังจากเปลี่ยนแปลงการตั้งค่า
 # context: Tab bar: switch under Glass lens under your finger that keeps Instagram's Search tab inside the liquid pill with the other tabs instead of in a glass circle of its own, and its description (#875). Search is Instagram's tab, named as it is there; Liquid glass look is another switch's name
 Keep Search in the pill	เก็บแท็บค้นหาไว้ในแถบแคปซูล
 With Liquid glass look on, Search stays in the pill with the other tabs instead of a glass circle of its own. Restart Instagram after changing it.	เมื่อเปิดรูปลักษณ์กระจกเหลว แท็บค้นหาจะอยู่ในแถบแคปซูลร่วมกับแท็บอื่นๆ แทนที่จะอยู่ในวงกลมกระจกแยกต่างหาก โปรดรีสตาร์ท Instagram หลังจากเปลี่ยนการตั้งค่านี้
@@ -2985,13 +3160,16 @@ Queued: @%1$s	เข้าคิวแล้ว: @%1$s
 Not saved: %1$d saves are already waiting	ไม่ได้บันทึก: มี %1$d รายการรออยู่แล้ว
 # context: a waiting save's notification text and its line in Downloads (#792)
 Waiting for the saves before it	กำลังรอรายการก่อนหน้า
-# context: Feed settings: a switch under Start feed videos with sound that starts them with sound while the phone is on silent or vibrate too (#762)
+# context: Feed and Stories settings: a switch under Start feed videos with sound (#762) and under Start stories with sound (#907) that starts them with sound while the phone is on silent or vibrate too
 Even on silent	แม้อยู่ในโหมดเงียบ
 # context: Summary of Even on silent, a switch under Start feed videos with sound (#762)
 Feed videos start with sound with the phone on silent or vibrate too. Only the media volume counts.	วิดีโอในฟีดจะเริ่มพร้อมเสียงแม้โทรศัพท์อยู่ในโหมดเงียบหรือสั่น นับเฉพาะระดับเสียงสื่อ
 Also in search	ในการค้นหาด้วย
 Takes rows of the Explore grid and of search results out when a post in them holds a word or phrase from the list, or comes from an account the list names with @.	นำแถวในตาราง Explore และในผลการค้นหาออก เมื่อมีโพสต์ในแถวนั้นที่มีคำหรือวลีจากรายการ หรือมาจากบัญชีที่รายการระบุด้วย @
 Holding a post's Share button shows a row of people to send it to. Instagram shows four, and this shows as many as fit across the screen.	การกดปุ่มแชร์ของโพสต์ค้างไว้จะแสดงแถวของคนที่คุณส่งให้ได้ Instagram แสดงสี่คน แต่ตัวเลือกนี้จะแสดงเท่าที่พอดีกับความกว้างของหน้าจอ
+# context: Sharing > title and summary of Turn on Hold Share to send (#889), the switch that turns on Instagram's row of people a long press on a post's Share button opens, for accounts Instagram hasn't given it to
+Turn on Hold Share to send	เปิดการส่งด้วยการกดค้างที่แชร์
+Holding a post's Share button opens a row of people to send it to, on accounts Instagram hasn't given it to yet. Experimental.	การกดปุ่มแชร์ของโพสต์ค้างไว้จะเปิดแถวของคนที่คุณส่งให้ได้ ในบัญชีที่ Instagram ยังไม่ได้เปิดให้ ทดลองใช้
 More people when you hold Share	แสดงคนมากขึ้นเมื่อกดค้างที่แชร์
 Copy hashtags	คัดลอกแฮชแท็ก
 Hashtags	แฮชแท็ก
@@ -3097,8 +3275,12 @@ Your picture	รูปภาพของคุณ
 Settings page logo	โลโก้หน้าการตั้งค่า
 # context: Settings entry > row and dialog title: the name at the top of HushGram's settings page (#872)
 Settings page name	ชื่อหน้าการตั้งค่า
+# context: Settings entry > row and dialog title: the language HushGram's own settings and messages use (#947)
+Settings language	ภาษาของการตั้งค่า
+# context: Settings language > first choice and the row's summary: follow the language Instagram runs in (#947)
+Same as Instagram	เหมือนกับ Instagram
 # context: Settings entry > Settings page name dialog message; %1$d is the most characters it takes (#872)
-A name of your own at the top of this page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	ชื่อของคุณเองที่ด้านบนของหน้านี้แทน HushGram ได้สูงสุด %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้ HushGram
+A name of your own at the top of HushGram's main page, in place of HushGram. Up to %1$d characters. Leave it blank for HushGram.	ชื่อของคุณเองที่ด้านบนของหน้าหลักของ HushGram แทน HushGram ได้สูงสุด %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้ HushGram
 # context: Settings entry > row that puts HushGram's logo and name back at the top of the settings page (#872)
 Reset the settings page header	รีเซ็ตส่วนหัวของหน้าการตั้งค่า
 # context: Settings entry > summary of Reset the settings page header (#872)
@@ -3108,9 +3290,9 @@ Settings page header reset.	รีเซ็ตส่วนหัวการต�
 # context: toast after a picked picture becomes the settings page logo; keep under two short lines (#872)
 Settings page logo set.	ตั้งโลโก้หน้าการตั้งค่าแล้ว
 # context: Settings entry > summary of Settings page name while no name is typed (#872)
-HushGram shows at the top of this page.	HushGram จะแสดงที่ด้านบนของหน้านี้
+The top of HushGram's main page says HushGram.	ด้านบนของหน้าหลักของ HushGram จะแสดง HushGram
 # context: Settings entry > summary of Settings page name; %1$s is the typed name (#872)
-The top of this page says %1$s.	ด้านบนของหน้านี้จะแสดง %1$s
+The top of HushGram's main page says %1$s.	ด้านบนของหน้าหลักของ HushGram จะแสดง %1$s
 # context: Settings > Downloads > switch title, under Name saves by account and post time (#792)
 Date saves by when they were posted	ระบุวันที่ของไฟล์ที่บันทึกตามเวลาที่โพสต์
 # context: Settings > Downloads > summary of Date saves by when they were posted (#792)
@@ -3124,3 +3306,312 @@ Double tap the top to share	แตะสองครั้งที่ด้า�
 A double tap near the top of a reel opens its share sheet instead of liking it, in clear mode too. A double tap anywhere else works as before.	การแตะสองครั้งใกล้ด้านบนของรีลจะเปิดหน้าแชร์แทนการกดถูกใจ รวมถึงในโหมดหน้าจอโล่งด้วย การแตะสองครั้งที่อื่นยังทำงานเหมือนเดิม
 # context: Slider title under Double tap the top to share: how much of the reel, from its top, shares
 Share area	พื้นที่แชร์
+# context: Explore > title of the switch that leaves out the tall reels of the Explore grid, the ones one tile wide and two rows high, below Hide You may also like in search; Explore as in the Explore category's name (#880)
+Hide tall reels in Explore	ซ่อนรีลส์ทรงสูงในหน้าสำรวจ
+# context: Explore > summary of Hide tall reels in Explore; the few posts are the small tiles sharing the tall reel's block of the grid; pull down means the swipe down that refreshes the Explore grid (#880)
+Leaves the reels that take up two rows out of the Explore grid, with the few posts beside each one. Pull down on Explore to refresh it.	เอารีลส์ที่กินพื้นที่สองแถวออกจากตารางหน้าสำรวจ พร้อมโพสต์ไม่กี่รายการที่อยู่ข้างๆ ดึงหน้าสำรวจลงเพื่อรีเฟรช
+# context: Explore > title of the switch that keeps only the search results posted between two days, below Hide tall reels in Explore; search results are the posts Instagram shows for a search (#898)
+Filter search results by date	กรองผลการค้นหาตามวันที่
+# context: Explore > summary of Filter search results by date; From and To are the two rows right below it, so use the same words as their titles in this language (#898)
+Keeps only the search results posted from the From day through the To day, both today to start. It filters what Instagram sent back, so a search can show few posts or none.	เก็บเฉพาะผลการค้นหาที่โพสต์ตั้งแต่วันใน “ตั้งแต่” จนถึงวันใน “ถึง” ตอนเริ่มเป็นวันนี้ทั้งคู่ โดยกรองจากสิ่งที่ Instagram ส่งมา การค้นหาจึงอาจแสดงโพสต์น้อยหรือไม่มีเลย
+# context: Explore > title of the row below Filter search results by date that picks the first day of posts to keep; a short label like a date range's start (#898)
+From	ตั้งแต่
+# context: Explore > title of the row below From that picks the last day of posts to keep; a short label like a date range's end (#898)
+To	ถึง
+# context: Explore > what the From and To rows show when no day is picked, and the date picker's button that sets the row back to today (#898)
+Today	วันนี้
+# context: Stories > title of the switch that stops a tap on the left or right side of a story from moving to the previous or next story, below Stop swipe up to reply (#887)
+Stop story side taps	ปิดการแตะด้านข้างสตอรี่
+# context: Stories > summary of Stop story side taps; the one before or after means the previous or next story; swipe means the sideways swipe that moves to the next person's stories (#887)
+A tap on the left or right of a story no longer moves to the one before or after, and the story keeps playing. Swipe to go to the next person's stories.	การแตะด้านซ้ายหรือขวาของสตอรี่จะไม่เปลี่ยนไปสตอรี่ก่อนหน้าหรือถัดไปอีกต่อไป และสตอรี่จะเล่นต่อ ปัดเพื่อไปที่สตอรี่ของคนถัดไป
+# context: Summary of Even on silent, a switch under Start stories with sound (#907)
+Stories open with sound with the phone on silent or vibrate too. Only the media volume counts.	สตอรี่จะเปิดพร้อมเสียงแม้โทรศัพท์อยู่ในโหมดเงียบหรือสั่น นับเฉพาะระดับเสียงสื่อ
+# context: Stories > title of a switch under Keep story buttons below the story that moves the story's header and its reply box off the picture into the black space around it (#902)
+Move story controls off the story	ย้ายปุ่มควบคุมออกจากสตอรี่
+# context: Stories > summary of Move story controls off the story; the name is the account name row at the top of a story, the progress bar the segments over it, the reply box the Send message box (#902)
+Where a story leaves black space above and below it, the name and progress bar move up into it and the reply box moves down to the bottom.	เมื่อสตอรี่มีพื้นที่สีดำด้านบนและด้านล่าง ชื่อและแถบความคืบหน้าจะย้ายขึ้นไปในพื้นที่นั้น และช่องตอบกลับจะย้ายลงไปด้านล่างสุด
+# context: Stories > title of a switch under Move story controls off the story that keeps the progress bar (the segments) on top of the account name row once both move up (#902)
+Progress bar above the name	แถบความคืบหน้าอยู่เหนือชื่อ
+# context: Stories > summary of Progress bar above the name; without it the name row goes on top and the progress bar under it (#902)
+When the name and progress bar move up, the progress bar stays on top with the name under it.	เมื่อชื่อและแถบความคืบหน้าย้ายขึ้นไป แถบความคืบหน้าจะอยู่ด้านบนและชื่ออยู่ด้านล่าง
+# context: Reels > title of the switch that hides the caption text on reels only, right before Expand captions on reels (#893)
+Hide captions on reels	ซ่อนแคปชันบนรีลส์
+# context: Reels > summary of Hide captions on reels; posts in your feed are the photo and video posts on Home, whose captions stay (#893)
+Takes the caption off reels and leaves the caption on posts in your feed.	นำแคปชันออกจากรีลส์ และคงแคปชันไว้บนโพสต์ในฟีดของคุณ
+# context: Row in the menu on someone's profile that copies the account's full name, the name the profile shows over the bio (#912)
+Copy full name	คัดลอกชื่อเต็ม
+# context: Label of the clipboard entry that Copy full name puts on the clipboard, the account's full name (#912)
+Full name	ชื่อเต็ม
+# context: Toast after Copy full name put the account's full name on the clipboard (#912)
+Full name copied	คัดลอกชื่อเต็มแล้ว
+# context: Toast when Copy full name couldn't put the account's full name on the clipboard (#912)
+Couldn't copy the full name	ไม่สามารถคัดลอกชื่อเต็มได้
+# context: Feed settings, under Seek bar button on feed videos; photo posts that play a song, a carousel of photos included, get no seek bar (#912)
+No seek bar on photos with music	ไม่มีแถบเลื่อนเวลาบนรูปภาพที่มีเพลง
+# context: Feed settings > summary of No seek bar on photos with music; the button is Seek bar button on feed videos and the time is Time on the seek bar (#912)
+Photo posts that play a song don't get the seek bar, its button or the time. Videos keep theirs.	โพสต์รูปภาพที่เล่นเพลงจะไม่มีแถบเลื่อนเวลา ปุ่มของแถบ หรือเวลา วิดีโอยังคงมีอยู่
+# context: Reels settings, under Hide captions on reels; a reel's comments sheet starts with the reel's caption (#893)
+Caption at the top of reel comments	แคปชันที่ด้านบนของความคิดเห็นรีลส์
+# context: Reels settings > summary of Caption at the top of reel comments; a post's comments already start with its caption (#893)
+A reel's comments open with its caption at the top, the way a post's comments do.	ความคิดเห็นของรีลส์จะเปิดพร้อมแคปชันที่ด้านบน เหมือนความคิดเห็นของโพสต์
+# context: Comments settings, under Search comments; reopening the same post's or reel's comments scrolls back to where you were (#895)
+Keep your place in comments	จำตำแหน่งที่อ่านค้างไว้ในความคิดเห็น
+# context: Comments settings > summary of Keep your place in comments (#895)
+Opening the same post's or reel's comments again takes you back to where you left off in them.	เปิดความคิดเห็นของโพสต์หรือรีลส์เดิมอีกครั้ง จะกลับไปยังจุดที่คุณอ่านค้างไว้
+# context: Stories settings, under Hide Follow on stories; hides the line under a story's name that names the camera tool (Layout, Boomerang) or effect it was made with (#866)
+Hide camera credits on stories	ซ่อนเครดิตกล้องในสตอรี่
+# context: Stories settings > summary of Hide camera credits on stories; Layout and Boomerang are Instagram's camera tool names, keep Instagram's own label for them in your language (#866)
+Takes the line naming the camera tool or effect a story was made with, like Layout or Boomerang, out from under the name. The story stays.	เอาบรรทัดใต้ชื่อที่บอกเครื่องมือกล้องหรือเอฟเฟกต์ที่ใช้สร้างสตอรี่ เช่น Layout หรือ Boomerang ออก ส่วนสตอรี่ยังอยู่เหมือนเดิม
+# context: Stories settings, beside Hide camera credits on stories; hides the line on a story that names the app it was made with, like Made with Edits (#570)
+Hide app credits on stories	ซ่อนเครดิตแอปในสตอรี่
+# context: Stories settings > summary of Hide app credits on stories; Made with Edits is Instagram's label for its Edits app, keep it as Instagram shows it in your language (#570)
+Takes the line naming the app a story was made with, like Made with Edits, off the story. The story stays.	เอาบรรทัดที่บอกแอปที่ใช้สร้างสตอรี่ เช่น Made with Edits ออก ส่วนสตอรี่ยังอยู่เหมือนเดิม
+# context: Stories settings, under Hide camera credits on stories; See translation is Instagram's own link under a story's name, use Instagram's label for it in your language (#866)
+Hide See translation on stories	ซ่อนดูคำแปลในสตอรี่
+# context: Stories settings > summary of Hide See translation on stories; See translation is Instagram's own link, use Instagram's label for it in your language (#866)
+Takes the See translation line out from under a story's name. The story stays as it was posted.	เอาบรรทัดดูคำแปลใต้ชื่อสตอรี่ออก สตอรี่ยังเป็นเหมือนตอนที่โพสต์
+# context: Stories settings, under Stop story side taps; a tap in the middle of a story pauses it, another plays it on (#887)
+Tap the middle to pause	แตะตรงกลางเพื่อหยุดชั่วคราว
+# context: Stories settings > summary of Tap the middle to pause (#887)
+A tap in the middle of a story pauses it, and a pause mark shows there. Another tap in the middle plays it on.	แตะตรงกลางสตอรี่เพื่อหยุดชั่วคราว และจะมีเครื่องหมายหยุดแสดงตรงนั้น แตะตรงกลางอีกครั้งเพื่อเล่นต่อ
+# context: Stories settings, under Tap the middle to pause; a double tap on a side of a video story moves it back or ahead (#887)
+Double tap to skip on stories	แตะสองครั้งเพื่อข้ามในสตอรี่
+# context: Stories settings > summary of Double tap to skip on stories; Skip length is the slider right under it (#887)
+A double tap on the left of a video story goes back and on the right goes ahead, as far as Skip length says. A single tap there waits a moment before it moves to another story.	แตะสองครั้งทางซ้ายของสตอรี่วิดีโอเพื่อย้อนกลับ และทางขวาเพื่อไปข้างหน้า ตามระยะการข้าม การแตะครั้งเดียวตรงนั้นจะรอสักครู่ก่อนไปยังสตอรี่อื่น
+# context: Stories settings, under Skip length; two buttons on a story's edges that move to the story before or after (#887)
+Previous and next story buttons	ปุ่มสตอรี่ก่อนหน้าและถัดไป
+# context: Stories settings > summary of Previous and next story buttons; Stop story side taps is the switch above (#887)
+Puts a button on the left and right edges of a story that moves to the story before or after. They work with Stop story side taps on too.	วางปุ่มไว้ที่ขอบซ้ายและขวาของสตอรี่เพื่อไปยังสตอรี่ก่อนหน้าหรือถัดไป ใช้งานได้แม้ในขณะที่เปิดปิดการแตะด้านข้างสตอรี่อยู่
+# context: Screen reader label of the button on a story's left edge that moves to the story before (#887)
+Previous story	สตอรี่ก่อนหน้า
+# context: Screen reader label of the button on a story's right edge that moves to the story after (#887)
+Next story	สตอรี่ถัดไป
+# context: Reels settings (Clean up Reels), under Hide the pause icon on reels; moves the column of buttons beside a reel into a row by the author's name (#904)
+Reel buttons in a row	ปุ่มรีลส์เรียงเป็นแถว
+# context: Reels settings > summary of Reel buttons in a row; Burn-in guard and Keep clear mode on are switches on the same page (#904)
+Moves the column of buttons beside a reel into a row next to the author's name, so they're off the video. They still fade in clear mode and with Burn-in guard.	ย้ายคอลัมน์ปุ่มข้างรีลส์ไปเรียงเป็นแถวข้างชื่อเจ้าของ เพื่อไม่ให้บังวิดีโอ ปุ่มยังคงจางลงในโหมดล้างหน้าจอและเมื่อใช้ระบบป้องกันจอเบิร์น
+# context: Reels settings, after Seek bar on photos with music; the gesture line is the system's gesture navigation handle at the foot of the screen (#903)
+Seek bar right above the gesture line	แถบเลื่อนเวลาอยู่เหนือแถบท่าทางสัมผัสพอดี
+# context: Reels settings > summary of Seek bar right above the gesture line; a swipe up from the gesture area goes to the phone's home screen (#903)
+On reels that run to the bottom of the screen with gesture navigation, the seek bar sits just above the gesture line instead of a little higher, clear of where a swipe up goes home. A drag that starts on the bar's lower edge can then take you home.	ในรีลส์ที่ยาวถึงด้านล่างของหน้าจอเมื่อใช้การนำทางด้วยท่าทางสัมผัส แถบเลื่อนเวลาจะอยู่เหนือแถบท่าทางสัมผัสพอดี แทนที่จะอยู่สูงขึ้นไปเล็กน้อยให้พ้นจากบริเวณที่การปัดขึ้นจะพากลับหน้าจอหลัก การลากที่เริ่มจากขอบล่างของแถบจึงอาจพาคุณกลับหน้าจอหลักได้
+# context: Reels settings, a slider under Seek bar right above the gesture line; how much space, in dp, the seek bar keeps between itself and the gesture line, the system's gesture navigation handle at the foot of the screen (#956)
+Gap above the gesture line	ระยะห่างเหนือแถบท่าทางสัมผัส
+# context: Reels settings, after Show the whole reel; the cover is the still picture Instagram shows for a reel before its video plays, as in Full size covers (#740)
+Hide the cover before a reel plays	ซ่อนภาพหน้าปกก่อนรีลส์เริ่มเล่น
+# context: Reels settings > summary of Hide the cover before a reel plays; Full screen Reels is the switch of that name, said as each language says it in Show the whole reel's summary (#740)
+A reel stays black until its video starts, instead of showing its cover picture first. Works without Full screen Reels.	รีลส์จะเป็นสีดำจนกว่าวิดีโอจะเริ่ม แทนที่จะแสดงภาพหน้าปกก่อน สามารถใช้งานได้โดยไม่ต้องเปิด "รีลส์แบบเต็มหน้าจอ"
+# context: Settings entry > Material 3 switches, the row under Instagram settings page, and its summary; the handle is the round knob that slides (#923)
+Material 3 switches	สวิตช์ Material 3
+Android's Material 3 switches on this page. They're outlined with a small handle when off, and filled with a bigger handle when on.	สวิตช์ Material 3 ของ Android ในหน้านี้ เมื่อปิดจะมีเส้นขอบและปุ่มเลื่อนเล็ก เมื่อเปิดจะเต็มสีและปุ่มเลื่อนใหญ่ขึ้น
+# context: Comments settings, after Send saved GIFs as GIFs, and its summary; Reply with a favorite GIF is the menu row this switch adds, said as on that row (#931)
+Favorite comment GIFs	GIF โปรดจากความคิดเห็น
+A comment GIF's menu can add it to your favorites, and any comment's menu gets Reply with a favorite GIF.	เมนูของ GIF ในความคิดเห็นเพิ่ม GIF นั้นเป็นรายการโปรดได้ และเมนูของทุกความคิดเห็นจะมี ตอบกลับด้วย GIF โปรด
+# context: a selected comment's menu rows: a GIF's Add to or Remove from favorite GIFs, and on any comment Reply with a favorite GIF, which opens the list of favorites (#931)
+Add to favorite GIFs	เพิ่มใน GIF โปรด
+Remove from favorite GIFs	นำออกจาก GIF โปรด
+Reply with a favorite GIF	ตอบกลับด้วย GIF โปรด
+# context: short messages after a GIF is added to or removed from the favorites, when 100 are kept already, and when the change failed (#931)
+Added to favorite GIFs	เพิ่มใน GIF โปรดแล้ว
+Removed from favorite GIFs	นำออกจาก GIF โปรดแล้ว
+No room for more favorite GIFs	เพิ่ม GIF โปรดไม่ได้อีกแล้ว
+Couldn't update favorite GIFs	ไม่สามารถอัปเดต GIF โปรดได้
+# context: the full screen list of favorite GIFs: its title, each row's Remove button, and the name a GIF with no name of its own shows (#931)
+Favorite GIFs	GIF โปรด
+Remove	นำออก
+GIF	GIF
+# context: Comments settings, after Open comment GIFs full screen, and its summary; Copy name is the button under a full screen GIF that copies its name (#931)
+Name on full screen GIFs	ชื่อบน GIF แบบเต็มจอ
+A GIF you open full screen shows its name under it, with Copy name.	GIF ที่คุณเปิดแบบเต็มจอจะแสดงชื่อไว้ด้านล่าง พร้อม คัดลอกชื่อ
+# context: buttons under a full screen comment GIF: copy its name, add it to the favorite GIFs, take it out of them (#931)
+Copy name	คัดลอกชื่อ
+Favorite	รายการโปรด
+Remove favorite	นำออกจากรายการโปรด
+# context: Comments settings, after Name on full screen GIFs, and its summary; a photo someone put in their comment, opened full screen to pinch and zoom (#932)
+Zoom comment photos	ซูมรูปภาพในความคิดเห็น
+Tapping a photo in a comment opens it full screen, where you can zoom in.	การแตะรูปภาพในความคิดเห็นจะเปิดแบบเต็มจอ ซึ่งคุณซูมเข้าได้
+# context: Pause page, the list of fixes that stay on while HushGram is paused; this one sends Instagram's requests for Google Play services to microG-RE, a stand-in app for them (#748)
+the microG-RE route	การส่งต่อไปยัง microG-RE
+# context: Set when you patched, the GmsCore support row's title and its summary, which says whether the microG-RE app is installed and turned on (#748)
+Google services go through microG-RE	บริการของ Google ผ่าน microG-RE
+Push notifications and Instagram's other requests for Google Play services go to microG-RE, which is installed and turned on.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE ซึ่งติดตั้งและเปิดอยู่แล้ว
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It's turned off, so push notifications may not arrive until you turn it back on.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE แต่ microG-RE ปิดอยู่ จึงอาจไม่ได้รับการแจ้งเตือนแบบพุชจนกว่าคุณจะเปิดอีกครั้ง
+Push notifications and Instagram's other requests for Google Play services go to microG-RE. It isn't installed, so push notifications may not arrive until you install it.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE แต่ยังไม่ได้ติดตั้ง microG-RE จึงอาจไม่ได้รับการแจ้งเตือนแบบพุชจนกว่าคุณจะติดตั้ง
+Push notifications and Instagram's other requests for Google Play services go to microG-RE.	การแจ้งเตือนแบบพุชและคำขออื่นๆ ที่ Instagram ส่งถึงบริการ Google Play จะไปที่ microG-RE
+# context: Reels settings, under Grow the heart: the Heart picture row, its summaries (nothing picked yet, or the picked file's name), the row that removes it and the toasts after picking or removing one. The picture or GIF pops up in place of the heart a double tap on a post shows (#937)
+Heart picture	รูปภาพหัวใจ
+Pick a picture or GIF from your phone to pop up in place of the heart when you double tap a post.	เลือกรูปภาพหรือ GIF จากโทรศัพท์ของคุณให้แสดงแทนหัวใจเมื่อคุณแตะสองครั้งที่โพสต์
+%1$s pops up in place of the heart, even with an animation picked above. Tap to pick another.	%1$s จะแสดงแทนหัวใจ แม้จะเลือกภาพเคลื่อนไหวไว้ด้านบนแล้ว แตะเพื่อเลือกภาพอื่น
+Remove the heart picture	ลบรูปภาพหัวใจ
+The heart goes back to the animation picked above, or to Instagram's own.	หัวใจจะกลับไปเป็นภาพเคลื่อนไหวที่เลือกไว้ด้านบน หรือหัวใจของ Instagram เอง
+Heart picture set.	ตั้งค่ารูปภาพหัวใจแล้ว
+Heart picture removed.	ลบรูปภาพหัวใจแล้ว
+# context: Liquid glass settings section (#912): its intro, Stretch between tabs, the screens' glass switches, the soft fade under glass top bars, and the choice of where Home's header buttons sit beside the centered logo
+Liquid glass	กระจกเหลว (Liquid glass)
+Glass and blur on the tab bar, Home, chats, sheets and Reels.	กระจกและความเบลอบนแถบแท็บ หน้าหลัก แชท แผงเลื่อนขึ้น และรีลส์
+Stretch between tabs	ยืดระหว่างแท็บ
+The liquid highlight draws out toward the tab you picked and pulls back together as it lands, like a drop of liquid.	ไฮไลต์แบบของเหลวจะยืดไปทางแท็บที่คุณเลือกและหดกลับเข้าหากันเมื่อไปถึง เหมือนหยดของเหลว
+Glass buttons on Home's header	ปุ่มกระจกบนส่วนหัวของหน้าหลัก
+Puts each button at the top of Home on a round glass disc, HushGram's own buttons included.	วางปุ่มแต่ละปุ่มด้านบนของหน้าหลักไว้บนแผ่นกระจกทรงกลม รวมถึงปุ่มของ HushGram เองด้วย
+Frosted edges on Home and Search	ขอบกระจกฝ้าบนหน้าหลักและค้นหา
+Home, Search and Explore blur softly at the top and bottom of the screen, and Search's box turns to glass. Needs Android 12 or newer for the blur.	หน้าหลัก ค้นหา และสำรวจ จะเบลออย่างนุ่มนวลที่ด้านบนและด้านล่างของหน้าจอ และช่องค้นหาจะกลายเป็นกระจก ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Frosted edges on reels	ขอบกระจกฝ้าบนรีล
+A reel blurs softly along its top and bottom without being zoomed or cut, and the comment box under it turns to glass. Reels opened from your feed or a profile get it too. Needs Android 12 or newer for the blur.	รีลจะเบลออย่างนุ่มนวลตามขอบด้านบนและด้านล่างโดยไม่ถูกซูมหรือตัด และช่องแสดงความคิดเห็นด้านล่างจะกลายเป็นกระจก รีลที่เปิดจากฟีดหรือโปรไฟล์ก็ได้ด้วย ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Frosted edges on stories	ขอบกระจกฝ้าบนสตอรี่
+The bottom of a story blurs softly, and its like and share buttons sit on glass discs. Needs Android 12 or newer for the blur.	ด้านล่างของสตอรี่จะเบลออย่างนุ่มนวล และปุ่มถูกใจกับปุ่มแชร์จะอยู่บนแผ่นกระจกทรงกลม ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Glass share and comments sheets	แผงแชร์และความคิดเห็นแบบกระจก
+The share and comments sheets turn see-through, with the screen behind them blurred, a playing reel included. Over a video in your feed the sheet is see-through without the blur. Needs Android 12 or newer for the blur.	แผงแชร์และแผงความคิดเห็นจะโปร่งแสง โดยหน้าจอด้านหลังจะเบลอ รวมถึงรีลที่กำลังเล่นด้วย เมื่ออยู่เหนือวิดีโอในฟีด แผงจะโปร่งแสงโดยไม่เบลอ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+Soft fade under glass top bars	การจางแบบนุ่มนวลใต้แถบด้านบนแบบกระจก
+Home's see-through top bar and a chat's glass top bar fade out gently over a longer stretch, with no line where they end.	แถบด้านบนแบบโปร่งแสงของหน้าหลักและแถบด้านบนแบบกระจกของแชทจะค่อยๆ จางหายไปในระยะที่ยาวขึ้น โดยไม่มีเส้นตรงจุดที่สิ้นสุด
+Home header buttons	ปุ่มบนส่วนหัวของหน้าหลัก
+Both sides	ทั้งสองข้าง
+Left	ซ้าย
+Right	ขวา
+The buttons stay on both sides of the logo, as Instagram has them.	ปุ่มจะอยู่ทั้งสองข้างของโลโก้ตามที่ Instagram จัดไว้
+Every button sits together on the left of the logo. Restart Instagram to see the change.	ปุ่มทั้งหมดจะอยู่รวมกันทางซ้ายของโลโก้ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Every button sits together on the right of the logo. Restart Instagram to see the change.	ปุ่มทั้งหมดจะอยู่รวมกันทางขวาของโลโก้ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+Turn on Center the logo on Home's header to use this choice.	เปิด "จัดโลโก้ให้อยู่กึ่งกลางบนส่วนหัวของหน้าหลัก" เพื่อใช้ตัวเลือกนี้
+# context: Liquid glass section, glass tab bar rows (#875): the outline switch, the Color saturation and Side margin sliders, and the Slim and Extra tall heights
+Color saturation	ความอิ่มตัวของสี
+Side margin	ระยะขอบด้านข้าง
+Slim	บาง
+Extra tall	สูงพิเศษ
+Hide the pill's outline	ซ่อนเส้นขอบของแถบแคปซูล
+Takes the thin rim off the glass pill and its highlight, so the glass has no edge line.	เอาขอบบางๆ ออกจากแถบแคปซูลกระจกและไฮไลต์ของมัน กระจกจึงไม่มีเส้นขอบ
+# context: Stories > title of a choice under Move story controls off the story: how the account name row, the progress bar (the segments), the story, the seek bar and the Send message box are spaced once they move off the story (#957)
+Story controls spacing	ระยะห่างของปุ่มควบคุมสตอรี่
+# context: Stories > Story controls spacing, first choice: the spacing Instagram gives them (#957)
+Instagram's spacing	ระยะห่างแบบ Instagram
+# context: Stories > Story controls spacing, second choice: the name and progress bar in the middle of the black space above the story (#957)
+Centered above the story	กึ่งกลางเหนือสตอรี่
+# context: Stories > Story controls spacing, a choice of the same gap of 4 dp between every part; dp is Android's screen unit, keep it (#957)
+4 dp gaps	ระยะห่าง 4 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 6 dp between every part; dp is Android's screen unit, keep it (#957)
+6 dp gaps	ระยะห่าง 6 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 8 dp between every part; dp is Android's screen unit, keep it (#957)
+8 dp gaps	ระยะห่าง 8 dp
+# context: Stories > Story controls spacing, a choice of the same gap of 12 dp between every part; dp is Android's screen unit, keep it (#957)
+12 dp gaps	ระยะห่าง 12 dp
+# context: Stories > summary of Story controls spacing's Instagram's spacing choice (#957)
+The name and progress bar keep Instagram's spacing and move up as far as there's room.	ชื่อและแถบความคืบหน้าจะใช้ระยะห่างแบบ Instagram และย้ายขึ้นไปให้สูงที่สุดเท่าที่มีพื้นที่
+# context: Stories > summary of Story controls spacing's Centered above the story choice (#957)
+The name and progress bar sit in the middle of the black space above the story.	ชื่อและแถบความคืบหน้าจะอยู่ตรงกลางพื้นที่สีดำเหนือสตอรี่
+# context: Stories > summary of a Story controls spacing gap choice; the name is the account name row, the progress bar the segments, the seek bar HushGram's bar under the story, the reply box the Send message box (#957)
+The same small gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างแคบเท่ากันระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+The same gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างเท่ากันระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+A wider gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างที่กว้างขึ้นระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+The widest gap between the name, progress bar, story, seek bar and reply box. The story moves down to make room.	ระยะห่างที่กว้างที่สุดระหว่างชื่อ แถบความคืบหน้า สตอรี่ แถบเลื่อนเวลา และช่องตอบกลับ สตอรี่จะเลื่อนลงเพื่อเว้นที่ว่าง
+# context: Stories > shown under Story controls spacing while Move story controls off the story is off (#957)
+Turn on Move story controls off the story to use this choice.	เปิดใช้งาน "ย้ายปุ่มควบคุมออกจากสตอรี่" เพื่อใช้ตัวเลือกนี้
+# context: Downloads > switch that plays a short vibration on a tap of any of HushGram's Download icons; Download is the menu row of that name (#792)
+Vibrate when you tap Download	สั่นเมื่อแตะดาวน์โหลด
+# context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
+A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	สั่นสั้นๆ เมื่อคุณแตะไอคอนดาวน์โหลดของ HushGram ข้างโพสต์หรือรีลส์ บนสตอรี่ หรือบนหน้าเพลง การตั้งค่าการตอบสนองแบบสัมผัสของโทรศัพท์ยังคงเป็นตัวกำหนดว่าคุณจะรู้สึกถึงการสั่นหรือไม่
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	ไม่มีไฟล์อีโมจิในโทรศัพท์เครื่องนี้ จึงแสดงอีโมจิของโทรศัพท์แทน การสำรองการตั้งค่าไม่ได้รวมไฟล์นี้ไว้ ให้เลือกอีกครั้งที่นี่
+No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	ไม่มีแอประบบในโทรศัพท์เครื่องนี้ที่ให้ฟอนต์อีโมจิแก่ Instagram ข้อความจึงยังใช้อีโมจิของโทรศัพท์ ในโทรศัพท์ส่วนใหญ่แอปนั้นคือบริการ Google Play
+# context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
+That isn't a picture or video.	นั่นไม่ใช่ไฟล์รูปภาพหรือวิดีโอ
+Android can't play that video.	Android เล่นวิดีโอนั้นไม่ได้
+That video is over %1$d MB.	วิดีโอนั้นมีขนาดเกิน %1$d MB
+Couldn't save the video.	ไม่สามารถบันทึกวิดีโอได้
+Couldn't read that video.	ไม่สามารถอ่านวิดีโอนั้นได้
+# context: Feed settings: a switch right under Carousel arrows (#981). It puts the next arrow over a carousel post's left edge and the back arrow over its right edge.
+Next arrow on the left	ลูกศรถัดไปอยู่ทางซ้าย
+# context: Summary of Next arrow on the left (#981). Next and back are the two carousel arrows; the left thumb is the hand doing the tapping.
+Swaps the two arrows, so next sits on a carousel's left edge and back on its right. Handy when your left thumb does the tapping.	สลับลูกศรทั้งสอง ให้ลูกศรถัดไปอยู่ที่ขอบซ้ายของโพสต์ภาพหมุน และลูกศรย้อนกลับอยู่ที่ขอบขวา สะดวกเมื่อใช้นิ้วโป้งซ้ายแตะ
+# context: Downloads settings: a switch under Download feed photos (discussion #980). On a photo post that plays a song, Download saves the photo without first asking Download as video or Download as photo.
+Save photos with music as photos	บันทึกรูปภาพที่มีเพลงเป็นรูปภาพ
+# context: Summary of Save photos with music as photos (discussion #980). Download is the Download row or icon; the Download icon beside a reel is the one in the Reels viewer.
+Download on a photo post with a song saves the photo right away, without asking photo or video. Press and hold the Download icon beside a reel to still get the choice.	ดาวน์โหลดในโพสต์รูปภาพที่มีเพลงจะบันทึกรูปภาพทันทีโดยไม่ถามว่าจะเอารูปภาพหรือวิดีโอ กดค้างที่ไอคอนดาวน์โหลดข้างรีลส์หากยังอยากเลือก
+# context: iOS look for shared posts switch under Stories (#968); it restyles the sticker of a feed post you share to your story in Instagram's story composer to look like the iPhone app's. iOS is Apple's iPhone system, keep the name as is
+iOS look for shared posts	หน้าตาแบบ iOS สำหรับโพสต์ที่แชร์
+# context: Summary of the iOS look for shared posts switch under Stories (#968): the card of a post shared to your story gets wider, a soft drop shadow and the account name in a semibold weight, as Instagram's iPhone app draws it; story is Instagram's Stories feature
+A post you share to your story gets a bigger card with a soft shadow and a semibold name, the way it looks on an iPhone.	โพสต์ที่คุณแชร์ลงสตอรี่จะได้การ์ดที่ใหญ่ขึ้น มีเงานุ่ม ๆ และชื่อตัวหนาปานกลาง แบบที่เห็นบน iPhone
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's video call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Video call	วิดีโอคอล
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's audio call button at the top of a chat, as a line in the list and in the chat's three-dot menu.
+Audio call	โทรด้วยเสียง
+# context: Messages settings, Chat menu buttons list (discussion #966): Instagram's Blend button at the top of a chat, the shared reels feed, as Instagram names it in this language (Turkish Instagram: Derleme).
+Blend	Blend
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's clock button at the top of a chat that jumps to the first message or a date, or exports the chat.
+Chat history	ประวัติแชท
+# context: Messages settings, Chat menu buttons list (discussion #966): HushGram's eye button at the top of a chat that holds or sends Seen, the read receipt, named as Instagram names Seen in this language.
+Seen	อ่านแล้ว
+# context: Messages settings: title of the row and of the list it opens (discussion #966). Picks which buttons at the top of a chat move into one three-dot menu.
+Chat menu buttons	ปุ่มในเมนูแชท
+# context: Summary of Chat menu buttons while nothing is picked (discussion #966). The three-dot menu is a More button HushGram adds at the top of a chat.
+Pick buttons at the top of a chat to put in one three-dot menu, in your own order. Right now they all stay on the bar.	เลือกปุ่มที่ด้านบนของแชทเพื่อรวมไว้ในเมนูสามจุดเดียว ตามลำดับที่คุณต้องการ ตอนนี้ปุ่มทั้งหมดยังอยู่บนแถบ
+# context: Summary of Chat menu buttons once some are picked (discussion #966). %1$s is the picked buttons' names in order, joined with commas.
+In the three-dot menu: %1$s. The rest stay on the bar. Shows the next time a chat opens.	ในเมนูสามจุด: %1$s ส่วนที่เหลืออยู่บนแถบ จะเห็นผลเมื่อเปิดแชทครั้งถัดไป
+# context: Message of the Chat menu buttons list (discussion #966). Each line has a tick box and up and down arrows to move it.
+Ticked buttons go in the three-dot menu, in this order. The rest stay on the bar.	ปุ่มที่ติ๊กไว้จะไปอยู่ในเมนูสามจุดตามลำดับนี้ ส่วนที่เหลืออยู่บนแถบ
+# context: Liquid glass switch title (#966): frosted blur bands on Instagram's Activity screen, the one the heart on Home opens. Activity is the page name used in the Show the Activity tab row.
+Frosted edges on Activity	ขอบกระจกฝ้าบนกิจกรรม
+# context: Summary of Frosted edges on Activity (#966).
+Activity, the screen the heart opens, blurs softly under its top bar and above the tab bar. Needs Android 12 or newer for the blur.	หน้ากิจกรรม (หน้าจอที่เปิดจากไอคอนรูปหัวใจ) จะเบลออย่างนุ่มนวลใต้แถบด้านบนและเหนือแถบแท็บ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+# context: Liquid glass switch title (#966): HushGram's own pop-up menus shown on a glass pane.
+Glass menus	เมนูแบบกระจก
+# context: Summary of Glass menus (#966).
+HushGram's own pop-up menus open on a rounded glass pane with what's behind them blurred. Needs Android 12 or newer for the blur.	เมนูป๊อปอัปของ HushGram จะเปิดบนแผ่นกระจกขอบมน และสิ่งที่อยู่ด้านหลังจะเบลอ ต้องใช้ Android 12 ขึ้นไปสำหรับเอฟเฟกต์เบลอ
+# context: Online history page: one of three chips under the search box that put the list in order (#966). Its neighbours are Newest first and By username.
+Oldest first	เก่าสุดก่อน
+# context: Online history page: the order chip that lists the changes by the account's username, A to Z (#966)
+By username	ตามชื่อผู้ใช้
+# context: Profiles: row under Keep profile history that opens a list of usernames; with names on it, only those profiles are kept (#966)
+Only these profiles	เฉพาะโปรไฟล์เหล่านี้
+# context: Profiles: what the Only these profiles row says under its title while its list is empty, so Keep profile history keeps every profile opened (#966)
+Every profile you open	ทุกโปรไฟล์ที่คุณเปิด
+# context: Profiles: the message in the Only these profiles dialog, above the text box for usernames (#966)
+Usernames, one on each line. Leave it empty to keep every profile you open. A leading @ and capital letters don't matter.	ชื่อผู้ใช้ บรรทัดละหนึ่งชื่อ ปล่อยว่างไว้เพื่อเก็บทุกโปรไฟล์ที่คุณเปิด เครื่องหมาย @ นำหน้าและตัวพิมพ์ใหญ่ไม่มีผล
+# context: Settings > Tab bar: title of a note shown when the build lacks the Hide the Reels tab patch, which brings the Tab order row (#971). Tab order is that row's title.
+Tab order isn't in this build	ลำดับแท็บไม่มีอยู่ในบิลด์นี้
+# context: Settings > Tab bar: the note under that title. Hide the Reels tab is the patch's name as Morphe Manager lists it, so it stays in English.
+Picking your tabs and their order, Activity on the tab bar and the buttons on Home's header come with the Hide the Reels tab patch. Pick it in Morphe Manager the next time you patch Instagram. Its switches all start off, so Reels stays where it is.	การเลือกแท็บและลำดับแท็บ กิจกรรมบนแถบแท็บ และปุ่มด้านบนของหน้าหลัก มากับแพตช์ Hide the Reels tab ให้เลือกแพตช์นี้ใน Morphe Manager ในครั้งถัดไปที่คุณแพตช์ Instagram สวิตช์ทั้งหมดของแพตช์นี้เริ่มต้นเป็นปิด รีลส์จึงอยู่ที่เดิม
+# context: Explore settings: title of the switch that adds a map button to the Search tab's top bar
+Map button on Search	ปุ่มแผนที่ในการค้นหา
+# context: Explore settings: summary of the Map button on Search switch
+Adds a map button to the Search tab's top bar. It opens Instagram's own map, where you can search for a place and see posts from around it.	เพิ่มปุ่มแผนที่ที่แถบด้านบนของแท็บค้นหา ปุ่มนี้จะเปิดแผนที่ของ Instagram เอง ซึ่งคุณค้นหาสถานที่และดูโพสต์จากบริเวณรอบๆ ได้
+# context: Screen reader label of the map button on the Search tab's top bar
+Map	แผนที่
+# context: Toast when a tap on the Search tab's map button doesn't open Instagram's map
+Instagram's map didn't open.	แผนที่ของ Instagram ไม่เปิดขึ้น
+# context: Battery settings: title of the switch that stops the feed download Instagram queues each time you leave it
+Stop feed downloads after you leave	หยุดการดาวน์โหลดฟีดหลังจากคุณออก
+# context: Battery settings: summary of the Stop feed downloads after you leave switch
+Each time you leave Instagram, it queues a job that downloads your feed before you come back. This stops that. The feed loads when you open the app instead.	ทุกครั้งที่คุณออกจาก Instagram แอปจะตั้งเวลางานที่ดาวน์โหลดฟีดของคุณไว้ก่อนที่คุณจะกลับมา ตัวเลือกนี้จะหยุดการทำงานดังกล่าว ฟีดจะโหลดเมื่อคุณเปิดแอปแทน
+# context: Explore > title of the switch below Hide tall reels in Explore that leaves the wide, horizontal video sections out of the Explore grid (#985)
+Hide wide videos in Explore	ซ่อนวิดีโอแนวนอนในหน้าสำรวจ
+# context: Explore > summary of Hide wide videos in Explore; closes up means the tiles left move together so no gap stays; pull down means the swipe down that refreshes the Explore grid (#985)
+Leaves the wide, horizontal videos out of the Explore grid, and the rest of the grid closes up. Pull down on Explore to refresh it.	เอาวิดีโอแนวนอนแบบกว้างออกจากตารางหน้าสำรวจ แล้วส่วนที่เหลือของตารางจะเลื่อนมาชิดกัน ดึงหน้าสำรวจลงเพื่อรีเฟรช
+# context: Stories > title of a switch under Hold for 2x on video stories: a hold plays at 2x only on the story's left or right third, and a hold on the middle third pauses as Instagram does (#967); reuse this table's words from Hold the middle to pause it
+Only at the sides	เฉพาะด้านข้าง
+# context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
+Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	กดค้างที่หนึ่งในสามด้านซ้ายหรือขวาเพื่อเล่น 2 เท่า กดค้างตรงกลางจะหยุดสตอรี่ชั่วคราวเหมือนที่ Instagram ทำ
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	ปัดดูรีลส์ที่บันทึกไว้
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	รีลที่คุณเปิดใน Reels จากโพสต์ที่บันทึกไว้หรือคอลเลกชัน ด้วยปุ่มดูรีลส์เพิ่มเติมหรือการแตะ จะปัดไปตามรีลส์ที่คุณบันทึกไว้ในนั้นแทนรีลส์ที่ Instagram เลือก และหยุดที่รีลสุดท้าย
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
+Open Saved with a tab long press	เปิด "บันทึกแล้ว" ด้วยการกดค้างที่แท็บ
+# context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
+Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทน
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	กดค้างที่ %1$s เพื่อเปิดโพสต์และรีลส์ที่คุณบันทึกไว้แทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้หรือ "รายการโปรด" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Keep it short, like Instagram's own menu rows such as Hide chat
+Set as the shortcut chat	ตั้งเป็นแชทลัด
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: tapping it clears the shortcut chat
+Remove the shortcut chat	นำแชทลัดออก
+# context: Toast (two short lines at most) after Set as the shortcut chat is tapped (#988)
+Shortcut chat set	ตั้งแชทลัดแล้ว
+# context: Toast (two short lines at most) after Remove the shortcut chat is tapped (#988)
+Shortcut chat removed	นำแชทลัดออกแล้ว
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	เปิดแชทไม่ได้
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with Set as the shortcut chat); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	เปิดแชทลัดด้วยการกดค้างที่แท็บ
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Set as the shortcut chat is the chat menu row above, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Set as the shortcut chat.	เลือกแชทก่อน กดแชทค้างไว้ในกล่องข้อความ แล้วแตะ "ตั้งเป็นแชทลัด"
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	การกดค้างที่แท็บจะยังคงใช้การดำเนินการเดิมของ Instagram เลือกแท็บหนึ่งเพื่อใช้เปิดแชทลัดของคุณแทน
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	กดค้างที่ %1$s เพื่อเปิดแชทลัดของคุณแทนการดำเนินการตามปกติของแท็บนั้น การแตะตามปกติและแท็บอื่นๆ จะยังคงเหมือนเดิม หากแท็บเดียวกันเปิด HushGram เลือกคุณภาพการเล่น สลับโหมด Ghost หรือเปิดโปรไฟล์ที่บันทึกไว้ "รายการโปรด" หรือ "บันทึกแล้ว" การดำเนินการเหล่านั้นจะมีความสำคัญก่อน

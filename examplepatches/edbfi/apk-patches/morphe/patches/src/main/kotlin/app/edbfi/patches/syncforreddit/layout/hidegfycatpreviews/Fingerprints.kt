@@ -13,7 +13,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-/** `LinkTypeHelper`'s check for a Gfycat link: a gfycat.com host other than the bare site. */
+/**
+ * `LinkTypeHelper`'s check for a Gfycat link: a host ending in gfycat.com, other than the site's homepage. It is what
+ * sends a link to Gfycat's dead hosts and the developer's dead image server, so the patch uses it as its rule.
+ */
 internal object IsGfycatFingerprint : Fingerprint(
     returnType = "Z",
     parameters = listOf("Ljava/lang/String;"),
@@ -36,3 +39,36 @@ internal class LinkPreviewFingerprint(isGfycat: MethodReference) :
         strings = listOf("tenor.com"),
         custom = declaredIn("SyncHtmlToSpannedConverter.java") { calls(it, isGfycat) },
     )
+
+/**
+ * `PostPreviewHelper`'s parser of a post's media, given the post's JSON, its link type and the preview's size. It shows
+ * a Gfycat link, type 4, as a video: with a thumbs.gfycat.com poster for a mixed-case link, else with Reddit's preview or
+ * the link itself. It calls [isGfycat].
+ */
+internal class PostMediaFingerprint(isGfycat: MethodReference) :
+    Fingerprint(
+        parameters = listOf("Lorg/json/JSONObject;", "I", "I", "I"),
+        strings = listOf("https://thumbs.gfycat.com/", "-poster.jpg"),
+        custom = declaredIn("PostPreviewHelper.java") { it.hasFlags(AccessFlags.PUBLIC, AccessFlags.STATIC) && calls(it, isGfycat) },
+    )
+
+/**
+ * `PostAdapter`'s choice of a post's holder, from the `sync_type` of the post's saved row. A refresh keeps a saved
+ * Gfycat post's type 4 and preview, since the app keeps a row's type when the new one is 3 and its preview when there
+ * is no new one.
+ */
+internal object PostAdapterTypeFingerprint : Fingerprint(
+    returnType = "I",
+    parameters = listOf("I"),
+    strings = listOf("sync_type", "Unsupported type: "),
+    custom = declaredIn("PostAdapter.java") { !it.hasFlags(AccessFlags.STATIC) },
+)
+
+/** The post model's `toString`, which names each field after the column it is read from. */
+internal object PostModelFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("Post{id=", ", sync_type=", ", raw_url=", ", preview_url="),
+    custom = { method, _ -> !method.hasFlags(AccessFlags.STATIC) },
+)

@@ -681,6 +681,27 @@
       ]
     },
     {
+      "feature_id": "custom_key_sounds",
+      "public_patch_name": "Custom Key Press Sounds",
+      "feature_marker": "dev.jason.gboardpatches.feature.custom_key_sounds",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/keyeffects/GboardCustomSoundsFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "custom_key_sounds.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 224,
+          "required_bindings": [],
+          "runtime_calls": []
+        }
+      ]
+    },
+    {
       "feature_id": "custom_symbols",
       "public_patch_name": "Custom Symbols",
       "feature_marker": "dev.jason.gboardpatches.feature.custom_symbols",
@@ -1209,6 +1230,27 @@
           "runtime_calls": [
             "INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE"
           ]
+        }
+      ]
+    },
+    {
+      "feature_id": "key_press_effects",
+      "public_patch_name": "Key Press Visual Effects",
+      "feature_marker": "dev.jason.gboardpatches.feature.key_press_effects",
+      "target_family_ids": [],
+      "migration_scope": "version-neutral-extension",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/keyeffects/GboardKeyEffectsFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "key_press_effects.resources",
+          "anchor_family_id": "resource_only",
+          "phase": "resource",
+          "order": 223,
+          "required_bindings": [],
+          "runtime_calls": []
         }
       ]
     },

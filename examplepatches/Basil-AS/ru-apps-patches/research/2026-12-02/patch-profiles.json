@@ -1,0 +1,1211 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-02",
+  "sets": [
+    {
+      "id": "ru.dublgis.dgismobile-282010641",
+      "package": "ru.dublgis.dgismobile",
+      "version_name": "7.32.0.641.22",
+      "version_code": 282010641,
+      "min_sdk": 28,
+      "target_sdk": 37,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask app VPN interface checks"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "exact_concrete_start_found",
+          "methods": [
+            "Lcom/appsflyer/internal/AFa1tSDK;->start(Landroid/content/Context;Ljava/lang/String;Lcom/appsflyer/attribution/AppsFlyerRequestListener;)V"
+          ]
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lcom/my/tracker/MyTracker;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 70,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "28f62a3a2dfd55d516a6920e56c25899475f52b6539346f44882699d20261626",
+          "size_bytes": 325502112,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "2da77185cc98e28a26910c1e572e4ca6cf84c2688082279993166b737599ab9b"
+          ],
+          "file": "ru.dublgis.dgismobile-7.32.0.641.22.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.megafon.mlk-42400552",
+      "package": "ru.megafon.mlk",
+      "version_name": "4.71.0",
+      "version_code": 42400552,
+      "min_sdk": 23,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi",
+        "armeabi-v7a",
+        "mips",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lcom/my/tracker/MyTracker;",
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 7,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "0df610c3e4905d550fe9b6782a53fe1aa067e1220a14c42ae9402015b73f7bea",
+          "size_bytes": 74038951,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "a24b30fbadd242c65468974e4dc33c728cd99c54e5cc7a0d0a09722822d4288a"
+          ],
+          "file": "ru.megafon.mlk-4.71.0.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.mts.mymts-150810035",
+      "package": "ru.mts.mymts",
+      "version_name": "6.81",
+      "version_code": 150810035,
+      "min_sdk": 24,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "requires_merge": true,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "exact_concrete_start_found",
+          "methods": [
+            "Lcom/appsflyer/internal/AFb1vSDK;->start(Landroid/content/Context;Ljava/lang/String;Lcom/appsflyer/attribution/AppsFlyerRequestListener;)V"
+          ]
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 92,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "7966cdb67731c5740f2507f2eae33af141a47cdb3772ea3873bd6e0d52047f18",
+          "size_bytes": 272052996,
+          "split": null,
+          "origin": "official_rustore_download",
+          "certificate_sha256": [
+            "df5d244ba2d4f6a00243bf2ba9a71b121b4fde8bdb8d482b65b0cba98c23b21a"
+          ],
+          "file": "ru.mts.mymts-download-1.apk"
+        },
+        {
+          "sha256": "bedc85e9f26da033ce0cab1a541342cad1632271dae894e49ceee59f42249087",
+          "size_bytes": 27854772,
+          "split": "config.arm64_v8a",
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "df5d244ba2d4f6a00243bf2ba9a71b121b4fde8bdb8d482b65b0cba98c23b21a"
+          ],
+          "file": "ru.mts.mymts-6.81-2.apk"
+        },
+        {
+          "sha256": "2e19dce9afe0990519c59c3d781e4260e415b7f546bf3e0f1c3ddb0511d0d87e",
+          "size_bytes": 123226,
+          "split": "config.ru",
+          "origin": "official_rustore_download",
+          "certificate_sha256": [
+            "df5d244ba2d4f6a00243bf2ba9a71b121b4fde8bdb8d482b65b0cba98c23b21a"
+          ],
+          "file": "ru.mts.mymts-download-4.apk"
+        },
+        {
+          "sha256": "86f5bc574d0e0cd9c8e0446870d9e1bcf43ec5b70ddaad563641d7d75645698d",
+          "size_bytes": 20584493,
+          "split": "config.xxxhdpi",
+          "origin": "official_rustore_download",
+          "certificate_sha256": [
+            "df5d244ba2d4f6a00243bf2ba9a71b121b4fde8bdb8d482b65b0cba98c23b21a"
+          ],
+          "file": "ru.mts.mymts-download-3.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.nspk.mirpay-415",
+      "package": "ru.nspk.mirpay",
+      "version_name": "1.66.5.350",
+      "version_code": 415,
+      "min_sdk": 24,
+      "target_sdk": 35,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 1,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "ba6e6de864a7847628a22d25cf845ae608d83f6b543e8d3bdcd7633e81f8964e",
+          "size_bytes": 72592961,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "4ead9f31ba0a2e8d42143cae06b558788bd4d6299504f84885a550886fb3fed2"
+          ],
+          "file": "ru.nspk.mirpay-1.66.5.350.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.ozon.app.android-2733",
+      "package": "ru.ozon.app.android",
+      "version_name": "19.45.0",
+      "version_code": 2733,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "requires_merge": true,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask app VPN interface checks",
+        "Mask Ozon scoped interface telemetry",
+        "Disable Ozon 19.45 ad mappers"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks",
+        "Mask Ozon scoped interface telemetry",
+        "Disable Ozon 19.45 ad mappers"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "exact_concrete_start_found",
+          "methods": [
+            "Lcom/appsflyer/internal/AFb1tSDK;->start(Landroid/content/Context;Ljava/lang/String;Lcom/appsflyer/attribution/AppsFlyerRequestListener;)V"
+          ]
+        },
+        "Disable analytics libraries": {
+          "status": "manifest_collection_flags_only",
+          "facades": [],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 77,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        },
+        "Disable Ozon 19.45 ad mappers": {
+          "status": "exact_predicates_and_normal_empty_consumer_path_verified_static",
+          "predicate_count": 4,
+          "return_sites": 7,
+          "consumer_evidence": "research/2026-12-02/ozon-ad-consumer-proof.json",
+          "runtime_observed": false,
+          "note": "No-match behavior is a normal empty widget result; home feed, product page, cart and checkout still require device verification."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "21e88d4f4f9220e0a42272d5c79a39d5bb394e995afa141949373d4d6e5400d5",
+          "size_bytes": 177390127,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "c8fe81752c60f867f7801e4059a9989c660351d459323f22d9bc949182fd6d61"
+          ],
+          "file": "ru.ozon.app.android-19.45.0.apk"
+        },
+        {
+          "sha256": "e1c946ce5e9d020ff148ac124c7c3350f9cb2ff7c24706b4903988517b7e9dd6",
+          "size_bytes": 41326526,
+          "split": "config.arm64_v8a",
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "c8fe81752c60f867f7801e4059a9989c660351d459323f22d9bc949182fd6d61"
+          ],
+          "file": "ru.ozon.app.android-19.45.0-2.apk"
+        },
+        {
+          "sha256": "9652d52eecc066d675571d6e2c4d1c911a7b6faf5b4d09d7f4ff4fe75cc429b5",
+          "size_bytes": 3562256,
+          "split": "config.xxxhdpi",
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "c8fe81752c60f867f7801e4059a9989c660351d459323f22d9bc949182fd6d61"
+          ],
+          "file": "ru.ozon.app.android-19.45.0-3.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.ozon.fintech.finance-16030356",
+      "package": "ru.ozon.fintech.finance",
+      "version_name": "19.45.0",
+      "version_code": 16030356,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask Ozon scoped interface telemetry"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask Ozon scoped interface telemetry"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "exact_concrete_start_found",
+          "methods": [
+            "Lcom/appsflyer/internal/AFb1wSDK;->start(Landroid/content/Context;Ljava/lang/String;Lcom/appsflyer/attribution/AppsFlyerRequestListener;)V"
+          ]
+        },
+        "Disable analytics libraries": {
+          "status": "manifest_collection_flags_only",
+          "facades": [],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 66,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "0c04223fd4b158a12a163e057af20a9356cedc3e979fbece162ef1ad3f7bc0e1",
+          "size_bytes": 86423045,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "c8fe81752c60f867f7801e4059a9989c660351d459323f22d9bc949182fd6d61"
+          ],
+          "file": "ru.ozon.fintech.finance-19.45.0.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.rostel-9934",
+      "package": "ru.rostel",
+      "version_name": "28.0.1.9934-rustore",
+      "version_code": 9934,
+      "min_sdk": 26,
+      "target_sdk": 35,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "requires_merge": true,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 58,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "a19d6cc2e248aa021fc296aeefc3e9b3bec7c7b83877f78d58fec719df8aef03",
+          "size_bytes": 165904126,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "c808c534ca149251b19d09bef9cd9558db5fa6e0ed1081835e273568b0aaa3fa"
+          ],
+          "file": "ru.rostel-28.0.1.9934-rustore.apk"
+        },
+        {
+          "sha256": "fe1c6ad958f2043bbe005dec9b69611e0ad04987e88c75e85110f83360657d37",
+          "size_bytes": 65773484,
+          "split": "config.arm64_v8a",
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "c808c534ca149251b19d09bef9cd9558db5fa6e0ed1081835e273568b0aaa3fa"
+          ],
+          "file": "ru.rostel-28.0.1.9934-rustore-2.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.sberbankmobile-2026062517",
+      "package": "ru.sberbankmobile",
+      "version_name": "17.15.0",
+      "version_code": 2026062517,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "requires_merge": true,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Mask app VPN interface checks"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Mask app VPN interface checks"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "manifest_collection_flags_only",
+          "facades": [],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 57,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "bb37ab97d43d1081c41ee38f96b1ceb64a2d3c81bb05aa7562f434c1512cd350",
+          "size_bytes": 169428575,
+          "split": null,
+          "origin": "official_rustore_download",
+          "certificate_sha256": [
+            "fea43ebfc12201c7d860b1de28a0f8a330ecc4c30863dae7ce6cf4c98b99a2ea"
+          ],
+          "file": "ru.sberbankmobile-download-1.apk"
+        },
+        {
+          "sha256": "30c8b0adb06e517e31a0fe7dcce9c7fb54b3315b1d79990dd91d6f1bf95b13e3",
+          "size_bytes": 45316872,
+          "split": "config.arm64_v8a",
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "fea43ebfc12201c7d860b1de28a0f8a330ecc4c30863dae7ce6cf4c98b99a2ea"
+          ],
+          "file": "ru.sberbankmobile-17.15.0-2.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.vtb24.mobilebanking.android-2090141620",
+      "package": "ru.vtb24.mobilebanking.android",
+      "version_name": "20.22.0.3",
+      "version_code": 2090141620,
+      "min_sdk": 26,
+      "target_sdk": 37,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 44,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "e95e8196ad0b6f011f1aad4aa93af995b7591b3280305164591d06590764bd4b",
+          "size_bytes": 186367032,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "38cbbeee52c94777f7ffd27ebb392009a00d574fa15895abf3bcd83e7f78cb69"
+          ],
+          "file": "ru.vtb24.mobilebanking.android-20.22.0.3.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.yandex.mail-127238",
+      "package": "ru.yandex.mail",
+      "version_name": "9.33.0",
+      "version_code": 127238,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Disable Yandex Mail ad availability",
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Disable Yandex Mail ad availability",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 50,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "699e94e1773e3d483a1bceccea3154fbbb4485b8ef4a39797bfb05301af04827",
+          "size_bytes": 241288379,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.mail-9.33.0.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.yandex.music-24026582",
+      "package": "ru.yandex.music",
+      "version_name": "2026.11.3 #173.1rur",
+      "version_code": 24026582,
+      "min_sdk": 24,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "exact_concrete_start_found",
+          "methods": [
+            "Lcom/appsflyer/internal/AFa1zSDK;->start(Landroid/content/Context;Ljava/lang/String;Lcom/appsflyer/attribution/AppsFlyerRequestListener;)V"
+          ]
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 56,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "41db2e3b605df6edb93b3b21807b00a12380e531a0a3c4e18f6f32c3c1549ffb",
+          "size_bytes": 48854138,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.music-2026.11.3__173.1rur.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.yandex.rasp-35000067",
+      "package": "ru.yandex.rasp",
+      "version_name": "3.75.0",
+      "version_code": 35000067,
+      "min_sdk": 24,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 31,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "7ca408d3f23c605bc15442e5abc743880d20ce6cca71ed27f73e0d66633a361c",
+          "size_bytes": 57712307,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.rasp-3.75.0.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.yandex.taxi-30128766",
+      "package": "ru.yandex.taxi",
+      "version_name": "5.98.6",
+      "version_code": 30128766,
+      "min_sdk": 29,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 85,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "7ee7decdf8dd6390e83088d19a9a537a9feeeb8974d32204d0ba2e6d05bc3692",
+          "size_bytes": 159888171,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.taxi-5.98.6.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.yandex.weatherplugin-250080020",
+      "package": "ru.yandex.weatherplugin",
+      "version_name": "25.8.20",
+      "version_code": 250080020,
+      "min_sdk": 26,
+      "target_sdk": 35,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Disable Yandex Weather ads",
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Disable Yandex Weather ads",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 29,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "d362d53b283cb0d068e37b5c292326fac6dd04b6884001ce2df2b3e7f4bd1cab",
+          "size_bytes": 38291467,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.weatherplugin_250080020_rs.apk"
+        }
+      ]
+    },
+    {
+      "id": "ru.yandex.weatherplugin-260110032",
+      "package": "ru.yandex.weatherplugin",
+      "version_name": "26.11.32",
+      "version_code": 260110032,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Disable Yandex Weather ads",
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Disable Yandex Weather ads",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "sdk_absent_noop",
+          "methods": []
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 33,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "startup_blocker_reproduced_after_resigning_only_control",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+          "size_bytes": 122065942,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.weatherplugin-26.11.32.apk"
+        }
+      ],
+      "limitations": [
+        "API36 x86_64: original Weather without Music reached ContainerActivity; an unpatched resigned-only control without Music remained on SplashActivity after 60 seconds.",
+        "All 5104 non-signature ZIP entries, including 155 SDK META-INF entries, match the original. No DEX/resource/manifest patch or Morphe rebuild was used in that control.",
+        "The operation boundary is resigning; a specific SDK, certificate check or server response has not been established as the mechanism.",
+        "Six patch-subset/rebuild candidates were prepared but not launched after the stopping condition. Their runtime behaviour remains unverified.",
+        "The six-patch profile previously remained on SplashActivity. A usable modified Weather application, forecast operation, ad suppression, login, SSO and ARM64 stability are not confirmed.",
+        "Latest evidence: weather-resigning-startup.md and weather-resigning-startup-api36.json. Local packaging audit concerns a distinct signed APK, not the executed CI file."
+      ]
+    },
+    {
+      "id": "ru.yandex.yandexmaps-739740290",
+      "package": "ru.yandex.yandexmaps",
+      "version_name": "31.1.5",
+      "version_code": 739740290,
+      "min_sdk": 26,
+      "target_sdk": 36,
+      "native_abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86_64"
+      ],
+      "requires_merge": false,
+      "recommended_device_abi": "arm64-v8a",
+      "common_patch_profile": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field"
+      ],
+      "app_specific_patch_profile": [
+        "Disable Yandex Maps advert layers",
+        "Fix Yandex credential permission conflict"
+      ],
+      "selected_patches": [
+        "Disable AppsFlyer",
+        "Disable analytics libraries",
+        "Spoof VPN status",
+        "Spoof VPN telemetry field",
+        "Disable Yandex Maps advert layers",
+        "Fix Yandex credential permission conflict"
+      ],
+      "applicability": {
+        "Disable AppsFlyer": {
+          "status": "exact_maps_appsflyer7_stopped_state_profile",
+          "evidence": "maps-appsflyer7.json",
+          "note": "Requires 8 full method fingerprints; preserves initialization/session/request error callbacks. Pending build and runtime validation."
+        },
+        "Disable analytics libraries": {
+          "status": "tracker_facade_present",
+          "facades": [
+            "Lio/appmetrica/analytics/AppMetrica;"
+          ],
+          "note": "Patch-run validates SDK API/field shape before changing bytecode; no runtime claim."
+        },
+        "Spoof VPN status": {
+          "status": "typed_network_api_calls_present",
+          "network_capabilities_call_count": 74,
+          "note": "Counts include all transport/capability values; wrapper only changes VPN arguments."
+        },
+        "Spoof VPN telemetry field": {
+          "status": "safe_noop_allowed_pending_patch_run_counts",
+          "note": "Requires exact value-flow to supported Map.put/header sinks. SDK presence does not establish a match."
+        }
+      },
+      "runtime_status": "unverified",
+      "exclusions": [
+        "Do not use old app-specific ad patches solely because package name matches.",
+        "Do not combine APKs from different version codes or certificates."
+      ],
+      "inputs": [
+        {
+          "sha256": "d853b06f66b1503d1cedb17a979dc469bfc873c919e99822c3deef46cb2d84fc",
+          "size_bytes": 320661625,
+          "split": null,
+          "origin": "user_attachment",
+          "certificate_sha256": [
+            "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba"
+          ],
+          "file": "ru.yandex.yandexmaps-31.1.5.apk"
+        }
+      ]
+    }
+  ]
+}

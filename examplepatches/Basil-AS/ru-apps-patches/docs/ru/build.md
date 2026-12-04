@@ -11,7 +11,7 @@ python -m unittest discover -s scripts -p 'test_*.py' -v
 python .github/scripts/generate_patches_readme.py Basil-AS/ru-apps-patches beta patches-list.json README.md
 ```
 
-Результат: `patches/build/libs/patches-1.5.0-beta.1.mpp`. CI сохраняет bundle, публичные metadata и JVM test reports
+Результат: `patches/build/libs/patches-1.5.0-beta.3.mpp`. CI сохраняет bundle, публичные metadata и JVM test reports
 для проверки до релиза. Эти артефакты не включают исходные/патченые APK.
 
 `patches-list.json` и каталог README генерируются из текущего собранного bundle. Патчи имеют уникальные IDs;
@@ -38,6 +38,10 @@ main CI для точного SHA и скачивает его immutable artifac
 Публикуется только версия `X.Y.Z-beta.N` с `prerelease=true` и `make_latest=false`.
 Опубликованный номер не переиспользуется для других байтов. Metadata dev/beta обновляются после публикации;
 main feed сохраняет архивную запись с предупреждением. Автоматического stable-релиза нет.
+
+Поле `created_at` берётся из UTC-времени source commit, но сериализуется без суффикса
+`Z`/offset: Morphe читает его через `LocalDateTime.parse`. Контракт проверяется тем же
+Java-парсером в regression suite; некорректный формат может скрыть beta и вернуть main feed.
 
 Номер beta меняется явно в `gradle.properties`. Прежний semantic-release pipeline отключён; `.releaserc` оставлен
 в dry-run режиме, чтобы случайный старый вызов не создал stable release. Результаты APK/runtime проверок обновляются

@@ -2,6 +2,8 @@
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0 or later.
  * Modified by lavinhoque33, 2026-11-13.
+ * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavinhoque33, 2026-12-03.
  * Written by lavinhoque33, 2026-11-12.
  */
 package app.morphe.extension.music.patches.crossfade;
@@ -29,6 +31,7 @@ public class PcmFadeBridgeTest {
 
     @After
     public void releasePlayers() {
+        PcmFadeBridge.setSeekFadeSource(null);
         PcmFadeBridge.cancelPlayer();
         for (Object player : players) PcmFadeBridge.release(player);
     }
@@ -179,6 +182,48 @@ public class PcmFadeBridgeTest {
         PcmFadeBridge.played(token, replacementTrack, 2, generation);
         assertEquals(2, PcmFadeBridge.snapshot(player).playedFrames);
         assertEquals(1, PcmFadeBridge.snapshot(player).gain, EPSILON);
+    }
+
+    @Test
+    public void seekFlushRestartsTheOutputFromSilenceAndRisesOverTheSeekFade() {
+        Object player = player();
+        Object token = bind(player);
+        negotiate(token, new Object(), 4, 1);
+        assertArrayEquals(new float[]{1, 1}, queue(token, 1, 1), EPSILON);
+        PcmFadeBridge.setSeekFadeSource(seekFade(1000));
+
+        PcmFadeBridge.flush(token);
+
+        assertEquals(0f, PcmFadeBridge.snapshot(player).gain, EPSILON);
+        assertArrayEquals(new float[]{0, 0.15625f}, queue(token, 1, 1), EPSILON);
+    }
+
+    @Test
+    public void seekFadeInRisesEvenWhenTheTrackCrossfadeLeftTheProcessorPaused() {
+        Object player = player();
+        Object token = bind(player);
+        negotiate(token, new Object(), 4, 1);
+        PcmFadeBridge.pause(player, true);
+        PcmFadeBridge.setSeekFadeSource(seekFade(1000));
+
+        PcmFadeBridge.flush(token);
+
+        assertArrayEquals("a frozen rise would stay at silence",
+                new float[]{0, 0.15625f}, queue(token, 1, 1), EPSILON);
+        assertArrayEquals(new float[]{0.5f, 0.84375f}, queue(token, 1, 1), EPSILON);
+        assertEquals(1f, queue(token, 1)[0], EPSILON);
+    }
+
+    @Test
+    public void flushWithoutASeekFadeKeepsTheOutputLevel() {
+        Object player = player();
+        Object token = bind(player);
+        negotiate(token, new Object(), 4, 1);
+        PcmFadeBridge.setSeekFadeSource(seekFade(0));
+
+        PcmFadeBridge.flush(token);
+
+        assertArrayEquals(new float[]{1, 1}, queue(token, 1, 1), EPSILON);
     }
 
     @Test
@@ -440,5 +485,19 @@ public class PcmFadeBridgeTest {
         float[] values = new float[output.remaining() / Float.BYTES];
         for (int index = 0; index < values.length; index++) values[index] = output.getFloat();
         return values;
+    }
+
+    private static PcmFadeBridge.SeekFadeSource seekFade(long milliseconds) {
+        return new PcmFadeBridge.SeekFadeSource() {
+            @Override
+            public long fadeInMs() {
+                return milliseconds;
+            }
+
+            @Override
+            public int curve() {
+                return 3;
+            }
+        };
     }
 }

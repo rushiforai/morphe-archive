@@ -25,10 +25,7 @@ private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 @Suppress("unused")
 val locketUnlockGoldPatch = bytecodePatch(
     name = "Unlock Locket Gold",
-    description = "Makes the app treat the signed-in account as a Locket Gold subscriber, " +
-        "enabling the Gold-only feature gates and replacing the paywall with subscription " +
-        "management. The runtime switches live in Locket Extra. Client-side only: features " +
-        "validated by Locket's servers still need a real subscription.",
+    description = "Treats the account as a Locket Gold subscriber and removes the paywall.",
     default = true
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

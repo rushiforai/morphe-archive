@@ -2,12 +2,6 @@ package me.toidicakhia.patches.locket
 
 import app.morphe.patcher.patch.PatchException
 
-/** BytecodeFileHeader size for Hermes 96. */
-private const val HERMES_FILE_HEADER_SIZE = 128
-
-/** SmallFuncHeader size for Hermes 96. */
-private const val HERMES_FUNCTION_HEADER_SIZE = 16
-
 private class HermesStringLayout(
     val stringTableOffset: Int,
     val overflowTableOffset: Int,
@@ -20,8 +14,13 @@ private class HermesStringEntry(
     val value: String,
     val start: Int,
     val length: Int,
-    val utf16: Boolean
-)
+    val utf16: Boolean,
+    val entryOffset: Int,
+    val overflowLengthOffset: Int
+) {
+    val byteLength: Int
+        get() = length * if (utf16) 2 else 1
+}
 
 private fun ByteArray.hermesStringLayout(): HermesStringLayout {
     val functionCount = readUInt32(40)
@@ -31,7 +30,7 @@ private fun ByteArray.hermesStringLayout(): HermesStringLayout {
     val overflowStringCount = readUInt32(56)
     val stringStorageSize = readUInt32(60)
 
-    val stringKindsOffset = HERMES_FILE_HEADER_SIZE + functionCount * HERMES_FUNCTION_HEADER_SIZE
+    val stringKindsOffset = HERMES_HEADER_SIZE + functionCount * HERMES_FUNCTION_HEADER_SIZE
     val identifierHashesOffset = stringKindsOffset + stringKindCount * 4
     val stringTableOffset = identifierHashesOffset + identifierCount * 4
     val overflowTableOffset = stringTableOffset + stringCount * 4
@@ -67,9 +66,11 @@ internal fun ByteArray.hermesStringId(value: String): Int {
 
 /**
  * Replaces a unique Hermes string in place. The new value must not be longer
- * than the original, because the string table stores offsets and lengths that
- * would otherwise have to be rebuilt. Shorter values are padded with spaces to
- * preserve the original length.
+ * than the original, because the string table stores offsets that would
+ * otherwise have to be rebuilt. Shorter values update the entry length instead
+ * of padding the storage: Hermes packs strings together and lets one string
+ * share bytes with its neighbour, so writing past the new value could corrupt
+ * an unrelated string.
  */
 internal fun ByteArray.replaceHermesString(
     oldValue: String,
@@ -78,9 +79,11 @@ internal fun ByteArray.replaceHermesString(
     required: Boolean = true
 ) {
     val layout = hermesStringLayout()
+    val entries = ArrayList<HermesStringEntry>()
     var entry: HermesStringEntry? = null
     for (id in 0 until layout.stringCount) {
         val candidate = readHermesString(id, layout)
+        entries += candidate
         if (candidate.value != oldValue) continue
         if (entry != null) {
             throw PatchException("$label is not unique in $HERMES_BUNDLE_PATH.")
@@ -96,34 +99,49 @@ internal fun ByteArray.replaceHermesString(
         return
     }
 
-    val byteLength = match.length * if (match.utf16) 2 else 1
     val replacement = newValue.toByteArray(if (match.utf16) Charsets.UTF_16LE else Charsets.UTF_8)
-    if (newValue.length > match.length || replacement.size > byteLength) {
+    if (newValue.length > match.length || replacement.size > match.byteLength) {
         throw PatchException("The replacement for $label is longer than the original Hermes string.")
     }
 
-    replacement.copyInto(this, match.start)
-    val padding = if (match.utf16) byteArrayOf(0x20, 0x00) else byteArrayOf(0x20)
-    var offset = match.start + replacement.size
-    while (offset < match.start + byteLength) {
-        padding.copyInto(this, offset)
-        offset += padding.size
+    val replacementEnd = match.start + replacement.size
+    for (other in entries) {
+        if (other.value == oldValue) continue
+        val otherEnd = other.start + other.byteLength
+        if (other.start < replacementEnd && otherEnd > match.start) {
+            throw PatchException(
+                "$label shares bytes with the Hermes string \"${other.value}\"."
+            )
+        }
     }
-    if (offset != match.start + byteLength) {
-        throw PatchException("The replacement for $label has an incompatible length.")
+
+    replacement.copyInto(this, match.start)
+    if (newValue.length != match.length) {
+        if (match.overflowLengthOffset >= 0) {
+            writeUInt32(match.overflowLengthOffset, newValue.length)
+        } else {
+            val encoded = readUInt32(match.entryOffset)
+            writeUInt32(
+                match.entryOffset,
+                (encoded and 0x00FFFFFF) or (newValue.length shl 24)
+            )
+        }
     }
 }
 
 private fun ByteArray.readHermesString(id: Int, layout: HermesStringLayout): HermesStringEntry {
-    val entry = readUInt32(layout.stringTableOffset + id * 4)
+    val entryOffset = layout.stringTableOffset + id * 4
+    val entry = readUInt32(entryOffset)
     val isUtf16 = entry and 1 != 0
-    var stringOffset = (entry ushr 1) and 0x1FFFFF
+    var stringOffset = (entry ushr 1) and 0x7FFFFF
     var length = (entry ushr 24) and 0xFF
+    var overflowLengthOffset = -1
 
     if (length == 0xFF) {
         val overflowIndex = stringOffset
         stringOffset = readUInt32(layout.overflowTableOffset + overflowIndex * 8)
-        length = readUInt32(layout.overflowTableOffset + overflowIndex * 8 + 4)
+        overflowLengthOffset = layout.overflowTableOffset + overflowIndex * 8 + 4
+        length = readUInt32(overflowLengthOffset)
     }
 
     // String offsets are byte offsets for both encodings; length is measured in
@@ -139,7 +157,9 @@ private fun ByteArray.readHermesString(id: Int, layout: HermesStringLayout): Her
         value = if (isUtf16) String(bytes, Charsets.UTF_16LE) else String(bytes, Charsets.UTF_8),
         start = start,
         length = length,
-        utf16 = isUtf16
+        utf16 = isUtf16,
+        entryOffset = entryOffset,
+        overflowLengthOffset = overflowLengthOffset
     )
 }
 
@@ -155,7 +175,7 @@ internal fun ByteArray.findHermesFunctionHeaderOffset(
     var result = -1
 
     for (index in 0 until functionCount) {
-        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
+        val headerOffset = HERMES_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
         val offset = readUInt32(headerOffset) and 0x01FFFFFF
         val size = readUInt32(headerOffset + 4) and 0x7FFF
         if (offset != bytecodeOffset || size != bytecodeSize) continue
@@ -184,7 +204,7 @@ internal fun ByteArray.findHermesFunctionContainingOffset(bytecodeOffset: Int): 
     var result = -1
 
     for (index in 0 until functionCount) {
-        val headerOffset = HERMES_FILE_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
+        val headerOffset = HERMES_HEADER_SIZE + index * HERMES_FUNCTION_HEADER_SIZE
         val offset = readUInt32(headerOffset) and 0x01FFFFFF
         val size = readUInt32(headerOffset + 4) and 0x7FFF
         if (bytecodeOffset < offset || bytecodeOffset >= offset + size) continue
@@ -218,4 +238,9 @@ internal fun ByteArray.writeUInt32(offset: Int, value: Int) {
     this[offset + 1] = (value ushr 8).toByte()
     this[offset + 2] = (value ushr 16).toByte()
     this[offset + 3] = (value ushr 24).toByte()
+}
+
+internal fun ByteArray.writeUInt16(offset: Int, value: Int) {
+    this[offset] = value.toByte()
+    this[offset + 1] = (value ushr 8).toByte()
 }

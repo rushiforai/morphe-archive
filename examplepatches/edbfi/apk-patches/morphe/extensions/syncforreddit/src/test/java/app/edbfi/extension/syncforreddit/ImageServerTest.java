@@ -6,6 +6,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.behaviour.tenor.api.TenorThumbnails;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -57,10 +58,10 @@ public class ImageServerTest {
     @Test
     public void loadsATenorPreviewFromTenor() throws IOException {
         List<String> asked = new ArrayList<>();
-        Tenor.Api tenor = (method, url) -> {
+        TenorThumbnails.Transport tenor = (method, url, followRedirects) -> {
             asked.add(url);
             String body = "{\"thumbnail_url\":\"https://media.tenor.com/AbCdAAAAN/x.png\"}";
-            return new Http.Reply(200, body.getBytes(StandardCharsets.UTF_8), new HashMap<>());
+            return new TenorThumbnails.Reply(200, body.getBytes(StandardCharsets.UTF_8), new HashMap<>());
         };
         String preview = "https://ap.syncforreddit.com/image?url=https://tenor.com/view/x-gif-1";
         assertEquals("https://media.tenor.com/AbCdAAAAN/x.png", ImageServer.thumbnailUrl(preview, null, tenor, null));

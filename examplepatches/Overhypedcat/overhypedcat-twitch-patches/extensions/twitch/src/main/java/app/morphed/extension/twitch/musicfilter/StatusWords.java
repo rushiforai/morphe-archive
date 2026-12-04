@@ -18,7 +18,6 @@ public final class StatusWords {
     public static final String LINING_UP = "Lining up"; // a copy lined up with the stream
     public static final String REMOVING = "Removing song";
     public static final String LOST_SYNC = "Lost sync, searching"; // the song isn't where it should be
-    public static final String RESTING = "Resting"; // (counting down) no music heard twice in a row
     public static final String RETRYING = "Retrying"; // (counting down) a copy didn't line up or didn't download
     public static final String RESTARTING = "Restarting"; // the retry button
 
@@ -42,7 +41,7 @@ public final class StatusWords {
         return cut < 0 ? problem : problem.substring(cut + SEPARATOR.length());
     }
 
-    /** The words with the seconds left until endsAtMs (0: no countdown), "Resting 52 s"; once over, the words. */
+    /** The words with the seconds left until endsAtMs (0: no countdown), "Retrying 6 s"; once over, the words. */
     public static String counting(String words, long endsAtMs, long nowMs) {
         int left = secondsLeft(endsAtMs, nowMs);
         return left > 0 ? words + " " + left + " s" : words;

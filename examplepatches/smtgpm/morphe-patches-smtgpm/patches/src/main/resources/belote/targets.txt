@@ -37,12 +37,52 @@ method InventoryManager_FetchServerData     Belote.Managers.InventoryManager Fet
 method VirtualCurrency_set_Amount           Belote.UI.Elements.VirtualCurrencyUIElement set_Amount 1
 method VirtualCurrency_AnimateAmount        Belote.UI.Elements.VirtualCurrencyUIElement AnimateAmount 3
 method MissionManager_ClaimMission          Belote.Managers.MissionManager ClaimMission 1
+method LoadPlayerStatistics_Execute         Belote.Communication.GraphQl.LoadPlayerStatisticsProcess Execute 3
+method Component_get_transform              UnityEngine.Component get_transform 0
+method Component_get_gameObject             UnityEngine.Component get_gameObject 0
+method Component_GetComponent               UnityEngine.Component GetComponent 1
+method GameObject_SetActive                 UnityEngine.GameObject SetActive 1
+method Object_Instantiate                   UnityEngine.Object Instantiate 3 2
+method Object_set_name                      UnityEngine.Object set_name 1
+method Transform_get_parent                 UnityEngine.Transform get_parent 0
+method Transform_Find                       UnityEngine.Transform Find 1
+method Transform_GetSiblingIndex            UnityEngine.Transform GetSiblingIndex 0
+method Transform_SetSiblingIndex            UnityEngine.Transform SetSiblingIndex 1
+method Transform_get_localPosition          UnityEngine.Transform get_localPosition 0
+method Transform_set_localPosition          UnityEngine.Transform set_localPosition 1
+method Transform_get_localScale             UnityEngine.Transform get_localScale 0
+method Transform_set_localScale             UnityEngine.Transform set_localScale 1
+method RectTransform_get_rect               UnityEngine.RectTransform get_rect 0
+method RectTransform_get_sizeDelta          UnityEngine.RectTransform get_sizeDelta 0
+method RectTransform_set_sizeDelta          UnityEngine.RectTransform set_sizeDelta 1
+method GameObject_get_transform             UnityEngine.GameObject get_transform 0
+method GameObject_AddComponent              UnityEngine.GameObject AddComponent 1
+method Graphic_set_raycastTarget            UnityEngine.UI.Graphic set_raycastTarget 1
+method Button_get_onClick                   UnityEngine.UI.Button get_onClick 0
+method UnityEvent_AddListener               UnityEngine.Events.UnityEvent AddListener 1
+method UnityAction_ctor                     UnityEngine.Events.UnityAction .ctor 2
+method UILastTrick_ShowTrick                Belote.UI.UILastTrick ShowTrick 1
+method Object_DestroyImmediate              UnityEngine.Object DestroyImmediate 1
+method Text_set_text                        UnityEngine.UI.Text set_text 1
+method TMP_Text_set_text                    TMPro.TMP_Text set_text 1
 export il2cpp_get_corlib                    il2cpp_get_corlib
 export il2cpp_class_from_name               il2cpp_class_from_name
 export il2cpp_class_get_method_from_name    il2cpp_class_get_method_from_name
 export il2cpp_object_get_class              il2cpp_object_get_class
 export il2cpp_object_new                    il2cpp_object_new
 export il2cpp_string_new                    il2cpp_string_new
+export il2cpp_string_new_utf16              il2cpp_string_new_utf16
+export il2cpp_class_get_image               il2cpp_class_get_image
+export il2cpp_class_get_name                il2cpp_class_get_name
+export il2cpp_class_get_type                il2cpp_class_get_type
+export il2cpp_type_get_object               il2cpp_type_get_object
+export il2cpp_domain_get                    il2cpp_domain_get
+export il2cpp_domain_assembly_open          il2cpp_domain_assembly_open
+export il2cpp_assembly_get_image            il2cpp_assembly_get_image
+export il2cpp_class_get_field_from_name     il2cpp_class_get_field_from_name
+export il2cpp_field_static_get_value        il2cpp_field_static_get_value
+export il2cpp_field_static_set_value        il2cpp_field_static_set_value
+export il2cpp_array_new                     il2cpp_array_new
 flag   claim_state                          Belote.Framework.Startup.StartupManagerFsmWeb DefineFsm 1
 
 # --- Field offsets the payload reads ---------------------------------------
@@ -67,6 +107,26 @@ field  ASSET_INIT_STATE      Belote.Boot.StartupSpi/<AssetManagerInitialize>d__*
 field  ASSET_INIT_ONLINE     Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* online
 field  ASSET_INIT_CLOSURE    Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* <>8__1
 field  ASSET_INIT_IS_ERROR   Belote.Boot.StartupSpi/<>c__DisplayClass42_0 isError
+field  SEAT_NAME             Belote.UI.UIPlayer _playerName
+field  SEAT_PLAYER           Belote.UI.UIPlayer _player
+field  SEAT_LEAGUES          Belote.UI.UIPlayer leaguesManager
+field  PLAYER_PROFILE        Belote.GamePlay.Player profile
+field  PLAYER_IS_ROBOT       Belote.GamePlay.Player <IsRobot>k__BackingField
+field  PROFILE_ID            Belote.Accounts.Profile GameDuellId
+field  LEAGUES_DATA_PROCESS  Belote.Managers.LeaguesManager loadLeaguesDataProcess
+field  LEAGUES_GRAPHQL       Belote.Communication.GraphQl.LoadLeaguesDataProcess graphQlService
+field  STATS_GRAPHQL         Belote.Communication.GraphQl.LoadPlayerStatisticsProcess graphQlService
+field  STATS_USER_STATISTICS Belote.Communication.GraphQl.LoadPlayerStatisticsResponseUser statistics
+field  STAT_CATEGORY_NAME    Belote.Models.GraphQlStatisticCategoryModel category
+field  STAT_CATEGORY_LIST    Belote.Models.GraphQlStatisticCategoryModel statsList
+field  STAT_NAME             Belote.Models.GraphQlStatisticModel name
+field  STAT_VALUE            Belote.Models.GraphQlStatisticModel value
+field  LAST_TRICK_LABEL      Belote.UI.UILastTrick _lastTrickText
+field  TRICK_IS_FIRST        Belote.GamePlay.Trick <IsFirstTrick>k__BackingField
+# Delegate invocation as the stats request does it: code at +0x18, this at +0x40, MethodInfo at +0x28
+const  DELEGATE_INVOKE  0x18 Belote.Communication.GraphQl.LoadPlayerStatisticsProcess/<>c__DisplayClass1_0 <Execute>b__0 1
+const  DELEGATE_THIS    0x40 Belote.Communication.GraphQl.LoadPlayerStatisticsProcess/<>c__DisplayClass1_0 <Execute>b__0 1
+const  DELEGATE_METHOD  0x28 Belote.Communication.GraphQl.LoadPlayerStatisticsProcess/<>c__DisplayClass1_0 <Execute>b__0 1
 
 # --- Hooked methods (trampoline orig_<id>, hook function hook_<id>) --------
 hook   wheel_show                 Belote.UI.UIViewControllers.FortuneWheelUIViewController Show 0
@@ -78,16 +138,18 @@ hook   menu_refresh_shop          Belote.UI.UIViewControllers.MenuUIViewControll
 hook   mission_notification_a     Belote.Managers.MissionManager OnNotificationManagerMessage 1 1
 hook   mission_notification_b     Belote.Managers.MissionManager OnNotificationManagerMessage 1 2
 hook   mission_update_data        Belote.Managers.MissionManager UpdateDataMissions 1
+hook   seat_profile_updated       Belote.UI.UIPlayer ProfileUpdated 2
+hook   last_trick_set             Belote.UI.UILastTrick set_LastTrick 1
 hook   asset_init_step            Belote.Boot.StartupSpi/<AssetManagerInitialize>d__* MoveNext 0
 
 # --- Where the payload lives: the WebGL-only startup flow ------------------
 cave   payload                    Belote.Framework.Startup.StartupManagerFsmWeb DefineFsm 1
 
-# --- Open packs automatically: auto open --------------------------------------
+# --- Claim rewards automatically: open packs --------------------------------
 entry  auto_open_packs  Belote.Managers.CollectionManager IsDebugAutoPackOpeningActive 0  0x52800020 0xd65f03c0
 movzf  auto_open_packs  Belote.Managers.CollectionManager .ctor 0  3.0 0.25
 
-# --- Open packs automatically: no pauses --------------------------------------
+# --- Claim rewards automatically: packs without pauses ----------------------
 float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionPackRewardsViewController/<ShowGrantedItems>d__* MoveNext 0  0 0.35  0     1 1
 float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionPackRewardsViewController/<ShowGrantedItems>d__* MoveNext 0  0 0.1   0     1 1
 float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionPackRewardsViewController/<ShowGrantedItems>d__* MoveNext 0  0 0.5   0     1 1
@@ -119,5 +181,5 @@ float  fast_pack_opening  Belote.UI.UIViewControllers.CollectionDuplicatesUIView
 entry  remove_interstitial_ads  Belote.Tasks.InterstitialAdTask Load 0  0xd65f03c0
 takebranch remove_interstitial_ads  Belote.UI.UIViewControllers.MenuUIViewController OnTableTileTraining 2  Belote.Tasks.InterstitialAdTask get_IsLoaded 0
 
-# --- Fast game end -------------------------------------------------------------
+# --- Speed up the game: fast game end -------------------------------------------
 float  fast_game_end  Belote.UI.GameViewController/<GameEndDelayed>d__* MoveNext 0  0 1.0  0  1 1

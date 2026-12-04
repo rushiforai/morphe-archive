@@ -17,7 +17,7 @@ of them.
 | Layout | Hide Plus button | Smart Life, Tuya Smart | Removes the "Plus" pill from the home header. |
 | Layout | Hide Recommended for you | Smart Life, Tuya Smart | Removes the "Recommended for You" section and its cards from the home screen. |
 | Layout | Hide AI ask bar | Smart Life, Tuya Smart | Removes the "How can I help?" Tuya AI bar above the navigation bar. |
-| Layout | Hide Nearby Devices popup | Smart Life, Tuya Smart | Removes the "Access to Nearby Devices" popup that comes up when you open a device, and opens the panel without asking for the permission. Devices controlled over Bluetooth still ask for it. On by default in Morphe, but it does nothing until its switch on the Fakh Patches page is turned on. |
+| Layout | Hide Nearby Devices popup | all | Removes the "Access to Nearby Devices" popup that comes up when you open a device, and opens the panel without asking for the permission. Devices controlled over Bluetooth still ask for it. On by default in Morphe, but it does nothing until its switch on the Fakh Patches page is turned on. |
 | Layout | Hide Explore tab | Smart Life, Tuya Smart | Removes the Explore tab from the navigation bar. |
 | Layout | Hide Rewards Hub | Smart Life, Tuya Smart | Removes the "Rewards Hub" row and its banner from the Me tab. |
 | Layout | Hide My Orders | Smart Life, Tuya Smart | Removes the "My Orders" row from the Me tab. |

@@ -7,7 +7,6 @@ import android.widget.FrameLayout;
 
 import app.template.extension.zalo.navigation.liquidglass.LiquidGlassView;
 import app.template.extension.zalo.settings.NezumiPrefs;
-import app.template.extension.zalo.ui.ZaloUi;
 
 public final class ConversationGlass {
     private ConversationGlass() {}
@@ -19,15 +18,10 @@ public final class ConversationGlass {
             if (content == null || !(content.getParent() instanceof FrameLayout)) return;
             FrameLayout parent = (FrameLayout) content.getParent();
             if (parent instanceof LiquidGlassView) return;
-            boolean dark = ZaloUi.isDarkMode(popup.getContext(), content);
             float density = popup.getResources().getDisplayMetrics().density;
             LiquidGlassView glass = new LiquidGlassView(popup.getContext());
             glass.setCornerRadius(18 * density);
-            glass.setBlurRadius(16 * density);
-            glass.setPressEffect(false);
-            glass.setTints(dark ? 0xDC15263B : 0xDEF7FAFF,
-                dark ? 0xFF172638 : 0xFFF7FAFF, dark ? 0x55FFFFFF : 0xDFFFFFFF);
-            glass.setBackdropBaseColor(dark ? 0xFF172638 : 0xFFF7FAFF);
+            LiquidGlassNav.registerHeader(glass);
             int index = parent.indexOfChild(content);
             ViewGroup.LayoutParams placement = content.getLayoutParams();
             Drawable original = content.getBackground();

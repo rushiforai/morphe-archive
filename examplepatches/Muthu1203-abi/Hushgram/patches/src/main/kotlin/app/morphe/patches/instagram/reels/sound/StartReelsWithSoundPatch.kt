@@ -12,6 +12,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.instagram.direct.reels.viewerChatPatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
@@ -24,6 +25,7 @@ import app.morphe.patches.instagram.misc.extension.requireThisIntact
 import app.morphe.patches.instagram.misc.settings.settingsPatch
 import app.morphe.patches.instagram.stories.sound.findAudioState
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -39,7 +41,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 private const val PATCH = "Start reels with sound"
 internal const val REEL_SOUND = "$EXTENSION_PACKAGE/reels/ReelSound;"
 internal const val REEL_WANTED = "$REEL_SOUND->wanted()I"
-internal const val REEL_START_WITH_SOUND = "$REEL_SOUND->startWithSound(Ljava/lang/Object;Ljava/lang/Object;)I"
+internal const val REEL_START_WITH_SOUND = "$REEL_SOUND->startWithSound(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)I"
 internal const val REEL_OPENED = "$REEL_SOUND->opened(Ljava/lang/Object;I)I"
 internal const val REEL_PAUSING = "$REEL_SOUND->pausing(Ljava/lang/Object;)I"
 internal const val REEL_PAUSED = "$REEL_SOUND->paused(Ljava/lang/Object;I)I"
@@ -79,8 +81,9 @@ internal object ReelsViewerOnCreateFingerprint : Fingerprint(
  * Home keeps the account's audio state muted while you scroll, and the Reels viewer plays by that
  * state, so a reel opened from a feed post starts muted. As the Reels viewer is created the patch
  * asks the extension whether the switch is on, and only then reads where the viewer was opened from
- * (its config's `ClipsViewerSource`) and asks again with it. A yes for a viewer opened from Home, the
- * Reels tab (#504) or a profile (#596) sets the state to on with the setter the Reels audio toggle uses, so the speaker
+ * (its config's `ClipsViewerSource`) and asks again with it and the config. A yes for a viewer opened
+ * from Home, the Reels tab (#504), a profile (#596) or a chat (#986, the config tells a chat's viewer
+ * opened as its Blend's) sets the state to on with the setter the Reels audio toggle uses, so the speaker
  * icon agrees. Its `onPause` puts the sound back to off unless you muted the reel, so Home is muted
  * again, and its `onResume` turns it on for the reel. Every other source keeps Instagram's own.
  *
@@ -96,12 +99,13 @@ internal object ReelsViewerOnCreateFingerprint : Fingerprint(
 @Suppress("unused")
 val startReelsWithSoundPatch = bytecodePatch(
     name = "Start reels with sound",
-    description = "A reel you open from the Reels tab, a profile or a post on Home plays with sound, and Home is muted again when you go " +
+    description = "A reel you open from the Reels tab, a profile, a chat or a post on Home plays with sound, and Home is muted again when you go " +
         "back. Your phone's ringer and volume still count. A separate switch, Start reels muted, starts every reel silent " +
         "instead. Both start off. Turn them on in HushGram settings > Playback.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    // The bridges telling a chat's viewer opened as its Blend's from any other Blend (#986, #804).
+    dependsOn(settingsPatch, instagramExtensionPatch, viewerChatPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
@@ -283,8 +287,8 @@ private fun ClassDef.lifecycle(name: String): Method {
 }
 
 /**
- * Right after the viewer's super call: ask [REEL_WANTED], and on a yes read the viewer's source and
- * ask [REEL_START_WITH_SOUND] with it. On a second yes take the account's audio state from the
+ * Right after the viewer's super call: ask [REEL_WANTED], and on a yes read the viewer's config and
+ * its source and ask [REEL_START_WITH_SOUND] with both. On a second yes take the account's audio state from the
  * viewer's session, tell [REEL_OPENED] whether it was on, and set it to on. At the top of `onPause`,
  * when [REEL_PAUSING] says this viewer turned it on, read it and set it to off on a yes from
  * [REEL_PAUSED]; at the top of `onResume`, set it to on again on a yes from [REEL_RESUMING]. Any no
@@ -298,6 +302,8 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
         "invoke-virtual { v$state, v$value }, ${site.setter}"
     }
     val (flag, state, viewer, setterExtra) = site.scratch
+    // The config stays in the state's register for the ask and the source goes in the setter's
+    // extra one, which nothing reads until the setter loads its flag there.
     mutable(site.onCreate).apply {
         addInstructionsWithLabels(
             site.index,
@@ -308,9 +314,9 @@ internal fun BytecodePatchContext.applyReelSound(site: ReelSoundSite) {
                 invoke-virtual/range { p0 .. p0 }, ${site.config}
                 move-result-object v$state
                 if-eqz v$state, :stock
-                iget-object v$state, v$state, ${site.source}
+                iget-object v$setterExtra, v$state, ${site.source}
                 move-object/from16 v$viewer, p0
-                invoke-static { v$viewer, v$state }, $REEL_START_WITH_SOUND
+                invoke-static { v$viewer, v$setterExtra, v$state }, $REEL_START_WITH_SOUND
                 move-result v$flag
                 if-eqz v$flag, :stock
                 invoke-virtual/range { p0 .. p0 }, ${site.session}
@@ -403,6 +409,6 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
             it.returnType == method.returnType
     }
 
-private fun Method.code(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+private fun Method.code(): List<Instruction> = readOnly().implementation?.instructions?.toList().orEmpty()
 
 private fun Instruction.methodReference(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference

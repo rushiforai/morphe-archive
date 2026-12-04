@@ -22,9 +22,6 @@ import java.util.Collections;
 @SuppressWarnings("unused")
 public final class LocketExtraEntry {
 
-    /** Must match EXTRA_ENTRY_URL in LocketExtraEntryPatch.kt. */
-    public static final String ENTRY_URL = "com.locket.locket://x/extras";
-
     private static final String LEGACY_SHORTCUT_ID = "locket_extra_menu";
 
     private static WeakReference<LocketExtraDialog> dialogRef = new WeakReference<>(null);

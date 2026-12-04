@@ -36,19 +36,20 @@ Or
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.18.1](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.18.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;81 patches total
+> **[v1.19.0](https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.19.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;89 patches total
 <details open>
-<summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
+<summary>📦 WhatsApp&nbsp;&nbsp;•&nbsp;&nbsp;13 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 2.26.46.82 | 2.26.46.76 | 2.26.45.93 | 2.26.43.76 | 2.26.43.75 | 🧪&nbsp;2.26.43.74 | 🧪&nbsp;2.26.43.72 | 🧪&nbsp;2.26.44.70 | 🧪&nbsp;2.26.42.70 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 2.26.47.82 | 2.26.46.82 | 🧪&nbsp;2.26.46.0 | 2.26.45.99 | 2.26.45.93 | 2.26.43.76 | 2.26.43.75 | 🧪&nbsp;2.26.43.74 | 🧪&nbsp;2.26.43.72 | 🧪&nbsp;2.26.44.70 | 🧪&nbsp;2.26.42.70 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [App icon](#app-icon) | Choose a blue/red/gold launcher icon, or pick a PNG from your phone. | • Style<br>• Custom icon PNG |
+| [Bypass software expired / force update](#bypass-software-expired-force-update) | Skips client-side software-expired, force-upgrade, and registration version-block dialogs so OTP is less likely to fail on version. Soft-success. Prefer a current base APK (2.26.46.82+ / 2.26.47.82). |  |
 | [Enable local backup (gates)](#enable-local-backup-gates) | Soft-bypasses client gates that block local chat backup when Google Drive / Play Services appear missing. Prefer offline Databases folder. |  |
 | [Enable local backup (manifest)](#enable-local-backup-manifest) | Sets android:allowBackup=true so the package can participate in device backup agents (Seedvault / adb). Does not implement Drive. |  |
 | [Keep deleted messages](#keep-deleted-messages) | Show messages that were deleted for everyone. Client-side only; already-wiped history cannot be restored. | • Highlight deleted messages |
@@ -92,6 +93,40 @@ Or
 |----------|----------------|-----------|
 | [Bypass Play install gate](#bypass-play-install-gate) | Skips PairIP / Play installer checks that block sideloaded Screen Translate builds with the "Get this app from Play" dialog. |  |
 | [Unlock Premium Features](#unlock-premium-features) | Unlocks Screen Translate Premium features and disables premium-only gates. |  |
+
+</details>
+
+<details open>
+<summary>📦 Adobe Lightroom&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 12.0.02 | 🧪&nbsp;12.0.0 | 🧪&nbsp;9.1.1 |
+| :---: | :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Bypass force update (Lightroom)](#bypass-force-update-lightroom) | Skips client force-update / outdated checks that block export. Soft-success. |  |
+| [Unlock Lightroom Premium](#unlock-lightroom-premium) | Forces local premium / paid entitlement checks so exports and paid tools unlock offline. Cloud AI quotas may still apply. Soft-success. |  |
+
+</details>
+
+<details open>
+<summary>📦 Duolingo&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 6.106.7 | 🧪&nbsp;6.106.0 | 🧪&nbsp;6.105.0 |
+| :---: | :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Disable login integrity](#disable-login-integrity) | Soft-bypasses Play Integrity / SecuritySignal checks that can block patched logins. Soft-success. |  |
+| [MightyMich settings entry](#mightymich-settings-entry) | Prepares MightyMich strings. Use Unlock Premium options in Morphe Manager for Super / Max / energy. In-app row is soft. |  |
+| [MightyMich settings resources](#mightymich-settings-resources) | Adds English strings for the MightyMich section in Duolingo. |  |
+| [Unlock Premium](#unlock-premium) | Unlocks Super and/or Max flags and optional full energy. Configure via MightyMich options. Soft-success. | • Unlock Super<br>• Unlock Max<br>• Full energy |
 
 </details>
 
@@ -161,6 +196,23 @@ Or
 </details>
 
 <details open>
+<summary>📦 Hongguo&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 7.4.7.32 | 🧪&nbsp;7.4.7 | 🧪&nbsp;7.4.5.69 |
+| :---: | :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Force Indonesian language (Experimental)](#force-indonesian-language-experimental) | Attempts to force app_language / locale preference to Indonesian if the build exposes that gate. Does not translate Chinese strings. Experimental. |  |
+| [Force ad-free (Experimental)](#force-ad-free-experimental) | Forces local ad-free / no-ad VIP flags. Some interstitial ads may still load from server. Experimental. |  |
+| [Unlock Premium / VIP](#unlock-premium-vip) | Forces local VIP / unlock gates so locked short-drama episodes are treated as unlocked. Server DRM may still block some streams. Soft-success. |  |
+
+</details>
+
+<details open>
 <summary>📦 TikTok&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
 
@@ -189,22 +241,6 @@ Or
 |----------|----------------|-----------|
 | [Remove Internet permission (Nova)](#remove-internet-permission-nova) | Removes INTERNET permission from Nova Launcher and disables network-only entry points so Nova does not crash. |  |
 | [Unlock Prime](#unlock-prime) | Unlocks Nova Launcher Prime by bypassing the static (isPrime) gate. WARNING: May cause crashes. |  |
-
-</details>
-
-<details open>
-<summary>📦 MT Manager&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 2.26.10 | 🧪&nbsp;2.26.9 | 🧪&nbsp;2.26.8 |
-| :---: | :---: | :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Skip MT account login (Experimental)](#skip-mt-account-login-experimental) | Tries to skip the MT account login wall so local features work offline. Server-synced cloud features will still need a real account. | • Treat as logged in |
-| [Unlock Premium (Experimental)](#unlock-premium-experimental) | Best-effort local VIP unlock (activation flags + VIP protocol UI). MTProtector may still gate some features in native code. | • Aggressive boolean force |
 
 </details>
 
@@ -241,21 +277,6 @@ Or
 </details>
 
 <details open>
-<summary>📦 Adobe Lightroom&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 9.1.1 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Lightroom Premium](#unlock-lightroom-premium) | Unlocks Adobe Lightroom Premium by forcing the subscription check to return true. |  |
-
-</details>
-
-<details open>
 <summary>📦 MX Player Pro&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -267,6 +288,21 @@ Or
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Unlock MX Player Pro](#unlock-mx-player-pro) | Unlocks MX Player Pro by disabling ads and forcing pro status. |  |
+
+</details>
+
+<details open>
+<summary>📦 Photoshop Express&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 18.5.45 | 🧪&nbsp;18.5.0 |
+| :---: | :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Unlock Photoshop Express Premium](#unlock-photoshop-express-premium) | Forces local premium / entitlement checks so paid tools and exports unlock offline. Cloud features may still require Adobe login. Soft-success. |  |
 
 </details>
 
@@ -311,7 +347,7 @@ Or
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Unlock Premium](#unlock-premium) | Forces Call Filter isSubscribed SharedPreferences reads to true (no Application.onCreate rewrite — avoids VerifyError). |  |
+| [Unlock Premium](#unlock-premium) | Forces Call Filter subscription gates so premium and cloud blocklist features work. Soft-success. |  |
 
 </details>
 

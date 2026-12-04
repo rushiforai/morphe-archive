@@ -21,6 +21,14 @@ private const val STATUS = "Lcom/google/android/gms/common/api/Status;"
 
 private data class LegacyMethod(val newName: String, val callCount: Int)
 
+/** Require only the reviewed post-prune reference inventory. */
+internal fun legacySdkReferenceProfile(
+    expected: Map<String, Int>, observed: Map<String, Int>
+): String {
+    check(observed == expected) { "Unexpected post-prune SDK helper reference counts: $observed (expected $expected)" }
+    return "reviewed"
+}
+
 /** Place inlined Google SDK functions back under the bundled SDK's ownership. */
 internal fun BytecodePatchContext.isolateLegacyGoogleServices() {
     val plan = linkedMapOf(
@@ -81,6 +89,26 @@ internal fun BytecodePatchContext.isolateLegacyGoogleServices() {
         if (usesGlue) callers.add(type.type)
     }
 
+    // Inventory actual mutable definitions after verified pruning.
+    // Require the exact reviewed counts before rewriting any call sites.
+    val preflight = mutableMapOf<String, Int>()
+    for (caller in callers) {
+        check(caller.startsWith("Le/d/b/b/") || caller.startsWith("Lcom/google/android/gms/")) {
+            "Application code references a private SDK helper: $caller"
+        }
+        for (method in mutableClassDefBy(caller).methods) {
+            val implementation = method.implementation ?: continue
+            for (instruction in implementation.instructions) {
+                val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                val signature = relocation(ref) ?: continue
+                check(instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) {
+                    "Unexpected SDK helper dispatch in $caller"
+                }
+                preflight[signature] = preflight.getOrDefault(signature, 0) + 1
+            }
+        }
+    }
+    val profile = legacySdkReferenceProfile(plan.mapValues { it.value.callCount }, preflight)
     val rewritten = mutableMapOf<String, Int>()
     for (caller in callers) {
         check(caller.startsWith("Le/d/b/b/") || caller.startsWith("Lcom/google/android/gms/")) {
@@ -110,5 +138,28 @@ internal fun BytecodePatchContext.isolateLegacyGoogleServices() {
             }
         }
     }
-    check(rewritten == plan.mapValues { it.value.callCount }) { "Unexpected SDK helper reference counts: $rewritten" }
+    check(rewritten == preflight) { "SDK helper rewrites differ from preflight: $rewritten vs $preflight" }
+    val targetToOriginal = plan.entries.associate { (signature, move) ->
+        val suffix = signature.substringAfter("->").substringAfter("(")
+        "$SDK_GLUE->${move.newName}($suffix" to signature
+    }
+    val verified = mutableMapOf<String, Int>()
+    classDefForEach { type ->
+        for (method in type.methods) {
+            val implementation = method.implementation ?: continue
+            for (instruction in implementation.instructions) {
+                val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                val descriptor = formatter.getMethodDescriptor(ref)
+                check(relocation(ref) == null) { "Stale SDK helper reference in ${type.type}: $descriptor" }
+                val original = targetToOriginal[descriptor] ?: continue
+                check(type.type.startsWith("Le/d/b/b/") || type.type.startsWith("Lcom/google/android/gms/")) {
+                    "Application code references relocated SDK helper: ${type.type}"
+                }
+                check(instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE)
+                verified[original] = verified.getOrDefault(original, 0) + 1
+            }
+        }
+    }
+    check(verified == preflight) { "SDK helper post-rewrite count differs: $verified vs $preflight" }
+    println("Legacy SDK helper relocation verified: profile=$profile, references=${verified.values.sum()}")
 }

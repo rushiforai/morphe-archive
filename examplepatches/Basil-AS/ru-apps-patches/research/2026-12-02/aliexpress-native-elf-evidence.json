@@ -1,0 +1,1390 @@
+{
+  "schema_version": 1,
+  "scope": "lib/*/*.so only; no native code executed",
+  "source": {
+    "file": "ru.aliexpress.buyer-8.93.5.3726643-2.apk",
+    "sha256": "87e6b9ea7b7c4f7e392271284b24e88042998a37bcb2f1090b9a035f3717ac6c",
+    "entries": [
+      {
+        "path": "lib/arm64-v8a/libAPSE_5.0.6.so",
+        "size": 1112904,
+        "sha256": "e8fe7dbb9fa192d3e82817bf0942025ba2a9413ce0985af1aa1dab21dc4a0137",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "7e890c1df8918849e5b1ef4d6db4cfafa0d5a5ed"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 992728,
+            "memory_size": 992728,
+            "alignment": 65536
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 996576,
+            "virtual_address": 1062112,
+            "file_size": 114298,
+            "memory_size": 153784,
+            "alignment": 65536
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+        "size": 10096,
+        "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "a7846ae06d6bf6cf63fa7c5e056b5de493c71567"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 7232,
+            "memory_size": 7232,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 7232,
+            "virtual_address": 23616,
+            "file_size": 912,
+            "memory_size": 912,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 8144,
+            "virtual_address": 40912,
+            "file_size": 0,
+            "memory_size": 16,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libdatastore_shared_counter.so",
+        "size": 7112,
+        "sha256": "d3e48717c9aa147e0ab21063ba0e8e0211cabf8bf40b222640829519edbf58e1",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "17db37bd6770ac00dd2d1d2828839fd23a7959a3"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 4544,
+            "memory_size": 4544,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 4544,
+            "virtual_address": 20928,
+            "file_size": 616,
+            "memory_size": 616,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 5160,
+            "virtual_address": 37928,
+            "file_size": 0,
+            "memory_size": 1,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libimage_processing_util_jni.so",
+        "size": 32528,
+        "sha256": "97805fd4bf8472d070030677229daa71adb348592701d29678a43575f8bd750f",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "2e162eda22d7de6d98d3cf35c378ca871c2b7afd"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 29472,
+            "memory_size": 29472,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 29472,
+            "virtual_address": 45856,
+            "file_size": 992,
+            "memory_size": 3296,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 30464,
+            "virtual_address": 63232,
+            "file_size": 0,
+            "memory_size": 4,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libjpeg.so",
+        "size": 251888,
+        "sha256": "0e751fcd26f2a60e8b87c2da274473c6c2a26352e5a9071033f1f88a93b39308",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "b5bb3de680c71c6581ebbdff824d2c3bc9ce7e8a"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 247168,
+            "memory_size": 247168,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 247168,
+            "virtual_address": 263552,
+            "file_size": 2744,
+            "memory_size": 6784,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libleptonica.so",
+        "size": 2878240,
+        "sha256": "00436d8562bc833a22111a1451cf46147f05aecf8a257751e127689a1ee6e3c4",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "c4410d83eade134fa06fab22eda1fef6ba6944b0"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 2841360,
+            "memory_size": 2841360,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 2841360,
+            "virtual_address": 2857744,
+            "file_size": 15824,
+            "memory_size": 17648,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 2857184,
+            "virtual_address": 2889952,
+            "file_size": 18864,
+            "memory_size": 19232,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libmaps-mobile.so",
+        "size": 26220736,
+        "sha256": "fe16befff53cd1343e91beb287052197e23c064fc47ab326f7706a1e45b1d8ad",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "079ccc75d3ea748c"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 24983168,
+            "memory_size": 24983168,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 24983168,
+            "virtual_address": 24999552,
+            "file_size": 1166776,
+            "memory_size": 1169792,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 26149944,
+            "virtual_address": 26182712,
+            "file_size": 68440,
+            "memory_size": 172552,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so",
+        "size": 11064544,
+        "sha256": "fa41d509a661e8aa8b3e3ac1a28541f8823f308414fcad733fe26d61feea2646",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "dda3fa6fd714a2427bcbb5fa672d4d14"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 10264688,
+            "memory_size": 10264688,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 10272768,
+            "virtual_address": 10272768,
+            "file_size": 567832,
+            "memory_size": 569344,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 10840608,
+            "virtual_address": 10856992,
+            "file_size": 221544,
+            "memory_size": 520816,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libpngx.so",
+        "size": 219880,
+        "sha256": "e70d48e405b56f1df06921c4ebbee0612140a8f2c7b0a2641fbbf6fea53eda4c",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "221b8739ec3dae6456e0142750ca554a3fa32e20"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 214960,
+            "memory_size": 214960,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 214960,
+            "virtual_address": 231344,
+            "file_size": 2944,
+            "memory_size": 6224,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsgmain.so",
+        "size": 115083,
+        "sha256": "ec6c2c0fee98d6532d1e280f560e9a03204dd307ec4d4474ad3102296058b86d",
+        "zip_compression": 8,
+        "elf": false,
+        "magic_hex": "504b0304"
+      },
+      {
+        "path": "lib/arm64-v8a/libsgmainso-6.7.260105.so",
+        "size": 3027276,
+        "sha256": "c95458cc0043379efd042970132e65dd8092bbf069ce002bb7d18dfbfbea6abc",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "6256992238122398a5307505351f2758eabe5f86"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 1725504,
+            "memory_size": 1725504,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1725504,
+            "virtual_address": 1741888,
+            "file_size": 10368,
+            "memory_size": 10368,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1735872,
+            "virtual_address": 1768640,
+            "file_size": 1288960,
+            "memory_size": 1372721,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsgmainso.version.so",
+        "size": 16,
+        "sha256": "2cf44583e442be3f2f27b6f5f966491532cda8e2f15553d0f991d2855722e622",
+        "zip_compression": 8,
+        "elf": false,
+        "magic_hex": "362e372e"
+      },
+      {
+        "path": "lib/arm64-v8a/libsigner.so",
+        "size": 1304840,
+        "sha256": "8be033d3423258ac6975c17813eae0ee41c9c743f90ab40e40fa9c1c58eef371",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "e3effad6e520baa84e5f29946b780b268258cc43"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 1286512,
+            "memory_size": 1286512,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1286512,
+            "virtual_address": 1302896,
+            "file_size": 3224,
+            "memory_size": 3224,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1289744,
+            "virtual_address": 1322512,
+            "file_size": 12986,
+            "memory_size": 15792,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsurface_util_jni.so",
+        "size": 4896,
+        "sha256": "59e488cff11ecb8102c21b027febeeb77432c24fbc68094bca6cf0f7880a5a8d",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "8dfcf91a3a847d4795ff0514fe21ca269857af81"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 2480,
+            "memory_size": 2480,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 2480,
+            "virtual_address": 18864,
+            "file_size": 568,
+            "memory_size": 1616,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libtesseract.so",
+        "size": 4164360,
+        "sha256": "bce8dcca1544d9f8708ac126c1e920bfa92481509672d8472470e8c2eebcd43c",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "b931663aba7c68ff4f1677e990c753cda52734eb"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 4085984,
+            "memory_size": 4085984,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 4085984,
+            "virtual_address": 4102368,
+            "file_size": 75280,
+            "memory_size": 75552,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 4161264,
+            "virtual_address": 4194032,
+            "file_size": 824,
+            "memory_size": 21184,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libtnet.so",
+        "size": 432224,
+        "sha256": "4ffd343e64defea299efdfac97116edf8adc5bedda5100dd861e7b0041989fcf",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "b5d91b817098660542be0c01303dba8398a463f6"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 420512,
+            "memory_size": 420512,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 420512,
+            "virtual_address": 436896,
+            "file_size": 4232,
+            "memory_size": 5472,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 424744,
+            "virtual_address": 457512,
+            "file_size": 5288,
+            "memory_size": 25384,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libverify.so",
+        "size": 989832,
+        "sha256": "299e1dd41bf467125e3f3ada364363aaf5ac2af9b922d184ca109f677914ae86",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "11b6f94e852a1fcae5f426711a583949df9fac67"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 949936,
+            "memory_size": 949936,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 949936,
+            "virtual_address": 966320,
+            "file_size": 32088,
+            "memory_size": 32088,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 982024,
+            "virtual_address": 1014792,
+            "file_size": 4312,
+            "memory_size": 11769,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libxquic.so",
+        "size": 544376,
+        "sha256": "8ac065f7830ed6b54a53e693ca7c6fe32eb7dcf686dbb622a9c9ff21cd6a776e",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "7612323cdb4bf37268b51894ec5af6987d495ece"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 529024,
+            "memory_size": 529024,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 529024,
+            "virtual_address": 545408,
+            "file_size": 5304,
+            "memory_size": 7552,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 534328,
+            "virtual_address": 567096,
+            "file_size": 7932,
+            "memory_size": 7960,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      }
+    ]
+  },
+  "runtime_crash_cause_confirmed": false,
+  "candidate": {
+    "file": "ru.aliexpress.buyer-8.93.5.3726643-beta-vpn.apk",
+    "sha256": "9849a1ebf0bdb7ec41256fc1545f73852e180c7515c171b46cce4e9183884afc",
+    "entries": [
+      {
+        "path": "lib/arm64-v8a/libAPSE_5.0.6.so",
+        "size": 1112904,
+        "sha256": "e8fe7dbb9fa192d3e82817bf0942025ba2a9413ce0985af1aa1dab21dc4a0137",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "7e890c1df8918849e5b1ef4d6db4cfafa0d5a5ed"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 992728,
+            "memory_size": 992728,
+            "alignment": 65536
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 996576,
+            "virtual_address": 1062112,
+            "file_size": 114298,
+            "memory_size": 153784,
+            "alignment": 65536
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+        "size": 10096,
+        "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "a7846ae06d6bf6cf63fa7c5e056b5de493c71567"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 7232,
+            "memory_size": 7232,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 7232,
+            "virtual_address": 23616,
+            "file_size": 912,
+            "memory_size": 912,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 8144,
+            "virtual_address": 40912,
+            "file_size": 0,
+            "memory_size": 16,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libdatastore_shared_counter.so",
+        "size": 7112,
+        "sha256": "d3e48717c9aa147e0ab21063ba0e8e0211cabf8bf40b222640829519edbf58e1",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "17db37bd6770ac00dd2d1d2828839fd23a7959a3"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 4544,
+            "memory_size": 4544,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 4544,
+            "virtual_address": 20928,
+            "file_size": 616,
+            "memory_size": 616,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 5160,
+            "virtual_address": 37928,
+            "file_size": 0,
+            "memory_size": 1,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libimage_processing_util_jni.so",
+        "size": 32528,
+        "sha256": "97805fd4bf8472d070030677229daa71adb348592701d29678a43575f8bd750f",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "2e162eda22d7de6d98d3cf35c378ca871c2b7afd"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 29472,
+            "memory_size": 29472,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 29472,
+            "virtual_address": 45856,
+            "file_size": 992,
+            "memory_size": 3296,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 30464,
+            "virtual_address": 63232,
+            "file_size": 0,
+            "memory_size": 4,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libjpeg.so",
+        "size": 251888,
+        "sha256": "0e751fcd26f2a60e8b87c2da274473c6c2a26352e5a9071033f1f88a93b39308",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "b5bb3de680c71c6581ebbdff824d2c3bc9ce7e8a"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 247168,
+            "memory_size": 247168,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 247168,
+            "virtual_address": 263552,
+            "file_size": 2744,
+            "memory_size": 6784,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libleptonica.so",
+        "size": 2878240,
+        "sha256": "00436d8562bc833a22111a1451cf46147f05aecf8a257751e127689a1ee6e3c4",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "c4410d83eade134fa06fab22eda1fef6ba6944b0"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 2841360,
+            "memory_size": 2841360,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 2841360,
+            "virtual_address": 2857744,
+            "file_size": 15824,
+            "memory_size": 17648,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 2857184,
+            "virtual_address": 2889952,
+            "file_size": 18864,
+            "memory_size": 19232,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libmaps-mobile.so",
+        "size": 26220736,
+        "sha256": "fe16befff53cd1343e91beb287052197e23c064fc47ab326f7706a1e45b1d8ad",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "079ccc75d3ea748c"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 24983168,
+            "memory_size": 24983168,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 24983168,
+            "virtual_address": 24999552,
+            "file_size": 1166776,
+            "memory_size": 1169792,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 26149944,
+            "virtual_address": 26182712,
+            "file_size": 68440,
+            "memory_size": 172552,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libmlkit_google_ocr_pipeline.so",
+        "size": 11064544,
+        "sha256": "fa41d509a661e8aa8b3e3ac1a28541f8823f308414fcad733fe26d61feea2646",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "dda3fa6fd714a2427bcbb5fa672d4d14"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 10264688,
+            "memory_size": 10264688,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 10272768,
+            "virtual_address": 10272768,
+            "file_size": 567832,
+            "memory_size": 569344,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 10840608,
+            "virtual_address": 10856992,
+            "file_size": 221544,
+            "memory_size": 520816,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libpngx.so",
+        "size": 219880,
+        "sha256": "e70d48e405b56f1df06921c4ebbee0612140a8f2c7b0a2641fbbf6fea53eda4c",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "221b8739ec3dae6456e0142750ca554a3fa32e20"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 214960,
+            "memory_size": 214960,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 214960,
+            "virtual_address": 231344,
+            "file_size": 2944,
+            "memory_size": 6224,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsgmain.so",
+        "size": 115083,
+        "sha256": "ec6c2c0fee98d6532d1e280f560e9a03204dd307ec4d4474ad3102296058b86d",
+        "zip_compression": 8,
+        "elf": false,
+        "magic_hex": "504b0304"
+      },
+      {
+        "path": "lib/arm64-v8a/libsgmainso-6.7.260105.so",
+        "size": 3027276,
+        "sha256": "c95458cc0043379efd042970132e65dd8092bbf069ce002bb7d18dfbfbea6abc",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "6256992238122398a5307505351f2758eabe5f86"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 1725504,
+            "memory_size": 1725504,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1725504,
+            "virtual_address": 1741888,
+            "file_size": 10368,
+            "memory_size": 10368,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1735872,
+            "virtual_address": 1768640,
+            "file_size": 1288960,
+            "memory_size": 1372721,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsgmainso.version.so",
+        "size": 16,
+        "sha256": "2cf44583e442be3f2f27b6f5f966491532cda8e2f15553d0f991d2855722e622",
+        "zip_compression": 8,
+        "elf": false,
+        "magic_hex": "362e372e"
+      },
+      {
+        "path": "lib/arm64-v8a/libsigner.so",
+        "size": 1304840,
+        "sha256": "8be033d3423258ac6975c17813eae0ee41c9c743f90ab40e40fa9c1c58eef371",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "e3effad6e520baa84e5f29946b780b268258cc43"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 1286512,
+            "memory_size": 1286512,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1286512,
+            "virtual_address": 1302896,
+            "file_size": 3224,
+            "memory_size": 3224,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 1289744,
+            "virtual_address": 1322512,
+            "file_size": 12986,
+            "memory_size": 15792,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libsurface_util_jni.so",
+        "size": 4896,
+        "sha256": "59e488cff11ecb8102c21b027febeeb77432c24fbc68094bca6cf0f7880a5a8d",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "8dfcf91a3a847d4795ff0514fe21ca269857af81"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 2480,
+            "memory_size": 2480,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 2480,
+            "virtual_address": 18864,
+            "file_size": 568,
+            "memory_size": 1616,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libtesseract.so",
+        "size": 4164360,
+        "sha256": "bce8dcca1544d9f8708ac126c1e920bfa92481509672d8472470e8c2eebcd43c",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "b931663aba7c68ff4f1677e990c753cda52734eb"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 4085984,
+            "memory_size": 4085984,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 4085984,
+            "virtual_address": 4102368,
+            "file_size": 75280,
+            "memory_size": 75552,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 4161264,
+            "virtual_address": 4194032,
+            "file_size": 824,
+            "memory_size": 21184,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libtnet.so",
+        "size": 432224,
+        "sha256": "4ffd343e64defea299efdfac97116edf8adc5bedda5100dd861e7b0041989fcf",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "b5d91b817098660542be0c01303dba8398a463f6"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 420512,
+            "memory_size": 420512,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 420512,
+            "virtual_address": 436896,
+            "file_size": 4232,
+            "memory_size": 5472,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 424744,
+            "virtual_address": 457512,
+            "file_size": 5288,
+            "memory_size": 25384,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libverify.so",
+        "size": 989832,
+        "sha256": "299e1dd41bf467125e3f3ada364363aaf5ac2af9b922d184ca109f677914ae86",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "11b6f94e852a1fcae5f426711a583949df9fac67"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 949936,
+            "memory_size": 949936,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 949936,
+            "virtual_address": 966320,
+            "file_size": 32088,
+            "memory_size": 32088,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 982024,
+            "virtual_address": 1014792,
+            "file_size": 4312,
+            "memory_size": 11769,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      },
+      {
+        "path": "lib/arm64-v8a/libxquic.so",
+        "size": 544376,
+        "sha256": "8ac065f7830ed6b54a53e693ca7c6fe32eb7dcf686dbb622a9c9ff21cd6a776e",
+        "zip_compression": 8,
+        "elf": true,
+        "bits": 64,
+        "byte_order": "little",
+        "machine": 183,
+        "machine_name": "AArch64",
+        "gnu_build_ids": [
+          "7612323cdb4bf37268b51894ec5af6987d495ece"
+        ],
+        "load_segments": [
+          {
+            "type": 1,
+            "flags": 5,
+            "offset": 0,
+            "virtual_address": 0,
+            "file_size": 529024,
+            "memory_size": 529024,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 529024,
+            "virtual_address": 545408,
+            "file_size": 5304,
+            "memory_size": 7552,
+            "alignment": 16384
+          },
+          {
+            "type": 1,
+            "flags": 6,
+            "offset": 534328,
+            "virtual_address": 567096,
+            "file_size": 7932,
+            "memory_size": 7960,
+            "alignment": 16384
+          }
+        ],
+        "load_segments_16k_aligned": true
+      }
+    ]
+  },
+  "comparison": {
+    "missing": [],
+    "extra": [],
+    "changed": []
+  }
+}

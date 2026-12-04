@@ -202,6 +202,19 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting LIKED_VIDEOS_SEARCH = new BooleanSetting("liked_videos_search", FALSE, true);
     public static final BooleanSetting LIKED_VIDEOS_SERVER_SEARCH = new BooleanSetting("liked_videos_server_search", TRUE, true);
     public static final BooleanSetting CHOOSE_COLLECTION_SEARCH = new BooleanSetting("choose_collection_search", FALSE, true);
+    public static final BooleanSetting COLLECTION_CARD_COUNT = new BooleanSetting("collection_card_count", TRUE);
+    public static final BooleanSetting COLLECTION_TOTALS = new BooleanSetting("collection_totals", TRUE);
+    public static final BooleanSetting ALREADY_SAVED = new BooleanSetting("already_saved", TRUE);
+    public static final BooleanSetting COLLECTION_COVERS = new BooleanSetting("collection_covers", TRUE);
+    /** Off at first: it changes what the Favorites button saves. */
+    public static final BooleanSetting DEFAULT_COLLECTION = new BooleanSetting("default_collection", FALSE);
+    public static final BooleanSetting DOWNLOAD_COLLECTION = new BooleanSetting("download_collection", TRUE);
+    public static final BooleanSetting FAVORITES_SEARCH = new BooleanSetting("favorites_search", TRUE, true);
+    public static final StringSetting COLLECTION_VIDEO_SORT = new StringSetting("collection_video_sort", "normal");
+    public static final BooleanSetting RANDOM_COLLECTION_VIDEO = new BooleanSetting("random_collection_video", TRUE);
+    public static final StringSetting QUICK_SAVE_COUNT = new StringSetting("quick_save_count", "10");
+    public static final BooleanSetting PIN_COLLECTIONS = new BooleanSetting("pin_collections", TRUE);
+    public static final BooleanSetting QUICK_SAVE_TEN = new BooleanSetting("quick_save_ten", TRUE);
     public static final BooleanSetting KEEP_COLLECTIONS_LOADED = new BooleanSetting("keep_collections_loaded", FALSE);
     public static final StringSetting COLLECTION_SORT = new StringSetting("collection_sort", "normal");
     public static final BooleanSetting COLLECTION_VIDEOS_SEARCH = new BooleanSetting("collection_videos_search", FALSE, true);

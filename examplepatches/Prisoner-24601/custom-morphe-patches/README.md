@@ -14,8 +14,8 @@ Add-on YouTube and Reddit patches for use with [Morphe](https://morphe.software)
   original title, such as `Clear, descriptive title | YOU WON'T BELIEVE WHAT HAPPENED`.
 - **Comments menu item**: the menu of a video in a feed or list, such as the Home feed, the watch
   history and playlists, has a Comments item that opens the comments without playing the video.
-- **Remove from watch history menu item**: the menu of a video in a feed or list, such as the Home feed, has a
-  Remove from watch history item.
+- **Go to channel menu item**: the menu of a video in a feed or list, such as the Home feed, has a Go to channel
+  item that opens the channel of the video.
 - **Monitor caption size**: one caption size on the phone and another on a monitor, such as with
   Samsung DeX or a USB-C dock, without changing any setting when docking.
 - **Morphe UI size on monitors**: the buttons and dialogs that Morphe adds, such as the search button of the
@@ -116,15 +116,16 @@ apply it **together with** the official "Morphe Patches" source, never on its ow
   videos, such as **Save to Watch later button** or **Ask flyout menu**. The comments panel is
   requested the same way as by the comment button of Morphe's **Cards with action buttons** layout.
 
-### Remove from watch history menu item
+### Go to channel menu item
 
-- The ⋮ menu (or tap and hold menu) of a video in a feed or list has a **Remove from watch history** item,
-  with the Morphe items. It removes the video from the watch history of the account, the same as the item
-  of the watch history page, and a message says if it worked.
-- The video is looked up in the most recent pages of the watch history (a few hundred videos). A video watched
-  longer ago is not found, and a message says so: remove it from the watch history page instead.
-- Needs a signed-in account, and the official Morphe Patches source with one of its patches that add items to
-  the menus of videos, such as **Save to Watch later button**.
+- The ⋮ menu (or tap and hold menu) of a video in a feed or list has a **Go to channel** item, with the Morphe
+  items. It opens the channel of the video, the same as tapping the channel name or picture of the video.
+- Works in the lists that show the Morphe items in the menus of videos, such as the Home feed, subscriptions,
+  search results, playlists and the watch history.
+- The channel is looked up when the menu opens, so it usually opens right away. If it can't be found, a message
+  says so.
+- Needs the official Morphe Patches source with one of its patches that add items to the menus of videos, such
+  as **Save to Watch later button**.
 
 ### Monitor caption size
 
@@ -170,7 +171,7 @@ apply it **together with** the official "Morphe Patches" source, never on its ow
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.15.0](https://github.com/Prisoner-24601/custom-morphe-patches/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;14 patches total
+> **[v1.16.0](https://github.com/Prisoner-24601/custom-morphe-patches/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;14 patches total
 <details open>
 <summary>📦 YouTube&nbsp;&nbsp;•&nbsp;&nbsp;12 patches</summary>
 <br>
@@ -179,6 +180,7 @@ apply it **together with** the official "Morphe Patches" source, never on its ow
 |----------|----------------|-----------|
 | [Comments menu item](#comments-menu-item) | Adds a Comments item to the menu of videos in feeds and lists, such as the Home feed, the watch history and playlists, which opens the comments of the video without playing it. Apply together with the Morphe YouTube patches. |  |
 | [DeArrow original titles](#dearrow-original-titles) | Shows both the DeArrow title and the original title, instead of only the DeArrow title. Apply together with the Morphe YouTube patches, and turn on DeArrow titles in the Morphe settings. | • Separator<br>• Title order |
+| [Go to channel menu item](#go-to-channel-menu-item) | Adds a 'Go to channel' item to the menu of videos in feeds and lists, such as the Home feed, the watch history and playlists, which opens the channel of the video. Apply together with the Morphe YouTube patches. |  |
 | [Keyboard SponsorBlock skip shortcut](#keyboard-sponsorblock-skip-shortcut) | Makes a key of a hardware keyboard (Enter by default) press the skip button of SponsorBlock while it is shown or hidden with the player controls. Apply together with the SponsorBlock patch of the Morphe YouTube patches. | • Key |
 | [Keyboard comments shortcut](#keyboard-comments-shortcut) | Makes a key of a hardware keyboard (M by default) show and hide the comments of the video. Apply together with the Morphe YouTube patches 2.2 or newer, which this patch uses to show the comments. | • Key |
 | [Keyboard frame step shortcuts](#keyboard-frame-step-shortcuts) | Makes the , and . keys of a hardware keyboard pause the video and step one frame back and forward, like on the YouTube website. Holding a key repeats the step. | • Frame rate |
@@ -188,7 +190,6 @@ apply it **together with** the official "Morphe Patches" source, never on its ow
 | [Keyboard top comments shortcut](#keyboard-top-comments-shortcut) | Makes a key of a hardware keyboard (K by default) show the Top comments of the video, such as to leave the Timed comments, whose sort buttons are hard to get back to. Apply together with the Morphe YouTube patches 2.2 or newer. | • Key |
 | [Monitor caption size](#monitor-caption-size) | Sets the caption size by the screen the app is on: one size on the screen of the phone, another on a monitor, such as with Samsung DeX or a USB-C dock. Replaces the caption size setting of Morphe. | • Caption size on the phone<br>• Caption size on a monitor |
 | [Morphe UI size on monitors](#morphe-ui-size-on-monitors) | Fixes the size of the buttons and dialogs that the Morphe patches add, such as the search button of the comments, on a monitor such as with Samsung DeX, where they are otherwise much too big. |  |
-| [Remove from watch history menu item](#remove-from-watch-history-menu-item) | Adds a 'Remove from watch history' item to the menu of videos in feeds and lists, such as the Home feed, which removes the video from the watch history of the account. Apply together with the Morphe YouTube patches. |  |
 
 </details>
 

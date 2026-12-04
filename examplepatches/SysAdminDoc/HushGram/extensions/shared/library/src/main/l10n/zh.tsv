@@ -24,7 +24,6 @@ Asks Android to run Instagram at your screen's fastest refresh rate, at the same
 Match the video's frame rate	匹配视频的帧率
 While a video plays, tells Android its frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. With Use the highest refresh rate on, it asks for the fastest one that fits.	视频播放时告诉 Android 它的帧率，并请求一个是帧率整数倍的刷新率，例如 30 fps 的 Reels 用 60 Hz。开启“使用最高更新率”时，改为请求符合的最高刷新率。
 Back	返回
-Before you sign in	登录之前
 Cancel	取消
 Chat saved in Downloads/HushGram.	聊天已存到下载/HushGram。
 Chat saved in the app's Download folder.	聊天已存到应用程序的下载文件夹。
@@ -117,7 +116,6 @@ Instagram's own checks of who signed the app keep passing on this patched build.
 Joining the picture and sound	正在合并图像与声音
 Licenses	授权条款
 Link expired. Reopen the item and try again.	链接已过期。请重新打开该项目后再试一次。
-Nobody outside Meta knows what gets an account suspended. A patched Instagram can't pass Google's check that it came from the Play Store, and no patch changes that. If you'd rather not risk your account, try a spare one first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in. On a rooted phone, a Root Mount install keeps the sign-in you already have.	除了 Meta，没有人知道哪些行为会导致账户被封禁。打过补丁的 Instagram 无法通过 Google 对 Play 商店来源的检查，也没有任何补丁能改变这点。若不想让账户承担风险，可以先使用备用账户。同一签署密钥的更新可直接覆盖安装，保留 Instagram 数据与登录状态。已取得 Root 权限的手机可通过 Root Mount 安装，保留既有登录状态。
 # context: a toast when Source code and issues or the Ko-fi row finds no browser; the next toast shows the address
 No app can open this link.	手机上没有可打开此链接的应用程序。
 # context: a toast when Report a problem finds no browser; the next toast shows the GitHub address
@@ -153,8 +151,6 @@ Hide Instagram Plus prompts	隐藏 Instagram Plus 推广
 Takes Instagram's offers to try Plus out of chats, stories and menus. Nothing that comes with Plus is turned on.	移除聊天、快拍和菜单中 Instagram 邀你试用 Plus 的推广。Plus 的功能都不会因此打开。
 Stays in while paused	暂停时仍生效
 Removes tracking tags from links you copy or share, and opens bio links without Instagram's click tracker. The link still opens the same post, reel or profile.	移除复制或分享链接中的跟踪标记，并略过 Instagram 的点击跟踪器打开个人简介链接。链接仍会打开相同的帖子、Reel 或主页。
-Tap to hide this.	点击即可隐藏。
-Couldn't hide this notice. Try again.	无法隐藏此通知，请再试一次。
 Tap to turn it back on.	点击即可重新启用。
 The report isn't saved yet. Try again in a moment.	目前还无法保存诊断报告，请稍后再试。
 Couldn't save the diagnostic report. Try again.	无法保存诊断报告，请再试一次。
@@ -822,7 +818,7 @@ Tap a category to show or hide its settings on this page.	点击分类即可在�
 Categories on their own page	分类各自一页
 With Expandable categories on, a tap opens a category on a page of its own. Back takes you to the list.	打开“可展开的分类”时，点击分类会在独立页面打开。按返回即可回到清单。
 Descriptions behind an info button	说明收在信息按钮后
-Shows each switch by its name alone. Tap the i next to a name to read what it does.	每个开关只显示名称。点一下名称旁的 i 即可查看它的作用。
+Shows each switch by its name alone. Tap the ? next to a name to read what it does.	每个开关只显示名称。点一下名称旁的 ? 即可查看它的作用。
 Expanded	已展开
 Collapsed	已收合
 Hide the HushGram row in Instagram's menu	隐藏 Instagram 菜单中的 HushGram 项目
@@ -1506,7 +1502,7 @@ Turn it back on in HushGram settings.	请到 HushGram 设置重新打开。
 Download failed. Check your connection and try again.	下载失败，请检查连接后再试一次。
 # context: a toast when a save arrived incomplete or couldn't be written to the phone
 Download didn't finish. Check your connection and free storage, then try again.	下载未完成，请检查连接与可用存储空间后再试一次。
-Some changes apply when Instagram restarts. Tap to restart it now.	部分变更会在重新启动 Instagram 后生效。点击即可立即重新启动。
+Tap to apply changes	点击以应用变更
 Still saving or exporting. Restart once it's done.	仍有保存或导出作业进行中，请待完成后再重新启动。
 Couldn't restart Instagram. Close it and open it again.	无法重新启动 Instagram，请关闭后再次打开。
 Already saved. Download again within 30 seconds for a copy.	已保存过。若要另存副本，请在 30 秒内再次下载。
@@ -2876,7 +2872,7 @@ A tap on a playing reel shows a pause button and the reel keeps playing. Tap the
 # context: Reels settings: a switch, a long press on a reel shows round buttons around the finger in place of Instagram's long press menu (#943)
 Floating buttons on a long press	长按时显示浮动按钮
 # context: Summary of Floating buttons on a long press; the menu is the one Instagram shows on a long press on a reel, Back is the phone's Back (#943)
-A long press on a reel shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. A menu with more than the buttons can show opens as before.	长按 Reel 会在手指周围显示圆形按钮，取代 Instagram 的菜单。点击其中一个即可使用。点击其他地方或按返回键即可关闭。菜单内容多于按钮所能显示时，会照常打开菜单.
+A long press on a reel pauses it and shows round buttons around your finger instead of Instagram's menu. Tap one to use it. Tap anywhere else or press Back to close them. When they close, the reel plays again, unless you'd paused it before. A menu with more than the buttons can show opens as before.	长按 Reel 会暂停播放，并在手指周围显示圆形按钮，取代 Instagram 的菜单。点击其中一个即可使用。点击其他地方或按返回键即可关闭。按钮关闭后 Reel 会继续播放，除非你之前已经暂停了它。菜单内容多于按钮所能显示时，会照常打开菜单.
 # context: Item in Items in the three-dot menus under Feed: Instagram's Report row in the menus behind the three dots (#697)
 Report	举报
 # context: Item in Items in the three-dot menus under Feed: Instagram's Unfollow row (#697)
@@ -3509,9 +3505,8 @@ Turn on Move story controls off the story to use this choice.	请启用“将控
 Vibrate when you tap Download	点按下载时振动
 # context: Downloads > summary of Vibrate when you tap Download; touch feedback is the phone's own vibration setting for taps (#792)
 A short tick when you tap one of HushGram's Download icons, beside a post or a reel, on a story or on a song's page. Your phone's touch feedback setting still decides whether you feel it.	点按 HushGram 的下载图标时短暂振动一下，包括帖子或 Reel 旁、快拍上及歌曲页面上的图标。是否感觉得到仍由手机的触控反馈设置决定.
-# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out), or no system app gives Instagram's EmojiCompat its emoji font (#946)
+# context: Layout > Emoji pack row summary: the chosen pack or file isn't kept on the phone (a settings backup leaves the file out) (#946)
 The emoji file isn't on this phone, so your phone's emoji show. Settings backups leave it out, so choose it again here.	这部手机上没有表情文件，所以显示的是手机自带的表情。设置备份不包含该文件，请在这里重新选择。
-No system app on this phone gives Instagram its emoji font, so text keeps your phone's emoji. On most phones that app is Google Play services.	这部手机上没有系统应用为 Instagram 提供表情字体，所以文字仍显示手机自带的表情。在大多数手机上，这个应用是 Google Play 服务。
 # context: Messages > Chat background toasts after picking a short video for every chat or one chat, or a file that's neither a picture nor a video (#949)
 That isn't a picture or video.	这不是图片或视频。
 Android can't play that video.	Android 无法播放这段视频。
@@ -3590,3 +3585,57 @@ Leaves the wide, horizontal videos out of the Explore grid, and the rest of the 
 Only at the sides	仅限两侧
 # context: Stories > summary of Only at the sides, under Hold for 2x on video stories; a third is a third of the story's width (#967)
 Holding the left or right third plays at 2x. Holding the middle pauses the story, the way Instagram does.	按住左侧或右侧三分之一会以 2 倍速播放。按住中间会像 Instagram 一样暂停快拍.
+# context: Settings > Reels: title of the switch that makes a reel opened in Reels from Saved (All posts or a saved collection) swipe through the reels saved there (#983); saved reels are the ones on Instagram's Saved page
+Swipe through saved reels	在已收藏的 Reels 之间滑动
+# context: Settings > Reels: summary of Swipe through saved reels (#983); Watch more reels is the button Instagram shows on a reel in the feed (the same label as in Hide Watch more reels), and a collection is one of Instagram's saved collections
+A reel you open in Reels from your saved posts or a collection, with Watch more reels or a tap, swipes through the reels you saved there instead of ones Instagram picks, and stops at the last one.	从已收藏的帖子或珍藏分类中，通过“观看更多 Reels”或轻触在 Reels 中打开的 Reel，会在你收藏在那里的 Reels 之间滑动，而不是 Instagram 挑选的 Reels，并在最后一个停下。
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens Instagram's Saved page (your saved posts and reels). Saved is Instagram's own page name, use its label in your language; matches the Open Favorites with a tab long press row
+Open Saved with a tab long press	长按标签页打开“已收藏”
+# context: Summary of the Open Saved with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your saved posts and reels instead
+Tab long presses keep Instagram's own action. Choose one to open your Saved posts and reels instead.	长按标签页会保留 Instagram 原本的操作。选择一个标签页，改为打开你收藏的帖子和 Reels。
+# context: Summary of the Open Saved with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles and Favorites are other HushGram long press choices on the same page and win when they name the same tab
+Long press %1$s to open your Saved posts and reels instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles or Favorites, that comes first.	长按 %1$s 会打开你收藏的帖子和 Reels，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页或“特别关注”，会优先运行那些操作。
+# context: Toast (two short lines at most) after Shortcut is tapped in the chat menu (#988)
+Shortcut chat set	已设置快捷聊天
+# context: Toast (two short lines at most) after ✓ Shortcut is tapped in the chat menu (#988)
+Shortcut chat removed	已移除快捷聊天
+# context: Toast (two short lines at most) when a tab's long press can't open the shortcut chat (#988); matches Couldn't save the chat.
+Couldn't open the chat.	无法打开聊天。
+# context: Title of a Tab bar page row (#988) that picks which bottom tab, on a long press, opens the shortcut chat (the one chat picked with the chat menu's Shortcut row); matches the Open Saved with a tab long press row
+Open the shortcut chat with a tab long press	长按标签页打开快捷聊天
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) while it is Off: a long press on a bottom tab still does what Instagram does; pick a tab to open your shortcut chat instead
+Tab long presses keep Instagram's own action. Choose one to open your shortcut chat instead.	长按标签页会保留 Instagram 原本的操作。选择一个标签页，改为打开你的快捷聊天。
+# context: Summary of the Open the shortcut chat with a tab long press row (#988) once a tab is chosen; %1$s is that tab's name (Home, Search, Reels, Messages or Profile). HushGram, Ghost mode, Saved profiles, Favorites and Saved are other HushGram long press choices on the same page and win when they name the same tab; use the same names as the Open Saved with a tab long press summary
+Long press %1$s to open your shortcut chat instead of that tab's usual action. Normal taps and other tabs stay the same. If the same tab opens HushGram, picks the playback quality, turns Ghost mode or opens Saved profiles, Favorites or Saved, that comes first.	长按 %1$s 会打开你的快捷聊天，取代该标签页原本的操作。一般点击与其他标签页不受影响。若同一标签页也用来打开 HushGram、选择播放画质、切换幽灵模式或打开已保存的主页、“特别关注”或“已收藏”，会优先运行那些操作。
+# context: Row HushGram adds to a chat's long press menu in the Instagram inbox (#988): makes this chat the shortcut chat, the one chat a bottom tab's long press opens. Instagram's menu cuts a row about two letters wider than its own Add labels row on a 720 px wide phone, so use one or two short words; ✓ Shortcut is the same row on the chat that's set
+Shortcut	快捷聊天
+# context: The same chat menu row (#988) on the chat that is already the shortcut chat: the check mark says it's the one, and tapping it clears it. Same width limit as Shortcut, check mark included
+✓ Shortcut	✓ 快捷聊天
+# context: Summary of the greyed Open the shortcut chat with a tab long press row (#988) while no chat is picked; Shortcut is the chat menu row, use its exact translation
+Pick a chat first. Long press it in your inbox and tap Shortcut.	请先选一个聊天。在收件匣中长按该聊天，然后点按“快捷聊天”。
+# context: Layout > Emoji pack row summary, added after the chosen pack's or file's sentence when no system app offers Instagram's EmojiCompat its emoji font (Google Play services on most phones). Instagram's own text views still draw the chosen emoji then; the rest of its text keeps the phone's.
+No system app on this phone gives Instagram its emoji font, so some text keeps your phone's emoji. On most phones that app is Google Play services.	这部手机上没有系统应用为 Instagram 提供表情字体，所以部分文字仍显示手机自带的表情。在大多数手机上，这个应用是 Google Play 服务。
+# context: Settings > top risk notice, the If your account gets suspended section, and the red line under switches Meta can see
+Your account could get banned	你的账户可能会被封禁
+Instagram doesn't allow changed versions of its app like this one, and it can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're worried. If your account really matters to you, try HushGram on a spare account first.	Instagram 不允许使用像这样修改过的应用，可能会暂停或封禁使用它的账户，有时是永久封禁。标有红色 ! 的开关会改变应用发送给 Meta（Instagram 背后的公司）的内容，因此 Meta 能看到它们是否开启。如果你担心，就让它们保持关闭。如果你的账户真的很重要，请先用备用账户试用 HushGram。
+If your account gets suspended	如果你的账户被封禁
+What to do and how to appeal	该怎么做以及如何申诉
+Open Instagram or instagram.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal, usually 180 days.	在浏览器中打开 Instagram 或 instagram.com，登录后按照封禁页面上的步骤操作。通知会说明你有多长时间可以申诉，通常是 180 天。
+It may ask for a video selfie or a photo of your ID. That's Meta's normal check.	系统可能会要求你提供自拍视频或证件照片。这是 Meta 的常规检查。
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期间不要创建新账户，也不要理会任何声称可以收费帮你找回账户的人。
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	恢复使用后，如果不想再冒险，请关闭标有红色 ! 的开关。
+To lower the risk from the start, try a spare account first. Installing updates over the top with the same signing key keeps Instagram's data and your sign-in, and on a rooted phone a Root Mount install keeps the sign-in you already have.	若想从一开始就降低风险，可以先使用备用账户。用同一签署密钥直接覆盖安装更新，可保留 Instagram 数据与登录状态。已取得 Root 权限的手机可通过 Root Mount 安装，保留既有登录状态。
+Open Instagram's help page	打开 Instagram 帮助页面
+Meta can see this. Using it can get your account suspended.	Meta 能看到这项操作。使用它可能导致你的账户被封禁。
+# context: Settings: the full-width button at the bottom of the sheet that explains a setting or a page (#970). A tap closes the sheet. Also the button at the end of the risk notice at the top of HushGram settings (Your account could get banned), where a tap hides the notice for good.
+Got it	知道了
+# context: Settings: the last button on a category's own page (#970). A tap puts that page's switches and choices back to how HushGram comes, at once, and a bar with Undo shows under the page.
+Reset to defaults	恢复默认设置
+# context: Settings: the button on the bar under the page right after Reset to defaults (#970). A tap puts back every switch and choice the reset changed.
+Undo	撤销
+# context: Settings: the message on the bar under the page right after Reset to defaults, next to its Undo button (#970).
+This page is back to its defaults.	此页面已恢复默认设置。
+# context: Settings: a short message after a tap on Reset to defaults when every switch and choice on the page is already as HushGram comes, so there was nothing to put back (#970).
+This page is already at its defaults.	此页面已是默认设置。
+# context: Settings: toast after Undo on a category page's Reset to defaults (#970), when some of the page's settings were changed again after the reset. Those newer changes are kept; the rest go back to what they were before the reset. Two lines of 28 characters at most.
+Restored. Your newer changes stay.	已恢复。你较新的更改会保留。

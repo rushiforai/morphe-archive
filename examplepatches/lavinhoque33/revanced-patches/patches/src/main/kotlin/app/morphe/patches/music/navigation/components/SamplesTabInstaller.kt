@@ -11,6 +11,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patches.music.interaction.downloads.addDownloadsBridge
 import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
 import app.morphe.util.Utils.printInfo
+import app.morphe.util.Utils.printWarn
 import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val PIVOT_TAB_FACTORY =
@@ -21,27 +22,33 @@ private const val REGISTRY = "Lcom/google/protobuf/ExtensionRegistryLite;"
  * Music versions whose app opens the Samples feed from a seedless reel command and tells the feed of the tab apart
  * from the preview of a song, album or playlist by the tab the command names. The 8.x builds share the pivot item,
  * the reel command and the tab handling of 9.15 apart from their obfuscated names. Music 6.20 has no Samples feed
- * at all, so it keeps the bar as the server sends it.
+ * at all, so it never gets a restored Samples tab.
  */
 private val SAMPLES_TAB_VERSIONS =
     setOf("8.12.54", "8.28.54", "8.30.54", "9.15.51", "9.40.51", "9.45.51")
 
+/** Whether the app of this version has the Samples feed the restored Samples tab opens. */
+internal fun BytecodePatchContext.supportsSamplesTab(): Boolean {
+    val version = packageMetadata.versionName
+    if (version in SAMPLES_TAB_VERSIONS) return true
+
+    printInfo(
+        "Restore Samples button: skipped, it is available on ${SAMPLES_TAB_VERSIONS.joinToString()}, not on $version."
+    )
+    return false
+}
+
 private fun skip(reason: String): Boolean {
-    printInfo("Restore Samples button: skipped, $reason")
+    printWarn("Navigation bar Settings button and restored Samples button: skipped, $reason")
     return false
 }
 
 /**
- * Lets the extension build a Samples tab of the pivot item class of the app. The tab is a serialized pivot item the
- * item class parses itself, so the app sees a tab like the ones the server sends. Returns false, and leaves the item
- * class alone, when the version is not one of those or the class has no parser the bridge can call.
+ * Lets the extension build tabs of the pivot item class of the app: the Samples tab and the Settings button. A tab is
+ * a serialized pivot item the item class parses itself, so the app sees a tab like the ones the server sends. Returns
+ * false, and leaves the item class alone, when the class has no default instance or no parser the bridge can call.
  */
-internal fun BytecodePatchContext.installSamplesTabFactory(item: MutableClass): Boolean {
-    val version = packageMetadata.versionName
-    if (version !in SAMPLES_TAB_VERSIONS) {
-        return skip("it is available on ${SAMPLES_TAB_VERSIONS.joinToString()}, not on $version.")
-    }
-
+internal fun BytecodePatchContext.installPivotTabFactory(item: MutableClass): Boolean {
     val default = item.fields.singleOrNull { it.type == item.type && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: return skip("the pivot item has no default instance.")
     val parserOwner = parseByteArrayMethodRef.get()?.definingClass

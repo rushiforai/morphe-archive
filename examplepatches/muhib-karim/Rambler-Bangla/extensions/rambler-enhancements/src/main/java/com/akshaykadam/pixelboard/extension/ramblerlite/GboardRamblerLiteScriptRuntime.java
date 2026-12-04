@@ -53,28 +53,42 @@ public final class GboardRamblerLiteScriptRuntime {
         + " Banglish) when the enabled language tag explicitly requests a"
         + " Latin variant (e.g., bn-Latn).";
 
-    /** Active-keyboard rule for native Bangla layout (বাংলা): 100% Bengali Unicode. */
-    public static final String ALL_BANGLA_SCRIPT_RULE =
+    private static final String ALL_BANGLA_SCRIPT_RULE_BASE =
         "3. Native Bengali Script Policy: The user's active keyboard is native"
         + " Bengali (বাংলা). Write ALL spoken content — including Bengali speech"
         + " and English loanwords spoken inside Bengali — in standard, natural"
         + " modern Bangla Academy Bengali Unicode script with accurate spelling"
-        + " (e.g., সবকিছু, সবকিছুই, বুঝে, ভালো, সুন্দরভাবে, দেওয়া, ইংলিশ,"
-        + " আন্ডারস্ট্যান্ড, ক্লিয়ারলি, হোয়াটেভার, ফোনেটিকস, কম্পিউটার, অফিস, কিবোর্ড,"
-        + " ক্লিন — never misspelled forms like শবকিছু, বুযে, ভালে, শবকিছু-আই, ইংগলিশ,"
-        + " ওয়টেভার, কিবরদে, কলিন, কিছু খন, or অন্দারস্ট্যান্ডজ). Distinguish spoken"
-        + " homophones by context (জোরে not জর্জ, বাড়ি not বারি, আস্তে not আসতে,"
-        + " দিন not ডিন, অনেক not অনেকের unless possessive, -ছি/-ছে not -সি/-সে,"
-        + " attached -টা/-টাও not তা/তাও). Use Bengali dari (।) to end Bengali"
-        + " sentences. Restore any Romanized Bengali into natural Bengali Unicode."
+        + " (e.g., আল্লাহ, আল্লাহর নামে, সব, সবই, সবকিছুই, লেখা, লেখাটা, পারে, লোকজন, জন্য, লিখছিলাম,"
+        + " বুঝে, ভালো, সুন্দরভাবে, দেওয়া, ইংলিশ, আন্ডারস্ট্যান্ড, ক্লিয়ারলি, হোয়াটেভার, ফোনেটিকস, নট, হান্ড্রেড,"
+        + " অ্যাকিউরেট, অ্যাকিউরেটলি, ফ্লুয়েন্সি, নাম্বারস, টাইপড, আউটপুট, কম্পিউটার, অফিস, কিবোর্ড, রাম্বলার, ক্লিন"
+        + " — never আল/আলা for আল্লাহ, সাব for সব, লেখ as a noun, লকযন, যনো, লিখচিলাম, নোট for not, or আরে for are)."
+        + " Distinguish spoken homophones by context (জোরে not জর্জ, বাড়ি not বারি, আস্তে not আসতে,"
+        + " দিন not ডিন, অনেক not অনেকের unless possessive, করতে/বুঝতে পারে not পাড়ে, -ছি/-ছে not -সি/-সে,"
+        + " attached -টা/-টাও not তা/তাও, আছে vs আসে, পরে vs পড়ে)."
+        + " Follow modern Bangla Academy orthography (use -ি not archaic -ী in জরুরি, সরকারি, গাড়ি, বাড়ি, কাহিনি, শ্রেণি, স্টেশন, জিনিস, পুরস্কার;"
+        + " no extra া after ্য in ব্যক্তি, ব্যবহার, ব্যবসা, ব্যবস্থা, ব্যথা). Use Bengali dari (।) to end Bengali sentences."
+        + " Restore any Romanized Bengali into natural Bengali Unicode."
         + " Keep URLs, emails, #hashtags, and @handles verbatim. Never translate semantic meaning.";
+
+    /** Active-keyboard rule for native Bangla layout (বাংলা): 100% Bengali Unicode + Bengali numerals (default). */
+    public static final String ALL_BANGLA_SCRIPT_RULE =
+        ALL_BANGLA_SCRIPT_RULE_BASE
+        + " Write standalone numbers and percentages in Bengali numerals (০-৯, e.g., ১০০%, ২০, ২০২৬),"
+        + " keeping URLs, emails, and version tags in ASCII.";
+
+    /** Variant when the user opts out of Bengali numerals via Settings. */
+    public static final String ALL_BANGLA_SCRIPT_RULE_ASCII_DIGITS =
+        ALL_BANGLA_SCRIPT_RULE_BASE
+        + " Keep numbers in standard ASCII digits (0-9).";
 
     /** Active-keyboard rule for abc -> বাংলা layout: true intra-sentence mixed Bangla + English. */
     public static final String MIXED_BN_EN_SCRIPT_RULE =
         "3. Natural Mixed Bangla + English Policy: The user's active keyboard is"
         + " Bengali-English transliteration (abc -> বাংলা). Write spoken Bengali"
         + " words and clauses in native Bengali Unicode script (বাংলা — including"
-        + " মতো, বলছি, করছি, জোরে, বাড়ি, আস্তে, দিন, কিছুক্ষণ, and attached -টা/-টাও)"
+        + " সব, সবই, বানানটা, আসা, পাইছি, আনতে, আর, লেখা, জন্য, লিখছিলাম, লোকজন, মতো, বলছি, করছি, জোরে,"
+        + " বাড়ি, আস্তে, দিন, কিছুক্ষণ, পারে, আছে/আসে, পরে/পড়ে, জরুরি, সরকারি, গাড়ি, কাহিনি, ব্যক্তি, ব্যবহার,"
+        + " and Bengali suffixes like output-এর, project-টা, keyboard-এ, 6-টা)"
         + " and keep spoken English words and clauses in English Latin script, naturally"
         + " mixing both scripts within the same sentence when the speaker"
         + " switches languages. Restore Romanized Bengali words to Bengali"
@@ -199,7 +213,9 @@ public final class GboardRamblerLiteScriptRuntime {
         }
         if (mode == ActiveKeyboardMode.ALL_BANGLA) {
             lastHookStatus = "hinglish:active-all-bangla";
-            return ALL_BANGLA_SCRIPT_RULE;
+            return GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()
+                    ? ALL_BANGLA_SCRIPT_RULE
+                    : ALL_BANGLA_SCRIPT_RULE_ASCII_DIGITS;
         }
         if (mode == ActiveKeyboardMode.MIXED_BN_EN) {
             lastHookStatus = "hinglish:active-mixed-bn-en";
@@ -275,12 +291,17 @@ public final class GboardRamblerLiteScriptRuntime {
 
     private static String buildAllBanglaBranchABlock(String enabledLanguages) {
         String langs = enabledLanguages == null ? "" : enabledLanguages.trim();
+        String digitsLine = GboardRamblerScriptFixSettings.isBanglaDigitsEnabled()
+                ? "     - Write standalone numbers and percentages in Bengali numerals (০-৯, e.g., ১০০%, ২০২৬), keeping URLs, emails, and version tags in ASCII.\n"
+                : "     - Keep numbers in standard ASCII digits (0-9).\n";
         return
             "   * Active-Keyboard Script Policy (ALL BANGLA, enabled: " + langs + "):"
             + " The user selected the native Bengali keyboard (বাংলা).\n"
             + "     - Write ALL Bengali speech and English loanwords inside Bengali speech"
-            + " in standard, natural modern Bengali Unicode script (e.g., ইংলিশ, আন্ডারস্ট্যান্ড,"
-            + " ক্লিয়ারলি — never awkward phoneme spellings like ইংগলিশ or অন্দারস্ট্যান্ডজ).\n"
+            + " in standard, natural modern Bengali Unicode script (e.g., আল্লাহ, সব, লেখা, পারে, লোকজন, জন্য,"
+            + " লিখছিলাম, ইংলিশ, আন্ডারস্ট্যান্ড, ক্লিয়ারলি, নট, হান্ড্রেড, অ্যাকিউরেট, ফ্লুয়েন্সি, নাম্বারস, টাইপড,"
+            + " আউটপুটে, রাম্বলার — never আল/আলা, সাব, লেখ as noun, নোট for not, or আরে for are).\n"
+            + digitsLine
             + "     - If the ASR transcript Romanized Bengali into Latin letters, restore"
             + " it into natural Bengali Unicode script.\n"
             + "     - Keep URLs, emails, #hashtags, and @handles verbatim. Never translate meaning.\n";
@@ -291,9 +312,9 @@ public final class GboardRamblerLiteScriptRuntime {
         return
             "   * Active-Keyboard Script Policy (MIXED BANGLA + ENGLISH, enabled: " + langs + "):"
             + " The user selected the Bengali-English transliteration keyboard (abc -> বাংলা).\n"
-            + "     - Write spoken Bengali words and clauses in native Bengali Unicode script (বাংলা).\n"
+            + "     - Write spoken Bengali words and clauses in native Bengali Unicode script (বাংলা — e.g., সব, বানানটা, আসা, পাইছি, আনতে, আর, লেখা, জন্য, লিখছিলাম, পারে).\n"
             + "     - Keep spoken English words and clauses in English Latin script, naturally"
-            + " mixing both scripts inside the same sentence when the speaker code-switches.\n"
+            + " mixing both scripts inside the same sentence when the speaker code-switches, using Bengali case suffixes on English nouns/numbers when spoken (e.g., output-এর, project-টা, keyboard-এ, 6-টা).\n"
             + "     - Restore Romanized Bengali words to Bengali Unicode while keeping English words"
             + " in Latin. Never translate meaning.\n";
     }

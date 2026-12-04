@@ -322,6 +322,85 @@ class RamblerBanglaPatchTest {
     }
 
     @Test
+    fun atMentionLifecycleHooksHookOnFinishInputViewIdempotently() {
+        val onStart = ImmutableMethod(
+            "Lphr;",
+            "onStartInputView",
+            listOf(
+                ImmutableMethodParameter("Landroid/view/inputmethod/EditorInfo;", emptySet(), null),
+                ImmutableMethodParameter("Z", emptySet(), null),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            emptySet(),
+            emptySet(),
+            MutableMethodImplementation(5),
+        ).toMutable().apply { addInstructions(0, "return-void") }
+        val onUpdate = ImmutableMethod(
+            "Lphr;",
+            "onUpdateSelection",
+            listOf("I", "I", "I", "I", "I", "I").map { ImmutableMethodParameter(it, emptySet(), null) },
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            emptySet(),
+            emptySet(),
+            MutableMethodImplementation(8),
+        ).toMutable().apply { addInstructions(0, "return-void") }
+        val onHidden = ImmutableMethod(
+            "Lphr;",
+            "onWindowHidden",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            emptySet(),
+            emptySet(),
+            MutableMethodImplementation(2),
+        ).toMutable().apply { addInstructions(0, "return-void") }
+        val onFinishView = ImmutableMethod(
+            "Lphr;",
+            "onFinishInputView",
+            listOf(ImmutableMethodParameter("Z", emptySet(), null)),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            emptySet(),
+            emptySet(),
+            MutableMethodImplementation(13),
+        ).toMutable().apply {
+            addInstructions(
+                0,
+                """
+                invoke-static {}, Ldev/jason/gboardpatches/extension/editingaccesspoints/GboardEditingAccessPointsRuntime;->end()V
+                return-void
+                """.trimIndent(),
+            )
+        }
+        val imeClass = app.morphe.patcher.util.proxy.mutableTypes.MutableClass(
+            com.android.tools.smali.dexlib2.immutable.ImmutableClassDef(
+                "Lphr;",
+                AccessFlags.PUBLIC.value,
+                "Landroid/inputmethodservice/InputMethodService;",
+                emptyList(),
+                null,
+                emptySet(),
+                emptyList(),
+                listOf(onStart, onUpdate, onHidden, onFinishView),
+            ),
+        )
+        val fieldRef = "Lphr;->i:Lcom/google/android/libraries/inputmethod/inputview/InputView;"
+        installAtMentionLifecycleHooksOnClass(imeClass, fieldRef)
+
+        val updatedFinish = imeClass.methods.single { it.name == "onFinishInputView" }
+        val finishRefs = updatedFinish.implementation!!.instructions
+            .mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
+        assertTrue(finishRefs[0].contains("GboardEditingAccessPointsRuntime"))
+        assertTrue(finishRefs[1].contains("RamblerAtMentionStripRuntime;->onInputViewFinished"))
+
+        val finishSize = updatedFinish.implementation!!.instructions.size
+        installAtMentionLifecycleHooksOnClass(imeClass, fieldRef)
+        assertEquals(finishSize, updatedFinish.implementation!!.instructions.size)
+    }
+
+    @Test
     fun nativeSuggestionStripHooksAreInstalledCleanlyAndIdempotently() {
         val tcMethod = ImmutableMethod(
             "Lpbh;",

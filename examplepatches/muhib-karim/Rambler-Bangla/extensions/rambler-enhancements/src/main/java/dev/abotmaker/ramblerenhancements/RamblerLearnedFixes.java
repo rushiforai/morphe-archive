@@ -1329,7 +1329,7 @@ public final class RamblerLearnedFixes {
                     || "\"\u201C\u201D'\u2018\u2019([".indexOf(c) >= 0) {
                 continue;
             }
-            return ".!?\u2026".indexOf(c) >= 0;
+            return ".!?\u2026\u0964\u0965".indexOf(c) >= 0;
         }
         return true;
     }

@@ -6,11 +6,11 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.ZipFile;
 
-/** Verify app runtime isolation and preservation of every previously released MPE. */
+/** Verify app runtime isolation and preservation of every retained MPE. */
 class VerifyReleaseBundle {
     public static void main(String[] args) throws Exception {
         if (args.length != 2) throw new IllegalArgumentException("Pass current MPP and prior released MPP");
-        Set<String> modules = Set.of("extension", "kvaesitso", "clock", "calendarreminders", "tasks", "feeder", "readyou");
+        Set<String> modules = Set.of("extension", "kvaesitso", "clock", "calendarreminders", "tasks", "readyou");
         try (ZipFile current = new ZipFile(Path.of(args[0]).toFile());
              ZipFile prior = new ZipFile(Path.of(args[1]).toFile())) {
             Set<String> entries = new HashSet<>();
@@ -42,14 +42,14 @@ class VerifyReleaseBundle {
                 throw new AssertionError("Prior release lacks the shared reference MPE");
             int unchanged = 0;
             for (var old : Collections.list(prior.entries())) {
-                if (!old.getName().endsWith(".mpe")) continue;
+                if (!old.getName().endsWith(".mpe") || old.getName().equals("extensions/feeder.mpe")) continue;
                 var now = current.getEntry(old.getName());
                 if (now == null || !Arrays.equals(prior.getInputStream(old).readAllBytes(), current.getInputStream(now).readAllBytes()))
                     throw new AssertionError("Previously released runtime changed: " + old.getName());
                 unchanged++;
             }
             if (unchanged == 0) throw new AssertionError("Prior release contains no runtime payloads");
-            System.out.println("PASS: all " + unchanged + " previously released MPEs byte-identical");
+            System.out.println("PASS: all " + unchanged + " retained MPEs byte-identical");
         }
     }
 }

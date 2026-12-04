@@ -35,9 +35,20 @@ public final class GboardClipboardSettingsFeatureTest {
                 Arrays.asList("General", "Metadata", "Layout", "Retention", "Extensions"),
                 sectionTitles(sections));
         Assert.assertEquals("ToggleRow", sections.get(0).getItems().get(0).getClass().getSimpleName());
-        Assert.assertEquals(4, sections.get(0).getItems().size());
-        GboardPatchesSettingsContract.ToggleRow selectAll =
+        // No Custom Stickers feature marker in tests, so the save-as-sticker row is absent.
+        Assert.assertEquals(6, sections.get(0).getItems().size());
+        GboardPatchesSettingsContract.ToggleRow search =
+                (GboardPatchesSettingsContract.ToggleRow) sections.get(0).getItems().get(5);
+        Assert.assertEquals("Add a Search button", search.getTitle());
+        Assert.assertTrue(search.isChecked());
+        GboardPatchesSettingsContract.ToggleRow stripTracking =
                 (GboardPatchesSettingsContract.ToggleRow) sections.get(0).getItems().get(3);
+        Assert.assertEquals("Remove tracking parameters from copied links", stripTracking.getTitle());
+        Assert.assertFalse(stripTracking.isChecked());
+        stripTracking.getToggleAction().accept(true);
+        Assert.assertTrue(GboardClipboardSettings.readClipboardStripUrlTracking(preferences));
+        GboardPatchesSettingsContract.ToggleRow selectAll =
+                (GboardPatchesSettingsContract.ToggleRow) sections.get(0).getItems().get(4);
         Assert.assertEquals("Add a Select All button in edit mode", selectAll.getTitle());
         Assert.assertFalse(selectAll.isChecked());
         Assert.assertEquals("settings-previews/clipboard/select_all_in_edit_mode.png",
@@ -47,13 +58,13 @@ public final class GboardClipboardSettingsFeatureTest {
         GboardPatchesSettingsContract.Screen enabled =
                 new GboardClipboardSettingsFeature().buildScreen(host);
         GboardPatchesSettingsContract.ToggleRow excludePinned =
-                (GboardPatchesSettingsContract.ToggleRow) enabled.getSections().get(0).getItems().get(4);
+                (GboardPatchesSettingsContract.ToggleRow) enabled.getSections().get(0).getItems().get(5);
         Assert.assertEquals("Exclude pinned clips", excludePinned.getTitle());
         Assert.assertFalse(excludePinned.isChecked());
         excludePinned.getToggleAction().accept(true);
         Assert.assertTrue(GboardClipboardSettings.readExcludePinned(preferences));
         selectAll.getToggleAction().accept(false);
-        Assert.assertEquals(4,
+        Assert.assertEquals(6,
                 new GboardClipboardSettingsFeature().buildScreen(host).getSections().get(0)
                         .getItems().size());
         GboardPatchesSettingsContract.ToggleRow sensitiveRow =

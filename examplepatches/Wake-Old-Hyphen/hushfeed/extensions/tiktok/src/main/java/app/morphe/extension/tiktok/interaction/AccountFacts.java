@@ -42,6 +42,8 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
+import app.morphe.extension.tiktok.feed.AuthorRegion;
+import app.morphe.extension.tiktok.profile.ProfileBackground;
 import app.morphe.extension.tiktok.publishdate.AlwaysShowPublishDatePatch;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -63,11 +65,17 @@ import app.morphe.extension.tiktok.settings.preference.SettingsUi;
  * one of the videos behind the sheet gives it. A join date no model holds comes from the
  * account's ID, whose top 32 bits are the time TikTok made it.
  *
- * The links to the profile picture at each size and to the profile cover come last, read from the
- * same model's avatar and cover_url addresses, and the gifter points beside the level come from
+ * The links to the profile picture at each size, to the profile cover and to the banner come last,
+ * read from the same model's avatar, cover_url and profile background addresses (Profile cover
+ * hides the cover and the banner alike), and the gifter points beside the level come from
  * pay_grade's now_diamond, next_diamond and total_diamond_count. TikTok's app reads none of those
  * three itself on 48.0.2, so they're shown as sent, and only when above zero. The model has no
  * device or OS field. A tap on any value copies just that value (#549).
+ *
+ * 48.0.4 builds the profile's model from a new profile response that carries uid, sec_uid and the
+ * register time but no pay_grade or region, so the gifter level falls back to honor_info's level
+ * on a video's author model, shown without points, and the numeric user ID gets a line of its
+ * own beside the SecUID (#581).
  *
  * Hide lines in Account facts leaves chosen lines off, and Account facts in rounded bars draws
  * each line as a bar of its own. The level's line also carries now_diamond over next_diamond
@@ -141,8 +149,11 @@ public final class AccountFacts {
         }
         facts.add(new Fact("Language", language(text(sources, "language"), locale)));
         Object honor = honor(sources);
-        String level = level(honor == null ? null
-                : ((Number) Reflect.readField(honor, "level")).intValue(), locale);
+        // 48.0.4 builds the profile's model from its new profile response, which has no pay_grade,
+        // so the level read Unknown on every profile (#581). A feed video's author model still
+        // carries honor_info, the same LIVE level with no points, so then the level stands alone.
+        String level = level(honor == null ? liveHonorLevel(sources)
+                : Integer.valueOf(((Number) Reflect.readField(honor, "level")).intValue()), locale);
         // now_diamond, next_diamond and total_diamond_count: plain longs, so one left out reads 0.
         Object points = Reflect.readField(honor, "currentDiamond");
         String progress = progress(points, Reflect.readField(honor, "nextDiamond"), locale);
@@ -184,7 +195,10 @@ public final class AccountFacts {
         if (Boolean.TRUE.equals(secret)) {
             facts.add(new Fact("Private account", L10n.t("Yes")));
         }
-        // Last, as it's long and only useful copied.
+        // Last, as they're long and only useful copied: the numeric ID the Copy user ID button
+        // copies, then the SecUID (#581).
+        String uid = text(sources, "uid");
+        facts.add(new Fact("User ID", uid == null ? L10n.t(UNKNOWN) : uid));
         String secUid = text(sources, "secUid");
         facts.add(new Fact("SecUID", secUid == null ? L10n.t(UNKNOWN) : secUid));
         for (String[] picture : PICTURES) {
@@ -194,6 +208,14 @@ public final class AccountFacts {
         // Not every account has a cover, so a missing one gets no line.
         String cover = coverLink(sources);
         if (cover != null) facts.add(new Fact("Profile cover", cover));
+        // The banner some accounts set, TikTok's profile background picture, apart from the cover (#549).
+        for (Object source : sources) {
+            String banner = ProfileBackground.bannerUrl(source);
+            if (banner != null) {
+                facts.add(new Fact("Profile banner", banner));
+                break;
+            }
+        }
         return facts;
     }
 
@@ -328,6 +350,20 @@ public final class AccountFacts {
         return null;
     }
 
+    /**
+     * honor_info's level in the first model holding one above 0, or null: the LIVE gifter level a
+     * feed video's author model carries, with no points beside it (#581). TikTok fills an empty
+     * honor_info with level 0, so a 0 here says nothing and isn't shown.
+     */
+    @Nullable
+    static Integer liveHonorLevel(List<Object> sources) {
+        for (Object source : sources) {
+            Object level = Reflect.readField(Reflect.readField(source, "honorStruct"), "level");
+            if (level instanceof Number && ((Number) level).intValue() > 0) return ((Number) level).intValue();
+        }
+        return null;
+    }
+
     /** The first web address any source holds under the getter or field, or null. */
     @Nullable
     private static String link(List<Object> sources, String getter, String field) {
@@ -401,8 +437,10 @@ public final class AccountFacts {
             case "Username last changed": return Settings.ACCOUNT_FACTS_HIDE_USERNAME_CHANGE;
             case "Display name last changed": return Settings.ACCOUNT_FACTS_HIDE_NAME_CHANGE;
             case "Private account": return Settings.ACCOUNT_FACTS_HIDE_PRIVATE;
+            case "User ID": return Settings.ACCOUNT_FACTS_HIDE_USER_ID;
             case "SecUID": return Settings.ACCOUNT_FACTS_HIDE_SEC_UID;
-            case "Profile cover": return Settings.ACCOUNT_FACTS_HIDE_COVER;
+            case "Profile cover":
+            case "Profile banner": return Settings.ACCOUNT_FACTS_HIDE_COVER;
             default: return label.startsWith("Profile picture (") ? Settings.ACCOUNT_FACTS_HIDE_PICTURES : null;
         }
     }
@@ -547,7 +585,7 @@ public final class AccountFacts {
         return format.format(new Date(seconds * 1000L));
     }
 
-    /** A region code with its country's name in the phone's language: "Germany (DE)". */
+    /** A region code with its country's name in the phone's language: "Germany (DE)", or "Germany (DEU)" with three letters picked (#592). */
     static String country(@Nullable String code, Locale locale) {
         if (code == null) return L10n.t(UNKNOWN);
         String upper = code.toUpperCase(Locale.ROOT);
@@ -557,7 +595,7 @@ public final class AccountFacts {
         // about the account, so the code is shown as it came.
         String generic = new Locale("", "ZZ").getDisplayCountry(locale);
         return name.isEmpty() || name.equalsIgnoreCase(upper) || name.equals(generic)
-                ? upper : name + " (" + upper + ")";
+                ? upper : name + " (" + AuthorRegion.letters(upper) + ")";
     }
 
     /** A language tag with its name in the phone's language: "German (de)". */

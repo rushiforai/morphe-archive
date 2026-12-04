@@ -24,6 +24,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -194,6 +195,7 @@ public final class RamblerTextPipeline {
             String pkg = editorInfo == null ? null : editorInfo.packageName;
             RamblerFlagRuntime.onActivePackageChanged(ctx, pkg);
             syncActiveGboardKeyboard(agenticExtension);
+            syncUserDictionaryWordsOnceAsync(ctx);
             // Settle any in-flight auto-learn span when the field changes (opt-in, fail-closed).
             RamblerLearnedFixesTracker.onFieldChanged(ctx, editorInfo);
         } catch (Throwable throwable) {
@@ -201,11 +203,62 @@ public final class RamblerTextPipeline {
         }
     }
 
+    private static final AtomicBoolean USER_DICT_SYNC_STARTED = new AtomicBoolean(false);
+
+    private static void syncUserDictionaryWordsOnceAsync(Context ctx) {
+        if (ctx == null || !USER_DICT_SYNC_STARTED.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            Context appCtx = ctx.getApplicationContext();
+            if (appCtx == null) {
+                appCtx = ctx;
+            }
+            final Context targetCtx = appCtx;
+            Thread t = new Thread(() -> {
+                try {
+                    RamblerMuseStatsBridge.readWords(targetCtx);
+                } catch (Throwable ignored) {
+                }
+            }, "rambler-user-dict-sync");
+            t.setDaemon(true);
+            t.setPriority(Thread.NORM_PRIORITY);
+            t.start();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Hook called on voice dictation start ({@code AgenticDictationExtension.f(Lyvx;)V}) so
+     * keyboard layout changes mid-field are always captured for both Rambler+ and Rambler Lite.
+     */
+    public static void onVoiceStart(Object agenticExtension) {
+        syncActiveGboardKeyboard(agenticExtension);
+    }
+
+    /**
+     * Eagerly preloads offline Bangla accuracy engines (Lexicon, LM, LoanSpell, English dict)
+     * in background daemon threads when keyboard view opens, eliminating cold-start misses.
+     */
+    public static void preloadBanglaEnginesAsync() {
+        if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
+                && !RamblerDynamicConfig.FEATURE_BANGLA_LITE_SCRIPT) {
+            return;
+        }
+        try {
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon.preload();
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.preload();
+            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLM.preload();
+            GboardRamblerScriptFix.preloadDictionary();
+        } catch (Throwable ignored) {
+        }
+    }
+
     /**
      * Refreshes the active Gboard keyboard locale + layout descriptor ({@code বাংলা},
      * {@code abc -> বাংলা}, or {@code English (US)}) and warms the lightweight Bengali lexicon
-     * asynchronously so voice commits incur 0 ms latency. Called on both extension activation
-     * and every Rambler+ mic tap ({@code captureSessionContext}).
+     * asynchronously so voice commits incur 0 ms latency. Called on extension activation,
+     * Rambler+ bundle build, and voice start.
      */
     static void syncActiveGboardKeyboard(Object agenticExtension) {
         if (!RamblerDynamicConfig.FEATURE_BANGLA_PHONETIC
@@ -218,8 +271,7 @@ public final class RamblerTextPipeline {
             if (localeTag != null || layoutDescriptor != null) {
                 GboardRamblerScriptFix.setActiveGboardKeyboard(localeTag, layoutDescriptor);
             }
-            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerBanglaLexicon.preload();
-            com.akshaykadam.pixelboard.extension.rambler.GboardRamblerLoanSpell.preload();
+            preloadBanglaEnginesAsync();
         } catch (Throwable ignored) {
         }
     }
@@ -714,8 +766,10 @@ public final class RamblerTextPipeline {
         for (SnippetRule rule : active) {
             String trigger = rule.trigger;
             StringBuilder regex = new StringBuilder("(?iu)");
-            if (Character.isLetterOrDigit(trigger.charAt(0))) {
-                regex.append("(?<![\\p{L}\\p{N}_])");
+            char firstChar = trigger.charAt(0);
+            if (Character.isLetterOrDigit(firstChar)
+                    || RamblerLearnedFixes.isCombiningMark(firstChar)) {
+                regex.append("(?<![\\p{L}\\p{M}\\p{N}_])");
             }
             String[] words = trigger.split("\\s+");
             for (int i = 0; i < words.length; i++) {
@@ -724,8 +778,10 @@ public final class RamblerTextPipeline {
                 }
                 regex.append(Pattern.quote(words[i]));
             }
-            if (Character.isLetterOrDigit(trigger.charAt(trigger.length() - 1))) {
-                regex.append("(?![\\p{L}\\p{N}_])");
+            char lastChar = trigger.charAt(trigger.length() - 1);
+            if (Character.isLetterOrDigit(lastChar)
+                    || RamblerLearnedFixes.isCombiningMark(lastChar)) {
+                regex.append("(?![\\p{L}\\p{M}\\p{N}_])");
             }
             try {
                 Pattern pattern = Pattern.compile(regex.toString());

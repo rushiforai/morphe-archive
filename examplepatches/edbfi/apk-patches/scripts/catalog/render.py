@@ -1,0 +1,186 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Write docs/<app>.md from catalog/<app>.toml, or with --check fail when a committed page differs.
+
+The top of a page holds what every ecosystem shares. A value an ecosystem changes is marked † there, and each
+ecosystem's own differences, options text, notes and known issues go in a collapsed block of their own.
+"""
+
+import sys
+from pathlib import Path
+
+from catalog import ECOSYSTEMS, LABELS, ROOT, App, CatalogError, apps, resolve
+
+DOCS = ROOT / "docs"
+INSTALL = {
+    "morphe": "[Morphe Manager](../README.md#morphe-manager), [Morphe CLI](../README.md#morphe-cli)",
+    "reseam": "[Reseam preview](../README.md#reseam-preview)",
+}
+
+
+def cell(text: str) -> str:
+    return " ".join(text.split()).replace("|", r"\|")
+
+
+def on(default: bool) -> str:
+    return "On" if default else "Off"
+
+
+def code(values) -> str:
+    return ", ".join(f"`{value}`" for value in values)
+
+
+def describe(value) -> str:
+    if value is None:
+        return "none"
+    if isinstance(value, bool):
+        return on(value)
+    return f"`{value}`"
+
+
+def table(header: list[str], rows: list[list[str]]) -> list[str]:
+    return [
+        "| " + " | ".join(header) + " |",
+        "| " + " | ".join("---" for _ in header) + " |",
+        *("| " + " | ".join(row) + " |" for row in rows),
+    ]
+
+
+def issues(entries: list[dict]) -> list[str]:
+    return [f'- **{entry["symptom"]}** {entry["cause"]}' for entry in entries]
+
+
+def differences(app: App, ecosystem: str) -> list[list[str]]:
+    rows = []
+    for patch in app.patches:
+        if ecosystem not in patch["ecosystems"]:
+            continue
+        own = resolve(patch, ecosystem)
+        for difference in patch.get("difference", []):
+            if difference["ecosystem"] != ecosystem:
+                continue
+            if "option" in difference:
+                option = next(o for o in own.options if o.id == difference["option"])
+                what = f'Option `{option.title}` (`{option.key}`): {difference["field"]}'
+                value = getattr(option, difference["field"])
+            else:
+                what = {"name": "Name", "description": "What it does", "default": "Default"}[difference["field"]]
+                value = getattr(own, difference["field"])
+            if difference["field"] == "required":
+                shown = "yes" if value else "no"
+            elif difference["field"] in ("name", "description"):
+                shown = value
+            else:
+                shown = describe(value)
+            rows.append([cell(patch["name"]), what, cell(shown)])
+    return rows
+
+
+def render(app: App) -> str:
+    ecosystems = app.ecosystems()
+    shared = [patch for patch in app.patches if set(patch["ecosystems"]) == set(ecosystems)]
+    lines = [f"# {app.name}", ""]
+    install = " or ".join(INSTALL[ecosystem] for ecosystem in ecosystems)
+    lines += [
+        f"Patches for {app.name}, package `{app.package}`, for use with "
+        + " and ".join(LABELS[ecosystem] for ecosystem in ecosystems) + f". To install them, see {install}.",
+        "",
+        "## App versions",
+        "",
+    ]
+    lines += table(
+        ["Edition", "Versions"],
+        [[LABELS[e], f'{app.compatibility(e)["label"]}: ' + code(
+            [*app.compatibility(e)["versions"], *app.compatibility(e).get("codes", [])])] for e in ecosystems],
+    )
+    lines += ["", "## Patches", ""]
+    marked = False
+    rows = []
+    for patch in shared:
+        fields = {d["field"] for d in patch.get("difference", []) if "option" not in d}
+        # An edition that differs only in an option still gets a mark, on the name.
+        if any("option" in d for d in patch.get("difference", [])) and not fields:
+            fields = {"name"}
+        mark = {name: " †" if name in fields else "" for name in ("name", "description", "default")}
+        marked |= bool(fields)
+        rows.append([cell(patch["name"]) + mark["name"], cell(patch["description"]) + mark["description"],
+                     on(patch["default"]) + mark["default"]])
+    lines += table(["Patch", "What it does", "Default"], rows)
+    if marked:
+        lines += ["", "† Differs in an edition. Its section below says how."]
+    texts = [patch for patch in shared if "all" in patch.get("options_text", {})]
+    if texts:
+        lines += ["", "## Options"]
+        for patch in texts:
+            lines += ["", f'### {patch["name"]}', "", patch["options_text"]["all"].strip()]
+    for note in app.data.get("note", []):
+        if set(note["ecosystems"]) == set(ecosystems):
+            lines += ["", f'## {note["title"]}', "", note["text"].strip()]
+    common = [entry for entry in app.data.get("known_issue", []) if set(entry["ecosystems"]) == set(ecosystems)]
+    if common:
+        lines += ["", "## Known issues", "", *issues(common)]
+    for ecosystem in ecosystems:
+        lines += block(app, ecosystem)
+    return "\n".join(lines) + "\n"
+
+
+def block(app: App, ecosystem: str) -> list[str]:
+    ecosystems = app.ecosystems()
+    body = []
+    rows = differences(app, ecosystem)
+    if rows:
+        body += ["### Differences", "", *table(["Patch", "What differs", f"In {LABELS[ecosystem]}"], rows), ""]
+    only = [patch for patch in app.patches if patch["ecosystems"] == [ecosystem] and len(ecosystems) > 1]
+    if only:
+        body += [f"### Only in {LABELS[ecosystem]}", "",
+                 *table(["Patch", "What it does", "Default"],
+                        [[cell(p["name"]), cell(p["description"]), on(p["default"])] for p in only]), ""]
+    texts = [patch for patch in app.patches if ecosystem in patch.get("options_text", {})]
+    if texts:
+        body += ["### Options", ""]
+        for patch in texts:
+            name = resolve(patch, ecosystem).name
+            body += [f"#### {name}", "", patch["options_text"][ecosystem].strip(), ""]
+    for note in app.data.get("note", []):
+        if ecosystem in note["ecosystems"] and set(note["ecosystems"]) != set(ecosystems):
+            body += [f'### {note["title"]}', "", note["text"].strip(), ""]
+    own = [entry for entry in app.data.get("known_issue", []) if ecosystem in entry["ecosystems"]
+           and set(entry["ecosystems"]) != set(ecosystems)]
+    if own:
+        body += ["### Known issues", "", *issues(own), ""]
+    if not body:
+        return []
+    while body[-1] == "":
+        body.pop()
+    # GitHub renders Markdown inside <details> only after a blank line.
+    return ["", "<details>", f"<summary>{LABELS[ecosystem]}</summary>", "", *body, "", "</details>"]
+
+
+def main() -> None:
+    check = sys.argv[1:] == ["--check"]
+    if sys.argv[1:] not in ([], ["--check"]):
+        sys.exit("Usage: render.py [--check]")
+    try:
+        catalog = apps()
+    except (CatalogError, OSError, KeyError, ValueError) as error:
+        sys.exit(f"Catalog check failed: {error}")
+    stale = []
+    for app in catalog:
+        page = DOCS / f"{app.id}.md"
+        text = render(app)
+        if check:
+            if not page.is_file() or page.read_text() != text:
+                stale.append(page.relative_to(ROOT))
+        else:
+            page.write_text(text)
+    pages = {path.stem for path in DOCS.glob("*.md")}
+    extra = pages - {app.id for app in catalog}
+    if extra:
+        sys.exit(f"Delete docs/ pages without a catalog, or add one: {sorted(extra)}")
+    if stale:
+        sys.exit(f"Run python3 scripts/catalog/render.py to update {sorted(map(str, stale))}")
+    if check:
+        print("Catalog pages are up to date.")
+
+
+if __name__ == "__main__":
+    main()

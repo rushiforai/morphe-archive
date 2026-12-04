@@ -1265,7 +1265,7 @@
     },
     {
       "feature_id": "expressive_keyboard",
-      "public_patch_name": "Expressive Keyboard",
+      "public_patch_name": "Expressive Keyboard (Beta)",
       "feature_marker": "dev.jason.gboardpatches.feature.expressive_keyboard",
       "target_family_ids": [
         "expressivekeyboard",

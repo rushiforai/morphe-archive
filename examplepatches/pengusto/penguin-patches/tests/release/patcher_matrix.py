@@ -21,7 +21,6 @@ APPS = {
                  ['Avoid notifications for visible conversations',
                   'Dismiss notifications when marking conversations read', 'Keep background conversations unread']),
     'clock': ('43cf9f0ec45f1f1ff2df47286622e5b8f3acedaeb07b7f7641b5243dbedca079', ['Choose upcoming alarm notification time']),
-    'feeder': ('3e03c3f9fd3ac6131eea56e513b129c71df11dadfccb836221480f9204f50766', ['Zoom article images']),
     'tasks': ('7df9620d84a824a834598843f954943009012d75fbb16572e5ec88a414a576b9', ['Navigate to the parent task']),
     'kvaesitso': ('55e4a287f1198be22f040c2ad1443f5861b58b1d1394d7377221f1ad4448b810',
                   ['Restore widget editing from the search menu']),
@@ -33,7 +32,7 @@ APPS = {
 # Patches that must reject their own output (class-digest compatibility guards).
 GUARDED = {'komikku': 'Keep local manga in exclusion searches',
            'calendar': 'Separate all-day reminder defaults', 'clock': 'Choose upcoming alarm notification time',
-           'feeder': 'Zoom article images', 'tasks': 'Navigate to the parent task',
+           'tasks': 'Navigate to the parent task',
            'kvaesitso': 'Restore widget editing from the search menu'}
 
 

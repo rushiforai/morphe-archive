@@ -8,22 +8,21 @@ This is a port of my rif patches for ReVanced, which are available [here](https:
 
 ## Patches
 
-| Patch                             | Description                                                                                                                                    |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inline comment images**         | Shows tables in comments and text posts inline. Patcheddit covers other types of inline media.                                                 |
-| **Fix share links**               | Opens Reddit share links (reddit.com/r/…/s/…) directly in rif instead of bouncing through the browser, and fixes reddit.com/media image links. |
-| **Repair broken gallery images**  | Shows galleries that still fail to load because some of their images can’t be found (e.g. deleted), by leaving those images out.               |
-| **Keep reply box above keyboard** | Keeps the reply box unobscured above the keyboard.                                                                                             |
-| **Hide blocked mod comments**     | Adds a setting to hide mod comments from blocked users. Off by default.                                                                        |
-| **Reddit image hosting**          | Allows uploading media in posts and comments directly to Reddit for hosting. Replaces rif's broken imgur hosting.                              |
-| **Fix random subreddit**          | Makes Random and r/randnsfw open random subreddits again, sourced from redditrand.com.                                                         |
-| **Explain processing videos**     | Says when a Reddit video is still processing instead of showing an error.                                                                      |
+| Patch                             | Description                                                                                                                      |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Inline comment images**         | Shows tables in comments and text posts inline. Patcheddit covers other types of inline media.                                   |
+| **Repair broken gallery images**  | Shows galleries that still fail to load because some of their images can't be found (e.g. deleted), by leaving those images out. |
+| **Keep reply box above keyboard** | Keeps the reply box unobscured above the keyboard.                                                                               |
+| **Hide blocked mod comments**     | Adds a setting to hide mod comments from blocked users (off by default).                                                         |
+| **Reddit image hosting**          | Allows uploading media in posts and comments directly to Reddit for hosting. Replaces rif's broken imgur hosting.                |
+| **Fix random subreddit**          | Adds an optional randnsfw row to the sidebar (off by default). Patcheddit fixes r/random and r/randnsfw.                         |
+| **Explain processing videos**     | Says when a Reddit video is still processing instead of showing an error.                                                        |
 
 For details on how each patch works and its settings, see [PATCHES.md](https://github.com/MojiRS/morphe-rif-patches/blob/main/PATCHES.md).
 
 ## Use with Morphe Manager
 
-1. Add **Patcheddit** as a patch source in Morphe Manager by clicking [this link](https://morphe.software/add-source?github=wchill/patcheddit). Patcheddit (2.5.0 or newer) is required alongside these patches to restore rif's basic functionality.
+1. Add **Patcheddit** as a patch source in Morphe Manager by clicking [this link](https://morphe.software/add-source?github=wchill/patcheddit). Patcheddit (2.6.0 or newer) is required alongside these patches to restore rif's basic functionality.
 
 2. Add **rif patches** as a patch source by clicking [this link](https://morphe.software/add-source?github=MojiRS/morphe-rif-patches). Alternatively, go to **Sources → (+)** and add the following Source URL:
 

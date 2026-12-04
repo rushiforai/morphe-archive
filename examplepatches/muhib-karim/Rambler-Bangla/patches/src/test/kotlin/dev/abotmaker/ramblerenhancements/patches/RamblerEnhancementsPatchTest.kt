@@ -569,16 +569,21 @@ class RamblerEnhancementsPatchTest {
         val onStop = stubMethod("fH", emptyList())
         installVoiceLifecycleStatsHooks(VoiceLifecycleTargets(onStart, onStop))
 
-        val startFirst = onStart.implementation!!.instructions.first() as
+        val startInsns = onStart.implementation!!.instructions.toList()
+        val startFirst = startInsns[0] as
+            com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+        val startSecond = startInsns[1] as
             com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
         val stopFirst = onStop.implementation!!.instructions.first() as
             com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
         assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC, startFirst.opcode)
+        assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC_RANGE, startSecond.opcode)
         assertEquals(com.android.tools.smali.dexlib2.Opcode.INVOKE_STATIC, stopFirst.opcode)
-        assertEquals(
-            "onVoiceStart",
-            (startFirst.reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference).name,
-        )
+        val firstRef = startFirst.reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+        val secondRef = startSecond.reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference
+        assertEquals("onVoiceStart", firstRef.name)
+        assertEquals("onVoiceStart", secondRef.name)
+        assertEquals(listOf("Ljava/lang/Object;"), secondRef.parameterTypes.map { it.toString() })
         assertEquals(
             "onListeningStop",
             (stopFirst.reference as com.android.tools.smali.dexlib2.iface.reference.MethodReference).name,

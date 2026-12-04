@@ -16,8 +16,8 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 ### YouTube Music (`com.google.android.apps.youtube.music`)
 - **`M3 Redesign addon`** *(stable — off by default after patching; enable in **Settings → Morphe → M3 Redesign addon**)*  
   Redesigns the miniplayer, navigation bar, and Now Playing screen into a customizable Material 3 Expressive layout with frosted-glass connected capsules, live backdrop blur, an animated wave seekbar, a rotating 12-lobed wavy search button, dynamic album colour palette, and Now Playing ambient glow.
-- **`Transparent status bar`** *(pre-release / `dev` channel only — enable **Use pre-releases** in Morphe Manager to test)*  
-  Makes the status bar completely transparent with no status bar scrim/layer so scrolled content flows edge-to-edge behind the status bar icons.
+- **`Transparent status bar`** *(stable)*  
+  Makes the status bar completely transparent with true edge-to-edge scrolling across YouTube Music (Home, Samples, Explore, Library, Playlists, Albums, Artists, Search, and Now Playing) while preserving native Now Playing top controls, landscape display cutouts, Search/chip surfaces, and Settings toolbars.
 
 ### YouTube (`com.google.android.apps.youtube`)
 - **`Remove top black bar`** *(stable)*  
@@ -64,7 +64,7 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
    **[Add M3-Redesign to Morphe Manager](https://morphe.software/add-source?github=iAmGodKiller/M3-Redesign)**
 2. Confirm adding the patch source when prompted (or add it manually in **Morphe Manager → Patch Sources → Add Source** by pasting `https://github.com/iAmGodKiller/M3-Redesign`).
 3. Keep the official **Morphe** patches source enabled alongside **M3-Redesign** (and **HushGram** if patching Instagram with HushGram).
-4. **For YouTube Music:** Select **M3 Redesign addon** with your usual YouTube Music patches, patch YouTube Music, then open **Settings → Morphe → M3 Redesign addon** and enable it.
+4. **For YouTube Music:** Select **M3 Redesign addon** and/or **Transparent status bar** with your usual YouTube Music patches, patch YouTube Music, then open **Settings → Morphe → M3 Redesign addon** to enable and customize M3 Redesign.
 5. **For YouTube:** Select any combination of **Remove top black bar**, **Scroll away home toolbar**, **Swap profile photo with Library icon**, **Glass navigation bar blur**, **Transparent status bar (YouTube)**, and **Tablet landscape watch layout** alongside your usual YouTube patches and patch YouTube.
 6. **For Instagram:** Select **Saved tab on tab bar** (optionally configuring its default options) alongside your HushGram patches and patch Instagram. You can adjust all toggles and tab placement live inside **HushGram Settings → Tab bar** or by long-pressing the Saved button.
 
@@ -92,8 +92,8 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 - **Master toggle** (off by default) & one-tap **Reset M3 Redesign settings**
 - **Miniplayer & Now Playing**: Show album art (rounded & auto-scaled to bar height), show animated wave seekbar, automatic album colour palette, Now Playing ambient mode & intensity slider
 - **Library & FABs**: Swap Library icon with `+` / Shuffle while in Library, hide redundant playlist Play FAB
-- **Wavy Search button**: Rotate toggle, invert colours, size scale, lobe depth, rotation speed, opacity
-- **Layout & Glass**: Navigation bar height, max width, bar opacity, backdrop blur radius (`0` = off), auto-hide on scroll (`Both`, `Search only`, `Nav only`, `Off`), tablet/landscape left-right split
+- **Wavy Search button**: Rotate toggle, invert colours, size scale, lobe depth, rotation speed, independent opacity & backdrop blur (`0` = off)
+- **Layout & Glass**: Navigation bar height, max width, independent navigation bar opacity & backdrop blur (`0` = off), auto-hide on scroll (`Both`, `Search only`, `Nav only`, `Off`), tablet/landscape left-right split
 
 ### Instagram (`HushGram Settings → Tab bar` or long-press Saved tab)
 - **Show Saved tab on tab bar**: Enable or hide the Saved bookmark tab live
@@ -107,7 +107,7 @@ A standalone **Morphe** patch bundle for **YouTube Music**, **YouTube**, and **I
 
 ### Option A — GitHub Actions (Recommended)
 1. **Stable release** (all stable YouTube Music, YouTube, and Instagram patches): push a stable tag (e.g. `v3.1.0`) or go to **Actions** → **Build & Release M3-Redesign** → **Run workflow** with `prerelease` unchecked. Updates `patches-bundle.json` on `main`.
-2. **Pre-release** (adds `prerelease/` patches such as YouTube Music's `Transparent status bar`): push a pre-release tag (e.g. `v3.1.0-dev.1`) or run the workflow with `prerelease` checked. Publishes a GitHub Pre-release and updates `patches-bundle.json` on the `dev` branch for Morphe Manager's pre-release toggle.
+2. **Pre-release** (adds any optional experimental patches placed under `prerelease/`): push a pre-release tag (e.g. `v3.1.0-dev.1`) or run the workflow with `prerelease` checked. Publishes a GitHub Pre-release and updates `patches-bundle.json` on the `dev` branch for Morphe Manager's pre-release toggle.
 
 ### Option B — Local Build (Linux / macOS)
 Requirements: **JDK 17**, **Android SDK** (`ANDROID_HOME` set), **Git**, and **Python 3**.
@@ -132,11 +132,11 @@ The standalone bundle and patch list will be generated in `dist/`:
 M3-Redesign/
 ├── .github/workflows/build-and-release.yml   # Automated CI build & GitHub Release / Pre-release workflow
 ├── build-config/                             # Standalone Gradle & ProGuard overlays
-├── extension/                                # Stable YouTube Music Java extension (M3NavigationFilter & M3NavigationPreference)
-├── patch/                                    # Stable YouTube Music Kotlin Morphe patch & bytecode fingerprints
+├── extension/                                # Stable YouTube Music Java extension (M3NavigationFilter, M3NavigationPreference, TransparentStatusBarFilter)
+├── patch/                                    # Stable YouTube Music Kotlin Morphe patches & bytecode fingerprints
 ├── youtube/                                  # Standalone YouTube patches & extension (fullscreen, scrolling toolbar, Library icon, glass blur, transparent status bar, tablet landscape watch layout)
 ├── instagram/                                # Standalone Instagram patch & extension (Saved tab on tab bar, persistent in-tab Saved, profile icon swap, Reels handle + Follow at top)
-├── prerelease/                               # Pre-release patches & extensions (YouTube Music Transparent status bar)
+├── prerelease/                               # Optional experimental patches & extensions for dev pre-release builds
 ├── scripts/
 │   ├── build-local.sh                        # One-command local build script (stable & pre-release)
 │   └── audit-mpp.py                          # Bundle manifest & metadata privacy checker

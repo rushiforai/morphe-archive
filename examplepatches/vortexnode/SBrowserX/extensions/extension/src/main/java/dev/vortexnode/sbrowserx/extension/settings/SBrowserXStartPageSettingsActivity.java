@@ -152,6 +152,20 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
                 SBrowserXStrings.get("sp_wx_forecast"),
                 weatherForecastLabel(),
                 textPrimary, textSecondary, v -> showWeatherForecastDialog(night));
+        wxCard.addView(divider(night));
+        final View dynBgDot = createTealDot();
+        dynBgDot.setVisibility(SBrowserXPrefs.isFeatureNew(this, SBrowserXPrefs.FEATURE_WEATHER_DYNAMIC_BG)
+                ? View.VISIBLE : View.GONE);
+        addSwitchRow(wxCard,
+                SBrowserXStrings.get("sp_wx_dynamic_bg"),
+                SBrowserXStrings.get("sp_wx_dynamic_bg_sum"),
+                SBrowserXPrefs.isStartPageWeatherDynamicBg(this), night, textPrimary, textSecondary,
+                dynBgDot,
+                (btn, checked) -> {
+                    SBrowserXPrefs.setStartPageWeatherDynamicBg(this, checked);
+                    dynBgDot.setVisibility(View.GONE);
+                    dev.vortexnode.sbrowserx.extension.SBrowserXNativeStartPageView.refreshAllAttachedViews();
+                });
         root.addView(wxCard);
 
         // --- Card 4: Shortcuts ---
@@ -206,7 +220,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         scCard.addView(divider(night));
         addTileSizeSlider(scCard, textPrimary);
         scCard.addView(divider(night));
-        addTopOffsetSlider(scCard, textPrimary);
+        addTopOffsetSlider(scCard, textPrimary, textSecondary);
         scCard.addView(divider(night));
         addSwitchRow(scCard,
                 SBrowserXStrings.get("sp_hide_fabs"),
@@ -766,7 +780,7 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         parent.addView(row);
     }
 
-    private void addTopOffsetSlider(LinearLayout parent, int textPrimary) {
+    private void addTopOffsetSlider(LinearLayout parent, int textPrimary, int textSecondary) {
         boolean ru = SBrowserXStrings.getAppLang().startsWith("ru");
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -787,6 +801,13 @@ public final class SBrowserXStartPageSettingsActivity extends Activity {
         tvVal.setTextColor(0xFF3E82F7);
         hdr.addView(tvVal);
         row.addView(hdr);
+
+        TextView tvSub = new TextView(this);
+        tvSub.setText(SBrowserXStrings.get("sp_top_offset_sum"));
+        tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tvSub.setTextColor(textSecondary);
+        tvSub.setPadding(0, dp(3), 0, 0);
+        row.addView(tvSub);
 
         SeekBar sb = new SeekBar(this);
         sb.setMax(240);

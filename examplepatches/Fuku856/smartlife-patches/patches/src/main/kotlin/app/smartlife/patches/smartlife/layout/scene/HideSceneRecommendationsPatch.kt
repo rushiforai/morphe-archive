@@ -8,6 +8,9 @@ import app.smartlife.patches.smartlife.shared.Constants.COMPATIBILITY_SMARTLIFE
 import app.smartlife.patches.smartlife.shared.localRegisterCount
 import app.smartlife.patches.smartlife.shared.logInfo
 import app.smartlife.patches.smartlife.shared.logWarning
+import app.smartlife.patches.smartlife.shared.settings.PATCH_HIDE_SCENE_RECOMMENDATIONS
+import app.smartlife.patches.smartlife.shared.settings.appliedPatchesPatch
+import app.smartlife.patches.smartlife.shared.settings.markPatchApplied
 import app.smartlife.patches.smartlife.shared.signature
 
 private const val EXTENSION_CLASS = "Lapp/smartlife/extension/SmartLifeSettings;"
@@ -23,7 +26,7 @@ val hideSceneRecommendationsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_SMARTLIFE)
 
     // Provides the extension and the captured app context.
-    dependsOn(spoofSignaturePatch)
+    dependsOn(spoofSignaturePatch, appliedPatchesPatch)
 
     execute {
         // SceneRecommendServiceImpl builds the recommendation section (an ISceneHomePageExt)
@@ -70,5 +73,6 @@ val hideSceneRecommendationsPatch = bytecodePatch(
                     "returns an $SCENE_HOME_PAGE_EXT"
             )
         }
+        markPatchApplied(PATCH_HIDE_SCENE_RECOMMENDATIONS)
     }
 }

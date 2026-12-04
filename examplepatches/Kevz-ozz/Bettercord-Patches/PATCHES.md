@@ -1,6 +1,6 @@
-# Bettercord Patches (`v0.0.9`)
+# Bettercord Patches (`v0.0.10`)
 
-Total patches: **168** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **170** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; off by default with in-app confirmation).
 
@@ -43,12 +43,14 @@ Total patches: **168** — target app: `com.discord` (Discord Android `355.10`).
 | `Copy code blocks` | Safe | On | Adds a Copy code block row to message hold menus to copy fenced code blocks cleanly without surrounding text. |
 | `Copy profile bios` | Safe | On | Hold a bio to select and copy it. |
 | `Copy profile info & connections` | Safe | On | One-tap copy sheet on user profiles for bio, display name, pronouns, status, and linked platform accounts. |
+| `Custom & local add-ons` | Safe | On | Opt-in, Safe-Mode-guarded loader to import and run local .js add-ons or scripts in an isolated sandbox. |
 | `Custom Rich Presence` | Safe | On | Rich Presence Studio: custom Playing/Streaming/Listening/Watching/Competing status with images, 2 clickable buttons, party size, timers, and saved profiles. |
 | `Custom branding` | Safe | On | Optional: Install side-by-side next to stock Discord, or pick a custom app name, icon color, and icon picture. Leave OFF to keep the normal Discord name and package. |
 | `Custom idle time` | Safe | On | Choose how long Discord waits before setting you to Idle, or never. Discord's own time is 10 minutes. |
 | `Custom in-app branding` | Safe | On | Customize Bettercord's Settings title, Hub wordmark, and optional chat input placeholder live inside Discord. |
 | `Custom status presets` | Safe | On | Save unlimited Discord custom statuses (emoji, text, expiry, and online/idle/DND presence) and switch in one tap. |
 | `Custom themes` | Safe | On | Install color themes from a link and switch between them. Works with Revenge and Vendetta themes. |
+| `Custom wallpapers` | Safe | On | Upload a custom wallpaper from your device or URL with live preview, scaling, position, blur, brightness, and per-channel or full-UI scope. |
 | `Delete without a trace` | Account Risk | On | Account risk: Blanks your message before deleting it, creating extra rapid API calls per delete. |
 | `Detailed message reactors` | Safe | On | Adds a View all reactors sheet to message hold menus that auto-loads reactors with one-tap ID copying. |
 | `Direct friend invite links` | Safe | On | Create, share, and revoke direct discord.gg friend invite links straight from Bettercord settings. |

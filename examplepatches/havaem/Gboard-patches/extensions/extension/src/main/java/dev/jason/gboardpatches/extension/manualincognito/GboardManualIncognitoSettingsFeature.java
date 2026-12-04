@@ -5,7 +5,9 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
@@ -111,7 +113,8 @@ public final class GboardManualIncognitoSettingsFeature
                         }
                     },
                     value -> GboardManualIncognitoSettings.writeAllowClipboard(context, value),
-                    value -> GboardManualIncognitoSettings.writeAllowVoiceTyping(context, value));
+                    value -> GboardManualIncognitoSettings.writeAllowVoiceTyping(context, value),
+                    autoAppsSection(host, context, requested.featureEnabled));
         } catch (Throwable failure) {
             Log.w(TAG, "Failed to render manual incognito settings", failure);
             return buildErrorScreen();
@@ -123,6 +126,16 @@ public final class GboardManualIncognitoSettingsFeature
             GboardPatchesSettingsContract.ToggleAction featureToggle,
             GboardPatchesSettingsContract.ToggleAction clipboardToggle,
             GboardPatchesSettingsContract.ToggleAction voiceToggle) {
+        return buildScreenForState(requested, featureToggle, clipboardToggle, voiceToggle, null);
+    }
+
+    /** {@code autoApps} is null when there is no context to read the app lists from. */
+    GboardPatchesSettingsContract.Screen buildScreenForState(
+            GboardManualIncognitoSettings.RequestedPolicy requested,
+            GboardPatchesSettingsContract.ToggleAction featureToggle,
+            GboardPatchesSettingsContract.ToggleAction clipboardToggle,
+            GboardPatchesSettingsContract.ToggleAction voiceToggle,
+            GboardPatchesSettingsContract.Section autoApps) {
         GboardManualIncognitoSettings.RequestedPolicy safeRequested = requested == null
                 ? GboardManualIncognitoSettings.RequestedPolicy.defaults()
                 : requested;
@@ -149,17 +162,69 @@ public final class GboardManualIncognitoSettingsFeature
                 safeRequested.allowVoiceRequested,
                 voiceToggle));
 
+        List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
+        sections.add(new GboardPatchesSettingsContract.Section(sectionBehavior, rows));
+        if (autoApps != null) sections.add(autoApps);
         return new GboardPatchesSettingsContract.Screen(
                 entryTitle,
                 headerBadge,
                 entryTitle,
                 "",
                 Collections.emptyList(),
-                Collections.singletonList(new GboardPatchesSettingsContract.Section(
-                        sectionBehavior,
-                        rows)),
+                sections,
                 GboardPatchesSettingsContract.RefreshPolicy.none(),
                 GboardPatchesSettingsContract.PanelStyle.FLAT);
+    }
+
+    private GboardPatchesSettingsContract.Section autoAppsSection(
+            GboardPatchesSettingsContract.FeatureHost host, Context context, boolean enabled) {
+        Map<String, String> chosen = GboardManualIncognitoSettings.autoApps(context);
+        String summary = chosen.isEmpty()
+                ? text(context, R.string.gboard_patches_manual_incognito_auto_apps_off)
+                : String.join(", ", chosen.values());
+        String title = text(context, R.string.gboard_patches_manual_incognito_auto_apps_title);
+        return new GboardPatchesSettingsContract.Section(
+                text(context, R.string.gboard_patches_manual_incognito_section_apps),
+                Collections.singletonList(new GboardPatchesSettingsContract.ActionRow(
+                        title, summary, enabled, () -> chooseAutoApps(host, context, title))));
+    }
+
+    /** Lists chosen apps first, then apps the keyboard was recently used in. */
+    private void chooseAutoApps(GboardPatchesSettingsContract.FeatureHost host,
+            Context context, String title) {
+        Map<String, String> chosen = GboardManualIncognitoSettings.autoApps(context);
+        Map<String, String> options = new LinkedHashMap<>(chosen);
+        GboardManualIncognitoSettings.recentApps(context).forEach(options::putIfAbsent);
+        if (options.isEmpty()) {
+            GboardPatchesSettingsContract.showMessage(host,
+                    text(context, R.string.gboard_patches_manual_incognito_auto_apps_empty));
+            return;
+        }
+        String[] packages = options.keySet().toArray(new String[0]);
+        String[] labels = new String[packages.length];
+        boolean[] selected = new boolean[packages.length];
+        for (int i = 0; i < packages.length; i++) {
+            String label = options.get(packages[i]);
+            labels[i] = label.equals(packages[i]) ? label : label + "\n" + packages[i];
+            selected[i] = chosen.containsKey(packages[i]);
+        }
+        GboardPatchesSettingsContract.showMultiChoiceDialog(host, title, labels, packages,
+                selected, text(context, R.string.gboard_patches_manual_incognito_auto_apps_save),
+                values -> {
+                    Map<String, String> updated = new LinkedHashMap<>();
+                    for (String packageName : values) {
+                        String label = options.get(packageName);
+                        if (label != null) updated.put(packageName, label);
+                    }
+                    if (!GboardManualIncognitoSettings.writeAutoApps(context, updated)) {
+                        Log.w(TAG, "Failed to save incognito apps");
+                    }
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+    }
+
+    private static String text(Context context, int id) {
+        return GboardSettingsText.get(context, id);
     }
 
     private GboardPatchesSettingsContract.PreviewSpec buildEnabledPreview() {

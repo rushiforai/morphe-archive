@@ -6,6 +6,7 @@
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
  *
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavinhoque33, 2026-12-03.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  */
@@ -14,6 +15,8 @@ package app.morphe.extension.youtube.patches.components;
 
 import android.view.View;
 import android.view.ViewGroup;
+
+import androidx.annotation.Nullable;
 
 import java.util.regex.Pattern;
 
@@ -37,11 +40,11 @@ public final class CommentsFilter extends LazyBufferFilter {
     private static final int CHANNEL_GUIDELINES_STATE_ENTITY_TYPE = 263;
     private static final String CHIP_BAR_PATH_PREFIX = "chip_bar.e";
     private static final String COMMENT_COMPOSER_PATH = "comment_composer.e";
-    // modified by lavinhoque33, 2026-10-16: path of a single comment or reply (ported from Morphe)
+    // Path of a single comment or reply (ported from Morphe).
     private static final String COMMENT_PATH = "|comment.e";
     private static final String COMMENT_ENTRY_POINT_TEASER_PATH = "comments_entry_point_teaser";
     private static final Pattern COMMENT_PREVIEW_TEXT_PATTERN = Pattern.compile("comments_entry_point_teaser.+ContainerType");
-    // modified by lavinhoque33, 2026-10-16: the button text is localized and the component also holds other tri-state buttons (ported from Morphe)
+    // The button text is localized and the component also holds other tri-state buttons (ported from Morphe).
     private static final String TRANSLATE_BUTTON_ACCESSIBILITY_ID = "id.ui.comments.translate.button";
     private static final String FEED_VIDEO_PATH = "video_lockup_with_attachment";
     private static final String VIDEO_METADATA_CAROUSEL_PATH = "video_metadata_carousel.";
@@ -55,7 +58,8 @@ public final class CommentsFilter extends LazyBufferFilter {
     private final ByteArrayFilterGroupList commentComposerButtonsGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup commentsPreviewDots;
     private final StringFilterGroup emojiButton;
-    // modified by lavinhoque33, 2026-10-16: new comment button groups (ported from Morphe)
+    private final StringFilterGroup gifsAndImages;
+    // New comment button groups (ported from Morphe).
     private final StringFilterGroup dislikeButton;
     private final StringFilterGroup menuButton;
     private final StringFilterGroup minimalCommentsIndicator;
@@ -135,12 +139,28 @@ public final class CommentsFilter extends LazyBufferFilter {
                 "composer_short_creation_button.e"
         );
 
+        final StringFilterGroup gifButton = new StringFilterGroup(
+                Settings.HIDE_COMMENTS_GIF_BUTTON,
+                "composer_gif_button.e"
+        );
+
+        gifsAndImages = new StringFilterGroup(
+                Settings.HIDE_COMMENTS_GIFS_AND_IMAGES,
+                "comment_image_attachment.e"
+        );
+
+        final StringFilterGroup giftAnimationAndCards = new StringFilterGroup(
+                Settings.HIDE_LIVE_CHAT_GIFT_ANIMATION_AND_CARDS,
+                "gift_overlay.e",
+                "gift_attribution_card_classic_live.e"
+        );
+
         emojiButton = new StringFilterGroup(
                 Settings.HIDE_COMMENTS_EMOJI_AND_TIMESTAMP_BUTTONS,
                 "id.comment.quick_emoji.button"
         );
 
-        // modified by lavinhoque33, 2026-10-16: Dislike, Menu and Translate comment buttons (ported from Morphe)
+        // Dislike, Menu and Translate comment buttons (ported from Morphe).
         dislikeButton = new StringFilterGroup(
                 Settings.HIDE_COMMENTS_DISLIKE_BUTTON,
                 "engagement_dislike_button.e"
@@ -157,7 +177,7 @@ public final class CommentsFilter extends LazyBufferFilter {
                 "tri_state_button.e"
         );
 
-        // modified by lavinhoque33, 2026-10-16: minimal comments button (ported from Morphe)
+        // Minimal comments button (ported from Morphe).
         final StringFilterGroup minimalCommentsCards = new StringFilterGroup(
                 Settings.MINIMAL_COMMENTS_BUTTON,
                 "|carousel_item.e"
@@ -220,6 +240,9 @@ public final class CommentsFilter extends LazyBufferFilter {
                 createAShortButton,
                 dislikeButton,
                 emojiButton,
+                gifButton,
+                gifsAndImages,
+                giftAnimationAndCards,
                 liveChatMessages,
                 menuButton,
                 minimalCommentsCards,
@@ -270,15 +293,16 @@ public final class CommentsFilter extends LazyBufferFilter {
                             || path.contains("|dot_indicator.e"));
         } else if (matchedGroup == previewCommentText) {
             return COMMENT_PREVIEW_TEXT_PATTERN.matcher(path).find();
-        } else if (matchedGroup == dislikeButton || matchedGroup == menuButton) {
-            // modified by lavinhoque33, 2026-10-16: only the buttons of comments and replies
+        } else if (matchedGroup == dislikeButton || matchedGroup == menuButton || matchedGroup == gifsAndImages) {
+            // Only the buttons and attachments of comments and replies, not the preview of an attachment
+            // in the composer.
             return path.contains(COMMENT_PATH);
         } else if (matchedGroup == translateButton) {
-            // modified by lavinhoque33, 2026-10-16: accessibility id is passed as allValue (see the override below)
+            // Accessibility id is passed as allValue (see the override below).
             return allValue != null && allValue.contains(TRANSLATE_BUTTON_ACCESSIBILITY_ID)
                     && path.contains(COMMENT_PATH);
         } else if (matchedGroup == minimalCommentsIndicator) {
-            // modified by lavinhoque33, 2026-10-16: sliding cards page selector
+            // Sliding cards page selector.
             return path.contains("carousel_header")
                     && path.endsWith("|ContainerType|ContainerType|ContainerType|");
         }
@@ -286,7 +310,7 @@ public final class CommentsFilter extends LazyBufferFilter {
         return true;
     }
 
-    // modified by lavinhoque33, 2026-10-16: the modern litho bridge supplies accessibility text separately
+    // The modern litho bridge supplies accessibility text separately
     // (same approach as ActionButtonsFilter); the legacy bridge's allValue holds the component string.
     @Override
     public boolean isFilteredLazy(Object contextSource, String identifier, String accessibility,
@@ -309,6 +333,49 @@ public final class CommentsFilter extends LazyBufferFilter {
 
             view.setVisibility(View.GONE);
         }
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * Called each time the app gets the button container, so it is hidden only once.
+     */
+    public static void hideLiveChatGiftButton(@Nullable View view) {
+        if (!Settings.HIDE_LIVE_CHAT_GIFT_BUTTON.get() || view == null) {
+            return;
+        }
+
+        ViewGroup.LayoutParams layoutParams = view.getLayoutParams();
+        if (view.getVisibility() == View.GONE && layoutParams != null
+                && layoutParams.width == 0 && layoutParams.height == 0) {
+            return;
+        }
+
+        if (layoutParams != null) {
+            layoutParams.width = 0;
+            layoutParams.height = 0;
+
+            if (layoutParams instanceof ViewGroup.MarginLayoutParams marginParams) {
+                marginParams.setMargins(0, 0, 0, 0);
+                marginParams.setMarginStart(0);
+                marginParams.setMarginEnd(0);
+            }
+
+            view.setLayoutParams(layoutParams);
+        }
+
+        view.setPadding(0, 0, 0, 0);
+        view.setVisibility(View.GONE);
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * 21.46+ can show the gift button as an overlay above a placeholder, and the placeholder
+     * keeps its space in the chat input bar. The inline button container is hidden instead.
+     */
+    public static boolean useLiveChatGiftButtonOverlay(boolean original) {
+        return original && !Settings.HIDE_LIVE_CHAT_GIFT_BUTTON.get();
     }
 
     /**

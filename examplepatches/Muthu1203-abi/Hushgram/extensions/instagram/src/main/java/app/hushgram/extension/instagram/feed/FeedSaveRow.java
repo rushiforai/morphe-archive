@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 import app.hushgram.extension.instagram.settings.FamilyNames;
@@ -70,7 +71,9 @@ public final class FeedSaveRow {
     /**
      * Hide the Like button (#668): the heart and its count, only inside a feed post's row of buttons.
      * Instagram's ids sit on views inside the tappable one, so the row's child holding them goes,
-     * and the heart can't be tapped where it was.
+     * and the heart can't be tapped where it was. A row {@link #likeButton} built without the heart
+     * has nothing here to hide; this catches a row built before the switch was turned on, until
+     * Instagram builds it again.
      */
     private static final ViewHider LIKE_HIDER = new ViewHider(FamilyNames.FEED_SAVE, "feed like button",
             COUNT_LIKE_HIDDEN, () -> Settings.HIDE_FEED_LIKE_BUTTON.get(), BUTTONS, LIKE_BUTTON, LIKE_COUNT)
@@ -79,6 +82,10 @@ public final class FeedSaveRow {
     /** Hide counts on posts and Hide Liked by (#762). */
     static final String COUNT_COUNTS_OFF = "feed post counts left out";
     static final String COUNT_LIKES_ROW_OFF = "feed likes rows left out";
+    /** Like buttons left out of a feed post's row as Instagram builds it (D#877). */
+    static final String COUNT_LIKE_LEFT_OUT = "feed like buttons left out";
+    /** Comment buttons built on the heart's spacing while the heart is left out (D#877). */
+    static final String COUNT_COMMENT_MOVED = "feed comment buttons moved into the heart's place";
 
     private FeedSaveRow() {
     }
@@ -181,6 +188,64 @@ public final class FeedSaveRow {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);
             return row;
+        }
+    }
+
+    /**
+     * Injected where Feed's builder of a post's row of buttons adds the Like button, right before its
+     * own check that there's a button to add (D#877). Answers null while Hide the Like button is on, so
+     * the row is built without it and the Comment button sits where the heart was, and the button it
+     * was handed otherwise. Never throws.
+     */
+    @Nullable
+    public static Object likeButton(@Nullable Object button) {
+        return likeButton(button, () -> Utils.settingsReady() && Settings.HIDE_FEED_LIKE_BUTTON.get());
+    }
+
+    @Nullable
+    static Object likeButton(@Nullable Object button, BooleanSupplier hide) {
+        try {
+            HookStatus.invoked(FamilyNames.FEED_SAVE);
+            if (button == null || !hide.getAsBoolean()) return button;
+            HookStatus.counted(FamilyNames.FEED_SAVE, COUNT_LIKE_LEFT_OUT);
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);
+            return button;
+        }
+    }
+
+    /**
+     * The dimen Instagram's own Like button is built with for the gap before it, read from the
+     * Like button's class. The patch writes the body. Zero as built.
+     */
+    public static int heartSpacing() {
+        return 0;
+    }
+
+    /**
+     * Injected right before Feed's builder of a post's row of buttons makes the Comment button, with
+     * the dimen of the gap it leaves before the button, the one that follows the heart (D#877). While
+     * Hide the Like button is on the heart is left out, so this answers the heart's own spacing and
+     * the comment starts where the heart did, in line with the date under the post. [spacing]
+     * otherwise, and when the patch couldn't read the heart's. Never throws.
+     */
+    public static int commentSpacing(int spacing) {
+        return commentSpacing(spacing, () -> Utils.settingsReady() && Settings.HIDE_FEED_LIKE_BUTTON.get(),
+                FeedSaveRow::heartSpacing);
+    }
+
+    static int commentSpacing(int spacing, BooleanSupplier hide, IntSupplier heart) {
+        try {
+            HookStatus.invoked(FamilyNames.FEED_SAVE);
+            if (!hide.getAsBoolean()) return spacing;
+            int start = heart.getAsInt();
+            if (start == 0 || start == spacing) return spacing;
+            HookStatus.counted(FamilyNames.FEED_SAVE, COUNT_COMMENT_MOVED);
+            return start;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_SAVE, HOOK, failure);
+            return spacing;
         }
     }
 

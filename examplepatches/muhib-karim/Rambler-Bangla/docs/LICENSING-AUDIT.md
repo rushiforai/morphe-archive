@@ -1,6 +1,6 @@
-# Licensing audit (`v33.0.0`)
+# Licensing audit (`v35.0.0`)
 
-Scope: the Rambler Bangla source repository (`patches/`, `extensions/`, `standalone-patcher/`, `extension-src/`, scripts, and data) and all upstream open-source dependencies integrated through `v33.0.0`.
+Scope: the Rambler Bangla source repository (`patches/`, `extensions/`, `standalone-patcher/`, `extension-src/`, scripts, and data) and all upstream open-source dependencies integrated through `v35.0.0`.
 
 ## Open-source & third-party compliance
 
@@ -20,6 +20,7 @@ Scope: the Rambler Bangla source repository (`patches/`, `extensions/`, `standal
 | LibreOffice `bn_BD` Hunspell Dictionary | `LibreOffice/dictionaries` | **GNU GPL v2.0+ / LGPL / MPL** | Credited in `ATTRIBUTION.md`, `THIRD-PARTY-NOTICES.md`, and README. |
 | HermitDave FrequencyWords (`bn_full.txt`, `en_50k.txt`) | `hermitdave/FrequencyWords` | **MIT / CC-BY-SA** | Credited in `ATTRIBUTION.md`, `THIRD-PARTY-NOTICES.md`, and README. |
 | AI4Bharat Aksharantar (`ben`) | `ai4bharat/Aksharantar` | **CC-BY-4.0** | Credited in `ATTRIBUTION.md`, `THIRD-PARTY-NOTICES.md`, and README. |
+| OPUS OpenSubtitles (`bn` v2018/v2024) & Leipzig Corpora (`ben_wikipedia_2021_300K`) | OPUS / Leipzig University | **Open corpus / CC-BY-4.0** | Compiled offline into `GboardRamblerBanglaLMData.java`; credited in `ATTRIBUTION.md`, `THIRD-PARTY-NOTICES.md`, README, and Pages. |
 | smali / baksmali | JesusFreke | **BSD License** | Fetched at build time via SHA-256 checksums (`scripts/bootstrap_tools.sh`), not vendored. |
 | Proprietary Gboard binaries, DEX dumps, models, keys | Google LLC (Proprietary) | **Not in git** | `.gitignore` and CI keep `.apk`, `.apks`, `.dex`, `.mpp`, `.rve`, and keystores out of version control. Target prompt checks use SHA-256 hashes and minimal anchors only. |
 

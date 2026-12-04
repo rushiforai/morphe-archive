@@ -36,6 +36,7 @@ import app.morphe.extension.tiktok.profile.LocalProfileCounts.SaveResult;
 import app.morphe.extension.tiktok.settings.Settings;
 import app.morphe.extension.tiktok.settings.SettingsStatus;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -57,10 +58,12 @@ import java.util.WeakHashMap;
 
 /**
  * Local edits on other people's profiles (#549): follower, following and likes counts, a profile
- * picture and a cover picked for someone else's account. They're kept on this phone by that
- * account's ID and drawn only here. Nothing is sent to TikTok and TikTok's own data for the
- * account isn't touched: the counts go through the same display bridge as Local profile counts,
- * and the pictures are drawn over TikTok's own views, which keep loading what TikTok sent.
+ * picture and a cover picked for someone else's account, and a display name and @username for it
+ * (#599). They're kept on this phone by that account's ID and drawn only here. Nothing is sent to
+ * TikTok and TikTok's own data for the account isn't touched: the counts go through the same
+ * display bridge as Local profile counts, the pictures are drawn over TikTok's own views, which
+ * keep loading what TikTok sent, and the names change only the text on screen
+ * ({@link LocalOtherProfileNames}).
  */
 @SuppressWarnings("unused")
 public final class LocalOtherProfiles {
@@ -101,13 +104,50 @@ public final class LocalOtherProfiles {
         return LocalProfileCounts.validUid(uid) && !uid.equals(SignedInUser.id());
     }
 
-    // ---- counts ----
+    /** Whether this account's profile gets Edit on this phone: the switch is on and it isn't yours. */
+    public static boolean editable(@Nullable String uid) {
+        return enabled() && otherAccount(uid);
+    }
+
+    // ---- counts and names ----
+
+    /**
+     * The two names a profile can wear on this phone (#599), kept next to its counts under their
+     * own keys. The titles are the editor's labels.
+     */
+    public enum Name {
+        NAME("name", "Display name"), USERNAME("username", "Username");
+
+        public final String key, title;
+
+        Name(String key, String title) {
+            this.key = key;
+            this.title = title;
+        }
+    }
+
+    /** The longest name or @username kept, counted the way people count characters. */
+    static final int NAME_LENGTH = 64;
+
+    private static final class Profile {
+        final Map<Metric, Number> counts;
+        final Map<Name, String> names;
+
+        Profile(Map<Metric, Number> counts, Map<Name, String> names) {
+            this.counts = Collections.unmodifiableMap(counts);
+            this.names = Collections.unmodifiableMap(names);
+        }
+
+        boolean isEmpty() {
+            return counts.isEmpty() && names.isEmpty();
+        }
+    }
 
     private static final class Parsed {
         final String text;
-        final Map<String, Map<Metric, Number>> profiles;
+        final Map<String, Profile> profiles;
 
-        Parsed(String text, Map<String, Map<Metric, Number>> profiles) {
+        Parsed(String text, Map<String, Profile> profiles) {
             this.text = text;
             this.profiles = profiles;
         }
@@ -117,8 +157,8 @@ public final class LocalOtherProfiles {
     @Nullable public static Number count(@Nullable String uid, @Nullable Metric metric) {
         if (metric == null || !enabled() || !otherAccount(uid)) return null;
         try {
-            Map<Metric, Number> profile = parsed().profiles.get(uid);
-            return profile == null ? null : profile.get(metric);
+            Profile profile = parsed().profiles.get(uid);
+            return profile == null ? null : profile.counts.get(metric);
         } catch (JSONException malformed) {
             return null;
         }
@@ -127,8 +167,8 @@ public final class LocalOtherProfiles {
     /** What the editor's field starts with: the kept count, or empty for TikTok's. */
     public static String value(String uid, Metric metric) {
         try {
-            Map<Metric, Number> profile = parsed().profiles.get(uid);
-            Number value = profile == null ? null : profile.get(metric);
+            Profile profile = parsed().profiles.get(uid);
+            Number value = profile == null ? null : profile.counts.get(metric);
             return value == null ? "" : value.toString();
         } catch (JSONException malformed) {
             return "";
@@ -136,10 +176,70 @@ public final class LocalOtherProfiles {
     }
 
     /**
-     * Keeps one profile's three counts together. Empty fields mean TikTok's count, so three empty
-     * fields forget the profile. The newest edit is kept when there are too many profiles.
+     * The name or @username (without its at sign) kept for this profile, or null for TikTok's own,
+     * and while the switch is off or Hushfeed is paused.
+     */
+    @Nullable public static String name(@Nullable String uid, @Nullable Name which) {
+        if (which == null || !enabled() || !otherAccount(uid)) return null;
+        try {
+            Profile profile = parsed().profiles.get(uid);
+            return profile == null ? null : profile.names.get(which);
+        } catch (JSONException malformed) {
+            return null;
+        }
+    }
+
+    /** What the editor's name field starts with: the kept name, or empty for TikTok's. */
+    public static String nameValue(String uid, Name which) {
+        try {
+            Profile profile = parsed().profiles.get(uid);
+            String value = profile == null ? null : profile.names.get(which);
+            return value == null ? "" : value;
+        } catch (JSONException malformed) {
+            return "";
+        }
+    }
+
+    /**
+     * A name as it's kept: one line, single spaces, at most {@link #NAME_LENGTH} characters. An
+     * @username also loses its at signs and any spaces. Empty means TikTok's own.
+     */
+    static String cleanName(Name which, @Nullable String text) {
+        if (text == null) return "";
+        StringBuilder clean = new StringBuilder(text.length());
+        boolean space = false;
+        for (int at = 0; at < text.length(); ) {
+            int point = text.codePointAt(at);
+            at += Character.charCount(point);
+            if (Character.isWhitespace(point) || Character.isSpaceChar(point) || Character.isISOControl(point)) {
+                space = which == Name.NAME && clean.length() > 0;
+                continue;
+            }
+            if (which == Name.USERNAME && point == '@' && clean.length() == 0) continue;
+            if (space) clean.append(' ');
+            space = false;
+            clean.appendCodePoint(point);
+        }
+        String kept = clean.toString();
+        int points = kept.codePointCount(0, kept.length());
+        return points <= NAME_LENGTH ? kept : kept.substring(0, kept.offsetByCodePoints(0, NAME_LENGTH));
+    }
+
+    /**
+     * Keeps one profile's three counts together, and the names it already has. Empty fields mean
+     * TikTok's count, so a profile left with nothing is forgotten.
      */
     public static SaveResult save(String uid, Map<Metric, String> fields) {
+        return saveProfile(uid, fields, null);
+    }
+
+    /**
+     * Keeps one profile's counts and names together. Empty fields mean TikTok's own, so a profile
+     * with every field empty is forgotten; null names keep the ones it has. The newest edit is
+     * kept when there are too many profiles. The names show again at once where they're on
+     * screen, and so does TikTok's own when one is cleared.
+     */
+    public static SaveResult saveProfile(String uid, Map<Metric, String> fields, @Nullable Map<Name, String> names) {
         if (!otherAccount(uid)) return SaveResult.ACCOUNT_CHANGED;
         if (fields == null) return SaveResult.INVALID_VALUE;
         EnumMap<Metric, Number> values = new EnumMap<>(Metric.class);
@@ -151,35 +251,62 @@ public final class LocalOtherProfiles {
         } catch (IllegalArgumentException invalid) {
             return SaveResult.INVALID_VALUE;
         }
+        EnumMap<Name, String> kept = new EnumMap<>(Name.class);
+        if (names != null) {
+            for (Name which : Name.values()) {
+                String clean = cleanName(which, names.get(which));
+                if (!clean.isEmpty()) kept.put(which, clean);
+            }
+        }
+        SaveResult result;
         synchronized (Setting.class) {
             try {
-                Map<String, Map<Metric, Number>> profiles = new LinkedHashMap<>(parsed().profiles);
-                profiles.remove(uid);
-                if (!values.isEmpty()) profiles.put(uid, values);
+                Map<String, Profile> profiles = new LinkedHashMap<>(parsed().profiles);
+                Profile before = profiles.remove(uid);
+                if (names == null && before != null) kept.putAll(before.names);
+                Profile profile = new Profile(values, kept);
+                if (!profile.isEmpty()) profiles.put(uid, profile);
                 Iterator<String> oldest = profiles.keySet().iterator();
                 while (profiles.size() > MAX_PROFILES && oldest.hasNext()) {
                     oldest.next();
                     oldest.remove();
                 }
                 String text = encode(profiles);
+                // Names make an entry longer, so the oldest profiles go until the rest fit.
+                while (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES && profiles.size() > 1) {
+                    oldest = profiles.keySet().iterator();
+                    oldest.next();
+                    oldest.remove();
+                    text = encode(profiles);
+                }
                 decode(text);
-                return Settings.LOCAL_OTHER_PROFILE_VALUES.save(text) ? SaveResult.SAVED : SaveResult.FAILED;
+                result = Settings.LOCAL_OTHER_PROFILE_VALUES.save(text) ? SaveResult.SAVED : SaveResult.FAILED;
             } catch (JSONException malformed) {
                 Logger.printException(() -> "Local edits on other profiles: could not save counts", malformed);
                 return SaveResult.FAILED;
             }
         }
+        // On the main thread's own queue, where the views it changes live. The counts on screen go
+        // through their bridges again, so they change with the names (#600).
+        if (result == SaveResult.SAVED) Utils.runOnMainThread(() -> {
+            LocalOtherProfileNames.refresh(uid);
+            LocalProfileCounts.rebind();
+        });
+        return result;
     }
 
-    private static String encode(Map<String, Map<Metric, Number>> profiles) throws JSONException {
+    private static String encode(Map<String, Profile> profiles) throws JSONException {
         if (profiles.isEmpty()) return "";
         JSONObject encoded = new JSONObject();
-        for (Map.Entry<String, Map<Metric, Number>> entry : profiles.entrySet()) {
-            JSONObject counts = new JSONObject();
-            for (Map.Entry<Metric, Number> count : entry.getValue().entrySet()) {
-                counts.put(count.getKey().key, count.getValue());
+        for (Map.Entry<String, Profile> entry : profiles.entrySet()) {
+            JSONObject fields = new JSONObject();
+            for (Map.Entry<Metric, Number> count : entry.getValue().counts.entrySet()) {
+                fields.put(count.getKey().key, count.getValue());
             }
-            encoded.put(entry.getKey(), counts);
+            for (Map.Entry<Name, String> name : entry.getValue().names.entrySet()) {
+                fields.put(name.getKey().key, name.getValue());
+            }
+            encoded.put(entry.getKey(), fields);
         }
         return new JSONObject().put("schema", 1).put("profiles", encoded).toString();
     }
@@ -211,14 +338,24 @@ public final class LocalOtherProfiles {
         }
         JSONObject source = root.getJSONObject("profiles");
         if (source.length() > MAX_PROFILES) throw new JSONException("Too many profiles");
-        Map<String, Map<Metric, Number>> profiles = new LinkedHashMap<>();
+        Map<String, Profile> profiles = new LinkedHashMap<>();
         for (Iterator<String> ids = source.keys(); ids.hasNext();) {
             String uid = ids.next();
             if (!LocalProfileCounts.validUid(uid)) throw new JSONException("Invalid profile");
             JSONObject entry = source.getJSONObject(uid);
             EnumMap<Metric, Number> values = new EnumMap<>(Metric.class);
+            EnumMap<Name, String> names = new EnumMap<>(Name.class);
             for (Iterator<String> keys = entry.keys(); keys.hasNext();) {
                 String key = keys.next();
+                Name name = null;
+                for (Name candidate : Name.values()) if (candidate.key.equals(key)) name = candidate;
+                if (name != null) {
+                    Object raw = entry.get(key);
+                    String clean = raw instanceof String ? cleanName(name, (String) raw) : "";
+                    if (clean.isEmpty()) throw new JSONException("Invalid name");
+                    names.put(name, clean);
+                    continue;
+                }
                 Metric metric = null;
                 for (Metric candidate : Metric.values()) if (candidate.key.equals(key)) metric = candidate;
                 Object raw = entry.get(key);
@@ -231,7 +368,7 @@ public final class LocalOtherProfiles {
                     throw new JSONException("Count outside range");
                 }
             }
-            profiles.put(uid, Collections.unmodifiableMap(values));
+            profiles.put(uid, new Profile(values, names));
         }
         return new Parsed(text, Collections.unmodifiableMap(profiles));
     }
@@ -337,7 +474,7 @@ public final class LocalOtherProfiles {
      */
     public static boolean reset(@Nullable Context context, String uid) {
         if (!LocalProfileCounts.validUid(uid)) return false;
-        boolean counts = save(uid, emptyFields()) == SaveResult.SAVED;
+        boolean counts = saveProfile(uid, emptyFields(), new EnumMap<>(Name.class)) == SaveResult.SAVED;
         boolean pictures = true;
         if (context != null) {
             for (Picture kind : Picture.values()) {
@@ -431,12 +568,130 @@ public final class LocalOtherProfiles {
             File kept = keptCover(user);
             if (kept == null) return original;
             List<String> local = new ArrayList<>(1);
-            local.add(android.net.Uri.fromFile(kept).buildUpon()
-                    .appendQueryParameter("t", String.valueOf(kept.lastModified())).build().toString());
+            local.add(coverAddress(kept));
             return local;
         } catch (Throwable error) {
             return original;
         }
+    }
+
+    /** The kept cover's file with its time in the address, so a newly picked one isn't taken from TikTok's image cache. */
+    static String coverAddress(File kept) {
+        return android.net.Uri.fromFile(kept).buildUpon()
+                .appendQueryParameter("t", String.valueOf(kept.lastModified())).build().toString();
+    }
+
+    /** The slot TikTok's profile root shows a background in, and the name its component goes by. */
+    static final String BACKGROUND_SLOT = "profile_background";
+    /** Backgrounds made of kept covers, by the cover's path, so each bind of a profile gets the same one. */
+    private static final LinkedHashMap<String, Banner> BANNERS = new LinkedHashMap<>(16, 0.75f, true);
+    private static volatile java.lang.reflect.Method jsonRead;
+
+    private static final class Banner {
+        final long modified, length;
+        final Object components;
+
+        Banner(long modified, long length, Object components) {
+            this.modified = modified;
+            this.length = length;
+            this.components = components;
+        }
+    }
+
+    /**
+     * From the profile root's slot reader (ProfileRootBaseComponent) as it answers the
+     * profile_background slot (#599): the profile's ProfileUser, the background components TikTok
+     * has for it, TikTok's ProfileComponents class and its JSON reader. On 48.0.4 someone else's
+     * profile comes from the server with no background at all, so TikTok never built one there and
+     * {@link #onCover} never ran. With a cover kept for that account, this hands back a picture
+     * background made of the cover's file, read by TikTok's own reader the way the server's would
+     * be, so TikTok builds its banner and the cover bind draws the cover in it. TikTok's model isn't
+     * changed, and a background the account set itself is kept (the cover is drawn over it). Never
+     * throws.
+     */
+    @Nullable
+    public static Object coverComponents(@Nullable Object profile, @Nullable Object current,
+                                         @Nullable Class<?> type, @Nullable Class<?> reader) {
+        try {
+            HookStatus.bound(FAMILY, "cover slot");
+            if (current != null) return current;
+            Context context = Utils.getContext();
+            if (profile == null || type == null || reader == null || context == null || !enabled()) return null;
+            Object common = Reflect.property(profile, "getCommon", "common");
+            Object info = Reflect.property(common, "getUserProfileInfo", "userProfileInfo");
+            String uid = Reflect.string(info, "getUid", "uid");
+            if (!otherAccount(uid)) return null;
+            File kept = file(context, uid, Picture.COVER);
+            if (!kept.isFile()) return null;
+            long modified = kept.lastModified(), length = kept.length();
+            synchronized (BANNERS) {
+                Banner known = BANNERS.get(kept.getPath());
+                if (known != null && known.modified == modified && known.length == length
+                        && type.isInstance(known.components)) {
+                    return known.components;
+                }
+            }
+            java.lang.reflect.Method read = jsonReader(reader);
+            if (read == null) {
+                Logger.printDebug(() -> "Local edits on other profiles: TikTok's JSON reader has no (String, Class) read, so a kept cover can't make a banner");
+                return null;
+            }
+            Object made = read.invoke(null, bannerJson(coverAddress(kept)), type);
+            if (!type.isInstance(made)) {
+                Logger.printDebug(() -> "Local edits on other profiles: TikTok's JSON reader made no background of a kept cover");
+                return null;
+            }
+            synchronized (BANNERS) {
+                BANNERS.put(kept.getPath(), new Banner(modified, length, made));
+                Iterator<String> oldest = BANNERS.keySet().iterator();
+                while (BANNERS.size() > CACHED_PICTURES && oldest.hasNext()) {
+                    oldest.next();
+                    oldest.remove();
+                }
+            }
+            Logger.printDebug(() -> "Local edits on other profiles: a kept cover stands in for a profile with no background of its own");
+            return made;
+        } catch (Throwable error) {
+            Logger.printException(() -> "Local edits on other profiles: could not make a banner of a kept cover", error);
+            return current;
+        }
+    }
+
+    /** A picture background as TikTok's server sends one in a profile's profile_background, made of this address. */
+    static String bannerJson(String address) throws JSONException {
+        JSONObject picture = new JSONObject()
+                .put("media_type", PICTURE_BACKGROUND)
+                .put("image_url_list", new JSONArray().put(address));
+        JSONObject data = new JSONObject()
+                .put("profile_bg_info", picture)
+                .put("auto_play", false)
+                .put("need_guide", false);
+        return new JSONObject()
+                .put("component_id", BACKGROUND_SLOT)
+                .put("name", BACKGROUND_SLOT)
+                .put("biz_data", data)
+                .toString();
+    }
+
+    /** The reader's one static {@code (String, Class) -> Object} method, or null when there isn't exactly one. */
+    @Nullable
+    private static java.lang.reflect.Method jsonReader(Class<?> reader) {
+        java.lang.reflect.Method known = jsonRead;
+        if (known != null && known.getDeclaringClass() == reader) return known;
+        java.lang.reflect.Method found = null;
+        for (java.lang.reflect.Method method : reader.getDeclaredMethods()) {
+            Class<?>[] parameters = method.getParameterTypes();
+            if (!java.lang.reflect.Modifier.isStatic(method.getModifiers()) || method.getReturnType() != Object.class
+                    || parameters.length != 2 || parameters[0] != String.class || parameters[1] != Class.class) {
+                continue;
+            }
+            if (found != null) return null;
+            found = method;
+        }
+        if (found == null) return null;
+        found.setAccessible(true);
+        jsonRead = found;
+        return found;
     }
 
     /** The cover kept for this User's account while the switch is on, or null. */
@@ -522,6 +777,45 @@ public final class LocalOtherProfiles {
         } catch (Throwable error) {
             Logger.printException(() -> "Local edits on other profiles: could not reach the cover", error);
         }
+    }
+
+    /**
+     * From the full-size picture a tap on a profile's avatar opens (EnlargeAvatarActivity and its
+     * newer EnlargeAvatarOptActivity, #599), once the screen is showing: its AvatarComponentView
+     * and the User it shows. Never throws.
+     */
+    public static void onEnlargedAvatar(View avatar, Object user) {
+        try {
+            if (avatar == null) return;
+            HookStatus.bound(FAMILY, "full-size avatar");
+            show(avatar, Reflect.string(user, "getUid", "uid"), Picture.AVATAR);
+        } catch (Throwable error) {
+            Logger.printException(() -> "Local edits on other profiles: could not reach the full-size picture", error);
+        }
+    }
+
+    /**
+     * From a message avatar's load (#599), the small round picture of an Inbox row, a chat's top
+     * bar and each message: the view TikTok's loader draws into and the account it loads, or null
+     * for a group's picture, which takes ours off a reused row. Never throws.
+     */
+    public static void onMessageAvatar(Object view, @Nullable String uid) {
+        try {
+            if (!(view instanceof View)) return;
+            HookStatus.bound(FAMILY, "message avatar");
+            show((View) view, uid, Picture.AVATAR);
+        } catch (Throwable error) {
+            Logger.printException(() -> "Local edits on other profiles: could not reach a message avatar", error);
+        }
+    }
+
+    /**
+     * From a message avatar's load that names no account (a group's picture, or one loaded by its
+     * address alone): takes ours off the view, since the loader may have shown someone's before.
+     * Never throws.
+     */
+    public static void onAccountlessAvatar(Object view) {
+        onMessageAvatar(view, null);
     }
 
     private static final class Shown {
@@ -613,6 +907,25 @@ public final class LocalOtherProfiles {
             Picture kind = kinds.get(index);
             Utils.runOnMainThread(() -> show(view, uid, kind));
         }
+    }
+
+    /**
+     * Whether a cover kept for this profile still waits for the profile to open again (#600): one
+     * is kept, and no picture background of that profile is on screen to show it. TikTok lays the
+     * header out with a banner only for a profile that had one when it opened.
+     */
+    static boolean coverWaits(@Nullable Context context, String uid) {
+        if (context == null || !hasPicture(context, uid, Picture.COVER)) return false;
+        synchronized (SHOWN) {
+            for (Map.Entry<View, Shown> entry : SHOWN.entrySet()) {
+                Shown shown = entry.getValue();
+                View view = entry.getKey();
+                if (view != null && shown.kind == Picture.COVER && shown.uid.equals(uid) && view.isAttachedToWindow()) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     /** What an AvatarComponentView names its avatars by, the one TikTok shows first. */

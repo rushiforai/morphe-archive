@@ -1,5 +1,14 @@
 {
   "patches": {
+    "Accent color": [
+      "ACCENT_PICK",
+      "LYNX_TEXT_PICK",
+      "LIKE_PICK",
+      "SAVE_PICK"
+    ],
+    "Activity status log": [
+      "ACTIVITY_LOG"
+    ],
     "Advanced downloads": [
       "DOWNLOAD_BUTTON",
       "HOLD_SAVE_TO_DOWNLOAD",
@@ -219,6 +228,7 @@
       "ACCOUNT_FACTS_HIDE_USERNAME_CHANGE",
       "ACCOUNT_FACTS_HIDE_NAME_CHANGE",
       "ACCOUNT_FACTS_HIDE_PRIVATE",
+      "ACCOUNT_FACTS_HIDE_USER_ID",
       "ACCOUNT_FACTS_HIDE_SEC_UID",
       "ACCOUNT_FACTS_HIDE_PICTURES",
       "ACCOUNT_FACTS_HIDE_COVER",
@@ -277,6 +287,7 @@
       "DOWNLOAD_UNMETERED_ONLY",
       "DOWNLOAD_STICKER_FORMAT",
       "DM_STICKER_SAVE_BOX",
+      "SAVE_NEW_SAVED_STICKERS",
       "DOWNLOAD_VIDEO_PATH",
       "DOWNLOAD_PHOTO_PATH",
       "DOWNLOAD_STICKER_PATH",
@@ -288,6 +299,9 @@
     ],
     "Drop the animated image cache": [
       "DROP_ANIMATED_IMAGE_CACHE"
+    ],
+    "Enable creator playlists": [
+      "CREATOR_PLAYLISTS"
     ],
     "Enable voice comments": [
       "ENABLE_VOICE_COMMENTS"
@@ -387,6 +401,7 @@
       "PROFILE_TAB_SWITCHES_ACCOUNTS",
       "INBOX_TAB_FLIPS_READ_RECEIPTS",
       "SEARCH_INSTEAD_OF_HOME",
+      "SEARCH_BOTTOM_TAB",
       "START_PAGE",
       "EXIT_WITH_ONE_BACK",
       "SHOW_FEED_BUTTONS",
@@ -411,7 +426,9 @@
     ],
     "Foldable split comment view": [
       "FOLDABLE_SPLIT_VIEW",
-      "FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP"
+      "FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP",
+      "FOLDABLE_SPLIT_VIEW_PANEL_SIDE",
+      "FOLDABLE_SPLIT_VIEW_PANEL_WIDTH"
     ],
     "Freeze TikTok's experiments": [
       "FREEZE_REMOTE_CONFIG"
@@ -562,6 +579,7 @@
       "GLASS_SHEETS",
       "GLASS_VIDEO_BLUR",
       "GLASS_REFRACTION",
+      "GLASS_EDGE_LIGHT",
       "GLASS_BLUR_STRENGTH",
       "GLASS_OPACITY",
       "GLASS_BAR_HEIGHT",
@@ -681,6 +699,8 @@
       "LIVE_AUTO_TAP",
       "LIVE_AUTO_TAP_RATE",
       "LIVE_BUTTONS_IN_MENU",
+      "LIVE_WINDOW_SHARE",
+      "LIVE_WINDOW_SHARE_OPENS",
       "LIVE_BUTTON_SIZE",
       "LIVE_AUDIO_ONLY",
       "LIVE_NAME_ALERTS",
@@ -750,7 +770,9 @@
       "COMMENTS_FULL_HEIGHT"
     ],
     "Picture-in-picture": [
-      "PICTURE_IN_PICTURE"
+      "PICTURE_IN_PICTURE",
+      "PICTURE_IN_PICTURE_MENU",
+      "LIVE_WINDOW_LINE"
     ],
     "Play original audio": [
       "ORIGINAL_AUDIO"
@@ -775,6 +797,7 @@
       "HOLD_SPEED_SLIDE_AXIS",
       "HOLD_SPEED_HUD_SIZE",
       "HIDE_SPEED_TOASTS",
+      "SEE_THROUGH_LOCK_PROMPT",
       "REMEMBERED_SPEED"
     ],
     "Prefer H.264 playback": [
@@ -865,6 +888,8 @@
       "SHOW_AUTHOR_REGION",
       "REGION_AS_FLAG",
       "REGION_FLAG_WITH_CODE",
+      "REGION_CODE_LETTERS",
+      "REGION_CODE_KEEP_TWO",
       "COUNTRY_DATE_UNDER_CAPTION",
       "COUNTRY_DATE_TEXT_SIZE",
       "COUNTRY_DATE_OPACITY",
@@ -874,6 +899,8 @@
     "Show commenter handle and region": [
       "REGION_AS_FLAG",
       "REGION_FLAG_WITH_CODE",
+      "REGION_CODE_LETTERS",
+      "REGION_CODE_KEEP_TWO",
       "SHOW_COMMENTER_HANDLE",
       "SHOW_COMMENTER_REGION",
       "COLOR_COMMENTER_NAMES"
@@ -964,7 +991,8 @@
     ],
     "Story controls": [
       "STORY_LOOP",
-      "STORY_PHOTO_HOLD"
+      "STORY_PHOTO_HOLD",
+      "STORY_LIKE_COUNT"
     ],
     "Subtitle tools": [
       "DOWNLOAD_SUBTITLES",
@@ -1017,7 +1045,8 @@
       "UI_SCALE_PERCENT"
     ],
     "Account cleanup": [
-      "TAP_TO_REMOVE"
+      "TAP_TO_REMOVE",
+      "ACCOUNT_CLEANUP_RANGE"
     ]
   },
   "excluded": {
@@ -1033,6 +1062,7 @@
     "BOTTOM_NAVIGATION_OBSERVED_TABS": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATE_BUTTON_TURNED_ON": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENT_TRANSLATION_TURNED_OFF": "Runtime state or legacy migration data; not a configurable feature default.",
+    "ORIGINAL_AUDIO_TURNED_DUBBING_OFF": "Runtime state or legacy migration data; not a configurable feature default.",
     "COMMENTS_LEFT_EXPANDED": "Runtime state or legacy migration data; not a configurable feature default.",
     "DOWNLOAD_PATH": "Runtime state or legacy migration data; not a configurable feature default.",
     "DOWNLOAD_PATHS_MIGRATED": "Runtime state or legacy migration data; not a configurable feature default.",

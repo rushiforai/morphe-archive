@@ -12,6 +12,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.cleanReturnRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reelDateStyleRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reelsTextSizeRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.downloadActionRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.fileNameRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.folderRow;
@@ -69,6 +70,12 @@ final class VideoPages {
     static boolean reelPicturesInBuild() {
         Set<PatchFamily> forced = PatchFamily.inBuildForTests;
         return forced != null ? forced.contains(PatchFamily.PROFILE_PICTURES) : ProfilePictures.reelPicturesInBuild();
+    }
+
+    /** Whether this build draws a reel's author picture square (#633), counted in with Hide profile pictures in a test. */
+    static boolean reelSquareInBuild() {
+        Set<PatchFamily> forced = PatchFamily.inBuildForTests;
+        return forced != null ? forced.contains(PatchFamily.PROFILE_PICTURES) : ProfilePictures.reelSquareInBuild();
     }
 
     /** Whether this build carries the dark box behind a reel's name (#490), counted in as the caption's is. */
@@ -215,6 +222,8 @@ final class VideoPages {
                     L10n.t("Takes Search and the button next to it off the top of a video or reel you open, and off the "
                             + "Reels tab. Back and Menu stay, and so does More at the bottom of the side buttons, where "
                             + "Download is.")));
+            // Read as the Reels tab first asks for its resources, so its row says to restart (#649).
+            reels.addPreference(reelsTextSizeRow(context));
             // Burn-in guard (#288): read on each pass, so a change shows right away.
             reels.addPreference(burnInGuardRow(context));
             reels.addPreference(burnInWaitRow(context));
@@ -281,6 +290,15 @@ final class VideoPages {
             reels.addPreference(toggle(context, Settings.REEL_SPEAKER_ABOVE_MENU,
                     L10n.t("Puts the speaker button in the side column of reels, right above the three dots. "
                             + "A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.VIDEO_SPEAKER_ABOVE_PLAY,
+                    L10n.t("Puts the speaker button right above the play button, with the other buttons you get "
+                            + "when you tap a reel. A change shows from the next reel.")));
+            reels.addPreference(toggle(context, Settings.HIDE_VIDEO_BUTTON_CIRCLES,
+                    L10n.t("Takes the gray circle off the play, skip and speaker buttons over a paused reel or "
+                            + "video. A change shows from the next video.")));
+            reels.addPreference(toggle(context, Settings.HIDE_VIDEO_SKIP_BUTTONS,
+                    L10n.t("Takes the rewind and forward buttons away from beside the play button. "
+                            + "A double tap on either side still skips. A change shows from the next video.")));
             // The audio line is one of the chips, built as each reel's footer is.
             reels.addPreference(toggle(context, Settings.HIDE_REEL_AUDIO_LINE,
                     L10n.t("Takes the line with the reel's sound, \"Original audio\" or a song, off the bottom of "
@@ -377,6 +395,11 @@ final class VideoPages {
                     L10n.t("Takes the profile picture off the bottom of reels, so the author's name starts where the "
                             + "picture was. A change shows from the next reel.")));
             reels.addPreference(HushfacebookPreferenceFragment.reelPictureSizeRow(context));
+        }
+        if (build.contains(PatchFamily.PROFILE_PICTURES) && reelSquareInBuild()) {
+            reels.addPreference(toggle(context, Settings.SQUARE_REEL_PROFILE_PICTURES,
+                    L10n.t("Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook "
+                            + "gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.")));
         }
         // Show full post text's reel half, a switch of its own since #398, read as each caption starts.
         if (build.contains(PatchFamily.FULL_POST_TEXT)) {
@@ -577,6 +600,10 @@ final class VideoPages {
                 playback.addPreference(toggle(context, Settings.TAP_TO_PLAY_SEARCH,
                         L10n.t("Videos in search results don't start by themselves. Tap one to play it. "
                                 + "Works with Tap to play on or off.")));
+                // Asked at each pause, so it applies the next time a reel's menu opens.
+                playback.addPreference(toggle(context, Settings.KEEP_REELS_PLAYING_UNDER_MENU,
+                        L10n.t("A reel keeps playing while you look through its three-dot menu, instead of pausing until "
+                                + "you close it. Works with Tap to play on or off.")));
                 playback.addPreference(toggle(context, Settings.INLINE_FEED_VIDEO_CONTROLS,
                         L10n.t("Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. "
                                 + "With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.")));

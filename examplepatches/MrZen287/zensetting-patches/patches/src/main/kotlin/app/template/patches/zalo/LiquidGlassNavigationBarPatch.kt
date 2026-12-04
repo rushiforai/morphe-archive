@@ -79,6 +79,15 @@ private object MainTabCreateViewFingerprint : Fingerprint(
     ),
 )
 
+private object DiscoveryDotFingerprint : Fingerprint(
+    definingClass = "Lcom/zing/zalo/ui/maintab/widget/CustomMainTab;",
+    name = "<init>",
+    filters = listOf(
+        string("discovery_reddot_tabbar"),
+        methodCall(definingClass = "Lcom/zing/zalo/zdesign/component/Badge;", name = "setIdTracking"),
+    ),
+)
+
 private object DiscoveryNewBadgeFingerprint : Fingerprint(
     definingClass = "Lcom/zing/zalo/ui/maintab/widget/CustomMainTab;",
     returnType = "V",
@@ -159,6 +168,13 @@ val liquidGlassNavigationBarPatch = bytecodePatch(
         check(MainTabFrameLayoutMeasureFingerprint.matchAll(1..1).size == 1)
         check(MainTabInsetsFingerprint.matchAll(1..1).size == 1)
         check(MainTabCreateViewFingerprint.matchAll(1..1).size == 1)
+
+        if (DiscoveryDotFingerprint.matchAll(0..1).size == 1) {
+            val tracking = DiscoveryDotFingerprint.instructionMatches[1]
+            val call = tracking.getInstruction<FiveRegisterInstruction>()
+            DiscoveryDotFingerprint.method.addInstruction(tracking.index + 1,
+                "invoke-static {v${call.registerC}}, $LIQUID_GLASS_NAV->removeDiscoveryDot(Landroid/view/View;)V")
+        }
 
         check(DiscoveryNewBadgeFingerprint.matchAll(1..1).size == 1)
         DiscoveryNewBadgeFingerprint.let { fingerprint ->

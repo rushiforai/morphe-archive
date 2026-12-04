@@ -24,7 +24,7 @@ private const val COLLECTION_LIST_RESPONSE =
  * Passes every loaded collections page to the extension before it becomes the list state.
  * Shared by the keep loaded and sort patches, so it is added once.
  */
-private val collectionListHookPatch = bytecodePatch {
+internal val collectionListHookPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
 
     execute {
@@ -89,7 +89,7 @@ val keepCollectionsLoadedPatch = bytecodePatch(
 val sortCollectionsPatch = bytecodePatch(
     name = "Sort collections",
     description = "Adds an option to sort collections by recent activity (normal), by video count " +
-        "(most first) or by reverse video count (fewest first).",
+        "(most first), by reverse video count (fewest first) or by name (A–Z).",
     default = true,
 ) {
     dependsOn(collectionListHookPatch)

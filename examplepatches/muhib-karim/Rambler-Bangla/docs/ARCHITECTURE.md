@@ -2,7 +2,7 @@
 
 Rambler Bangla runs two complementary tracks built around the same **fail-closed** contract:
 
-1. **Primary `v33.x` Morphe 2.1 Suite (`patches/`, `extensions/` — Gboard `18.5.4`)** — 60 composable Kotlin/Dexlib2 patches plus 3 `.rve` Java extensions (`gboard-patches.rve`, `calculator.rve`, `rambler-enhancements.rve`).
+1. **Primary `v34.x` Morphe 2.1 Suite (`patches/`, `extensions/` — Gboard `18.5.4`)** — 60 composable Kotlin/Dexlib2 patches plus 3 `.rve` Java extensions (`gboard-patches.rve`, `calculator.rve`, `rambler-enhancements.rve`).
 2. **Legacy Standalone Smali Track (`standalone-patcher/`, `extension-src/` — Gboard `18.3.1`)** — hash-verified Python smali patcher and pure-Java policy runtime.
 
 ## Contents
@@ -42,17 +42,20 @@ Mic tap / Keyboard change
 Voice commit (RamblerTextPipeline.processCommitText)
   ├─ 1. Sensitive/incognito guard (EditorInfo password / IME_FLAG_NO_PERSONALIZED_LEARNING)
   ├─ 2. GboardRamblerScriptFix.processVoice()
-  │     ├─ Protected spans (#hashtags, @handles, URLs, emails, times like 5pm)
-  │     ├─ GboardRamblerSentenceLang (Pure vs Mixed clause boundary classifier + 25k Banglish table)
-  │     ├─ GboardRamblerLoanSpell (overrides + 20,609 CMU/Aksharantar loanwords + contractions)
-  │     └─ GboardRamblerBanglaNormalizer + GboardRamblerBanglaLexicon (144,558 words; L1–L4 repair;
-  │           guards curated/known loanwords and user dictionary words; Bengali dari normalization)
+  │     ├─ Protected spans (#hashtags, @handles, URLs, emails, times like 5pm, alphanumeric codes)
+  │     ├─ GboardRamblerSentenceLang (Pure vs Mixed clause boundary classifier + 25,048 Banglish entries + Mixed enclitics)
+  │     ├─ GboardRamblerLoanSpell + GboardRamblerEnglishG2P + GboardRamblerPhoneticDecoder
+  │     │     (overrides + 20,642 CMU/Aksharantar loanwords + contractions + beam decoder + English G2P)
+  │     └─ GboardRamblerBanglaNormalizer + GboardRamblerBanglaLexicon + GboardRamblerBanglaLM
+  │           (144,354 words; L1–L4 + morphological repair; 32,768-word / 160,000-bigram Context LM;
+  │            curated loanword & user-dictionary guards; Bengali dari & Pure Bangla ০-৯ numerals)
   ├─ 3. transformText() ──► Voice Snippets ──► Auto-Learn Fixes (manual Find/Replace wins) ──► Find/Replace
   └─ 4. Non-sensitive only ──► DictationStats (Unicode cluster WPM) + Local History + Pending dict flush
 ```
 
-- **Lexicon generation:** `scripts/build_bangla_lexicon.py` deterministically compiles OpenBangla + LibreOffice `bn_BD` + HermitDave FrequencyWords into `144,558` valid words (`89,557` stems + `55,001` generated morphophonemic inflections) plus `29,424` spoken frequency entries.
-- **Loanword & Banglish generation:** `scripts/build_bangla_loan_and_phonetic.py` and `data/loanspell/gen_java.py` compile CMUdict + Aksharantar data deterministically.
+- **Lexicon generation:** `scripts/build_bangla_lexicon.py` deterministically compiles OpenBangla + LibreOffice `bn_BD` + HermitDave FrequencyWords into `144,354` valid words (`89,856` stems + `54,498` generated morphophonemic inflections) plus `29,724` spoken frequency entries.
+- **Loanword & Banglish generation:** `scripts/build_bangla_loan_and_phonetic.py` and `data/loanspell/gen_java.py` compile CMUdict + Aksharantar data deterministically (`20,642` loanwords + `25,048` Banglish words).
+- **Context LM generation:** `scripts/build_bangla_context_lm.py` compiles OPUS OpenSubtitles + Leipzig `ben_wikipedia_2021_300K` strictly against the `144,354`-word lexicon into `GboardRamblerBanglaLMData.java` (`32,768` words, `160,000` quantized bigrams).
 
 ---
 

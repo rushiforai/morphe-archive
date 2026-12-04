@@ -455,6 +455,87 @@ public final class SBrowserXHooks {
         }
     }
 
+    public static boolean shouldTreatAsArticleForReaderButton(boolean isArticle) {
+        if (isArticle) return true;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx != null && SBrowserXPrefs.isForceReaderModeEnabled(ctx)) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static boolean tryHandleCloseLastTabToStartPage(Object tabObj) {
+        try {
+            Activity act = sMainActivityRef.get();
+            if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+            if (!SBrowserXPrefs.isCloseLastTabStartPageEnabled(act)) return false;
+            if (tabObj == null) return false;
+
+            String url = null;
+            try {
+                Object uObj = tabObj.getClass().getMethod("getUrl").invoke(tabObj);
+                if (uObj instanceof String) url = (String) uObj;
+            } catch (Throwable ignored) {}
+            if (isNativeNewTabUrl(url) || isStartPageOmniboxUrl(url)) {
+                return false;
+            }
+
+            Field fMain = act.getClass().getDeclaredField("mMainView");
+            fMain.setAccessible(true);
+            Object mainView = fMain.get(act);
+            if (mainView == null) return false;
+
+            Object tabManager = mainView.getClass().getMethod("getTabManager").invoke(mainView);
+            if (tabManager == null) return false;
+
+            boolean isIncognito = false;
+            try {
+                isIncognito = Boolean.TRUE.equals(tabObj.getClass().getMethod("isIncognito").invoke(tabObj));
+            } catch (Throwable ignored) {}
+
+            Object listObj = tabManager.getClass().getMethod("getTabList", boolean.class).invoke(tabManager, isIncognito);
+            if (!(listObj instanceof java.util.List<?>) || ((java.util.List<?>) listObj).size() > 1) {
+                return false;
+            }
+
+            mainView.getClass().getMethod("loadHomePageWithNewTab", boolean.class, int.class)
+                    .invoke(mainView, isIncognito, 0);
+            try {
+                Object showing = mainView.getClass().getMethod("isMultiTabShowing").invoke(mainView);
+                if (showing instanceof Boolean && (Boolean) showing) {
+                    mainView.getClass().getMethod("finishMultiTabMode").invoke(mainView);
+                }
+            } catch (Throwable ignored) {}
+            return false;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    public static boolean tryHandleForcedReaderClick() {
+        try {
+            Activity act = sMainActivityRef.get();
+            if (act == null || act.isFinishing() || act.isDestroyed()) return false;
+            if (!SBrowserXPrefs.isForceReaderModeEnabled(act)) return false;
+            Object curTab = act.getClass().getMethod("getCurrentTab").invoke(act);
+            if (curTab != null) {
+                try {
+                    Object isReader = curTab.getClass().getMethod("isReaderPage").invoke(curTab);
+                    if (Boolean.TRUE.equals(isReader)) return false;
+                } catch (Throwable ignored) {}
+                try {
+                    Object isArt = curTab.getClass().getMethod("isArticleAvailable").invoke(curTab);
+                    if (Boolean.TRUE.equals(isArt)) return false;
+                } catch (Throwable ignored) {}
+            }
+            SBrowserXReaderMode.toggle(act);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void onSearchWindowVisibilityChanged(boolean showing) {
         try {
             if (!isCompactLayoutActive()) return;
@@ -3593,10 +3674,14 @@ public final class SBrowserXHooks {
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR));
             applyTealDotToKey(findPref, fragment, "privacy",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WEBRTC)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT)
-                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_HIDE_ADBLOCKERS));
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT));
             applyTealDotToKey(findPref, fragment, "sites_and_contents",
                     SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER));
+            applyTealDotToKey(findPref, fragment, "useful_features",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FORCE_READER_MODE)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP)
+                            || SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM));
 
             // Bottom "About SBrowserX" items with One UI accent summaries & direct URL click handlers
             Object aboutVer = findPref.invoke(fragment, "sbrowserx_about_version");
@@ -3735,11 +3820,63 @@ public final class SBrowserXHooks {
                     SBrowserXStrings.get(SBrowserXStrings.GTRANS_SETTINGS_TITLE),
                     transSum);
 
+            applyTealDotToKey(findPref, fragment, "sbrowserx_privacy_webrtc",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_WEBRTC));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_privacy_fingerprint",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FINGERPRINT));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_external_downloader",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_EXT_DOWNLOADER));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_dark_amoled",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_AMOLED));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_layout_transparency",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_BOTTOM_BLUR));
+            applyTealDotToKey(findPref, fragment, "sbrowserx_useful_translate",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_GOOGLE_TRANSLATE));
+
             bindNativeSwitch(findPref, fragment, "sbrowserx_unlimited_tabs",
                     SBrowserXStrings.get(SBrowserXStrings.UNLIMITED_TABS_TITLE),
                     SBrowserXStrings.get(SBrowserXStrings.UNLIMITED_TABS_SUMMARY),
                     SBrowserXPrefs.isUnlimitedTabsEnabled(ctx),
                     checked -> SBrowserXPrefs.setUnlimitedTabsEnabled(ctx, checked));
+
+            bindNativeSwitch(findPref, fragment, "sbrowserx_text_reflow_zoom",
+                    SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_TITLE),
+                    SBrowserXStrings.get(SBrowserXStrings.TEXT_REFLOW_SUMMARY),
+                    SBrowserXPrefs.isTextReflowOnZoomEnabled(ctx),
+                    checked -> SBrowserXPrefs.setTextReflowOnZoomEnabled(ctx, checked));
+
+            bindNativeSwitch(findPref, fragment, "sbrowserx_force_reader_mode",
+                    SBrowserXStrings.get(SBrowserXStrings.FORCE_READER_TITLE),
+                    SBrowserXStrings.get(SBrowserXStrings.FORCE_READER_SUMMARY),
+                    SBrowserXPrefs.isForceReaderModeEnabled(ctx),
+                    checked -> {
+                        SBrowserXPrefs.setForceReaderModeEnabled(ctx, checked);
+                        applyTealDotToKey(findPref, fragment, "sbrowserx_force_reader_mode", false);
+                    });
+            applyTealDotToKey(findPref, fragment, "sbrowserx_force_reader_mode",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_FORCE_READER_MODE));
+
+            bindNativeSwitch(findPref, fragment, "sbrowserx_close_last_tab_sp",
+                    SBrowserXStrings.get(SBrowserXStrings.CLOSE_LAST_TAB_SP_TITLE),
+                    SBrowserXStrings.get(SBrowserXStrings.CLOSE_LAST_TAB_SP_SUMMARY),
+                    SBrowserXPrefs.isCloseLastTabStartPageEnabled(ctx),
+                    checked -> {
+                        SBrowserXPrefs.setCloseLastTabStartPageEnabled(ctx, checked);
+                        applyTealDotToKey(findPref, fragment, "sbrowserx_close_last_tab_sp", false);
+                    });
+            applyTealDotToKey(findPref, fragment, "sbrowserx_close_last_tab_sp",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_CLOSE_LAST_TAB_SP));
+
+            bindNativeSwitch(findPref, fragment, "sbrowserx_per_site_zoom",
+                    SBrowserXStrings.get(SBrowserXStrings.PER_SITE_ZOOM_TITLE),
+                    SBrowserXStrings.get(SBrowserXStrings.PER_SITE_ZOOM_SUMMARY),
+                    SBrowserXPrefs.isPerSiteZoomEnabled(ctx),
+                    checked -> {
+                        SBrowserXPrefs.setPerSiteZoomEnabled(ctx, checked);
+                        applyTealDotToKey(findPref, fragment, "sbrowserx_per_site_zoom", false);
+                    });
+            applyTealDotToKey(findPref, fragment, "sbrowserx_per_site_zoom",
+                    SBrowserXPrefs.isFeatureNew(ctx, SBrowserXPrefs.FEATURE_PER_SITE_ZOOM));
 
             String langShort = SBrowserXStrings.getAppLang();
             String backupShort = "ru".equals(langShort) ? "Локальный бэкап • Google Диск"
@@ -4277,6 +4414,20 @@ public final class SBrowserXHooks {
             new java.util.WeakHashMap<>();
     private static final java.util.concurrent.ExecutorService sAddrScExecutor =
             java.util.concurrent.Executors.newCachedThreadPool();
+
+    public static boolean adjustSearchWindowVisibility(boolean visible) {
+        if (visible) return true;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (!shouldShowAddressBarShortcuts(ctx)) return false;
+            String rawJson = SBrowserXPrefs.getStartPageShortcutsJson(ctx);
+            if (rawJson == null || rawJson.isEmpty()) return false;
+            org.json.JSONArray arr = new org.json.JSONArray(rawJson);
+            return arr.length() > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
 
     private static boolean shouldShowAddressBarShortcuts(Context ctx) {
         if (ctx == null) return false;
@@ -5908,6 +6059,143 @@ public final class SBrowserXHooks {
                         }
                     }
                 } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static final ThreadLocal<Boolean> sApplyingPerSiteZoom = new ThreadLocal<>();
+
+    private static String normalizeZoomDomain(String url) {
+        if (url == null || url.isEmpty()) return null;
+        try {
+            android.net.Uri uri = android.net.Uri.parse(url);
+            String scheme = uri.getScheme();
+            if (scheme == null) return null;
+            String s = scheme.toLowerCase(java.util.Locale.US);
+            if (!"http".equals(s) && !"https".equals(s)) return null;
+            String host = uri.getHost();
+            if (host == null) return null;
+            host = host.trim().toLowerCase(java.util.Locale.US);
+            if (host.startsWith("www.") && host.length() > 4) {
+                host = host.substring(4);
+            }
+            return host.isEmpty() ? null : host;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object getTabFromZoomFactor(Object zoomFactor) {
+        if (zoomFactor == null) return null;
+        try {
+            java.lang.reflect.Field fDel = zoomFactor.getClass().getDeclaredField("mDelegate");
+            fDel.setAccessible(true);
+            Object del = fDel.get(zoomFactor);
+            if (del == null) return null;
+            java.lang.reflect.Field fOwner = del.getClass().getDeclaredField("mOwner");
+            fOwner.setAccessible(true);
+            return fOwner.get(del);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void setZoomFactorThisTabOnlyField(Object zoomFactor, Object tab, boolean value) {
+        if (zoomFactor == null) return;
+        try {
+            boolean isDex = false;
+            if (tab != null) {
+                try {
+                    Object res = tab.getClass().getMethod("isDesktopMode").invoke(tab);
+                    if (res instanceof Boolean) isDex = (Boolean) res;
+                } catch (Throwable ignored) {}
+            }
+            String fieldName = isDex ? "mIsZoomApplyToThisTabOnlyDex" : "mIsZoomApplyToThisTabOnly";
+            java.lang.reflect.Field f = zoomFactor.getClass().getDeclaredField(fieldName);
+            f.setAccessible(true);
+            f.setBoolean(zoomFactor, value);
+        } catch (Throwable ignored) {}
+    }
+
+    public static void onConfirmedZoomValueChanged(Object zoomFactor, double zoomValue) {
+        if (zoomFactor == null || Boolean.TRUE.equals(sApplyingPerSiteZoom.get())) return;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null || !SBrowserXPrefs.isPerSiteZoomEnabled(ctx)) return;
+            Object tab = getTabFromZoomFactor(zoomFactor);
+            if (tab == null) return;
+            try {
+                Object inc = tab.getClass().getMethod("isIncognito").invoke(tab);
+                if (inc instanceof Boolean && (Boolean) inc) return;
+            } catch (Throwable ignored) {}
+            Object urlObj = tab.getClass().getMethod("getUrl").invoke(tab);
+            String domain = normalizeZoomDomain(urlObj instanceof String ? (String) urlObj : null);
+            if (domain == null) return;
+            SBrowserXPrefs.setPerSiteZoom(ctx, domain, zoomValue);
+            setZoomFactorThisTabOnlyField(zoomFactor, tab, true);
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean tryApplyPerSiteZoomFromZoomFactor(Object zoomFactor) {
+        if (zoomFactor == null || Boolean.TRUE.equals(sApplyingPerSiteZoom.get())) return false;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null || !SBrowserXPrefs.isPerSiteZoomEnabled(ctx)) return false;
+            Object tab = getTabFromZoomFactor(zoomFactor);
+            if (tab == null) return false;
+            Object urlObj = tab.getClass().getMethod("getUrl").invoke(tab);
+            String domain = normalizeZoomDomain(urlObj instanceof String ? (String) urlObj : null);
+            if (domain == null) return false;
+            double saved = SBrowserXPrefs.getPerSiteZoom(ctx, domain);
+            if (saved <= 0.0) return false;
+            sApplyingPerSiteZoom.set(Boolean.TRUE);
+            try {
+                setZoomFactorThisTabOnlyField(zoomFactor, tab, true);
+                tab.getClass().getMethod("setZoomValue", double.class).invoke(tab, saved);
+            } finally {
+                sApplyingPerSiteZoom.remove();
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static void onTabUrlOrLoadUpdated(Object tab) {
+        if (tab == null || Boolean.TRUE.equals(sApplyingPerSiteZoom.get())) return;
+        try {
+            Context ctx = SBrowserXPrefs.getAppContext();
+            if (ctx == null || !SBrowserXPrefs.isPerSiteZoomEnabled(ctx)) return;
+            Object urlObj = tab.getClass().getMethod("getUrl").invoke(tab);
+            String domain = normalizeZoomDomain(urlObj instanceof String ? (String) urlObj : null);
+            if (domain == null) return;
+            double saved = SBrowserXPrefs.getPerSiteZoom(ctx, domain);
+            if (saved > 0.0) {
+                double current = 1.0;
+                try {
+                    Object curObj = tab.getClass().getMethod("getZoomValue").invoke(tab);
+                    if (curObj instanceof Double) current = (Double) curObj;
+                } catch (Throwable ignored) {}
+                if (Math.abs(current - saved) > 0.001) {
+                    sApplyingPerSiteZoom.set(Boolean.TRUE);
+                    try {
+                        tab.getClass().getMethod("setZoomApplyToThisTabOnly", boolean.class).invoke(tab, true);
+                        tab.getClass().getMethod("setZoomValue", double.class).invoke(tab, saved);
+                    } finally {
+                        sApplyingPerSiteZoom.remove();
+                    }
+                }
+            } else {
+                Object onlyObj = tab.getClass().getMethod("isZoomApplyToThisTabOnly").invoke(tab);
+                if (onlyObj instanceof Boolean && (Boolean) onlyObj) {
+                    sApplyingPerSiteZoom.set(Boolean.TRUE);
+                    try {
+                        tab.getClass().getMethod("setZoomApplyToThisTabOnly", boolean.class).invoke(tab, false);
+                        tab.getClass().getMethod("updateZoomValue").invoke(tab);
+                    } finally {
+                        sApplyingPerSiteZoom.remove();
+                    }
+                }
             }
         } catch (Throwable ignored) {}
     }

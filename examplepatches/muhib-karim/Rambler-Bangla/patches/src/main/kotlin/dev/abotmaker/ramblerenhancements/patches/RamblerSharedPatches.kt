@@ -651,6 +651,33 @@ internal fun installAtMentionLifecycleHooksOnClass(
             "invoke-static {}, $AT_MENTION_STRIP_RUNTIME_TYPE->onInputWindowHidden()V",
         )
     }
+
+    // 4. Hook onFinishInputView(Z)V if present so pending tokens flush when view finishes
+    val onFinishView = imeClass.methods.firstOrNull {
+        it.name == "onFinishInputView" &&
+            it.parameterTypes.map { p -> p.toString() } == listOf("Z") &&
+            it.returnType == "V"
+    }
+    val finishViewInsns = onFinishView?.implementation?.instructions
+    if (finishViewInsns != null) {
+        val alreadyHasFinish = finishViewInsns.any {
+            (it as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference?.toString()?.contains("RamblerAtMentionStripRuntime;->onInputViewFinished") == true
+        }
+        if (!alreadyHasFinish) {
+            var insertAt = 0
+            while (insertAt < finishViewInsns.size &&
+                (finishViewInsns[insertAt].opcode == Opcode.INVOKE_STATIC ||
+                    finishViewInsns[insertAt].opcode == Opcode.INVOKE_STATIC_RANGE)
+            ) {
+                insertAt++
+            }
+            onFinishView.addInstructions(
+                insertAt,
+                "invoke-static/range {p0 .. p0}, $AT_MENTION_STRIP_RUNTIME_TYPE->onInputViewFinished(Ljava/lang/Object;)V",
+            )
+        }
+    }
 }
 
 internal fun installExtensionActivateHook(targets: ActivateHookTargets) {
@@ -676,7 +703,10 @@ internal fun installCommitPipelineHook(targets: CommitPipelineTargets) {
 internal fun installVoiceLifecycleStatsHooks(targets: VoiceLifecycleTargets) {
     targets.onVoiceStartMethod.addInstructions(
         0,
-        "invoke-static {}, $DICTATION_STATS_TYPE->onVoiceStart()V",
+        """
+        invoke-static {}, $DICTATION_STATS_TYPE->onVoiceStart()V
+        invoke-static/range {p0 .. p0}, $TEXT_PIPELINE_TYPE->onVoiceStart(Ljava/lang/Object;)V
+        """.trimIndent(),
     )
     targets.onListeningStopMethod.addInstructions(
         0,

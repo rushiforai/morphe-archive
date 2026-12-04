@@ -293,6 +293,26 @@ STABLE240_SETTINGS_CONFLICT_BLOBS = (
     "802f0dffe911b41873ff1e5db1233169a2222e2d",
 )
 
+DEV2509_SETTINGS_CONFLICT_BLOBS = (
+    "aad1add9747b6812da87d9e6e9acf251d6702f86",
+    "6608bcbb2f6512d23dd83249797ce35194dd742a",
+    "cb52a3786c9c275490b64930e19d82b335a9c5fd",
+)
+
+# Morphe dev.10 and dev.11 have identical Settings.java and conflict sides.
+DEV2510_SETTINGS_CONFLICT_BLOBS = (
+    DEV2509_SETTINGS_CONFLICT_BLOBS[0],
+    DEV2509_SETTINGS_CONFLICT_BLOBS[1],
+    "3554085017af34603a53510951071e206ee9043e",
+)
+
+DEV2509_SETTINGS_CONFLICT_SIDES = {
+    DEV2509_SETTINGS_CONFLICT_BLOBS:
+        "0e9212c33f9b60ca92d1c98c988fd501e2dde69fdcaf198c7943d51cae39b697",
+    DEV2510_SETTINGS_CONFLICT_BLOBS:
+        "fd5011aae0d8689b5a7f6643022e6a8eea54a55042cd5b79b7efb5b51965a45f",
+}
+
 DUAL_YANDEX_STRINGS_PATH = re.compile(
     r"^patches/src/main/resources/addresources/values(?:-[^/]+)?/youtube/strings\.xml$"
 )
@@ -1611,6 +1631,60 @@ def resolve_dev2411_settings_conflict() -> None:
     run("git", "add", "--", path)
 
 
+def merge_dev2509_settings_conflict(source: str, sides_sha256: str) -> str:
+    """Reattach the Dual settings to the voice-over section moved by Morphe."""
+    dual = _single_settings_block(
+        source,
+        "    // Dual VoT - Yandex engine. Keep every key independent from the official",
+        "    public static final StringSetting DUAL_VOT_YANDEX_OAUTH_TOKEN = ",
+    )
+    # Morphe already moved VoT and Ghost mode elsewhere in the merged file.
+    merged = merge_reviewed_source_conflict(
+        source,
+        sides_sha256,
+        lambda ours, theirs: theirs,
+    )
+    anchor = (
+        '    public static final BooleanSetting VOT_HIDE_EXPORT_WARNING = '
+        'new BooleanSetting("morphe_vot_hide_export_warning", FALSE, false, false);\n'
+    )
+    if merged.count(anchor) != 1:
+        raise SyncError("Unexpected location of the Morphe voice-over settings")
+    return merged.replace(anchor, anchor + "\n" + dual, 1)
+
+
+def resolve_dev2509_settings_conflict() -> None:
+    path = DEV148_SETTINGS_PATH
+    if path not in unresolved_paths():
+        return
+    blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
+    sides_sha256 = DEV2509_SETTINGS_CONFLICT_SIDES.get(blobs)
+    if sides_sha256 is None:
+        return
+    destination = ROOT / path
+    merged = merge_dev2509_settings_conflict(
+        destination.read_text(encoding="utf-8"), sides_sha256
+    )
+    destination.write_text(merged, encoding="utf-8", newline="")
+    run("git", "add", "--", path)
+
+
+def migrate_yandex_oauth_dialogs() -> None:
+    """Update the reviewed Yandex caller when Morphe replaces create() with Builder."""
+    dialog = (
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/ui/CustomDialog.java"
+    )
+    preference = (
+        "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/"
+        "preference/YandexVotOAuthPreference.java"
+    )
+    if output_of("git", "rev-parse", f"HEAD:{dialog}") != "423ff86e619085f567f21556a1cbc947500ae347":
+        return
+    if output_of("git", "rev-parse", f"HEAD:{preference}") != "c22d2b486d1674dbffe856bd410d5c521719543a":
+        return
+    run("git", "apply", "--index", ".github/scripts/migrations/yandex-oauth-custom-dialog-builder.patch")
+
+
 def resolve_youtube_junit_conflict() -> None:
     """Accept only the verified dev.9 switch to the same JUnit catalog dependency."""
     path = "extensions/youtube/build.gradle.kts"
@@ -1866,6 +1940,7 @@ def merge_ref(
     resolve_dev148_settings_conflict()
     resolve_stable148_settings_conflict()
     resolve_dev2411_settings_conflict()
+    resolve_dev2509_settings_conflict()
     resolve_youtube_junit_conflict()
     resolve_stable200_test_dependencies()
     resolve_dev1498_vot_sheet_conflict()
@@ -2301,6 +2376,7 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
 
     upstream_changelog = output_of("git", "show", f"{upstream_tag}:CHANGELOG.md")
     merge_ref(upstream_tag, project_preference="ours", label=f"Morphe {upstream_version}")
+    migrate_yandex_oauth_dialogs()
 
     # The Dual VoT revision identifies our feature set, not the Morphe base.
     # Preserve it when only upstream Morphe changes, and keep stable/dev on the

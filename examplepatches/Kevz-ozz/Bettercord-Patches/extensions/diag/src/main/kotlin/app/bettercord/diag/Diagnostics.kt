@@ -4,9 +4,12 @@ package app.bettercord.diag
 
 import android.app.Activity
 import android.app.ActivityManager
+import android.app.ActivityOptions
+import android.app.AlarmManager
 import android.app.Application
 import android.app.ApplicationExitInfo
 import android.app.Dialog
+import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -97,6 +100,7 @@ object Diagnostics {
     @Volatile private var screenOn = true
     @Volatile private var safeMode = false
     @Volatile private var recording = false
+    @Volatile private var restarting = false
     @Volatile private var showing = false
     @Volatile private var current: WeakReference<Activity>? = null
     private val main = Handler(Looper.getMainLooper())
@@ -125,6 +129,10 @@ object Diagnostics {
 
     private class Catcher(private val next: Thread.UncaughtExceptionHandler?) : Thread.UncaughtExceptionHandler {
         override fun uncaughtException(thread: Thread, error: Throwable) {
+            if (restarting) {
+                Process.killProcess(Process.myPid())
+                return
+            }
             if (!recording) {
                 recording = true
                 try { recordBootCrash() } catch (_: Throwable) { }
@@ -1013,18 +1021,40 @@ object Diagnostics {
     }
 
     private fun restartApp(c: Context) {
+        restarting = true
+        try { File(folder(c), BOOT_GUARD).delete() } catch (_: Throwable) { }
+        var scheduled = false
         try {
             val launch = c.packageManager.getLaunchIntentForPackage(c.packageName)
             val component = launch?.component
             val intent = if (component != null) Intent.makeRestartActivityTask(component) else launch
             if (intent != null) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                c.startActivity(intent)
+                val flags = PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                val opts = if (Build.VERSION.SDK_INT >= 34) {
+                    try {
+                        val ao = ActivityOptions.makeBasic()
+                        ao.javaClass.getMethod("setPendingIntentBackgroundActivityStartMode", Int::class.javaPrimitiveType).invoke(ao, 1)
+                        ao.toBundle()
+                    } catch (_: Throwable) { null }
+                } else null
+                val pi = if (opts != null && Build.VERSION.SDK_INT >= 16) {
+                    PendingIntent.getActivity(c, 0xBC01, intent, flags, opts)
+                } else {
+                    PendingIntent.getActivity(c, 0xBC01, intent, flags)
+                }
+                val am = c.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+                if (am != null && pi != null) {
+                    am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + 260L, pi)
+                    scheduled = true
+                }
+                if (!scheduled) c.startActivity(intent)
             }
         } catch (_: Throwable) { }
+        try { current?.get()?.finishAffinity() } catch (_: Throwable) { }
         main.postDelayed(object : Runnable { override fun run() {
             try { Runtime.getRuntime().exit(0) } catch (_: Throwable) { }
-        } }, 150L)
+        } }, 120L)
     }
 
     private fun trimMemory(c: Context): String {

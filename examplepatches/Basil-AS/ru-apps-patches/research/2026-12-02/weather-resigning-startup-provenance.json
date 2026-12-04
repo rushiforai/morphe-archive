@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "retrieved_at_utc": "2026-12-02T20:48:47Z",
+  "repository": "Basil-AS/ru-apps-patches",
+  "pull_request": 51,
+  "pull_request_head_commit": "74dd3a6b038a21b6ef29578bc58273a734c313a4",
+  "checkout_merge_commit": "752e89782fc931fc180611dd60e173e2eacddc20",
+  "workflow_run_id": 46965801485,
+  "workflow_job_id": 143766269749,
+  "workflow_url": "https://github.com/Basil-AS/ru-apps-patches/actions/runs/46965801485/job/143766269749",
+  "workflow_event": "pull_request",
+  "workflow_attempt": 1,
+  "job_conclusion": "success",
+  "job_success_means_diagnostic_completion_only": true,
+  "other_android_jobs": "AliExpress and earlier coinstallation jobs skipped",
+  "artifact_id": 15654545884,
+  "artifact_name": "yandex-startup-attribution-api36-752e89782fc931fc180611dd60e173e2eacddc20",
+  "artifact_url": "https://api.github.com/repos/Basil-AS/ru-apps-patches/actions/artifacts/15654545884",
+  "artifact_created_at_utc": "2026-12-02T20:46:50Z",
+  "artifact_files": {
+    "artifact.zip": "ba3184f6c58846651e89db87f2493f78bd427a8fbdf837f8c823a7a548401b4a",
+    "preparation.json": "28eea93b090c1265cc8bf46fd7175a9484a6ee21223764382033b10cb8d13786",
+    "startup-attribution.json": "a79d3469e8d75e8d0db5f47b5dfb3caf13ac5fe4e8c55417532503a048f5a79e"
+  },
+  "artifact_digest_verified": true,
+  "bundle_source_commit": "31284f954a57913df07caa4dc8f55b91aa314b57",
+  "bundle_sha256": "59eedb477f341caafca7f62da508c7dc67f892355a50e7f048afe178fc136b1c",
+  "morphe_sha256": "273abfc788ea82aaab682827c9c7d79de9366d7b9dff5d57b2bcaf94c574b8b4",
+  "observed_cases": [
+    "original_no_music",
+    "resigned_no_music"
+  ],
+  "diagnostic_result": "resigning_alone_blocks_startup",
+  "strict_resigning_payload_validation": {
+    "scope": "Every non-directory ZIP entry except exact JAR signature filenames; manifest, ARSC, DEX and SDK META-INF included",
+    "original": {
+      "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+      "entries": 5104,
+      "sdk_meta_inf_entries": 155
+    },
+    "resigned": {
+      "sha256": "e5d635303c5ca06ea7a0fa7c6d16fa71f93990aa013bb469e332ae013aa39c60",
+      "entries": 5104,
+      "sdk_meta_inf_entries": 155
+    },
+    "identical": true
+  },
+  "original_apk_sha256": "3688b6b119e4e9e380f2cc7e00b3092e89d37328c19d4ab605baa902d57d9fbf",
+  "resigned_only_apk_sha256": "d26cac220d92907ff54bff7bd00fad4962dfd2206a02fb2ce0f047297745dffd",
+  "original_signer_sha256": "aca405ded8b25cb2e8c6da69425d2b4307d087c1276fc06ad5942731ccc51dba",
+  "resigned_only_signer_sha256": "b4e7ca5968ff678d692b6c06b292df0b0b6575219fe5ce68ceb2b8014e555747",
+  "unexecuted_candidates": [
+    "permission_only",
+    "rebuild_only",
+    "without_analytics",
+    "ads_permission",
+    "vpn_permission",
+    "full_profile"
+  ],
+  "limits": [
+    "The startup blocker was observed after resigning without DEX/resource/manifest patches or Morphe rebuilding.",
+    "The precise mechanism involving the signing operation has not been established; no specific SDK, certificate check or server response is proven.",
+    "Unmodified ZIP entry contents are verified, including SDK META-INF; this is not a proof that APK signing blocks and ZIP metadata are identical.",
+    "Prepared patch-subset candidates were not launched after the early stopping condition.",
+    "Forecast functionality, advertising, login, SSO and ARM64 device stability remain unverified."
+  ],
+  "source_provenance_sha256": "ea743b8d1414935aff1e009bf3a9941ffdc74333955f27f5e7a0a654723fb1ca",
+  "public_files": {
+    "runtime_report": {
+      "file": "weather-resigning-startup-api36.json",
+      "sha256": "a79d3469e8d75e8d0db5f47b5dfb3caf13ac5fe4e8c55417532503a048f5a79e"
+    },
+    "local_packaging_audit": {
+      "file": "weather-resigning-packaging-audit.json",
+      "sha256": "f2efd21f0ac5bfef47ba2706a2042f60a2364b50944eba941d6e1aa73fe95c54"
+    },
+    "code_ci_verification": {
+      "file": "beta3-startup-ci-verification.json",
+      "sha256": "2296092f589135305752d39291a21168360fba43b8e1aaa10cfd70f3fcbf5fa7"
+    },
+    "readable_report": "weather-resigning-startup.md"
+  }
+}

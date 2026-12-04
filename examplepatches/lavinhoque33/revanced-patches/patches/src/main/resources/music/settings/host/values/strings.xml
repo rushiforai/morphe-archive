@@ -52,13 +52,16 @@ Tap the continue button and allow optimization changes"</string>
     <string name="morphe_crossfade_duration_1000ms">1 second</string>
     <string name="morphe_crossfade_duration_11000ms">11 seconds</string>
     <string name="morphe_crossfade_duration_12000ms">12 seconds</string>
+    <string name="morphe_crossfade_duration_150ms">150 milliseconds</string>
     <string name="morphe_crossfade_duration_2000ms">2 seconds</string>
     <string name="morphe_crossfade_duration_250ms">250 milliseconds</string>
     <string name="morphe_crossfade_duration_3000ms">3 seconds</string>
     <string name="morphe_crossfade_duration_4000ms">4 seconds</string>
+    <string name="morphe_crossfade_duration_400ms">400 milliseconds</string>
     <string name="morphe_crossfade_duration_5000ms">5 seconds</string>
     <string name="morphe_crossfade_duration_500ms">500 milliseconds</string>
     <string name="morphe_crossfade_duration_6000ms">6 seconds</string>
+    <string name="morphe_crossfade_duration_600ms">600 milliseconds</string>
     <string name="morphe_crossfade_duration_7000ms">7 seconds</string>
     <string name="morphe_crossfade_duration_750ms">750 milliseconds</string>
     <string name="morphe_crossfade_duration_8000ms">8 seconds</string>
@@ -93,6 +96,8 @@ Tap the continue button and allow optimization changes"</string>
     <string name="morphe_music_android_auto_downloaded_playlists_tracks">tracks</string>
     <string name="morphe_music_android_auto_downloaded_playlists_library">Library</string>
     <string name="morphe_music_android_auto_downloaded_songs">Downloaded songs</string>
+    <string name="morphe_music_android_auto_turn_on">Turn on</string>
+    <string name="morphe_music_android_auto_turn_off">Turn off</string>
     <string name="morphe_music_android_auto_unavailable_offline">Unavailable offline</string>
     <string name="morphe_music_android_auto_songs_unavailable">Songs unavailable</string>
     <string name="morphe_music_android_auto_track_unavailable">Unavailable track</string>
@@ -153,6 +158,9 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_crossfade_enabled_title">Enable crossfade</string>
     <string name="morphe_music_crossfade_on_auto_advance_summary">Applies the crossfade effect when a track ends naturally</string>
     <string name="morphe_music_crossfade_on_auto_advance_title">Crossfade on auto-advance</string>
+    <string name="morphe_music_crossfade_on_seek_duration_title">Seek crossfade duration</string>
+    <string name="morphe_music_crossfade_on_seek_summary">Fades the old position out and the new position in when you jump to another point in the current track. The fade-out is limited to the audio already buffered, about 0.25 s on most devices, while the fade-in uses the full duration</string>
+    <string name="morphe_music_crossfade_on_seek_title">Crossfade on seek</string>
     <string name="morphe_music_crossfade_on_skip_summary">Applies the crossfade effect when you manually skip to the next track</string>
     <string name="morphe_music_crossfade_on_skip_title">Crossfade on manual skip</string>
     <string name="morphe_music_crossfade_paused_toast">Crossfade paused for this session</string>
@@ -167,6 +175,52 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_deezer_arl_toast_cleared">Deezer: arl cleared</string>
     <string name="morphe_music_deezer_arl_toast_invalid">Deezer: invalid arl — please check and try again</string>
     <string name="morphe_music_deezer_arl_toast_saved">Deezer: arl saved</string>
+    <!-- modified by lavinhoque33, 2026-12-02: Discord Rich Presence, ported from Morphe -->
+    <string name="morphe_music_discord_rpc_about_summary">"Discord Rich Presence shows the playing track on your Discord profile
+
+Log in with your Discord account to use it. Without a login, the Discord app on this device shows the track on the account it is logged in to. If you log in, your login is used instead of the Discord app
+
+If the track does not show, turn on \"Share your detected activities with others\" in the Activity Privacy settings of Discord
+
+The presence needs an internet connection. It is removed while you are offline, and returns when you are online again
+
+To keep it working during background playback, set the battery usage of YouTube Music to \"Unrestricted\"
+
+Logging out also removes the authorization from the authorized apps of your Discord account"</string>
+    <!-- %s is the error, such as 'HTTP 400'. -->
+    <string name="morphe_music_discord_rpc_account_login_failed">Could not log in to Discord: %s</string>
+    <string name="morphe_music_discord_rpc_account_no_browser">Could not log in to Discord, no web browser is installed</string>
+    <string name="morphe_music_discord_rpc_account_revoke_failed">Logged out, but Discord could not be reached to remove the authorization. You can remove it in Discord under Authorized Apps</string>
+    <string name="morphe_music_discord_rpc_account_summary_discord_app">The Discord app on this device shows the track. Tap to log in and use your own account instead</string>
+    <!-- %s is the Discord user name. -->
+    <string name="morphe_music_discord_rpc_account_summary_logged_in">Logged in as %s</string>
+    <string name="morphe_music_discord_rpc_account_summary_logged_out">Not logged in. Tap to log in</string>
+    <string name="morphe_music_discord_rpc_account_title">Discord account</string>
+    <string name="morphe_music_discord_rpc_activity_name_entry_artist">Artist</string>
+    <string name="morphe_music_discord_rpc_activity_name_entry_song_title">Song title</string>
+    <string name="morphe_music_discord_rpc_activity_name_title">Activity name</string>
+    <string name="morphe_music_discord_rpc_button_label_summary">Text of the button that opens the track</string>
+    <string name="morphe_music_discord_rpc_button_label_title">Button label</string>
+    <!-- Placeholders such as {song.name} must be kept untranslated. -->
+    <string name="morphe_music_discord_rpc_details_template_summary">Placeholders: {song.name}, {artist.name}, {album.name}</string>
+    <string name="morphe_music_discord_rpc_details_template_title">First line</string>
+    <string name="morphe_music_discord_rpc_display_category_title">Display</string>
+    <string name="morphe_music_discord_rpc_enabled_summary">Show the playing track on your Discord profile</string>
+    <string name="morphe_music_discord_rpc_enabled_title">Enable Discord Rich Presence</string>
+    <string name="morphe_music_discord_rpc_hide_when_paused_summary">Remove the track from your profile while playback is paused</string>
+    <string name="morphe_music_discord_rpc_hide_when_paused_title">Hide when paused</string>
+    <string name="morphe_music_discord_rpc_metadata_cleanup_summary">Remove clutter such as \"Official Video\", \"Remastered\" and \"- Topic\"</string>
+    <string name="morphe_music_discord_rpc_metadata_cleanup_title">Clean up metadata</string>
+    <string name="morphe_music_discord_rpc_show_album_summary">Show the album name with the artwork</string>
+    <string name="morphe_music_discord_rpc_show_album_title">Show album name</string>
+    <string name="morphe_music_discord_rpc_show_buttons_summary">Show a button that opens the track in YouTube Music</string>
+    <string name="morphe_music_discord_rpc_show_buttons_title">Show button</string>
+    <string name="morphe_music_discord_rpc_show_timestamps_summary">Show the elapsed and remaining time of the track</string>
+    <string name="morphe_music_discord_rpc_show_timestamps_title">Show timestamps</string>
+    <!-- Placeholders such as {song.name} must be kept untranslated. -->
+    <string name="morphe_music_discord_rpc_state_template_summary">Placeholders: {song.name}, {artist.name}, {album.name}</string>
+    <string name="morphe_music_discord_rpc_state_template_title">Second line</string>
+    <string name="morphe_music_discord_rpc_templates_category_title">Text</string>
     <string name="morphe_music_downloads_already_running">Download already in progress</string>
     <string name="morphe_music_downloads_already_saved">Device file already saved</string>
     <string name="morphe_music_downloads_complete">Device file saved</string>
@@ -184,12 +238,20 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_downloads_unknown_track">Could not identify the track to download</string>
     <string name="morphe_music_enable_audio_video_switch_summary">Try to switch Audio Track Version and Official Music Video</string>
     <string name="morphe_music_enable_audio_video_switch_title">Enable audio/video switch</string>
+    <string name="morphe_music_audio_video_switch_no_match">No matching song or music video found</string>
+    <string name="morphe_music_audio_video_switch_choose_video_title">Choose the music video</string>
+    <string name="morphe_music_audio_video_switch_choose_song_title">Choose the song</string>
+    <string name="morphe_music_audio_video_switch_choose_message">Several versions of “%1$s” match. Your choice is remembered</string>
+    <string name="morphe_music_audio_video_switch_confirm_message">Not sure this is the same recording as “%1$s”. Tap it to switch. Your choice is remembered</string>
     <string name="morphe_music_auto_song_version_title">Always play the song version</string>
     <string name="morphe_music_auto_song_version_summary">Replaces official music videos in the queue with the matching song. Requires the app setting \'Don\'t play music videos\' to be on. Tracks without an exact match are left unchanged</string>
     <string name="morphe_music_fade_in_duration_summary">Seconds of the track over which the volume rises. Counted in track time, so a faster playback speed shortens it. Shortened in proportion when the track is shorter than both fades</string>
     <string name="morphe_music_fade_in_duration_title">Fade-in duration</string>
     <string name="morphe_music_fade_in_enabled_summary">Raises the volume from silence over the first seconds of every track, including a repeat-one loop and a seek back to the start. Not used while Crossfade is on</string>
     <string name="morphe_music_fade_in_enabled_title">Fade in</string>
+    <string name="morphe_music_fade_on_pause_resume_duration_title">Pause and resume fade duration</string>
+    <string name="morphe_music_fade_on_pause_resume_summary">Fades the volume out over the chosen time when you pause and back in when you resume. The player shows the pause at once, and the song keeps playing, quieter, until the fade ends</string>
+    <string name="morphe_music_fade_on_pause_resume_title">Fade on pause and resume</string>
     <string name="morphe_music_fade_out_duration_summary">Seconds before the end of the track over which the volume falls. Counted in track time, so a faster playback speed shortens it. Shortened in proportion when the track is shorter than both fades</string>
     <string name="morphe_music_fade_out_duration_title">Fade-out duration</string>
     <string name="morphe_music_fade_out_enabled_summary">Lowers the volume to silence over the last seconds of a track with a known length, such as a song, but not a live stream. Not used while Crossfade is on</string>
@@ -442,7 +504,7 @@ YouTube Music older than 9.00"</string>
     <string name="morphe_music_lyrics_ai_config_reasoning_effort">Reasoning effort</string>
     <string name="morphe_music_lyrics_ai_config_ruby_prompt_label">Ruby Prompt (Kana)</string>
     <string name="morphe_music_lyrics_ai_config_status_connected">%1$s: Connected! (%2$s)</string>
-    <string name="morphe_music_lyrics_ai_config_status_failed">%1$s: Connection failed. Check the settings</string>
+    <string name="morphe_music_lyrics_ai_config_status_failed_reason">Connection failed: %s</string>
     <string name="morphe_music_lyrics_ai_config_status_invalid">Settings incomplete or rejected by the provider</string>
     <string name="morphe_music_lyrics_ai_config_status_invalid_url">Base URL must start with http:// or https://</string>
     <string name="morphe_music_lyrics_ai_config_status_validating">Validating connection…</string>
@@ -541,6 +603,8 @@ Applies to both limits. At 1.75, four full-width characters count as 7"</string>
     <string name="morphe_music_lyrics_miniplayer_title">Show Miniplayer Lyrics</string>
     <string name="morphe_music_lyrics_offset_ms_summary">Synced lyrics follow playback. If they drift, adjust the timing offset. Shift synced lyrics forwards or backwards. Use a positive value if the lyrics run ahead of the song</string>
     <string name="morphe_music_lyrics_offset_ms_title">Timing offset</string>
+    <string name="morphe_music_lyrics_player_live_summary">Shows the line being sung below the song title and artist in the player, following the translation and romanization modes of the lyrics panel. Tap it to open the lyrics. It is hidden while lyrics load, for tracks without synced lyrics and while the lyrics panel is open</string>
+    <string name="morphe_music_lyrics_player_live_title">Show live lyrics below track title</string>
     <string name="morphe_music_lyrics_providers_keep_one">At least one provider must stay on</string>
     <string name="morphe_music_lyrics_refreshed">Refreshed</string>
     <string name="morphe_music_lyrics_refreshing">Refreshing</string>
@@ -1216,6 +1280,8 @@ Please download %2$s from the website"</string>
     <string name="revanced_hide_podcast_episode_download_button_title">Hide Download button</string>
     <string name="morphe_music_hide_get_premium_label_title">Hide \'Get Music Premium\' label</string>
     <string name="morphe_music_hide_get_premium_label_summary">Hides the Get Music Premium footer in the account menu</string>
+    <string name="revanced_hide_premium_menu_promotion_summary">Hides the Premium offer under the Download item of the menus</string>
+    <string name="revanced_hide_premium_menu_promotion_title">Hide Premium offer in menus</string>
     <string name="revanced_hide_premium_promotion_closed_toast">Premium promotion popups are closed</string>
     <string name="revanced_hide_premium_promotion_summary">Hides the premium promotion popups</string>
     <string name="revanced_hide_premium_promotion_title">Hide premium promotion popups</string>
@@ -1237,6 +1303,8 @@ Please download %2$s from the website"</string>
     <string name="revanced_hide_tap_to_update_button_title">Hide Tap to update button</string>
     <string name="revanced_hide_terms_container_summary">Hides the Terms of Service container</string>
     <string name="revanced_hide_terms_container_title">Hide terms container</string>
+    <string name="revanced_hide_toolbar_samples_button_summary">Hides the Samples button in the toolbar of artist and album pages</string>
+    <string name="revanced_hide_toolbar_samples_button_title">Hide toolbar Samples button</string>
     <string name="revanced_hide_voice_search_button_summary">Hides the voice search button in the search bar</string>
     <string name="revanced_hide_voice_search_button_title">Hide voice search button</string>
     <string name="revanced_icon_custom">Custom</string>
@@ -1245,6 +1313,8 @@ Please download %2$s from the website"</string>
     <string name="revanced_preference_screen_account_title">Account</string>
     <string name="revanced_preference_screen_action_bar_title">Action bar</string>
     <string name="revanced_preference_screen_ads_title">Ads</string>
+    <!-- modified by lavinhoque33, 2026-12-02: Discord Rich Presence screen, ported from Morphe -->
+    <string name="revanced_preference_screen_discord_rpc_title" translatable="false">Discord Rich Presence</string>
     <string name="revanced_preference_screen_feed_title">Feed</string>
     <string name="revanced_preference_screen_flyout_title">Flyout menu</string>
     <string name="revanced_preference_screen_general_title">General</string>
@@ -1456,6 +1526,9 @@ Click to see how to issue an API key"</string>
     <string name="revanced_settings_show_slider_summaries_title">Show summaries for slider settings</string>
     <string name="revanced_settings_title" translatable="false">RVX</string>
     <string name="revanced_share_copy_settings_success">Settings copied to clipboard</string>
+    <string name="revanced_show_navigation_settings_button_summary">"Adds a Settings button to the end of the navigation bar
+Tap it to open the YouTube Music settings, touch and hold it to open the RVX settings"</string>
+    <string name="revanced_show_navigation_settings_button_title">Show Settings button</string>
     <string name="revanced_spoof_app_version_for_lyrics_summary">Spoofs the client version used in the lyrics to an older version</string>
     <string name="revanced_spoof_app_version_for_lyrics_target_entry_6_42_55">6.42.55 - No real-time lyrics</string>
     <string name="revanced_spoof_app_version_for_lyrics_target_entry_7_12_52">7.12.52 - Real-time lyrics</string>

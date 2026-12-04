@@ -51,3 +51,5 @@ replay_pid*
 !/.codex/
 /.codex/*
 !/.codex/config.toml
+# Python bytecode from scripts/catalog/
+__pycache__/

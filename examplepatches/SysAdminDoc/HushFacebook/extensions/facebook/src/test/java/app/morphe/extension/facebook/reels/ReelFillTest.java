@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.facebook.reels;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -45,6 +46,9 @@ public class ReelFillTest {
 
     /** A 9:16 reel. */
     private static final double REEL = 9.0 / 16.0;
+
+    /** Facebook's placement that keeps a video against the top of its container. */
+    private static final int TOP = 7;
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -162,6 +166,45 @@ public class ReelFillTest {
         assertFalse("Fill every reel filled a feed-sized player", ReelFill.fills(REEL, width, height / 2, ReelFill.FIT, 0));
     }
 
+    /**
+     * A reel filling a container wider than its own shape comes out taller than the container, and
+     * Facebook's placement for it, made for cutting the sides off, can leave it against the top or
+     * the bottom (#654). The placement Facebook asks for right after such a fill comes back as the
+     * middle, where a pinch scales from, and only once. A fill cutting the sides, Facebook's own fill
+     * and a reel left fitted keep Facebook's placement.
+     */
+    @Test
+    @Config(qualifiers = "w1086dp-h1176dp-port-mdpi")
+    public void aReelFilledTallerThanItsContainerSitsInTheMiddle() {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        int width = screen.widthPixels;
+        int height = screen.heightPixels;
+        Settings.FILL_REELS.save(true);
+        Settings.FILL_EVERY_REEL.save(true);
+        assertTrue(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+        assertEquals("a reel filled taller than its container kept Facebook's placement at the top",
+                ReelFill.CENTER, ReelFill.places(TOP));
+        assertEquals("the middle outlived the fill it was for", TOP, ReelFill.places(TOP));
+
+        double wider = 1.05 * width / height;
+        assertTrue(ReelFill.fills(wider, width, height, ReelFill.FIT, 0));
+        assertEquals("a fill cutting the sides lost Facebook's placement", TOP, ReelFill.places(TOP));
+
+        assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FILL, 0));
+        assertEquals("Facebook's own fill lost its placement", TOP, ReelFill.places(TOP));
+
+        assertTrue(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+        Settings.FILL_REELS.save(false);
+        assertFalse(ReelFill.fills(REEL, width, height, ReelFill.FIT, 0));
+        assertEquals("a reel left fitted lost Facebook's placement", TOP, ReelFill.places(TOP));
+
+        String centered = null;
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(FamilyNames.REEL_DECLUTTER + ":") && line.contains(ReelFill.CENTERED + " 1")) centered = line;
+        }
+        assertNotNull("the centered reel wasn't counted once: " + HookStatus.report(), centered);
+    }
+
     /** What isn't a full-screen portrait reel keeps its whole picture. */
     @Test
     public void everythingElseKeepsItsWholePicture() {
@@ -181,6 +224,44 @@ public class ReelFillTest {
                 ReelFill.worthFilling((double) SCREEN_WIDTH / SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT));
         assertFalse("an unknown aspect filled", ReelFill.worthFilling(Double.NaN, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT));
         assertFalse("an empty container filled", ReelFill.worthFilling(REEL, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT));
+    }
+
+    /**
+     * A video left fitted says why for Debug logging (#654): on a nearly square 1000 by 1100 screen, a
+     * 9:16 reel in a 1000 by 1000 player would lose 44% (1 - 0.5625), past the 25% without Fill every
+     * reel, and a sideways video in that upright player isn't a full-screen sideways one.
+     */
+    @Test
+    public void aFittedVideoSaysWhy() {
+        assertNull("a reel that fills said why it fit",
+                ReelFill.whyFit(REEL, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, false));
+        assertEquals("filling would cut off 44%, more than 25% without Fill every reel",
+                ReelFill.whyFit(REEL, 1000, 1000, 1000, 1100, false));
+        assertNull("Fill every reel's reel said why it fit", ReelFill.whyFit(REEL, 1000, 1000, 1000, 1100, true));
+        assertEquals("the player isn't a sideways box about the turned screen's size",
+                ReelFill.whyFit(16.0 / 9.0, 1000, 1000, 1000, 1100, true));
+        assertEquals("a square video keeps its whole picture", ReelFill.whyFit(1.0, 1000, 1000, 1000, 1100, true));
+        assertEquals("the player isn't an upright box about the screen's size",
+                ReelFill.whyFit(REEL, SCREEN_WIDTH, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT, true));
+        assertEquals("the video already fits", ReelFill.whyFit((double) SCREEN_WIDTH / SCREEN_HEIGHT,
+                SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT, true));
+        assertEquals("the video has no shape yet", ReelFill.whyFit(Double.NaN, 1000, 1000, 1000, 1100, true));
+        assertEquals("the player has no size yet", ReelFill.whyFit(REEL, 0, 0, 1000, 1100, true));
+    }
+
+    /** Each video shape and player size is told once, and only {@link ReelFill#MOST_TOLD} of them. */
+    @Test
+    public void eachFittedShapeIsToldOnce() {
+        ReelFill.forgetToldForTests();
+        try {
+            assertTrue("the first fitted reel wasn't told", ReelFill.firstTold(REEL, 1000, 1000));
+            assertFalse("the same reel and player were told twice", ReelFill.firstTold(REEL, 1000, 1000));
+            assertTrue("another player size wasn't told", ReelFill.firstTold(REEL, 1000, 900));
+            for (int i = 2; i < ReelFill.MOST_TOLD; i++) ReelFill.firstTold(REEL, 1000, 800 - i);
+            assertFalse("more than " + ReelFill.MOST_TOLD + " were told", ReelFill.firstTold(REEL, 500, 500));
+        } finally {
+            ReelFill.forgetToldForTests();
+        }
     }
 
     /** Only Facebook's fit mode turns into fill: its own fill and keep-size modes are left alone. */

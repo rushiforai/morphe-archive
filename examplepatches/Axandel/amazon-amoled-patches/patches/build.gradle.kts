@@ -10,13 +10,13 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.amazonamoled"
+group = "app.axandel"
 
 patches {
     about {
-        name = "Amazon AMOLED Patches"
-        description = "A working AMOLED (pure black) dark theme for Amazon Shopping"
-        source = "git@github.com:Axandel/amazon-amoled-patches.git"
+        name = "Axandel Patches"
+        description = "AMOLED dark theme for Amazon Shopping, paused GIFs in Discord's GIF picker"
+        source = "git@github.com:Axandel/axandel-patches.git"
         author = "Axandel"
         contact = "na"
         website = "na"

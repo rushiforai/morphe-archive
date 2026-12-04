@@ -15,7 +15,7 @@ import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
-import app.morphe.patches.shared.compat.AppCompatibilities
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -120,10 +120,18 @@ class DoubleTapLikeFixtureTest {
         }
         val likeCallers = FixtureDex.methodsWhere(bundle, inHelper) { calls(it, like) }
         assertTrue("$name: nothing calls the feed helper's like", likeCallers.isNotEmpty())
+        val asksHeart = { method: Method ->
+            method.code().any { it.call?.let { call -> call.definingClass == helper.type && call.name == ANIMATION_POSITION } == true }
+        }
         for (caller in likeCallers) {
-            assertTrue("$name: ${key(caller)} likes without asking where the heart goes", caller.code().any {
-                it.call?.let { call -> call.definingClass == helper.type && call.name == ANIMATION_POSITION } == true
-            })
+            if (asksHeart(caller)) continue
+            // 589 outlines the like and its haptic into one static step of another class; each of
+            // that step's callers asks where the heart goes before calling it.
+            val outer = FixtureDex.methodsWhere(bundle, { dex -> dex.methodSection.any { it.definingClass == caller.definingClass } }) {
+                calls(it, caller)
+            }
+            assertTrue("$name: ${key(caller)} likes without asking where the heart goes",
+                AccessFlags.STATIC.isSet(caller.accessFlags) && outer.isNotEmpty() && outer.all(asksHeart))
         }
 
         val callers = FixtureDex.methodsWhere(bundle, inHelper) { method ->
@@ -219,7 +227,7 @@ class DoubleTapLikeFixtureTest {
     }
 
     private fun declaredBundles(): Map<String, List<File>> {
-        val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
+        val versions = Fixtures.versions()
         assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
         return versions.associateWith { version -> Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") } }
     }

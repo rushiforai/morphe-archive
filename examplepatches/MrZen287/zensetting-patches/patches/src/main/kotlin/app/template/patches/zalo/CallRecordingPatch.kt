@@ -75,7 +75,7 @@ private val recordingShareProviderPatch = resourcePatch {
 @Suppress("unused")
 val callRecordingPatch = bytecodePatch(
     name = "Ghi âm cuộc gọi",
-    description = "Ghi âm tự động hoặc chạm nút ghi âm tròn trên màn hình cuộc gọi để ghi thủ công. Mở bản ghi từ hội thoại.",
+    description = "Ghi âm cuộc gọi thoại và lưu cuộc gọi video 1–1 thành MP4. Chọn ghi tự động hoặc chạm chữ Zalo để ghi thủ công, tùy chỉnh riêng cho thoại và video. Xem lại bản ghi theo hội thoại hoặc lọc cuộc gọi đến và đi trong danh sách toàn màn hình.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -91,6 +91,20 @@ val callRecordingPatch = bytecodePatch(
 
     execute {
         registerApplied(PatchId.CALL_RECORDING)
+        val renderer = mutableClassDefBy("Lorg/webrtc/TextureViewRenderer;")
+        check(renderer.superclass == "Landroid/view/TextureView;")
+        val renderFrame = renderer.methods.single {
+            it.name == "renderFrame" &&
+                it.parameterTypes == listOf("Lorg/webrtc/VideoRenderer\$I420Frame;", "Z") && it.returnType == "V"
+        }
+        val renderCode = checkNotNull(renderFrame.implementation)
+        check(renderCode.registerCount in 4..16 &&
+            renderCode.instructions.first().opcode == Opcode.CONST_STRING)
+        renderFrame.addInstructions(0, """
+            iget-object v0, p0, Lorg/webrtc/TextureViewRenderer;->resourceName:Ljava/lang/String;
+            invoke-static {p0, v0}, Lapp/template/extension/zalo/call/CallVideoCapture;->onRender(Landroid/view/TextureView;Ljava/lang/String;)V
+        """.trimIndent())
+
         check(InCallLogoFingerprint.matchAll(1..1).size == 1)
         check(CallStateFingerprint.matchAll(1..1).size == 1)
         check(MakeCallFingerprint.matchAll(1..1).size == 1)

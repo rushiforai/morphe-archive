@@ -76,8 +76,15 @@ run {
         inputs.property("patchVersion", project.version.toString())
         val script = auditSources.resolve("gradle/stage.sh")
         inputs.files(script, auditSources.resolve("tools/stage.py"), auditSources.resolve("tools/repair_cast_entrypoints.py"),
+            auditSources.resolve("tools/ambient_pacing232.py"),
+            auditSources.resolve("tools/cast_optimize232.py"),
             auditSources.resolve("cumulative-smali.zip"), auditSources.resolve("resource-input.zip"))
         inputs.dir(auditWorkspace.resolve("smali")); inputs.dir(auditSources.resolve("cast-payload")); inputs.dir(auditSources.resolve("cast-notices"))
+        if (project.version.toString() == "2.3.2") {
+            // Prepared MPP is a verified input, not the output of this resource-stage task.
+            inputs.file(layout.buildDirectory.file("libs/patches-2.3.2.mpp"))
+            outputs.upToDateWhen { false }
+        }
         outputs.dir(cumulativeResources)
         commandLine("bash", script, auditSources, cumulativeResources.get().asFile, auditWorkspace, project.version.toString())
     }

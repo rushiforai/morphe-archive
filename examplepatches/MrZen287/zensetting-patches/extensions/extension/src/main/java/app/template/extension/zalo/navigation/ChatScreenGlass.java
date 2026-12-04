@@ -19,10 +19,284 @@ public final class ChatScreenGlass {
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
     }
 
+    private static void alignConversationHeading(View header, Object chat) {
+        if ("zen_chat_heading_aligned".equals(header.getTag())) return;
+        android.content.Context context = header.getContext();
+        float density = context.getResources().getDisplayMetrics().density;
+        int size = Math.round(44 * density);
+        View leading = headerButton(header, "getLeadingButton");
+        if (leading != null) leading.setAlpha(0f);
+        FrameLayout host = null;
+        for (android.view.ViewParent parent = header.getParent(); parent instanceof View; parent = parent.getParent()) {
+            if (parent instanceof FrameLayout) {
+                host = (FrameLayout) parent;
+                break;
+            }
+        }
+        if (host == null) return;
+        FrameLayout parent = host;
+        FrameLayout avatar = new FrameLayout(context);
+        avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        android.widget.TextView initials = new android.widget.TextView(context);
+        initials.setGravity(android.view.Gravity.CENTER);
+        initials.setTextColor(0xFFFFFFFF);
+        android.graphics.drawable.GradientDrawable disk = new android.graphics.drawable.GradientDrawable();
+        disk.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        disk.setColor(0xFF2869A6);
+        initials.setBackground(disk);
+        avatar.addView(initials, new FrameLayout.LayoutParams(-1, -1));
+        android.widget.TextView folder = new android.widget.TextView(context);
+        folder.setTextSize(11);
+        folder.setSingleLine();
+        folder.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        folder.setVisibility(View.GONE);
+        avatar.setElevation(header.getElevation() + density);
+        folder.setElevation(header.getElevation() + density);
+        parent.addView(avatar, new FrameLayout.LayoutParams(size, size));
+        parent.addView(folder, new FrameLayout.LayoutParams(Math.round(140 * density), -2));
+        int[] origin = new int[2], position = new int[2], hostPosition = new int[2];
+        String[] boundId = {""};
+        CharSequence[] caption = {""};
+        long[] nextLookup = {0};
+        int[] retryBudget = {12};
+        ViewTreeObserver.OnPreDrawListener align = () -> {
+            if (header.getHeight() == 0) return true;
+            View back = headerButton(header, "getLeadingButton");
+            if (back != null) {
+                if (back.getAlpha() != 0f) back.setAlpha(0f);
+                if (back.isClickable()) back.setClickable(false);
+                back.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            }
+            View title = headerButton(header, "getMiddleTitleItem");
+            View subtitle = headerButton(header, "getMiddleSubTitleItem");
+            boolean shown = header.isShown() && title != null && title.isShown();
+            avatar.setVisibility(shown ? View.VISIBLE : View.INVISIBLE);
+            if (!shown && folder.getVisibility() != View.GONE) folder.setVisibility(View.GONE);
+            if (!shown) return true;
+
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now >= nextLookup[0]) {
+                nextLookup[0] = now + 500;
+                bindConversationIdentity(chat, context, title, initials, avatar, caption, size, boundId);
+                if (boundId[0].isEmpty() && retryBudget[0]-- > 0) header.postInvalidateDelayed(500);
+            }
+            header.getLocationInWindow(origin);
+            parent.getLocationInWindow(hostPosition);
+            int x = origin[0] - hostPosition[0];
+            int y = origin[1] - hostPosition[1];
+            if (back != null && back.getWidth() > 0 && back.getHeight() > 0) {
+                back.getLocationInWindow(position);
+                avatar.setTranslationX(x + Math.round(MessageProfileHeader.AVATAR_START_DP * density));
+                avatar.setTranslationY(position[1] - hostPosition[1] + (back.getHeight() - size) / 2f);
+            } else {
+                avatar.setVisibility(View.INVISIBLE);
+            }
+            int titleInset = Math.round((MessageProfileHeader.AVATAR_START_DP + 9) * density) + size;
+            for (android.view.ViewParent node = title.getParent(); node instanceof android.view.ViewGroup;
+                    node = node.getParent()) {
+                android.view.ViewGroup container = (android.view.ViewGroup) node;
+                if (container.getClipChildren()) container.setClipChildren(false);
+                if (container.getClipToPadding()) container.setClipToPadding(false);
+                if (container == header) break;
+            }
+            alignHeadingItem(title, origin[0] + titleInset, position);
+            CharSequence statusText = "";
+            if (subtitle instanceof android.widget.TextView) {
+                android.widget.TextView status = (android.widget.TextView) subtitle;
+                if (status.getAlpha() != 0f) status.setAlpha(0f);
+                if (folder.getTypeface() != status.getTypeface()) folder.setTypeface(status.getTypeface());
+                if (folder.getTextSize() != status.getTextSize()) {
+                    folder.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, status.getTextSize());
+                }
+                if (folder.getCurrentTextColor() != status.getCurrentTextColor()) {
+                    folder.setTextColor(status.getCurrentTextColor());
+                }
+                if (status.getVisibility() == View.VISIBLE) statusText = status.getText();
+                String hint = java.text.Normalizer.normalize(statusText, java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT).replace('đ', 'd').trim();
+                if (hint.startsWith("bam de xem") || hint.startsWith("nhan de xem") || hint.startsWith("tap to see")) {
+                    statusText = "";
+                }
+            }
+            android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder(caption[0]);
+            if (!android.text.TextUtils.isEmpty(statusText)) {
+                if (line.length() > 0) line.append("  ·  ");
+                line.append(statusText);
+            }
+            boolean twoLines = line.length() > 0;
+            if (!android.text.TextUtils.equals(folder.getText(), line)) folder.setText(line);
+            int folderVisibility = twoLines ? View.VISIBLE : View.GONE;
+            if (folder.getVisibility() != folderVisibility) folder.setVisibility(folderVisibility);
+            float centerY = avatar.isShown() ? avatar.getY() + size / 2f : y + header.getHeight() / 2f;
+            if (title instanceof android.widget.TextView) {
+                android.widget.TextView name = (android.widget.TextView) title;
+                android.graphics.Paint.FontMetrics nameFont = name.getPaint().getFontMetrics();
+                android.graphics.Paint.FontMetrics statusFont = folder.getPaint().getFontMetrics();
+                float nameHeight = nameFont.descent - nameFont.ascent;
+                float statusHeight = statusFont.descent - statusFont.ascent;
+                float spacing = twoLines ? 2 * density : 0;
+                float textTop = centerY - (nameHeight + spacing + (twoLines ? statusHeight : 0)) / 2f;
+                name.getLocationInWindow(position);
+                float titleBaseY = position[1] - hostPosition[1] - name.getTranslationY();
+                name.setTranslationY(textTop - nameFont.ascent - name.getBaseline() - titleBaseY);
+                if (twoLines) {
+                    name.getLocationInWindow(position);
+                    int available = Math.max(0, position[0] + name.getWidth() - name.getPaddingRight()
+                        - (origin[0] + titleInset));
+                    if (available > 0 && folder.getLayoutParams().width != available) {
+                        folder.getLayoutParams().width = available;
+                        folder.requestLayout();
+                    }
+                    folder.setTranslationX(x + titleInset);
+                    folder.setY(textTop + nameHeight + spacing - statusFont.ascent - folder.getBaseline());
+                }
+            }
+            return true;
+        };
+        header.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                view.getViewTreeObserver().addOnPreDrawListener(align);
+            }
+
+            @Override public void onViewDetachedFromWindow(View view) {
+                view.getViewTreeObserver().removeOnPreDrawListener(align);
+            }
+        });
+        if (header.isAttachedToWindow()) header.getViewTreeObserver().addOnPreDrawListener(align);
+        header.setTag("zen_chat_heading_aligned");
+    }
+
+    private static void bindConversationIdentity(Object chat, android.content.Context context, View title,
+            android.widget.TextView initials, FrameLayout avatar, CharSequence[] caption, int size, String[] boundId) {
+        if (title instanceof android.widget.TextView) {
+            String label = ((android.widget.TextView) title).getText().toString().trim();
+            if (!label.isEmpty()) {
+                String initial = new String(Character.toChars(label.codePointAt(0)));
+                if (!android.text.TextUtils.equals(initials.getText(), initial)) initials.setText(initial);
+            }
+        }
+        try {
+            Object presenter = chat.getClass().getField("H1").get(chat);
+            if (presenter == null) return;
+            Object value = presenter.getClass().getMethod("e2").invoke(presenter);
+            if (!(value instanceof String) || ((String) value).isEmpty()) return;
+            String id = (String) value;
+            caption[0] = ConversationFolders.folderCaption(context, id);
+            if (id.equals(boundId[0])) return;
+            if (avatar.getChildCount() > 1) avatar.removeViewAt(1);
+            ClassLoader loader = chat.getClass().getClassLoader();
+            if (bindNativeGroupAvatar(presenter, loader, id, avatar, size)) {
+                boundId[0] = id;
+                return;
+            }
+            java.util.List<String> urls = activeGroupAvatarUrls(presenter, loader, id);
+            if (urls.isEmpty()) {
+                Class<?> profiles = Class.forName("huj", false, loader);
+                Object profile = profiles.getMethod("g", String.class, boolean.class).invoke(null, id, true);
+                String url = profile == null ? "" : (String) profile.getClass().getField("g").get(profile);
+                urls = android.text.TextUtils.isEmpty(url)
+                    ? conversationAvatarUrls(loader, id) : java.util.Collections.singletonList(url);
+            }
+            if (urls.isEmpty()) return;
+            Class<?> type = Class.forName("com.zing.zalo.zdesign.component.Avatar", false, loader);
+            View image = (View) type.getConstructor(android.content.Context.class).newInstance(context);
+            type.getMethod("setSizeAvatar", int.class).invoke(image, size);
+            type.getMethod("g", java.util.List.class).invoke(image, urls);
+            avatar.addView(image, new FrameLayout.LayoutParams(-1, -1));
+            boundId[0] = id;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) { }
+    }
+
+    private static boolean bindNativeGroupAvatar(Object presenter, ClassLoader loader, String id,
+            FrameLayout slot, int size) {
+        try {
+            Class<?> groupType = Class.forName("jrb", false, loader);
+            Object group = Class.forName("fwb", false, loader).getMethod("f", String.class).invoke(null, id);
+            if (!groupType.isInstance(group)) group = presenter.getClass().getField("E4").get(presenter);
+            if (!groupType.isInstance(group)) return false;
+
+            android.content.Context context = slot.getContext();
+            Class<?> tokenType = Class.forName("wu0", false, loader);
+            Class<?> moduleType = Class.forName("pu0", false, loader);
+            Class<?> drawingType = Class.forName("com.zing.zalo.uidrawing.ModulesView", false, loader);
+            Object token = tokenType.getField("SIZE_48").get(null);
+            Object module = Class.forName("jup", false, loader).getConstructor(android.content.Context.class, tokenType)
+                .newInstance(context, token);
+            View drawing = (View) drawingType.getConstructor(android.content.Context.class).newInstance(context);
+            drawingType.getMethod("I", Class.forName("fog", false, loader)).invoke(drawing, module);
+            java.lang.reflect.Method bindGroup = Class.forName("do10", false, loader)
+                .getDeclaredMethod("c", moduleType, groupType);
+            bindGroup.setAccessible(true);
+            bindGroup.invoke(null, module, group);
+            int nativeSize = Math.round(48 * context.getResources().getDisplayMetrics().density);
+            drawing.setScaleX(size / (float) nativeSize);
+            drawing.setScaleY(size / (float) nativeSize);
+            slot.addView(drawing, new FrameLayout.LayoutParams(nativeSize, nativeSize, android.view.Gravity.CENTER));
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return false;
+        }
+    }
+
+    private static java.util.List<String> activeGroupAvatarUrls(Object presenter, ClassLoader loader, String id) {
+        try {
+            Object group = presenter.getClass().getField("E4").get(presenter);
+            java.util.List<String> urls = groupAvatarUrls(group);
+            if (!urls.isEmpty()) return urls;
+            group = Class.forName("fwb", false, loader).getMethod("f", String.class).invoke(null, id);
+            return groupAvatarUrls(group);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            return java.util.Collections.emptyList();
+        }
+    }
+
+    private static java.util.List<String> groupAvatarUrls(Object group) throws ReflectiveOperationException {
+        if (group == null) return java.util.Collections.emptyList();
+        String groupUrl = (String) group.getClass().getField("e").get(group);
+        if (!android.text.TextUtils.isEmpty(groupUrl)) return java.util.Collections.singletonList(groupUrl);
+        Object members = group.getClass().getMethod("d").invoke(group);
+        java.util.List<String> urls = new java.util.ArrayList<>();
+        if (members instanceof java.util.List<?>) {
+            for (Object image : (java.util.List<?>) members) {
+                if (image instanceof String && !((String) image).isEmpty()) urls.add((String) image);
+                if (urls.size() == 4) break;
+            }
+        }
+        return urls;
+    }
+
+    private static java.util.List<String> conversationAvatarUrls(ClassLoader loader, String id)
+            throws ReflectiveOperationException {
+        Object manager = Class.forName("s76", false, loader).getMethod("a").invoke(null);
+        Object rows = manager.getClass().getMethod("m").invoke(manager);
+        if (!(rows instanceof java.util.List<?>)) return java.util.Collections.emptyList();
+        for (Object row : (java.util.List<?>) rows) {
+            if (row == null || !"r24".equals(row.getClass().getName())) continue;
+            String profileId = (String) row.getClass().getMethod("e").invoke(row);
+            Object conversation = row.getClass().getField("f").get(row);
+            if (conversation == null) continue;
+            String conversationId = (String) conversation.getClass().getField("b").get(conversation);
+            if (!id.equals(profileId) && !id.equals(conversationId)) continue;
+            Object group = conversation.getClass().getMethod("f", boolean.class).invoke(conversation, false);
+            return groupAvatarUrls(group);
+        }
+        return java.util.Collections.emptyList();
+    }
+
+    private static void alignHeadingItem(View item, int target, int[] position) {
+        if (item == null || !item.isShown() || item.getWidth() == 0) return;
+        item.getLocationInWindow(position);
+        int delta = target - position[0];
+        if (delta != 0) item.setTranslationX(item.getTranslationX() + delta);
+    }
+
     private static void attach(View root, Object chat, java.lang.reflect.Field drawerField) {
-        if (root == null || !NezumiPrefs.glassEnabled(root.getContext(), NezumiPrefs.LIQUID_GLASS_CHAT)) return;
-        View backdrop = find(root, "chatlinelist");
+        if (root == null) return;
         View header = find(root, "zds_action_bar");
+        boolean customHeading = NezumiPrefs.customAvatar(root.getContext(), NezumiPrefs.CHAT_HEADER_AVATAR);
+        if (header != null && customHeading) alignConversationHeading(header, chat);
+        if (!NezumiPrefs.glassEnabled(root.getContext(), NezumiPrefs.LIQUID_GLASS_CHAT)) return;
+        View backdrop = find(root, "chatlinelist");
         View composer = find(root, "chat_input_bar_container");
         if (backdrop == null || header == null || !(header.getParent() instanceof FrameLayout)
                 || !(composer instanceof FrameLayout)) return;
@@ -50,9 +324,6 @@ public final class ChatScreenGlass {
         View title = headerButton(header, "getMiddleTitleItem");
         float density = composer.getResources().getDisplayMetrics().density;
         View subtitle = headerButton(header, "getMiddleSubTitleItem");
-        int textInset = Math.round(4 * density) + 16;
-        if (title != null) title.setTranslationX(title.getTranslationX() + textInset);
-        if (subtitle != null) subtitle.setTranslationX(subtitle.getTranslationX() + textInset);
         java.util.WeakHashMap<View, Boolean> tintedActions = new java.util.WeakHashMap<>();
         int[] menuLocation = new int[2];
         int[] actionLocation = new int[2];
@@ -65,7 +336,7 @@ public final class ChatScreenGlass {
             if (header.isShown() && header.getWidth() > 0 && header.getHeight() > 0) {
                 View currentTitle = title != null && title.isShown() ? title : headerButton(header, "getMiddleTitleItem");
                 View currentSubtitle = subtitle != null && subtitle.isShown() ? subtitle : headerButton(header, "getMiddleSubTitleItem");
-                top.header(back, currentTitle, drawer);
+                top.header(customHeading ? null : back, currentTitle, drawer);
                 clearBackground(header);
                 clearBackground(headerHost);
                 if (root.hasWindowFocus()) LiquidGlassNav.applySearchStatusBar(header);

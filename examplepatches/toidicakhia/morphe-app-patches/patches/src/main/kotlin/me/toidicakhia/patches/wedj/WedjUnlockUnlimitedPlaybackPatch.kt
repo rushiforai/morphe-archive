@@ -8,10 +8,7 @@ import me.toidicakhia.patches.shared.Constants.WEDJ_COMPATIBILITY
 @Suppress("unused")
 val wedjUnlockUnlimitedPlaybackPatch = bytecodePatch(
     name = "Unlock unlimited playback",
-    description = "Makes WeDJ treat the \"Unlock Unlimited Playback\" in-app purchase as owned. " +
-        "The free-version limit that stops playback after loading a few tracks is removed and " +
-        "the purchase entry disappears from the track browser. Client-side only: the Play Store " +
-        "transaction itself is not simulated.",
+    description = "Unlocks Unlimited Playback and removes the free-version track limit.",
     default = true
 ) {
     compatibleWith(WEDJ_COMPATIBILITY)

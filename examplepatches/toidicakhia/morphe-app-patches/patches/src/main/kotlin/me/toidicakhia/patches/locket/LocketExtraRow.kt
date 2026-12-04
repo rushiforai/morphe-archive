@@ -35,6 +35,10 @@ private const val ACCOUNT_MANAGEMENT_SIZE = 14_835
 private const val ACCOUNT_MANAGEMENT_SHA256 =
     "25fde4c9ffb884285ea93e6f456c358a95369b13e8227525c8ce2ad98c34e620"
 
+/** String-id operand offsets inside [EXTRA_ROW_BLOCK]. */
+private const val EXTRA_ROW_TITLE_ID_OFFSET = 23
+private const val EXTRA_ROW_URL_ID_OFFSET = 97
+
 /** Offset of `LoadConstUInt8 r12, 163`, immediately after the beta row. */
 private const val EXTRA_ROW_INSERT_OFFSET = 8_257
 
@@ -42,18 +46,23 @@ private const val EXTRA_ROW_INSERT_OFFSET = 8_257
 private const val EXTRA_ROW_JUMP_OFFSET = 8_119
 private const val EXTRA_ROW_JUMP_ORIGINAL = 139
 
-/** String table id of an unused build path repurposed as the raw title. */
-internal const val EXTRA_ROW_TITLE_STRING_ID = 10565
-internal const val EXTRA_ROW_TITLE_SOURCE = "android/fix-prefab.gradle"
+/**
+ * String table id of an unused icon name repurposed as the raw title. It has
+ * its own storage range, is exactly as long as the title, and has no bytecode
+ * references, so rewriting it cannot damage a neighbouring string (Hermes
+ * packs strings with shared bytes).
+ */
+internal const val EXTRA_ROW_TITLE_STRING_ID = 63498
+internal const val EXTRA_ROW_TITLE_SOURCE = "logo-trapeze"
 internal const val EXTRA_ROW_TITLE = "Locket Extra"
 
 /**
- * String table id of an unused subscription event name repurposed as the row's
- * deep link. Both strings are exactly 28 characters, so the table entry can be
- * rewritten without changing its length.
+ * String table id of another unused icon name repurposed as the row's deep
+ * link. It also owns its storage range, is exactly 28 characters, and its id
+ * fits the two-byte operand in the precompiled row block.
  */
-internal const val EXTRA_ROW_URL_STRING_ID = 14773
-internal const val EXTRA_ROW_URL_SOURCE = "app_store_subscription_renew"
+internal const val EXTRA_ROW_URL_STRING_ID = 58806
+internal const val EXTRA_ROW_URL_SOURCE = "credit-card-wireless-outline"
 internal const val EXTRA_ROW_URL = "com.locket.locket://x/extras"
 
 /**
@@ -94,17 +103,21 @@ internal fun ByteArray.withLocketExtraRow(): ByteArray {
         )
     }
 
-    val newFunction = ByteArray(original.size + EXTRA_ROW_BLOCK.size)
+    val rowBlock = EXTRA_ROW_BLOCK.copyOf()
+    rowBlock.writeUInt16(EXTRA_ROW_TITLE_ID_OFFSET, EXTRA_ROW_TITLE_STRING_ID)
+    rowBlock.writeUInt16(EXTRA_ROW_URL_ID_OFFSET, EXTRA_ROW_URL_STRING_ID)
+
+    val newFunction = ByteArray(original.size + rowBlock.size)
     original.copyInto(newFunction, 0, 0, EXTRA_ROW_INSERT_OFFSET)
-    EXTRA_ROW_BLOCK.copyInto(newFunction, EXTRA_ROW_INSERT_OFFSET)
+    rowBlock.copyInto(newFunction, EXTRA_ROW_INSERT_OFFSET)
     original.copyInto(
         newFunction,
-        EXTRA_ROW_INSERT_OFFSET + EXTRA_ROW_BLOCK.size,
+        EXTRA_ROW_INSERT_OFFSET + rowBlock.size,
         EXTRA_ROW_INSERT_OFFSET,
         original.size
     )
     // The skip branch now has to jump over the inserted row as well.
-    newFunction.writeUInt32(EXTRA_ROW_JUMP_OFFSET, jump + EXTRA_ROW_BLOCK.size)
+    newFunction.writeUInt32(EXTRA_ROW_JUMP_OFFSET, jump + rowBlock.size)
 
     val footerOffset = size - HERMES_SHA1_SIZE
     val patched = copyOf(size + newFunction.size)
@@ -130,9 +143,6 @@ internal fun ByteArray.withLocketExtraRow(): ByteArray {
 
     return patched
 }
-
-private fun String.hexToByteArray(): ByteArray =
-    chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
 /** Fails when the bundle was not rehashed by an earlier patch. */
 private fun ByteArray.requireHermesFooter() {

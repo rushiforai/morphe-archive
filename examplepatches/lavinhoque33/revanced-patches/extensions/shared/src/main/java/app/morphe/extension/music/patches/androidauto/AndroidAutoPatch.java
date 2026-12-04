@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3341
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavinhoque33, 2026-12-03: playlist songs come from the track shelf and its own continuations only.
+ * Modified by lavinhoque33, 2026-12-02: For You while projecting, Settings tab, startup Home and tab detection.
  * Modified by lavinhoque33, 2026-11-27
  * Modified by lavinhoque33, 2026-11-26
  * Modified by lavinhoque33, 2026-11-14: browse playlist songs before selecting Play all or a track.
@@ -25,13 +27,20 @@ import static app.morphe.extension.music.patches.androidauto.AndroidAutoBrowseRe
 import static app.morphe.extension.music.patches.androidauto.AndroidAutoBrowseResponseParser.isPlayable;
 import static app.morphe.extension.music.patches.androidauto.AndroidAutoBrowseResponseParser.isUploadedCollection;
 import static app.morphe.extension.music.patches.androidauto.AndroidAutoBrowseResponseParser.libraryItems;
+import static app.morphe.extension.music.patches.androidauto.AndroidAutoSettingsTab.SETTINGS_MEDIA_ID;
+import static app.morphe.extension.music.patches.androidauto.AndroidAutoSettingsTab.isSettingsMediaId;
+import static app.morphe.extension.music.patches.androidauto.AndroidAutoTabType.containerType;
 import static app.morphe.extension.music.patches.androidauto.ProtoMessage.WIRE_LENGTH_DELIMITED;
 
+import android.content.Context;
+import android.content.res.Configuration;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcel;
+import android.os.RemoteException;
 import android.support.v4.media.MediaBrowserCompat;
 import android.support.v4.media.MediaDescriptionCompat;
 
@@ -51,6 +60,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -139,6 +149,17 @@ public final class AndroidAutoPatch {
     /** Calls YTM's browser service to reload an Auto page, such as Albums. */
     public interface FolderReload {
         void patch_reloadFolder(String parentMediaId, Object connection, @Nullable Bundle options);
+    }
+
+    /** YTM's browse request handler, which can answer a root request without fetching it again. */
+    public interface BrowseCache {
+        /** Returns true if YTM sent the cached root tabs or scheduled delivery from the local library. */
+        boolean patch_sendCachedRoot(BrowseRequest request);
+    }
+
+    /** Added to MediaBrowserCompat.MediaItem to read the extras of its description. */
+    public interface MediaItemExtras {
+        @Nullable Bundle patch_getExtras();
     }
 
     public interface PhoneBrowseItem {
@@ -260,6 +281,11 @@ public final class AndroidAutoPatch {
 
     private static final String ROOT_MEDIA_ID = "com.google.android.projection.gearhead";
     private static final String UPGRADE_PROMPT_MEDIA_ID = "promotion_version_1";
+    private static final String DEFAULT_PROMOTION_MEDIA_ID = "__DEFAULT_PROMOTION_ITEM_ID__";
+    private static final String IS_PROMOTION = "com.google.android.apps.youtube.music.mediabrowser.IS_PROMOTION";
+    private static final Uri CAR_CONNECTION_URI = Uri.parse("content://androidx.car.app.connection");
+    private static final String[] CAR_CONNECTION_COLUMNS = { "CarConnectionState" };
+    private static final int CONNECTION_TYPE_PROJECTION = 2;
     private static final String PODCASTS_MEDIA_ID = "morphe:aa:podcasts";
     private static final String SPEED_DIAL_MEDIA_ID = "morphe:aa:speed-dial";
 
@@ -314,9 +340,7 @@ public final class AndroidAutoPatch {
         String mediaId() { return LIBRARY_PREFIX + name(); }
 
         String artworkUri() {
-            // Use this install's package name so Library icons still load when GmsCore support renames the app.
-            return "android.resource://" + Utils.getContext().getPackageName()
-                    + "/drawable/yt_outline_experimental_" + iconName + "_vd_theme_24";
+            return outlineIconUri(iconName);
         }
 
         MediaBrowserCompat.MediaItem mediaItem() {
@@ -340,6 +364,10 @@ public final class AndroidAutoPatch {
     private static final AndroidAutoStreamPlayback streamPlayback = new AndroidAutoStreamPlayback(
             BACKGROUND_EXECUTOR, task -> mainHandler.post(task),
             failure -> Logger.printException(() -> "Could not resolve Android Auto downloaded playback", failure));
+    // Settings lists by the connections that loaded Android Auto's root folder. Android Auto's media suggestions
+    // load the same root on their own connection, so a single slot would lose the connection that browses Settings.
+    private static final Map<Object, FolderSubscription> settingsSubscriptions =
+            Collections.synchronizedMap(new WeakHashMap<>());
     private static final Runnable REFRESH_LIBRARY = AndroidAutoPatch::refreshLibrary;
 
     // A user's playlist can also be named "Playlists"; do not use these title matches for playback.
@@ -402,7 +430,10 @@ public final class AndroidAutoPatch {
         OfflineStreamBrowse.onPlaybackRequested();
         phoneBrowseClient = client;
         AndroidAutoPlaylistFolder.monitorConnectivity();
+        settingsSubscriptions.clear();
+        homeMediaId = null;
         libraryMediaId = null;
+        cachedPodcastFolders = Collections.emptyList();
         librarySubscription = null;
         playlistsSubscription = null;
         playlistChildrenSubscription = null;
@@ -435,6 +466,10 @@ public final class AndroidAutoPatch {
         try {
             String requestedMediaId = request.patch_getRequestedMediaId();
             if (requestedMediaId == null) return false;
+            if (isSettingsMediaId(requestedMediaId)) {
+                deliverSettings(request, requestedMediaId);
+                return true;
+            }
             PlaybackConnectivity.probeUnlessFresh("aa-browse");
             if (requestedMediaId.startsWith(AndroidAutoPlaylistChildren.LIST_PREFIX)) {
                 new PlaylistChildrenLoad(request, requestedMediaId).start();
@@ -536,6 +571,10 @@ public final class AndroidAutoPatch {
     public static boolean handleSignedOutBrowse(BrowseRequest request) {
         String mediaId = request.patch_getRequestedMediaId();
         if (mediaId == null) return false;
+        if (isSettingsMediaId(mediaId)) {
+            deliverSettings(request, mediaId);
+            return true;
+        }
         if (mediaId.startsWith(AndroidAutoPlaylistChildren.LIST_PREFIX)) {
             new PlaylistChildrenLoad(request, mediaId).start();
             return true;
@@ -766,9 +805,7 @@ public final class AndroidAutoPatch {
         private final String scope = AndroidAutoPlaylistFolder.account();
         private final AndroidAutoPlaylistCatalog.Load owner = AndroidAutoPlaylistFolder.begin();
         private final String sourceId;
-        private final List<AndroidAutoPlaylistChildren.Track> tracks = new ArrayList<>();
-        private final Set<String> continuations = new HashSet<>();
-        private String playlistId;
+        private final AndroidAutoTrackPages pages;
         private volatile LocalPage local;
 
         private record LocalPage(AndroidAutoPlaylistFolder.LocalTracks snapshot,
@@ -779,7 +816,7 @@ public final class AndroidAutoPatch {
         PlaylistChildrenLoad(BrowseRequest request, String mediaId) {
             super(request);
             sourceId = AndroidAutoPlaylistChildren.parseList(mediaId, scope);
-            playlistId = sourceId == null ? "" : AndroidAutoPlaylistFolder.nativeId(sourceId);
+            pages = new AndroidAutoTrackPages(sourceId == null ? "" : AndroidAutoPlaylistFolder.nativeId(sourceId));
         }
 
         @Override void load() {
@@ -810,22 +847,9 @@ public final class AndroidAutoPatch {
         private void loadTracks(String continuation) {
             String browseId = sourceId.startsWith("MPREb_") ? sourceId : "VL" + sourceId;
             requestPage(browseId, continuation, response -> {
-                var page = AndroidAutoBrowseResponseParser.playlistPage(response.patch_responseBytes());
-                if (!page.playlistId().isEmpty()) {
-                    if (!playlistId.isEmpty() && !playlistId.equals(page.playlistId())) {
-                        throw new IllegalArgumentException("Playlist changed during song pagination");
-                    }
-                    playlistId = page.playlistId();
-                }
-                tracks.addAll(page.tracks());
-                if (!page.continuation().isEmpty()) {
-                    if (!continuations.add(page.continuation())) {
-                        throw new IllegalArgumentException("Repeated playlist continuation");
-                    }
-                    loadTracks(page.continuation());
-                } else {
-                    finishTracks(new AndroidAutoPlaylistChildren.Page(playlistId, List.copyOf(tracks), ""), true);
-                }
+                String next = pages.add(response.patch_responseBytes(), !continuation.isEmpty());
+                if (next.isEmpty()) finishTracks(pages.page(), true);
+                else loadTracks(next);
             });
         }
 
@@ -1119,6 +1143,20 @@ public final class AndroidAutoPatch {
         output.write(value);
     }
 
+    /** Injection point. Android Auto can project while the phone remains in its normal UI mode. */
+    public static int getAssistantBrowseUiMode(int uiMode) {
+        if (uiMode == Configuration.UI_MODE_TYPE_CAR) return uiMode;
+        try (Cursor cursor = Utils.getContext().getContentResolver().query(
+                CAR_CONNECTION_URI, CAR_CONNECTION_COLUMNS, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst() && cursor.getInt(0) == CONNECTION_TYPE_PROJECTION) {
+                return Configuration.UI_MODE_TYPE_CAR;
+            }
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "Could not read Android Auto connection state", ex);
+        }
+        return uiMode;
+    }
+
     // Refresh after Library changes
 
     /** Injection point. Remembers the folder subscriptions that Library changes can refresh. */
@@ -1134,6 +1172,9 @@ public final class AndroidAutoPatch {
         }
         if (ROOT_MEDIA_ID.equals(parentMediaId)) {
             rootSubscription = new FolderSubscription(browserService, parentMediaId, connection);
+            // Android Auto can reopen Settings before the root loads, so remember it when the root starts loading.
+            settingsSubscriptions.put(connection,
+                    new FolderSubscription(browserService, SETTINGS_MEDIA_ID, connection));
         }
         if (parentMediaId.equals(libraryMediaId) || AndroidAutoDownloadsData.LIBRARY_ID.equals(parentMediaId)) {
             libraryRootSubscription = new FolderSubscription(browserService, parentMediaId, connection);
@@ -1239,10 +1280,66 @@ public final class AndroidAutoPatch {
 
     // Browse delivery, root tabs, and the Podcasts tab
 
+    private static final int ROOT_FETCH_NOT_STARTED = 0;
+    private static final int ROOT_FETCH_IN_PROGRESS = 1;
+    private static final int ROOT_REQUEST_QUEUED = -1;
+
+    // Root requests that wait for a root fetch YTM started for an earlier request, keyed by that fetch.
+    @GuardedBy("AndroidAutoPatch.class")
+    private static final Map<Object, List<Runnable>> waitingForRoot = new WeakHashMap<>();
+
+    /**
+     * Injection point. Replaces YTM's check for a root fetch that is already loading for the same client.
+     * At startup, Android Auto can open two connections that both request the root tabs.
+     * YTM answers the later request with an empty list, so queue it until the fetch finishes.
+     *
+     * @return {@link #ROOT_REQUEST_QUEUED} if YTM's handler must return,
+     *         otherwise whether a root fetch is in progress, like YTM's original check.
+     */
+    public static synchronized int checkRootFetch(Map<?, ?> fetches, Object client,
+            BrowseRequest request, BrowseCache cache) {
+        Object fetch = fetches.get(client);
+        if (fetch == null) return ROOT_FETCH_NOT_STARTED;
+        try {
+            if (ROOT_MEDIA_ID.equals(request.patch_getRequestedMediaId())) {
+                waitingForRoot.computeIfAbsent(fetch, ignored -> new ArrayList<>()).add(() -> {
+                    if (!cache.patch_sendCachedRoot(request)) {
+                        request.patch_deliverBrowseItems(Collections.emptyList());
+                    }
+                });
+                return ROOT_REQUEST_QUEUED;
+            }
+        } catch (RuntimeException ex) {
+            Logger.printException(() -> "checkRootFetch failure", ex);
+        }
+        return ROOT_FETCH_IN_PROGRESS;
+    }
+
+    /**
+     * Injection point at the end of YTM's root fetch delivery, which runs after the fetch succeeds or fails.
+     * Answers the root requests queued by {@link #checkRootFetch} from YTM's cache.
+     */
+    public static void finishRootFetch(Object fetch) {
+        List<Runnable> waiting;
+        synchronized (AndroidAutoPatch.class) {
+            waiting = waitingForRoot.remove(fetch);
+        }
+        if (waiting == null) return;
+        // Run outside the lock, because YTM can deliver cached results synchronously.
+        for (Runnable sendRoot : waiting) {
+            try {
+                sendRoot.run();
+            } catch (RuntimeException ex) {
+                Logger.printException(() -> "finishRootFetch failure", ex);
+            }
+        }
+    }
+
     /** Injection point. Recognizes media IDs handled by the patch instead of YTM's decoder. */
     public static boolean isCustomMediaId(@Nullable String mediaId) {
         if (mediaId == null) return false;
         return mediaId.equals(PODCASTS_MEDIA_ID)
+                || isSettingsMediaId(mediaId)
                 || mediaId.equals(SPEED_DIAL_MEDIA_ID)
                 || mediaId.startsWith(AndroidAutoDownloadsData.PREFIX)
                 || mediaId.startsWith(AndroidAutoPlaylists.PREFIX)
@@ -1291,7 +1388,7 @@ public final class AndroidAutoPatch {
         try {
             String parentMediaId = request.patch_getRequestedMediaId();
             if (ROOT_MEDIA_ID.equals(parentMediaId)) {
-                return initializeTabs(ytmItems);
+                return updateTabs(ytmItems);
             }
             if (PODCASTS_MEDIA_ID.equals(parentMediaId)) {
                 return new ArrayList<>(cachedPodcastFolders);
@@ -1331,9 +1428,57 @@ public final class AndroidAutoPatch {
 
     @Nullable
     @GuardedBy("AndroidAutoPatch.class")
-    private static List<MediaBrowserCompat.MediaItem> initializeTabs(
+    private static List<MediaBrowserCompat.MediaItem> updateTabs(
             @Nullable List<MediaBrowserCompat.MediaItem> rootTabs) {
-        // Do not reuse saved requests or podcast content after the main tabs reload.
+        // YTM returns no tabs if the root fetch failed or is still loading.
+        // Another connection can still be using the tabs that loaded earlier.
+        if (rootTabs == null || rootTabs.isEmpty()) return rootTabs;
+
+        List<MediaBrowserCompat.MediaItem> tabs = new ArrayList<>(rootTabs.size() + 2);
+        String homeId = null;
+        String libraryId = null;
+        int podcastsIndex = -1;
+        boolean hasNativePodcasts = false;
+        boolean hasContent = false;
+        for (MediaBrowserCompat.MediaItem tab : rootTabs) {
+            // The tabs were already updated.
+            if (SETTINGS_MEDIA_ID.equals(tab.a())) return rootTabs;
+
+            tabs.add(tab);
+            if (!isContentFolder(tab)) continue;
+            hasContent = true;
+            String id = tab.a();
+            // Offline, YTM can put Last played between Home and Library, or Podcasts in 9.46.51,
+            // so identify the tabs by their type instead of their position.
+            switch (containerType(id)) {
+                case HOME -> {
+                    homeId = id;
+                    podcastsIndex = tabs.size();
+                }
+                case LIBRARY -> libraryId = id;
+                case PODCASTS -> hasNativePodcasts = true;
+                default -> { }
+            }
+        }
+
+        // Android Auto can request the same tabs again, such as from a second connection at startup.
+        // Keep the folder subscriptions and the cached podcast folders. The offline root has no YTM tabs.
+        boolean offlineRoot = rootTabs instanceof PreparedItems;
+        if (!offlineRoot && (!Objects.equals(homeId, homeMediaId) || !Objects.equals(libraryId, libraryMediaId))) {
+            resetBrowseTabs(homeId, libraryId);
+        }
+        // Add Podcasts only when YTM supplies Home without a Podcasts tab.
+        if (podcastsIndex >= 0 && !hasNativePodcasts) tabs.add(podcastsIndex, podcastsTab());
+        if (hasContent) tabs.add(AndroidAutoSettingsTab.settingsTab());
+        return tabs;
+    }
+
+    @GuardedBy("AndroidAutoPatch.class")
+    private static void resetBrowseTabs(@Nullable String homeId, @Nullable String libraryId) {
+        Logger.printDebug(() -> "Android Auto Home: " + homeId + " Library: " + libraryId);
+        // Do not reuse saved requests or podcast content after the main tabs change.
+        homeMediaId = homeId;
+        libraryMediaId = libraryId;
         librarySubscription = null;
         playlistsSubscription = null;
         playlistChildrenSubscription = null;
@@ -1342,17 +1487,20 @@ public final class AndroidAutoPatch {
         downloadsSubscription = null;
         downloadsFolderSubscription = null;
         libraryRootSubscription = null;
-        mainHandler.removeCallbacks(REFRESH_LIBRARY);
-        homeMediaId = null;
-        libraryMediaId = null;
         cachedPodcastFolders = Collections.emptyList();
+        mainHandler.removeCallbacks(REFRESH_LIBRARY);
+    }
 
-        // Add Podcasts only when YTM supplies Home and Library without a Podcasts tab.
-        if (rootTabs == null || rootTabs.size() != 2) return rootTabs;
+    private static boolean isContentFolder(MediaBrowserCompat.MediaItem item) {
+        if (!item.b()) return false;
+        // YTM also marks its upgrade prompt and other promotions as browsable.
+        String id = item.a();
+        Bundle extras = ((MediaItemExtras) item).patch_getExtras();
+        return !UPGRADE_PROMPT_MEDIA_ID.equals(id) && !DEFAULT_PROMOTION_MEDIA_ID.equals(id)
+                && (extras == null || !extras.getBoolean(IS_PROMOTION));
+    }
 
-        homeMediaId = rootTabs.get(0).a();
-        libraryMediaId = rootTabs.get(1).a();
-        List<MediaBrowserCompat.MediaItem> updatedRootTabs = new ArrayList<>(rootTabs);
+    private static MediaBrowserCompat.MediaItem podcastsTab() {
         Bundle podcastsExtras = new Bundle();
         podcastsExtras.putInt(CONTENT_STYLE_BROWSABLE_HINT, CONTENT_STYLE_LIST);
         podcastsExtras.putInt(CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_LIST);
@@ -1361,9 +1509,34 @@ public final class AndroidAutoPatch {
                 PODCASTS_MEDIA_ID,
                 ResourceUtils.getString(PODCASTS_TITLE_RESOURCE_NAME),
                 null, null, null, Uri.parse(LibraryFolder.PODCASTS.artworkUri()), podcastsExtras, null);
-        updatedRootTabs.add(1, new MediaBrowserCompat.MediaItem(
-                podcastsDescription, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE));
-        return updatedRootTabs;
+        return new MediaBrowserCompat.MediaItem(podcastsDescription, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE);
+    }
+
+    /** Uses this install's package name, so the icons still load when GmsCore support renames the app. */
+    static String outlineIconUri(String iconName) {
+        return "android.resource://" + Utils.getContext().getPackageName()
+                + "/drawable/yt_outline_experimental_" + iconName + "_vd_theme_24";
+    }
+
+    /** Settings toggles run on the main thread, like the stock Settings screen. */
+    private static void deliverSettings(BrowseRequest request, String mediaId) {
+        Utils.runOnMainThread(() -> request.patch_deliverBrowseItems(settingsItems(request, mediaId)));
+    }
+
+    private static List<MediaBrowserCompat.MediaItem> settingsItems(BrowseRequest request, String mediaId) {
+        try {
+            Object connection = request.patch_getBrowserConnection();
+            // Settings change the app on the phone, so only a connection that loaded the root can open them.
+            FolderSubscription subscription = connection == null ? null : settingsSubscriptions.get(connection);
+            if (subscription == null || !(subscription.browserService.get() instanceof Context context)) {
+                Logger.printDebug(() -> "AA settings refused: connection has not loaded the root folder");
+                return Collections.emptyList();
+            }
+            return AndroidAutoSettingsTab.open(context, mediaId, connection, () -> subscription.reload(false));
+        } catch (RuntimeException | RemoteException ex) {
+            Logger.printException(() -> "Could not open Android Auto settings", ex);
+        }
+        return Collections.emptyList();
     }
 
     @GuardedBy("AndroidAutoPatch.class")
@@ -1386,9 +1559,7 @@ public final class AndroidAutoPatch {
         List<MediaBrowserCompat.MediaItem> folders = new ArrayList<>();
         // Some podcast folders have no layout hint; include them if they are browsable.
         for (MediaBrowserCompat.MediaItem item : homeItems) {
-            // YTM's upgrade prompt is also browsable; exclude it explicitly.
-            if (!item.b() || UPGRADE_PROMPT_MEDIA_ID.equals(item.a())) continue;
-            folders.add(item);
+            if (isContentFolder(item)) folders.add(item);
         }
         cachedPodcastFolders = folders;
     }

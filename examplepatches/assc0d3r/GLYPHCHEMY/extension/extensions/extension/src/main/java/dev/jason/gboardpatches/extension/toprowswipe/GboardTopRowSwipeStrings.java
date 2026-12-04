@@ -75,8 +75,6 @@ public final class GboardTopRowSwipeStrings {
     final String javaScriptStorageKeyError;
     final String javaScriptStorageKeyExists;
     final String javaScriptStorageLimitError;
-    final String swipeGestureTitle;
-    final String swipeGestureSummary;
     final String zhuyinLayoutTitle;
     final String zhuyinLayoutSummary;
     final String englishQwertyLayoutTitle;
@@ -397,10 +395,6 @@ public final class GboardTopRowSwipeStrings {
                 R.string.gboard_patches_top_row_js_storage_key_exists);
         javaScriptStorageLimitError = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_js_storage_limit_error);
-        swipeGestureTitle = GboardSettingsText.get(context,
-                R.string.gboard_patches_top_row_swipe_gesture_title);
-        swipeGestureSummary = GboardSettingsText.get(context,
-                R.string.gboard_patches_top_row_swipe_gesture_summary);
         zhuyinLayoutTitle = GboardSettingsText.get(context,
                 R.string.gboard_patches_top_row_layout_zhuyin_title);
         zhuyinLayoutSummary = GboardSettingsText.get(context,

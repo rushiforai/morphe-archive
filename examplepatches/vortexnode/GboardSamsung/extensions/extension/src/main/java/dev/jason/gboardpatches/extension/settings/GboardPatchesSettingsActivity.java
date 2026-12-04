@@ -836,7 +836,7 @@ public final class GboardPatchesSettingsActivity extends Activity
 
         LinearLayout container = new LinearLayout(this);
         container.setOrientation(LinearLayout.VERTICAL);
-        container.setPadding(dp(24), dp(16), dp(24), dp(8));
+        container.setPadding(dp(24), dp(16), dp(24), dp(28));
 
         TextView currentValueView = new TextView(this);
         currentValueView.setTextColor(palette.textPrimary);
