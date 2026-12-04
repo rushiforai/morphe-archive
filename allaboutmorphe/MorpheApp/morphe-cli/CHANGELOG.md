@@ -1,3 +1,17 @@
+## [2.6.3](https://github.com/MorpheApp/morphe-desktop/compare/v2.6.2...v2.6.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* Update Patcher dependency ([e4e4f2c](https://github.com/MorpheApp/morphe-desktop/commit/e4e4f2cad7f9da60a61f133c8667d285b450e966))
+
+## [2.6.2](https://github.com/MorpheApp/morphe-desktop/compare/v2.6.1...v2.6.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* Strip escaped quotes from Crowdin translations ([9362696](https://github.com/MorpheApp/morphe-desktop/commit/9362696704667250459666fb2d4f076ad247a868))
+
 ## [2.6.1](https://github.com/MorpheApp/morphe-desktop/compare/v2.6.0...v2.6.1) (2026-12-02)
 
 
