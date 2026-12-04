@@ -1,14 +1,5 @@
-# Repos reported by the last notification (13)
-2aesthetic4me/patched-up
-AAK1767/SaveInstants
-Jonas8274/De-Vanced
-REP-Julian/Last-Extracted
-darkbyteprojects/darkbyte-patches
-desumax/visual-settings-editor
-fyfixCOM/vn-patches
-lildanlid1/Conduit
-mustiiiiiiiii/x-country-filter
-shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch
-viktormax3/Mincarpatch
-wasperversa/morphe-rasp-patches
-z0xca/morphe-patches
+# Repos reported by the last notification (4)
+hexberk/VK-IM
+pholcroft/uk-tv-morphe-patches
+shahfahad19/morphe-patches
+v1rtu0s/morphe-googlemaps-blitzer
