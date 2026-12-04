@@ -995,14 +995,6 @@
                 "updatedAt": 1786263569841
             },
             {
-                "name": "Morphe-Portal-Patches-New",
-                "source": "https://raw.githubusercontent.com/BlazeFTL/Morphe-Portal-Patches-New/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 133,
-                "createdAt": 1786412608663,
-                "updatedAt": 1786412608663
-            },
-            {
                 "name": "morphe-patches",
                 "source": "https://raw.githubusercontent.com/heval99/morphe-patches/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -3073,14 +3065,6 @@
                 "sortOrder": 451,
                 "createdAt": 1792988390486,
                 "updatedAt": 1792988390486
-            },
-            {
-                "name": "LegheFC-Morphe-Patches",
-                "source": "https://raw.githubusercontent.com/Edoardo9708/LegheFC-Morphe-Patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 452,
-                "createdAt": 1792988391477,
-                "updatedAt": 1792988391477
             },
             {
                 "name": "sound-connect-patches",
@@ -6841,6 +6825,142 @@
                 "sortOrder": 968,
                 "createdAt": 1796243052743,
                 "updatedAt": 1796243052743
+            },
+            {
+                "name": "patched-up",
+                "source": "https://raw.githubusercontent.com/2aesthetic4me/patched-up/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 969,
+                "createdAt": 1796344870603,
+                "updatedAt": 1796344870603
+            },
+            {
+                "name": "SaveInstants",
+                "source": "https://raw.githubusercontent.com/AAK1767/SaveInstants/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 970,
+                "createdAt": 1796344871236,
+                "updatedAt": 1796344871236
+            },
+            {
+                "name": "darkbyte-patches",
+                "source": "https://raw.githubusercontent.com/darkbyteprojects/darkbyte-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 971,
+                "createdAt": 1796344877644,
+                "updatedAt": 1796344877644
+            },
+            {
+                "name": "visual-settings-editor",
+                "source": "https://raw.githubusercontent.com/desumax/visual-settings-editor/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 972,
+                "createdAt": 1796344878215,
+                "updatedAt": 1796344878215
+            },
+            {
+                "name": "vn-patches",
+                "source": "https://raw.githubusercontent.com/fyfixCOM/vn-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 973,
+                "createdAt": 1796344880984,
+                "updatedAt": 1796344880984
+            },
+            {
+                "name": "VK-IM",
+                "source": "https://raw.githubusercontent.com/hexberk/VK-IM/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 974,
+                "createdAt": 1796344883234,
+                "updatedAt": 1796344883234
+            },
+            {
+                "name": "De-Vanced",
+                "source": "https://raw.githubusercontent.com/Jonas8274/De-Vanced/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 975,
+                "createdAt": 1796344887813,
+                "updatedAt": 1796344887813
+            },
+            {
+                "name": "Conduit",
+                "source": "https://raw.githubusercontent.com/lildanlid1/Conduit/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 976,
+                "createdAt": 1796344891347,
+                "updatedAt": 1796344891347
+            },
+            {
+                "name": "x-country-filter",
+                "source": "https://raw.githubusercontent.com/mustiiiiiiiii/x-country-filter/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 977,
+                "createdAt": 1796344894059,
+                "updatedAt": 1796344894059
+            },
+            {
+                "name": "uk-tv-morphe-patches",
+                "source": "https://raw.githubusercontent.com/pholcroft/uk-tv-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 978,
+                "createdAt": 1796344896092,
+                "updatedAt": 1796344896092
+            },
+            {
+                "name": "Last-Extracted",
+                "source": "https://raw.githubusercontent.com/REP-Julian/Last-Extracted/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 979,
+                "createdAt": 1796344897438,
+                "updatedAt": 1796344897438
+            },
+            {
+                "name": "Spotify-patch-for-morphe",
+                "source": "https://raw.githubusercontent.com/robfly158-debug/Spotify-patch-for-morphe/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 980,
+                "createdAt": 1796344898025,
+                "updatedAt": 1796344898025
+            },
+            {
+                "name": "Learn-Chess-With-Dr.-Wolf-Patch",
+                "source": "https://raw.githubusercontent.com/shahfahad19/Learn-Chess-With-Dr.-Wolf-Patch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 981,
+                "createdAt": 1796344899326,
+                "updatedAt": 1796344899326
+            },
+            {
+                "name": "morphe-googlemaps-blitzer",
+                "source": "https://raw.githubusercontent.com/v1rtu0s/morphe-googlemaps-blitzer/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 982,
+                "createdAt": 1796344901721,
+                "updatedAt": 1796344901721
+            },
+            {
+                "name": "Mincarpatch",
+                "source": "https://raw.githubusercontent.com/viktormax3/Mincarpatch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 983,
+                "createdAt": 1796344902145,
+                "updatedAt": 1796344902145
+            },
+            {
+                "name": "morphe-rasp-patches",
+                "source": "https://raw.githubusercontent.com/wasperversa/morphe-rasp-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 984,
+                "createdAt": 1796344903043,
+                "updatedAt": 1796344903043
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/z0xca/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 985,
+                "createdAt": 1796344904955,
+                "updatedAt": 1796344904955
             }
         ]
     }
